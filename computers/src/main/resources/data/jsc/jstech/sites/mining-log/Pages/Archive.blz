@@ -1,0 +1,14 @@
+@page "/archive"
+@using MiningLog
+<title>Steve's Mining Log</title>
+<div class="sheet">
+<Top Open="Archive"/>
+<div class="columns"><div class="posts">
+<div class="title"><div><h2>Everything so far</h2><span class="by">@Blog.Entries.Count posts</span></div></div>
+@foreach (int p in Blog.Newest()) {
+<div class="foot" style="margin: 0">Day @Blog.Entries.Get(p).Day &nbsp; <a
+href="/post?p=@p">@Blog.Entries.Get(p).Title</a></div>
+}
+</div>
+<Side/>
+</div></div>

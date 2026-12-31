@@ -164,6 +164,15 @@ class ConsoleGreetingTest {
     }
 
     @Test
+    void of_greetsNonStopAtTaclAndNamesNoLinux() {
+        final List<String> said = words(installed(ShellKind.TACL, "NonStop OS J06.14", Platform.NONSTOP, 64));
+        assertEquals("WELCOME TO \\DESK", said.getFirst());
+        final String joined = String.join("\n", said);
+        assertTrue(joined.contains("Release J06.14.00"), joined);
+        assertFalse(joined.contains("Linux") || joined.contains("x86_64") || joined.contains("tty1"), joined);
+    }
+
+    @Test
     void of_endsOnABlankLineSoThePromptStandsApart() {
         final List<String> said = words(installed(ShellKind.SH, "FreeBSD", Platform.FREEBSD, 64));
         assertEquals("", said.get(said.size() - 1));

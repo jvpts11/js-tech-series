@@ -10,10 +10,10 @@ covers: [jsc:sun_enterprise_450, jsc:floor_server_legacy, jsc:floor_server_trans
 A Floor Server is a real server that stands on the floor, with no rack: the way into servers for a small network or early in a game. It holds one server, which does everything a rack server does: it joins the network, runs the services ([](jsc:network_services)) and keeps the network's items on the disks in its bays.
 
 > [!DEFINE] Floor Server
-> A server in a case of its own, lying on the floor: two blocks wide, one tall and two deep, its top cover off so its board, memory, supplies and cards are in view.
+> A server in a case of its own, lying on the floor: two blocks wide, one tall and two deep, its top cover off so you see the board, the memory, the cards and the supplies you put in it, behind a wall of five fans.
 
 ```scene
-{"blocks": [{"state": "jsc:floor_server[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "The Floor Server of the Standard, its top cover off. Drag it to turn it.", "height": 110, "view": {"pitch": 30.0, "yaw": -35.0, "zoom": 1.0}}
+{"blocks": [{"data": "{ServerParts:['jsc:motherboard_eeb_s_2011','jsc:cpu_integra_servo_2620','jsc:cpu_integra_servo_2620','minecraft:air','minecraft:air','jsc:ram_ddr3_16384_rdimm','jsc:ram_ddr3_16384_rdimm','jsc:ram_ddr3_16384_rdimm','jsc:ram_ddr3_16384_rdimm','minecraft:air','minecraft:air','minecraft:air','minecraft:air','jsc:gpu_tessera_k40','minecraft:air','minecraft:air','jsc:optical_network_card','minecraft:air','minecraft:air','jsc:psu_1200p']}", "state": "jsc:floor_server[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "The Floor Server of the Standard, its top cover off. Drag it to turn it.", "height": 110, "view": {"pitch": 30.0, "yaw": -35.0, "zoom": 1.0}}
 ```
 
 ## Setting one up

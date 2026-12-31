@@ -16,7 +16,7 @@ Table: Commands you may expect
 | --- | --- |
 | `su, useradd, usermod, adduser` | There are no other users. Every command runs as player. |
 | `chmod, chown` | The shell keeps no file permissions to change. |
-| `journalctl` | For a service of your own, type systemctl status and its name: the last lines it wrote are under it. |
+| `journalctl`, on Gentoo | Type last for when the computer was up and how it went down ([](jsc:system_log)). |
 | `systemctl`, on Gentoo | Gentoo runs its services with OpenRC: use rc-service, rc-update and rc-status ([](jsc:root_and_services)). |
 | `ifconfig` | Type ip ([](jsc:internet_commands)). |
 | `shutdown, poweroff` | Use the power button of the computer. To restart it, type reboot. |
@@ -34,10 +34,10 @@ When a command is missing, the shell says "command not found" with the word you 
 
 ## If something goes wrong
 
-> [!PROBLEM] command not found: chmod
+> [!PROBLEM] bash: chmod: command not found
 > There are no file permissions to change in this world.
 
-> [!PROBLEM] command not found: vim
+> [!PROBLEM] bash: vim: command not found
 > The command is a program's, and the program is not installed. Install it with your package manager ([](jsc:apt), [](jsc:dnf)).
 
 > [!PROBLEM] command not found, for a command another page shows.

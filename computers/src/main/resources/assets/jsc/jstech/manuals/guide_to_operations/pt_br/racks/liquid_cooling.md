@@ -40,9 +40,11 @@ Table: A menor montagem, para um rack
 | Balde de água | 2 | Enche os dois circuitos, um balde em cada. |
 | Energia, em baixa tensão ou FE | Até 1,5 kW para o CDU e 3 kW para o Dry Cooler | Move as bombas e os ventiladores ([](jscore:insulated_copper_cable)). |
 
-As quatro portas do CDU ficam no teto dele, e o cano chega em cada uma por cima ({{table}}).
-
 ![CDU](item:jsc:cdu)
+
+As quatro portas do CDU ficam no teto dele, e o cano chega em cada uma por cima ({{table}}). O par da esquerda é dos racks e o da direita é da instalação, que aqui é o Dry Cooler.
+
+O rack tem duas portas, também no teto: a Água Fria entra atrás, à direita, e a Água Quente sai na frente, à esquerda. Nesta página, esquerda e direita são sempre as suas, olhando para a frente da máquina.
 
 Table: O teto do CDU, visto de cima, com a frente dele virada para você
 
@@ -50,8 +52,6 @@ Table: O teto do CDU, visto de cima, com a frente dele virada para você
 | --- | --- | --- |
 | De trás | Dos racks: a Água Quente entra | Para a instalação: a Água Quente sai |
 | Da frente | Para os racks: a Água Fria sai | Da instalação: a Água Fria entra |
-
-O par da esquerda é dos racks e o da direita é da instalação, que aqui é o Dry Cooler. O rack tem duas portas, também no teto: a Água Fria entra atrás, à direita, e a Água Quente sai na frente, à esquerda. Nesta página, esquerda e direita são sempre as suas, olhando para a frente da máquina.
 
 ## Montando, passo a passo
 
@@ -92,6 +92,7 @@ Table: O que um balde de água enche
 | Rack de Supercomputador ou Rack de IA, em qualquer bloco | A entrada COLD do próprio rack, no teto, atrás à direita, onde cabe um balde |
 | Tanque de Imersão, em qualquer bloco | A água fria dele, e não o fluido onde os servidores ficam ([](jsc:immersion_tank)) |
 | Módulo de Refrigeração de um Mainframe, em qualquer bloco | A entrada COLD dele ([](jsc:mainframe_modules)) |
+| Computador quântico, na Entrada de Líquido | A água fria que leva o calor dele ([](jsc:quantum_computer)) |
 | Chiller, na Entrada de Líquido COLD | O circuito da torre |
 | Torre de Resfriamento, na Entrada de Líquido FILL | A água que ela evapora |
 

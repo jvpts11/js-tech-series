@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.IMachineWork;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.IndexUpkeep;
 import dev.jstech.computers.operation.ManualLocking;
+import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.NetworkStorageSink;
 import dev.jstech.computers.operation.OperationStatements;
 import dev.jstech.computers.operation.OperationTypeId;
@@ -28,6 +29,7 @@ import dev.jstech.computers.program.iql.IqlPlace;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedRequests;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.core.jstechseries.operation.OperationBalance;
@@ -49,6 +51,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
@@ -80,6 +83,10 @@ final class ComposedRun implements IMachineWork {
     /* The holds taken on federated networks for what is fetched from them, by name, whatever the fetch left of them. */
     private final List<String> farLocks = new ArrayList<>();
     private final List<UUID> children = new ArrayList<>();
+    /* Every Operation a step started that was let spend the holds, to be forgotten as spenders when the run ends. */
+    private final List<UUID> spenders = new ArrayList<>();
+    /* The item each step names, read once as every verb that acts on an item reads it; null where it names none. */
+    private final List<StorageKey> keys;
     private final Deque<Kind> pending = new ArrayDeque<>();
     private OperationPriority priority = OperationPriority.DEFAULT;
     private int step = -1;
@@ -101,6 +108,8 @@ final class ComposedRun implements IMachineWork {
             "composed Operation %s started, steps: %s");
     private static final TextKey STEP_FAILED = TextKey.of("jsc.composed.step_failed",
             "step %s of %s, %s, did not go through: its own row says why");
+    private static final TextKey STEP_FAILED_WHY = TextKey.of("jsc.composed.step_failed_why",
+            "step %s of %s, %s, did not go through: %s");
     private static final TextKey HELD = TextKey.of("jsc.composed.held",
             "step %s waited as long as it could for what another Operation held: %s");
     private static final TextKey HELD_NOW = TextKey.of("jsc.composed.held_now",
@@ -120,11 +129,13 @@ final class ComposedRun implements IMachineWork {
     private static final long FAR_HOLD_TICKS = 24_000L;
 
     private ComposedRun(final MainframeBlockEntity mainframe, final ServerLevel level, final IqlService iql,
-                        final IqlComposed composed, final String by, @Nullable final UUID owner) {
+                        final IqlComposed composed, final List<StorageKey> keys, final String by,
+                        @Nullable final UUID owner) {
         this.mainframe = mainframe;
         this.level = level;
         this.iql = iql;
         this.composed = composed;
+        this.keys = keys;
         this.by = by;
         this.owner = owner;
     }
@@ -137,10 +148,36 @@ final class ComposedRun implements IMachineWork {
     /** Starts the composed Operation {@code composed} on the network of {@code mainframe}, its steps run as asked. */
     static ICliComputer.OpResult start(final MainframeBlockEntity mainframe, final IqlService iql,
                                        final IqlComposed composed) {
+        final NetworkUuid home = mainframe.networkUuid();
+        if (!(mainframe.getLevel() instanceof ServerLevel world) || home == null) {
+            return ICliComputer.OpResult.fail(OperationsService.NO_MAINFRAME);
+        }
+        final Map<StorageKey, Long> held = NetworkStorage.of(world, home).query();
+        final List<StorageKey> keys = new ArrayList<>(composed.steps().size());
+        for (final IqlComposed.Step step : composed.steps()) {
+            final IqlOperation action = step.action();
+            final boolean named = !action.item().isEmpty() && !action.isAnyItem() && !action.byPattern()
+                    && !action.playersOwn();
+            final StorageKey key = named ? ItemNames.exactly(action.item(), held) : null;
+            /*
+             * Refused before anything starts, in the words CHECK CRAFT says them: started, a chain of a thing nobody
+             * knows or nothing makes failed a moment later where no one was looking.
+             */
+            if (named && key == null) {
+                return ICliComputer.OpResult.fail(OperationsService.UNKNOWN_ITEM.with(action.item()));
+            }
+            final boolean made = action.verb() == IqlVerb.CRAFT && !action.options().place().given()
+                    || key != null && makesFirst(mainframe, step, key) && !keys.contains(key);
+            if (made && key != null && !mainframe.anythingMakes(key)
+                    && !FederatedSupply.madeElsewhere(mainframe, key)) {
+                return ICliComputer.OpResult.fail(IqlRequests.CHECK_NONE.with(key.displayName().getString()));
+            }
+            keys.add(key);
+        }
         final String by = iql.originLabel();
         final UUID owner = Acting.current().orElse(null);
         final ComposedRun run = mainframe.submitNeural((level, network) -> new ComposedRun(mainframe, level, iql,
-                composed, by, owner));
+                composed, keys, by, owner));
         if (run == null) {
             return ICliComputer.OpResult.fail(OperationsService.NO_MAINFRAME);
         }
@@ -181,8 +218,8 @@ final class ComposedRun implements IMachineWork {
                 current.moved = moved + live.liveRecord().moved();
                 return;
             }
-            final OperationRecord settled = settled(child);
-            moved += settled == null ? 0L : settled.moved();
+            final OperationRecord ended = outcome(child, live);
+            moved += ended == null ? 0L : ended.moved();
         }
         settle(moved);
     }
@@ -294,8 +331,7 @@ final class ComposedRun implements IMachineWork {
             }
             subs.add(new OperationRecord.SubRow(phase.label, phase.planned, phase.moved, phase.state, phase.type));
         }
-        final IqlOperation last = composed.steps().getLast().action();
-        final StorageKey named = StorageKey.byName(last.item());
+        final StorageKey named = keys.getLast();
         final StorageKey key = named != null ? named
                 : StorageKey.of(IndexUpkeep.icon(Items.CHAIN, GameText.component(CHAIN)));
         final Phase end = phases.isEmpty() ? null : phases.getLast();
@@ -308,6 +344,16 @@ final class ComposedRun implements IMachineWork {
     @Override
     public OperationRecord liveRecord() {
         return toRecord();
+    }
+
+    /*
+     * Whether the CRAFT in front of {@code step} has something to make as the network stands: it makes only what the
+     * network is short of, so one with enough in stock, or whose FETCH brings the rest first, needs no recipe at all.
+     */
+    private static boolean makesFirst(final MainframeBlockEntity mainframe, final IqlComposed.Step step,
+                                      final StorageKey key) {
+        return step.has(IqlComposed.Prep.CRAFT) && !step.has(IqlComposed.Prep.FETCH)
+                && step.action().quantity() > mainframe.networkIndex().grossAvailable(key, null);
     }
 
     /* Starts the next phase of the step at hand, or the first of the next step; false when no step is left. */
@@ -347,7 +393,7 @@ final class ComposedRun implements IMachineWork {
         waited = 0;
         final IqlComposed.Step at = composed.steps().get(step);
         final IqlOperation action = at.action();
-        final StorageKey key = StorageKey.byName(action.item());
+        final StorageKey key = keys.get(step);
         final long amount = action.quantity() > 0L ? action.quantity() : key == null ? 0L : gross(key);
         switch (pending.poll()) {
             case LOCK -> beginLock(Kind.LOCK, holdsFor(at, key, amount), stepLocks);
@@ -366,11 +412,12 @@ final class ComposedRun implements IMachineWork {
     /* What every step with LOCK in front will use, together, as is free now: what the LOCK before the first holds. */
     private Map<StorageKey, Long> upfront() {
         final Map<StorageKey, Long> all = new LinkedHashMap<>();
-        for (final IqlComposed.Step each : composed.steps()) {
+        for (int i = 0; i < composed.steps().size(); i++) {
+            final IqlComposed.Step each = composed.steps().get(i);
             if (!each.has(IqlComposed.Prep.LOCK)) {
                 continue;
             }
-            final StorageKey key = StorageKey.byName(each.action().item());
+            final StorageKey key = keys.get(i);
             final long amount = each.action().quantity() > 0L ? each.action().quantity()
                     : key == null ? 0L : gross(key);
             holdsFor(each, key, amount).forEach((item, wanted) -> all.merge(item, wanted, Long::sum));
@@ -388,13 +435,13 @@ final class ComposedRun implements IMachineWork {
             return Map.of();
         }
         if (at.action().verb() == IqlVerb.CRAFT) {
-            return CraftCheck.of(mainframe, key, amount).uses();
+            return CraftCheck.of(mainframe, key, amount, ownHeld()).uses();
         }
         return Map.of(key, Math.min(amount, gross(key)));
     }
 
     private void beginLock(final Kind kind, final Map<StorageKey, Long> holds, final List<String> into) {
-        current = phase(kind, OperationRecord.TYPE_LOCK, "LOCK " + listed(holds), total(holds));
+        current = phase(kind, OperationRecord.TYPE_LOCK, listed(holds), total(holds));
         lockingFor = new LinkedHashMap<>(holds);
         if (lockingFor.isEmpty()) {
             current.state = OperationRecord.SubRow.SUB_COMPLETED;
@@ -437,14 +484,14 @@ final class ComposedRun implements IMachineWork {
         final IqlOperation action = composed.steps().get(at).action();
         if (action.options().held() == IqlOptions.Held.NOWAIT) {
             end(OperationRecord.STATUS_FAILED, OperationFailure.of(HELD_NOW, String.valueOf(at + 1),
-                    current.label));
+                    said(current)));
             return;
         }
         final long patience = action.options().waitTicks() > 0L ? action.options().waitTicks()
                 : OperationBalance.waitingTimeoutTicks();
         if (++waited > patience) {
             end(OperationRecord.STATUS_RESOURCE_LOCKED, OperationFailure.of(HELD, String.valueOf(at + 1),
-                    current.label));
+                    said(current)));
         }
     }
 
@@ -452,11 +499,12 @@ final class ComposedRun implements IMachineWork {
     private void fetch(final IqlComposed.Step at, @Nullable final StorageKey key, final long amount) {
         final Map<StorageKey, Long> missing = new LinkedHashMap<>();
         if (key != null && at.action().verb() == IqlVerb.CRAFT) {
-            missing.putAll(CraftCheck.of(mainframe, key, amount).lacks());
+            // What the chain holds for the craft is not missing: only what neither it nor the network has is brought.
+            missing.putAll(CraftCheck.of(mainframe, key, amount, ownHeld()).lacks());
         } else if (key != null && amount > gross(key)) {
             missing.put(key, amount - gross(key));
         }
-        current = phase(Kind.FETCH, OperationRecord.TYPE_FETCH, "FETCH " + listed(missing), total(missing));
+        current = phase(Kind.FETCH, OperationRecord.TYPE_FETCH, listed(missing), total(missing));
         if (missing.isEmpty()) {
             current.state = OperationRecord.SubRow.SUB_COMPLETED;
             current = null;
@@ -486,7 +534,7 @@ final class ComposedRun implements IMachineWork {
     /* CRAFT in front: what is still missing of the item made, before the action takes it. */
     private void craftMissing(final IqlComposed.Step at, @Nullable final StorageKey key, final long amount) {
         final long missing = key == null ? 0L : amount - gross(key);
-        current = phase(Kind.CRAFT, OperationRecord.TYPE_CRAFT, "CRAFT " + Math.max(0L, missing) + " "
+        current = phase(Kind.CRAFT, OperationRecord.TYPE_CRAFT, Math.max(0L, missing) + " "
                 + shown(key, at.action().item()), Math.max(0L, missing));
         if (missing <= 0L) {
             current.state = OperationRecord.SubRow.SUB_COMPLETED;
@@ -509,9 +557,9 @@ final class ComposedRun implements IMachineWork {
                 options.memoryOn(), options.forNetwork(), IqlPlace.NONE, "", options.usingLock(), options.held(),
                 options.waitTicks())) : action;
         final long planned = action.quantity() > 0L ? action.quantity() : 0L;
-        current = phase(Kind.ACT, typeOf(action.verb()), action.verb().name() + " "
-                + (planned > 0L ? planned + " " : "") + shown(StorageKey.byName(action.item()), action.item()),
-                planned);
+        // The row's kind says the verb, as the Operations list says an Operation's: the label names only what it is of.
+        current = phase(Kind.ACT, typeOf(action.verb()), (planned > 0L ? planned + " " : "")
+                + shown(keys.get(step), action.item()), planned);
         final ICliComputer.OpResult said = started(at.text(), () -> spending(() -> iql.execute(asked)));
         if (children.isEmpty()) {
             if (said.ok()) {
@@ -555,26 +603,49 @@ final class ComposedRun implements IMachineWork {
                 mainframe.capturingStarted(() -> locks.spendingAll(all, work));
         for (final UUID made : ran.operations()) {
             locks.letSpendAll(made, all);
+            spenders.add(made);
         }
         return ran.answer();
     }
 
-    /* A phase's children all settled: on to the next phase with what they moved, or the end, when nothing moved. */
+    /* What the chain and the step at hand hold for the run now, by item. */
+    private Map<StorageKey, Long> ownHeld() {
+        final HandLocks locks = mainframe.networkIndex().handLocks();
+        final Map<StorageKey, Long> held = new LinkedHashMap<>();
+        for (final String name : everyLock()) {
+            final HandLocks.HandLock lock = locks.named(name);
+            if (lock != null) {
+                held.merge(lock.key(), lock.amount(), Long::sum);
+            }
+        }
+        return held;
+    }
+
+    /*
+     * A phase's children all settled: on to the next phase with what they moved, or the end, when nothing moved. The
+     * step that fails ends the chain there, with the reason its own Operation gave.
+     */
     private void settle(final long moved) {
         boolean failed = !children.isEmpty();
         boolean whole = true;
+        String why = "";
         for (final UUID child : children) {
-            final OperationRecord record = settled(child);
+            final OperationRecord record = outcome(child, mainframe.findOperation(child));
             final byte ended = record == null ? OperationRecord.STATUS_COMPLETED : record.status();
             failed &= ended != OperationRecord.STATUS_COMPLETED && ended != OperationRecord.STATUS_PARTIAL
                     && (record == null || record.moved() <= 0L);
             whole &= ended == OperationRecord.STATUS_COMPLETED;
+            if (why.isEmpty() && record != null && ended != OperationRecord.STATUS_COMPLETED) {
+                why = record.failureText().map(Component::getString).orElse("");
+            }
         }
         current.moved = moved;
         if (failed) {
             current.state = OperationRecord.SubRow.SUB_FAILED;
-            end(OperationRecord.STATUS_FAILED, OperationFailure.of(STEP_FAILED, String.valueOf(step + 1),
-                    String.valueOf(composed.steps().size()), current.label));
+            final String at = String.valueOf(step + 1);
+            final String of = String.valueOf(composed.steps().size());
+            end(OperationRecord.STATUS_FAILED, why.isEmpty() ? OperationFailure.of(STEP_FAILED, at, of, said(current))
+                    : OperationFailure.of(STEP_FAILED_WHY, at, of, said(current), why));
             return;
         }
         partial |= !whole;
@@ -584,8 +655,24 @@ final class ComposedRun implements IMachineWork {
 
     private void fail(final ICliComputer.OpResult said) {
         current.state = OperationRecord.SubRow.SUB_FAILED;
-        end(OperationRecord.STATUS_FAILED, OperationFailure.of(STEP_FAILED, String.valueOf(step + 1),
-                String.valueOf(composed.steps().size()), current.label + ": " + said.message().english()));
+        end(OperationRecord.STATUS_FAILED, OperationFailure.of(STEP_FAILED_WHY, String.valueOf(step + 1),
+                String.valueOf(composed.steps().size()), said(current), said.message().english()));
+    }
+
+    /* A phase as a sentence names it: its verb, then what it is of. */
+    private static String said(final Phase phase) {
+        return OperationTypeId.verbOf(phase.type) + " " + phase.label;
+    }
+
+    /*
+     * How the Operation {@code child} ended: its row in the log, or, when it ended this very tick and the log has not
+     * been written yet, the Operation as it stands. Read from the log alone, a step that had just failed had no row,
+     * and was taken for one that went through.
+     */
+    @Nullable
+    private OperationRecord outcome(final UUID child, @Nullable final INetworkOperation live) {
+        final OperationRecord logged = settled(child);
+        return logged != null || live == null ? logged : live.toRecord();
     }
 
     private void finish() {
@@ -596,6 +683,9 @@ final class ComposedRun implements IMachineWork {
         releaseAll(stepLocks);
         releaseAll(chainLocks);
         releaseFar();
+        final HandLocks locks = mainframe.networkIndex().handLocks();
+        spenders.forEach(locks::forget);
+        spenders.clear();
         lockingFor = Map.of();
         status = ending;
         cause = why;

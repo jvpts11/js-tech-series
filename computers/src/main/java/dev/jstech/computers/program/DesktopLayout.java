@@ -8,6 +8,8 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.gui.DroidixStyle;
+import dev.jstech.computers.gui.UnixStyle;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +24,10 @@ public final class DesktopLayout {
     private String wallpaper = "";
     /** CDE's palette and the backdrop of each workspace, as {@code CdeStyle} keeps them; empty until one is chosen. */
     private String cdeStyle = "";
+    /** Droidix's theme, light and widgets, as {@code DroidixStyle} keeps them; empty until one is chosen. */
+    private String droidixStyle = "";
+    /** The theme, tone and colour of GNOME, Plasma or Cinnamon, as {@code UnixStyle} keeps them; empty likewise. */
+    private String unixStyle = "";
     /**
      * Free-positioned desktop icon cells, keyed by the icon's stable id ({@code app:<label>} for a program
      * launcher, {@code file:<name>} for a desktop file or folder). Each value packs the grid column in the
@@ -67,6 +73,24 @@ public final class DesktopLayout {
         this.cdeStyle = style == null || style.equals(CdeStyle.DEFAULT) ? "" : style.encoded();
     }
 
+    /** Droidix's look on this machine. */
+    public DroidixStyle droidixStyle() {
+        return DroidixStyle.parse(this.droidixStyle);
+    }
+
+    public void setDroidixStyle(final DroidixStyle style) {
+        this.droidixStyle = style == null || style.equals(DroidixStyle.DEFAULT) ? "" : style.encoded();
+    }
+
+    /** The look GNOME, KDE Plasma or Cinnamon has on this machine. */
+    public UnixStyle unixStyle() {
+        return UnixStyle.parse(this.unixStyle);
+    }
+
+    public void setUnixStyle(final UnixStyle style) {
+        this.unixStyle = style == null || style.equals(UnixStyle.DEFAULT) ? "" : style.encoded();
+    }
+
     /** A read-only view of every pinned desktop icon's cell, keyed by its stable id. */
     public Map<String, Integer> iconCells() {
         return Map.copyOf(this.iconCells);
@@ -99,6 +123,12 @@ public final class DesktopLayout {
         if (!this.cdeStyle.isEmpty()) {
             tag.putString("CdeStyle", this.cdeStyle);
         }
+        if (!this.droidixStyle.isEmpty()) {
+            tag.putString("DroidixStyle", this.droidixStyle);
+        }
+        if (!this.unixStyle.isEmpty()) {
+            tag.putString("UnixStyle", this.unixStyle);
+        }
         if (!this.iconCells.isEmpty()) {
             final ListTag cells = new ListTag();
             for (final Map.Entry<String, Integer> e : this.iconCells.entrySet()) {
@@ -114,6 +144,8 @@ public final class DesktopLayout {
     void load(final CompoundTag tag) {
         this.wallpaper = tag.getString("Wallpaper");
         this.cdeStyle = tag.getString("CdeStyle");
+        this.droidixStyle = tag.getString("DroidixStyle");
+        this.unixStyle = tag.getString("UnixStyle");
         this.iconCells.clear();
         for (final Tag entry : tag.getList("IconCells", Tag.TAG_COMPOUND)) {
             final CompoundTag c = (CompoundTag) entry;

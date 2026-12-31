@@ -14,6 +14,7 @@ import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.Trc;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
@@ -29,6 +30,8 @@ final class SoukBrowseView {
     private static final int GRID_X = 113;
     private static final int GAP = 7;
     private static final int CARD_H = 88;
+    /** A wallet to pay with: its name and what it holds, and under them where it is and what is on its way to it. */
+    private static final int WALLET_ROW = 21;
     private static final int MENU_ROW = 15;
     private static final SoukPath.Page[] MENU = {SoukPath.Page.HOME, SoukPath.Page.ITEMS, SoukPath.Page.FILES,
         SoukPath.Page.OTHER};
@@ -53,8 +56,8 @@ final class SoukBrowseView {
             final String to = MENU[i] == SoukPath.Page.HOME ? "/" : SoukPath.of(MENU[i]).target();
             page.hit("browse:" + i, x + 10, my - 3, font.width(label) + 6, 13, () -> page.go(to));
         }
-        Draw.text(g, font, GameText.resolve(SoukTexts.SELLERS.with(view.site().sellers())), x + 12, y + 95, c.dim());
-        Draw.text(g, font, GameText.resolve(SoukTexts.LISTINGS.with(view.site().listings())), x + 12, y + 106,
+        Draw.text(g, font, GameText.resolve(SoukTexts.SELLERS.of(view.site().sellers())), x + 12, y + 95, c.dim());
+        Draw.text(g, font, GameText.resolve(SoukTexts.LISTINGS.of(view.site().listings())), x + 12, y + 106,
                 c.dim());
         final int gx = x + GRID_X;
         final int gw = w - GRID_X - SoukLook.MARGIN;
@@ -121,7 +124,7 @@ final class SoukBrowseView {
         final int buyY = ny + 6;
         buy(page, g, font, card, tx, buyY, rw);
         seller(page, g, font, card, x + 12, y + 153);
-        return Math.max(216, buyY + SoukLook.BUTTON_H + 10 - y);
+        return Math.max(216, buyY + SoukLook.BUTTON_H + 24 - y);
     }
 
     /** The check-out: what is bought, and which of the account's wallets on this computer pays. */
@@ -162,7 +165,7 @@ final class SoukBrowseView {
             if (!wallet.added()) {
                 continue;
             }
-            final int ry = y + 49 + row * 15;
+            final int ry = y + 49 + row * WALLET_ROW;
             final boolean ethera = Coin.of(wallet.address()) == Coin.ETA;
             final boolean usable = !ethera && !wallet.path().isEmpty();
             if (chosen.isEmpty() && usable) {
@@ -172,20 +175,26 @@ final class SoukBrowseView {
             final boolean picked = usable && wallet.path().equals(chosen);
             SoukLook.tick(g, px, ry, picked);
             final int ink = usable ? c.ink() : c.dim();
-            Draw.text(g, font, Texts.clip(font, wallet.label(), 40), px + 13, ry, ink);
-            final String where = ethera ? GameText.resolve(SoukTexts.ETHERA_ONLY) : wallet.path().isEmpty()
-                    ? GameText.resolve(SoukTexts.NOT_HERE) : SoukAccountView.where(wallet.where());
-            Draw.text(g, font, Texts.clip(font, where, right - px - 150), px + 53, ry, c.dim());
             final String balance = GameText.resolve(SoukTexts.AMOUNT.with(Trc.money(wallet.balance()),
                     ethera ? "ETA" : "TRC"));
             Draw.text(g, font, balance, right - font.width(balance), ry, ink);
+            Draw.text(g, font, Texts.clip(font, wallet.label(), right - px - 19 - font.width(balance)), px + 13, ry,
+                    ink);
+            // Under its name where it is, and under what it holds what is on its way to it.
+            final String waits = wallet.pending() > 0L ? SoukAccountView.waiting(wallet) : "";
+            final int waitsW = Math.round(font.width(waits) * SoukLook.SMALL);
+            Draw.textScaled(g, font, waits, right - waitsW, ry + 10, c.dim(), SoukLook.SMALL);
+            final String where = ethera ? GameText.resolve(SoukTexts.ETHERA_ONLY) : wallet.path().isEmpty()
+                    ? GameText.resolve(SoukTexts.NOT_HERE) : SoukAccountView.where(wallet.where());
+            Draw.textScaled(g, font, Texts.clip(font, where, (int) ((right - px - 19 - waitsW) / SoukLook.SMALL)),
+                    px + 13, ry + 10, c.dim(), SoukLook.SMALL);
             if (usable) {
                 final String path = wallet.path();
-                page.hit("wallet:" + row, px, ry - 2, right - px, 12, () -> page.payWallet = path);
+                page.hit("wallet:" + row, px, ry - 2, right - px, WALLET_ROW - 2, () -> page.payWallet = path);
             }
             row++;
         }
-        final int by = y + 49 + Math.max(3, row) * 15 + 2;
+        final int by = y + 49 + Math.max(2, row) * WALLET_ROW + 4;
         SoukLook.button(g, font, GameText.resolve(SoukTexts.PAY_BUTTON), px, by, 140, SoukLook.BUTTON_H, true);
         final String wallet = chosen;
         page.hit("pay", px, by, 140, SoukLook.BUTTON_H, () -> page.ask(SoukActions.PAY,
@@ -206,13 +215,29 @@ final class SoukBrowseView {
         SoukLook.card(g, cx, cy, cw, CARD_H);
         SoukLook.picture(g, card.kind(), card.item(), cx + cw / 2, cy + 23, card.kind() == 0 ? 32 : 24);
         SoukLook.badge(g, font, card.kind(), cx + 4, cy + 4);
-        Draw.text(g, font, Texts.clip(font, card.title(), cw - 8), cx + 5, cy + 44, c.ink());
+        title(g, font, card.title(), cx + 5, cy + 44, cw - 8, c.ink());
         Draw.text(g, font, GameText.resolve(SoukTexts.PRICE.with(Trc.money(card.price()))), cx + 5, cy + 56,
                 c.souk());
         SoukLook.stars(g, cx + 5, cy + 69, card.ratingTenths());
         Draw.textScaled(g, font, Texts.clip(font, card.seller(), (int) ((cw - 43) / SoukLook.SMALL)), cx + 38,
                 cy + 69, c.dim(), SoukLook.SMALL);
         Draw.textScaled(g, font, note(card), cx + 5, cy + 78, c.dim(), SoukLook.SMALL);
+    }
+
+    /* A listing's name on its card: on one line where it fits, else small on two, cut only past those. */
+    private static void title(final GuiGraphics g, final Font font, final String title, final int x, final int y,
+                              final int w, final int ink) {
+        if (font.width(title) <= w) {
+            Draw.text(g, font, title, x, y, ink);
+            return;
+        }
+        final int room = (int) (w / SoukLook.SMALL);
+        final List<String> lines = TextTable.wrap(title, room, font::width);
+        Draw.textScaled(g, font, lines.getFirst(), x, y - 2, ink, SoukLook.SMALL);
+        if (lines.size() > 1) {
+            Draw.textScaled(g, font, Texts.clip(font, String.join(" ", lines.subList(1, lines.size())), room), x,
+                    y + 5, ink, SoukLook.SMALL);
+        }
     }
 
     /** {@code permille} as a percentage, a tenth shown only when there is one. */
@@ -293,7 +318,13 @@ final class SoukBrowseView {
         final String text = wallet == null ? GameText.resolve(SoukTexts.NO_WALLET_HERE)
                 : GameText.resolve((card.kind() == 0 ? SoukTexts.PAID_FROM_ITEMS : card.kind() == 1
                 ? SoukTexts.PAID_FROM_FILE : SoukTexts.PAID_FROM_OTHER).with(SoukAccountView.fileName(wallet)));
-        Draw.text(g, font, Texts.clip(font, text, rw - 115), tx + 115, y + 5, wallet == null ? c.amber() : c.dim());
+        // Beside the button where it fits, else under it: the last words are the ones that say when the money goes.
+        final int ink = wallet == null ? c.amber() : c.dim();
+        if (font.width(text) <= rw - 115) {
+            Draw.text(g, font, text, tx + 115, y + 5, ink);
+        } else {
+            Draw.text(g, font, Texts.clip(font, text, rw), tx, y + SoukLook.BUTTON_H + 4, ink);
+        }
     }
 
     /* The account's first wallet on this computer that pays in TRC, or null. */

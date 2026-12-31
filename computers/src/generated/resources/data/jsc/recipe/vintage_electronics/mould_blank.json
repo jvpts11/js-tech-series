@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 4,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 1,
-      "item": "jscore:chromium_nugget"
+      "tag": "c:nuggets/chromium"
     }
   ],
   "outputs": [

@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 1,
@@ -15,7 +15,7 @@
     },
     {
       "count": 8,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 2,

@@ -34,6 +34,7 @@ import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.blockentity.QuantumComputerBlockEntity;
 import dev.jstech.computers.blockentity.ScannerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.SubframeBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.blockentity.VinylDriveBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
@@ -71,6 +72,9 @@ public final class ComputingLooks {
     public static final GeoLook<MainframeBlockEntity> MAINFRAME = GeoLook.of(JsComputers.MODID, "mainframe",
             "mainframe", mainframe -> mainframe.getBlockState().getBlock() instanceof MainframeBlock block
                     ? block.cabinetModel() : mainframe(mainframe.cabinetEra()));
+    /** The Subframes' cabinets, by era, beside the Mainframe's; they share the roof fans' animation. */
+    public static final GeoLook<SubframeBlockEntity> SUBFRAME = GeoLook.of(JsComputers.MODID, "mainframe",
+            "subframe", subframe -> subframe(subframe.cabinetEra()));
     /** The WAN Gateway Computer's cabinets, by era, beside the Mainframe's; they share the roof fans' animation. */
     public static final GeoLook<WanGatewayBlockEntity> WAN_GATEWAY = GeoLook.of(JsComputers.MODID, "mainframe",
             "wan_gateway", gateway -> gateway.getBlockState().getBlock() instanceof WanGatewayBlock block
@@ -164,19 +168,22 @@ public final class ComputingLooks {
             "seismic", "seismic_survey_station", station -> "seismic_survey_station");
     /** Nothing of the station hides at rest: its item shows the whole rig. */
     public static final List<String> SEISMIC_STATION_AT_REST = List.of();
-    /** The Dock Station: one model, its trays marking where each disk is drawn, no clips. */
+    /** The Dock Station: one model, its steps marking where each disk is drawn, no clips. */
     public static final GeoLook<DockStationBlockEntity> DOCK_STATION = GeoLook.of(JsComputers.MODID, "dock",
             "dock_station", dock -> "dock_station");
     /**
-     * The Dock Station's power lamp, each tray's lamp, and the place in its USB port where a stick plugged in is drawn,
-     * as the stick's own item, the way the Pattern Encoder draws it.
+     * The Dock Station's power lamp; and for each tray, the lamps of a disk at rest and of one being read, the size
+     * lit on the front while it holds one, where its letter goes over that, and where the disk stands.
      */
-    public static final String DOCK_POWER_LAMP = "lamp_power";
-    public static final List<String> DOCK_BAY_LAMPS = List.of("lamp_bay_hdd", "lamp_bay_ssd", "lamp_bay_nvme");
+    public static final String DOCK_POWER_LAMP = "lamp_power_glow";
+    public static final List<String> DOCK_IDLE_LAMPS = List.of("hdd_idle_glow", "ssd_idle_glow", "nvme_idle_glow");
+    public static final List<String> DOCK_BUSY_LAMPS = List.of("hdd_busy_glow", "ssd_busy_glow", "nvme_busy_glow");
+    public static final List<String> DOCK_SIZES = List.of("hdd_size", "ssd_size", "nvme_size");
+    public static final List<String> DOCK_LETTERS = List.of("letter_hdd", "letter_ssd", "letter_nvme");
     public static final List<String> DOCK_BAYS = List.of("bay_hdd", "bay_ssd", "bay_nvme");
-    /** What the Dock's item does not show: its lamps. */
-    public static final List<String> DOCK_AT_REST = List.of(DOCK_POWER_LAMP, "lamp_bay_hdd", "lamp_bay_ssd",
-            "lamp_bay_nvme");
+    /** What the Dock's item does not show: its lamps, and the sizes lit for a disk. */
+    public static final List<String> DOCK_AT_REST = List.of(DOCK_POWER_LAMP, "hdd_idle_glow", "ssd_idle_glow",
+            "nvme_idle_glow", "hdd_busy_glow", "ssd_busy_glow", "nvme_busy_glow", "hdd_size", "ssd_size", "nvme_size");
     /** The drives, one model each: a floppy drive, a CD drive and a DVD drive are different machines. */
     /** The Crypto Shop Terminal: the payment kiosk as approved, two blocks tall, its front to the north. */
     public static final GeoLook<CryptoShopTerminalBlockEntity> CRYPTO_SHOP_TERMINAL = GeoLook.of(JsComputers.MODID,
@@ -263,6 +270,8 @@ public final class ComputingLooks {
     /* Each era's model of each family; an era after the Advanced is drawn as the Advanced is, until it has its own. */
     private static final EraTable<String> MAINFRAMES = EraTable.ofFive("vintage_mainframe", "legacy_mainframe",
             "transition_mainframe", "mainframe", "advanced_mainframe");
+    private static final EraTable<String> SUBFRAMES = EraTable.ofFive("vintage_subframe", "legacy_subframe",
+            "transition_subframe", "subframe", "advanced_subframe").from(HardwareEra.EXA, "exa_subframe");
     private static final EraTable<String> WAN_GATEWAYS = EraTable.ofFive("vintage_wan_gateway",
             "legacy_wan_gateway", "transition_wan_gateway", "wan_gateway", "advanced_wan_gateway")
             .from(HardwareEra.EXA, "exa_wan_gateway");
@@ -369,6 +378,11 @@ public final class ComputingLooks {
     /** The model of a Mainframe cabinet of {@code era}. */
     public static String mainframe(final Era era) {
         return MAINFRAMES.get(era);
+    }
+
+    /** The model of a Subframe of {@code era}. */
+    public static String subframe(final Era era) {
+        return SUBFRAMES.get(era);
     }
 
     /**

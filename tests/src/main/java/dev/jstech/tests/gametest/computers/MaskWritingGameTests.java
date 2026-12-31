@@ -294,14 +294,14 @@ public final class MaskWritingGameTests {
     private static BlockPos linkedLegacyStation(final GameTestHelper helper, final EraKit kit) {
         final ChainMachine legacy = machine("lithography_legacy");
         final BlockPos terminal = formed(helper, legacy);
-        TestCables.lay(helper, place(legacy, "peripheral_port").east(), ComputingModule.VINTAGE_PERIPHERAL_CABLE);
+        TestCables.lay(helper, place(legacy, "peripheral_port").south(), ComputingModule.VINTAGE_PERIPHERAL_CABLE);
         EraNetwork.runningComputer(TestWorldBuilder.forGameTest(helper), kit, computerPlace());
         return terminal;
     }
 
-    /* Where the station's computer stands: two blocks east of its peripheral port, past the cable. */
+    /* Where the station's computer stands: two blocks out of its peripheral port's face, past the cable. */
     private static BlockPos computerPlace() {
-        return place(machine("lithography_legacy"), "peripheral_port").east(2);
+        return place(machine("lithography_legacy"), "peripheral_port").south(2);
     }
 
     private static AbstractComputerBlockEntity computer(final GameTestHelper helper) {

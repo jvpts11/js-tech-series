@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.os.IOsHost;
@@ -33,6 +34,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -106,6 +108,23 @@ final class GuestSpaces {
     }
 
     /**
+     * {@code viewer} has the console of the running guest {@code key} open in their shell window {@code session}, on
+     * the screen of the computer {@code at}: what comes out at that console is sent there from now on. False when that
+     * guest runs no more.
+     */
+    <M extends BlockEntity & IOsHost> boolean openConsole(final M machine, final GuestKey key,
+                                                          final ServerPlayer viewer, final int session,
+                                                          final IHostAddress at) {
+        return within(machine, key, () -> {
+            if (focused == null || !focused.key().equals(key)) {
+                return false;
+            }
+            focused.terminal().open(viewer, session, at);
+            return true;
+        });
+    }
+
+    /**
      * Runs every running guest's programs a tick, each with its guest in focus, after keeping one space for each guest
      * that runs; whether any ran. Asked with no guest in focus, as the machine's own state lists its guests.
      */
@@ -116,7 +135,20 @@ final class GuestSpaces {
         }
         boolean ran = false;
         for (final Space space : spaces.values()) {
+            // The jobs left with a guest are the guest's, run at its own prompt.
+            if (!space.jobs().idle(space.console()) && machine.getLevel() instanceof ServerLevel level
+                    && machine instanceof IComputerTerminalHost terminal) {
+                ran |= within(space.key(), () -> space.jobs().tick(terminal, level,
+                        lines -> space.terminal().tell(level, lines)));
+            }
             ran |= within(space.key(), space.host()::tick);
+            // Its own console: what stands in front of it goes on, and what the programs printed there is sent.
+            if (machine.getLevel() instanceof ServerLevel level) {
+                within(space.key(), () -> {
+                    space.terminal().tick(level);
+                    return true;
+                });
+            }
             // What is being installed in a guest is in the guest's own console, which its machine's tick never sees.
             if (space.console().setup() != null && machine.getLevel() instanceof ServerLevel level) {
                 within(space.key(), () -> {
@@ -154,6 +186,7 @@ final class GuestSpaces {
             one.put(CONSOLE, console);
             final CompoundTag programs = new CompoundTag();
             space.host().save(programs);
+            space.jobs().save(programs);
             one.put(PROGRAMS, programs);
             list.add(one);
         }
@@ -177,6 +210,7 @@ final class GuestSpaces {
                     one.getString(ROOT));
             space.console().load(one.getCompound(CONSOLE));
             space.host().load(one.getCompound(PROGRAMS));
+            space.jobs().load(one.getCompound(PROGRAMS));
             spaces.put(key, space);
         }
     }
@@ -212,6 +246,7 @@ final class GuestSpaces {
 
     /* A guest stops: its programs end and nothing stays before its prompt, and its system is kept as it stands. */
     private void rest(final Space space) {
+        space.jobs().clear();
         space.host().programs().stopAll();
         space.console().newSession();
         final CompoundTag console = new CompoundTag();
@@ -426,6 +461,8 @@ final class GuestSpaces {
         private final String root;
         private final ComputerConsoleState console = new ComputerConsoleState();
         private final ProgramHost host;
+        private final JobTools jobs = new JobTools();
+        private final GuestTerminal terminal;
         /* Set once a second with no guest in focus, read by the programs' tick, which runs with the guest in focus. */
         private double share = 1.0;
         /* The memory it was given, in megabytes, 0 for a zone with no ceiling; set with its share. */
@@ -438,6 +475,12 @@ final class GuestSpaces {
             this.system = system;
             this.root = root;
             this.host = new ProgramHost(machine, () -> this.share);
+            this.terminal = new GuestTerminal(machine, this);
+        }
+
+        /** Its console, in the windows its hypervisor's console is open in. */
+        GuestTerminal terminal() {
+            return terminal;
         }
 
         int memoryMb() {
@@ -467,6 +510,11 @@ final class GuestSpaces {
 
         ProgramHost host() {
             return host;
+        }
+
+        /** What the jobs left with the guest are at. */
+        JobTools jobs() {
+            return jobs;
         }
 
         MachinePrograms programs() {

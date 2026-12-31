@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.tty;
 
+import dev.jstech.computers.vm.program.ProgramGlass;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,4 +57,19 @@ public interface ITtyProcess {
 
     /** Whether the tool has finished, one way or the other, and the prompt may come back. */
     boolean over();
+
+    /**
+     * The keys the tool reads one at a time and the glass it draws on by itself, or null for one that only prints and
+     * asks, as almost every tool does. Only a program a player wrote has one.
+     */
+    @ApiStatus.Internal
+    @Nullable
+    default ProgramGlass glass() {
+        return null;
+    }
+
+    /** A key pressed while the tool reads them one at a time, a letter by its own code. */
+    @ApiStatus.Internal
+    default void pressed(final int key) {
+    }
 }

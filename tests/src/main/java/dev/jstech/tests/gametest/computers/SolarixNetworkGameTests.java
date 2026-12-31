@@ -13,14 +13,21 @@ import dev.jstech.computers.HouseParts;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.ComputerHardwareLayout;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.firmware.NetworkBoot;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.JumpStart;
+import dev.jstech.computers.os.virt.GuestKey;
+import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.SshTerminal;
@@ -52,6 +59,7 @@ public final class SolarixNetworkGameTests {
     private static final String ARENA = "empty";
     private static final int SETTLE = 10;
     private static final String SERVER = "sun-main";
+    private static final String ZONE = "web";
     private static final BlockPos SERVER_AT = new BlockPos(5, 2, 2);
     private static final BlockPos CLIENT_AT = new BlockPos(5, 2, 3);
     private static final ResourceLocation SOLARIX_2 = id("solarix_2");
@@ -64,6 +72,7 @@ public final class SolarixNetworkGameTests {
     public static void jumpStart_installsAVintageSunFromItsOwnFirmware(final GameTestHelper helper) {
         final PersonalComputerBlockEntity server = server(helper, SOLARIX_2);
         final PersonalComputerBlockEntity sun = sparkstation(helper);
+        sun.setCustomName("Sparky");
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     helper.assertTrue(networkEntry(helper, sun).equals("no JumpStart server"),
@@ -72,13 +81,17 @@ public final class SolarixNetworkGameTests {
                     helper.assertTrue(NetworkBoot.boot(helper.getLevel(), sun, JumpStart.OFFER_PREFIX) != null,
                             "so booting from it gets no answer");
                     TestShell.shell(helper, server, "setup_install_server /export/install");
-                    TestShell.shell(helper, server, "add_install_client " + sun.hostname() + " sun4m");
+                    // With no system its hostname is an automatic one nobody sees: it is known by its given name.
+                    TestShell.shell(helper, server, "add_install_client sparky sun4m");
                     helper.assertTrue(networkEntry(helper, sun).equals("JumpStart on " + SERVER),
                             "once it is named, its firmware names the server: " + networkEntry(helper, sun));
                     helper.assertTrue(NetworkBoot.boot(helper.getLevel(), sun, JumpStart.OFFER_PREFIX) == null,
                             "and boots the install from it");
                     helper.assertTrue(sun.installer() != null && sun.installer().handsOff(),
                             "which goes on with nobody at the keyboard");
+                    helper.assertTrue(JumpStart.clientNamed(new RemoteComputerService(server, helper.getLevel())
+                            .computers(), "Sparky").flatMap(NetworkHosts.Host::osHost).filter(sun::equals).isPresent(),
+                            "the server's own list of installs finds it by that name");
                 })
                 .thenSucceed();
     }
@@ -168,6 +181,36 @@ public final class SolarixNetworkGameTests {
         helper.assertTrue(machine.installedDesktopId() == null && !Programs.shippedWith(machine).contains(sunRay),
                 "and one with none lists nothing that needs one: " + Programs.shippedWith(machine));
         helper.succeed();
+    }
+
+    /**
+     * A server in a rack is the computer a desk one is: its system comes with its desktop, it counts every core of its
+     * processors, and a zone in it goes by the zone's own name.
+     */
+    @GameTest(template = ARENA)
+    public static void rackServer_isTheComputerADeskOneIs(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = TestWorldBuilder.forGameTest(helper).placeSeededRack(CLIENT_AT);
+        TestWorldBuilder.takeSystem(rack, 0);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final IOsHost server = rack.unitHost(0);
+                    helper.assertTrue(server.installOs(SOLARIX_10), "Solarix 10 goes on the server");
+                    helper.assertValueEqual(server.installedDesktopId(), id("gnome"), "the desktop it came with");
+                    final int cores = server.currentBuild().cpus().stream().mapToInt(CpuSpec::cores).sum();
+                    helper.assertTrue(cores > 1 && server.cpuCores() == cores, "it works with every core it has: "
+                            + server.cpuCores() + " of " + cores);
+                    for (final Zones.Verb verb : List.of(Zones.Verb.CREATE, Zones.Verb.INSTALL, Zones.Verb.BOOT)) {
+                        helper.assertTrue(Zones.act(server, verb, ZONE, 0, -1).ok(), verb + " " + ZONE);
+                    }
+                    final GuestKey zone = GuestKey.zone(Zones.find(Zones.of(server), ZONE).number());
+                    helper.assertValueEqual(rack.asUnit(0, () -> rack.asGuest(zone, rack::hostname)), ZONE,
+                            "the hostname inside the zone");
+                    helper.assertFalse(rack.asUnit(0, rack::hostname).equals(ZONE), "and the server keeps its own");
+                    final List<String> pool = rack.asUnit(0, () -> TestShell.shell(helper, rack, "zpool status"));
+                    helper.assertTrue(TestShell.says(pool, "c0t0d0s") && !TestShell.says(pool, "ada"),
+                            "its pool names its disk as Solarix does: " + pool);
+                })
+                .thenSucceed();
     }
 
     /* The words of the firmware's network boot entry, or nothing when it lists none. */

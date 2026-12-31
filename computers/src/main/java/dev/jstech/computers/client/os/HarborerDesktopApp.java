@@ -10,9 +10,9 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.HarborPayload;
-import dev.jstech.computers.os.harbor.HarborImages;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -51,11 +51,14 @@ public final class HarborerDesktopApp implements IDesktopApp {
     private final Every sampling = new Every(SAMPLE_GAP_MS);
     private List<HarborPayload.Row> rows = List.of();
     private List<HarborPayload.ImageRow> images = List.of();
+    private List<HarborPayload.ImageRow> registry = List.of();
+    /* The first image drawn of a page with more than it has room for. */
+    private int first;
     private List<String> logs = List.of();
     private int ramMb;
     private String selected = "";
     private String said = "";
-    private String search = "";
+    private final TypedText search = new TypedText(MOST_SOUGHT);
     private boolean searching;
     private Page page = Page.CONTAINERS;
     private Tab tab = Tab.LOGS;
@@ -67,6 +70,8 @@ public final class HarborerDesktopApp implements IDesktopApp {
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("harborer_desktop");
 
+    /** The longest its search takes, past any name of an image or a container. */
+    private static final int MOST_SOUGHT = 64;
     private static final Set<HarborerDesktopApp> OPEN = new HashSet<>();
     private static final int HEAD_H = 18;
     private static final int SIDE_W = 74;
@@ -79,6 +84,8 @@ public final class HarborerDesktopApp implements IDesktopApp {
     /* How soon after a sample the next may be taken: short of the second between two of this window's own. */
     private static final long SAMPLE_GAP_MS = 750L;
     private static final long ASK_EVERY = 20L;
+    private static final long KILOBYTE = 1_024L;
+    private static final long MEGABYTE = KILOBYTE * KILOBYTE;
     /** Harborer Desktop's colours. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/harborer_desktop",
             new Colours(0xFF0E2A4A, 0xFFFFFFFF, 0xFF1C2430, 0xFF6B7684, 0xFFF4F6F9, 0xFFE2E6EC, 0xFF2D7FF9,
@@ -112,10 +119,10 @@ public final class HarborerDesktopApp implements IDesktopApp {
             "No containers yet: run one from the Registry, or with harborer run in a terminal.");
     private static final TextKey NO_VOLUMES = TextKey.of("jsc.harborer_desktop.no_volumes",
             "The containers here keep nothing outside themselves, so there are no volumes.");
-    private static final TextKey NO_BUILDS = TextKey.of("jsc.harborer_desktop.no_builds",
-            "Images come ready from the network registry; nothing is built on this machine.");
+    private static final TextKey NO_BUILDS = TextKey.of("jsc.harborer_desktop.no_builds_yet",
+            "Nothing built here yet: harborer build makes an image from a Harborfile.");
     private static final TextKey RUN = TextKey.of("jsc.harborer_desktop.run", "Run");
-    private static final TextKey SIZE_MADE = TextKey.of("jsc.harborer_desktop.size_made", "%s MB, made %s days ago");
+    private static final TextKey SIZE_MADE = TextKey.of("jsc.harborer_desktop.weight_made", "%s, made %s days ago");
     private static final TextKey INSPECT_LINE = TextKey.of("jsc.harborer_desktop.inspect_line",
             "Image %s, limit %s MB, ports %s");
     private static final TextKey STATS_LINE = TextKey.of("jsc.harborer_desktop.stats_line",
@@ -173,8 +180,12 @@ public final class HarborerDesktopApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(TITLE), x + 6, y + 5, c.paper());
         final int searchX = x + 100;
         g.fill(searchX, y + 3, x + width - 8, y + HEAD_H - 3, c.searchBg());
-        Draw.text(g, font, Texts.clip(font, search.isEmpty() && !searching ? GameText.resolve(SEARCH)
-                : search + (searching ? "_" : ""), width - 116), searchX + 4, y + 5, c.searchInk());
+        if (search.isEmpty() && !searching) {
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(SEARCH), width - 116), searchX + 4, y + 5,
+                    c.searchInk());
+        } else {
+            search.draw(g, font, searchX + 4, y + 5, width - 116, c.searchInk(), searching && TypedText.blinks());
+        }
         renderSide(g, font, c, x, y + HEAD_H, height - HEAD_H);
         final int mx = x + SIDE_W + 6;
         final int mw = width - SIDE_W - 12;
@@ -191,18 +202,27 @@ public final class HarborerDesktopApp implements IDesktopApp {
             final int index = (int) Math.floor((mouseY - lastY - HEAD_H - 6) / 14.0);
             if (index >= 0 && index < Pages.ALL.size()) {
                 page = Pages.ALL.get(index);
+                first = 0;
             }
             return;
         }
         if (page == Page.CONTAINERS) {
             clickContainers(mouseX, mouseY);
-        } else if (page == Page.REGISTRY) {
+        } else {
             // Floored, so a click on the heading over the first Run is no image, never the first.
             final int index = (int) Math.floor((mouseY - lastY - HEAD_H - 20) / ROW_H);
-            if (index >= 0 && index < HarborImages.ALL.size() && mouseX >= lastX + lastW - 50) {
-                ask("run:" + HarborImages.ALL.get(index).ref());
+            final List<HarborPayload.ImageRow> shown = imagesShown();
+            if (index >= 0 && index < roomForImages() && first + index < shown.size()
+                    && mouseX >= lastX + lastW - 50) {
+                ask("run:" + shown.get(first + index).ref());
             }
         }
+    }
+
+    @Override
+    public boolean mouseScrolled(final double delta) {
+        first = Math.clamp(first - (int) Math.signum(delta), 0, Math.max(0, imagesShown().size() - roomForImages()));
+        return true;
     }
 
     @Override
@@ -210,9 +230,7 @@ public final class HarborerDesktopApp implements IDesktopApp {
         if (!searching) {
             return false;
         }
-        if (key == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
-            search = search.substring(0, search.length() - 1);
-        } else if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER) {
+        if (!search.press(key, modifiers) && (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER)) {
             searching = false;
         }
         return true;
@@ -223,7 +241,7 @@ public final class HarborerDesktopApp implements IDesktopApp {
         if (!searching || ch < ' ') {
             return false;
         }
-        search += ch;
+        search.type(ch);
         return true;
     }
 
@@ -238,6 +256,15 @@ public final class HarborerDesktopApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.one("page", () -> this.page, told -> this.page = told, Page.values())
+                .one("tab", () -> this.tab, told -> this.tab = told, Tab.values())
+                .text("container", () -> this.selected, told -> this.selected = told)
+                .text("search", this.search::text, this.search::follow)
+                .number("first", () -> this.first, told -> this.first = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }
@@ -245,6 +272,7 @@ public final class HarborerDesktopApp implements IDesktopApp {
     private void take(final HarborPayload payload) {
         rows = payload.rows();
         images = payload.images();
+        registry = payload.registry();
         logs = payload.logs();
         ramMb = payload.ramMb();
         if (!payload.said().isEmpty()) {
@@ -445,36 +473,46 @@ public final class HarborerDesktopApp implements IDesktopApp {
         }
     }
 
-    private void renderImages(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
-                              final int w, final int h) {
-        Draw.text(g, font, GameText.resolve(IMAGES), x, y, c.ink());
-        for (int i = 0; i < images.size(); i++) {
-            final HarborPayload.ImageRow image = images.get(i);
-            final int ry = y + 16 + i * ROW_H;
-            g.fill(x, ry + ROW_H - 1, x + w, ry + ROW_H, c.line());
-            Draw.text(g, font, image.ref(), x + 4, ry + 1, c.ink());
-            Draw.text(g, font, GameText.resolve(SIZE_MADE.with(image.sizeMb(), image.madeDays())), x + 4, ry + 9,
-                    c.dim());
-        }
+    /* The images of the page shown: the machine's own, those built on it, or those there are to run. */
+    private List<HarborPayload.ImageRow> imagesShown() {
+        return page == Page.IMAGES ? images : page == Page.REGISTRY ? registry
+                : page == Page.BUILDS ? images.stream().filter(HarborPayload.ImageRow::own).toList() : List.of();
     }
 
-    private void renderRegistry(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
-                                final int w, final int h) {
-        Draw.text(g, font, GameText.resolve(REGISTRY), x, y, c.ink());
-        for (int i = 0; i < HarborImages.ALL.size(); i++) {
-            final HarborImages.Image image = HarborImages.ALL.get(i);
+    /* How many of them the page has room for. */
+    private int roomForImages() {
+        return Math.max(1, (lastH - HEAD_H - 8 - 32) / ROW_H);
+    }
+
+    private void renderImages(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
+                              final int w, final int h) {
+        final List<HarborPayload.ImageRow> shown = imagesShown();
+        if (page == Page.BUILDS && shown.isEmpty()) {
+            renderNote(g, font, c, x, y, w, BUILDS, NO_BUILDS);
+            return;
+        }
+        Draw.text(g, font, GameText.resolve(page.label), x, y, c.ink());
+        final int room = roomForImages();
+        first = Math.clamp(first, 0, Math.max(0, shown.size() - room));
+        for (int i = 0; i < room && first + i < shown.size(); i++) {
+            final HarborPayload.ImageRow image = shown.get(first + i);
             final int ry = y + 16 + i * ROW_H;
             g.fill(x, ry + ROW_H - 1, x + w, ry + ROW_H, c.line());
             Draw.text(g, font, image.ref(), x + 4, ry + 1, c.ink());
-            Draw.text(g, font, GameText.resolve(SIZE_MADE.with(image.sizeMb(), image.madeDays())), x + 4, ry + 9,
-                    c.dim());
+            Draw.text(g, font, GameText.resolve(SIZE_MADE.with(weight(image.bytes()), image.madeDays())), x + 4,
+                    ry + 9, c.dim());
             final String run = GameText.resolve(RUN);
             g.fill(x + w - 40, ry + 3, x + w - 4, ry + 14, c.accent());
             Draw.text(g, font, run, x + w - 22 - font.width(run) / 2, ry + 5, c.paper());
         }
         if (!said.isEmpty()) {
-            Draw.text(g, font, Texts.clip(font, said, w), x, y + 20 + HarborImages.ALL.size() * ROW_H, c.dim());
+            Draw.text(g, font, Texts.clip(font, said, w), x, y + 20 + Math.min(room, shown.size()) * ROW_H, c.dim());
         }
+    }
+
+    private static String weight(final long bytes) {
+        return bytes >= MEGABYTE ? bytes / MEGABYTE + " MB" : bytes >= KILOBYTE ? bytes / KILOBYTE + " kB"
+                : bytes + " B";
     }
 
     private static void renderNote(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
@@ -495,7 +533,7 @@ public final class HarborerDesktopApp implements IDesktopApp {
         if (search.isEmpty()) {
             return rows;
         }
-        final String wanted = search.toLowerCase(Locale.ROOT);
+        final String wanted = search.text().toLowerCase(Locale.ROOT);
         return rows.stream().filter(r -> r.name().contains(wanted) || r.image().contains(wanted)).toList();
     }
 
@@ -543,9 +581,9 @@ public final class HarborerDesktopApp implements IDesktopApp {
         IMAGES(HarborerDesktopApp.IMAGES, HarborerDesktopApp::renderImages, app -> app.images.size()),
         VOLUMES(HarborerDesktopApp.VOLUMES, (app, g, font, c, x, y, w, h) -> renderNote(g, font, c, x, y, w,
                 HarborerDesktopApp.VOLUMES, NO_VOLUMES), app -> 0),
-        BUILDS(HarborerDesktopApp.BUILDS, (app, g, font, c, x, y, w, h) -> renderNote(g, font, c, x, y, w,
-                HarborerDesktopApp.BUILDS, NO_BUILDS), app -> -1),
-        REGISTRY(HarborerDesktopApp.REGISTRY, HarborerDesktopApp::renderRegistry, app -> -1);
+        BUILDS(HarborerDesktopApp.BUILDS, HarborerDesktopApp::renderImages, app -> (int) app.images.stream()
+                .filter(HarborPayload.ImageRow::own).count()),
+        REGISTRY(HarborerDesktopApp.REGISTRY, HarborerDesktopApp::renderImages, app -> -1);
 
         private final TextKey label;
         private final IPageRenderer renderer;

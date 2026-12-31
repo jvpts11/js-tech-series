@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.layout.RemoteBarLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -80,7 +81,12 @@ public final class RemoteSessionBar {
                 session.line().pingMs()));
         final int nameX = x + RemoteBarLayout.NAME_X;
         final int room = RemoteBarLayout.buttonX(glassWidth, 1) - RemoteBarLayout.NAME_X - 4;
-        Draw.text(g, font, font.plainSubstrByWidth(name, room), nameX, glassTop + 2, c.ink());
+        if (font.width(name) <= room) {
+            Draw.text(g, font, name, nameX, glassTop + 2, c.ink());
+        } else {
+            // A full name longer than the bar on a small glass is written small before any of it is cut.
+            Texts.small(g, font, Texts.clip(font, name, Texts.smallFits(room)), nameX, glassTop + 3, c.ink());
+        }
         final int afterName = font.width(name) + 6;
         if (afterName < room) {
             Draw.text(g, font, font.plainSubstrByWidth(line, room - afterName), nameX + afterName, glassTop + 2,

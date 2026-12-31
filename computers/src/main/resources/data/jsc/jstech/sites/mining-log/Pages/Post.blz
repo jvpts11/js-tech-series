@@ -1,0 +1,31 @@
+@page "/post"
+@using MiningLog
+<title>Steve's Mining Log</title>
+<div class="sheet">
+<Top Open=""/>
+<div class="columns"><div class="posts">
+@if (Number() >= 0) {
+<div class="title"><div class="date"><b>Day</b><span>@Blog.Entries.Get(Number()).Day</span></div>
+<div><h2>@Blog.Entries.Get(Number()).Title</h2>
+<span class="by">by steve, in @Blog.Entries.Get(Number()).Tags.Get(0)</span></div></div>
+<div class="story"><div style="flex: 1">@Blog.Entries.Get(Number()).Body</div></div>
+<div class="foot">@Blog.Said(Number())</div>
+@foreach (string said in Blog.CommentsOf(Number())) {<div class="comment">@said</div>}
+<p><input size="36" @bind="comment"> <button @onclick="Say">Comment</button></p>
+} else {
+<p>No post has that number. It may have been taken down.</p>
+}
+<p><a href="/">All posts</a></p>
+</div>
+<Side/>
+</div></div>
+@code {
+    string comment = "";
+    int Number() { return Read.Place(Param("p"), Blog.Entries.Count); }
+    void Say() {
+        if (Number() >= 0 && comment != "") {
+            Blog.Say(Number(), comment);
+            comment = "";
+        }
+    }
+}

@@ -60,7 +60,13 @@ public final class StakingPanelPayloads {
             final StakingPool pool = StakingPools.state(level, pools.get(chosen));
             switch (payload.action()) {
                 case StakingPanelRequestPayload.SET_FEE -> pool.setFee((int) payload.value());
-                case StakingPanelRequestPayload.SET_FEE_ADDRESS -> pool.setFeeAddress(payload.text());
+                case StakingPanelRequestPayload.SET_FEE_ADDRESS -> {
+                    // An address with a letter wrong is not taken, and the panel shows the one there was.
+                    if (payload.text().isBlank()
+                            || TeracoinState.of(level.getServer()).ethera().pays(payload.text().trim())) {
+                        pool.setFeeAddress(payload.text());
+                    }
+                }
                 case StakingPanelRequestPayload.RENAME -> pool.rename(payload.text());
                 default -> {
                 }

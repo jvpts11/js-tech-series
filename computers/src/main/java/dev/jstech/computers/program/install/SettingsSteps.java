@@ -37,7 +37,11 @@ final class SettingsSteps {
 
     /** The host name the live medium itself reports. */
     String mediumName() {
-        return this.distro == LiveInstallState.Distro.ARCH ? "archiso" : "livecd";
+        return switch (this.distro) {
+            case ARCH -> "archiso";
+            case GENTOO -> "livecd";
+            case NIXOS -> "nixos";
+        };
     }
 
     /**
@@ -56,13 +60,14 @@ final class SettingsSteps {
 
     /** Names the machine, written into the new system's own file so it is there to read back and carry over. */
     LiveTurn hostname(final String[] parts) {
+        final String name = parts.length > 1 ? parts[1].trim() : "";
         if (!this.files.inside()) {
-            return LiveTurn.refused(NOT_ON_THE_MEDIUM.text());
+            // Alone it only says what the medium is called; giving it a name is what the medium does not take.
+            return name.isEmpty() ? LiveTurn.said(this.mediumName()) : LiveTurn.refused(NOT_ON_THE_MEDIUM.text());
         }
         if (parts.length > 2) {
             return LiveTurn.refused(INVALID_NAME.text());
         }
-        final String name = parts.length > 1 ? parts[1].trim() : "";
         if (name.isEmpty()) {
             final String chosen = this.chosenName();
             return LiveTurn.said(chosen.isEmpty() ? this.mediumName() : chosen);

@@ -35,9 +35,6 @@ public final class RdcLayout {
     public static final int LIST_Y = COMPUTER_Y + FIELD_H + 3;
     public static final int ROW = 20;
     public static final int ROWS = 5;
-    public static final int LIST_H = ROWS * ROW + 2;
-    public static final int USER_Y = LIST_Y + LIST_H + 6;
-    public static final int NOTE_Y = USER_Y + FIELD_H + 5;
     public static final int NOTE_LINE = 10;
     public static final int NOTE_LINES = 3;
     public static final int BUTTON_H = 14;
@@ -96,6 +93,28 @@ public final class RdcLayout {
     /** Where the buttons stand in a window whose content is {@code height} tall: always at its foot. */
     public static int buttonY(final int height) {
         return height - PAD - BUTTON_H;
+    }
+
+    /**
+     * How many computers the list shows in a window whose content is {@code height} tall: the list gives up rows where
+     * the glass is short, so the note under it ends above the buttons, and takes more where there is room.
+     */
+    public static int rows(final int height) {
+        return Math.max(1, ROWS + Math.floorDiv(height - HEIGHT, ROW));
+    }
+
+    public static int listH(final int height) {
+        return rows(height) * ROW + 2;
+    }
+
+    /** Where who connects stands, under the list. */
+    public static int userY(final int height) {
+        return LIST_Y + listH(height) + 6;
+    }
+
+    /** Where the note stands, under who connects. */
+    public static int noteY(final int height) {
+        return userY(height) + FIELD_H + 5;
     }
 
     /** How wide the {@code n}th tab is. */
@@ -181,14 +200,14 @@ public final class RdcLayout {
     private static void picker(final GuiLayout l) {
         l.text("computer", LABEL_X, COMPUTER_Y + 3, LABEL_CHARS, 1.0f);
         l.box("field", FIELD_X, COMPUTER_Y, FIELD_W, FIELD_H);
-        l.box("list", FIELD_X, LIST_Y, FIELD_W, LIST_H);
+        l.box("list", FIELD_X, LIST_Y, FIELD_W, listH(HEIGHT));
         for (int row = 0; row < ROWS; row++) {
             l.text("row-" + row, FIELD_X + 4, LIST_Y + 2 + row * ROW, ROW_CHARS, 1.0f);
         }
-        l.text("user", LABEL_X, USER_Y + 3, LABEL_CHARS, 1.0f);
-        l.box("user-field", FIELD_X, USER_Y, FIELD_W, FIELD_H);
+        l.text("user", LABEL_X, userY(HEIGHT) + 3, LABEL_CHARS, 1.0f);
+        l.box("user-field", FIELD_X, userY(HEIGHT), FIELD_W, FIELD_H);
         for (int line = 0; line < NOTE_LINES; line++) {
-            l.text("note-" + line, LABEL_X, NOTE_Y + line * NOTE_LINE, NOTE_CHARS, 1.0f);
+            l.text("note-" + line, LABEL_X, noteY(HEIGHT) + line * NOTE_LINE, NOTE_CHARS, 1.0f);
         }
         buttons(l);
     }

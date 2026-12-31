@@ -9,6 +9,8 @@ package dev.jstech.computers.neural;
 
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -16,7 +18,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * The item a model's rows in the Operations log show it by (computers/docs/design/ai.md): the item the player chose as
- * its icon, or, for a symbol on a tile, the item it knows first, or paper for an empty one.
+ * its icon, or, for a symbol on a tile, the item it knows first, or paper for an empty one; and the items the AI's
+ * files name by their ids, as items and by the names their players read.
  */
 public final class ModelIcons {
 
@@ -43,6 +46,12 @@ public final class ModelIcons {
             }
         }
         return StorageKey.of(Items.PAPER);
+    }
+
+    /** The item called {@code id} as its players read it, or the id itself for none this game has. */
+    public static Text nameOf(final String id) {
+        final Item item = itemOf(id);
+        return item == Items.AIR ? Text.literal(id) : GameText.of(StorageKey.of(item).displayName());
     }
 
     /** The item called {@code id}, or air for none. */

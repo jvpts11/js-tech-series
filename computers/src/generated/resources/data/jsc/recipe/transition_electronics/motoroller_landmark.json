@@ -23,11 +23,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:glass_lens"
+      "tag": "c:lenses/glass"
     },
     {
       "count": 1,
-      "item": "jscore:polycarbonate_sheet"
+      "tag": "c:sheets/polycarbonate"
     },
     {
       "count": 1,
@@ -35,7 +35,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:indium_tin_oxide_foil"
+      "tag": "c:foils/indium_tin_oxide"
     }
   ],
   "outputs": [

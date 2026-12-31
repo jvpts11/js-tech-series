@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.client.os;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.NiDepositPayload;
@@ -16,12 +15,15 @@ import dev.jstech.computers.operation.payload.workshop.WorkshopActionPayload;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.core.client.gui.component.ContextMenu;
+import java.nio.file.Path;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -59,12 +61,19 @@ final class DesktopInput {
     private long pickedAt;
     /** Whether the button went down on the touch keyboard, whose drag and release are its own. */
     private boolean onKeyboard;
+    /** The window whose title was pressed last, and when, for the press that follows it. */
+    @Nullable
+    private DesktopWindow titlePressed;
+    private long titlePressedAt;
+    /** The keys that work the windows, before any program's own. */
+    private final DesktopKeys keys;
 
     /** How close two clicks on one icon must come to open it, in milliseconds. */
     private static final long DOUBLE_CLICK_MS = 300L;
-    /** Linux Mint's Update Manager, which its shield on the panel opens. */
-    private static final ResourceLocation UPDATE_MANAGER =
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "update_manager");
+    /* The desktops whose windows fill the screen on a double click of the title, and have a menu under it. */
+    private static final Set<PanelStyle> TITLE_FILLS = EnumSet.of(PanelStyle.FRAMES_95, PanelStyle.FRAMES_XP,
+            PanelStyle.FRAMES_7, PanelStyle.FRAMES_10, PanelStyle.FRAMES_11, PanelStyle.KDE, PanelStyle.GNOME,
+            PanelStyle.CINNAMON, PanelStyle.DROIDIX);
     /* The Frames whose Ctrl+Shift+Esc opens the Task Manager: every one since the first with a Task Manager. */
     private static final Set<PanelStyle> TASK_MANAGER_KEYS = EnumSet.of(PanelStyle.FRAMES_XP, PanelStyle.FRAMES_7,
             PanelStyle.FRAMES_10, PanelStyle.FRAMES_11);
@@ -72,10 +81,24 @@ final class DesktopInput {
     DesktopInput(@Nullable final DesktopScreen screen, final DesktopState desktop) {
         this.screen = screen;
         this.desktop = desktop;
+        this.keys = new DesktopKeys(desktop);
     }
 
-    /** A button pressed at a point on the game's screen. */
+    /**
+     * A button pressed at a point on the game's screen. Whatever menu was down and the press did not land on goes with
+     * it, whoever's it is: the desktop's own, one of a program in another window, one of the panel's.
+     */
     Click click(final double absX, final double absY, final int button) {
+        final List<ContextMenu.Down> down = ContextMenu.down();
+        final Click out = clicked(absX, absY, button);
+        final double x = desktop.view().localX(absX);
+        final double y = desktop.view().localY(absY);
+        down.forEach(menu -> menu.closeUnlessAt(x, y));
+        desktop.taskPopup().pressed();
+        return out;
+    }
+
+    private Click clicked(final double absX, final double absY, final int button) {
         // The monitor's frame is not the desktop: nothing on the desktop, nor a slot under it, takes a click there.
         if (!desktop.view().onGlass(absX, absY)) {
             return Click.TAKEN;
@@ -109,7 +132,15 @@ final class DesktopInput {
         final int tbY = view.height() - view.panelBand();
         // A system without its shell has no panel to click, and no icons on its background.
         final boolean shell = !desktop.lacks(SystemTree.Role.SHELL);
+        final DesktopWindow front = desktop.wm().front();
+        final long raised = desktop.wm().raised();
+        final boolean started = desktop.start().isOpen();
         if (shell && clickedPanel(mouseX, mouseY, button, tbY)) {
+            // The bar has the focus after a click on it, unless the click was about a window or the launcher.
+            if (button == 0 && barAt(mouseY, tbY) && !started && !desktop.start().isOpen()
+                    && desktop.wm().front() == front && desktop.wm().raised() == raised) {
+                desktop.wm().focusDesktop();
+            }
             return Click.TAKEN;
         }
         final Click inWindow = clickedWindow(absX, absY, mouseX, mouseY, button);
@@ -124,7 +155,7 @@ final class DesktopInput {
 
     /** The pointer moved to a point on the game's screen with a button held. */
     Click drag(final double absX, final double absY, final int button) {
-        if (onKeyboard || desktop.notices().popupUp() || covered()) {
+        if (onKeyboard || boxed() || covered()) {
             return Click.TAKEN;
         }
         final DesktopViewport view = desktop.view();
@@ -133,7 +164,8 @@ final class DesktopInput {
         if (desktop.volume().mouseDragged(x, y)) {
             return Click.TAKEN;
         }
-        if (desktop.start().dragged(x, y) || desktop.chromoShell().dragged(x)) {
+        if (desktop.start().dragged(x, y) || desktop.chromoShell().dragged(x) || desktop.unixShell().dragged(x)
+                || desktop.droidixShell().dragged(x, y)) {
             return Click.TAKEN;
         }
         if (dragging != null) {
@@ -175,6 +207,8 @@ final class DesktopInput {
         }
         desktop.volume().mouseReleased();
         desktop.chromoShell().released();
+        desktop.droidixShell().released();
+        desktop.unixShell().released();
         if (desktop.notices().releasePopup(x, y, button)) {
             return Click.TAKEN;
         }
@@ -217,7 +251,10 @@ final class DesktopInput {
             snap(dragging, (int) x, (int) y);
         }
         dragging = null;
-        resizing = null;
+        if (resizing != null) {
+            resizing.endResize();
+            resizing = null;
+        }
         return Click.CONTAINER;
     }
 
@@ -230,9 +267,9 @@ final class DesktopInput {
         if (desktop.wifi().isOpen() && desktop.wifi().typed(c)) {
             return true;
         }
-        // Frames 12's Autopilot box takes the typing while its pane is open, and Droidix's and ChromoOS's searches
-        // while they are up.
-        if (FramesAutopilot.typed(desktop, c) || desktop.droidixShell().typed(c) || desktop.chromoShell().typed(c)) {
+        // Droidix's and ChromoOS's searches take the typing while they are up.
+        if (desktop.droidixShell().typed(c) || desktop.chromoShell().typed(c)
+                || desktop.quinceShell().search().typed(c)) {
             return true;
         }
         final DeskFiles files = desktop.fileActions();
@@ -242,6 +279,10 @@ final class DesktopInput {
         }
         // An open launcher's search box takes the typing; it is always focused while it is shown.
         if (desktop.start().type(c)) {
+            return true;
+        }
+        // Frames 12's Autopilot box takes what is typed while its pane is open, under whatever menu is over it.
+        if (FramesAutopilot.typed(desktop, c)) {
             return true;
         }
         final DesktopWindow w = desktop.wm().focused();
@@ -260,6 +301,10 @@ final class DesktopInput {
         }
         final DesktopNotices notices = desktop.notices();
         final PowerDialog power = desktop.power();
+        // The keys that work the windows come before any program's, unless a question of the desktop's own is up.
+        if (!notices.popupUp() && !power.isOpen() && keys.pressed(key, modifiers)) {
+            return true;
+        }
         // Motif's keys for a window's menu come before the window's own program, as a window manager's do.
         if (desktop.panelStyle() == PanelStyle.CDE && !notices.popupUp() && !power.isOpen()
                 && desktop.cdeWindowMenu().keyPressed(key, modifiers, desktop.wm().front())) {
@@ -267,12 +312,14 @@ final class DesktopInput {
         }
         if (notices.popupUp() || power.isOpen() || desktop.deskMenu().isOpen() || desktop.taskbar().menu().isOpen()
                 || desktop.fileActions().isRenaming() || desktop.start().isOpen() || desktop.wifi().isOpen()
-                || FramesAutopilot.open(desktop) || desktop.droidixShell().launcherOpen()
-                || desktop.chromoShell().open()) {
+                || FramesAutopilot.open(desktop) || desktop.droidixShell().open()
+                || desktop.chromoShell().open() || desktop.unixShell().pane() != UnixShell.Pane.NOTHING
+                || desktop.quinceShell().search().isOpen()) {
             return screen != null && screen.keyPressed(key, scanCode, modifiers);
         }
         final DesktopWindow w = desktop.wm().focused();
-        return w != null && (key != 256 || w.app().wantsEscape()) && w.app().keyPressed(key, scanCode, modifiers);
+        return w != null && (key != GLFW.GLFW_KEY_ESCAPE || takesEscape(w))
+                && w.app().keyPressed(key, scanCode, modifiers);
     }
 
     /** A key pressed. */
@@ -289,19 +336,29 @@ final class DesktopInput {
         if (covered()) {
             return Click.CONTAINER;
         }
+        // The screen is printed with whatever is on it, a dialog too; with Alt, the window in front alone.
+        if (key == GLFW.GLFW_KEY_PRINT_SCREEN) {
+            CopiedThings.shoot(desktop, (modifiers & GLFW.GLFW_MOD_ALT) != 0);
+            return Click.TAKEN;
+        }
         // A modal dialog swallows every key; Enter or Escape dismisses it, and nothing leaks behind it.
         if (desktop.notices().keyPopup(key, scanCode, modifiers)) {
             return Click.TAKEN;
         }
-        if (FramesAutopilot.key(desktop, key) || desktop.droidixShell().key(key) || desktop.chromoShell().key(key)) {
+        if (desktop.droidixShell().key(key, modifiers) || desktop.chromoShell().key(key, modifiers)
+                || desktop.unixShell().key(key)) {
             return Click.TAKEN;
         }
-        if (desktop.wifi().isOpen() && desktop.wifi().keyPressed(key)) {
+        if (desktop.wifi().isOpen() && desktop.wifi().keyPressed(key, modifiers)) {
             return Click.TAKEN;
         }
         final VolumePopup volume = desktop.volume();
         if (key == 256 && volume.isOpen()) {
             volume.close();
+            return Click.TAKEN;
+        }
+        if (key == 256 && desktop.battery().isOpen()) {
+            desktop.battery().close();
             return Click.TAKEN;
         }
         if (key == 256 && desktop.playerShell().menuOpen()) {
@@ -322,6 +379,10 @@ final class DesktopInput {
         }
         // The power dialog decides the fate of the whole machine, so it keeps the keyboard as it keeps the mouse.
         if (desktop.power().keyPressed(key)) {
+            return Click.TAKEN;
+        }
+        // The keys that work the windows, where the key was not offered to the desktop ahead of the game.
+        if (keys.pressed(key, modifiers)) {
             return Click.TAKEN;
         }
         // The desktop's menu and a program's are walked with the arrows and left with Escape, like any menu.
@@ -350,7 +411,7 @@ final class DesktopInput {
             return Click.TAKEN;
         }
         // An open launcher owns the keyboard ahead of the desktop, so Escape closes it rather than the desktop.
-        if (desktop.start().keyPressed(key)) {
+        if (desktop.quinceShell().search().key(key, modifiers) || desktop.start().keyPressed(key, modifiers)) {
             return Click.TAKEN;
         }
         // Ctrl+Shift+Esc opens the Task Manager on the Frames that have one, whatever has the focus, as theirs does.
@@ -359,9 +420,26 @@ final class DesktopInput {
             desktop.opener().openTaskManager();
             return Click.TAKEN;
         }
-        // The program with the focus has first refusal, except of Escape, which closes the desktop.
+        // Quince's search comes up over whatever has the focus, as its Command and Space bring it.
+        if (key == GLFW.GLFW_KEY_SPACE && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && desktop.quince()
+                && desktop.quinceShell().look().lights()) {
+            desktop.quinceShell().search().toggle();
+            return Click.TAKEN;
+        }
+        // Autopilot's pane is docked under every menu and box above, each of which Escape puts away before it.
+        if (FramesAutopilot.key(desktop, key, modifiers)) {
+            return Click.TAKEN;
+        }
+        // The program with the focus has first refusal, of Escape too while it has something for it to put away.
         final DesktopWindow w = desktop.wm().focused();
-        if (w != null && (key != 256 || w.app().wantsEscape()) && w.app().keyPressed(key, scanCode, modifiers)) {
+        if (w != null && (key != GLFW.GLFW_KEY_ESCAPE || takesEscape(w))
+                && w.app().keyPressed(key, scanCode, modifiers)) {
+            return Click.TAKEN;
+        }
+        // A menu still down goes before the desktop does, whoever's it is.
+        final List<ContextMenu.Down> down = ContextMenu.down();
+        if (key == GLFW.GLFW_KEY_ESCAPE && !down.isEmpty()) {
+            down.getLast().menu().close();
             return Click.TAKEN;
         }
         // A container screen closes on the inventory key; the desktop must not, or 'E' would put the shell away.
@@ -371,8 +449,17 @@ final class DesktopInput {
         return Click.CONTAINER;
     }
 
+    /** Files of the player's real machine were let go over the game: the window with the focus may take them. */
+    void filesDropped(final List<Path> files) {
+        final DesktopWindow w = desktop.wm().focused();
+        if (!desktop.notices().popupUp() && !covered() && w != null) {
+            w.app().filesDropped(files);
+        }
+    }
+
     /** A key let go goes to the window with the focus, for a program that tells a press from a release. */
     boolean keyReleased(final int key, final int scanCode, final int modifiers) {
+        keys.released(key);
         final DesktopWindow w = desktop.wm().focused();
         return !desktop.notices().popupUp() && !covered() && w != null
                 && w.app().keyReleased(key, scanCode, modifiers);
@@ -380,7 +467,7 @@ final class DesktopInput {
 
     /** The wheel turned at a point on the game's screen; returns whether the desktop took it. */
     boolean scrolled(final double absX, final double absY, final double dy) {
-        if (desktop.notices().popupUp() || covered()) {
+        if (boxed() || covered()) {
             return true;
         }
         // The wheel over the speaker, or over its open control, turns the volume a step a notch.
@@ -389,11 +476,12 @@ final class DesktopInput {
         final double y = view.localY(absY);
         final VolumePopup volume = desktop.volume();
         final int panelY = view.panelOnTop() ? 0 : view.height() - view.panelBand();
-        if (desktop.chromoShell().scrolled(dy)) {
+        if (desktop.chromoShell().scrolled(dy) || desktop.droidixShell().scrolled(dy)) {
             return true;
         }
         if (dy != 0 && desktop.panelStyle() != PanelStyle.CDE && desktop.panelStyle() != PanelStyle.PLAYER
-                && desktop.panelStyle() != PanelStyle.CHROMO && (volume.over(x, y) || !desktop.gnome2()
+                && desktop.panelStyle() != PanelStyle.CHROMO && desktop.panelStyle() != PanelStyle.DROIDIX
+                && (volume.over(x, y) || !desktop.gnome2()
                 && desktop.tray().onSpeaker(x, y, view.width(), panelY, view.panelOnTop()))) {
             volume.nudge(dy > 0 ? 1 : -1);
             return true;
@@ -404,6 +492,16 @@ final class DesktopInput {
         }
         final DesktopWindow w = desktop.wm().front();
         return w != null && w.app().mouseScrolled(dy);
+    }
+
+    /* Whether Escape is the window's: it says so, or a dialog of its own is up, which goes before the desktop does. */
+    private static boolean takesEscape(final DesktopWindow window) {
+        return window.app().wantsEscape() || window.app().modalActive();
+    }
+
+    /* Whether a dialog with no window of its own holds the whole desktop, so nothing under it is dragged or turned. */
+    private boolean boxed() {
+        return desktop.notices().popupUp() && !desktop.notices().inWindow();
     }
 
     /* Whether a greeter, or the lock screen of an RDP session holding the computer, stands over the whole desktop. */
@@ -436,9 +534,9 @@ final class DesktopInput {
         if (desktop.player() != null && desktop.playerShell().menuOpen()) {
             return desktop.playerShell().click(x, y, view.height());
         }
-        // And Droidix's launcher, which goes when a click lands anywhere off it, and OpenWindows' Workspace menu.
-        if (desktop.droidixShell().launcherOpen()) {
-            return desktop.droidixShell().click(x, y, view.height());
+        // And whatever Droidix has over its desk, which goes when a press lands off it, and OpenWindows' own menu.
+        if (desktop.droidixShell().open()) {
+            return desktop.droidixShell().click(x, y);
         }
         // ChromoOS's launcher and quick settings do the same.
         if (desktop.chromoShell().open()) {
@@ -459,6 +557,10 @@ final class DesktopInput {
         final VolumePopup volume = desktop.volume();
         if (volume.isOpen()) {
             volume.mouseClicked(x, y, button);
+            return true;
+        }
+        if (desktop.battery().isOpen()) {
+            desktop.battery().click(x, y);
             return true;
         }
         if (desktop.taskbar().menu().isOpen()) {
@@ -497,6 +599,18 @@ final class DesktopInput {
         return false;
     }
 
+    /*
+     * Whether that height is on a bar the desktop's programs stand on, along the top or the foot; the Quince's, the
+     * players' and the ones with no bar at all have none, their menus being the front window's own.
+     */
+    private boolean barAt(final double mouseY, final int tbY) {
+        if (desktop.quince() || desktop.player() != null || desktop.panelStyle() == PanelStyle.DROIDIX
+                || desktop.panelStyle() == PanelStyle.OPEN_LOOK || desktop.panelStyle() == PanelStyle.CTWM) {
+            return false;
+        }
+        return mouseY >= tbY || desktop.view().panelOnTop() && mouseY < desktop.view().panelBand();
+    }
+
     /**
      * The panel and everything that belongs to it: a balloon over it, its own menu, the speaker, the Start button and
      * an open launcher, and the row of program entries. The bar swallows any click that lands on it and misses all of
@@ -505,7 +619,7 @@ final class DesktopInput {
     private boolean clickedPanel(final double mouseX, final double mouseY, final int button, final int tbY) {
         final DesktopViewport view = desktop.view();
         // A balloon is dismissed by clicking it, and it swallows that click so nothing under it reacts.
-        if (clickedBalloon(mouseX, mouseY, tbY, view.width())) {
+        if (clickedBalloon(mouseX, mouseY)) {
             return true;
         }
         // Plasma's copy notification over the panel: its pause button and its cross, and nothing under it.
@@ -520,9 +634,9 @@ final class DesktopInput {
         if (desktop.player() != null) {
             return desktop.playerShell().click(mouseX, mouseY, view.height());
         }
-        // Droidix's shelf is its whole panel: the ring, its apps and its status.
+        // Droidix's status along the top and its bar at the foot are its whole panel; past them is the desk.
         if (desktop.panelStyle() == PanelStyle.DROIDIX) {
-            return desktop.droidixShell().click(mouseX, mouseY, view.height());
+            return desktop.droidixShell().click(mouseX, mouseY);
         }
         // So is ChromoOS's.
         if (desktop.panelStyle() == PanelStyle.CHROMO) {
@@ -532,14 +646,20 @@ final class DesktopInput {
         if (desktop.panelStyle() == PanelStyle.OPEN_LOOK && desktop.openLookShell().click(mouseX, mouseY)) {
             return true;
         }
-        // CTWM's two small panels at the top: its workspaces and its Icon Manager.
-        if (desktop.panelStyle() == PanelStyle.CTWM && desktop.ctwmShell().click(mouseX, mouseY)) {
+        // CTWM's two small panels at the top, its workspaces and its Icon Manager, where no window covers them.
+        if (desktop.panelStyle() == PanelStyle.CTWM
+                && !DesktopPainter.windowOver(desktop.wm(), (int) mouseX, (int) mouseY)
+                && desktop.ctwmShell().click(mouseX, mouseY)) {
             return true;
         }
         // The panel's menu takes the next click wherever it lands: on an entry it runs it, anywhere else it closes.
         final PanelMenu panelMenu = desktop.panelMenu();
         if (panelMenu.click(mouseX, mouseY) || desktop.winX().click(mouseX, mouseY)) {
             return true;
+        }
+        // GNOME's, Plasma's and Cinnamon's panels answer for all that is on them, and for the menu they open.
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().click(mouseX, mouseY, button);
         }
         final boolean cde = desktop.panelStyle() == PanelStyle.CDE;
         /*
@@ -551,13 +671,21 @@ final class DesktopInput {
             return true;
         }
         // Linux Mint's Update Manager shield on the panel opens the Update Manager.
-        if (button == 0 && !view.panelOnTop() && desktop.tray().onUpdateShield(mouseX, mouseY, view.width(), tbY)) {
-            desktop.opener().openOrFocus(WindowKeys.of(UPDATE_MANAGER));
+        if (button == 0 && !view.panelOnTop() && !desktop.gnome2()
+                && desktop.tray().onUpdateShield(mouseX, mouseY, view.width(), tbY)) {
+            desktop.opener().openOrFocus(WindowKeys.of(UpdateShieldTray.UPDATE_MANAGER));
             return true;
         }
-        // A program's picture another mod keeps in the tray opens its program.
-        if (!cde && button == 0 && desktop.tray().clickedProgram(mouseX, mouseY, view.width(),
+        // A program's picture another mod keeps in the tray opens its program; GNOME 2's tray is on its top panel.
+        if (!cde && !desktop.gnome2() && button == 0 && desktop.tray().clickedProgram(mouseX, mouseY, view.width(),
                 view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {
+            return true;
+        }
+        // A notebook's battery on the panel tells how long it lasts and how it is spent.
+        if (!cde && !desktop.gnome2() && button == 0 && desktop.notebook() != null && desktop.tray().onBattery(mouseX,
+                mouseY, view.width(), view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {
+            desktop.wifi().close();
+            desktop.battery().toggle();
             return true;
         }
         // The network icon on the panel opens the Wi-Fi picker, on a machine with a card and a system that had one.
@@ -574,19 +702,6 @@ final class DesktopInput {
                 desktop.volume().openMenu((int) mouseX, tbY, view.panelOnTop());
             } else if (button == 0) {
                 desktop.volume().toggle();
-            }
-            return true;
-        }
-        /*
-         * GNOME: the top bar's Activities corner toggles the overview, and the rest of the bar is inert. Only while
-         * the bar is at the top: a period GNOME panels at the bottom, and swallowing clicks along the top edge there
-         * ate the title bars of every window parked up there.
-         */
-        if (view.panelOnTop() && mouseY < DesktopScreen.TASKBAR_H) {
-            if (mouseX < 64) {
-                desktop.start().toggle();
-            } else if (button == 1) {
-                panelMenu.open((int) mouseX, 0);
             }
             return true;
         }
@@ -684,18 +799,15 @@ final class DesktopInput {
     }
 
     /** A click on a live balloon: it takes the click, and opens the program it offers when it offers one. */
-    private boolean clickedBalloon(final double mx, final double my, final int tbY, final int sw) {
-        final String opens = desktop.notices().clickBalloon(mx, my, tbY, sw);
+    private boolean clickedBalloon(final double mx, final double my) {
+        final String opens = desktop.notices().clickBalloon(mx, my);
         if (opens == null) {
             return false;
         }
         if (DesktopBalloonPayload.RENAME_COMPUTER.equals(opens)) {
             desktop.opener().renameComputer();
         } else if (!opens.isEmpty()) {
-            final IDesktopApp app = desktop.opener().openedByHand(opens);
-            if (app != null) {
-                desktop.wm().open(opens, app);
-            }
+            desktop.opener().openFromNotice(opens);
         }
         return true;
     }
@@ -734,8 +846,23 @@ final class DesktopInput {
                 w.beginResize(edge, mouseX, mouseY);
                 return Click.TAKEN;
             }
+            // On Droidix a window's icon and name open the menu of what may be done with it.
+            if (button == 0 && w.menuHit(mouseX, mouseY)) {
+                wm.bringToFront(i);
+                desktop.droidixShell().openMenu(w);
+                return Click.TAKEN;
+            }
+            // What the program has of its own on the bar is pressed as anything else of it is.
+            if (button == 0 && w.titleBarHit(mouseX, mouseY) && w.app().onTitleBar(mouseX, mouseY)) {
+                wm.bringToFront(i);
+                w.app().mouseClicked(w, mouseX, mouseY, button);
+                return Click.TAKEN;
+            }
             if (w.titleBarHit(mouseX, mouseY)) {
                 wm.bringToFront(i);
+                if (onTitle(w, (int) mouseX, (int) mouseY, button)) {
+                    return Click.TAKEN;
+                }
                 dragging = w;
                 dragOffsetX = (int) mouseX - w.x();
                 dragOffsetY = (int) mouseY - w.y();
@@ -747,6 +874,33 @@ final class DesktopInput {
             }
         }
         return Click.PASSED;
+    }
+
+    /*
+     * What a press on a window's title does where it does more than take the window by it: twice in a moment fills the
+     * desktop or gives the window its size back, and the right button opens the window's menu.
+     */
+    private boolean onTitle(final DesktopWindow w, final int x, final int y, final int button) {
+        final PanelStyle style = desktop.panelStyle();
+        if (!TITLE_FILLS.contains(style)) {
+            return false;
+        }
+        if (button == 1) {
+            if (style == PanelStyle.DROIDIX) {
+                desktop.droidixShell().openMenu(w);
+            } else {
+                desktop.taskbar().openWindowMenu(w, x, y);
+            }
+            return true;
+        }
+        final long now = Util.getMillis();
+        final boolean twice = w == titlePressed && now - titlePressedAt < DOUBLE_CLICK_MS;
+        titlePressed = twice ? null : w;
+        titlePressedAt = now;
+        if (twice && !w.dialog()) {
+            w.toggleMaximize();
+        }
+        return twice;
     }
 
     /**
@@ -851,6 +1005,12 @@ final class DesktopInput {
         if (desktop.fileActions().isRenaming()) {
             desktop.fileActions().commitRename();
         }
+        // A widget of Droidix's desk is taken to be moved, or asked what to do with it.
+        if (desktop.panelStyle() == PanelStyle.DROIDIX
+                && desktop.iconGrid().slotAt(mouseX, mouseY, desktop.iconGrid().perColumn()) < 0
+                && desktop.droidixShell().desk().pressed(mouseX, mouseY, button)) {
+            return Click.TAKEN;
+        }
         // KDE 4's cashew, in the desktop's top corner, offers the desktop's settings and the way out.
         if (desktop.transitionPanels().onCashew(mouseX, mouseY)) {
             desktop.transitionPanels().click(mouseX, mouseY, button, view.height() - view.panelBand());
@@ -945,15 +1105,12 @@ final class DesktopInput {
     /** Tiles a window let go against an edge of the screen: the top fills the work area, a side fills that half. */
     private void snap(final DesktopWindow w, final int x, final int y) {
         final DesktopViewport view = desktop.view();
-        final int top = view.workAreaTop();
-        final int workH = view.workAreaBottom() - top;
-        final int halfW = view.width() / 2;
-        if (y <= top + 4) {
+        if (y <= view.workAreaTop() + 4) {
             w.setMaximized(true);
-        } else if (x <= 4) {
-            w.snapTo(0, top, halfW, workH);
+        } else if (x <= view.workAreaLeft() + 4) {
+            desktop.wm().half(w, true);
         } else if (x >= view.width() - 4) {
-            w.snapTo(halfW, top, view.width() - halfW, workH);
+            desktop.wm().half(w, false);
         }
     }
 

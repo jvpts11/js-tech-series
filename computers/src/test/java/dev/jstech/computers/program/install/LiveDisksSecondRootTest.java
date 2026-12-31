@@ -44,7 +44,7 @@ class LiveDisksSecondRootTest {
 
         assertEquals("sda1", this.disks.rootDevice());
         assertTrue(this.disks.mounted());
-        assertFalse(this.disks.mkfsExt4("/dev/sda1", ENV).ok(), "the mounted root is still not formatted");
+        assertFalse(this.disks.mkfsExt4(List.of("/dev/sda1"), ENV).ok(), "the mounted root is still not formatted");
     }
 
     @Test
@@ -86,7 +86,7 @@ class LiveDisksSecondRootTest {
 
     /* Makes the filesystem and waits for the tool, since nothing is on the disk until it is done. */
     private void make(final String device) {
-        final LiveTurn turn = this.disks.mkfsExt4("/dev/" + device, ENV);
+        final LiveTurn turn = this.disks.mkfsExt4(List.of("/dev/" + device), ENV);
         assertTrue(turn.ok(), turn.text());
         final ITtyProcess tool = turn.tool();
         tool.begin(0L);

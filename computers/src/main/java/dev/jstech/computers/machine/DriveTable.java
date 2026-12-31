@@ -20,11 +20,13 @@ import dev.jstech.computers.os.disk.DiskSnapshots;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.InstallerLayout;
+import dev.jstech.computers.os.fs.MountedFolders;
 import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.os.media.MediaDriveType;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -68,13 +70,19 @@ public final class DriveTable {
      * @param disk   the disk or medium in it, empty for a reader with nothing in it
      * @param kind   the filesystem it keeps
      * @param commit how a change to what it holds is kept, which for a reader includes showing it to players
+     * @param worked told each time its files are read or written, for a drive with a lamp of its own
      */
-    public record Drive(char drive, ItemStack disk, FilesystemKind kind, Runnable commit) {
+    public record Drive(char drive, ItemStack disk, FilesystemKind kind, Runnable commit, Runnable worked) {
     }
 
     private static final DriveTable NONE = new DriveTable(List.of());
+    /* What a disk of the machine's own does as it is worked: nothing more than the machine's own lamp and sound. */
+    private static final Runnable NO_LAMP = () -> { };
     /* What starts the name a removable drive's letter is remembered by, apart from the disks' volumes. */
     private static final String READER = "reader:";
+    /* The two letters below the system's, which are the floppy drives' and nothing else's. */
+    private static final char FIRST_FLOPPY = 'A';
+    private static final char SECOND_FLOPPY = 'B';
 
     private static final TextKey DRIVE_MISSING =
             TextKey.of("jsc.service.drive.missing", "%s:\\ The system cannot find the drive specified.");
@@ -104,7 +112,7 @@ public final class DriveTable {
         if (!system.isEmpty()) {
             final KernelDef kernel = os != null ? OsRegistry.kernelOf(os) : null;
             final FilesystemKind kind = kernel != null ? kernel.filesystem() : FilesystemKind.NONE;
-            table.add(new Drive('C', system, kind, computer::setChanged));
+            table.add(new Drive('C', system, kind, computer::setChanged, NO_LAMP));
         }
         // Then every other volume the running system reads, each at the letter it keeps (volumeLetters).
         final Map<String, Character> letters = volumeLetters(computer);
@@ -121,7 +129,7 @@ public final class DriveTable {
                     table.add(new Drive(letter, volume.stack(), FilesystemKind.HIERARCHICAL, () -> {
                         volume.commit();
                         computer.setChanged();
-                    }));
+                    }, NO_LAMP));
                 }
             }
         }
@@ -130,7 +138,8 @@ public final class DriveTable {
         final List<Character> mediaLetters = mediaLetters(computer, media, taken);
         for (int i = 0; i < mediaLetters.size(); i++) {
             final IMediaDrive drive = media.get(i);
-            table.add(new Drive(mediaLetters.get(i), drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit));
+            table.add(new Drive(mediaLetters.get(i), drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit,
+                    drive::worked));
         }
         table.sort(Comparator.comparing(Drive::drive));
         return new DriveTable(table);
@@ -162,8 +171,9 @@ public final class DriveTable {
 
     /**
      * The letter of each of {@code media}, in its order: the letter the drive was given before, while no volume of the
-     * machine's disks has it, else the lowest free one from D:, remembered by the drive from then on. A volume made on
-     * a disk afterwards takes a letter no drive keeps, so the DVD drive at D: stays at D:, as on Frames.
+     * machine's disks has it, else A: and B: for the first two floppy drives, as the letters were first given out, and
+     * the lowest free one from D: for any other, remembered by the drive from then on. A volume made on a disk
+     * afterwards takes a letter no drive keeps, so the DVD drive at D: stays at D:, as on Frames.
      */
     public static List<Character> mediaLetters(final IOsHost computer, final List<IMediaDrive> media,
                                                final Set<Character> volumes) {
@@ -174,7 +184,7 @@ public final class DriveTable {
         if (settings != null) {
             for (int i = 0; i < letters.length; i++) {
                 final char kept = settings.driveLetter(readerId(media.get(i)));
-                if (kept >= 'D' && kept <= 'Z' && taken.add(kept)) {
+                if (kept >= FIRST_FLOPPY && kept <= 'Z' && taken.add(kept)) {
                     letters[i] = kept;
                 }
             }
@@ -184,6 +194,18 @@ public final class DriveTable {
         for (int i = 0; i < letters.length; i++) {
             if (letters[i] != null) {
                 continue;
+            }
+            if (media.get(i).type() == MediaDriveType.FLOPPY_DRIVE) {
+                final char floppy = taken.add(FIRST_FLOPPY) ? FIRST_FLOPPY : taken.add(SECOND_FLOPPY) ? SECOND_FLOPPY
+                        : ' ';
+                if (floppy != ' ') {
+                    letters[i] = floppy;
+                    if (settings != null) {
+                        settings.rememberDriveLetter(readerId(media.get(i)), floppy);
+                        given = true;
+                    }
+                    continue;
+                }
             }
             while (next <= 'Z' && taken.contains(next)) {
                 next++;
@@ -232,7 +254,10 @@ public final class DriveTable {
                 continue;
             }
             for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
-                if (volume.stack() != system && reads(os, computer.installedEra(), volume)) {
+                // One that is a folder of the system's is reached there, and has no place of its own.
+                final boolean folder = disk == system && volume.partition() != null
+                        && MountedFolders.of(system).containsValue(volume.partition().number());
+                if (volume.stack() != system && !folder && reads(os, computer.installedEra(), volume)) {
                     final UUID id = volume.stack().get(ComputingComponents.DISK_VOLUME.get());
                     volumes.put(placeOf(i, volume), id == null ? placeOf(i, volume) : id.toString());
                 }
@@ -372,7 +397,8 @@ public final class DriveTable {
         final OsDef os = osId != null ? OsRegistry.getOs(osId) : null;
         final long osReserved = os != null
                 ? (OsDisks.footprintItemsOn(stack, os, DiskFilesystem.eraOf(stack))
-                + OsDisks.pageItemsOn(stack, osId, DiskFilesystem.eraOf(stack))) * StorageKey.MB_EQ_PER_ITEM : 0L;
+                + OsDisks.pageItemsOn(stack, osId, DiskFilesystem.eraOf(stack))
+                + OsDisks.programItemsOn(stack, osId, DiskFilesystem.eraOf(stack))) * StorageKey.MB_EQ_PER_ITEM : 0L;
         return Math.max(0L, capacity - storageUsed - fsUsed - osReserved);
     }
 

@@ -9,7 +9,6 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.UiLayout;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
-import dev.jstech.core.client.gui.component.Draw;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -45,8 +44,8 @@ public final class SigmaCanvas {
                         rect.y() + 1 + stroke.y() + Math.max(0, stroke.y2()), colour);
                 case "DrawLine" -> inside(g, rect, (long) rect.x() + 1 + stroke.x(), (long) rect.y() + 1 + stroke.y(),
                         (long) rect.x() + 1 + stroke.x2(), (long) rect.y() + 1 + stroke.y2(), colour);
-                case "DrawText" -> Draw.text(g, font, stroke.text(), rect.x() + 1 + stroke.x(),
-                        rect.y() + 1 + stroke.y(), colour);
+                case "DrawText" -> SigmaLetters.draw(g, font, widget.monospaced(), stroke.text(),
+                        rect.x() + 1 + stroke.x(), rect.y() + 1 + stroke.y(), colour);
                 case "SetPixel" -> g.fill(rect.x() + 1 + stroke.x(), rect.y() + 1 + stroke.y(),
                         rect.x() + 2 + stroke.x(), rect.y() + 2 + stroke.y(), colour);
                 default -> {

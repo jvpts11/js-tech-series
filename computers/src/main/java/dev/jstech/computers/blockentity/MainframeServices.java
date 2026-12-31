@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -391,20 +390,15 @@ final class MainframeServices {
         mainframe.setChanged();
     }
 
-    /* The id a craft waited on by its whole id goes on under once its plan is made; any other id as it is. */
-    private String goesOnAs(final String id) {
-        try {
-            return mainframe.runningAs(UUID.fromString(id)).toString();
-        } catch (final IllegalArgumentException shortened) {
-            return id;
-        }
-    }
-
     /* Whether what a body waits on holds now: its Operation settled, or the stock where it was waited for. */
     private boolean holds(final IqlWait.Until until) {
         return switch (until.kind()) {
             case OPERATION -> {
-                final String wanted = goesOnAs(until.operation().strip().toLowerCase(Locale.ROOT));
+                if (mainframe.resumesOperations()) {
+                    // Those saved with the world are not taken on again yet: one missing now has not settled.
+                    yield false;
+                }
+                final String wanted = until.operation().strip().toLowerCase(Locale.ROOT);
                 for (final INetworkOperation live : mainframe.liveOperations()) {
                     if (!wanted.isEmpty() && !live.isDone() && live.operationId().toString().startsWith(wanted)) {
                         yield false;
@@ -561,6 +555,7 @@ final class MainframeServices {
                 }
                 entry.put("Statements", statements);
                 entry.putString("Last", paused.last());
+                entry.putInt("Done", paused.done());
                 final IqlWait.Until until = paused.until();
                 if (until != null) {
                     final CompoundTag on = new CompoundTag();
@@ -646,8 +641,9 @@ final class MainframeServices {
             for (int s = 0; s < rest.size(); s++) {
                 statements.add(LongText.get(rest.getCompound(s), "Text"));
             }
+            // One saved before places were kept has none, and counts from the WAIT as it did then.
             waiting.add(new IqlWait.Paused(entry.getLong("Due"), entry.getString("Name"), statements,
-                    entry.getString("Actor"), untilOf(entry), entry.getString("Last")));
+                    entry.getString("Actor"), untilOf(entry), entry.getString("Last"), entry.getInt("Done")));
         }
     }
 

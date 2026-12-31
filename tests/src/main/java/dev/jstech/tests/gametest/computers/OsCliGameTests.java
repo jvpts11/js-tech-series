@@ -18,6 +18,7 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ConsoleInitPayload;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.fs.DiskFiles;
@@ -94,7 +95,7 @@ public final class OsCliGameTests {
                     commands.add(new ConsoleInitPayload.WireCommand(command.name(), command.usage()));
                 }
                 final ConsoleInitPayload payload = new ConsoleInitPayload(IHostAddress.of(BlockPos.ZERO), List.of(),
-                        commands, 0);
+                        commands, 0, List.of());
                 final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                         helper.getLevel().registryAccess());
                 try {
@@ -1313,9 +1314,10 @@ public final class OsCliGameTests {
         final BlockPos pos = new BlockPos(2, 2, 2);
         final MainframeBlockEntity mainframe = placeMainframeWithOs(helper, pos,
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu"));
-        final java.util.List<dev.jstech.computers.os.OpenWindow> layout = java.util.List.of(
-                new dev.jstech.computers.os.OpenWindow("jsc:files", 40, 30, 200, 140, false, false),
-                new dev.jstech.computers.os.OpenWindow("jsc:editor", 60, 50, 180, 120, true, false));
+        // Each with its number, as a desktop hands them: a window handed over with none is given one.
+        final List<OpenWindow> layout = OpenWindow.numbered(List.of(
+                new OpenWindow("jsc:files", 40, 30, 200, 140, false, false),
+                new OpenWindow("jsc:editor", 60, 50, 180, 120, true, false)));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     mainframe.setNeedsPost(false);
@@ -1463,7 +1465,9 @@ public final class OsCliGameTests {
                     helper.assertTrue(out.contains("Kernel: Linux 6.8-jsc"), "the kernel line is the Linux one");
                     helper.assertTrue(out.contains("Shell: bash"), "the shell line is the distro's shell");
                     helper.assertTrue(out.contains("DE: none (tty1)"), "without a DE the machine is a TTY");
-                    helper.assertTrue(out.contains("CPU: 2000 MHz"), "the CPU line shows the clock");
+                    helper.assertTrue(out.lines().anyMatch(
+                                    line -> line.matches(".*CPU: \\S.* \\(\\d+\\) @ 2\\.0GHz.*")),
+                            "the CPU line names the processor, its cores and its clock; got " + out);
                     shell.run("apt install cinnamon", cli);
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(),
                             helper.absolutePos(pos));

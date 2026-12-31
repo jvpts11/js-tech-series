@@ -10,10 +10,9 @@ package dev.jstech.computers.gui.layout;
 import dev.jstech.core.gui.layout.GuiLayout;
 
 /**
- * Where everything of the Network Manager's Addressing tab stands (computers/docs/design/internet.md): the pages'
- * list on the left, and on the right the Addresses page (the network's own line, its computers, what can be done to
- * one) or the DNS page (its zones, a name conflict's banner, the names set in a domain). Pure numbers, which the view
- * draws by and its test checks.
+ * Where everything of the parts of the Network Manager's Addressing page that scroll stands
+ * (computers/docs/design/internet.md): the DNS (its zones, a name conflict's banner, the names set in a domain), the
+ * port forwarding and the certificates. Pure numbers, which the view draws by and its test checks.
  */
 public final class NetworkAddressingLayout {
 
@@ -24,23 +23,8 @@ public final class NetworkAddressingLayout {
     public static final int COLUMNS_H = 12;
     public static final int BUTTON_H = 12;
     public static final int FIELD_H = 12;
-    /** The pages' list on the left, a row of it, and a line of a row whose name takes two. */
-    public static final int SIDE_W = 66;
-    public static final int SIDE_ROW_H = 18;
-    public static final int SIDE_LINE_H = 7;
-    /** Where a page starts, right of the list. */
-    public static final int PAGE_X = SIDE_W + 6;
-    /** The value column of the network's lines. */
-    public static final int VALUE_X = 62;
     public static final int NETWORK_HEADING_Y = 0;
-    /** The network's own lines: its domains, its public IPv4, its IPv6 prefix and its range inside. */
-    public static final int NETWORK_LINES = 4;
     public static final int FIRST_LINE_Y = HEADING_H + 3;
-    public static final int COMPUTERS_HEADING_Y = FIRST_LINE_Y + NETWORK_LINES * (LINE_H + 1) + 5;
-    public static final int COLUMNS_Y = COMPUTERS_HEADING_Y + HEADING_H + 2;
-    public static final int ROWS_Y = COLUMNS_Y + COLUMNS_H + 1;
-    /** The hint under the Addresses page, at most this many lines. */
-    public static final int HINT_LINES = 3;
     public static final int ZONES_HEADING_Y = 0;
     public static final int ZONE_ROWS_Y = HEADING_H + 2;
     /** The form that adds a domain: its field's row and the box under it. */
@@ -49,8 +33,6 @@ public final class NetworkAddressingLayout {
     public static final int BANNER_H = 2 * LINE_H + 4;
     /** The form that adds a name: its two fields and the type between them. */
     public static final int NAME_FORM_H = FIELD_H;
-    /** The page width from which the computers' table has room for the IPv6 column. */
-    public static final int WIDE_TABLE = 300;
     /** The gateway's lines on the Port forwarding page: its address in the federation, its IPv6, its networks. */
     public static final int GATEWAY_LINES = 3;
     public static final int RULES_HEADING_Y = FIRST_LINE_Y + GATEWAY_LINES * (LINE_H + 1) + 5;
@@ -82,10 +64,6 @@ public final class NetworkAddressingLayout {
     /** The lengths a certificate is issued for: 90 days, 365 days, no limit. */
     public static final int VALIDITIES = 3;
     public static final int ISSUE_NOTE_LINES = 2;
-    /* Where each column of the computers' table starts, in thousandths: name, hostname, IPv4, IPv6, how. */
-    private static final int[] COMPUTER_COLUMNS = {0, 300, 500, 680, 880};
-    /* The same, narrower, with no IPv6 column: name, hostname, IPv4, how. */
-    private static final int[] NARROW_COLUMNS = {0, 330, 620, 870};
     /* Where each column of a domain's names starts, in thousandths: name, type, points to. */
     private static final int[] NAME_COLUMNS = {0, 440, 570};
     /* Where each column of the forwarding rules starts, in thousandths: name, outside, protocol, inside, on. */
@@ -94,22 +72,6 @@ public final class NetworkAddressingLayout {
     private static final int[] CERT_COLUMNS = {0, 437, 611, 796};
 
     private NetworkAddressingLayout() {
-    }
-
-    /** Whether the computers' table shows the IPv6 column in a page {@code width} wide. */
-    public static boolean showsIpv6(final int width) {
-        return width >= WIDE_TABLE;
-    }
-
-    /** Where column {@code column} of the computers' table starts, in a page {@code width} wide. */
-    public static int computerColumnX(final int width, final int column) {
-        final int[] columns = showsIpv6(width) ? COMPUTER_COLUMNS : NARROW_COLUMNS;
-        return PAD + (width - 2 * PAD) * columns[column] / 1000;
-    }
-
-    /** How many columns the computers' table has in a page {@code width} wide. */
-    public static int computerColumns(final int width) {
-        return (showsIpv6(width) ? COMPUTER_COLUMNS : NARROW_COLUMNS).length;
     }
 
     /** Where column {@code column} of a domain's names starts, in a page {@code width} wide. */
@@ -122,29 +84,9 @@ public final class NetworkAddressingLayout {
         return NAME_COLUMNS.length;
     }
 
-    /** Where the network's line {@code line} stands, 0 its domains. */
+    /** Where line {@code line} under a part's first heading stands, 0 the first. */
     public static int lineY(final int line) {
         return FIRST_LINE_Y + line * (LINE_H + 1);
-    }
-
-    /** Where the Addresses page's buttons stand, under {@code rows} computers. */
-    public static int buttonsY(final int rows) {
-        return ROWS_Y + Math.max(1, rows) * ROW_H + 6;
-    }
-
-    /** Where the line saying why something was refused stands, under the buttons. */
-    public static int noticeY(final int rows) {
-        return buttonsY(rows) + BUTTON_H + 4;
-    }
-
-    /** Where the Addresses page's hint starts. */
-    public static int hintY(final int rows) {
-        return noticeY(rows) + LINE_H + 2;
-    }
-
-    /** How tall the Addresses page is with {@code rows} computers. */
-    public static int addressesHeight(final int rows) {
-        return hintY(rows) + HINT_LINES * LINE_H + PAD;
     }
 
     /** Where the DNS page's zone buttons stand, under {@code zones} zones. */
@@ -347,31 +289,6 @@ public final class NetworkAddressingLayout {
         layout.box("setUp", ISSUE_W - 2 * PAD - 2 * DIALOG_BUTTON_W, SETUP_H - PAD - BUTTON_H, DIALOG_BUTTON_W,
                 BUTTON_H);
         layout.box("cancel", ISSUE_W - PAD - DIALOG_BUTTON_W, SETUP_H - PAD - BUTTON_H, DIALOG_BUTTON_W, BUTTON_H);
-        return layout;
-    }
-
-    /** The Addresses page laid out in a page {@code width} wide with {@code rows} computers; for its test. */
-    public static GuiLayout addresses(final int width, final int rows, final int[] buttonWs) {
-        final GuiLayout layout = new GuiLayout(width, addressesHeight(rows));
-        layout.box("networkHeading", 0, NETWORK_HEADING_Y, width, HEADING_H);
-        for (int i = 0; i < NETWORK_LINES; i++) {
-            layout.textBox("line" + i, PAD, lineY(i), width - 2 * PAD, LINE_H);
-        }
-        layout.box("computersHeading", 0, COMPUTERS_HEADING_Y, width, HEADING_H);
-        layout.box("columns", 0, COLUMNS_Y, width, COLUMNS_H);
-        for (int i = 0; i < Math.max(1, rows); i++) {
-            layout.box("row" + i, 0, ROWS_Y + i * ROW_H, width, ROW_H);
-        }
-        int right = width - PAD;
-        for (int i = buttonWs.length - 1; i >= 0; i--) {
-            right -= buttonWs[i];
-            layout.box("button" + i, right, buttonsY(rows), buttonWs[i], BUTTON_H);
-            right -= 4;
-        }
-        layout.textBox("notice", PAD, noticeY(rows), width - 2 * PAD, LINE_H);
-        for (int i = 0; i < HINT_LINES; i++) {
-            layout.textBox("hint" + i, PAD, hintY(rows) + i * LINE_H, width - 2 * PAD, LINE_H);
-        }
         return layout;
     }
 

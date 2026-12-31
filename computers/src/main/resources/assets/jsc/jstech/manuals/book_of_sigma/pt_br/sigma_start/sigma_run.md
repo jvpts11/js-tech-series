@@ -13,8 +13,10 @@ Table: O comando sigma
 | Comando | O que faz |
 | --- | --- |
 | `sigma run <file> [--heap <n>M] [arguments]` | Inicia um programa. A palavra start faz a mesma coisa. |
+| `sigma run [folder] [--heap <n>M] [-- arguments]` | Compila todos os arquivos-fonte de uma pasta como um programa só e inicia ele. Sem nome nenhum, vale a pasta em que você está. |
 | `sigma build <source> [--isa <isa>[,<isa>...]]` | Compila um programa para um conjunto de instruções, ou para vários de uma vez ([](jsc:sigma_compile)). |
 | `sigma stop <id>` | Para um programa que está rodando. A palavra kill faz a mesma coisa. |
+| `sigma log <id>` | Mostra as últimas linhas que um programa rodando escreveu, até 200. |
 | `sigma ps` | Lista os programas que estão rodando. A palavra list faz a mesma coisa, e digitar só sigma também. |
 
 ## Rodando um programa
@@ -35,6 +37,12 @@ Table: Os arquivos que o sigma run aceita
 | Qualquer outro | É recusado: "hello.txt não é um programa Σ#". |
 
 Quando você manda rodar um arquivo-fonte, o runtime compila ele antes, para o processador deste computador e na versão mais nova da linguagem. Nenhuma listagem é gravada, e as configurações do projeto não valem para essa compilação.
+
+## Um programa em vários arquivos
+
+Um arquivo-fonte é compilado sozinho, então um que usa uma classe de outro arquivo não compila por conta própria, e o runtime avisa. Entre na pasta do programa e digite sigma run, sem mais nada: todos os arquivos-fonte dela são compilados juntos, e o programa começa. Se você está em outro lugar, dê o nome da pasta, como em sigma run game. Como dividir um programa em arquivos está em [](jsc:sigma_namespaces_using).
+
+Para passar argumentos a um programa iniciado assim, escreva eles depois de dois traços: sigma run -- hard night.
 
 ## Rodando um programa pelo nome
 
@@ -78,7 +86,7 @@ Table: O que o sigma ps mostra
 | Coluna | O que mostra |
 | --- | --- |
 | id | O número que você passa para o sigma stop. |
-| nome | O nome do programa, cortado em 20 caracteres. Se foi cortado, termina com um ~. |
+| nome | O nome que o programa se deu, ou o do arquivo dele, cortado em 20 caracteres. Se foi cortado, termina com um ~. |
 | estado | running (rodando), parked (esperando por algo fora dele), finished (terminou), halted (parou por causa de um erro) ou input (esperando você digitar). |
 | memória | Quanto o programa está usando do heap que recebeu, em KB, ou em bytes quando é menos de 1.024. |
 

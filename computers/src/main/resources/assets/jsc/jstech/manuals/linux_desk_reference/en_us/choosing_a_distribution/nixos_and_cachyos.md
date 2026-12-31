@@ -2,9 +2,9 @@
 section: choosing_a_distribution
 order: 286
 ---
-# NixOS, CachyOS and Droidix
+# NixOS and CachyOS
 
-Two more distributions install from a live desktop, a system you can use straight off its medium before anything is written to a disk. The program that installs them is Calamares, the "Installer" icon on that desktop. Doodle's phone system, Droidix, runs on a computer too.
+Two more distributions install from a live desktop, a system you can use straight off its medium before anything is written to a disk. The program that installs them is Calamares, the "Installer" icon on that desktop.
 
 Both take a disk whole, or go beside a system that is there already: choose "Erase disk" or "Install alongside" on the Partitions page. Nothing on the disk changes until you press Install on the Summary page. When it says "All done.", choose "Restart now" and take the medium out.
 
@@ -15,18 +15,16 @@ You get their media as you get any other system's ([](jsc:installing)).
 > [!DEFINE] NixOS
 > A distribution of the Transition era that builds the whole machine from one file. Every change it makes becomes a generation you can start again at boot.
 
-NixOS comes up at GNOME. The file that declares the machine is /etc/nixos/configuration.nix.
+NixOS comes up at GNOME. The file that says what the machine is, /etc/nixos/configuration.nix, is where you change its name, its programs and its services: write it down, type nixos-rebuild switch, and the machine becomes that ([](jsc:nixos_configuration)).
 
-You add a program with nix-env, as in nix-env -iA nixos.vim. Then nixos-rebuild switch keeps the machine as it is, with the programs it has, as a new generation, and answers with its number.
+The boot menu lists the generations, the newest first. Start an older one, and the machine is again what it was then. So a change that went wrong is one restart away from undone ([](jsc:nixos_generations)).
 
-The boot menu lists the generations, the newest first. Start an older one, and the machine goes back to the programs it had then; start the newest again, and the newer programs are back. So a change that went wrong is one restart away from undone.
+A program you want for yourself, without writing it in the file, comes with nix-env, as in nix-env -iA nixos.vim. No rebuild takes it out.
+
+NixOS has a second disc, which starts at a prompt instead of a desktop, for laying the disk out and writing the file yourself ([](jsc:nixos_by_hand)).
 
 ```command
 id: jsc:command/linux/nix-env
-```
-
-```command
-id: jsc:command/linux/nixos-rebuild
 ```
 
 ## CachyOS
@@ -45,22 +43,12 @@ CachyOS Hello has buttons to update the system and to install programs. Untick "
 id: jsc:command/linux/pacman
 ```
 
-## Droidix on a computer
-
-> [!DEFINE] Droidix
-> Doodle's phone system, which also runs on a computer of the Exa era: a shelf of apps along the bottom and a launcher of every app.
-
-> [!DEFINE] Your phone
-> The Droidix program on a computer that shows the Droidix phone you carry: its name, its battery and whether it is on the network, and its Messenger and Wallet, which open on the computer.
-
-Droidix takes 16,384 MB of disk and holds 4,096 MB of memory. Its programs are the apps of the Droidix Store, the same as on the phones ([](jsc:portable_apps)), so what is made for the other Linux systems does not run on it. It has no prompt to work at either.
-
 ## If something goes wrong
 
 > [!PROBLEM] The Desktop page of the installer offers only what the system comes with.
-> No Mirror answers on the network. NixOS still brings GNOME, and CachyOS still brings KDE Plasma.
+> The installer came over the network, from a Mirror with no other desktop. NixOS still brings GNOME, and CachyOS still brings KDE Plasma.
 
 > [!PROBLEM] A program is gone after a restart on NixOS.
 > You started an older generation. Restart, and choose the newest one, at the top of the boot menu.
 
-> [!SEE] jsc:chromo_os, jsc:distributions
+> [!SEE] jsc:nixos_configuration, jsc:chromo_os, jsc:droidix_pc, jsc:distributions

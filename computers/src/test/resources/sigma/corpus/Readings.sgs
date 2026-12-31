@@ -2,6 +2,7 @@ using System.*;
 using System.IO.*;
 using System.Collections.*;
 using System.Machine.*;
+using System.OS.*;
 namespace Corpus;
 class ReadingsCorpus {
     static void Main() {
@@ -48,5 +49,11 @@ class ReadingsCorpus {
         foreach (HeardSignal heard in Signals.Heard()) {
             Console.PrintLine(heard.Band + heard.Frequency + heard.Bars + heard.Value + heard.Clash + heard.Relayed);
         }
+        Console.PrintLine(Era.Exa.Name + Isa.ARM32.Name + Isa.ARMv9.Name + Isa.SPARCv7.Name + Isa.SPARCv8.Name
+                + Isa.SPARCv9.Name + Isa.IA64.Name);
+        Console.PrintLine("" + Keys.Space + Keys.Escape + Keys.Enter + Keys.Tab + Keys.Backspace + Keys.Insert
+                + Keys.Delete + Keys.Right + Keys.Left + Keys.Down + Keys.Up + Keys.PageUp + Keys.PageDown + Keys.Home
+                + Keys.End + Keys.F1 + Keys.F2 + Keys.F3 + Keys.F4 + Keys.F5 + Keys.F6 + Keys.F7 + Keys.F8 + Keys.F9
+                + Keys.F10 + Keys.F11 + Keys.F12);
     }
 }

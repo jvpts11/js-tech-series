@@ -19,8 +19,6 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.ILatencyScheduler;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
-import dev.jstech.core.text.TextHolder;
-import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -38,12 +36,7 @@ import java.util.UUID;
 /**
  * A multi-tick INSERT: writes an item into the network's servers over time, the inverse of a SELECT. It fills the fastest-tier servers first, up to each server's free space.
  */
-@TextHolder
 public final class NetworkInsertOperation extends AbstractTransferOperation {
-
-    /** Wrote as much of it as would go, and the servers had no room for the rest. */
-    private static final TextKey NO_ROOM = TextKey.of("jsc.operation.failure.no_room",
-            "the network had no room left for the %s");
 
     private final String sourceLabel;
     private final NetworkIndex index;
@@ -202,6 +195,11 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
     }
 
     @Override
+    protected boolean fillsServers() {
+        return true;
+    }
+
+    @Override
     protected void finish() {
         index.letRoomGo(operationId); // it writes nothing more here, whether what it sent far is over or not
         if (overflow != null && !overflow.isDone() && !lost) {
@@ -213,7 +211,8 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
             return;
         }
         markSettled(stored > 0L ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED,
-                OperationFailure.of(NO_ROOM, key.displayName().getString()));
+                OperationFailure.of(NetworkIndex.nothingKeeps(level, network) ? FullNetworkRows.NO_SYSTEM
+                        : FullNetworkRows.NO_ROOM, key.displayName().getString()));
     }
 
     public NetworkInsertOperation onSettle(final Runnable callback) {

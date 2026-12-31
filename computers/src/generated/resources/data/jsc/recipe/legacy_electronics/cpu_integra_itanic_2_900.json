@@ -14,11 +14,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:copper_plate"
+      "tag": "c:plates/copper"
     },
     {
       "count": 1,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     },
     {
       "count": 1,

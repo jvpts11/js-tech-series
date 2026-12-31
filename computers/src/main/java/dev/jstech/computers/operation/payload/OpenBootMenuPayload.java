@@ -34,6 +34,8 @@ public record OpenBootMenuPayload(IHostAddress hostPos, IHostAddress monitorPos,
 
     /** The longest an entry's name may be, which is wider than any disk's system and its device together. */
     public static final int MAX_LABEL = 64;
+    /** And a line that says how it is not as another. */
+    private static final int MAX_AGAINST = 120;
 
     public static final CustomPacketPayload.Type<OpenBootMenuPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "open_boot_menu"));
@@ -62,6 +64,8 @@ public record OpenBootMenuPayload(IHostAddress hostPos, IHostAddress monitorPos,
             buf.writeVarInt(entry.slot());
             buf.writeUtf(TextBounds.clip(entry.osId(), MAX_LABEL), MAX_LABEL);
             buf.writeVarInt(entry.partition());
+            buf.writeVarInt(entry.against().size());
+            entry.against().forEach(line -> buf.writeUtf(TextBounds.clip(line, MAX_AGAINST), MAX_AGAINST));
         }
     }
 
@@ -77,10 +81,19 @@ public record OpenBootMenuPayload(IHostAddress hostPos, IHostAddress monitorPos,
         final List<BootMenu.Entry> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             entries.add(new BootMenu.Entry(TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(),
-                    buf.readUtf(MAX_LABEL), buf.readVarInt()));
+                    buf.readUtf(MAX_LABEL), buf.readVarInt(), against(buf)));
         }
         return new OpenBootMenuPayload(host, monitor, new BootMenu(manager, title, entries, chosen, countdown),
                 remaining);
+    }
+
+    private static List<String> against(final RegistryFriendlyByteBuf buf) {
+        final int count = Math.min(buf.readVarInt(), BootMenu.Entry.MOST_AGAINST);
+        final List<String> out = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            out.add(buf.readUtf(MAX_AGAINST));
+        }
+        return out;
     }
 
     /*

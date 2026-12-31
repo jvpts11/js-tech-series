@@ -7,7 +7,7 @@
     },
     {
       "count": 4,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 1,
@@ -27,7 +27,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   ],
   "outputs": [

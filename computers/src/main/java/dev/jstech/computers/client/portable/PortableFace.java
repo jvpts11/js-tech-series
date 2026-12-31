@@ -13,9 +13,10 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A portable's face held up, in the GUI's pixels, as the K0.10 faces have it: how large it is, where its screen sits
+ * A portable's face held up, in the GUI's pixels: how large it is, where its screen sits
  * in it, and the buttons round the screen that do something when pressed: the PDAs' four program buttons and their
- * pad, the qPhones' and the qPad Air's home button, the Landmark's four keys.
+ * pad, the qPhones' and the qPad Air's home button, the Landmark's four keys, the three of the Wave and of the Nebula
+ * Tab.
  *
  * @param width   how wide the face is
  * @param height  how tall
@@ -34,9 +35,9 @@ public record PortableFace(int width, int height, int screenX, int screenY, int 
             case QPHONE -> new PortableFace(150, 282, 11, 43, 0, List.of(round(75, 258, 13, MobileTap.HOME)));
             case MOTOROLLER_LANDMARK -> new PortableFace(130, 262, 11, 25, 0, landmark());
             case QPHONE_5 -> new PortableFace(130, 274, 11, 41, 0, List.of(round(65, 253, 13, MobileTap.HOME)));
-            case HIGHTIDE_WAVE -> new PortableFace(139, 284, 11, 35, 0, List.of());
+            case HIGHTIDE_WAVE -> new PortableFace(139, 284, 11, 35, 0, wave());
             case QPAD_AIR -> new PortableFace(214, 302, 17, 31, 0, List.of(round(107, 286, 10, MobileTap.HOME)));
-            case SUNSUNG_NEBULA_TAB -> new PortableFace(358, 238, 19, 19, 0, List.of());
+            case SUNSUNG_NEBULA_TAB -> new PortableFace(358, 238, 19, 19, 0, nebulaTab());
             case QPHONE_X -> new PortableFace(124, 255, 6, 6, 0, List.of());
             case SUNSUNG_NEBULA_S10 -> new PortableFace(122, 250, 5, 7, 18, List.of());
             case QPAD_PRO -> new PortableFace(218, 302, 11, 11, 0, List.of());
@@ -70,10 +71,22 @@ public record PortableFace(int width, int height, int screenX, int screenY, int 
                 new Button(137, y, 17, 11, MobileTap.SETTINGS), round(87, y + 5, 13, MobileTap.HOME));
     }
 
-    /* The Landmark's four keys under its screen: back, then home on the three others. */
+    /* The Landmark's four keys under its screen, as the first Droidix had them: back, menu, home and search. */
     private static List<Button> landmark() {
-        return List.of(new Button(17, 233, 14, 10, MobileTap.BACK), new Button(44, 233, 14, 10, MobileTap.HOME),
-                new Button(71, 233, 14, 10, MobileTap.HOME), new Button(98, 233, 14, 10, MobileTap.HOME));
+        return List.of(new Button(12, 230, 24, 15, MobileTap.BACK), new Button(39, 230, 24, 15, MobileTap.SETTINGS),
+                new Button(66, 230, 24, 15, MobileTap.HOME), new Button(93, 230, 24, 15, MobileTap.PROGRAMS));
+    }
+
+    /* The three keys Droidix has had since: back, home and the apps last open, on the band under the Wave's glass. */
+    private static List<Button> wave() {
+        return List.of(new Button(11, 246, 39, 12, MobileTap.BACK), new Button(50, 246, 39, 12, MobileTap.HOME),
+                new Button(89, 246, 39, 12, MobileTap.SWITCHER));
+    }
+
+    /* The Nebula Tab's, the other way round on each side of its home button, as its maker puts them. */
+    private static List<Button> nebulaTab() {
+        return List.of(new Button(126, 220, 26, 15, MobileTap.SWITCHER), new Button(164, 221, 30, 13, MobileTap.HOME),
+                new Button(206, 220, 26, 15, MobileTap.BACK));
     }
 
     /* A round button of radius {@code r} round {@code (cx, cy)}, pressed anywhere in its square. */

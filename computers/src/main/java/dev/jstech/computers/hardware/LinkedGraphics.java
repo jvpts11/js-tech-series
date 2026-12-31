@@ -18,13 +18,16 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param link   the link that joins them
  * @param cards  the joined cards' places in the build's card list, in the order they sit
- * @param gain   what they give together, times one of them: 1.8 for two, 2.4 for three, 2.8 for four
+ * @param gain   what they give together, times one of them: 1.8 for two, 2.4 for three, 2.8 for four, and 1.5 for two
+ *               Pascal cards on a bridge that is not the high-bandwidth one
  * @param vramMb the group's video memory: the smallest card's when the link mirrors it, the sum when it pools it
  */
 public record LinkedGraphics(GpuLink link, List<Integer> cards, double gain, int vramMb) {
 
     /* The fewest lanes a linked card's slot is wired with. */
     private static final int LEAST_LANES = 8;
+    /* What two Pascal cards give together on a bridge that is not the high-bandwidth one, times one of them. */
+    private static final double NARROW_BRIDGE_GAIN = 1.5;
 
     public LinkedGraphics {
         cards = List.copyOf(cards);
@@ -88,8 +91,11 @@ public record LinkedGraphics(GpuLink link, List<Integer> cards, double gain, int
         }
         // A bridge over cards that link by the bus itself is idle: they link all the same, and it is not wanted.
         final Why why = bridge != null && !link.bridged() ? Why.BRIDGELESS : Why.LINKED;
-        return new Check(new LinkedGraphics(link, joined, GpuLink.gain(joined.size()), vram), why,
-                gpus.getFirst(), -1);
+        /* Pascal cards move more over their bridge than the older one carries, so on that one they give less. */
+        final boolean held = first.arch() == Microarchitectures.PASCAL && link.bridged()
+                && !bridge.highBandwidth();
+        final double gain = held ? NARROW_BRIDGE_GAIN : GpuLink.gain(joined.size());
+        return new Check(new LinkedGraphics(link, joined, gain, vram), why, gpus.getFirst(), -1);
     }
 
     /** Whether the card at {@code at} in the build's card list is one of the group. */

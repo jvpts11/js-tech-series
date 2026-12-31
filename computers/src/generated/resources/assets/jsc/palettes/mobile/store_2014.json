@@ -1,0 +1,19 @@
+{
+  "barDark": "#FF517C2C",
+  "edge": "#40000000",
+  "from": "#FFFB8C00",
+  "green": "#FF689F38",
+  "ground": "#FFE8EAEC",
+  "hint": "#FF8A9094",
+  "icon": "#FF5A6266",
+  "ink": "#FF30343A",
+  "line": "#FFDCDCDC",
+  "needs": "#FF1E88E5",
+  "shadow": "#30000000",
+  "size": "#FF43A047",
+  "soft": "#FF757575",
+  "tab": "#FFDCEBC8",
+  "title": "#FF212121",
+  "white": "#FFFFFFFF",
+  "words": "#FF424242"
+}

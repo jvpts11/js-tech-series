@@ -11,7 +11,7 @@
   "inputs": [
     {
       "count": 3,
-      "item": "jscore:copper_nugget"
+      "tag": "c:nuggets/copper"
     },
     {
       "count": 1,
@@ -19,11 +19,11 @@
     },
     {
       "count": 3,
-      "item": "jscore:tungsten_nugget"
+      "tag": "c:nuggets/tungsten"
     },
     {
       "count": 1,
-      "item": "jscore:hafnium_nugget"
+      "tag": "c:nuggets/hafnium"
     }
   ],
   "outputs": [

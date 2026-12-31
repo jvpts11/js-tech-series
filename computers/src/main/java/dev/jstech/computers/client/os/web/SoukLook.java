@@ -22,6 +22,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * How OpenSouk looks (computers/docs/design/teracoin.md, "OpenSouk"): a light market page in its teal and sand, its
@@ -43,8 +44,9 @@ public final class SoukLook {
                     0xFFBFE0D9, 0xFF1E8E3E, 0xFFB06000, 0xFFC42B1C, 0xFFE3E3DE, 0xFFE8F3F1));
     private static final String[] FILE_ICON = {"######..", "#....##.", "#.....##", "#......#", "#......#",
         "#......#", "#......#", "########"};
-    private static final String[] HAND = {"..##....", ".####...", ".#####..", ".######.", "..######", "...#####",
-        "....###.", ".....#.."};
+    private static final ResourceLocation DEAL = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
+            "textures/gui/souk/deal.png");
+    private static final int DEAL_SIDE = 16;
     private static final String[] STAR = {"..#..", ".###.", "#####", ".###.", "##.##"};
     private static final String[] GLASS = {".###..", "#...#.", "#...#.", "#...#.", ".###..", "....##"};
 
@@ -71,6 +73,11 @@ public final class SoukLook {
     /** The amber of what waits or is not vouched for. */
     public static int amber() {
         return c().amber();
+    }
+
+    /** The red of what was refused or is disputed. */
+    public static int red() {
+        return c().red();
     }
 
     static Colours c() {
@@ -101,8 +108,14 @@ public final class SoukLook {
             g.pose().popPose();
             return;
         }
-        final int k = Math.max(1, size / 8);
-        pattern(g, kind == 1 ? FILE_ICON : HAND, cx - 4 * k, cy - 4 * k, k, kind == 1 ? c.file() : c.other());
+        if (kind == 1) {
+            final int k = Math.max(1, size / 8);
+            pattern(g, FILE_ICON, cx - 4 * k, cy - 4 * k, k, c.file());
+            return;
+        }
+        // What is neither an item nor a file is a deal between two people: a paper signed and sealed.
+        Draw.blended(() -> g.blit(DEAL, cx - size / 2, cy - size / 2, size, size, 0.0F, 0.0F, DEAL_SIDE, DEAL_SIDE,
+                DEAL_SIDE, DEAL_SIDE));
     }
 
     /** Five stars at {@code (x, y)}, the first {@code tenths / 10} lit, rounded. */
@@ -155,20 +168,15 @@ public final class SoukLook {
         final Colours c = c();
         g.fill(x, y, x + w, y + FIELD_H, c.card());
         Draw.outline(g, x, y, w, FIELD_H, field.focused() ? c.souk() : c.edge());
-        final String text = field.shown();
-        if (text.isEmpty()) {
+        if (field.isEmpty()) {
             Draw.text(g, font, Texts.clip(font, hint, w - 10), x + 5, y + 4, c.dim());
-        } else {
-            final String clipped = clipEnd(font, text, w - 10);
-            Draw.text(g, font, clipped, x + 5, y + 4, c.ink());
-            if (field.focused() && caret) {
-                final int cx = x + 5 + font.width(clipped);
-                g.fill(cx, y + 3, cx + 1, y + 12, c.ink());
-            }
         }
-        if (text.isEmpty() && field.focused() && caret) {
-            g.fill(x + 5, y + 3, x + 6, y + 12, c.ink());
-        }
+        field.draw(g, font, x + 5, y + 4, w - 10, c.ink(), field.focused() && caret);
+    }
+
+    /** The height {@code text} takes wrapped to {@code w}, in lines {@code step} apart. */
+    static int paragraphHeight(final Font font, final String text, final int w, final int step) {
+        return font.split(Component.literal(text), Math.max(20, w)).size() * step;
     }
 
     /** Words wrapped to {@code w} from {@code (x, y)}, in lines {@code step} apart; the height they take. */
@@ -179,18 +187,6 @@ public final class SoukLook {
             Draw.text(g, font, lines.get(i), x, y + i * step, color);
         }
         return lines.size() * step;
-    }
-
-    /** {@code text} cut from its start so its end shows in {@code width}. */
-    static String clipEnd(final Font font, final String text, final int width) {
-        if (font.width(text) <= width) {
-            return text;
-        }
-        int from = 0;
-        while (from < text.length() && font.width("..." + text.substring(from)) > width) {
-            from++;
-        }
-        return "..." + text.substring(from);
     }
 
     /** An address as a line shows it: its first six letters, then its last four. */

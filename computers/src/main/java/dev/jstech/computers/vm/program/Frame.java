@@ -110,4 +110,10 @@ final class Frame {
     Object peek() {
         return this.stack.isEmpty() ? null : this.stack.getLast();
     }
+
+    /** What stands that many places under the top, or null where nothing does. */
+    Object peek(final int under) {
+        final int at = this.stack.size() - 1 - under;
+        return at < 0 ? null : this.stack.get(at);
+    }
 }

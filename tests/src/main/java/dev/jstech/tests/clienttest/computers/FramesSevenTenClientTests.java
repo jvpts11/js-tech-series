@@ -13,6 +13,7 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.FilesApp;
 import dev.jstech.computers.client.os.SettingsApp;
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import net.minecraft.core.BlockPos;
@@ -71,7 +72,7 @@ public final class FramesSevenTenClientTests {
                         "the Control Panel opens on its categories")
                 .thenScreenshot(2, "frames7-control-panel")
                 .then(SETTLE, () -> ctx.clickDesktop(settings(ctx, CONTROL_PANEL)
-                        .homeEntryCenter(SettingsApp.PAGE_PERSONALIZE)))
+                        .navCenter(SettingsApp.PAGE_PERSONALIZE)))
                 .thenAssert(2, () -> !settings(ctx, CONTROL_PANEL).onHome(),
                         "Appearance and Personalization opens its page");
     }
@@ -108,8 +109,9 @@ public final class FramesSevenTenClientTests {
                 .thenWaitUntil(() -> settings(ctx, CONTROL_PANEL) != null, SCREEN_WAIT, "the Control Panel window")
                 .then(0, () -> settings(ctx, CONTROL_PANEL).showPage(SettingsApp.PAGE_SYSTEM))
                 .thenScreenshot(4, "frames7-basic-rating")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx, CONTROL_PANEL).effectsEntryCenter()))
-                .thenAssert(2, () -> settings(ctx, CONTROL_PANEL).effectsOpen(), "Performance Options opens")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx, CONTROL_PANEL).navCenter(SettingsSubject.EFFECTS)))
+                .thenAssert(2, () -> settings(ctx, CONTROL_PANEL).page() == SettingsSubject.EFFECTS,
+                        "Ease of Access, down the page's side, opens the effects")
                 .thenScreenshot(2, "frames7-basic-effects");
     }
 

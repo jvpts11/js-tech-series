@@ -21,12 +21,18 @@ import dev.jstech.computers.database.IndexMemory;
 import dev.jstech.computers.database.IndexWeight;
 import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.machine.InstallService;
 import dev.jstech.computers.machine.IqlService;
 import dev.jstech.computers.machine.MachineConfigService;
+import dev.jstech.computers.machine.MachineJournals;
 import dev.jstech.computers.machine.MainframeStatsService;
 import dev.jstech.computers.machine.NetworkPathResolver;
 import dev.jstech.computers.machine.NetworkReadService;
@@ -35,6 +41,7 @@ import dev.jstech.computers.machine.OperationsService;
 import dev.jstech.computers.machine.PackageService;
 import dev.jstech.computers.machine.PortsService;
 import dev.jstech.computers.machine.ProgramService;
+import dev.jstech.computers.machine.ReadySiteText;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.payload.files.FileAccess;
@@ -58,12 +65,18 @@ import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.os.devices.DeviceMaps;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.LinuxDisks;
+import dev.jstech.computers.os.journal.JournalEntry;
+import dev.jstech.computers.os.journal.MachineJournal;
 import dev.jstech.computers.os.proc.ProcessTable;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.IKeptConversations;
+import dev.jstech.computers.program.tty.ITtyProcess;
+import dev.jstech.computers.program.tty.TtyScriptProcess;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.sigma.blazar.ReadySite;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
@@ -100,12 +113,21 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 abstract class ServerCliShell implements ICliComputer {
 
+    /* The drive the system is on, which what is installed is on with it. */
+    private static final String SYSTEM_DRIVE = "C:";
     private static final TextKey WORLD_TIME = TextKey.of("jsc.cli.machine.world_time", "Day %s, %s");
     /* A system with no desktop says what it has instead, which is its own terminal. */
     private static final TextKey NO_DESKTOP = TextKey.of("jsc.cli.machine.no_desktop", "none (%s)");
+    /* A program of the machine's by its name, and what it does. */
+    private static final TextKey PROGRAM_IS = TextKey.of("jsc.cli.machine.program_is", "%s: %s");
     /* The numbers given to what runs with no number of its own, past the programs' first ones. */
     private static final int FIRST_UNNUMBERED_PID = 1_000;
     private static final int UNNUMBERED_PIDS = 3_000;
+    /* What each desktop's file manager is started by; KDE had Konqueror for it before Dolphin, and keeps both. */
+    private static final Map<String, List<String>> FILE_MANAGERS = Map.of("gnome", List.of("nautilus"),
+            "kde_plasma", List.of("dolphin", "konqueror"), "cinnamon", List.of("nemo"), "cde", List.of("dtfile"),
+            "openwindows", List.of("filemgr"));
+    private static final List<String> FRAMES_FILE_MANAGER = List.of("explorer");
 
     protected final IComputerTerminalHost host;
     protected final BlockEntity hostBlock;
@@ -121,8 +143,11 @@ abstract class ServerCliShell implements ICliComputer {
      */
     @Nullable
     protected final ServerPlayer typist;
-    /** The terminal window's shell session this prompt speaks for, or 0 for the machine's own prompt. */
-    protected int session;
+    /** The terminal this prompt speaks for: the one being spoken for as it was made, unless it is told another. */
+    protected int session = AtTerminal.now();
+    /** Where a job left with the machine stands, which moves no window's prompt; null for a shell somebody types at. */
+    @Nullable
+    protected DosPath.Location jobAt;
     // Set by the reboot verb during a command run; the payload handler reads it once the shell returns.
     private boolean firmwareReboot;
     private boolean reboot;
@@ -145,6 +170,20 @@ abstract class ServerCliShell implements ICliComputer {
      */
     public void useSession(final int session) {
         this.session = session;
+    }
+
+    /**
+     * Says this shell runs a job left with the machine, in {@code folder}, a path from its drive's root, or where the
+     * machine's prompt stands when that is empty. Moving with {@code cd} then moves the job and nobody's prompt, and a
+     * program it starts leaves the terminal to whoever is at it.
+     */
+    public void inBackground(final String folder) {
+        this.jobAt = folder.isEmpty() ? currentLocation() : DosPath.resolve(currentLocation(), folder);
+    }
+
+    /** Whether this shell runs a job left with the machine, with nobody typing at it. */
+    protected boolean backgrounded() {
+        return this.jobAt != null;
     }
 
     /** Who is typing, or empty when a script, a service or a program is. */
@@ -318,6 +357,21 @@ abstract class ServerCliShell implements ICliComputer {
         return sigma() != null;
     }
 
+    @Override
+    @Nullable
+    public Text programNamed(final String word) {
+        if (host.console() == null) {
+            return null;
+        }
+        for (final ProgramSpec spec : Programs.all()) {
+            if (spec.commandName().equalsIgnoreCase(word) && hasProgram(spec.id())) {
+                return PROGRAM_IS.with(TextKey.of(spec.titleKey(), spec.displayName()),
+                        TextKey.of(spec.descriptionKey(), spec.description()));
+            }
+        }
+        return null;
+    }
+
     /* Only a Unix-like system runs without a desktop and still has programs with windows to install. */
     @Override
     public boolean windowsWithoutDesktop(final String word) {
@@ -334,6 +388,24 @@ abstract class ServerCliShell implements ICliComputer {
         return false;
     }
 
+    @Override
+    @Nullable
+    public ITtyProcess siteSetup(final String word) {
+        if (!(hostBlock instanceof IOsHost computer) || computer.networkUuid() == null || computer.nodeUuid() == null) {
+            return null;
+        }
+        final NetworkHosts.Host server = HostIndex.nodeOf(level, computer.networkUuid(), computer.nodeUuid())
+                .orElse(null);
+        for (final ProgramSpec spec : Programs.all()) {
+            final ReadySite site = server != null && spec.commandName().equalsIgnoreCase(word)
+                    ? ReadySite.ofProgram(spec.id().getPath()).orElse(null) : null;
+            if (site != null) {
+                return new TtyScriptProcess(ReadySiteText.of(level, server, site, spec.displayName()));
+            }
+        }
+        return null;
+    }
+
     /* A program of the desktop the machine starts, by its command: installed, and one this kind of machine runs. */
     @Override
     @Nullable
@@ -342,7 +414,7 @@ abstract class ServerCliShell implements ICliComputer {
             return null;
         }
         for (final ProgramSpec spec : Programs.all()) {
-            if (spec.kind().launchedFromDesktop() && spec.commandName().equalsIgnoreCase(word)
+            if (Programs.launchedFromDesktop(spec) && spec.commandName().equalsIgnoreCase(word)
                     && spec.hostScope().admits(computer.machine()) && hasProgram(spec.id())) {
                 return JsComputers.MODID.equals(spec.id().getNamespace()) ? spec.id().getPath()
                         : spec.id().toString();
@@ -373,6 +445,34 @@ abstract class ServerCliShell implements ICliComputer {
     @Override
     public String processorIsa() {
         return hostBlock instanceof IOsHost computer ? computer.processorIsa() : "";
+    }
+
+    @Override
+    public boolean hasDesktop() {
+        return hostBlock instanceof IOsHost computer && computer.installedDesktopId() != null;
+    }
+
+    @Override
+    public List<String> fileManagers() {
+        if (!(hostBlock instanceof IOsHost computer) || computer.installedDesktopId() == null || dosMode()) {
+            return List.of();
+        }
+        return platform() == Platform.FRAMES ? FRAMES_FILE_MANAGER
+                : FILE_MANAGERS.getOrDefault(computer.installedDesktopId().getPath(), List.of());
+    }
+
+    @Override
+    public String processorDesign() {
+        final ComputerBuild build = hostBlock instanceof IOsHost computer ? computer.currentBuild() : null;
+        if (build == null) {
+            return "";
+        }
+        for (final CpuSpec cpu : build.cpus()) {
+            if (cpu.design() != null) {
+                return cpu.design().arch().id();
+            }
+        }
+        return "";
     }
 
     @Override
@@ -523,9 +623,10 @@ abstract class ServerCliShell implements ICliComputer {
         final int used = ledger.swapUsedMb();
         // Each swap partition carries its share of what is in swap, by its size, as a kernel spreads it over them.
         final List<SwapArea> areas = new ArrayList<>();
+        final LinuxDisks linux = DiskTools.linuxDisks(computer);
         for (final MachineSwap.Area area : swap.areas()) {
-            areas.add(new SwapArea(MachineSwap.deviceName(computer.installedOs().platform(), area), area.sizeMb(),
-                    swap.sizeMb() == 0 ? 0 : (int) ((long) used * area.sizeMb() / swap.sizeMb())));
+            areas.add(new SwapArea(MachineSwap.deviceName(computer.installedOs().platform(), area, linux),
+                    area.sizeMb(), swap.sizeMb() == 0 ? 0 : (int) ((long) used * area.sizeMb() / swap.sizeMb())));
         }
         final List<SwapProgram> programs = new ArrayList<>();
         final Map<RamLedger.Entry, RamLedger.Swapped> inSwap = new HashMap<>();
@@ -557,6 +658,30 @@ abstract class ServerCliShell implements ICliComputer {
         final List<String> log = new ArrayList<>(BootLines.kernelLog(computer));
         log.addAll(computer.memoryLog());
         return log;
+    }
+
+    @Override
+    @Nullable
+    public String packageProgram(final String word) {
+        final ComputerConsoleState console = hostBlock instanceof IOsHost computer ? computer.console() : null;
+        if (console == null) {
+            return null;
+        }
+        final boolean dos = shellFamily() == ShellFamily.DOS;
+        for (final ComputerConsoleState.Community each : console.community()) {
+            // A desktop a player published is a folder, which nothing runs: it reads as no file at all.
+            if ((dos ? each.name().equalsIgnoreCase(word) : each.name().equals(word))
+                    && files().readFile(SYSTEM_DRIVE + each.entry()).ok()) {
+                return dos ? SYSTEM_DRIVE + each.entry().replace('/', '\\') : each.entry();
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public List<JournalEntry> journal() {
+        final MachineJournal journal = hostBlock instanceof IOsHost computer ? MachineJournals.of(computer) : null;
+        return journal == null ? List.of() : journal.entries();
     }
 
     @Override

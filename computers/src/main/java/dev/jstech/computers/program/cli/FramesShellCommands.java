@@ -14,6 +14,7 @@ import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 
@@ -44,10 +45,11 @@ final class FramesShellCommands {
     private static final TextKey FIREWALL = TextKey.of("jsc.cli.frames.wf.summary",
             "open Frames Firewall with Advanced Security");
     private static final TextKey SERVICES = TextKey.of("jsc.cli.frames.services.summary", "open Services");
+    private static final TextKey EVENTS = TextKey.of("jsc.cli.frames.events.summary",
+            "open the Event Viewer: why the computer went down is there");
     private static final TextKey DEVICE_MANAGER = TextKey.of("jsc.cli.frames.devmgmt.summary",
             "open the Device Manager");
     private static final TextKey CONTROL = TextKey.of("jsc.cli.frames.control.summary", "open the settings");
-    private static final TextKey EXPLORER = TextKey.of("jsc.cli.frames.explorer.summary", "open the file manager");
     private static final TextKey CALCULATOR = TextKey.of("jsc.cli.frames.calc.summary", "open the calculator");
     private static final TextKey EDITOR = TextKey.of("jsc.cli.frames.notepad.summary", "open the editor");
     private static final TextKey PAINT = TextKey.of("jsc.cli.frames.mspaint.summary", "open Paint");
@@ -61,14 +63,25 @@ final class FramesShellCommands {
 
     /** The commands, in the order help lists them. */
     static List<ICliCommand> all() {
+        final List<ICliCommand> out = new ArrayList<>(List.of(new DosEchoCommand(), new DosStartCommand(),
+                new DosFindstrCommand(), new DosFileCommands.Xcopy("xcopy", 1),
+                new DosFileCommands.Xcopy("robocopy", MEGASHELL_EDITION)));
+        out.addAll(DosSystemCommands.all());
+        out.addAll(DosOfflineCommand.all());
+        out.addAll(windows());
+        return List.copyOf(out);
+    }
+
+    private static List<ICliCommand> windows() {
         return List.of(new Megashell(), new Win(),
                 new Opens("taskmgr", "task_manager", 2, TASK_MANAGER),
                 new Opens("diskmgmt.msc", "disk_management", 2, DISK_MANAGEMENT),
                 new Opens("wf.msc", "frames_firewall", 3, FIREWALL),
                 new Opens("services.msc", "frames_services", 2, SERVICES), new ScCommand(),
+                new Opens("eventvwr", "event_viewer", 2, EVENTS),
                 new Opens("devmgmt.msc", "device_manager", 2, DEVICE_MANAGER),
                 new Opens("control", "settings", 1, CONTROL),
-                new Opens("explorer", "files", 1, EXPLORER),
+                OpenerCommands.explorer(),
                 new Opens("calc", "calculator", 1, CALCULATOR),
                 new Opens("notepad", "editor", 1, EDITOR),
                 new Opens("mspaint", "paint", 1, PAINT));

@@ -41,6 +41,7 @@ final class WalletAppTexts {
     static final TextKey YOUR_ADDRESS = TextKey.of("jsc.mobile.wallet.your_address", "Your address");
     static final TextKey COPY = TextKey.of("jsc.mobile.wallet.copy", "Copy");
     static final TextKey BAD_ADDRESS = TextKey.of("jsc.mobile.wallet.bad_address", "That is not an address");
+    static final TextKey MISTYPED = TextKey.of("jsc.mobile.wallet.mistyped", "A letter of that address is wrong");
     static final TextKey TOO_MUCH = TextKey.of("jsc.mobile.wallet.too_much", "The wallet does not hold that much");
     static final TextKey NOTHING = TextKey.of("jsc.mobile.wallet.nothing", "Type an amount to send");
     static final TextKey NOT_SENT = TextKey.of("jsc.mobile.wallet.not_sent", "It was not sent");

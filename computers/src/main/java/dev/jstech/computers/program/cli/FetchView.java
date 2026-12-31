@@ -76,7 +76,7 @@ public final class FetchView {
             out.add("L" + TAB + String.join(RUNS, runs));
         }
         field(out, OS, info.os() + " " + KernelNames.architecture(computer.platform(), computer.processorBits(),
-                computer.processorIsa()));
+                computer.processorIsa(), computer.processorDesign()));
         // Who is signed in names the machine already: this says what it is, by its board, as the fetch tools do.
         final DeviceMap map = computer.devices();
         field(out, HOST, map == null || map.board().isEmpty() ? info.hostname() : map.board().english());

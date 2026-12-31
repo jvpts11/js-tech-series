@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.VmCommandPayload;
 import dev.jstech.computers.operation.payload.desktop.VmTablePayload;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -29,7 +32,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * does it at the prompt. The status bar counts the areas and the guests running.
  */
 @TextHolder
-public final class SamApp implements IDesktopApp {
+public final class SamApp implements IMenuedApp {
 
     private final IHostAddress host;
     private final Consumer<VmTablePayload> listener = this::onTable;
@@ -39,14 +42,18 @@ public final class SamApp implements IDesktopApp {
     private Area told;
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("sam");
+    private final ProgramMenus menus = new ProgramMenus(this, "sam").file(FILE, List::of)
+            .add(ACTIONS, () -> List.of(ProgramMenus.item(OPEN, this.chosen >= 0,
+                    () -> open(AREA_ORDER.get(this.chosen))))).help(HELP);
     private int lastX;
     private int lastY;
     private int lastW;
 
-    private static final int MENU_H = 11;
+    private static final int MENU_H = ProgramMenus.HEIGHT;
     private static final int HEAD_H = 11;
     private static final int STATUS_H = 11;
-    private static final int CELL_W = 78;
+    /* Wide enough for the longest word of an area's name, "Communications", with a little round it. */
+    private static final int CELL_W = 84;
     private static final int CELL_H = 54;
     private static final long DOUBLE_CLICK_MS = 400L;
     /* An area's picture, on the top of its cell. */
@@ -54,13 +61,13 @@ public final class SamApp implements IDesktopApp {
 
     private static final TextKey TITLE = TextKey.of("jsc.sam.title", "System Administration Manager");
     private static final TextKey FILE = TextKey.of("jsc.sam.file", "File");
-    private static final TextKey VIEW = TextKey.of("jsc.sam.view", "View");
-    private static final TextKey OPTIONS = TextKey.of("jsc.sam.options", "Options");
     private static final TextKey ACTIONS = TextKey.of("jsc.sam.actions", "Actions");
+    private static final TextKey OPEN = TextKey.of("jsc.sam.open", "Open the area");
     private static final TextKey HELP = TextKey.of("jsc.sam.help", "Help");
     private static final TextKey AREAS = TextKey.of("jsc.sam.areas", "SAM Areas");
-    private static final TextKey STATUS = TextKey.of("jsc.sam.status",
-            "10 areas   Virtual Machines: %s guests running");
+    private static final CountText STATUS = new CountText(
+            TextKey.of("jsc.sam.status.one", "10 areas   Virtual Machines: 1 guest running"),
+            TextKey.of("jsc.sam.status", "10 areas   Virtual Machines: %s guests running"));
     private static final TextKey ACCOUNTS = TextKey.of("jsc.sam.accounts", "Accounts for Users and Groups");
     private static final TextKey DISKS = TextKey.of("jsc.sam.disks", "Disks and File Systems");
     private static final TextKey KERNEL = TextKey.of("jsc.sam.kernel", "Kernel Configuration");
@@ -77,6 +84,12 @@ public final class SamApp implements IDesktopApp {
             "The disks, their partitions and file systems. At the prompt: bdf for their use, ioscan -fnC disk.");
     private static final TextKey KERNEL_TOLD = TextKey.of("jsc.sam.kernel_told",
             "The kernel's tunables. At the prompt: kctune lists them; uname -a says which kernel runs.");
+    private static final TextKey NETWORKING_TOLD = TextKey.of("jsc.sam.networking_told",
+            "The network this machine is on. At the prompt: ping asks another machine, netstat lists what listens.");
+    private static final TextKey PROCESSES_TOLD = TextKey.of("jsc.sam.processes_told",
+            "What runs now. At the prompt: ps -ef lists it, kill ends one by its number.");
+    private static final TextKey VIRTUAL_TOLD = TextKey.of("jsc.sam.virtual_told",
+            "The guests this machine runs. At the prompt: hpvmstatus lists them, hpvmstart starts one.");
     private static final TextKey PERIPHERALS_TOLD = TextKey.of("jsc.sam.peripherals_told",
             "The devices cabled to this machine. At the prompt: ioscan lists them.");
     private static final TextKey PRINTERS_TOLD = TextKey.of("jsc.sam.printers_told",
@@ -101,7 +114,7 @@ public final class SamApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return 420;
+        return DesktopWindow.windowWidthFor(5 * CELL_W + 12);
     }
 
     @Override
@@ -121,12 +134,6 @@ public final class SamApp implements IDesktopApp {
         lastY = y;
         lastW = width;
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, VIEW, OPTIONS, ACTIONS, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
-        }
         Draw.text(g, font, GameText.resolve(AREAS), x + 4, y + MENU_H + 2, skin.text());
         final int top = y + MENU_H + HEAD_H + 2;
         final int bottom = y + height - STATUS_H;
@@ -147,15 +154,22 @@ public final class SamApp implements IDesktopApp {
             }
         }
         skin.statusBar(g, x, bottom, width, STATUS_H);
-        Draw.text(g, font, GameText.resolve(STATUS.with(running)), x + 4, bottom + 2, skin.text());
+        Draw.text(g, font, GameText.resolve(STATUS.of(running)), x + 4, bottom + 2, skin.text());
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
     }
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
-        if (told != null) {
-            told = null;
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
+        // A click puts away what the last area told and goes on to where it fell, so the next area opens in two.
+        told = null;
         final int top = lastY + MENU_H + HEAD_H + 2;
         final int columns = Math.max(1, (lastW - 8) / CELL_W);
         // Floored, so a click left of or above the first icon is no icon, never the first.
@@ -169,6 +183,12 @@ public final class SamApp implements IDesktopApp {
             open(AREA_ORDER.get(chosen));
         }
         clickedAt = now;
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("chosen", () -> this.chosen, told -> this.chosen = told)
+                .one("area", () -> this.told, opened -> this.told = opened, Area.values());
     }
 
     @Override
@@ -188,7 +208,8 @@ public final class SamApp implements IDesktopApp {
     }
 
     private void open(final Area area) {
-        if (area.program.isEmpty()) {
+        // An area whose program this machine does not have tells of itself, as one with no program does.
+        if (area.program.isEmpty() || !ActiveDesktop.launches(JsComputers.MODID + ":" + area.program)) {
             told = area;
         } else {
             ActiveDesktop.openProgramById(area.program);
@@ -214,13 +235,13 @@ public final class SamApp implements IDesktopApp {
         ACCOUNTS_AREA(ACCOUNTS, "", ACCOUNTS_TOLD, Icon.PEOPLE),
         DISKS_AREA(DISKS, "", DISKS_TOLD, Icon.DISK),
         KERNEL_AREA(KERNEL, "", KERNEL_TOLD, Icon.CHIP),
-        NETWORKING_AREA(NETWORKING, "network_manager", ACCOUNTS_TOLD, Icon.JACK),
+        NETWORKING_AREA(NETWORKING, "network_manager", NETWORKING_TOLD, Icon.JACK),
         PERIPHERALS_AREA(PERIPHERALS, "", PERIPHERALS_TOLD, Icon.BOARD),
         PRINTERS_AREA(PRINTERS, "", PRINTERS_TOLD, Icon.PRINTER),
-        PROCESSES_AREA(PROCESSES, "glanceplus", ACCOUNTS_TOLD, Icon.CHART),
+        PROCESSES_AREA(PROCESSES, "glanceplus", PROCESSES_TOLD, Icon.CHART),
         ROUTINE_AREA(ROUTINE, "", ROUTINE_TOLD, Icon.CLOCK),
         SOFTWARE_AREA(SOFTWARE, "", SOFTWARE_TOLD, Icon.PACKAGE),
-        VIRTUAL_AREA(VIRTUAL, "integrity_vm_manager", ACCOUNTS_TOLD, Icon.MONITOR);
+        VIRTUAL_AREA(VIRTUAL, "integrity_vm_manager", VIRTUAL_TOLD, Icon.MONITOR);
 
         private final TextKey name;
         private final String program;

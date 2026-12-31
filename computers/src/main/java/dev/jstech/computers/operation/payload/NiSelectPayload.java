@@ -34,10 +34,11 @@ import java.util.List;
  * @param serverKeys the chosen source Server keys; empty means "all sources"
  * @param destKey    the destination key ({@code ""} = this computer, else a Server/computer key)
  * @param priority   the level the Operation is scheduled at
+ * @param hand       whether what lands in this computer goes on into the inventory of whoever asked
  */
 public record NiSelectPayload(IHostAddress host, IHostAddress monitorPos, StorageKey key, long quantity,
-                              List<String> serverKeys, String destKey,
-                              OperationPriority priority) implements CustomPacketPayload {
+                              List<String> serverKeys, String destKey, OperationPriority priority,
+                              boolean hand) implements CustomPacketPayload {
 
     public static final int MAX_SERVERS = 64;
     /** What a source written as a database's table on a server keeps between the two: {@code shop.ores|srv-3}. */
@@ -63,6 +64,7 @@ public record NiSelectPayload(IHostAddress host, IHostAddress monitorPos, Storag
                         }
                         ByteBufCodecs.stringUtf8(KEY_LENGTH).encode(buf, p.destKey());
                         PayloadCodecs.PRIORITY.encode(buf, p.priority());
+                        buf.writeBoolean(p.hand());
                     },
                     buf -> {
                         final IHostAddress host = IHostAddress.read(buf);
@@ -78,7 +80,7 @@ public record NiSelectPayload(IHostAddress host, IHostAddress monitorPos, Storag
                         final String destKey = ByteBufCodecs.stringUtf8(KEY_LENGTH).decode(buf);
                         final OperationPriority priority = PayloadCodecs.PRIORITY.decode(buf);
                         return new NiSelectPayload(host, monitor, key, quantity, List.copyOf(sources), destKey,
-                                priority);
+                                priority, buf.readBoolean());
                     });
 
     /* Copied on the way in, so what arrives from a client cannot change under whoever is acting on it. */

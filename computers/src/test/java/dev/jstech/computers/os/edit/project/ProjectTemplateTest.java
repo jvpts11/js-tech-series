@@ -16,6 +16,7 @@ import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class ProjectTemplateTest {
@@ -119,8 +120,10 @@ class ProjectTemplateTest {
     @Test
     void offers_areEveryShapeInBothLanguagesTheFullOneFirst() {
         final List<ProjectTemplate.Offer> all = ProjectTemplate.Offer.all();
-        // Every shape in both languages, but the two Blazar ones and the phone app, written in Sigma#, which come once.
-        assertEquals(ProjectTemplate.values().length * 2 - 3, all.size());
+        // Every shape in both languages, but the ones only Sigma# writes, which come once.
+        final long once = Stream.of(ProjectTemplate.values()).filter(ProjectTemplate::sharpOnly).count();
+        assertEquals(5, once);
+        assertEquals(ProjectTemplate.values().length * 2 - once, all.size());
         assertTrue(all.stream().filter(offer -> offer.template().blazar())
                 .allMatch(offer -> offer.language() == SHARP));
         assertEquals(new ProjectTemplate.Offer(ProjectTemplate.CONSOLE_APP, SHARP), all.getFirst());

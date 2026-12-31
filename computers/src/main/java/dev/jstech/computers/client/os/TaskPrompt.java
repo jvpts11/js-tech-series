@@ -117,7 +117,8 @@ final class TaskPrompt implements ShellViews.IListener {
         ShellViews.register(this);
         // The real prompt first, so the task opens in the folder its shell is in, then the program it is for.
         this.pending++;
-        PacketDistributor.sendToServer(new DesktopShellRunPayload(host, "", this.session));
+        PacketDistributor.sendToServer(new DesktopShellRunPayload(host, DesktopShellPayloads.WINDOW_OPENED,
+                this.session));
         if (program != null && !program.isBlank()) {
             submit(program);
         }
@@ -180,7 +181,7 @@ final class TaskPrompt implements ShellViews.IListener {
         boolean over = payload.replaceLast();
         for (final WireLine line : payload.lines()) {
             if (over || (line.over() && this.toolSpoke)) {
-                this.scrollback.replaceLast(line.toLine());
+                this.scrollback.replace(line.fromLast(), line.toLine());
                 over = false;
             } else {
                 this.scrollback.push(line.toLine());

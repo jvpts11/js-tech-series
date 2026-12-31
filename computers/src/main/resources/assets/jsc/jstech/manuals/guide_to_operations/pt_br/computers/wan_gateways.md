@@ -26,7 +26,7 @@ Você precisa de tudo isto duas vezes, uma em cada ponta:
 
 1. Coloque um gateway em cada lugar, dê a ele as peças e a energia ([](jsc:power_supplies)), e ligue ele ao backbone da rede dali.
 2. Coloque em cada um uma Placa de Interface WAN para a mesma linha ({{table}}).
-3. Ligue um monitor em cada um e instale um sistema, e depois o Nouvell BorderLink ([](jsc:installing), [](jsc:programs)). Ele é um programa da era Vintage: o disquete aparece nas construções abandonadas dessa era, e um Programador também pode vender ([](jsc:abandoned_buildings), [](jsc:computer_villagers)).
+3. Encaixe um Módulo de E/S e um Módulo de Console em cada um, para ver e usar ele ([](jsc:mainframe_modules)), e instale um sistema, e depois o Nouvell BorderLink ([](jsc:installing), [](jsc:programs)). Ele é um programa da era Vintage: o disquete aparece nas construções abandonadas dessa era, e um Programador também pode vender ([](jsc:abandoned_buildings), [](jsc:computer_villagers)).
 4. Passe o cabo de longa distância de uma porta de um gateway até uma porta do outro ([](jsc:data_cables)).
 5. Abra o BorderLink em qualquer um dos dois. A porta mostra ATIVA, e a luz em cima dela fica verde.
 
@@ -54,7 +54,7 @@ Há um gateway para cada era: o Computador Gateway WAN (Standard), o Vintage, o 
 
 Não economize nos processadores: o que passa por tick é o menor entre o que a linha leva e o que os processadores do gateway dão conta.
 
-O gateway entra na rede do lugar pelo backbone, por qualquer face, como um Mainframe, e só aceita fibra com uma Placa de Rede Óptica ([](jsc:expansion_cards)). Pela linha de longa distância ele nunca entra numa rede: essa linha vai para a outra ponta. A energia pode chegar por qualquer face de qualquer bloco do gabinete, com qualquer cabo que traga energia. O monitor você liga com um Cabo Periférico em qualquer face, ou encosta nele, e é ali que o BorderLink roda ([](jsc:monitors)).
+O gateway entra na rede do lugar pelo backbone, por qualquer face, como um Mainframe, e só aceita fibra com uma Placa de Rede Óptica ([](jsc:expansion_cards)). Pela linha de longa distância ele nunca entra numa rede: essa linha vai para a outra ponta. A energia pode chegar por qualquer face de qualquer bloco do gabinete, com qualquer cabo que traga energia. Você usa o BorderLink no Módulo de Console, que encaixa do lado dele como num Mainframe, e os outros módulos somam discos, placas, memória e energia do mesmo jeito ([](jsc:mainframe_modules)). O gateway da Quince não aceita módulos: nele você encosta um monitor, ou liga um com o Cabo Periférico ([](jsc:monitors)).
 
 As quatro portas de longa distância ficam atrás, uma no meio de cada bloco de baixo, numeradas de 1 a 4 da esquerda para a direita, para quem está atrás dele. O número está escrito em cima de cada porta, com uma luz do lado: verde com a linha ativa, vermelha com ela caída e apagada quando não há placa. A primeira Placa de Interface WAN faz funcionar a porta 1, a segunda, a porta 2, e assim por diante, então uma porta sem placa não faz nada.
 
@@ -138,7 +138,7 @@ Com um supercomputador, a sua rede nem espera faltar alguma coisa. Ela passa uma
 
 Quando a sua rede fica sem espaço nenhum para itens, o excedente vai para a primeira rede federada que aceita guardar e que tem lugar. O que também não couber lá volta, e não é passado para uma terceira.
 
-Isso tudo atravessa a linha como as Operações FETCH, do que é trazido, e STORE, do que é guardado lá ([](jsc:operations_catalogue)). Cada uma aparece na aba Operations das duas redes, uma linha para cada busca e para cada craft feito do outro lado.
+Isso tudo atravessa a linha como as Operações FETCH, do que é trazido, e STORE, do que é guardado lá ([](jsc:operations_catalogue)). Cada uma aparece na aba Operations das duas redes, uma linha para cada busca e para cada craft feito do outro lado. Na sua rede, a linha de uma parte diz de qual craft ela é, como "parte do CRAFT a1b2c3".
 
 ## Os gateways dos fabricantes
 

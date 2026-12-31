@@ -11,17 +11,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.core.bigblock.AbstractBigBlock;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.StructureManager;
@@ -70,12 +63,6 @@ public final class ChosenElement extends StructurePoolElement {
                     .forGetter(ChosenElement::templates),
             StructureProcessorType.LIST_CODEC.fieldOf("processors").forGetter(ChosenElement::processors),
             projectionCodec()).apply(instance, ChosenElement::new));
-    /*
-     * The big blocks each template holds, read once from its palette: by the template itself, so a template read
-     * again on a reload, a new one, is read again too.
-     */
-    private static final Map<StructureTemplate, List<Block>> BIG_BLOCKS =
-            Collections.synchronizedMap(new WeakHashMap<>());
 
     public ChosenElement(final ResourceLocation chooser, final List<ResourceLocation> templates,
                          final Holder<StructureProcessorList> processors,
@@ -96,6 +83,18 @@ public final class ChosenElement extends StructurePoolElement {
 
     public Holder<StructureProcessorList> processors() {
         return this.processors;
+    }
+
+    /**
+     * What its chooser picks for a piece that stands at {@code offset}: the same every time it is asked.
+     *
+     * @throws IllegalStateException when no chooser is registered under its name
+     */
+    public ITemplateChooser.Choice choice(final WorldGenLevel level, final BlockPos offset) {
+        final ITemplateChooser picker = TemplateChoosers.get(this.chooser).orElseThrow(() ->
+                new IllegalStateException("no template chooser is registered as " + this.chooser));
+        return picker.choose(level, offset, RandomSource.create(level.getSeed() ^ offset.asLong() * SPREAD),
+                this.templates);
     }
 
     @Override
@@ -123,10 +122,7 @@ public final class ChosenElement extends StructurePoolElement {
                          final StructureManager structures, final ChunkGenerator generator, final BlockPos offset,
                          final BlockPos pos, final Rotation rotation, final BoundingBox box, final RandomSource random,
                          final LiquidSettings liquids, final boolean keepJigsaws) {
-        final ITemplateChooser picker = TemplateChoosers.get(this.chooser).orElseThrow(() ->
-                new IllegalStateException("no template chooser is registered as " + this.chooser));
-        final ITemplateChooser.Choice choice = picker.choose(level, offset,
-                RandomSource.create(level.getSeed() ^ offset.asLong() * SPREAD), this.templates);
+        final ITemplateChooser.Choice choice = choice(level, offset);
         final StructureTemplate template = manager.getOrCreate(choice.template());
         final StructurePlaceSettings settings = new StructurePlaceSettings().setBoundingBox(box)
                 .setRotation(rotation).setKnownShape(true).setIgnoreEntities(false).setFinalizeEntities(true)
@@ -155,7 +151,7 @@ public final class ChosenElement extends StructurePoolElement {
         // template's (a machine of the structure's own era), put where the piece puts it and turned as the piece is.
         final StructurePlaceSettings saved = settings.copy().setRotation(Rotation.NONE).setMirror(Mirror.NONE)
                 .setBoundingBox(null);
-        for (final Block block : bigBlocks(template)) {
+        for (final Block block : TemplateContents.of(template).bigBlocks()) {
             for (final StructureTemplate.StructureBlockInfo origin : StructureTemplate.processBlockInfos(level, offset,
                     pos, settings, template.filterBlocks(offset, saved, block, false), template)) {
                 if (origin.state().getBlock() instanceof AbstractBigBlock big) {
@@ -175,20 +171,5 @@ public final class ChosenElement extends StructurePoolElement {
     @Override
     public String toString() {
         return "Chosen[" + this.chooser + " " + this.templates + "]";
-    }
-
-    /* The big blocks {@code template} holds, by its palette. */
-    private static List<Block> bigBlocks(final StructureTemplate template) {
-        return BIG_BLOCKS.computeIfAbsent(template, key -> {
-            final List<Block> out = new ArrayList<>();
-            final CompoundTag saved = template.save(new CompoundTag());
-            for (final Tag entry : saved.getList("palette", Tag.TAG_COMPOUND)) {
-                final ResourceLocation name = ResourceLocation.tryParse(((CompoundTag) entry).getString("Name"));
-                if (name != null && BuiltInRegistries.BLOCK.get(name) instanceof AbstractBigBlock big) {
-                    out.add(big);
-                }
-            }
-            return List.copyOf(out);
-        });
     }
 }

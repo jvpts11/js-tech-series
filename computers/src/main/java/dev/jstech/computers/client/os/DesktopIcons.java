@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.SetIconPositionPayload;
 import dev.jstech.computers.os.OsMotions;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -25,7 +26,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The icons on the wallpaper: where each one sits, what it looks like, and which ones are picked.
@@ -63,14 +66,21 @@ final class DesktopIcons {
      * names read as a single word.
      */
     private static final int PITCH_X = 50;
-    private static final int PITCH_Y = 44;
+    private static final int PITCH_TALL = 44;
 
     /** Where the first column starts: far enough in that its cell's highlight clears the screen edge. */
-    private static final int ORIGIN_X = 14;
+    private static final int ORIGIN = 14;
+
+    /** Droidix's desk: its icons as the drawer has them, further in from the edge, and level with its clock. */
+    private static final Size DROIDIX = new Size(40, 38, 24, DroidixPen.LARGE_ICON, 24);
+    private static final int DROIDIX_TOP = 19;
+    /** Cinnamon's, a little smaller and closer together. */
+    private static final Size CINNAMON = new Size(PITCH_TALL, 43, 18, 26.67F, 28);
+    private static final int NAME_Y = 23;
 
     /** An icon's cell: the box its highlight, its drop outline and its hit-test all use. */
     private static final int CELL_W = 46;
-    private static final int CELL_H = 40;
+    private static final int CELL_TALL = 40;
 
     /** How wide an icon's picture is drawn. */
     private static final int ICON_W = 24;
@@ -93,7 +103,8 @@ final class DesktopIcons {
 
     /** The icons' own colours, {@code jsc:desktop/icons}. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "desktop/icons",
-            new Colours(0x804C84F0, 0x66000080, 0x28FFFFFF, 0xFF49E07A, 0xE0000080, 0xFFFFFFFF, 0xFF000000));
+            new Colours(0x804C84F0, 0x66000080, 0x28FFFFFF, 0xFF49E07A, 0xE0000080, 0xFFFFFFFF, 0xFF000000,
+                    0xFF1A2230, 0x48FFFFFF, 0x60FFFFFF));
 
     private final DesktopState desktop;
     /** The icon a click has picked, which shows its whole name, or -1. */
@@ -140,7 +151,7 @@ final class DesktopIcons {
     /** How many icons a column holds: the work area, which is the screen minus the panel wherever it sits. */
     int perColumn() {
         return Math.max(1, (desktop.view().workAreaBottom() - desktop.view().workAreaTop() - topInset() - 2)
-                / PITCH_Y);
+                / pitchY());
     }
 
     /**
@@ -157,19 +168,26 @@ final class DesktopIcons {
             left = Math.min(left, xOf(cell) + CELL_DX);
             top = Math.min(top, yOf(cell) + CELL_DY);
             right = Math.max(right, xOf(cell) + CELL_DX + CELL_W);
-            bottom = Math.max(bottom, yOf(cell) + CELL_DY + CELL_H);
+            bottom = Math.max(bottom, yOf(cell) + CELL_DY + cellH());
         }
         if (cells.length == 0) {
-            left = ORIGIN_X + CELL_DX;
+            left = originX() + CELL_DX;
             top = desktop.view().workAreaTop() + topInset() + CELL_DY;
             right = left + CELL_W;
-            bottom = top + CELL_H;
+            bottom = top + cellH();
         }
         return new int[] {left - 3, top - FOLDER_TITLE - 3, right - left + 6, bottom - top + FOLDER_TITLE + 6};
     }
 
     /* How far under the work area's top the first row stands: a title's height lower under KDE 4's Folder View. */
     private int topInset() {
+        if (desktop.panelStyle() == PanelStyle.CTWM) {
+            // The first icon stands clear of the workspaces' panel in that corner.
+            return CtwmShell.PANEL_FOOT + 6;
+        }
+        if (desktop.panelStyle() == PanelStyle.DROIDIX) {
+            return DROIDIX_TOP;
+        }
         return desktop.kde4() ? 10 + FOLDER_TITLE : 10;
     }
 
@@ -211,12 +229,12 @@ final class DesktopIcons {
      * right one on a desktop that stands its objects there, where column nought is the one against the edge.
      */
     int xOf(final int packedCell) {
-        final int across = ORIGIN_X + DesktopIconLayout.col(packedCell) * PITCH_X;
+        final int across = originX() + DesktopIconLayout.col(packedCell) * PITCH_X;
         return desktop.objectsStandRight() ? desktop.view().width() - across - ICON_W : across;
     }
 
     int yOf(final int packedCell) {
-        return desktop.view().workAreaTop() + topInset() + DesktopIconLayout.row(packedCell) * PITCH_Y;
+        return desktop.view().workAreaTop() + topInset() + DesktopIconLayout.row(packedCell) * pitchY();
     }
 
     /** The desktop-local middle of the picture in slot {@code slot}, where a click on it lands. */
@@ -232,7 +250,7 @@ final class DesktopIcons {
             final int ix = xOf(cells[i]);
             final int iy = yOf(cells[i]);
             if (mx >= ix + CELL_DX && mx <= ix + CELL_DX + CELL_W
-                    && my >= iy + CELL_DY && my <= iy + CELL_DY + CELL_H) {
+                    && my >= iy + CELL_DY && my <= iy + CELL_DY + cellH()) {
                 return i;
             }
         }
@@ -243,9 +261,9 @@ final class DesktopIcons {
     int cellAt(final double mx, final double my, final int perCol) {
         // Counted from whichever edge the columns start at, so a mirrored grid is the same sum.
         final double across = desktop.objectsStandRight() ? desktop.view().width() - mx : mx;
-        final int col = Math.max(0, (int) Math.floor((across - (ORIGIN_X - PITCH_X / 2.0)) / PITCH_X));
+        final int col = Math.max(0, (int) Math.floor((across - (originX() - PITCH_X / 2.0)) / PITCH_X));
         final int row = Math.max(0, Math.min(perCol - 1,
-                (int) Math.floor((my - desktop.view().workAreaTop() - (topInset() - PITCH_Y / 2.0)) / PITCH_Y)));
+                (int) Math.floor((my - desktop.view().workAreaTop() - (topInset() - pitchY() / 2.0)) / pitchY())));
         return DesktopIconLayout.pack(col, row);
     }
 
@@ -281,7 +299,7 @@ final class DesktopIcons {
             final int iy = yOf(cells[i]);
             // The icon's clickable cell, the same box the hover highlight uses.
             if (ix + CELL_DX < band[0] + band[2] && ix + CELL_DX + CELL_W > band[0]
-                    && iy + CELL_DY < band[1] + band[3] && iy + CELL_DY + CELL_H > band[1]) {
+                    && iy + CELL_DY < band[1] + band[3] && iy + CELL_DY + cellH() > band[1]) {
                 selected.add(i);
             }
         }
@@ -331,9 +349,9 @@ final class DesktopIcons {
         final int gy = yOf(cell) + CELL_DY;
         final int edge = PALETTE.get().dropCell();
         g.fill(gx, gy, gx + CELL_W, gy + 1, edge);
-        g.fill(gx, gy + CELL_H - 1, gx + CELL_W, gy + CELL_H, edge);
-        g.fill(gx, gy, gx + 1, gy + CELL_H, edge);
-        g.fill(gx + CELL_W - 1, gy, gx + CELL_W, gy + CELL_H, edge);
+        g.fill(gx, gy + cellH() - 1, gx + CELL_W, gy + cellH(), edge);
+        g.fill(gx, gy, gx + 1, gy + cellH(), edge);
+        g.fill(gx + CELL_W - 1, gy, gx + CELL_W, gy + cellH(), edge);
     }
 
     /** What an icon is called: a launcher's own name, or the file's, or what is being typed over it. */
@@ -353,11 +371,14 @@ final class DesktopIcons {
         final int cellX = ix + CELL_DX;
         final int cellY = iy + CELL_DY;
         final Colours c = PALETTE.get();
-        if (i == picked || selected.contains(i)) {
-            g.fill(cellX, cellY, cellX + CELL_W, cellY + CELL_H, c.picked());
-        } else if (lmx >= cellX && lmx < cellX + CELL_W && lmy >= cellY && lmy < cellY + CELL_H && !dragging) {
+        if ((i == picked || selected.contains(i)) && underGlass()) {
+            g.fill(cellX, cellY, cellX + CELL_W, cellY + cellH(), c.glass());
+            Draw.outline(g, cellX, cellY, CELL_W, cellH(), c.glassEdge());
+        } else if (i == picked || selected.contains(i)) {
+            g.fill(cellX, cellY, cellX + CELL_W, cellY + cellH(), c.picked());
+        } else if (lmx >= cellX && lmx < cellX + CELL_W && lmy >= cellY && lmy < cellY + cellH() && !dragging) {
             // Hover feedback so the player sees which icon the cursor is over.
-            g.fill(cellX, cellY, cellX + CELL_W, cellY + CELL_H, c.hover());
+            g.fill(cellX, cellY, cellX + CELL_W, cellY + cellH(), c.hover());
         }
         /*
          * A green outline on the folder, or the trash, under the cursor while a real file or folder is being
@@ -367,11 +388,15 @@ final class DesktopIcons {
                 && i == dropTarget && i != desktop.drags().iconSlot()
                 && (i >= launcherCount ? files.get(i - launcherCount).directory() : desktop.isTrashIcon(i))) {
             g.fill(cellX, cellY, cellX + CELL_W, cellY + 1, c.dropTarget());
-            g.fill(cellX, cellY + CELL_H - 1, cellX + CELL_W, cellY + CELL_H, c.dropTarget());
-            g.fill(cellX, cellY, cellX + 1, cellY + CELL_H, c.dropTarget());
-            g.fill(cellX + CELL_W - 1, cellY, cellX + CELL_W, cellY + CELL_H, c.dropTarget());
+            g.fill(cellX, cellY + cellH() - 1, cellX + CELL_W, cellY + cellH(), c.dropTarget());
+            g.fill(cellX, cellY, cellX + 1, cellY + cellH(), c.dropTarget());
+            g.fill(cellX + CELL_W - 1, cellY, cellX + CELL_W, cellY + cellH(), c.dropTarget());
         }
-        if (i < launcherCount) {
+        final Size size = large();
+        if (size != null) {
+            this.drawLarge(g, size.side(), ix + ICON_W / 2, iy, i < launcherCount ? null : files.get(i - launcherCount),
+                    i < launcherCount ? desktop.deskIcons().get(i).programId() : null);
+        } else if (i < launcherCount) {
             ProgramIcons.draw(g, ix, iy, 24, 22, desktop.deskIcons().get(i).programId(), desktop.icons());
         } else {
             // A file or folder wears the picture the explorer gives it, centred where a program's icon sits.
@@ -381,14 +406,60 @@ final class DesktopIcons {
         }
     }
 
+    /* A program's or a file's picture {@code side} pixels large, its middle at {@code cx}. */
+    private void drawLarge(final GuiGraphics g, final float side, final int cx, final int y,
+                           @Nullable final DiskFilesPayload.WireFile file, @Nullable final ResourceLocation program) {
+        final float grown = side / FileIcons.SIZE;
+        g.pose().pushPose();
+        g.pose().translate(cx - side / 2.0F, y, 0.0F);
+        g.pose().scale(grown, grown, 1.0F);
+        if (file != null) {
+            FileIcons.draw(g, 0, 0, FileIcons.kindOfPath(file.path(), file.directory()), desktop.icons());
+        } else {
+            ProgramIcons.draw(g, 0, 0, FileIcons.SIZE, FileIcons.SIZE, program, desktop.icons());
+        }
+        g.pose().popPose();
+    }
+
+    /* The measures of a desk whose icons are large, Droidix's and the later Cinnamon's, or null on every other. */
+    @Nullable
+    private Size large() {
+        return desktop.panelStyle() == PanelStyle.DROIDIX ? DROIDIX
+                : desktop.panelStyle() == PanelStyle.CINNAMON && desktop.unixShell().active() ? CINNAMON : null;
+    }
+
+    private int pitchY() {
+        final Size size = large();
+        return size == null ? PITCH_TALL : size.pitch();
+    }
+
+    private int cellH() {
+        final Size size = large();
+        return size == null ? CELL_TALL : size.cell();
+    }
+
+    private int originX() {
+        final Size size = large();
+        // Past a dock down the left side, where the desktop has one.
+        return desktop.view().workAreaLeft() + (size == null ? ORIGIN : size.origin());
+    }
+
+    private int nameY() {
+        final Size size = large();
+        return size == null ? NAME_Y : size.name();
+    }
+
     /** A name under its icon: centred, wrapped inside its own cell, and cut with an ellipsis past two lines. */
     private void drawName(final GuiGraphics g, final String label, final int ix, final int iy) {
-        int ly = iy + 23;
+        int ly = iy + nameY();
         // The shadow under a name is the system's own effect, which its performance settings can switch off.
-        final boolean shadow = desktop.themeColours().textShadow() && desktop.motion().on(OsMotions.ICON_SHADOWS);
+        final boolean onLight = WallpaperPainter.lightBehindIcons(desktop);
+        final int ink = onLight ? PALETTE.get().nameOnLight() : desktop.themeColours().iconText();
+        final boolean shadow = !onLight && desktop.themeColours().textShadow()
+                && desktop.motion().on(OsMotions.ICON_SHADOWS);
         // Quince's systems wrote a volume's or a file's whole name on one line, however long, kept on the screen.
         if (desktop.quince()) {
-            drawLine(g, label, ix + 12, ly, desktop.themeColours().iconText(), shadow);
+            drawLine(g, label, ix + 12, ly, ink, shadow);
             return;
         }
         final List<String> lines = wrap(label, labelWidth());
@@ -396,15 +467,41 @@ final class DesktopIcons {
             final String line = li == LABEL_LINES - 1 && lines.size() > LABEL_LINES
                     ? fit(lines.get(li) + "...")
                     : fit(lines.get(li));
-            drawLine(g, line, ix + 12, ly, desktop.themeColours().iconText(), shadow);
+            drawLine(g, line, ix + 12, ly, ink, shadow);
             ly += LABEL_LINE_H;
         }
     }
 
+    /* Whether what is picked is under a pane of light, as from Frames 7 on, rather than washed in blue. */
+    private boolean underGlass() {
+        return switch (desktop.panelStyle()) {
+            case FRAMES_7, FRAMES_10, FRAMES_11 -> !desktop.periodPanel();
+            default -> false;
+        };
+    }
+
     /** The picked icon reveals its whole name, wrapped, on a selection background, as a desktop always has. */
     private void drawPickedName(final GuiGraphics g, final String label, final int ix, final int iy) {
-        int ly = iy + 23;
-        for (final String line : wrap(label, labelWidth())) {
+        int ly = iy + nameY();
+        final List<String> whole = wrap(label, labelWidth());
+        if (underGlass()) {
+            // The pane goes on down over what the name has past its cell, and the name keeps its own ink.
+            final int foot = iy + CELL_DY + cellH();
+            final int end = ly + whole.size() * LABEL_LINE_H + 1;
+            if (end > foot) {
+                g.fill(ix + CELL_DX, foot, ix + CELL_DX + CELL_W, end, PALETTE.get().glass());
+            }
+            final boolean onLight = WallpaperPainter.lightBehindIcons(desktop);
+            final boolean shadow = !onLight && desktop.themeColours().textShadow()
+                    && desktop.motion().on(OsMotions.ICON_SHADOWS);
+            for (final String line : whole) {
+                drawLine(g, line, ix + 12, ly, onLight ? PALETTE.get().nameOnLight()
+                        : desktop.themeColours().iconText(), shadow);
+                ly += LABEL_LINE_H;
+            }
+            return;
+        }
+        for (final String line : whole) {
             final int lw = Texts.smallWidth(desktop.textFont(), line);
             final int lcx = Math.max(2, Math.min(ix + 12 - lw / 2, desktop.view().width() - lw - 2));
             g.fill(lcx - 2, ly - 1, lcx + lw + 2, ly + LABEL_LINE_H, PALETTE.get().pickedLabel());
@@ -471,9 +568,22 @@ final class DesktopIcons {
 
     /**
      * The icons' own colours: the cell a dragged icon would snap to, a picked icon's cell, a hovered one, the
-     * folder a file would drop into, a picked icon's name and its ink, and the shadow under a name.
+     * folder a file would drop into, a picked icon's name and its ink, the shadow under a name, a name on a light
+     * wallpaper, and the pane of light over a picked icon of the later Frames with its edge.
      */
     private record Colours(int dropCell, int picked, int hover, int dropTarget, int pickedLabel, int pickedInk,
-                           int shadow) {
+                           int shadow, int nameOnLight, int glass, int glassEdge) {
+    }
+
+    /**
+     * The measures of a desk with large icons.
+     *
+     * @param pitch  from one row to the next
+     * @param cell   how tall an icon's cell is
+     * @param origin where the first column starts
+     * @param side   how large a picture is
+     * @param name   how far under a picture's top its name stands
+     */
+    private record Size(int pitch, int cell, int origin, float side, int name) {
     }
 }

@@ -17,6 +17,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.seismic.OreCells;
+import dev.jstech.computers.seismic.SameOre;
 import dev.jstech.computers.seismic.SeismicMapData;
 import dev.jstech.computers.seismic.SeismicReach;
 import dev.jstech.computers.seismic.SeismicSurvey;
@@ -45,6 +46,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -190,8 +192,9 @@ public final class SeismicAnswers {
             }
         }
         for (final OreCells.Body body : OreCells.bodies(known)) {
-            rows.add(String.join(CELL, "B", Integer.toString(body.kind()), Integer.toString(body.x()),
-                    Integer.toString(body.y()), Integer.toString(body.z()), Integer.toString(body.lowY()),
+            // A body is kept by its place in the square; what is shown, copied and marked is its place in the world.
+            rows.add(String.join(CELL, "B", Integer.toString(body.kind()), Integer.toString(s.x0() + body.x()),
+                    Integer.toString(body.y()), Integer.toString(s.z0() + body.z()), Integer.toString(body.lowY()),
                     Integer.toString(body.highY()), Integer.toString(body.spanX()), Integer.toString(body.spanZ()),
                     Integer.toString(body.blocks()), Integer.toString(SeismicReach.sureThousandths(body.blocks(),
                             s.nodes(), s.side()))));
@@ -280,7 +283,10 @@ public final class SeismicAnswers {
         return new Answer(true, rows, numbers);
     }
 
-    /* The survey's map between two heights, printed by the network's printer on a sheet of paper. */
+    /*
+     * The survey's map between two heights, printed by the printer joined to the asking computer; what the printer
+     * said, as text in JSON, whether it took it or not.
+     */
     private static Answer map(final ServerLevel level, final NetworkUuid network, final IOsHost host, final int id,
                               final int low, final int high, final String user) {
         final Optional<SeismicSurvey> kept = SeismicSurveys.get(level, network, id);
@@ -292,7 +298,7 @@ public final class SeismicAnswers {
         final ProgramSpec spec = Programs.get(Programs.SEISMIC_VIEWER);
         final Printers.Result printed = Printers.printSeismic(level, printer, map.title(), Printers.machineName(host),
                 spec == null ? map.title() : spec.displayName(), map.encode(), user);
-        return new Answer(printed.job() != null, List.of(printed.message().english()), List.of());
+        return new Answer(printed.job() != null, List.of(AnswerText.cell(printed.message())), List.of());
     }
 
     /* An ore body's centre marked on the asker's maps, among the places found, by its name. */
@@ -364,7 +370,9 @@ public final class SeismicAnswers {
             return UNKNOWN;
         }
         final BlockState state = level.getBlockState(pos);
-        return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        final String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        // An ore goes by the kind the survey counted it as, so the window knows the block of a slice for that ore.
+        return !state.is(Tags.Blocks.ORES) || s.kinds().contains(id) ? id : SameOre.idOf(state.getBlock());
     }
 
     private static String clean(final String word) {

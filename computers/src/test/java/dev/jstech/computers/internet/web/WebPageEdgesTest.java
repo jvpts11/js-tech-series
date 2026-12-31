@@ -133,6 +133,16 @@ class WebPageEdgesTest {
         }
 
         @Override
+        public int widthAt(final String text, final WebInline.Span style, final float size) {
+            return Math.round(text.length() * 6 * size);
+        }
+
+        @Override
+        public int lineAt(final float size) {
+            return Math.round(10 * size);
+        }
+
+        @Override
         public int fieldWidth(final WebInline.Field field) {
             return 80;
         }

@@ -11,7 +11,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:refined_copper_nugget"
+      "tag": "c:nuggets/refined_copper"
     },
     {
       "count": 1,

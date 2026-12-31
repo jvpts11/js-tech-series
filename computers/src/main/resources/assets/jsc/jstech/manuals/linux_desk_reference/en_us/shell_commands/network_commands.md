@@ -56,12 +56,22 @@ id: jsc:command/linux/iql
 
 The ssh command opens a shell on another computer of the network: what you type then runs there. Typed with no name, ssh lists the computers it can reach. While you are in, the prompt starts with that computer's name in brackets, and exit closes the shell and returns you to this one ([](jsc:remote_access)).
 
+For a single command, write it after the name: ssh srv-web df -h runs it there, prints the answer here and leaves you where you are. Quotes around the command keep a > or a | for the other computer to read.
+
 ```command
 id: jsc:command/linux/ssh
 ```
 
 ```command
 id: jsc:command/linux/exit
+```
+
+## Files to and from another computer, with scp
+
+The scp command copies files over the same way ssh goes. Write the other computer's file as its name, a colon and the path there: scp shop.asm srv-web: puts the file in the home folder of srv-web, and scp srv-web:/var/log/syslog . brings one here. -r takes a whole folder. A file already there is written over. It reaches a computer of a federated network too, by its full name, when that network lets yours in.
+
+```command
+id: jsc:command/linux/scp
 ```
 
 ## If something goes wrong

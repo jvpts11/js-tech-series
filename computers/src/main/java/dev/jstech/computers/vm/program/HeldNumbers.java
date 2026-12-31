@@ -15,11 +15,16 @@ import java.util.Map;
 /**
  * The numbers a process's objects are written under in its snapshot.
  *
- * <p>Everything still held is numbered first, in the order it was allocated, so two saves of the same
- * program read the same. Something the program has freed is numbered only when something being written
- * down still points at it: that reference has to come back pointing at a freed thing, so using it still
- * stops the program, while a freed thing nothing points at is not written at all. Writing an object down
- * can number another, so whoever writes the objects walks them while this grows.
+ * <p>A thing is numbered as it is first met while the process is written down, so only what the program can still
+ * reach is numbered at all, in an order that is the same for two saves of the same program. The language has no
+ * collector, and a program that never frees what it makes holds everything it ever made: written whole, a save
+ * grew with every text such a program had put together and dropped, without end. What it holds and can no longer
+ * reach is counted, not written (see {@link ProcessSnapshotWriter}).
+ *
+ * <p>Something the program has freed is numbered only when something being written down still points at it: that
+ * reference has to come back pointing at a freed thing, so using it still stops the program, while a freed thing
+ * nothing points at is not written at all. Writing an object down can number another, so whoever writes the objects
+ * walks them while this grows.
  */
 final class HeldNumbers {
 
@@ -29,9 +34,6 @@ final class HeldNumbers {
 
     HeldNumbers(final Heap heap) {
         this.heap = heap;
-        for (final Object held : heap.live()) {
-            this.add(held);
-        }
     }
 
     /**
@@ -41,7 +43,7 @@ final class HeldNumbers {
      */
     Integer numberOf(final Object thing) {
         final Integer known = this.numbers.get(thing);
-        if (known != null || !(thing instanceof String) && !this.heap.isFreed(thing)) {
+        if (known != null || !(thing instanceof String) && !this.heap.holds(thing) && !this.heap.isFreed(thing)) {
             return known;
         }
         return this.add(thing);

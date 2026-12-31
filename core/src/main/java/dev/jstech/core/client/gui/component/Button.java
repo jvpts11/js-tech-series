@@ -79,6 +79,11 @@ public final class Button extends UiComponent {
         return this;
     }
 
+    /* Whether it is the default action of its panel, which Enter in a popup presses. */
+    boolean primary() {
+        return primary;
+    }
+
     /** Draws the label smaller than the font, for a dense row of buttons; {@code 1} is the font's own size. */
     public Button setLabelScale(final float scale) {
         labelScale = scale;

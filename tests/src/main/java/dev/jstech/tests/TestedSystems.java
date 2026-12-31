@@ -38,9 +38,8 @@ public final class TestedSystems {
             CoreConfigKeys.ROOMS_FIRE_NEEDS_OXYGEN, CoreConfigKeys.ROOMS_MOBS_BREATHE,
             CoreConfigKeys.ROOMS_PLANTS_NEED_AIR, CoreConfigKeys.ROOMS_BLOCKS_BURST, CoreConfigKeys.VEINS_ENABLED,
             CoreConfigKeys.WORLD_EVENTS_ENABLED);
-    /** The lights a player's game draws. */
-    public static final List<ConfigKey<Boolean>> LIGHTING = List.of(LightingSettings.COLOURED,
-            LightingSettings.DYNAMIC);
+    /** The light a player's game draws, all of it behind one switch. */
+    public static final List<ConfigKey<Boolean>> LIGHTING = List.of(LightingSettings.ENABLED);
     /** The effects a player's game draws. */
     public static final List<ConfigKey<Boolean>> EFFECTS = List.of(EffectSettings.DISTORTION);
     /** What a player's game does to the sounds it plays. */

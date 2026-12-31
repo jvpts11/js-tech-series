@@ -83,6 +83,7 @@ final class ClusterManagerTexts {
     static final TextKey INERT = TextKey.of("jsc.cluster_manager.state.inert", "INERT");
     static final TextKey NO_SYSTEM = TextKey.of("jsc.cluster_manager.state.no_system", "NO SYSTEM");
     /* A cluster slot's own reading of the node in it. */
+    static final TextKey IN_A_JOB = TextKey.of("jsc.cluster_manager.slot.in_a_job", "IN A JOB");
     static final TextKey RATING_LOW = TextKey.of("jsc.cluster_manager.slot.rating_low", "RATING LOW");
     static final TextKey NO_PHI_CARD = TextKey.of("jsc.cluster_manager.slot.no_phi_card", "NO PHI CARD");
     static final TextKey SLOT_NO_NODE = TextKey.of("jsc.cluster_manager.slot.no_node", "NO NODE");

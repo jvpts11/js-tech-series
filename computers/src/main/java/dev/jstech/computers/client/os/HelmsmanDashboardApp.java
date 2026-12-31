@@ -176,6 +176,11 @@ public final class HelmsmanDashboardApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.one("page", () -> this.page, told -> this.page = told, Page.values());
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

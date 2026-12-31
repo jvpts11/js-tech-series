@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:tungsten_crushed"
+      "tag": "c:crushed_raw_materials/tungsten"
     }
   ],
   "outputs": [

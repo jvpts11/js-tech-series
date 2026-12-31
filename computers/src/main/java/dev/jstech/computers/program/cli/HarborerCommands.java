@@ -12,6 +12,8 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.harbor.Container;
 import dev.jstech.computers.os.harbor.Harbor;
 import dev.jstech.computers.os.harbor.HarborImages;
+import dev.jstech.computers.os.harbor.HarborSaid;
+import dev.jstech.computers.os.harbor.OwnImage;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.GameText;
@@ -25,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -41,23 +44,31 @@ final class HarborerCommands {
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.harborer.summary",
             "run programs in containers that share this system");
     private static final TextKey ABOUT = TextKey.of("jsc.cli.harborer.about",
-            "harborer run [-d] [-m 512m|1g] [-p 8080:80] [--name NAME] IMAGE starts a container; ps [-a], stats"
+            "harborer run [-d] [-m 512m|1g] [-p 8080:80|-P] [--name NAME] IMAGE starts a container; ps [-a], stats"
                     + " --no-stream, images and logs NAME show them; stop, start and rm NAME change them. A container"
                     + " holds its program's memory up to its limit and shares this system: no machine of its own to"
                     + " pay for.");
+    private static final TextKey ABOUT_IMAGES = TextKey.of("jsc.cli.harborer.about_images",
+            "harborer build -t shop:1.0 makes an image of your own from the Harborfile of this folder; push puts it"
+                    + " on the network's Mirror, pull brings it from there, run does too when it is not here, and"
+                    + " rmi takes it off.");
     private static final TextKey USAGE = TextKey.of("jsc.cli.harborer.usage",
-            "Usage: harborer run|ps|stats|images|logs|stop|start|rm [options]");
+            "Usage: harborer run|ps|stats|images|logs|stop|start|rm|build|push|pull|rmi [options]");
     private static final TextKey PULLING = TextKey.of("jsc.cli.harborer.pulling",
             "Pulling %s from the network registry... done");
     private static final TextKey NO_CONTAINERS = TextKey.of("jsc.cli.harborer.no_containers", "No containers.");
-    private static final TextKey SHARED = TextKey.of("jsc.cli.harborer.shared",
-            "# containers share this system: no machine of their own to pay for");
     private static final TextKey NO_SUCH = TextKey.of("jsc.cli.harborer.no_such", "Error: No such container: %s");
     private static final TextKey NEEDS_NAME = TextKey.of("jsc.cli.harborer.needs_name",
             "\"harborer %s\" requires a container name.");
     private static final TextKey NEEDS_IMAGE = TextKey.of("jsc.cli.harborer.needs_image",
             "\"harborer run\" requires an image: harborer run webshop:2.1");
+    private static final TextKey NEEDS_REF = TextKey.of("jsc.cli.harborer.needs_ref",
+            "\"harborer %s\" requires an image, shop:1.0");
+    private static final TextKey NEEDS_TAG = TextKey.of("jsc.cli.harborer.needs_tag",
+            "\"harborer build\" requires a name for the image: harborer build -t shop:1.0");
     private static final int LOG_LINES = 10;
+    private static final long KILOBYTE = 1_024L;
+    private static final long MEGABYTE = KILOBYTE * KILOBYTE;
     /* The verbs that change one container, by the word a player types. */
     private static final Map<String, ICliVirtual.HarborVerb> CHANGES = Map.of(
             "stop", ICliVirtual.HarborVerb.STOP, "start", ICliVirtual.HarborVerb.START,
@@ -65,7 +76,11 @@ final class HarborerCommands {
     /* The verbs that show, each its printing. */
     private static final Map<String, BiConsumer<CliContext, List<String>>> SHOWS = Map.of(
             "ps", HarborerCommands::ps, "stats", HarborerCommands::stats, "images", HarborerCommands::images,
-            "logs", HarborerCommands::logs, "run", HarborerCommands::run);
+            "logs", HarborerCommands::logs, "run", HarborerCommands::run, "build", HarborerCommands::build);
+    /* The verbs on one image of a player's own. */
+    private static final Map<String, ICliVirtual.HarborImageVerb> ON_IMAGES = Map.of(
+            "push", ICliVirtual.HarborImageVerb.PUSH, "pull", ICliVirtual.HarborImageVerb.PULL,
+            "rmi", ICliVirtual.HarborImageVerb.REMOVE);
 
     private HarborerCommands() {
     }
@@ -107,9 +122,35 @@ final class HarborerCommands {
         }
     }
 
+    /** What so many bytes are written as: 84 MB, 12 kB, 640 B. */
+    static String weight(final long bytes) {
+        return bytes >= MEGABYTE ? bytes / MEGABYTE + " MB" : bytes >= KILOBYTE ? bytes / KILOBYTE + " kB"
+                : bytes + " B";
+    }
+
+    /* harborer build [-t NAME:TAG] [FOLDER], the folder it stands in when none is named. */
+    private static void build(final CliContext ctx, final List<String> args) {
+        String ref = "";
+        String folder = ".";
+        for (int i = 1; i < args.size(); i++) {
+            if ((args.get(i).equals("-t") || args.get(i).equals("--tag")) && i + 1 < args.size()) {
+                ref = args.get(++i);
+            } else if (!args.get(i).startsWith("-")) {
+                folder = args.get(i);
+            }
+        }
+        if (ref.isEmpty()) {
+            ctx.out().error(NEEDS_TAG);
+            return;
+        }
+        say(ctx, ctx.computer().harborImage(ICliVirtual.HarborImageVerb.BUILD, ref,
+                PosixPath.typed(ctx.computer(), folder)));
+    }
+
     private static void run(final CliContext ctx, final List<String> args) {
         String name = "";
         String ports = "";
+        boolean everyPort = false;
         int mb = 0;
         String image = "";
         for (int i = 1; i < args.size(); i++) {
@@ -118,6 +159,8 @@ final class HarborerCommands {
                 mb = megabytes(args.get(++i));
             } else if ((a.equals("-p") || a.equals("--publish")) && i + 1 < args.size()) {
                 ports = args.get(++i);
+            } else if (a.equals("-P") || a.equals("--publish-all")) {
+                everyPort = true;
             } else if (a.equals("--name") && i + 1 < args.size()) {
                 name = args.get(++i);
             } else if (!a.startsWith("-")) {
@@ -134,9 +177,15 @@ final class HarborerCommands {
             pulled |= container.image().equals(ref);
         }
         if (!pulled && HarborImages.find(image).isPresent()) {
-            ctx.out().line(GameText.resolve(PULLING.with(ref)));
+            ctx.out().line(PULLING.with(ref));
         }
-        say(ctx, ctx.computer().harbor(ICliVirtual.HarborVerb.RUN, name, image, mb, ports));
+        // One nobody built here is looked for on the Mirror, as a run pulls what the machine has not.
+        final HarborSaid had = ctx.computer().harborImage(ICliVirtual.HarborImageVerb.ENSURE, image, "");
+        say(ctx, had);
+        if (had.ok()) {
+            say(ctx, ctx.computer().harbor(ICliVirtual.HarborVerb.RUN, name, image, mb,
+                    everyPort && ports.isEmpty() ? ctx.computer().harborPorts(image) : ports));
+        }
     }
 
     private static void ps(final CliContext ctx, final List<String> args) {
@@ -173,7 +222,7 @@ final class HarborerCommands {
             // The share moves a little from second to second, as a program's does.
             final int tenths = Math.max(1, permille + (int) ((now / 20L + c.name().hashCode()) % 7L) - 3);
             final String cpu = tenths / 10 + "." + tenths % 10 + " %";
-            final String memory = size(Harbor.heldMb(c)) + " / " + size(c.memoryMb());
+            final String memory = size(ctx.computer().containerMb(c)) + " / " + size(c.memoryMb());
             final int net = image == null ? 1 : image.netKbps();
             final String row = String.format(Locale.ROOT, "%-10s %-8s %-20s %s", c.name(), cpu, memory,
                     net >= 1_000 ? net / 1_000 + "." + net % 1_000 / 100 + " MB/s" : net + " kB/s");
@@ -195,7 +244,11 @@ final class HarborerCommands {
             HarborImages.find(ref).ifPresent(image -> ctx.out().line(String.format(Locale.ROOT, "%-18s %-8s %s",
                     image.ref(), image.sizeMb() + " MB", image.madeDays() + " days ago")));
         }
-        ctx.out().dim(SHARED);
+        // A player's own are dated by the world's day, which its other clocks count by too.
+        for (final OwnImage image : ctx.computer().harborImages()) {
+            ctx.out().line(String.format(Locale.ROOT, "%-18s %-8s %s", image.ref(), weight(image.bytes()),
+                    "day " + image.made()));
+        }
     }
 
     private static void logs(final CliContext ctx, final List<String> args) {
@@ -209,14 +262,18 @@ final class HarborerCommands {
             ctx.out().error(GameText.resolve(NO_SUCH.with(name)));
             return;
         }
-        final HarborImages.Image image = HarborImages.find(c.image()).orElse(null);
-        if (image == null) {
-            return;
-        }
-        final long seconds = c.running() ? (ctx.computer().gameTime() - c.since()) / 20L : 0L;
-        for (final String line : image.logLines(c.name(), seconds, ctx.computer().network().indexedTypes(),
-                LOG_LINES)) {
+        for (final String line : ctx.computer().containerLog(c, LOG_LINES)) {
             ctx.out().line(line);
+        }
+    }
+
+    private static void say(final CliContext ctx, final HarborSaid said) {
+        for (final Text line : said.lines()) {
+            if (said.ok()) {
+                ctx.out().line(line);
+            } else {
+                ctx.out().error(line);
+            }
         }
     }
 
@@ -259,15 +316,21 @@ final class HarborerCommands {
         }
 
         @Override public List<Text> description() {
-            return List.of(ABOUT.text());
+            return List.of(ABOUT.text(), ABOUT_IMAGES.text());
         }
 
         @Override public Offered next(final WordAt at) {
-            return at.following("run [-d] [-m <size>] [-p <ports>] [--name <name>] <image> | ps [-a] | stats"
+            return at.following("run [-d] [-m <size>] [-p <ports>] [-P] [--name <name>] <image> | ps [-a] | stats"
                     + " [--no-stream] | images | logs <container> | stop <container> | start <container>"
-                    + " | rm <container>", Map.of("image", there -> Offered.words(HarborImages.ALL.stream()
-                            .map(HarborImages.Image::ref).toList()), "container", there -> Offered.words(there
-                            .computer().containers().stream().map(Container::name).toList())));
+                    + " | rm <container> | build [-t <name>] <folder> | push <own> | pull <ref> | rmi <own>",
+                    Map.of("image", there -> Offered.words(Stream.concat(own(there), HarborImages.ALL.stream()
+                            .map(HarborImages.Image::ref)).toList()), "own", there -> Offered.words(own(there)
+                            .toList()), "container", there -> Offered.words(there.computer().containers().stream()
+                            .map(Container::name).toList())));
+        }
+
+        private static Stream<String> own(final WordAt there) {
+            return there.computer().harborImages().stream().map(OwnImage::ref);
         }
 
         @Override public void run(final CliContext ctx) {
@@ -280,6 +343,15 @@ final class HarborerCommands {
             final BiConsumer<CliContext, List<String>> show = SHOWS.get(verb);
             if (show != null) {
                 show.accept(ctx, args);
+                return;
+            }
+            final ICliVirtual.HarborImageVerb onImage = ON_IMAGES.get(verb);
+            if (onImage != null) {
+                if (args.size() < 2) {
+                    ctx.out().error(NEEDS_REF.with(verb));
+                } else {
+                    say(ctx, ctx.computer().harborImage(onImage, args.get(1), ""));
+                }
                 return;
             }
             final ICliVirtual.HarborVerb change = CHANGES.get(verb);

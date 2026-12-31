@@ -39,7 +39,11 @@ final class ClusterSectionTexts {
     static final TextKey JOB_TITLE = TextKey.of("jsc.cluster.jobs.job_title", "Job %s: %s %s");
     static final TextKey NODES_OF = TextKey.of("jsc.cluster.jobs.nodes_of", "%s of %s");
     static final TextKey NODES_CARDS = TextKey.of("jsc.cluster.jobs.nodes_cards",
-            "%s of %s, %s graphics cards over the High compute line, as one");
+            "%s of %s, as one over the High compute line; graphics cards: %s");
+    static final TextKey NODES_PHIS = TextKey.of("jsc.cluster.jobs.nodes_phis",
+            "%s of %s, as one over the High compute line; Phi coprocessors: %s");
+    static final TextKey NODES_CARDS_PHIS = TextKey.of("jsc.cluster.jobs.nodes_cards_phis",
+            "%s of %s, as one; graphics cards: %s, Phi coprocessors: %s");
     static final TextKey FORECAST = TextKey.of("jsc.cluster.jobs.fact.forecast", "Forecast");
     static final TextKey SURVEY = TextKey.of("jsc.cluster.jobs.fact.survey", "Survey");
     static final TextKey BENCHMARK = TextKey.of("jsc.cluster.jobs.fact.benchmark", "Benchmark");
@@ -50,7 +54,7 @@ final class ClusterSectionTexts {
     static final TextKey INSTEAD = TextKey.of("jsc.cluster.jobs.fact.instead", "Instead");
     static final TextKey PROGRESS_LEFT = TextKey.of("jsc.cluster.jobs.progress_left", "%s%% done, about %s left");
     static final TextKey PROGRESS_WAITING = TextKey.of("jsc.cluster.jobs.progress_waiting",
-            "waiting for %s free nodes");
+            "waiting for its nodes to be free: %s");
     static final TextKey PROGRESS_HELD = TextKey.of("jsc.cluster.jobs.progress_held", "held at %s%%");
     static final TextKey PROGRESS_OVER = TextKey.of("jsc.cluster.jobs.progress_over", "%s after %s");
     static final TextKey INSTEAD_LINE = TextKey.of("jsc.cluster.jobs.instead_line",
@@ -66,7 +70,7 @@ final class ClusterSectionTexts {
     static final TextKey HPL_JOB = TextKey.of("jsc.cluster.jobs.hpl_job", "LINPACK for the TOP500");
     static final TextKey SEISMIC_JOB = TextKey.of("jsc.cluster.jobs.seismic_job", "Seismic imaging");
     static final TextKey SLURRY_ON = TextKey.of("jsc.cluster.jobs.slurry_on",
-            "Slurry %s on %s: %s nodes, %s busy, %s free");
+            "Slurry %s on %s; nodes: %s, busy: %s, free: %s");
     static final TextKey NO_MACHINE = TextKey.of("jsc.cluster.jobs.no_machine", "No supercomputer on the network");
     static final TextKey NO_JOBS = TextKey.of("jsc.cluster.jobs.none", "No jobs in the queue");
     static final TextKey REFUSED_JOB = TextKey.of("jsc.cluster.jobs.refused",
@@ -110,7 +114,7 @@ final class ClusterSectionTexts {
     static final TextKey REFUSED = TextKey.of("jsc.cluster.inventory.refused",
             "Not added: no such server, or its admin password is not that one");
     static final TextKey MACHINES_IN = TextKey.of("jsc.cluster.inventory.machines_in",
-            "%s machines in %s groups, %s networks");
+            "machines: %s, groups: %s, networks: %s");
     static final TextKey MANAGING_FROM = TextKey.of("jsc.cluster.inventory.managing_from", "Managing from %s (%s)");
     static final TextKey MANAGING_BARE = TextKey.of("jsc.cluster.inventory.managing_bare",
             "Managing from %s, with no cluster card");
@@ -147,7 +151,7 @@ final class ClusterSectionTexts {
             "%s at once (the %s's lanes).");
     static final TextKey MIRRORS_REACHED = TextKey.of("jsc.cluster.images.mirrors_reached", "%s Mirrors reached: %s");
     static final TextKey MIRROR_REACHED = TextKey.of("jsc.cluster.images.mirror_reached", "1 Mirror reached: %s");
-    static final TextKey FEDERATED = TextKey.of("jsc.cluster.images.federated", "%s' (federated)");
+    static final TextKey FEDERATED = TextKey.of("jsc.cluster.images.federated", "%s (federated)");
     static final TextKey NO_MIRROR = TextKey.of("jsc.cluster.images.no_mirror", "No Mirror Server on the network");
     static final TextKey RUN_STATUS = TextKey.of("jsc.cluster.images.run_status", "Installing on %s: %s of %s nodes");
     static final TextKey RUN_UPDATE_STATUS = TextKey.of("jsc.cluster.images.run_update_status",
@@ -172,6 +176,8 @@ final class ClusterSectionTexts {
     static final TextKey EACH_SECOND = TextKey.of("jsc.cluster.monitoring.each_second", "Refreshed each second");
     // Alerts
     static final TextKey WHEN = TextKey.of("jsc.cluster.alerts.when", "When");
+    /* What the machine column shows for something of the whole network, as the event log does. */
+    static final TextKey WHOLE_NETWORK = TextKey.of("jsc.cluster.alerts.network", "network");
     static final TextKey LEVEL = TextKey.of("jsc.cluster.alerts.level", "Level");
     static final TextKey HIGH = TextKey.of("jsc.cluster.alerts.high", "High");
     static final TextKey MEDIUM = TextKey.of("jsc.cluster.alerts.medium", "Medium");

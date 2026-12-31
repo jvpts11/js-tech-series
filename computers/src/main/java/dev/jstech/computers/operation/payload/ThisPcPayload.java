@@ -61,6 +61,9 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
     public static final TextKey MONITOR = TextKey.of("jsc.this_pc.monitor", "Monitor");
     public static final TextKey COUNTED = TextKey.of("jsc.this_pc.counted", "%s × %s");
     public static final TextKey WITH_CLOCK = TextKey.of("jsc.this_pc.with_clock", "%s · %s");
+    public static final TextKey WITH_MEMORY = TextKey.of("jsc.this_pc.with_memory", "%s · %s");
+    public static final TextKey IN_THE_PROCESSOR = TextKey.of("jsc.this_pc.in_the_processor",
+            "%s, the processor's own");
 
     /** The most disks the page lists, which is more than any machine has bays for. */
     public static final int MAX = 64;
@@ -116,16 +119,23 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
      * @param buildValid   whether the parts make a machine that comes up
      * @param peripherals  the linked peripherals, joined for display, or empty
      * @param about        the extra facts an About-style page draws, {@link AboutFacts#EMPTY} everywhere else
+     * @param gpuLabel     the graphics by name with their memory, the processor's own said to be so, or empty
      */
     public record WireMachine(String name, Text kind, Text era, String osLabel, int osYear,
                               String networkLabel, Text boardLabel, Text cpuLabel, int cpuCount,
                               Text cpuArch, int ramMb, int vramMb, int gpuCount, Text psuLabel,
-                              boolean buildValid, Text peripherals, AboutFacts about) {
+                              boolean buildValid, Text peripherals, AboutFacts about, Text gpuLabel) {
 
         public static final WireMachine EMPTY = new WireMachine("", Text.EMPTY, Text.EMPTY, "", 0, "", Text.EMPTY,
-                Text.EMPTY, 0, Text.EMPTY, 0, 0, 0, Text.EMPTY, false, Text.EMPTY, AboutFacts.EMPTY);
+                Text.EMPTY, 0, Text.EMPTY, 0, 0, 0, Text.EMPTY, false, Text.EMPTY, AboutFacts.EMPTY, Text.EMPTY);
 
-        // Written by hand: composite() tops out at six pairs, and the card carries seventeen fields.
+        /** Its processors as they are told: how many there are where there are several, and what they are. */
+        public Text processors() {
+            return this.cpuCount > 1 && !this.cpuLabel.isEmpty() ? COUNTED.with(this.cpuCount, this.cpuLabel)
+                    : this.cpuLabel;
+        }
+
+        // Written by hand: composite() tops out at six pairs, and the card carries eighteen fields.
         public static final StreamCodec<RegistryFriendlyByteBuf, WireMachine> STREAM_CODEC =
                 StreamCodec.of((buf, m) -> {
                     // A name a world kept from before names were clipped still goes, cut to what the wire carries.
@@ -146,12 +156,13 @@ public record ThisPcPayload(IHostAddress host, WireMachine machine, List<WireDis
                     buf.writeBoolean(m.buildValid());
                     TextCodecs.STREAM_CODEC.encode(buf, m.peripherals());
                     AboutFacts.STREAM_CODEC.encode(buf, m.about());
+                    TextCodecs.STREAM_CODEC.encode(buf, m.gpuLabel());
                 }, buf -> new WireMachine(buf.readUtf(96), TextCodecs.STREAM_CODEC.decode(buf),
                         TextCodecs.STREAM_CODEC.decode(buf), buf.readUtf(64), buf.readVarInt(), buf.readUtf(64),
                         TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(),
                         TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                         TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(), TextCodecs.STREAM_CODEC.decode(buf),
-                        AboutFacts.STREAM_CODEC.decode(buf)));
+                        AboutFacts.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf)));
     }
 
     /**

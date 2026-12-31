@@ -221,6 +221,7 @@ public final class OperationCancelGameTests {
         rackBe.getServers().setStackInSlot(0, ServerStacks.defaultServer());
         rackBe.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
         rackBe.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
+        TestWorldBuilder.giveSystem(rackBe, 0);
         final String[] shortId = new String[1];
         final ServerCliComputer cli = new ServerCliComputer((IComputerTerminalHost) computer, helper.getLevel());
         final CliShell shell = CliCommands.newShell(50);

@@ -187,6 +187,7 @@ public final class MediaUploads {
             return;
         }
         if (!incoming.receiver.complete()) {
+            PacketDistributor.sendToPlayer(player, new MediaUploadTakenPayload(piece.token(), piece.index() + 1));
             return;
         }
         if (!incoming.receiver.verified()) {

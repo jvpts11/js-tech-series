@@ -45,7 +45,7 @@ Table: Os programas de todas as edições
 | Reprodutor de Mídia | Tocar as músicas do computador ([](jsc:media_player)). |
 | Ajuda | Ler os manuais e a página de cada comando ([](jsc:frames_help)). |
 
-Os outros só vieram em algumas edições, como mostra a {{table}}. Num Mainframe, o Frames XP e os mais novos também têm o Gerenciador de Rede ([](jsc:network_manager)).
+Os outros só vieram em algumas edições, como mostra a {{table}}. Num Mainframe, todo Frames também tem o Gerenciador de Rede ([](jsc:network_manager)).
 
 Table: Os programas de algumas edições
 
@@ -78,7 +78,7 @@ Table: Os programas de algumas edições
 > Ele é um programa instalável, então instale primeiro ([](jsc:programs)).
 
 > [!PROBLEM] O Gerenciador de Rede não está no menu Iniciar.
-> Ele só aparece num Mainframe, do Frames XP em diante.
+> Ele só aparece num Mainframe.
 
 > [!PROBLEM] Um ícone diz que o sistema não encontra o arquivo de que o programa precisa para iniciar.
 > Alguém apagou o arquivo do programa. Instale o programa de novo e ele volta. Se ele veio com o sistema, instale o Frames de novo por cima ([](jsc:installing)).

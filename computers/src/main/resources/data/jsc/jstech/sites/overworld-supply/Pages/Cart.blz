@@ -1,0 +1,19 @@
+@page "/orders"
+@using OverworldSupply
+<title>Overworld Supply: Orders</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="bar"><img src="item:minecraft:iron_ingot" style="width: 32px; height: 32px" alt="Overworld Supply"><a class="name"
+href="/">Overworld Supply</a><a href="/">Shop</a><a href="/orders">Orders</a><a class="cart"
+href="/orders">Cart &nbsp; @Supply.Orders.Count</a></div>
+<div class="orders">
+@foreach (string order in Last()) {<div>@order</div>}
+@if (Supply.Orders.Count == 0) {<div>Nothing has been ordered since the shop opened.</div>}
+<p>Each order is an Operation of the network, and brings the items to this server's own storage.</p>
+</div>
+@code {
+    List<string> Last() {
+        List<string> last = new List<string>();
+        for (int i = Supply.Orders.Count - 1; i >= 0 && last.Count < 30; i--) { last.Add(Supply.Orders.Get(i)); }
+        return last;
+    }
+}

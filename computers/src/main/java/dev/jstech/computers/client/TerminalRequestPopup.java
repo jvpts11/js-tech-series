@@ -101,12 +101,15 @@ final class TerminalRequestPopup {
         this.deselectedServers.clear();
     }
 
-    /** Enter does what the big button does: the network's request, or the way out of local storage. */
-    void submit() {
+    /**
+     * Enter does what the first button does: the network's request, or the way out of local storage; with Shift, {@code
+     * intoHand}, what the network brings goes on into the player's inventory.
+     */
+    void submit(final boolean intoHand) {
         if (this.local) {
             sendStorage(false);
         } else {
-            send();
+            send(intoHand && !this.advanced && handable());
         }
     }
 
@@ -232,11 +235,20 @@ final class TerminalRequestPopup {
         if (this.advanced && clickedAdvanced(mouseX, mouseY, px, py)) {
             return true;
         }
-        if (inRect(mouseX, mouseY, px + 8, py + ph - 22, POPUP_W - 16, 16)) {
-            send();
+        if (!this.advanced && handable() && inRect(mouseX, mouseY, px + 104, py + ph - 22, 90, 16)) {
+            send(true);
+            return true;
+        }
+        if (inRect(mouseX, mouseY, px + 8, py + ph - 22, this.advanced || !handable() ? POPUP_W - 16 : 90, 16)) {
+            send(false);
             return true;
         }
         return true;
+    }
+
+    /* Whether what is asked for could go on into the player's hands: an item, through a storage to land in. */
+    private boolean handable() {
+        return this.entry != null && this.entry.key().isItem() && menu.usableStorageSlots() > 0;
     }
 
     /** What the typed digits mean: never more than there is, and never nothing. */
@@ -309,14 +321,14 @@ final class TerminalRequestPopup {
         return false;
     }
 
-    private void send() {
+    private void send(final boolean intoHand) {
         final NetworkItemEntry picked = this.entry;
         if (picked == null || this.amount <= 0) {
             return;
         }
         final List<String> keys = new ArrayList<>();
         boolean anyDeselected = false;
-        int kind = TerminalSelectPayload.DEST_AUTO;
+        int kind = intoHand ? TerminalSelectPayload.DEST_INVENTORY : TerminalSelectPayload.DEST_AUTO;
         String destServer = "";
         /*
          * Sources and destination are the opened-out question only; a plain request pulls from everywhere
@@ -368,8 +380,12 @@ final class TerminalRequestPopup {
         Draw.text(g, screen.tabFont(),
                 GameText.resolve(hasStorage ? TerminalGridTexts.LANDS_HERE : TerminalGridTexts.NEEDS_STORAGE),
                 px + 8, py + 70, hasStorage ? JsTechTheme.dim() : JsTechTheme.amber());
-        actionButton(g, mouseX, mouseY, px + 8, py + ph - 22, POPUP_W - 16,
+        actionButton(g, mouseX, mouseY, px + 8, py + ph - 22, handable() ? 90 : POPUP_W - 16,
                 GameText.resolve(TerminalGridTexts.REQUEST.with(ComputerTerminalScreen.fmt(this.amount))));
+        if (handable()) {
+            actionButton(g, mouseX, mouseY, px + 104, py + ph - 22, 90,
+                    GameText.resolve(TerminalGridTexts.TO_INVENTORY));
+        }
     }
 
     private void renderStorageActions(final GuiGraphics g, final int mouseX, final int mouseY,

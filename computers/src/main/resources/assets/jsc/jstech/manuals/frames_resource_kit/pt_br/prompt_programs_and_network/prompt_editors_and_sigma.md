@@ -6,7 +6,7 @@ order: 247
 
 Alguns programas funcionam dentro do Prompt de Comando, em vez de abrir uma janela. Dois editores, o vim e o emacs, tomam o prompt enquanto você muda um arquivo, e as ferramentas do Sigma compilam e rodam os programas que você escreve. Nenhum deles vem com o MC-DOS ou com o Frames, então instale antes os que você quiser ([](jsc:software_verbs)): pelo disco, com install, ou pelo Mirror, com pckmgr install.
 
-Num Frames, para uma anotação rápida você nem precisa deles: o notepad abre o Editor numa janela ([](jsc:programs_by_name)).
+Num Frames, para uma anotação rápida você nem precisa deles: o notepad abre o Bloco de Notas numa janela ([](jsc:programs_by_name)).
 
 ## vim e emacs
 

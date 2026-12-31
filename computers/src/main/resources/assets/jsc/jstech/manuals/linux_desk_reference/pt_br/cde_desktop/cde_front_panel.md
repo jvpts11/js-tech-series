@@ -16,7 +16,7 @@ Table: Os controles
 | Gerenciador de Arquivos | Abre os arquivos, e o subpainel tem Pasta Pessoal, Área de Trabalho e cada mídia que está numa unidade |
 | Editor de Texto | Abre o subpainel Aplicativos Pessoais: Editor de Texto, Prompt de Comando e Calculadora |
 | Gerenciador de Estilos | Abre o Gerenciador de Estilos |
-| Aplicativos | Abre o subpainel Aplicativos: Gerenciador de Aplicativos, Monitor do Sistema e Informações da Estação de Trabalho |
+| Aplicativos | Abre o subpainel Aplicativos: Gerenciador de Aplicativos, Medidor de Desempenho, Gerenciador de Processos e Informações da Estação de Trabalho |
 | Lata de Lixo | Abre o lixo, e o desenho mostra se ele está vazio ou cheio |
 | Visualizador de Ajuda | Abre a ajuda |
 

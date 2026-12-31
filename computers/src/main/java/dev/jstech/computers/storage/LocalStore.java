@@ -47,6 +47,8 @@ public final class LocalStore implements IWeightedStore {
     private final Runnable onChanged;
     private final boolean balanced;
     private final int roomPercent;
+    /* Whether a volume that carries a system keeps a share of itself out of what is stored, as a server's does. */
+    private final boolean keepsSystemShare;
 
     /** What drives hold when nothing packs their items tighter, in hundredths of their nameplate room. */
     public static final int PLAIN_ROOM = 100;
@@ -70,6 +72,18 @@ public final class LocalStore implements IWeightedStore {
      */
     public LocalStore(final List<ItemStack> disks, final Runnable onChanged, final boolean balanced,
                       final int roomPercent) {
+        this(disks, onChanged, balanced, roomPercent, false);
+    }
+
+    /**
+     * @param keepsSystemShare when true, a volume that carries a system takes no new item into the room its systems
+     *                         and files take, nor into the share kept for them ({@link SystemShare}): what a server
+     *                         lends the network, which must never fill the volume its own system runs from. What
+     *                         such a volume already holds beyond that stays where it is, readable as before.
+     */
+    public LocalStore(final List<ItemStack> disks, final Runnable onChanged, final boolean balanced,
+                      final int roomPercent, final boolean keepsSystemShare) {
+        this.keepsSystemShare = keepsSystemShare;
         final List<DiskPartitions.Volume> all = DiskPartitions.storeVolumes(disks);
         final List<MdMirrors.Mirror> mirrored = MdMirrors.among(all);
         this.mirrors = mirrored;
@@ -92,8 +106,7 @@ public final class LocalStore implements IWeightedStore {
         // The free weight of each disk is read once, so the sort does not look every drive up per comparison.
         final List<DiskRoom> rooms = new ArrayList<>(disks.size());
         for (final ItemStack disk : disks) {
-            rooms.add(new DiskRoom(disk, room(disk) * StorageKey.MB_EQ_PER_ITEM
-                    - DriveVolumes.peek(disk).usedWeight()));
+            rooms.add(new DiskRoom(disk, storeWeight(disk) - DriveVolumes.peek(disk).usedWeight()));
         }
         rooms.sort(Comparator.comparingLong(DiskRoom::free).reversed());
         final List<ItemStack> ordered = new ArrayList<>(rooms.size());
@@ -181,6 +194,23 @@ public final class LocalStore implements IWeightedStore {
         return capacityHere(disk) * roomPercent / PLAIN_ROOM;
     }
 
+    /*
+     * The data weight a volume may hold of what is stored on it: all its room, or, on a server's volume that carries
+     * a system, its room less what the system keeps of it. Never less than the volume holds already: what was stored
+     * there before stays, and only new storage is turned away.
+     */
+    private long storeWeight(final ItemStack disk) {
+        final long whole = room(disk) * StorageKey.MB_EQ_PER_ITEM;
+        if (!keepsSystemShare || whole <= 0L) {
+            return whole;
+        }
+        final long kept = SystemShare.keptWeight(disk, whole);
+        if (kept <= 0L) {
+            return whole;
+        }
+        return Math.max(whole - kept, Math.min(whole, DriveVolumes.peek(disk).usedWeight()));
+    }
+
     /** What one item costs on that drive, in megabytes: its era's word size decides. */
     private static long megabytesPerItem(final ItemStack disk) {
         final DiskSpec spec = HardwareRegistry.disk(disk);
@@ -189,11 +219,7 @@ public final class LocalStore implements IWeightedStore {
 
     /** The room these drives have, in items: less what bad sectors took of them, and nothing of a dead one. */
     public long capacity() {
-        long total = 0L;
-        for (final ItemStack disk : disks) {
-            total += room(disk);
-        }
-        return total;
+        return capacityWeight() / StorageKey.MB_EQ_PER_ITEM;
     }
 
     /**
@@ -228,12 +254,21 @@ public final class LocalStore implements IWeightedStore {
      * volume over an array, or the slice of its disks a personal computer publishes to the network.
      */
     public long megabytesFor(final long items) {
-        final long all = capacity();
+        // Of all the drives have, a system's share too: what an item costs does not rise with what is kept from it.
+        long all = 0L;
+        for (final ItemStack disk : disks) {
+            all += room(disk);
+        }
         return all <= 0L ? 0L : items * capacityMb() / all;
     }
 
+    /** The data weight these drives may hold of what is stored on them, a server's system volume less its share. */
     public long capacityWeight() {
-        return capacity() * StorageKey.MB_EQ_PER_ITEM;
+        long total = 0L;
+        for (final ItemStack disk : disks) {
+            total += storeWeight(disk);
+        }
+        return total;
     }
 
     public long usedWeight() {
@@ -421,7 +456,7 @@ public final class LocalStore implements IWeightedStore {
             if (remaining <= 0L) {
                 break;
             }
-            final long capacityWeight = room(disk) * StorageKey.MB_EQ_PER_ITEM;
+            final long capacityWeight = storeWeight(disk);
             if (capacityWeight <= 0L) {
                 continue;
             }

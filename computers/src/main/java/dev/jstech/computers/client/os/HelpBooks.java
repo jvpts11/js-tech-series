@@ -145,5 +145,17 @@ public final class HelpBooks {
         public String itemName(final String item) {
             return ClientGuideText.itemNameOf(item);
         }
+
+        /* A page another book holds is named by its title and its book, as the book in the hands names it. */
+        @Override
+        public String elsewhere(final String target) {
+            return GuideLibrary.loaded().manualForTarget(target).map(manual -> this.text(manual.titleKey()))
+                    .orElse("");
+        }
+
+        @Override
+        public String titleOf(final String target) {
+            return GuideLibrary.loaded().titleKeyOf(target).map(key -> this.text(key)).orElse("");
+        }
     }
 }

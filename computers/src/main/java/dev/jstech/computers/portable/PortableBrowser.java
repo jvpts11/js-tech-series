@@ -20,7 +20,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -46,7 +45,7 @@ public final class PortableBrowser {
             return;
         }
         BrowsePayloads.visit(requester(level, device), level.getServer(), payload.fetch(),
-                page -> PacketDistributor.sendToPlayer(player, page));
+                BrowsePayloads.IWindow.of(player));
     }
 
     /** What the device asks the web through: its network, standing as itself at its access point; null on none. */

@@ -71,7 +71,10 @@ public enum PackageManagerKind implements IStableName {
     SWINSTALL("swinstall", "swinstall", "-s"),
 
     /** NixOS's Nix, which installs into a new generation of the system: {@code nix-env -iA}. */
-    NIX("nix", "nix-env", "-iA");
+    NIX("nix", "nix-env", "-iA"),
+
+    /** The Droidix Store on a PC, met in its window alone: Droidix has no prompt to type a command at. */
+    DROIDIX_STORE("droidix_store", "droidix-store", "install");
 
     private final String serializedName;
     private final String command;

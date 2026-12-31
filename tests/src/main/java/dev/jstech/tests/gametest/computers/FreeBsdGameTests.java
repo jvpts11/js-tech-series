@@ -225,6 +225,19 @@ public final class FreeBsdGameTests {
                 .thenSucceed();
     }
 
+    /** {@code uptime} says how long the system has been up and its load, in minutes until there is an hour. */
+    @GameTest(template = ARENA)
+    public static void uptime_saysHowLongTheSystemHasBeenUp(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = mainframe(helper, WHERE);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(mainframe, helper.getLevel());
+                    final String said = text(CliCommands.newShell(cli.shellFamily(), 80).run("uptime", cli));
+                    helper.assertTrue(said.contains(" up 0 min, 1 user, load average: "), "just started; said " + said);
+                })
+                .thenSucceed();
+    }
+
     /** {@code pkg} installs from the Mirror in its own words, and the other families' managers are not there. */
     @GameTest(template = ARENA)
     public static void pkg_installsFromTheMirrorInItsOwnWords(final GameTestHelper helper) {
@@ -642,7 +655,7 @@ public final class FreeBsdGameTests {
         helper.succeed();
     }
 
-    /** A system with no About-style page of its own (every one but FreeBSD and a Linux) answers with nothing. */
+    /** A system with no About-style page of its own, as Frames has none, answers with nothing. */
     @GameTest(template = ARENA)
     public static void thisPc_aboutPageIsEmptyOnASystemWithNoneOfItsOwn(final GameTestHelper helper) {
         final PersonalComputerBlockEntity computer = legacy(helper, new BlockPos(6, 2, 2));

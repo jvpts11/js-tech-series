@@ -16,6 +16,7 @@ import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
 import dev.jstech.core.gui.TextScreen;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -39,8 +40,12 @@ public final class NeuralKeys implements TtyEditor.IKeys {
     private long askedAt;
     /* The statement being typed after F4, F5 or F6, or null while none is. */
     private @Nullable StringBuilder typing;
+    /* What came of the last statement, kept in sight longer than the look that follows it, and when it came. */
+    private Text said = Text.EMPTY;
+    private long saidAt;
 
     private static final long ASK_MS = 1_000L;
+    private static final long SAID_MS = 10_000L;
     private static final int LEAST_COLUMNS = 78;
     private static final int LEFT = 2;
     private static final int TRAIN_BAR = 40;
@@ -49,7 +54,15 @@ public final class NeuralKeys implements TtyEditor.IKeys {
     /** Routes the computer's answer to the screens open on that computer. */
     public static void accept(final NeuralStatePayload payload) {
         for (final NeuralKeys keys : List.copyOf(OPEN)) {
+            if (keys.machine != null && !keys.machine.equals(payload.hostPos())
+                    && !IHostAddress.NOWHERE.equals(payload.hostPos())) {
+                continue;
+            }
             keys.state = payload;
+            if (!payload.note().english().isEmpty()) {
+                keys.said = payload.note();
+                keys.saidAt = Util.getMillis();
+            }
         }
     }
 
@@ -62,7 +75,7 @@ public final class NeuralKeys implements TtyEditor.IKeys {
     public void opened(final TtyEditor editor, final boolean existed) {
         this.machine = editor.machine();
         OPEN.add(this);
-        send(NeuralRequestPayload.LOOK, List.of());
+        send(NeuralRequestPayload.LOOK, List.of(NeuralRequestPayload.OPENED));
     }
 
     @Override
@@ -220,8 +233,8 @@ public final class NeuralKeys implements TtyEditor.IKeys {
         if (typing != null) {
             screen.fill(0, rows - 2, wide, 1, white, black);
             screen.put(1, rows - 2, "> " + typing + "_", white, black);
-        } else if (!state.note().english().isEmpty()) {
-            screen.put(LEFT, rows - 2, GameText.resolve(state.note()), yellow, blue);
+        } else if (!said.english().isEmpty() && Util.getMillis() - saidAt < SAID_MS) {
+            screen.put(LEFT, rows - 2, GameText.resolve(said), yellow, blue);
         }
         keys(screen, wide, rows, black, cyan);
         return screen;

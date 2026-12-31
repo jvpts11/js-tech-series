@@ -24,7 +24,7 @@ It is also the one computer you need not assemble. It comes with its parts in: i
 1. Set the notebook on a desk or on the floor, and place a Notebook Charger of its era within three blocks, with a low voltage cable into the charger's back.
 2. Sneak and use the charger to take its cord, then use the notebook to plug it in.
 3. Join a drive with a system's install medium behind the notebook, with a peripheral cable ([](jsc:drives)).
-4. Use the notebook to sit down at it, and install the system as on any computer ([](jsc:installing)).
+4. Use the notebook to sit down at it, which switches it on if it is off, and install the system as on any computer ([](jsc:installing)).
 5. Pick it up: it goes on running in your hand.
 
 ## In your hand and on a desk
@@ -38,7 +38,7 @@ Table: What a click does to a notebook
 | In your hand | Use it, pointing at no block | Its lid opens, and you hold it up in front of you: its desktop at a monitor's size, the top rows of its keys at the window's foot. |
 | In your hand | Sneak and use it, pointing at no block | Its lid closes, and it sleeps with every window kept. |
 | In your hand | Use it on a block | You set it down there with its lid open. |
-| On a desk, open | Use it | You sit down at it. Its screen shows its desktop in the world too, as a monitor does. |
+| On a desk, open | Use it | You sit down at it, and it starts if it was off. Its screen shows its desktop in the world too, as a monitor does. |
 | On a desk, open | Sneak and use it | Its lid closes, and it sleeps. |
 | On a desk, closed | Use it | Its lid opens again, on the windows you left. |
 | On a desk, closed | Sneak and use it | You turn it over and see its underside. |
@@ -87,6 +87,16 @@ A Chromobook comes with no system, as every computer does: install ChromoOS on i
 
 Every notebook but the ones that ran on the mains, such as the Kompakt Portable, has a battery in its seat, and one battery of its era fits every notebook of that era. It holds the watt-hours of the notebook it is in, less what its charges have worn away: each full charge wears it a little, down to half of new. Its icon shows two bars: its wear, as a power supply's, and over it its charge, in the energy's colour. Its tooltip says its charge and how much of new it holds.
 
+A system with a desktop shows the battery beside the clock. Click it to see how full it is, how long it lasts at what the notebook is spending, and the power mode, which says how the notebook spends it. The same choice is on the System page of the settings, and `config powermode` changes it at a prompt.
+
+Table: The power modes
+
+| Mode | How fast it works | What it draws |
+| --- | --- | --- |
+| Saver | At six tenths of its clock | Less than half |
+| Balanced | At its clock | What its parts ask for |
+| Best | A tenth over its clock | A third more, and it runs hotter |
+
 ## Charging
 
 Nothing charges a notebook by being near: you plug it in. Sneak and use a charger to take its cord in hand, then use a notebook within three blocks to plug it in; sneak and use the charger again to put the cord back. Its power line comes into its back.
@@ -97,7 +107,7 @@ Awake, the notebook runs on what the charger gives and charges its battery from 
 
 A dock saves you from plugging three cables every time you come back to your desk. Each era has its own: the Expansion Base of the Vintage, the Port Replicator of the Legacy and the Transition, the USB Dock of the Standard, the USB-C Dock of the Advanced and the Exa Dock.
 
-Use a notebook of its era on a dock to set it on it: the two are one block from then on, the notebook raised on the dock's plate. The dock's power line comes into its back and charges the notebook, and the dock joins it to the network and to its monitors. With the lid closed on a dock, the notebook keeps running, its picture on the dock's monitors alone, while the dock's LID CLOSED: DISPLAYS switch is on.
+Use a notebook of its era on a dock to set it on it: the two are one block from then on, the notebook lying on the dock's plate in front of its ports, and leaning with it on the USB-C Dock. The dock's power line comes into its back and charges the notebook, and the dock joins it to the network and to its monitors. With the lid closed on a dock, the notebook keeps running, its picture on the dock's monitors alone, while the dock's LID CLOSED: DISPLAYS switch is on.
 
 Use the dock's plate, under the notebook, to see its window: the notebook, its power, its network and its two monitors. Pick the notebook up, and the dock stays where it stood.
 

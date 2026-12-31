@@ -139,8 +139,8 @@ public final class NetworkManagerClientTests {
                         "the Mainframe to own its network", level -> "running " + mainframe(ctx, level).isRunning())
                 .thenServer(SETTLE, level -> {
                     final MainframeBlockEntity mainframe = mainframe(ctx, level);
-                    Domains.add(level.getServer(), mainframe.networkUuid(), "oresnetwork.test", true);
-                    Domains.setName(level.getServer(), mainframe.networkUuid(), "oresnetwork.test",
+                    Domains.add(level.getServer(), mainframe.networkUuid(), "ironworks.test", true);
+                    Domains.setName(level.getServer(), mainframe.networkUuid(), "ironworks.test",
                             new DnsRecord("www", DnsRecord.Type.CNAME, mainframe.hostname()));
                 })
                 .then(SETTLE, () -> DesktopScreen.requestOpen(NetworkManagerApp.TITLE))
@@ -204,7 +204,7 @@ public final class NetworkManagerClientTests {
                 .thenWaitUntilServer(level -> mainframe(ctx, level).networkUuid() != null, SCREEN_WAIT,
                         "the Mainframe to own its network", level -> "running " + mainframe(ctx, level).isRunning())
                 .thenServer(0, level -> NetworkNames.name(level.getServer(), mainframe(ctx, level).networkUuid(),
-                        "Ores Network"))
+                        "Iron Network"))
                 .then(SETTLE, () -> DesktopScreen.requestOpen(NetworkManagerApp.TITLE))
                 .thenWaitUntil(() -> manager(ctx) != null, SCREEN_WAIT, "the Network Manager to open")
                 .then(SETTLE * 4, () -> ctx.clickDesktop(manager(ctx).tabPoint("addressing")))
@@ -221,21 +221,24 @@ public final class NetworkManagerClientTests {
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificateServerPoint(
                         manager(ctx).certificateServers().getFirst())))
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificatesPartCenter("setUp")))
-                .thenWaitUntil(() -> manager(ctx).certificateAuthority().equals("Ores Network Root CA"), SCREEN_WAIT,
+                .thenWaitUntil(() -> manager(ctx).certificateAuthority().equals("Iron Network Root CA"), SCREEN_WAIT,
                         "the authority to be set up", () -> "authority '" + manager(ctx).certificateAuthority() + "'")
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificatesPartCenter("issue")))
-                .then(SETTLE, () -> ctx.type("board.oresnetwork.com"))
+                .then(SETTLE, () -> ctx.type("board.ironnetwork.com"))
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificatesPartCenter("also")))
-                .then(SETTLE, () -> ctx.type("board.ores.fed"))
+                .then(SETTLE, () -> ctx.type("board.iron.fed"))
                 .thenScreenshot(PAGE_WAIT, "certificates-issue")
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificatesPartCenter("issueOk")))
-                .thenWaitUntil(() -> manager(ctx).certificates().equals(List.of("board.oresnetwork.com -1 valid")),
+                .thenWaitUntil(() -> manager(ctx).certificates().equals(List.of("board.ironnetwork.com -1 valid")),
                         SCREEN_WAIT, "a certificate with no limit to be issued",
                         () -> "certificates " + manager(ctx).certificates())
-                .then(SETTLE, () -> issue(ctx, "mirror.oresnetwork.com"))
+                .then(SETTLE, () -> issue(ctx, "mirror.ironnetwork.com"))
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificateValidityPoint(0)))
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificatesPartCenter("issueOk")))
-                .then(SETTLE, () -> issue(ctx, "shop.oresnetwork.com"))
+                // The dialog stays until the server says the certificate was issued, so a refusal is said in it.
+                .thenWaitUntil(() -> !manager(ctx).modalActive(), SCREEN_WAIT,
+                        "the dialog to close once the certificate is issued")
+                .then(SETTLE, () -> issue(ctx, "shop.ironnetwork.com"))
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificateValidityPoint(0)))
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificatesPartCenter("issueOk")))
                 .thenWaitUntil(() -> manager(ctx).certificates().size() == 3, SCREEN_WAIT,
@@ -260,7 +263,7 @@ public final class NetworkManagerClientTests {
                         () -> "certificates " + manager(ctx).certificates())
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).certificatesPartCenter("authority")))
                 .thenWaitUntil(() -> manager(ctx).addressingNotice().equals(
-                        "The root certificate was saved on this computer as C:\\ores-network-root-ca.crt."),
+                        "The root certificate was saved on this computer as C:\\iron-network-root-ca.crt."),
                         SCREEN_WAIT, "the root certificate to be exported saying where",
                         () -> "notice '" + manager(ctx).addressingNotice() + "'")
                 .thenAssert(0, () -> manager(ctx).networkLine().contains("certificate authority on"),

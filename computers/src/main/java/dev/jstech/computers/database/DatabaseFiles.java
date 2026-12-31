@@ -18,6 +18,7 @@ import dev.jstech.computers.program.iql.query.IqlDialect;
 import dev.jstech.core.persistence.NetworkRegistry;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -51,21 +52,28 @@ public final class DatabaseFiles {
 
     /**
      * Writes {@code database}'s files: a data file on each of {@code servers} (the first its primary one) and its log
-     * on {@code log}, in {@code dialect}'s names; whether every one was written.
+     * on {@code log}, in {@code dialect}'s names. Answers the servers whose file did not land, each once, in the order
+     * they were tried, and none when all did: a refusal names those, and not every server that was asked.
      */
-    public static boolean write(final ServerLevel level, final Database database, final IqlDialect dialect,
-                                final List<NetworkHosts.Host> servers, final NetworkHosts.Host log) {
-        boolean all = true;
+    public static List<NetworkHosts.Host> unwritten(final ServerLevel level, final Database database,
+                                                    final IqlDialect dialect, final List<NetworkHosts.Host> servers,
+                                                    final NetworkHosts.Host log) {
+        final List<NetworkHosts.Host> failed = new ArrayList<>();
         final long perServer = servers.isEmpty() ? dataBytes(database) : dataBytes(database) / servers.size();
         for (int i = 0; i < servers.size(); i++) {
             final int place = i + 1;
-            all &= written(database, servers.get(i), writeOne(level, servers.get(i),
+            if (!written(database, servers.get(i), writeOne(level, servers.get(i),
                     pathOf(servers.get(i), dialect, database.name(), place, false),
-                    new DatabaseFile(database.id(), database.name(), DatabaseFile.Kind.DATA, perServer)));
+                    new DatabaseFile(database.id(), database.name(), DatabaseFile.Kind.DATA, perServer)))) {
+                failed.add(servers.get(i));
+            }
         }
-        all &= written(database, log, writeOne(level, log, pathOf(log, dialect, database.name(), 0, true),
-                new DatabaseFile(database.id(), database.name(), DatabaseFile.Kind.LOG, BASE_BYTES)));
-        return all;
+        if (!written(database, log, writeOne(level, log, pathOf(log, dialect, database.name(), 0, true),
+                new DatabaseFile(database.id(), database.name(), DatabaseFile.Kind.LOG, BASE_BYTES)))
+                && failed.stream().noneMatch(host -> host.node().equals(log.node()))) {
+            failed.add(log);
+        }
+        return failed;
     }
 
     /* Notes {@code host} among the servers {@code database}'s files lie on when its file was written there. */

@@ -1,0 +1,20 @@
+QUERY: read the network
+
+  QUERY table [WHERE condition] [ORDER BY column [DESC]] [LIMIT n]
+  QUERY columns FROM table [JOIN table ON condition] [GROUP BY column]
+
+Moves nothing. SHOW means the same.
+
+The network keeps these tables:
+  items        every item it holds
+  servers      its servers
+  operations   the Operations in flight, then those of the log
+  computers    its computers
+  recipes      the recipes it knows
+  disks        its disks
+  local        what this computer holds
+
+Examples:
+  QUERY items WHERE qty > 100
+  QUERY items ORDER BY qty DESC LIMIT 5
+  QUERY item, qty FROM items WHERE qty < 20

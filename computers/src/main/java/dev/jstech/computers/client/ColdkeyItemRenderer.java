@@ -47,7 +47,7 @@ public final class ColdkeyItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "textures/item/vaultis_coldkey.png");
     private static final ResourceLocation HELD = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
-            "textures/item/vaultis_coldkey_held.png");
+            "textures/model/coldkey/vaultis_coldkey_held.png");
     /* The big device is 16 texels by 9; its screen from (1.8, 2.5) to (9.8, 6.8) of them, from its top left. */
     private static final float TALL = 9F / 16F;
     private static final float SCREEN_X = 1.8F / 16F;
@@ -55,6 +55,11 @@ public final class ColdkeyItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static final float SCREEN_W = 8F / 16F;
     /* Three lines of the font on the screen, with a little room round them. */
     private static final float LINE_PITCH = 10F;
+    /* The device's picture in texels, where its plug meets its body, and how big it is in a port beside a stick. */
+    private static final float TEXELS = 16F;
+    private static final float HIGH = 9F;
+    private static final float JOINT = 13F;
+    private static final float PORT_SCALE = 0.32F;
     private static @Nullable ColdkeyItemRenderer made;
 
     private ColdkeyItemRenderer() {
@@ -108,6 +113,56 @@ public final class ColdkeyItemRenderer extends BlockEntityWithoutLevelRenderer {
                     Font.DisplayMode.NORMAL, 0, light);
         }
         poses.popPose();
+    }
+
+    /**
+     * Draws a Coldkey plugged into a USB port, the pose standing at the middle of the port with +x into it, y across
+     * and its screen up on -z: its body out of the case, its plug inside, as long as a flash drive is.
+     */
+    static void plugged(final PoseStack poses, final MultiBufferSource buffers, final int light, final int overlay) {
+        final VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(HELD));
+        poses.pushPose();
+        poses.scale(PORT_SCALE, PORT_SCALE, PORT_SCALE);
+        // Its middle is half a texel under the middle of its picture, whose top row is its two buttons.
+        poses.translate(-JOINT / TEXELS, 0F, 0F);
+        slab(vc, poses, new float[] {0F, 1F, JOINT, 8F}, 1.5F, light, overlay);
+        slab(vc, poses, new float[] {JOINT, 3F, 15F, 6F}, 0.5F, light, overlay);
+        slab(vc, poses, new float[] {2.5F, 0F, 4F, 1F}, 0.75F, light, overlay);
+        slab(vc, poses, new float[] {7.5F, 0F, 9F, 1F}, 0.75F, light, overlay);
+        poses.popPose();
+    }
+
+    /*
+     * A piece of the device lying in a port: the rectangle {@code cut} of its picture, in texels from its top left,
+     * on its two broad faces, {@code half} of them thick to each side, its edges in the picture's own border.
+     */
+    private static void slab(final VertexConsumer vc, final PoseStack poses, final float[] cut, final float half,
+                             final int light, final int overlay) {
+        final PoseStack.Pose pose = poses.last();
+        final float x0 = cut[0] / TEXELS;
+        final float x1 = cut[2] / TEXELS;
+        final float y0 = (cut[1] - HIGH / 2F) / TEXELS;
+        final float y1 = (cut[3] - HIGH / 2F) / TEXELS;
+        final float z = half / TEXELS;
+        final float[] uv = {cut[0] / TEXELS, cut[1] / HIGH, cut[2] / TEXELS, cut[3] / HIGH};
+        final float[] rim = {uv[0], uv[1], uv[0] + 1F / 64F, uv[1] + 1F / 36F};
+        side(vc, pose, new float[][] {{x0, y0, -z}, {x1, y0, -z}, {x1, y1, -z}, {x0, y1, -z}}, uv, light, overlay);
+        side(vc, pose, new float[][] {{x0, y0, z}, {x1, y0, z}, {x1, y1, z}, {x0, y1, z}}, rim, light, overlay);
+        side(vc, pose, new float[][] {{x0, y0, -z}, {x0, y0, z}, {x0, y1, z}, {x0, y1, -z}}, rim, light, overlay);
+        side(vc, pose, new float[][] {{x1, y0, -z}, {x1, y0, z}, {x1, y1, z}, {x1, y1, -z}}, rim, light, overlay);
+        side(vc, pose, new float[][] {{x0, y0, -z}, {x1, y0, -z}, {x1, y0, z}, {x0, y0, z}}, rim, light, overlay);
+        side(vc, pose, new float[][] {{x0, y1, -z}, {x1, y1, -z}, {x1, y1, z}, {x0, y1, z}}, rim, light, overlay);
+    }
+
+    /* One face of a piece, its corners round it from the picture's top left. */
+    private static void side(final VertexConsumer vc, final PoseStack.Pose pose, final float[][] corners,
+                             final float[] uv, final int light, final int overlay) {
+        final float[][] at = {{uv[0], uv[1]}, {uv[2], uv[1]}, {uv[2], uv[3]}, {uv[0], uv[3]}};
+        for (int i = 0; i < corners.length; i++) {
+            vc.addVertex(pose, corners[i][0], corners[i][1], corners[i][2]).setColor(-1).setUv(at[i][0], at[i][1])
+                    .setOverlay(overlay == 0 ? OverlayTexture.NO_OVERLAY : overlay).setLight(light)
+                    .setNormal(pose, 0F, 0F, -1F);
+        }
     }
 
     /* The screen's lines: the name it goes by, its address shortened and the balance it last saw. */

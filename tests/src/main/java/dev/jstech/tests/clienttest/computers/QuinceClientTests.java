@@ -21,17 +21,23 @@ import dev.jstech.computers.client.os.ContinuityHandoff;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.FilesApp;
+import dev.jstech.computers.client.os.SetupWizardApp;
 import dev.jstech.computers.client.os.web.BrowserApp;
 import dev.jstech.computers.client.os.web.BrowserView;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.HttpRefusal;
+import dev.jstech.computers.operation.payload.InstallFromMediaPayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.media.InstallerStacks;
+import dev.jstech.computers.os.media.MediaItem;
+import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
+import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.portable.PortableBoot;
@@ -202,6 +208,41 @@ public final class QuinceClientTests {
         atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(), QuinceItems.BOARD_QRUSSET_WHITE.get(), "quince_os_x")
                 .thenWaitUntil(() -> seekerOnTheDisk(ctx), WINDOW_WAIT, "the Seeker on Quince HD")
                 .thenScreenshot(SETTLE, "osx-desktop");
+    }
+
+    /**
+     * A program's disc opens a window with the program and the Applications folder, and the program goes in as it is
+     * dragged onto the folder; there is no setup to go through.
+     */
+    @ClientTest(timeoutTicks = 4000)
+    public static void quinceOsX_aDiscsProgramGoesInByDraggingItIntoApplications(final ClientTestContext ctx) {
+        final BlockPos drive = MACHINE.east();
+        atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(), QuinceItems.BOARD_QRUSSET_WHITE.get(), "quince_os_x",
+                world -> world.setBlock(drive, ComputingModule.CD_DRIVE.get()))
+                .thenServer(SETTLE, level -> {
+                    final ItemStack disc = new ItemStack(ComputingModule.CD_ROM.get());
+                    MediaItem.setKind(disc, MediaKind.PROGRAM_INSTALL);
+                    MediaItem.setPayload(disc, ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "kubiki"));
+                    ctx.assertTrue(level.getBlockEntity(ctx.abs(drive)) instanceof MediaReaderBlockEntity reader
+                            && reader.insertMedia(disc).isEmpty(), "the drive takes the disc");
+                })
+                .then(SETTLE, () -> PacketDistributor.sendToServer(new InstallFromMediaPayload(
+                        IHostAddress.of(ctx.abs(MACHINE)), ctx.abs(drive).asLong(), MediaVolume.MEDIUM)))
+                .thenWaitUntil(() -> disk(ctx) != null, WINDOW_WAIT, "the disc's window")
+                .thenScreenshot(SETTLE, "osx-disk")
+                .then(SETTLE, () -> ctx.dragDesktop(disk(ctx).dragPoints()[0], disk(ctx).dragPoints()[1]))
+                .thenWaitUntil(() -> "COPYING".equals(disk(ctx).page()), WINDOW_WAIT, "the program to be copied")
+                .thenScreenshot(SETTLE * 5, "osx-disk-copying")
+                .thenWaitUntil(() -> "DONE".equals(disk(ctx).page()), 2_000, "the copy to end")
+                .thenScreenshot(SETTLE, "osx-disk-done")
+                .thenAssert(SETTLE, () -> ctx.screen(DesktopScreen.class).launcherLabels().contains("Kubiki"),
+                        "Kubiki is among the programs");
+    }
+
+    /* The window the program's disc opened, or null while there is none. */
+    @Nullable
+    private static SetupWizardApp disk(final ClientTestContext ctx) {
+        return DesktopSteps.app(ctx, WindowKeys.SETUP_WIZARD, SetupWizardApp.class);
     }
 
     /*

@@ -172,10 +172,14 @@ public final class WalletFiles {
         return out;
     }
 
-    /** The letter of a drive a copy may go to beside the system disk, a USB stick or the like; 0 when there is none. */
+    /**
+     * The letter of a drive a copy may go to beside the system disk, a USB stick or the like; 0 when there is none. A
+     * Coldkey in a USB port has a letter too and holds no files, so what has no room at all is no drive for a copy.
+     */
     public static char copyDrive(final FileService files) {
         for (final ICliComputer.MountInfo mount : files.mounts()) {
-            if (mount.ready() && mount.drive() != 'C' && files.folderExists(mount.drive() + ":/")) {
+            if (mount.ready() && mount.drive() != 'C' && mount.capacityMbEq() > 0L
+                    && files.folderExists(mount.drive() + ":/")) {
                 return mount.drive();
             }
         }

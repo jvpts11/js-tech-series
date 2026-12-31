@@ -37,6 +37,30 @@ ALTER TABLE prices ADD COLUMN stock INT acrescenta uma coluna, e ALTER TABLE pri
 
 Uma tabela como a prices só tem o que você escreve nela. Para guardar itens de verdade em uma tabela, crie ela com AS ITEMS ([](jsc:databases_items)).
 
+## Tabelas que dependem uma da outra
+
+Digamos que você guarde numa tabela as pessoas que negociam com você, e em outra os pedidos delas. Um pedido de alguém que não está na primeira tabela é um erro. O REFERENCES faz o motor recusar isso por você.
+
+> [!DEFINE] Referência
+> Uma coluna que só pode ter valores que outra tabela já tem. Nos bancos de dados ela também se chama chave estrangeira.
+
+```iql pedidos.iql
+CREATE TABLE people (who TEXT PRIMARY KEY, since TIME);
+CREATE TABLE orders (id INT PRIMARY KEY, who TEXT REFERENCES people (who), item ITEM, qty INT);
+INSERT INTO people (who) VALUES ('mira');
+INSERT INTO orders VALUES (1, 'mira', 'oak_planks', 64);
+```
+
+Depois do tipo da coluna, escreva REFERENCES, a outra tabela e, entre parênteses, a coluna dela que tem os valores. Essa coluna precisa ser a PRIMARY KEY da tabela ou UNIQUE, e do mesmo tipo. Sem os parênteses, vale a chave.
+
+Daí em diante uma tabela segura a outra:
+
+- Uma linha de orders com um nome que people não tem é recusada. Um nome vazio passa, a não ser que a coluna seja NOT NULL.
+- Uma pessoa que ainda tem pedidos não pode ser apagada, nem ter o nome trocado. Tire os pedidos dela primeiro.
+- people não pode ser apagada nem esvaziada enquanto orders faz referência a ela.
+
+Para pôr uma referência numa tabela que já existe, use ALTER TABLE orders ADD COLUMN e escreva a referência depois do tipo da coluna nova. As duas tabelas precisam estar no mesmo banco de dados, e uma tabela de itens não pode ser referenciada. O YourIQL Workbench desenha essas referências como linhas entre as tabelas ([](jsc:youriql_workbench)).
+
 ## Lendo linhas
 
 O QUERY também lê linhas por inteiro: colunas e contas feitas com elas, JOIN de duas tabelas com uma condição depois de ON, WHERE, GROUP BY com COUNT, SUM, AVG, MIN e MAX, HAVING, ORDER BY, DISTINCT, CASE, WITH e subconsultas. Ele lê as tabelas da própria rede do mesmo jeito, então dá para juntar os seus preços com os itens que a rede tem.
@@ -80,6 +104,9 @@ E lembre que o SELECT tira itens da rede: ele nunca lê linhas. Para ler uma tab
 
 > [!PROBLEM] A resposta é "Não é possível inserir o valor NULL na coluna".
 > Dê um valor para essa coluna: ela é NOT NULL, ou faz parte da chave.
+
+> [!PROBLEM] A resposta termina em "tem esse valor" ou em "faz referência a ela".
+> Duas tabelas dependem uma da outra. No primeiro caso, ponha o valor na outra tabela antes desta linha. No segundo, tire primeiro as linhas que precisam dela.
 
 > [!PROBLEM] A resposta é "O nome da coluna ou o número de valores fornecidos não corresponde".
 > Dê um valor para cada coluna, na ordem da tabela, ou diga quais colunas você está preenchendo: INSERT INTO prices (item, price) VALUES ('coal', 0.1).

@@ -27,7 +27,7 @@ import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
-import dev.jstech.computers.operation.payload.terminal.TerminalHosts;
+import dev.jstech.computers.operation.payload.terminal.HandOn;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliNetwork;
@@ -547,7 +547,7 @@ public final class OperationsService {
             }
             matched = true;
             final long asked = Math.min(wanted, entry.getValue());
-            final long handed = handOver(store, player, key, asked);
+            final long handed = HandOn.handOver(store, player, key, asked);
             if (handed < asked) {
                 cutShort = true;
             }
@@ -929,7 +929,7 @@ public final class OperationsService {
         if (inBody == null) {
             return mainframe.lastStartedBy(IqlEngine.actorNow());
         }
-        return inBody.isEmpty() ? null : mainframe.runningAs(UUID.fromString(inBody));
+        return inBody.isEmpty() ? null : UUID.fromString(inBody);
     }
 
     /** The Mainframe of the machine's network, or null when it is on none, or none is running. */
@@ -943,41 +943,6 @@ public final class OperationsService {
                 .map(pos -> Loaded.blockEntity(this.level, BlockPos.of(pos)) instanceof MainframeBlockEntity mf
                         ? mf : null)
                 .orElse(null);
-    }
-
-    /*
-     * Up to {@code asked} of {@code key} out of the computer's storage into the player's inventory, never more than it
-     * has room for; whatever did not fit after all goes back to the storage it came from. How many were handed over.
-     */
-    private static long handOver(final LocalStore store, final ServerPlayer player, final StorageKey key,
-                                 final long asked) {
-        final int maxStack = Math.max(1, key.stack(1).getMaxStackSize());
-        final long fits = Math.min(asked, TerminalHosts.inventoryRoomFor(player, key, maxStack));
-        if (fits <= 0L) {
-            return 0L;
-        }
-        final long taken = store.extract(key, fits);
-        long left = taken;
-        while (left > 0L) {
-            final int batch = (int) Math.min(left, maxStack);
-            final ItemStack out = key.stack(batch);
-            player.getInventory().add(out); // leaves in out what did not fit
-            final int placed = batch - out.getCount();
-            left -= placed;
-            if (placed <= 0) {
-                break;
-            }
-        }
-        if (left > 0L) {
-            // Back where it came from; what the store will not take back after all goes at the player's feet.
-            long dropped = left - store.insert(key, left);
-            while (dropped > 0L) {
-                final int batch = (int) Math.min(dropped, maxStack);
-                player.drop(key.stack(batch), false);
-                dropped -= batch;
-            }
-        }
-        return taken - left;
     }
 
     /*

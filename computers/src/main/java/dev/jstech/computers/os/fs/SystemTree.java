@@ -35,6 +35,8 @@ public final class SystemTree {
     private static final String QX_CORE = QX_LIBRARY + "/CoreServices";
     private static final String QX_EXTENSIONS = QX_LIBRARY + "/Extensions";
     private static final String CLASSIC = "System Folder";
+    /* Where a BSD's ppp reads whom to dial, there from the start: a shell writes no file into a folder that is not. */
+    private static final String DIALLER = "etc/ppp";
     /* Each family's tree, laid out the first time it is asked for; Quince's classic systems apart. */
     private static final Map<Platform, List<SystemFile>> TREES = new ConcurrentHashMap<>();
     private static final Map<Platform, List<SystemFile>> CLASSIC_TREES = new ConcurrentHashMap<>();
@@ -105,14 +107,14 @@ public final class SystemTree {
                     "media", "mnt", "opt", "proc", "root", "run", "sbin", "srv", "sys", "tmp", "usr", "usr/bin",
                     "usr/lib", "usr/share", "usr/share/fonts", "usr/share/backgrounds", "usr/share/sounds", "var",
                     "var/log");
-            case FREEBSD -> List.of("bin", "boot", "dev", "etc", "home", "lib", "libexec", "root", "sbin",
+            case FREEBSD -> List.of("bin", "boot", "dev", "etc", DIALLER, "home", "lib", "libexec", "root", "sbin",
                     "tmp", "usr", "usr/bin", "usr/lib", "usr/share", "var", "var/log");
             case UNIX -> List.of("bin", "boot", "dev", "etc", "lib", "sbin", "tmp", "usr", "usr/bin", "usr/lib",
                     "var", "var/adm");
-            case OPENBSD -> List.of("bin", "dev", "etc", "home", "root", "sbin", "tmp", "usr", "usr/bin", "usr/lib",
-                    "var", "var/log");
-            case NETBSD -> List.of("altroot", "bin", "dev", "etc", "home", "lib", "libexec", "rescue", "root", "sbin",
-                    "stand", "tmp", "usr", "usr/bin", "usr/lib", "usr/pkg", "usr/pkgsrc", "var", "var/log");
+            case OPENBSD -> List.of("bin", "dev", "etc", DIALLER, "home", "root", "sbin", "tmp", "usr", "usr/bin",
+                    "usr/lib", "var", "var/log");
+            case NETBSD -> List.of("altroot", "bin", "dev", "etc", DIALLER, "home", "lib", "libexec", "rescue", "root",
+                    "sbin", "stand", "tmp", "usr", "usr/bin", "usr/lib", "usr/pkg", "usr/pkgsrc", "var", "var/log");
             case SOLARIX -> List.of("dev", "devices", "etc", "export", "export/home", "kernel", "lib", "mnt", "opt",
                     "platform", "platform/kernel", "sbin", "tmp", "usr", "usr/bin", "usr/lib", "usr/sbin", "var",
                     "var/adm", "var/sadm");

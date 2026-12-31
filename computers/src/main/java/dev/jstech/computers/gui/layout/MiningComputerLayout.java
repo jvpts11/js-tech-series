@@ -13,14 +13,15 @@ import dev.jstech.core.jstechseries.tier.Era;
 
 /**
  * The Mining Computer's assembly screen (computers/docs/design/teracoin.md): its era's open frame with as many risers
- * as the frame carries, the mining board's row under them, and three readouts on its front panel (hashrate, draw, and
- * the cards on its risers) over the hint that its cards are seated in the world. The menu seats its slots from here
- * and the screen draws from here, so the two can never disagree.
+ * as the frame carries, the mining board's row under them and its four supplies' places at the foot, and four readouts
+ * on its front panel (hashrate, draw, its supplies, and the cards on its risers) over the hint that its cards are
+ * seated in the world. The menu seats its slots from here and the screen draws from here, so the two can never
+ * disagree.
  */
 public final class MiningComputerLayout {
 
     /** The front panel's readouts. */
-    public static final int READOUTS = 3;
+    public static final int READOUTS = 4;
 
     private MiningComputerLayout() {
     }

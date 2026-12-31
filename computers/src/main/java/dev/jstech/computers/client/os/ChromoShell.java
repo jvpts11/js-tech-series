@@ -9,13 +9,16 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.ChromoMark;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.client.MonitorScreenTexts;
 import dev.jstech.computers.client.TextWall;
 import dev.jstech.computers.gui.ChromoAge;
 import dev.jstech.computers.gui.layout.ChromoShellLayout;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -24,7 +27,6 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -50,7 +52,7 @@ final class ChromoShell {
     private final List<Hit> hits = new ArrayList<>();
     private boolean launcherOpen;
     private boolean settingsOpen;
-    private String search = "";
+    private final TypedText search = new TypedText(MOST_SEARCH);
     /* The page of apps the launcher shows, counted from nought. */
     private int page;
     /* The slider held down, or null; where the two start across, and where the press that took it landed. */
@@ -131,7 +133,7 @@ final class ChromoShell {
     void close() {
         this.launcherOpen = false;
         this.settingsOpen = false;
-        this.search = "";
+        this.search.clear();
         this.page = 0;
         this.sliding = null;
     }
@@ -245,15 +247,17 @@ final class ChromoShell {
         if (!this.launcherOpen) {
             return false;
         }
-        if (letter >= ' ' && letter != 127 && this.search.length() < MOST_SEARCH) {
-            this.search += letter;
+        if (this.search.type(letter)) {
             this.page = 0;
         }
         return true;
     }
 
-    /** A key while something of it is up: Enter opens the first app found, Backspace takes a letter, Escape closes. */
-    boolean key(final int key) {
+    /**
+     * A key while something of it is up: Enter opens the first app found, Escape closes, the arrows turn the pages
+     * while nothing is typed, and the rest are the search's own.
+     */
+    boolean key(final int key, final int modifiers) {
         if (!this.open()) {
             return false;
         }
@@ -264,13 +268,15 @@ final class ChromoShell {
         if (!this.launcherOpen) {
             return false;
         }
-        switch (key) {
-            case GLFW.GLFW_KEY_BACKSPACE -> {
-                if (!this.search.isEmpty()) {
-                    this.search = this.search.substring(0, this.search.length() - 1);
-                    this.page = 0;
-                }
+        final String was = this.search.text();
+        final boolean turns = was.isEmpty() && (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT);
+        if (!turns && this.search.press(key, modifiers)) {
+            if (!was.equals(this.search.text())) {
+                this.page = 0;
             }
+            return true;
+        }
+        switch (key) {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                 final List<Launcher> found = this.matching();
                 if (!found.isEmpty()) {
@@ -284,7 +290,8 @@ final class ChromoShell {
         return true;
     }
 
-    private void toggleLauncher() {
+    /** Opens the launcher, or closes it when it is open. */
+    void toggleLauncher() {
         final boolean was = this.launcherOpen;
         this.close();
         this.launcherOpen = !was;
@@ -364,9 +371,12 @@ final class ChromoShell {
             ChromoMark.draw(g, x0 + 12, fieldY + 2, ChromoMark.CELLS);
             wordsX = x0 + 31;
         }
-        final String said = this.search.isEmpty() ? GameText.resolve(SEARCH) : this.search + "_";
-        TextWall.draw(g, font, TextWall.clip(font, said, x0 + w - 12 - wordsX), wordsX, fieldY + 6,
-                this.search.isEmpty() ? c.quiet() : c.text());
+        final int room = x0 + w - 12 - wordsX;
+        if (this.search.isEmpty()) {
+            TextWall.draw(g, font, TextWall.clip(font, GameText.resolve(SEARCH), room), wordsX, fieldY + 6, c.quiet());
+        } else {
+            this.search.draw(g, font, wordsX, fieldY + 6, room, c.text(), TypedText.blinks());
+        }
         final List<Launcher> apps = this.matching();
         if (apps.isEmpty()) {
             TextWall.centered(g, font, GameText.resolve(NOTHING), x0 + w / 2, y0 + grid.top() + 12, c.quiet());
@@ -436,8 +446,11 @@ final class ChromoShell {
                 Slider.BRIGHTNESS);
         final DesktopMemory memory = this.desktop.memory();
         final int room = w - 2 * ChromoShellLayout.SLIDER_X;
-        TextWall.draw(g, font, TextWall.clip(font, GameText.resolve(MEMORY.with(memory.usedMb(), memory.totalMb())),
-                room), this.sliderX, y + ChromoShellLayout.MEMORY_Y, c.text());
+        // The memory the machine has, without the swap behind it that the desktop may promise its windows too.
+        final int installed = ClientHosts.at(this.desktop.host()) instanceof IOsHost machine && machine.ramTotalMb() > 0
+                ? Math.min(memory.totalMb(), machine.ramTotalMb()) : memory.totalMb();
+        TextWall.draw(g, font, TextWall.clip(font, GameText.resolve(MEMORY.with(Math.min(memory.usedMb(), installed),
+                installed)), room), this.sliderX, y + ChromoShellLayout.MEMORY_Y, c.text());
         if (battery.present()) {
             final String left = GameText.resolve(battery.onBattery() && battery.minutesLeft() > 0
                     ? BATTERY_LASTS.with(battery.percent(), battery.minutesLeft()) : BATTERY.with(battery.percent()));
@@ -564,10 +577,10 @@ final class ChromoShell {
 
     /* The apps the launcher lists: every one the machine has, or those whose name holds what is typed. */
     private List<Launcher> matching() {
-        final String wanted = this.search.toLowerCase(Locale.ROOT);
+        final String wanted = this.search.text();
         final List<Launcher> out = new ArrayList<>();
         for (final Launcher launcher : this.desktop.catalogue().all()) {
-            if (launcher.programId() != null && launcher.label().toLowerCase(Locale.ROOT).contains(wanted)) {
+            if (launcher.programId() != null && ProgramNames.holds(launcher, wanted)) {
                 out.add(launcher);
             }
         }

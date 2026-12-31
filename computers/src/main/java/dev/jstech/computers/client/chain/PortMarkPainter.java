@@ -82,8 +82,8 @@ public final class PortMarkPainter {
      * How far in front of the face the band lies, in blocks, so it never flickers into the face; and how much further
      * out, in sixteenths, the arrow and the formula lie over the band.
      */
-    private static final float LIFT = 0.004F;
-    private static final float OVER = 0.04F;
+    private static final float LIFT = 0.008F;
+    private static final float OVER = 0.12F;
     private static final float SIXTEENTH = 1.0F / 16.0F;
     /*
      * A port's wall is looked for from this far out of its face, in blocks, and found within this of the face: a

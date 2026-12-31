@@ -85,8 +85,9 @@ public final class ProgramLauncher {
                          final IProgramParent parent, final ProgramPriority priority, final int heapMb) {
         final int slash = Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/'));
         final String name = slash < 0 ? path : path.substring(slash + 1);
-        final int dot = path.lastIndexOf('.');
-        final String extension = dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
+        // The name's own extension: a dot in the path before it, as in ./bin/Debug/Agent, is none of the file's.
+        final int dot = name.lastIndexOf('.');
+        final String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
         // A built program (an .exe, an .app, a Unix's bare name) runs when what it holds is a listing.
         final boolean mayBeBuilt = MachineListing.mayBeBuilt(extension);
         if (!MachinePrograms.runs(extension) && !mayBeBuilt) {
@@ -104,7 +105,8 @@ public final class ProgramLauncher {
                 : reader.apply(path + MachineListing.CONFIG);
         final int asked = heapMb > 0 ? heapMb
                 : config != null && config.ok() ? MachineListing.heapIn(config.message().english()) : 0;
-        final int room = asked <= 0 ? MachinePrograms.DEFAULT_HEAP_MB : Math.min(asked, MachinePrograms.MAX_HEAP_MB);
+        final int room = asked <= 0 ? MachinePrograms.defaultHeapMb(machine.displayEra())
+                : Math.min(asked, MachinePrograms.MAX_HEAP_MB);
         /*
          * A system that goes down rather than refuse a program does so here, and a Unix kernel ends what holds the most
          * until the program fits; the earliest systems refuse it.

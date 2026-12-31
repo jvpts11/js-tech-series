@@ -9,6 +9,8 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.courier.Courier;
 import dev.jstech.computers.os.harbor.Container;
+import dev.jstech.computers.os.harbor.HarborSaid;
+import dev.jstech.computers.os.harbor.OwnImage;
 import dev.jstech.computers.os.helm.Helmsman;
 import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.sunray.SunRayRegistry;
@@ -100,9 +102,39 @@ public interface ICliVirtual {
         RUN, START, STOP, REMOVE
     }
 
+    /** What Harborer does with the images a player builds; {@code ENSURE} pulls one the machine has not. */
+    enum HarborImageVerb {
+        BUILD, PUSH, PULL, ENSURE, REMOVE
+    }
+
     /** Harborer's containers on this machine, none on one that keeps none. */
     default List<Container> containers() {
         return List.of();
+    }
+
+    /** What the program of {@code container} holds of the machine's memory now, in megabytes. */
+    default int containerMb(final Container container) {
+        return 0;
+    }
+
+    /** The last {@code most} lines {@code container} wrote. */
+    default List<String> containerLog(final Container container, final int most) {
+        return List.of();
+    }
+
+    /** The images players built that this machine has. */
+    default List<OwnImage> harborImages() {
+        return List.of();
+    }
+
+    /** The port the program of {@code image} listens on, published on a free one of the machine's; empty for none. */
+    default String harborPorts(final String image) {
+        return "";
+    }
+
+    /** Does {@code verb} on the image {@code ref}, a build from the Harborfile in {@code folder}. */
+    default HarborSaid harborImage(final HarborImageVerb verb, final String ref, final String folder) {
+        return HarborSaid.no(VirtualWords.NONE.text());
     }
 
     /**

@@ -88,7 +88,7 @@ class ServiceRunTest {
     }
 
     private static ServiceUnit unit(final ServiceUnit.Restart restart) {
-        return new ServiceUnit("ores-status", "Ores status", "/srv/status.sx", List.of(), restart, 20,
+        return new ServiceUnit("mine-status", "Mine status", "/srv/status.sx", List.of(), restart, 20,
                 ServiceUnit.Startup.AUTOMATIC);
     }
 }

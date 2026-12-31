@@ -45,6 +45,8 @@ Table: Os dois fluidos
 
 Os dois saem de um Reator Químico: o óleo, de acetileno e hidrogênio, e o fluido bifásico, de ácido fluorídrico e metanol ([](jsc:chemistry_machines)).
 
+Pela frente do tanque dá para ver o fluido, na altura em que ele está, com os servidores lá dentro e as luzes deles piscando. O óleo é cor de âmbar. O bifásico é azul claro: com os servidores ligados, ele borbulha em cima dos chips, o vapor fica logo acima, e as gotas escorrem de volta da serpentina.
+
 Abaixo de três quartos do tanque, a parte de cima dos servidores fica fora do fluido, e ele tira menos calor. Abaixo de nove décimos, a lâmpada FLUIDO fica âmbar e a tela pede para completar.
 
 ## A água

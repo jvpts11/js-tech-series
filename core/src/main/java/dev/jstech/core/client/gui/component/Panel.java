@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.component;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -30,6 +31,8 @@ public class Panel extends UiComponent {
     private UiComponent focusedChild;
     @Nullable
     private UiComponent pressedChild;
+    /* How many times the keyboard was handed to a child, for a click to see whether what it pressed handed it on. */
+    private int handOvers;
 
     /** How far over the screen what is open over the others is lifted: over the items in slots and their counts. */
     private static final float OVERLAY_Z = 300f;
@@ -71,6 +74,9 @@ public class Panel extends UiComponent {
 
     /** Hands the keyboard to {@code child} (which must be one of this panel's), or to nobody when null. */
     public void focus(@Nullable final UiComponent child) {
+        if (child != null) {
+            handOvers++;
+        }
         if (focusedChild == child) {
             return;
         }
@@ -90,6 +96,15 @@ public class Panel extends UiComponent {
             focusedChild = null;
             child.setFocused(false);
         }
+    }
+
+    /**
+     * Whether what the panel tells of itself ({@link #shownState}) is all there is to tell of what is in it, so its
+     * children are not asked one by one.
+     */
+    @ApiStatus.Experimental
+    public boolean speaksForItsOwn() {
+        return false;
     }
 
     @Override
@@ -200,13 +215,23 @@ public class Panel extends UiComponent {
             if (!child.visible() || !child.enabled() || !child.contains(mx, my)) {
                 continue;
             }
+            final int handed = handOvers;
             if (child.mouseClicked(mx, my, button)) {
                 // A click that removed its own child leaves nothing to press or to hand the keyboard to.
                 if (!children.contains(child)) {
                     return true;
                 }
                 pressedChild = child;
-                focus(child.focusable() ? child : null);
+                if (child.focusable()) {
+                    focus(child);
+                } else if (handOvers == handed) {
+                    focus(null);
+                }
+                /*
+                 * Else what was pressed handed the keyboard on itself, as a button that opens a field to fill does,
+                 * and it stays where it was put: taken away here, the field opened without it and what was typed
+                 * next went nowhere.
+                 */
                 return true;
             }
         }

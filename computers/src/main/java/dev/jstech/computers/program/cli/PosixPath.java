@@ -12,6 +12,8 @@ import dev.jstech.computers.os.UnixTree;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The POSIX view over the computer's drives. Storage keeps the DOS model underneath (the system disk is
@@ -36,6 +38,8 @@ public final class PosixPath {
     public static final List<String> HOME_SEGMENTS = UnixTree.HOME_AND_MEDIA.home();
     /** The mount point directory for the other drives, on the common tree. */
     public static final String MEDIA_ROOT = UnixTree.HOME_AND_MEDIA.mounts();
+    /* A whole path as the drives write it: a letter, a colon and a stroke. */
+    private static final Pattern ON_A_DRIVE = Pattern.compile("[A-Z]:\\\\.*");
 
     private PosixPath() {
     }
@@ -59,12 +63,26 @@ public final class PosixPath {
      * one path means one file whichever of them it is handed to.
      */
     public static String typed(final ICliComputer computer, final String path) {
-        return computer.shellFamily() == ShellFamily.POSIX ? toDos(computer.tree(), path) : path;
+        return computer.shellFamily() == ShellFamily.POSIX ? toDos(computer.tree(), plain(path)) : path;
+    }
+
+    /*
+     * A path with a drive or a stroke of the other family in it, which here are letters like any other: the shell
+     * takes the stroke off the letter after it, and what is left names something in this folder, never a drive. The
+     * two strokes another machine's shared folder begins with are kept, for that is read before.
+     */
+    private static String plain(final String path) {
+        if (path == null || NetPath.parse(path.trim()) != null) {
+            return path;
+        }
+        final String said = path.replace("\\", "");
+        return said.length() > 1 && said.charAt(1) == ':' ? "./" + said : said;
     }
 
     /**
      * Why a file call failed, in the call's own words, with a path of the line named as the player typed it and not as
-     * the drive stores it: {@code ~/notes.txt}, never {@code C:\home\player\notes.txt}.
+     * the drive stores it: {@code ~/notes.txt}, never {@code C:\home\player\notes.txt}. A path the call made up itself,
+     * the name a copy takes inside the folder it was sent to, is written as this system writes paths.
      *
      * @param message what the call answered
      * @param typed   the paths of the line, as they were typed, whichever of them the call was about
@@ -73,9 +91,18 @@ public final class PosixPath {
         if (!(message instanceof Text.Translated translated)) {
             return message;
         }
+        final boolean posix = computer.shellFamily() == ShellFamily.POSIX;
+        // A Unix has a sentence of its own for nearly all of them, said after the path as it was typed.
+        final Text why = posix && typed.length > 0 ? PosixWords.why(message) : null;
+        if (why != null) {
+            return CliTexts.SAID_BY.with(typed[0], why);
+        }
         final Object[] args = translated.args().toArray();
         for (int i = 0; i < args.length; i++) {
             final String named = translated.args().get(i).english();
+            if (posix && ON_A_DRIVE.matcher(named).matches()) {
+                args[i] = render(computer.tree(), DosPath.resolve(DosPath.Location.root(SYSTEM_DRIVE), named));
+            }
             for (final String path : typed) {
                 if (!named.isEmpty() && named.equals(typed(computer, path))) {
                     args[i] = path;
@@ -84,6 +111,28 @@ public final class PosixPath {
             }
         }
         return translated.key().with(args);
+    }
+
+    /**
+     * What the shell itself says when it cannot write the file an arrow names, or null when the folder it would stand
+     * in is there: a shell makes no folder on the way to one, unlike the drives, which do for the programs' sake.
+     *
+     * @param named the file as it was typed
+     */
+    @Nullable
+    public static Text noFolderFor(final ICliComputer computer, final String named) {
+        return PosixWords.folderThere(computer, typed(computer, named)) ? null
+                : shellSays(computer, CliTexts.NO_SUCH_FILE.with(named));
+    }
+
+    /** {@code words} with the name of the shell in front, as it opens what it says for itself. */
+    public static Text shellSays(final ICliComputer computer, final Text words) {
+        return CliTexts.SAID_BY.with(switch (computer.platform()) {
+            case LINUX, UNIX -> "bash";
+            case QUINCE -> "zsh";
+            case OPENBSD -> "ksh";
+            default -> "sh";
+        }, words);
     }
 
     public static String toDos(final String input) {

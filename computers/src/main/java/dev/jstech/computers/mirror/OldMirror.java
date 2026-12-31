@@ -17,6 +17,7 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.sigma.pack.Packed;
 import dev.jstech.core.text.LongText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,7 +51,6 @@ public final class OldMirror {
     private static final int FIRST_LOOK = 100;
     private static final int LOOK_EVERY = 1200;
     private static final int MB_SHIFT = 20;
-    private static final long DAY_TICKS = 24_000L;
 
     public OldMirror() {
         this.wait = FIRST_LOOK;
@@ -178,7 +178,7 @@ public final class OldMirror {
 
     private static MirrorChange change(final ServerLevel level, final int count, final MirrorChange.How how,
                                        final String from) {
-        return new MirrorChange(level.getDayTime() / DAY_TICKS + 1, 0, count, how, from);
+        return new MirrorChange(GameCalendar.day(level.getDayTime()), 0, count, how, from);
     }
 
     private static void say(final MainframeBlockEntity mainframe, final ServerLevel level, final Text message) {

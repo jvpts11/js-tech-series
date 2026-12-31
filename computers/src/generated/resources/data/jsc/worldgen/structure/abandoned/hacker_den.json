@@ -5,7 +5,8 @@
     "dry": true,
     "max_y": 180,
     "min_y": 55,
-    "slope": 4,
+    "search": 2,
+    "slope": 10,
     "sunk": 4
   },
   "foundation": {
@@ -13,5 +14,6 @@
   },
   "spawn_overrides": {},
   "start_pool": "jsc:abandoned/hacker_den",
-  "step": "surface_structures"
+  "step": "surface_structures",
+  "treeless": true
 }

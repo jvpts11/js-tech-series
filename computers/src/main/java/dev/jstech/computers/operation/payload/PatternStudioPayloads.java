@@ -431,29 +431,54 @@ public final class PatternStudioPayloads {
         if (content.isEmpty()) {
             return DRAFT_INCOMPLETE.text();
         }
+        final Written written = write(level, host, fileBaseFor(studio, kind), content.get());
+        if (written == null) {
+            return NO_SYSTEM_DISK.text();
+        }
+        if (written.result() != DiskFilesystem.WriteResult.OK) {
+            // The filesystem's own word for what went wrong, as it names it.
+            return SAVE_FAILED.with(written.result().name().toLowerCase(Locale.ROOT).replace('_', ' '));
+        }
+        final String fileName = written.path().substring(written.path().lastIndexOf('/') + 1);
+        studio.remember(kind, DISK_KEY, fileName);
+        return SAVED.with(fileName);
+    }
+
+    /** What came of writing a pattern's file, and where it went. */
+    private record Written(DiskFilesystem.WriteResult result, String path) {
+    }
+
+    /* Writes a pattern's file among this computer's patterns; null for a computer with no disk to write on. */
+    @Nullable
+    private static Written write(final ServerLevel level, final IOsHost host, final String name,
+                                 final String content) {
         final ItemStack disk = host.systemDisk();
         final FilesystemKind fs = FileAccess.filesystemKindOf(host);
         if (disk.isEmpty() || fs == FilesystemKind.NONE) {
-            return NO_SYSTEM_DISK.text();
+            return null;
         }
-        final String base;
-        if (fs == FilesystemKind.HIERARCHICAL) {
+        final boolean folders = fs == FilesystemKind.HIERARCHICAL;
+        if (folders) {
             DiskFilesystem.mkdir(disk, CRAFTS_DIR, fs);
-            base = CRAFTS_DIR + "/" + fileBaseFor(studio, kind);
-        } else {
-            base = fileBaseFor(studio, kind);
         }
-        final String path = DiskFilesystem.uniquePath(disk, base, ".craft", content.get());
-        final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, path, FileType.CRAFT, content.get(),
+        final String path = DiskFilesystem.uniquePath(disk, folders ? CRAFTS_DIR + "/" + name : name, ".craft",
+                content);
+        final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, path, FileType.CRAFT, content,
                 host.systemDiskFreeWeight(), fs, level.getDayTime());
-        if (result != DiskFilesystem.WriteResult.OK) {
-            // The filesystem's own word for what went wrong, as it names it.
-            return SAVE_FAILED.with(result.name().toLowerCase(Locale.ROOT).replace('_', ' '));
+        if (result == DiskFilesystem.WriteResult.OK) {
+            host.setChanged();
         }
-        host.setChanged();
-        final String fileName = path.substring(path.lastIndexOf('/') + 1);
-        studio.remember(kind, DISK_KEY, fileName);
-        return SAVED.with(fileName);
+        return new Written(result, path);
+    }
+
+    /** Writes a recipe as a .craft file among this computer's patterns, under its product's name; whether it went. */
+    public static boolean writeCraft(final ServerLevel level, final IOsHost host, final NetworkRecipe recipe) {
+        final Optional<String> content = recipe.bench().isPresent()
+                ? CraftFile.serialize(recipe.bench().get(), level.registryAccess()) : recipe.proc().isPresent()
+                ? CraftFile.serializeProcessing(recipe.proc().get(), level.registryAccess()) : Optional.empty();
+        final Written written = content.isEmpty() ? null
+                : write(level, host, CraftFilesOnDisk.sanitizeFileBase(recipe.displayName()), content.get());
+        return written != null && written.result() == DiskFilesystem.WriteResult.OK;
     }
 
     /**

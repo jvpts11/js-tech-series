@@ -9,12 +9,14 @@ package dev.jstech.computers.os.proc;
 
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.remote.RemoteLocks;
 import dev.jstech.computers.remote.RemoteSessions;
+import dev.jstech.computers.remote.ShellSessions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -26,8 +28,8 @@ import org.jetbrains.annotations.Nullable;
  * What ending a process, or giving it a priority, does on a machine (computers/docs/design/operating-systems.md). A
  * window's program closes; a process the system cannot go without brings it down (Frames asks first); the Frames shell
  * takes the taskbar and the icons with it until it is run again; the process keeping the network up takes the network
- * down, which systemd brings back five seconds later and no other init does; a remote session's server takes that
- * session with it; the rest end for the run.
+ * down, which systemd brings back five seconds later and no other init does; the server of a remote session, on the
+ * screen or over ssh, takes that session with it; one of the network's services stops; the rest end for the run.
  */
 public final class ProcessActions {
 
@@ -47,7 +49,7 @@ public final class ProcessActions {
      */
     public static Ending end(final IOsHost machine, final long now, final int pid, final boolean tree,
                              final boolean confirmed, final IntPredicate closeWindow) {
-        final List<LiveProcess> running = ProcessTable.of(machine, now);
+        final List<LiveProcess> running = ProcessTable.withPrograms(machine, now);
         final LiveProcess target = find(running, pid);
         final ComputerConsoleState console = machine.console();
         if (target == null || console == null) {
@@ -95,6 +97,13 @@ public final class ProcessActions {
     private static void endOne(final IOsHost machine, final long now, final LiveProcess process,
                                final ComputerConsoleState console, final IntPredicate closeWindow) {
         final boolean frames = machine.installedOs() != null && machine.installedOs().platform() == Platform.FRAMES;
+        final int program = ProcessTable.programIdOf(process.pid(), frames);
+        if (program >= 0) {
+            if (machine.programs() != null && machine.programs().stop(program)) {
+                machine.setChanged();
+            }
+            return;
+        }
         if (process.group() == ProcessDef.Group.APPS && process.role() == ProcessDef.Role.NONE) {
             final int window = ProcessTable.windowIdOf(process.pid(), frames);
             if (window >= 0) {
@@ -107,6 +116,16 @@ public final class ProcessActions {
             if (machine.block() != null && machine.block().getLevel() instanceof ServerLevel level) {
                 RemoteLocks.cut(level, session.get());
             }
+            return;
+        }
+        final Optional<ShellSessions.Near> shell = ProcessTable.shellSession(machine, process.pid(), frames);
+        if (shell.isPresent()) {
+            shell.get().cut();
+            return;
+        }
+        final Optional<ProgramSpec> service = ProcessTable.serviceAt(machine, process.pid());
+        if (service.isPresent()) {
+            machine.endService(service.get().id());
             return;
         }
         if (process.role() == ProcessDef.Role.NETWORK) {

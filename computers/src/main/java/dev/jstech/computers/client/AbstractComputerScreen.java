@@ -10,9 +10,12 @@ package dev.jstech.computers.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jstech.computers.client.monitor.ITouchGlass;
 import dev.jstech.computers.client.monitor.MonitorTubes;
+import dev.jstech.computers.client.os.SharedFields;
+import dev.jstech.computers.client.os.SharedScreen;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.IMonitorMenu;
+import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.core.client.live.TubeFilter;
 import dev.jstech.core.client.gui.theme.EraTheme;
 import dev.jstech.core.jstechseries.theme.client.EraThemes;
@@ -23,6 +26,7 @@ import dev.jstech.core.client.gui.screen.CoreContainerScreen;
 import dev.jstech.core.client.gui.screen.IPanelScreen;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -54,6 +58,9 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
      * same screen drawing the same thing, but nobody is at it, so it tells the server nothing and never closes.
      */
     private final boolean face;
+    /** What is typed and chosen here, when that is the machine's ({@link #share}); null on one that shares none. */
+    @Nullable
+    private SharedScreen shared;
 
     /**
      * Where a label goes when the screen draws none.
@@ -176,7 +183,34 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
     @Override
     public void onClose() {
         if (!face) {
+            // Said while the player is still at the screen: the machine hears nothing from one who has left it.
+            if (this.shared != null) {
+                this.shared.tell();
+            }
             super.onClose();
+        }
+    }
+
+    /**
+     * Has what is typed and chosen here be the machine's, for everybody at its {@code screen}: {@code shares} declares
+     * it as a program declares what is in its window, and is asked again each time, since the screen turns its pages.
+     */
+    protected final void share(final IHostAddress host, final MonitorSessionMenu.Phase screen,
+                               final Consumer<SharedFields> shares) {
+        this.shared = new SharedScreen(host, screen, shares);
+    }
+
+    /** The player pressed a key or clicked, so what the screen shows is theirs to tell the machine. */
+    protected final void touched() {
+        if (this.shared != null) {
+            this.shared.touched();
+        }
+    }
+
+    /** Shows what somebody at the machine's screen typed and chose on it, while this draws a monitor's face. */
+    public final void showShared(final String state) {
+        if (this.shared != null) {
+            this.shared.show(state);
         }
     }
 
@@ -323,6 +357,9 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
     protected void init() {
         super.init();
         this.theme = EraThemes.ofNullable(screenEra());
+        if (this.shared != null && !face) {
+            this.shared.opened();
+        }
     }
 
     @Override
@@ -330,6 +367,17 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
         super.containerTick();
         // Re-resolve so a board swap (which changes the host era) updates the skin without reopening the GUI.
         this.theme = EraThemes.ofNullable(screenEra());
+        if (this.shared != null && !face) {
+            this.shared.tick();
+        }
+    }
+
+    @Override
+    public void removed() {
+        if (this.shared != null) {
+            this.shared.closed();
+        }
+        super.removed();
     }
 
     @Override

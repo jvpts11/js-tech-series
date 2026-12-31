@@ -20,6 +20,8 @@ final class ComputerLoad {
     private double now;
     /* The most this tick has been said to work so far. */
     private double ticking;
+    /* What its graphics card works at, drawing its programs' windows, as a share of all the machine can do. */
+    private double drawing;
     /*
      * The load as a system monitor shows it: about the last second's, as a real one shows the share of its sampling
      * time the processor was busy. Read once a second, the last tick alone was nearly always a tick between the steps
@@ -29,6 +31,8 @@ final class ComputerLoad {
 
     /** The share of its parts' watts a machine draws at rest. */
     static final double IDLE_SHARE = 0.3;
+    /* How much of a machine at full work a card drawing at full is: a first estimate, to tune in play. */
+    private static final double CARD_SHARE = 0.5;
     /*
      * How much of the shown load each tick replaces: a twentieth, a running average over about the last second, as a
      * task manager's graph smooths what it samples. A second of full work shows about two thirds, two seconds nine
@@ -43,11 +47,19 @@ final class ComputerLoad {
         }
     }
 
+    /**
+     * Says the graphics card draws at {@code permille} of all it can, until told another: work of the card's own,
+     * which draws watts and heats the machine beside its processors' and is no part of the load shown as theirs.
+     */
+    void drawing(final int permille) {
+        this.drawing = Math.max(0.0, Math.min(1.0, permille / 1_000.0)) * CARD_SHARE;
+    }
+
     /** Ends a tick: what it was said to work becomes its load, and the next tick starts at rest. */
     double turn() {
-        this.now = this.ticking;
+        this.shown += (this.ticking - this.shown) * SHOWN_STEP;
+        this.now = Math.max(this.ticking, this.drawing);
         this.ticking = 0.0;
-        this.shown += (this.now - this.shown) * SHOWN_STEP;
         return this.now;
     }
 

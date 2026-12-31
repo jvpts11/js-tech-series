@@ -5,15 +5,15 @@ icon: jsc:monitor
 ---
 # Installing a desktop
 
-A system that starts at a prompt becomes one with windows once you give it a desktop. On Linux and the BSDs you have two ways to get one: choose it while the system installs, or add it afterwards from the terminal. Both ways read the Mirror, the network's package shelf ([](jsc:mirror)).
+A system that starts at a prompt becomes one with windows once you give it a desktop. On Linux and the BSDs you have two ways to get one: choose it while the system installs, or add it afterwards from the terminal. A Linux brings its desktops on its own disc, so the first way needs no network. Every other way reads the Mirror, the network's package shelf ([](jsc:mirror)).
 
 A Mirror answers when your computer is on a network that has one, by a data cable or by Wi-Fi. A Mirror Server offers only the desktops it holds: the disc of a system brings all of that system's desktops to it ([](jsc:mirror_servers)). Which desktop to take, and what each one needs, is on its own page ([](jsc:desktops)).
 
 ## At install time
 
-The installers of Ubuntu, Debian, Fedora, FreeBSD, NixOS and CachyOS have a page for the desktop. With no Mirror, FreeBSD skips it, and the others offer only what the system comes with. Gentoo, Arch Linux and UNIX System V have no such page.
+The installers of Ubuntu, Debian, Fedora, FreeBSD, NixOS and CachyOS have a page for the desktop. The Linuxes offer the desktops on their disc; FreeBSD offers those of the Mirror, and skips the page when none answers. Gentoo, Arch Linux and UNIX System V have no such page.
 
-1. Connect the computer to a network with a Mirror.
+1. For FreeBSD, connect the computer to a network with a Mirror.
 2. Start the installer of the system.
 3. On the page for the desktop, pick one, or the terminal only.
 4. Let the installer finish. A desktop you chose is installed as a step of its own.
@@ -52,7 +52,7 @@ It worked when the computer comes up at windows and a panel, and no longer at a 
 ## If something goes wrong
 
 > [!PROBLEM] The installer offers no desktop.
-> No Mirror answers, or it holds none for this system. Connect to a network with a Mirror, upload the system's disc to it, or add a desktop after the install.
+> The installer came over the network, from a Mirror that holds none for this system, or this is a FreeBSD and no Mirror answers. Install a Linux from its disc, upload the system's disc to the Mirror, or add a desktop after the install.
 
 > [!PROBLEM] could not resolve mirror:// - connect this computer to a network with a Mirror
 > Connect the computer to a network with a Mirror, then try again.

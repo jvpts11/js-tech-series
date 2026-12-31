@@ -196,6 +196,7 @@ public final class KeptAcrossReloadsGameTests {
         }
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
+                    TestWorldBuilder.giveSystem(floor, row);
                     helper.assertTrue(floor.setRaidMode(row, RaidMode.RAID0), "its two drives form a stripe");
                     floor.getServerStorage(row).insert(Items.DIAMOND, DIAMONDS);
                     final ItemStack whole = floor.asItem();

@@ -9,18 +9,26 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.ai.Architecture;
+import dev.jstech.computers.ai.WaferScale;
 import dev.jstech.computers.gui.layout.NeuralManagerLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.neural.ModelIcons;
+import dev.jstech.computers.operation.payload.neural.LoadPlacesPayload;
 import dev.jstech.computers.operation.payload.neural.NeuralRequestPayload;
 import dev.jstech.computers.operation.payload.neural.NeuralStatePayload;
 import dev.jstech.computers.plant.CoolingWater;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Dropdown;
+import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.ScrollGrips;
+import dev.jstech.core.client.gui.component.SearchField;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.gui.ColorContrast;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -28,12 +36,16 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -46,6 +58,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The Neural Manager (computers/docs/design/ai.md), the AI management program of every era, as the approved pictures
@@ -59,24 +72,58 @@ public final class NeuralManagerApp implements IDesktopApp {
 
     private final IHostAddress host;
     private final Face face;
-    private final TextField search = new TextField(32);
+    /* The command bar's own component: the search, which the panel hands the keyboard to. */
+    private final Panel bar = new Panel();
+    private final SearchField search = bar.add(new SearchField(32));
+    /* What the open dialog is filled in with: a list for each of its choices, then a field for each thing typed. */
+    private final Panel form = new Panel();
+    private final List<Dropdown> lists = new ArrayList<>();
     private final List<TextField> fields = new ArrayList<>();
+    /* What each of the dialog's lists offers now, by what the network calls it, and as it reads. */
+    private final List<List<String>> offers = new ArrayList<>();
+    private final List<List<String>> offersRead = new ArrayList<>();
+    private final NeuralLoadDialog loading;
+    private final DrawnDialog loadingBox;
+    /* What was drawn of the pages of machines that a click answers to. */
+    private final TaskHits hits = new TaskHits();
     private OsSkin skin = OsSkin.fallback();
+    /* The machine whose page is open on Servers; {@link #ALL_SERVERS} for the list, empty while none was chosen. */
+    private String server = "";
     @Nullable
     private NeuralStatePayload data;
     private int page;
     private int selected;
+    /* How far the page shown is scrolled, and how far it goes, in pixels, as it was last drawn. */
+    private int scroll;
+    private int scrollMost;
     private Dialog dialog = Dialog.NONE;
     private int[] choices = new int[4];
     private int iconTab;
     private int iconChoice;
     private int tileChoice;
+    /* The file of the model being made, while the terminal that writes its weights shows; and whether it is begun. */
+    private String making = "";
+    private boolean begun;
+    /* The file name the dialog filled in by itself, which follows the item chosen until the player types another. */
+    private String suggested = "";
+    /* What came of the last action, kept in sight longer than the look that follows it, and when it came. */
+    private Text said = Text.EMPTY;
+    private boolean refused;
+    private long saidAt;
     private long lastAsk;
     private int width = NeuralManagerLayout.DEFAULT_W;
     private int height = NeuralManagerLayout.DEFAULT_H;
-    /* Where the window's content was last drawn, which a click is read against. */
+    /* The height left to the page, over what came of the last action. */
+    private int pageH = NeuralManagerLayout.DEFAULT_H;
+    /* Where the window's content was last drawn, which a click is read against, and where the pointer was. */
     private int originX;
     private int originY;
+    /* Where the dialog up was drawn last: left, top, width and height. */
+    private int[] dialogAt = {0, 0, 0, 0};
+    private final DrawnDialog dialogBox = new DrawnDialog(this::dialogTitle, () -> dialog != Dialog.NONE,
+            this::drawDialog, this::close);
+    private int pointerX;
+    private int pointerY;
 
     /** The window's title in English, which is how a desktop is asked to open it. */
     public static final String TITLE = NeuralManagerTexts.TITLE.english();
@@ -87,28 +134,45 @@ public final class NeuralManagerApp implements IDesktopApp {
     public static final int TRAININGS = 3;
     public static final int SERVERS = 4;
     public static final int THIS_PC = 5;
+    /* What stands for the list of every machine, which no machine is called. */
+    private static final String ALL_SERVERS = "*";
     private static final long ASK_MILLIS = 1_000L;
+    /* How long what came of an action stays in sight. */
+    private static final long SAID_MILLIS = 10_000L;
+    /* The files a new model and a new dataset are given until the player names another. */
+    private static final String MODELS_FOLDER = "models/";
+    private static final String NEW_MODEL_FILE = "new-model";
+    private static final String MODEL_ENDING = ".mdl";
+    private static final String DATASETS_FOLDER = "datasets/";
+    private static final String DATASET_ENDING = ".ds";
+    /* The longest number typed: every whole number the game counts has as many digits at most. */
+    private static final int MOST_DIGITS = 18;
+    /* How far a turn of the wheel moves a page, and how wide its bar is. */
+    private static final int SCROLL_STEP = 22;
+    private static final int SCROLL_W = 3;
+    /* The room between two generations of a lineage, where the arrow stands. */
+    private static final int LINEAGE_GAP = 8;
     private static final TextKey[] PAGES = {NeuralManagerTexts.OVERVIEW, NeuralManagerTexts.MODELS,
         NeuralManagerTexts.DATASETS, NeuralManagerTexts.TRAININGS, NeuralManagerTexts.SERVERS,
         NeuralManagerTexts.THIS_PC};
-    /* The pages' icons and the commands', seven pixels square, as the approved picture draws them. */
-    private static final String[] ICON_OVERVIEW = {"#######", "#..#..#", "#..#..#", "#######", "#..#..#",
-        "#..#..#", "#######"};
-    private static final String[] ICON_MODELS = {"..###..", ".#.#.#.", "#..#..#", "#######", "#..#..#",
-        ".#.#.#.", "..###.."};
-    private static final String[] ICON_DATASETS = {"#######", ".......", "#######", ".......", "#######",
-        ".......", "#######"};
-    private static final String[] ICON_TRAININGS = {"......#", ".....#.", "....#..", "...#...", "..#....",
-        ".#.....", "#######"};
-    private static final String[] ICON_SERVERS = {"#######", "#.....#", "#######", "#.....#", "#######",
-        "#.....#", "#######"};
-    private static final String[] ICON_PC = {"#######", "#.....#", "#.....#", "#######", "...#...", "..###..",
-        "......."};
-    private static final String[] ICON_PLUS = {"...#...", "...#...", "...#...", "#######", "...#...", "...#...",
-        "...#..."};
-    private static final List<String[]> PAGE_ICONS = List.of(ICON_OVERVIEW, ICON_MODELS, ICON_DATASETS,
-            ICON_TRAININGS, ICON_SERVERS, ICON_PC);
-    private static final List<String[]> COMMAND_ICONS = List.of(ICON_PLUS, ICON_TRAININGS, ICON_DATASETS);
+    /* The pages' icons, nine pixels square, and the commands', seven, as the approved pictures draw them. */
+    private static final List<String[]> PAGE_ICONS = List.of(
+            new String[] {"XXXXXXXXX", "X.......X", "X.XX.XX.X", "X.XX.XX.X", "X.......X", "X.XX.XX.X", "X.XX.XX.X",
+                "X.......X", "XXXXXXXXX"},
+            new String[] {"...XXX...", "..X...X..", ".X.X.X.X.", "X..X.X..X", "X.XXXXX.X", "X..X.X..X", ".X.X.X.X.",
+                "..X...X..", "...XXX..."},
+            new String[] {".XXXXXXX.", "X.......X", ".XXXXXXX.", "X.......X", ".XXXXXXX.", "X.......X", ".XXXXXXX.",
+                "X.......X", ".XXXXXXX."},
+            new String[] {"........X", ".......X.", "......X..", "..X..X...", ".X.XX....", "X........", "XXXXXXXXX",
+                ".........", "........."},
+            new String[] {"XXXXXXXXX", "X.X.....X", "XXXXXXXXX", "X.X.....X", "XXXXXXXXX", "X.X.....X", "XXXXXXXXX",
+                ".........", "........."},
+            new String[] {"..X.X.X..", ".XXXXXXX.", "XX.....XX", ".X..X..X.", "XX.XXX.XX", ".X..X..X.", "XX.....XX",
+                ".XXXXXXX.", "..X.X.X.."});
+    private static final List<String[]> COMMAND_ICONS = List.of(
+            new String[] {"...#...", "...#...", "...#...", "#######", "...#...", "...#...", "...#..."},
+            new String[] {"......#", ".....#.", "....#..", "...#...", "..#....", ".#.....", "#######"},
+            new String[] {"#######", ".......", "#######", ".......", "#######", ".......", "#######"});
     /* The commands of the bar over the pages, in its order, and the Datasets page's buttons. */
     private static final TextKey[] COMMANDS = {NeuralManagerTexts.GENERATE, NeuralManagerTexts.TRAIN,
         NeuralManagerTexts.SAMPLE};
@@ -124,11 +188,10 @@ public final class NeuralManagerApp implements IDesktopApp {
     private static final float NAME_SCALE = 1.4F;
     /* The most checkpoint marks the accuracy curve shows; a long training's are spread to fit. */
     private static final long MOST_MARKS = 24L;
-    /* A rack strip's gap between its parts, the least it closes to, and the smallest its words are drawn. */
-    private static final int STRIP_GAP = 16;
-    private static final int STRIP_LEAST_GAP = 8;
-    private static final float STRIP_LEAST_SCALE = 0.75F;
+    /* A rack strip's gap between its parts. */
+    private static final int STRIP_GAP = 14;
     private static final long MB_A_TB = 1_024L * 1_024L;
+    private static final long BYTES_A_MB = 1_024L * 1_024L;
     private static final String[] PRIORITIES = {"LOW", "MEDIUM", "HIGH"};
     private static final String[] TILES = {"#d6f2f2", "#f6efcf", "#e8e0f6", "#fbe2e0", "#e2f1e2", "#ececec"};
     private static final Item[] ICON_ITEMS = {Items.DIAMOND, Items.EMERALD, Items.GOLD_INGOT, Items.IRON_INGOT,
@@ -141,23 +204,28 @@ public final class NeuralManagerApp implements IDesktopApp {
     /**
      * The Neural Manager's colours, {@code jsc:app/neural_manager}: its accent and the accent's tint, green for what
      * is non-synthetic, red for what is synthetic or collapsed, amber for what wants watching, the chart's fill, a
-     * card's edge and its ground, the dark of the terminal that writes a model's weights and its green; the veil over
-     * the window behind a dialog, the ink on a chosen row and on a collapsed model's chip, the white a note or a chip
+     * card's edge and its ground, the dark of the terminal that writes a model's weights and its green; the
+     * ink on a chosen row and on a collapsed model's chip, the white a note or a chip
      * is washed toward, the ground of a free card, of an icon's cell and of a quiet chip, and the tile a model with
-     * no readable tile is drawn on.
+     * no readable tile is drawn on; then a graphics card seen from above, its memory and the lights of its work, what
+     * the screens hold of it and a conversation that waits off it.
      */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/neural_manager",
             new Colours(0xFF8E5BC7, 0xFFE9E1F7, 0xFF2E7D32, 0xFFC62828, 0xFF9A6A00, 0xFFEDE6F7, 0xFFD5D5DC,
-                    0xFFFFFFFF, 0xFF0E1116, 0xFF5FE07A, 0x40000000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF4F4F4, 0xFFF2F2F2,
-                    0xFFF0F0F0, 0xFFECECEC, 0xFF2AA7E0));
+                    0xFFFFFFFF, 0xFF0E1116, 0xFF5FE07A, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF4F4F4, 0xFFF2F2F2,
+                    0xFFF0F0F0, 0xFFECECEC, 0xFF2AA7E0, 0xFF2B2838, 0xFF3A3650, 0xFFE8E4F2, 0xFFCFC8E0, 0xFF5FE07A,
+                    0xFFFFD24A, 0xFF7A86A4, 0xFFB8B4C6));
     /* Every Neural Manager open, each answered for its own computer: a second window never starves the first. */
     private static final Set<NeuralManagerApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     public NeuralManagerApp(final IHostAddress host, final IHostAddress monitorPos, final ResourceLocation desktop) {
         this.host = host;
         this.face = Face.of(desktop.getPath());
+        this.loading = new NeuralLoadDialog(host);
+        this.loadingBox = new DrawnDialog(this::title, this.loading::isOpen, (g, ctx, x, y, w, h) -> this.loading.draw(g,
+                ctx.font(), skin, PALETTE.get(), x, y, w, h, ctx.mouseX(), ctx.mouseY()), this.loading::close);
         OPEN.add(this);
-        ask();
+        askAsItOpens();
     }
 
     /** The state a computer sent, to every window open on it; one that names no computer is for them all. */
@@ -165,6 +233,15 @@ public final class NeuralManagerApp implements IDesktopApp {
         for (final NeuralManagerApp app : List.copyOf(OPEN)) {
             if (app.host.equals(payload.hostPos()) || IHostAddress.NOWHERE.equals(payload.hostPos())) {
                 app.take(payload);
+            }
+        }
+    }
+
+    /** Where a model may go, to the window that asked. */
+    public static void accept(final LoadPlacesPayload payload) {
+        for (final NeuralManagerApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(payload.host())) {
+                app.loading.accept(payload);
             }
         }
     }
@@ -202,7 +279,31 @@ public final class NeuralManagerApp implements IDesktopApp {
     @Override
     public void onRestored() {
         OPEN.add(this);
-        ask();
+        askAsItOpens();
+    }
+
+    /** The page and what is picked on it, and the dialog up with what is chosen and typed in it. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.text("server", () -> this.server, this::server)
+                .number("page", () -> this.page, this::showPage)
+                .number("selected", () -> this.selected, told -> this.selected = Math.max(0, told))
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told))
+                .one("dialog", () -> this.dialog, told -> {
+                    if (told == Dialog.NONE) {
+                        this.close();
+                    } else {
+                        this.open(told);
+                    }
+                }, Dialog.values())
+                .numbers("choices", () -> Arrays.stream(this.choices).boxed().toList(), this::chooseAll)
+                .number("icon_tab", () -> this.iconTab, told -> this.iconTab = told)
+                .number("icon", () -> this.iconChoice, told -> this.iconChoice = Math.max(0, told))
+                .number("tile", () -> this.tileChoice, told -> this.tileChoice = Math.max(0, told))
+                .text("making", () -> this.making, told -> this.making = told)
+                .on("begun", () -> this.begun, told -> this.begun = told)
+                .panel("bar", this.bar)
+                .panel("form", this.form);
     }
 
     @Override
@@ -212,12 +313,18 @@ public final class NeuralManagerApp implements IDesktopApp {
 
     @Override
     public boolean modalActive() {
-        return dialog != Dialog.NONE;
+        return dialog != Dialog.NONE || loading.isOpen();
+    }
+
+    /* Escape closes the open dialog, or puts the search down, before it is the desktop's. */
+    @Override
+    public boolean wantsEscape() {
+        return modalActive() || search.isFocused();
     }
 
     @Override
     public boolean takesTyping() {
-        return search.isFocused() || fields.stream().anyMatch(TextField::isFocused);
+        return IDesktopApp.typingIn(dialog != Dialog.NONE ? form : bar);
     }
 
     @Override
@@ -227,6 +334,8 @@ public final class NeuralManagerApp implements IDesktopApp {
         height = h;
         originX = x;
         originY = y;
+        pointerX = mouseX;
+        pointerY = mouseY;
         if (Util.getMillis() - lastAsk > ASK_MILLIS) {
             ask();
         }
@@ -241,69 +350,90 @@ public final class NeuralManagerApp implements IDesktopApp {
             renderClassic(g, font, x, y, w, h, mouseX - x, mouseY - y);
             return;
         }
-        renderSidebar(g, font, x, y, h, mouseX - x, mouseY - y);
+        hits.clear();
+        renderSidebar(g, font, x, y, h);
+        // What came of the last action stands under the page, on as many lines as it takes, and the page keeps clear.
+        final List<String> note = saying() ? wrap(font, GameText.resolve(said), NeuralManagerLayout.contentW(w))
+                : List.of();
+        final int below = note.isEmpty() ? 0 : note.size() * NeuralManagerLayout.LINE_H + 2;
+        final int room = h - below;
         switch (page) {
-            case MODELS -> renderModels(g, font, x, y, w, h);
-            case DATASETS -> renderDatasets(g, font, x, y, w, h, mouseX - x, mouseY - y);
-            case TRAININGS -> renderTrainings(g, font, x, y, w, h, mouseX - x, mouseY - y);
-            case SERVERS -> renderServers(g, font, x, y, w, h);
-            case THIS_PC -> renderPc(g, font, x, y, w, h, mouseX - x, mouseY - y);
-            default -> renderOverview(g, font, x, y, w, h);
+            case MODELS -> renderModels(g, font, x, y, w, room);
+            case DATASETS -> renderDatasets(g, font, x, y, w, room, mouseX - x, mouseY - y);
+            case TRAININGS -> renderTrainings(g, font, x, y, w, room, mouseX - x, mouseY - y);
+            case SERVERS -> renderServers(g, font, x, y, w, room);
+            case THIS_PC -> renderPc(g, font, x, y, w, room);
+            default -> renderOverview(g, font, x, y, w, room);
         }
+        pageH = room;
         if (hasCommandBar()) {
             renderCommandBar(g, font, ctx, x, y, w, mouseX - x, mouseY - y);
         }
-        if (!data.note().english().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(data.note()), x + NeuralManagerLayout.left(), y + h - 11,
-                    PALETTE.get().amber());
+        for (int i = 0; i < note.size(); i++) {
+            Draw.text(g, font, note.get(i), x + NeuralManagerLayout.left(), y + room + i * NeuralManagerLayout.LINE_H,
+                    refused ? PALETTE.get().red() : PALETTE.get().green());
         }
     }
 
     @Override
     public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
                             final int mouseX, final int mouseY) {
-        if (dialog == Dialog.NONE || data == null) {
-            return;
-        }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, 0F);
-        final int[] box = NeuralManagerLayout.dialogBox(w, h);
-        final int bx = x + box[0];
-        final int by = y + box[1];
-        g.fill(x, y, x + w, y + h, PALETTE.get().veil());
-        g.fill(bx - 2, by - 2, bx + box[2] + 2, by + box[3] + 2, skin.accent());
-        g.fill(bx, by, bx + box[2], by + box[3], skin.windowBg());
-        Draw.text(g, font, GameText.resolve(dialog.title), bx + 6, by + 5, skin.text());
-        Draw.text(g, font, "x", bx + box[2] - 10, by + 5, skin.dim());
-        final String[] labels = dialog.labels();
-        for (int i = 0; i < labels.length; i++) {
-            final int fy = by + NeuralManagerLayout.dialogFieldY(i);
-            Draw.text(g, font, labels[i], bx + NeuralManagerLayout.PAD, fy + 4, skin.text());
-            final int fx = bx + NeuralManagerLayout.PAD + NeuralManagerLayout.FIELD_LABEL_W;
-            final int fw = NeuralManagerLayout.dialogFieldW(box[2]);
-            if (i < dialog.choiceRows) {
-                skin.field(g, fx, fy, fw, NeuralManagerLayout.FIELD_H, false);
-                Draw.text(g, font, choiceText(i), fx + 4, fy + 4, skin.text());
-                caret(g, fx + fw - 10, fy + 6, skin.dim());
-            } else if (i - dialog.choiceRows < fields.size()) {
-                final TextField field = fields.get(i - dialog.choiceRows);
-                field.setBounds(fx, fy, fw, NeuralManagerLayout.FIELD_H);
-                field.render(g, ctx);
+        if (loading.isOpen()) {
+            loadingBox.show(g, ctx, Math.min(NeuralLoadDialog.WIDTH, w - 8), Math.min(NeuralLoadDialog.HEIGHT, h - 8),
+                    x, y, w, h);
+        } else if (dialog != Dialog.NONE && data != null) {
+            final int[] box = NeuralManagerLayout.dialogBox(w, h);
+            dialogBox.show(g, ctx, box[2], box[3] - NeuralManagerLayout.DIALOG_BAR, x, y, w, h);
+        }
+    }
+
+    private String dialogTitle() {
+        final NeuralStatePayload.ModelRow made = dialog == Dialog.CREATING ? modelAt(making) : null;
+        return dialog == Dialog.CREATING
+                ? GameText.resolve(NeuralManagerTexts.CREATING_TITLE.with(made == null ? value(0) : made.name()))
+                : dialog == Dialog.NONE ? title() : GameText.resolve(dialog.title);
+    }
+
+    /* The dialog up, whose places are measured from the top of its window's bar. */
+    private void drawDialog(final GuiGraphics g, final UiContext ctx, final int bx, final int y, final int width,
+                            final int height) {
+        final Font font = ctx.font();
+        final int mouseX = ctx.mouseX();
+        final int mouseY = ctx.mouseY();
+        final int by = y - NeuralManagerLayout.DIALOG_BAR;
+        final int[] box = {bx, by, width, height + NeuralManagerLayout.DIALOG_BAR};
+        dialogAt = box;
+        final NeuralStatePayload.ModelRow made = dialog == Dialog.CREATING ? modelAt(making) : null;
+        if (dialog != Dialog.CREATING) {
+            final String[] labels = dialog.labels();
+            for (int i = 0; i < labels.length && i < lists.size() + fields.size(); i++) {
+                final int fy = by + NeuralManagerLayout.dialogFieldY(i);
+                Draw.text(g, font, labels[i], bx + NeuralManagerLayout.PAD, fy + 4, skin.text());
+                final UiComponent row = i < lists.size() ? lists.get(i) : fields.get(i - lists.size());
+                row.setBounds(bx + NeuralManagerLayout.PAD + NeuralManagerLayout.FIELD_LABEL_W, fy,
+                        NeuralManagerLayout.dialogFieldW(box[2]), NeuralManagerLayout.FIELD_H);
             }
         }
         switch (dialog) {
             case GENERATE -> renderGenerateFoot(g, font, bx, by, box);
             case RENAME -> renderRenameFoot(g, font, bx, by, box, mouseX, mouseY);
-            case CREATING -> renderCreating(g, font, bx, by, box);
-            default -> { }
+            case CREATING -> renderCreating(g, font, bx, by, box, made);
+            default -> renderFoot(g, font, bx, by, box);
         }
-        final int okX = bx + box[2] - NeuralManagerLayout.PAD - 2 * 84 - 6;
-        final int okY = by + box[3] - NeuralManagerLayout.PAD - NeuralManagerLayout.BUTTON_H;
-        skin.button(g, font, okX, okY, 84, NeuralManagerLayout.BUTTON_H, GameText.resolve(dialog.ok),
-                inside(mouseX, mouseY, okX, okY, 84, NeuralManagerLayout.BUTTON_H), false, true);
-        final int cancelX = okX + 90;
-        skin.button(g, font, cancelX, okY, 84, NeuralManagerLayout.BUTTON_H,
-                GameText.resolve(NeuralManagerTexts.CANCEL),
-                inside(mouseX, mouseY, cancelX, okY, 84, NeuralManagerLayout.BUTTON_H), false, false);
+        final int[] foot = dialogButtons(font, box);
+        final int okY = by + foot[4];
+        skin.button(g, font, bx + foot[0], okY, foot[1], NeuralManagerLayout.BUTTON_H, GameText.resolve(okLabel()),
+                inside(mouseX, mouseY, bx + foot[0], okY, foot[1], NeuralManagerLayout.BUTTON_H), false, ready());
+        if (foot[3] > 0) {
+            skin.button(g, font, bx + foot[2], okY, foot[3], NeuralManagerLayout.BUTTON_H,
+                    GameText.resolve(NeuralManagerTexts.CANCEL),
+                    inside(mouseX, mouseY, bx + foot[2], okY, foot[3], NeuralManagerLayout.BUTTON_H), false, false);
+        }
+        // Last, so a list dropped down lies over what stands under it.
+        if (dialog != Dialog.CREATING) {
+            form.render(g, ctx);
+        }
     }
 
     @Override
@@ -313,62 +443,102 @@ public final class NeuralManagerApp implements IDesktopApp {
         }
         final int mx = (int) mouseX - originX;
         final int my = (int) mouseY - originY;
+        if (loading.isOpen()) {
+            loading.mouseClicked(mouseX, mouseY, button);
+            return;
+        }
         if (dialog != Dialog.NONE) {
-            clickDialog(mx, my, mouseX, mouseY, button);
+            clickDialog(mouseX, mouseY, button);
             return;
         }
         if (face == Face.CLASSIC) {
             clickClassic(mx, my);
             return;
         }
+        // Wherever a click lands off the search, the search gives the keyboard up.
+        final boolean taken = hasCommandBar() && bar.mouseClicked(mouseX, mouseY, button);
+        if (taken) {
+            return;
+        }
         if (mx < NeuralManagerLayout.SIDEBAR_W) {
             final int row = NeuralManagerLayout.sidebarRowAt(my, pages());
             if (row >= 0) {
-                page = row;
-                selected = 0;
+                showPage(row);
             }
             return;
         }
         if (hasCommandBar() && my >= NeuralManagerLayout.BAR_Y
                 && my < NeuralManagerLayout.BAR_Y + NeuralManagerLayout.BAR_H) {
-            final int[] bar = commandBar(Minecraft.getInstance().font);
+            final int[] commands = commandBar(Minecraft.getInstance().font);
             for (int i = 0; i < COMMANDS.length; i++) {
-                if (inside(mx, my, bar[i], NeuralManagerLayout.BAR_Y, bar[i + 1] - bar[i] - BAR_GAP,
+                if (inside(mx, my, commands[i], NeuralManagerLayout.BAR_Y, commands[i + 1] - commands[i] - BAR_GAP,
                         NeuralManagerLayout.BAR_H)) {
                     open(i == 0 ? Dialog.GENERATE : i == 1 ? Dialog.TRAIN : Dialog.SAMPLE);
                     return;
                 }
             }
-            search.mouseClicked(mouseX, mouseY, button);
             return;
         }
         switch (page) {
             case MODELS -> clickModels(mx, my);
             case DATASETS -> clickDatasets(mx, my);
             case TRAININGS -> clickTrainings(mx, my);
-            case THIS_PC -> clickPc(mx, my);
+            case SERVERS, THIS_PC -> hits.press(mouseX, mouseY, button);
             default -> { }
         }
     }
 
     @Override
-    public boolean charTyped(final char c) {
-        for (final TextField field : fields) {
-            if (field.isFocused()) {
-                return field.charTyped(c);
-            }
+    public boolean mouseScrolled(final double delta) {
+        if (loading.isOpen()) {
+            return loading.mouseScrolled(delta);
         }
-        return search.isFocused() && search.charTyped(c);
+        if (dialog != Dialog.NONE) {
+            return form.mouseScrolled(pointerX, pointerY, delta);
+        }
+        if (face != Face.RICH || scrollMost <= 0) {
+            return false;
+        }
+        scroll = Math.max(0, Math.min(scrollMost, scroll - (int) Math.signum(delta) * SCROLL_STEP));
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(final char c) {
+        return loading.isOpen() ? loading.charTyped(c) : dialog != Dialog.NONE ? form.charTyped(c) : bar.charTyped(c);
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        for (final TextField field : fields) {
-            if (field.isFocused()) {
-                return field.keyPressed(key, scanCode, modifiers);
+        if (loading.isOpen()) {
+            return loading.keyPressed(key, scanCode, modifiers);
+        }
+        if (dialog == Dialog.NONE) {
+            return bar.keyPressed(key, scanCode, modifiers);
+        }
+        switch (key) {
+            case GLFW.GLFW_KEY_ESCAPE -> {
+                // An open list closes first, and only then the dialog it is in.
+                if (!form.overlayOpen()) {
+                    close();
+                    return true;
+                }
+            }
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                if (!(form.focusedChild() instanceof Dropdown)) {
+                    confirm();
+                    return true;
+                }
+            }
+            case GLFW.GLFW_KEY_TAB -> {
+                nextField((modifiers & GLFW.GLFW_MOD_SHIFT) != 0);
+                return true;
+            }
+            default -> {
+                // Everything else is typed into what has the keyboard.
             }
         }
-        return search.isFocused() && search.keyPressed(key, scanCode, modifiers);
+        return form.keyPressed(key, scanCode, modifiers);
     }
 
     /** Whether the computer has answered: a test reads this before it looks at the window. */
@@ -385,6 +555,10 @@ public final class NeuralManagerApp implements IDesktopApp {
     public void showPage(final int index) {
         page = Math.max(0, Math.min(pages() - 1, index));
         selected = 0;
+        scroll = 0;
+        scrollMost = 0;
+        // The page it goes to may have no search to type in.
+        bar.focus(null);
     }
 
     /** The names the models list shows, for a test. */
@@ -403,29 +577,58 @@ public final class NeuralManagerApp implements IDesktopApp {
         return data;
     }
 
+    /** Opens the dialog of the command bar's button {@code index}, or New Model past them, as a click does. */
+    public void openDialog(final int index) {
+        final Dialog[] opens = {Dialog.GENERATE, Dialog.TRAIN, Dialog.SAMPLE, Dialog.CREATE};
+        open(opens[Math.max(0, Math.min(opens.length - 1, index))]);
+    }
+
+    /** What the open dialog's typed field {@code index} holds, as it is being typed. */
+    public String typed(final int index) {
+        return value(index);
+    }
+
+    /** The middle of the open dialog's typed field {@code index}, where a click lands in it, once it is drawn. */
+    public int[] fieldPoint(final int index) {
+        return fields.get(index).center();
+    }
+
+    /** What the open dialog's list {@code index} offers, as it reads. */
+    public List<String> offered(final int index) {
+        return List.copyOf(offersRead.get(index));
+    }
+
     /* ---------------------------------------------------------------- the rich face ----------------------- */
 
-    private void renderSidebar(final GuiGraphics g, final Font font, final int x, final int y, final int h,
-                               final int mx, final int my) {
+    private void renderSidebar(final GuiGraphics g, final Font font, final int x, final int y, final int h) {
         final Colours c = PALETTE.get();
-        g.fill(x, y, x + NeuralManagerLayout.SIDEBAR_W, y + h, mixed(skin.panelBg(), c.tint()));
+        final PagePen pen = new PagePen(g, font, skin, hits, pointerX, pointerY);
+        final int wide = NeuralManagerLayout.SIDEBAR_W;
+        pen.fill(x, y, wide, h, PagePen.mix(c.accent(), skin.fieldBg(), 0.9));
+        pen.fill(x + wide - 1, y, 1, h, PagePen.mix(c.accent(), skin.fieldBg(), 0.75));
         for (int i = 0; i < pages(); i++) {
             final int ry = y + NeuralManagerLayout.SIDE_TOP + i * NeuralManagerLayout.SIDE_ROW_H;
             if (i == page) {
-                g.fill(x, ry, x + NeuralManagerLayout.SIDEBAR_W, ry + NeuralManagerLayout.SIDE_ROW_H - 4, c.tint());
-                g.fill(x, ry, x + 3, ry + NeuralManagerLayout.SIDE_ROW_H - 4, c.accent());
+                pen.fill(x, ry, wide, NeuralManagerLayout.SIDE_ROW_H - 1, PagePen.mix(c.accent(), skin.fieldBg(),
+                        0.74));
+                pen.fill(x, ry, 2, NeuralManagerLayout.SIDE_ROW_H - 1, c.accent());
+            } else if (pen.over(x, ry, wide, NeuralManagerLayout.SIDE_ROW_H - 1)) {
+                pen.fill(x, ry, wide, NeuralManagerLayout.SIDE_ROW_H - 1, PagePen.mix(c.accent(), skin.fieldBg(),
+                        0.85));
             }
-            icon(g, PAGE_ICONS.get(i), x + 14, ry + 7, i == page ? c.accent() : skin.dim());
-            Draw.text(g, font, GameText.resolve(PAGES[i]), x + 28, ry + 7, skin.text());
+            pen.glyph(PAGE_ICONS.get(i), x + 8, ry + 4, i == page ? c.accent() : pen.dim());
+            pen.small(pen.cut(PagePen.say(PAGES[i]), wide - 26), x + 22, ry + 5, pen.ink());
         }
-        Draw.text(g, font, data.network(), x + 14, y + h - 18, skin.dim());
+        pen.small(pen.cut(data.network(), wide - 16), x + 8, y + h - 14, pen.dim());
     }
 
     private void renderHeading(final GuiGraphics g, final Font font, final int x, final int y, final String title,
                                final String subtitle) {
         final int left = x + NeuralManagerLayout.left();
-        Draw.textScaled(g, font, title, left, y + NeuralManagerLayout.TITLE_Y, skin.text(), 1.6F);
-        Draw.text(g, font, subtitle, left, y + NeuralManagerLayout.SUBTITLE_Y, skin.dim());
+        final PagePen pen = new PagePen(g, font, skin, hits, pointerX, pointerY);
+        pen.headline(title, left, y + NeuralManagerLayout.TITLE_Y, pen.ink());
+        pen.small(pen.cut(subtitle, NeuralManagerLayout.contentW(width)), left, y + NeuralManagerLayout.SUBTITLE_Y,
+                pen.dim());
     }
 
     /* Whether the page shows the command bar: Datasets, Servers and This PC have their own rows where it stands. */
@@ -436,23 +639,24 @@ public final class NeuralManagerApp implements IDesktopApp {
     private void renderCommandBar(final GuiGraphics g, final Font font, final UiContext ctx, final int x, final int y,
                                   final int w, final int mx, final int my) {
         final Colours c = PALETTE.get();
-        final int[] bar = commandBar(font);
+        final int[] commands = commandBar(font);
         for (int i = 0; i < COMMANDS.length; i++) {
-            final int bw = bar[i + 1] - bar[i] - BAR_GAP;
-            skin.button(g, font, x + bar[i], y + NeuralManagerLayout.BAR_Y, bw, NeuralManagerLayout.BAR_H, "",
-                    inside(mx, my, bar[i], NeuralManagerLayout.BAR_Y, bw, NeuralManagerLayout.BAR_H), false, false);
+            final int bw = commands[i + 1] - commands[i] - BAR_GAP;
+            skin.button(g, font, x + commands[i], y + NeuralManagerLayout.BAR_Y, bw, NeuralManagerLayout.BAR_H, "",
+                    inside(mx, my, commands[i], NeuralManagerLayout.BAR_Y, bw, NeuralManagerLayout.BAR_H), false,
+                    false);
             final int ty = y + NeuralManagerLayout.BAR_Y + (NeuralManagerLayout.BAR_H - ICON) / 2;
-            icon(g, COMMAND_ICONS.get(i), x + bar[i] + BUTTON_PAD, ty, c.accent());
-            Draw.text(g, font, GameText.resolve(COMMANDS[i]), x + bar[i] + BUTTON_PAD + ICON + ICON_GAP, ty,
+            icon(g, COMMAND_ICONS.get(i), x + commands[i] + BUTTON_PAD, ty, c.accent());
+            Draw.text(g, font, GameText.resolve(COMMANDS[i]), x + commands[i] + BUTTON_PAD + ICON + ICON_GAP, ty,
                     skin.text());
         }
         // The search keeps its width while it fits beside the commands, and narrows in a narrow window.
-        final int searchW = Math.min(NeuralManagerLayout.SEARCH_W, w - NeuralManagerLayout.PAD - bar[COMMANDS.length]
-                - BAR_GAP);
+        final int searchW = Math.min(NeuralManagerLayout.SEARCH_W, w - NeuralManagerLayout.PAD
+                - commands[COMMANDS.length] - BAR_GAP);
         search.setPlaceholder(GameText.resolve(NeuralManagerTexts.SEARCH));
         search.setBounds(x + w - NeuralManagerLayout.PAD - searchW, y + NeuralManagerLayout.BAR_Y, searchW,
                 NeuralManagerLayout.BAR_H);
-        search.render(g, ctx);
+        bar.render(g, ctx);
     }
 
     /*
@@ -505,12 +709,16 @@ public final class NeuralManagerApp implements IDesktopApp {
                 GameText.resolve(NeuralManagerTexts.OVERVIEW_SUB));
         final int[] chart = NeuralManagerLayout.overviewChart(w, h);
         card(g, x + chart[0], y + chart[1], chart[2], chart[3]);
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.TOKENS_HOUR), x + chart[0] + 6, y + chart[1] + 5,
-                skin.dim());
+        // The figure stands beside its words where both fit, and on a line of its own under them where they do not.
+        final String head = GameText.resolve(NeuralManagerTexts.TOKENS_HOUR);
         final String now = UnitFormatter.forCurrentLocale().compact(data.tokensNow());
-        Draw.textScaled(g, font, now, x + chart[0] + chart[2] - 6 - (int) (font.width(now) * 1.6F),
-                y + chart[1] + 4, c.accent(), 1.6F);
-        areaChart(g, x + chart[0] + 6, y + chart[1] + 20, chart[2] - 12, chart[3] - 26, data.tokensHour());
+        final int nowW = (int) (font.width(now) * 1.6F) + 1;
+        final boolean beside = font.width(head) + nowW + 20 <= chart[2];
+        Draw.text(g, font, Texts.clip(font, head, chart[2] - 12), x + chart[0] + 6, y + chart[1] + 5, skin.dim());
+        Draw.textScaled(g, font, now, beside ? x + chart[0] + chart[2] - 6 - nowW : x + chart[0] + 6,
+                y + chart[1] + (beside ? 4 : 16), c.accent(), 1.6F);
+        final int plot = beside ? 20 : 32;
+        areaChart(g, x + chart[0] + 6, y + chart[1] + plot, chart[2] - 12, chart[3] - plot - 6, data.tokensHour());
         final int[] models = NeuralManagerLayout.overviewModels(w, h);
         card(g, x + models[0], y + models[1], models[2], models[3]);
         final long loaded = data.models().stream().filter(m -> !m.loadedOn().isEmpty()).count();
@@ -536,11 +744,18 @@ public final class NeuralManagerApp implements IDesktopApp {
         int sy = y + synthetic[1] + 18;
         final int barW = synthetic[2] - 70;
         if (data.synthetic().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NOTHING_SYNTHETIC), x + synthetic[0] + 6, sy,
-                    skin.dim());
+            for (final String line : wrap(font, GameText.resolve(NeuralManagerTexts.NOTHING_SYNTHETIC),
+                    synthetic[2] - 12)) {
+                Draw.text(g, font, line, x + synthetic[0] + 6, sy, skin.dim());
+                sy += NeuralManagerLayout.LINE_H;
+            }
         }
+        final List<String> outside = data.outside() <= 0L ? List.of() : wrap(font, GameText.resolve(
+                NeuralManagerTexts.OUTSIDE.with(UnitFormatter.forCurrentLocale().compact(data.outside()),
+                        itemName(data.outsideItem()))), synthetic[2] - 12);
+        final int outsideY = y + synthetic[1] + synthetic[3] - 2 - outside.size() * NeuralManagerLayout.LINE_H;
         for (final NeuralStatePayload.SyntheticRow row : data.synthetic()) {
-            if (sy > y + synthetic[1] + synthetic[3] - 30) {
+            if (sy + 12 > outsideY) {
                 break;
             }
             item(g, row.item(), x + synthetic[0] + 4, sy - 4);
@@ -548,10 +763,9 @@ public final class NeuralManagerApp implements IDesktopApp {
             Draw.text(g, font, row.shareBp() / 100 + "%", x + synthetic[0] + 8 + barW, sy, shareColour(row.shareBp()));
             sy += 18;
         }
-        if (data.outside() > 0L) {
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.OUTSIDE.with(
-                            UnitFormatter.forCurrentLocale().compact(data.outside()), shortItem(data.outsideItem()))),
-                    x + synthetic[0] + 6, y + synthetic[1] + synthetic[3] - 12, skin.dim());
+        for (int i = 0; i < outside.size(); i++) {
+            Draw.text(g, font, outside.get(i), x + synthetic[0] + 6, outsideY + i * NeuralManagerLayout.LINE_H,
+                    skin.dim());
         }
         final int[] servers = NeuralManagerLayout.overviewServers(w, h);
         card(g, x + servers[0], y + servers[1], servers[2], servers[3]);
@@ -562,12 +776,14 @@ public final class NeuralManagerApp implements IDesktopApp {
             if (ry > y + servers[1] + servers[3] - 12) {
                 break;
             }
-            Draw.text(g, font, row.name(), x + servers[0] + 6, ry, skin.text());
             final int hot = row.clockPercent() < 100 ? c.amber() : c.green();
             final String celsius = row.celsius() < 0 ? "-" : row.celsius() + " C";
             final String tokens = UnitFormatter.forCurrentLocale().compact(row.tokensPerSecond());
             // The heat bar fills what the name, the temperature and the tokens leave between them.
-            final int barX = x + servers[0] + 6 + font.width(row.name()) + 6;
+            final String name = Texts.clip(font, row.name(), servers[2] - 30 - font.width(tokens)
+                    - font.width(celsius));
+            Draw.text(g, font, name, x + servers[0] + 6, ry, skin.text());
+            final int barX = x + servers[0] + 6 + font.width(name) + 6;
             final int bar = x + servers[0] + servers[2] - 6 - font.width(tokens) - 6 - font.width(celsius) - 6 - barX;
             if (bar > 0) {
                 g.fill(barX, ry + 1, barX + bar, ry + 6, c.tint());
@@ -585,16 +801,28 @@ public final class NeuralManagerApp implements IDesktopApp {
         }
         final int[] needs = NeuralManagerLayout.overviewNeeds(w, h);
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NEEDS_LOOK), x + needs[0], y + needs[1], skin.text());
-        int ny = y + needs[1] + 11;
+        final int top = y + needs[1] + 11;
         if (data.needs().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NOTHING_NEEDS), x + needs[0], ny, skin.dim());
+            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NOTHING_NEEDS), x + needs[0], top, skin.dim());
+            scrollMost = 0;
+            return;
         }
-        for (int i = 0; i < data.needs().size() && ny < y + h - 12; i++) {
-            g.fill(x + needs[0], ny, x + needs[0] + 3, ny + 8, i == 0 ? c.red() : c.amber());
-            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(data.needs().get(i)), needs[2] - 8),
-                    x + needs[0] + 7, ny, skin.text());
-            ny += 11;
+        // Every one of them whole, on as many lines as it takes, the wheel moving them where they are too many.
+        final int room = Math.max(NeuralManagerLayout.LINE_H, y + h - 2 - top);
+        Draw.pushScissor(g, x + needs[0], top, x + needs[0] + needs[2], top + room);
+        int ny = top - scroll;
+        for (int i = 0; i < data.needs().size(); i++) {
+            final List<String> lines = wrap(font, GameText.resolve(data.needs().get(i)), needs[2] - 14);
+            g.fill(x + needs[0], ny, x + needs[0] + 3, ny + lines.size() * NeuralManagerLayout.LINE_H - 2,
+                    i == 0 ? c.red() : c.amber());
+            for (final String line : lines) {
+                Draw.text(g, font, line, x + needs[0] + 7, ny, skin.text());
+                ny += NeuralManagerLayout.LINE_H;
+            }
+            ny += 1;
         }
+        Draw.popScissor(g);
+        scrollBar(g, x + needs[0] + needs[2] - SCROLL_W, top, room, ny + scroll - top);
     }
 
     private void renderModels(final GuiGraphics g, final Font font, final int x, final int y, final int w,
@@ -606,16 +834,19 @@ public final class NeuralManagerApp implements IDesktopApp {
         final List<NeuralStatePayload.ModelRow> rows = shownModels();
         final int[] list = NeuralManagerLayout.modelsList(w, h);
         if (rows.isEmpty()) {
+            scrollMost = 0;
             Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NO_MODELS), x + list[0], y + list[1] + 4,
                     skin.dim());
-            button(g, font, x + list[0], y + list[1] + 18, 110, NeuralManagerTexts.NEW_MODEL);
+            button(g, font, x + list[0], y + list[1] + 18, buttonW(font, NeuralManagerTexts.NEW_MODEL),
+                    NeuralManagerTexts.NEW_MODEL);
             return;
         }
         selected = Math.max(0, Math.min(rows.size() - 1, selected));
+        Draw.pushScissor(g, x + list[0], y + list[1], x + list[0] + list[2], y + list[1] + list[3]);
         for (int i = 0; i < rows.size(); i++) {
-            final int ry = y + NeuralManagerLayout.modelRowY(i);
-            if (ry + NeuralManagerLayout.MODEL_ROW_H > y + h - 14) {
-                break;
+            final int ry = y + NeuralManagerLayout.modelRowY(i) - scroll;
+            if (ry + NeuralManagerLayout.MODEL_ROW_H < y + list[1] || ry > y + list[1] + list[3]) {
+                continue;
             }
             final NeuralStatePayload.ModelRow row = rows.get(i);
             card(g, x + list[0], ry, list[2], NeuralManagerLayout.MODEL_ROW_H);
@@ -623,14 +854,19 @@ public final class NeuralManagerApp implements IDesktopApp {
                 Draw.outline(g, x + list[0], ry, list[2], NeuralManagerLayout.MODEL_ROW_H, c.accent());
             }
             tile(g, row.icon(), row.tile(), x + list[0] + 6, ry + 6);
-            Draw.text(g, font, row.name(), x + list[0] + 40, ry + 8, skin.text());
-            Draw.text(g, font, architectureLine(row), x + list[0] + 40, ry + 22, skin.dim());
-            tag(g, font, x + list[0] + list[2] - 6, ry + 6, row);
+            final int tagW = tag(g, font, x + list[0] + list[2] - 8, ry + 6, row);
+            Draw.text(g, font, Texts.clip(font, row.name(), list[2] - 52 - tagW), x + list[0] + 40, ry + 8,
+                    skin.text());
+            Draw.text(g, font, Texts.clip(font, placeLine(row), list[2] - 58), x + list[0] + 40, ry + 22,
+                    skin.dim());
             if (!row.loadedOn().isEmpty()) {
-                g.fill(x + list[0] + list[2] - 12, ry + 28, x + list[0] + list[2] - 6, ry + 34,
+                g.fill(x + list[0] + list[2] - 14, ry + 28, x + list[0] + list[2] - 8, ry + 34,
                         row.forecasts() ? c.amber() : c.green());
             }
         }
+        Draw.popScissor(g);
+        scrollBar(g, x + list[0] + list[2] - SCROLL_W, y + list[1], list[3], rows.size()
+                * (NeuralManagerLayout.MODEL_ROW_H + 4) - 4);
         modelPanel(g, font, x, y, w, h, rows.get(selected));
     }
 
@@ -649,29 +885,56 @@ public final class NeuralManagerApp implements IDesktopApp {
         final float nameScale = font.width(row.name()) * NAME_SCALE <= nameRoom ? NAME_SCALE : 1F;
         Draw.textScaled(g, font, Texts.clip(font, row.name(), (int) (nameRoom / nameScale)), px + 62, py + 10,
                 skin.text(), nameScale);
-        Draw.text(g, font, row.file(), px + 62, py + 26, skin.dim());
-        Draw.text(g, font, architectureLine(row) + ", " + UnitFormatter.forCurrentLocale().compact(row.bytes(),
-                Unit.BYTES), px + 62, py + 37, skin.dim());
-        int ly = py + 62;
+        Draw.text(g, font, Texts.clip(font, row.on().isEmpty() ? row.file() : GameText.resolve(
+                NeuralManagerTexts.FILE_ON.with(row.file(), row.on())), nameRoom), px + 62, py + 26, skin.dim());
+        // What it is and where it is loaded take the panel's whole width under its tile, on the lines they need.
+        final int within = p[2] - 16;
+        final List<PanelButton> buttons = panelButtons(font, p, row);
+        // The lineage, and the buttons under it, keep their room: what the model knows takes what is left between.
+        final int foot = y + buttons.stream().mapToInt(PanelButton::y).min().orElse(p[1] + p[3]) - 6;
+        final int lineage = row.speaks() ? 0 : NeuralManagerLayout.LINEAGE_H;
+        int ly = lines(g, font, architectureLine(row) + ", " + UnitFormatter.forCurrentLocale().compact(row.bytes(),
+                Unit.BYTES), px + 8, py + 60, within, skin.dim());
+        if (!row.loadingOn().isEmpty()) {
+            ly = lines(g, font, GameText.resolve(NeuralManagerTexts.LOADING.with(row.loadingOn(),
+                    row.loadingPercent())), px + 8, ly, within, c.accent());
+            g.fill(px + 8, ly, px + 8 + within, ly + 3, c.tint());
+            g.fill(px + 8, ly, px + 8 + within * row.loadingPercent() / 100, ly + 3, c.accent());
+            ly += 6;
+        } else if (!row.loadedOn().isEmpty()) {
+            ly = lines(g, font, GameText.resolve(NeuralManagerTexts.LOADED_ON.with(row.loadedOn())), px + 8, ly, within,
+                    c.green());
+        }
+        ly += 3;
         if (row.collapsed()) {
-            g.fill(px + 8, ly, px + p[2] - 8, ly + 22, mixed(c.red(), c.wash()));
-            g.fill(px + 8, ly, px + 10, ly + 22, c.red());
-            final List<String> lines = wrap(font, GameText.resolve(NeuralManagerTexts.COLLAPSED_NOTE.with(
+            final List<String> note = wrap(font, GameText.resolve(NeuralManagerTexts.COLLAPSED_NOTE.with(
                     row.syntheticBp() / 100)), p[2] - 24);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) {
-                Draw.text(g, font, lines.get(i), px + 14, ly + 3 + i * 10, c.red());
+            final int noteH = note.size() * NeuralManagerLayout.LINE_H + 4;
+            g.fill(px + 8, ly, px + p[2] - 8, ly + noteH, mixed(c.red(), c.wash()));
+            g.fill(px + 8, ly, px + 10, ly + noteH, c.red());
+            for (int i = 0; i < note.size(); i++) {
+                Draw.text(g, font, note.get(i), px + 14, ly + 3 + i * NeuralManagerLayout.LINE_H, c.red());
             }
-            ly += 28;
+            ly += noteH + 4;
         }
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.KNOWS), px + 8, ly, skin.dim());
         ly += 11;
         if (row.known().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(row.speaks() ? NeuralManagerTexts.TALKS
-                    : NeuralManagerTexts.KNOWS_NOTHING), px + 8, ly, skin.dim());
-            ly += 12;
+            ly = lines(g, font, GameText.resolve(row.speaks() ? NeuralManagerTexts.TALKS
+                    : NeuralManagerTexts.KNOWS_NOTHING), px + 8, ly, within, skin.dim()) + 2;
         }
-        for (final NeuralStatePayload.KnownRow known : row.known()) {
-            if (ly > py + p[3] - 70) {
+        // Where there is no room for two of them a line each, they stand side by side, a picture and a share each.
+        final boolean close = row.known().size() > 1 && ly + 26 > foot - lineage;
+        if (close) {
+            ly = knownInOneLine(g, font, row, px + 6, ly, p[2] - 12);
+        }
+        for (int i = 0; i < row.known().size() && !close; i++) {
+            final NeuralStatePayload.KnownRow known = row.known().get(i);
+            // One more is drawn only with room after it for the next, or for the line that counts the rest.
+            if (i < row.known().size() - 1 && ly + 26 > foot - lineage) {
+                Draw.text(g, font, GameText.resolve(NeuralManagerTexts.AND_MORE.with(row.known().size() - i)), px + 8,
+                        ly, skin.dim());
+                ly += 13;
                 break;
             }
             item(g, known.item(), px + 6, ly - 4);
@@ -682,53 +945,72 @@ public final class NeuralManagerApp implements IDesktopApp {
             Draw.text(g, font, known.bp() / 100 + "%", px + 30 + bar, ly, row.collapsed() ? c.red() : skin.text());
             ly += 13;
         }
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.LINEAGE), px + 8, ly + 2, skin.dim());
-        int lx = px + 8;
-        final int boxY = ly + 13;
-        for (int i = 0; i < row.lineage().size(); i++) {
-            final NeuralStatePayload.LineageRow gen = row.lineage().get(i);
-            final int edge = gen.syntheticBp() >= 5_000 ? c.red() : gen.syntheticBp() > 0 ? c.amber() : c.green();
-            final String name = shortGeneration(gen.name());
-            Draw.outline(g, lx, boxY, 34, 22, edge);
-            Draw.text(g, font, name, lx + 3, boxY + 2, skin.text());
-            Draw.textScaled(g, font, gen.syntheticBp() / 100 + "%", lx + 3, boxY + 12, edge, 0.75F);
-            lx += 40;
-            if (i < row.lineage().size() - 1) {
-                Draw.text(g, font, "\u2192", lx - 6, boxY + 7, skin.dim());
-            }
+        // A language model comes trained from nobody's datasets: it has no generations and no synthetic share.
+        if (!row.speaks()) {
+            lineage(g, font, row.lineage(), px + 8, Math.min(ly + 2, foot - lineage), within);
         }
-        for (final PanelButton each : panelButtons(font, p, row)) {
+        for (final PanelButton each : buttons) {
             button(g, font, x + each.x(), y + each.y(), each.w(), each.label());
         }
     }
 
+    /* The generations a model came from, a box each with its synthetic share, the last ones where not all fit. */
+    private void lineage(final GuiGraphics g, final Font font, final List<NeuralStatePayload.LineageRow> generations,
+                         final int x, final int y, final int w) {
+        final Colours c = PALETTE.get();
+        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.LINEAGE), x, y, skin.dim());
+        int from = generations.size();
+        int taken = 0;
+        while (from > 0 && taken + lineageW(font, generations.get(from - 1)) <= w) {
+            from--;
+            taken += lineageW(font, generations.get(from)) + LINEAGE_GAP;
+        }
+        int lx = x;
+        final int boxY = y + 11;
+        for (int i = from; i < generations.size(); i++) {
+            final NeuralStatePayload.LineageRow gen = generations.get(i);
+            final int edge = gen.syntheticBp() >= 5_000 ? c.red() : gen.syntheticBp() > 0 ? c.amber() : c.green();
+            final int boxW = lineageW(font, gen);
+            Draw.outline(g, lx, boxY, boxW, 22, edge);
+            Draw.text(g, font, generationName(gen.name()), lx + 3, boxY + 2, skin.text());
+            Draw.textScaled(g, font, gen.syntheticBp() / 100 + "%", lx + 3, boxY + 12, edge, 0.75F);
+            lx += boxW + LINEAGE_GAP;
+            if (i < generations.size() - 1) {
+                Draw.text(g, font, "\u2192", lx - LINEAGE_GAP, boxY + 7, skin.dim());
+            }
+        }
+    }
+
+    private static int lineageW(final Font font, final NeuralStatePayload.LineageRow generation) {
+        return Math.max(24, font.width(generationName(generation.name())) + 6);
+    }
+
     /*
-     * The model panel's buttons, each as wide as its words: Fine-tune and Delete along its foot, then Load or Unload,
-     * which goes up beside Name and icon when the foot has no room for it; in the panel's own coordinates' window. A
-     * language model has no Fine-tune: it comes trained.
+     * The model panel's buttons, each as wide as its words, in as many rows as they take from the panel's foot up, in
+     * the window's coordinates. A language model has no Fine-tune: it comes trained; one being loaded has no Load.
      */
     private static List<PanelButton> panelButtons(final Font font, final int[] p,
                                                   final NeuralStatePayload.ModelRow row) {
-        final int foot = p[1] + p[3] - NeuralManagerLayout.BUTTON_H - 8;
-        final int above = foot - NeuralManagerLayout.BUTTON_H - 4;
-        final TextKey load = row.loadedOn().isEmpty() ? NeuralManagerTexts.LOAD : NeuralManagerTexts.UNLOAD;
-        if (row.speaks()) {
-            final int[] foots = buttons(font, p[0] + 8, NeuralManagerTexts.DELETE, load);
-            return List.of(new PanelButton(foots[0], foot, buttonW(font, NeuralManagerTexts.DELETE),
-                    NeuralManagerTexts.DELETE), new PanelButton(foots[1], foot, buttonW(font, load), load),
-                    new PanelButton(p[0] + 8, above, buttonW(font, NeuralManagerTexts.RENAME),
-                            NeuralManagerTexts.RENAME));
+        final List<TextKey> labels = new ArrayList<>();
+        labels.add(NeuralManagerTexts.RENAME);
+        if (!row.loadedOn().isEmpty()) {
+            labels.add(NeuralManagerTexts.UNLOAD);
+        } else if (row.loadingOn().isEmpty() && row.made()) {
+            labels.add(NeuralManagerTexts.LOAD);
         }
-        final int[] bottom = buttons(font, p[0] + 8, NeuralManagerTexts.FINE_TUNE, NeuralManagerTexts.DELETE, load);
-        final boolean fits = bottom[3] <= p[0] + p[2] - 8;
+        if (!row.speaks() && row.made()) {
+            labels.add(NeuralManagerTexts.FINE_TUNE);
+        }
+        labels.add(NeuralManagerTexts.DELETE);
+        final List<int[]> placed = NeuralManagerLayout.rowsOf(labels.stream().mapToInt(label ->
+                buttonW(font, label)).toArray(), p[2] - 16, BAR_GAP);
+        final int rows = placed.getLast()[1] + 1;
+        final int top = p[1] + p[3] - 8 - rows * NeuralManagerLayout.BUTTON_H - (rows - 1) * 4;
         final List<PanelButton> out = new ArrayList<>();
-        out.add(new PanelButton(bottom[0], foot, buttonW(font, NeuralManagerTexts.FINE_TUNE),
-                NeuralManagerTexts.FINE_TUNE));
-        out.add(new PanelButton(bottom[1], foot, buttonW(font, NeuralManagerTexts.DELETE), NeuralManagerTexts.DELETE));
-        final int[] top = buttons(font, p[0] + 8, NeuralManagerTexts.RENAME, load);
-        out.add(new PanelButton(top[0], above, buttonW(font, NeuralManagerTexts.RENAME), NeuralManagerTexts.RENAME));
-        out.add(fits ? new PanelButton(bottom[2], foot, buttonW(font, load), load)
-                : new PanelButton(top[1], above, buttonW(font, load), load));
+        for (int i = 0; i < labels.size(); i++) {
+            out.add(new PanelButton(p[0] + 8 + placed.get(i)[0], top + placed.get(i)[1]
+                    * (NeuralManagerLayout.BUTTON_H + 4), buttonW(font, labels.get(i)), labels.get(i)));
+        }
         return out;
     }
 
@@ -739,14 +1021,21 @@ public final class NeuralManagerApp implements IDesktopApp {
                 GameText.resolve(NeuralManagerTexts.DATASETS_SUB));
         final int left = x + NeuralManagerLayout.left();
         final int cw = NeuralManagerLayout.contentW(w);
-        int ry = y + NeuralManagerLayout.datasetRowY(0);
+        final int[] list = NeuralManagerLayout.datasetsList(w, h);
         if (data.datasets().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NO_DATASETS), left, ry + 4, skin.dim());
-            ry += 20;
+            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NO_DATASETS), left, y + list[1] + 4, skin.dim());
         }
-        for (final NeuralStatePayload.DatasetRow row : data.datasets()) {
-            if (ry + NeuralManagerLayout.DATASET_ROW_H > y + h - 70) {
-                break;
+        // Every row's bar and share start where the widest share leaves them, so none runs past its card.
+        final int shareW = Math.max(font.width(GameText.resolve(NeuralManagerTexts.NON_SYNTHETIC)),
+                font.width(GameText.resolve(NeuralManagerTexts.SYNTHETIC_SHARE.with(100))));
+        final int barW = cw / 4;
+        final int barX = left + cw - 14 - shareW - barW;
+        Draw.pushScissor(g, left, y + list[1], left + cw, y + list[1] + list[3]);
+        for (int i = 0; i < data.datasets().size(); i++) {
+            final NeuralStatePayload.DatasetRow row = data.datasets().get(i);
+            final int ry = y + NeuralManagerLayout.datasetRowY(i) - scroll;
+            if (ry + NeuralManagerLayout.DATASET_ROW_H < y + list[1] || ry > y + list[1] + list[3]) {
+                continue;
             }
             final int share = row.samples() <= 0L ? 0 : (int) (row.synthetic() * 10_000L / row.samples());
             card(g, left, ry, cw, NeuralManagerLayout.DATASET_ROW_H);
@@ -754,30 +1043,29 @@ public final class NeuralManagerApp implements IDesktopApp {
                 Draw.outline(g, left, ry, cw, NeuralManagerLayout.DATASET_ROW_H, c.red());
             }
             item(g, row.item(), left + 6, ry + 10);
-            Draw.text(g, font, row.file(), left + 28, ry + 7, skin.text());
-            Draw.text(g, font, datasetLine(row), left + 28, ry + 21, skin.dim());
-            final int barX = left + cw / 2 + 40;
-            final int barW = cw / 4;
+            Draw.text(g, font, Texts.clip(font, row.file(), barX - left - 34), left + 28, ry + 7, skin.text());
+            Draw.text(g, font, Texts.clip(font, datasetLine(row), barX - left - 34), left + 28, ry + 21, skin.dim());
             share(g, barX, ry + 15, barW, share);
             Draw.text(g, font, share == 0 ? GameText.resolve(NeuralManagerTexts.NON_SYNTHETIC)
                             : GameText.resolve(NeuralManagerTexts.SYNTHETIC_SHARE.with(share / 100)),
-                    barX + barW + 8, ry + 14, shareColour(share));
-            ry += NeuralManagerLayout.DATASET_ROW_H + 4;
+                    barX + barW + 6, ry + 14, shareColour(share));
         }
-        ry += 4;
+        Draw.popScissor(g);
+        scrollBar(g, left + cw - SCROLL_W, y + list[1], list[3], data.datasets().size()
+                * (NeuralManagerLayout.DATASET_ROW_H + 4) - 4);
+        final int by = y + NeuralManagerLayout.datasetButtonsY(h);
         final int[] row = buttons(font, left, DATASET_BUTTONS);
-        skin.button(g, font, row[0], ry, buttonW(font, DATASET_BUTTONS[0]), NeuralManagerLayout.BUTTON_H,
-                GameText.resolve(DATASET_BUTTONS[0]), inside(mx, my, row[0] - x, ry - y,
+        skin.button(g, font, row[0], by, buttonW(font, DATASET_BUTTONS[0]), NeuralManagerLayout.BUTTON_H,
+                GameText.resolve(DATASET_BUTTONS[0]), inside(mx, my, row[0] - x, by - y,
                         buttonW(font, DATASET_BUTTONS[0]), NeuralManagerLayout.BUTTON_H), false, true);
         for (int i = 1; i < DATASET_BUTTONS.length; i++) {
-            button(g, font, row[i], ry, buttonW(font, DATASET_BUTTONS[i]), DATASET_BUTTONS[i]);
+            button(g, font, row[i], by, buttonW(font, DATASET_BUTTONS[i]), DATASET_BUTTONS[i]);
         }
-        // The legend stands right of the buttons, never over them.
-        final int legendX = Math.max(left + cw / 2 + 20, row[DATASET_BUTTONS.length] + 16);
-        final List<String> legend = wrap(font, GameText.resolve(NeuralManagerTexts.DATASETS_LEGEND),
-                Math.max(40, left + cw - legendX));
+        // The legend stands under the buttons, the page's whole width its own.
+        final List<String> legend = wrap(font, GameText.resolve(NeuralManagerTexts.DATASETS_LEGEND), cw);
         for (int i = 0; i < legend.size(); i++) {
-            Draw.text(g, font, legend.get(i), legendX, ry + i * 10, skin.dim());
+            Draw.text(g, font, legend.get(i), left, by + NeuralManagerLayout.BUTTON_H + 5
+                    + i * NeuralManagerLayout.LINE_H, skin.dim());
         }
     }
 
@@ -792,34 +1080,37 @@ public final class NeuralManagerApp implements IDesktopApp {
         final int left = x + NeuralManagerLayout.left();
         final int cw = NeuralManagerLayout.contentW(w);
         final int top = y + NeuralManagerLayout.CONTENT_Y;
+        scrollMost = 0;
         if (data.trainings().isEmpty()) {
             Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NO_TRAINING), left, top + 4, skin.dim());
-            button(g, font, left, top + 20, 96, NeuralManagerTexts.NEW_TRAINING);
+            button(g, font, left, top + 20, buttonW(font, NeuralManagerTexts.NEW_TRAINING),
+                    NeuralManagerTexts.NEW_TRAINING);
+            renderTrained(g, font, left, top + 46, cw, y + h - 2);
             return;
         }
         selected = Math.max(0, Math.min(data.trainings().size() - 1, selected));
         final NeuralStatePayload.TrainingRow t = data.trainings().get(selected);
         card(g, left, top, cw, 30);
         item(g, t.item(), left + 6, top + 7);
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.TRAINING_LINE.with(t.dataset(), t.model())),
-                left + 28, top + 5, skin.text());
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.TRAINING_WHERE.with(t.machine(), t.permille() / 10,
-                t.waiting() ? GameText.resolve(NeuralManagerTexts.WAITS)
-                        : GameText.resolve(NeuralManagerTexts.LEFT.with(duration(t.ticksLeft()))))), left + 28,
-                top + 17, skin.dim());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.TRAINING_LINE.with(t.dataset(),
+                t.model())), cw - 34), left + 28, top + 5, skin.text());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.TRAINING_WHERE.with(t.machine(),
+                t.permille() / 10, t.waiting() ? GameText.resolve(NeuralManagerTexts.WAITS)
+                        : GameText.resolve(NeuralManagerTexts.LEFT.with(duration(t.ticksLeft()))))), cw - 34),
+                left + 28, top + 17, skin.dim());
         final int chartW = cw * 5 / 9;
         final int chartY = top + 38;
-        final int chartH = Math.min(150, h - (chartY - y) - 40);
+        final int chartH = NeuralManagerLayout.trainingChartH(h);
         card(g, left, chartY, chartW, chartH);
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.ACCURACY_ON.with(shortItem(t.item()))), left + 6,
-                chartY + 5, skin.text());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.ACCURACY_ON.with(itemName(
+                t.item()))), chartW - 12), left + 6, chartY + 5, skin.text());
         accuracyChart(g, font, left + 30, chartY + 20, chartW - 40, chartH - 40, t);
         final int panelX = left + chartW + NeuralManagerLayout.CARD_GAP;
         final int panelW = cw - chartW - NeuralManagerLayout.CARD_GAP;
         card(g, panelX, chartY, panelW, chartH);
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.LEARNS_FROM), panelX + 6, chartY + 5, skin.text());
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.DATASET_SAMPLES.with(t.dataset(),
-                UnitFormatter.forCurrentLocale().compact(t.samples()))), panelX + 6, chartY + 17, skin.dim());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.DATASET_SAMPLES.with(t.dataset(),
+                whole(t.samples()))), panelW - 12), panelX + 6, chartY + 17, skin.dim());
         final int share = t.samples() <= 0L ? 0 : (int) (t.synthetic() * 10_000L / t.samples());
         share(g, panelX + 6, chartY + 30, panelW - 12, share);
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NON_SYNTHETIC_SHARE.with(100 - share / 100)),
@@ -840,14 +1131,53 @@ public final class NeuralManagerApp implements IDesktopApp {
             vy += 13;
         }
         final int by = chartY + chartH + 8;
-        button(g, font, left, by, 96, NeuralManagerTexts.NEW_TRAINING);
-        button(g, font, left + 102, by, 60, t.paused() ? NeuralManagerTexts.RESUME : NeuralManagerTexts.PAUSE);
-        button(g, font, left + 168, by, 50, NeuralManagerTexts.STOP);
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.STOP_NOTE), left + 240, by + 4, skin.dim());
+        final TextKey[] labels = trainingButtons(t);
+        final int[] row = buttons(font, left, labels);
+        for (int i = 0; i < labels.length; i++) {
+            button(g, font, row[i], by, buttonW(font, labels[i]), labels[i]);
+        }
+        final int noteX = row[labels.length] + 12;
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.STOP_NOTE), left + cw - noteX), noteX,
+                by + 4, skin.dim());
+        renderTrained(g, font, left, by + NeuralManagerLayout.BUTTON_H + 8, cw, y + h - 2);
+    }
+
+    private static TextKey[] trainingButtons(final NeuralStatePayload.TrainingRow training) {
+        return new TextKey[] {NeuralManagerTexts.NEW_TRAINING, training.paused() ? NeuralManagerTexts.RESUME
+                : NeuralManagerTexts.PAUSE, NeuralManagerTexts.STOP};
+    }
+
+    /* The last trainings that ended, as the Operations log has them, as many as there is room for down to an end. */
+    private void renderTrained(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                               final int end) {
+        if (data.trained().isEmpty() || y + 2 * NeuralManagerLayout.LINE_H > end) {
+            return;
+        }
+        final Colours c = PALETTE.get();
+        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.TRAINED), x, y, skin.text());
+        int ry = y + NeuralManagerLayout.LINE_H + 1;
+        for (final NeuralStatePayload.LogRow row : data.trained()) {
+            if (ry + NeuralManagerLayout.LINE_H > end) {
+                return;
+            }
+            final int resultW = font.width(row.result());
+            Draw.text(g, font, Texts.clip(font, row.said(), w - resultW - 10), x, ry, skin.dim());
+            Draw.text(g, font, row.result(), x + w - resultW, ry, row.tone() == 0 ? c.green()
+                    : row.tone() == 3 ? c.red() : c.amber());
+            ry += NeuralManagerLayout.LINE_H;
+        }
     }
 
     private void renderServers(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                                final int h) {
+        final NeuralStatePayload.ServerRow one = shownServer();
+        if (one != null) {
+            NeuralServerPage.draw(new PagePen(g, font, skin, hits, pointerX, pointerY), PALETTE.get(), one,
+                    () -> server(ALL_SERVERS), pageScroll(), x + NeuralManagerLayout.left(),
+                    y + NeuralManagerLayout.TITLE_Y + 1, NeuralManagerLayout.contentW(w), h
+                            - NeuralManagerLayout.TITLE_Y - 4);
+            return;
+        }
         final Colours c = PALETTE.get();
         int cards = 0;
         long vramMb = 0L;
@@ -863,8 +1193,9 @@ public final class NeuralManagerApp implements IDesktopApp {
                         memory(vramMb))));
         final int left = x + NeuralManagerLayout.left();
         if (data.servers().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.NO_MACHINES), left, y + NeuralManagerLayout.BAR_Y,
-                    skin.dim());
+            scrollMost = 0;
+            lines(g, font, GameText.resolve(NeuralManagerTexts.NO_MACHINES), left, y + NeuralManagerLayout.BAR_Y,
+                    NeuralManagerLayout.contentW(w), skin.dim());
             return;
         }
         final int across = NeuralManagerLayout.cardsAcross(w);
@@ -873,35 +1204,35 @@ public final class NeuralManagerApp implements IDesktopApp {
         // The machines rack by rack, each rack under its strip, and the machines in no AI Rack after them.
         final List<NeuralStatePayload.ServerRow> rows = new ArrayList<>(data.servers());
         rows.sort(Comparator.comparingInt(row -> row.rack() == 0 ? Integer.MAX_VALUE : row.rack()));
-        int ry = y + NeuralManagerLayout.BAR_Y;
+        // All of it, however many machines there are: what does not fit is a turn of the wheel away.
+        final int[] list = NeuralManagerLayout.serversList(w, h);
+        Draw.pushScissor(g, left, y + list[1], left + list[2], y + list[1] + list[3]);
+        hits.cutTo(left, y + list[1], list[2], list[3]);
+        final int from = y + list[1] - scroll;
+        int ry = from;
         int rack = 0;
         for (final NeuralStatePayload.ServerRow row : rows) {
             if (row.rack() != rack && row.rack() > 0) {
-                if (ry + NeuralManagerLayout.BAR_H > y + h - 24) {
-                    break;
-                }
-                rackStrip(g, font, left, ry, NeuralManagerLayout.contentW(w), row);
-                ry += NeuralManagerLayout.BAR_H + NeuralManagerLayout.CARD_GAP;
-            } else if (ry == y + NeuralManagerLayout.BAR_Y) {
-                ry = y + NeuralManagerLayout.CONTENT_Y;
+                ry += rackStrip(g, font, left, ry, NeuralManagerLayout.contentW(w) - SCROLL_W - 2, row)
+                        + NeuralManagerLayout.CARD_GAP;
             }
             rack = row.rack();
             final int lines = Math.max(1, (row.cards().size() + across - 1) / across);
             final int height = NeuralManagerLayout.serverH(lines);
-            if (ry + Math.min(height, NeuralManagerLayout.CARD_H) > y + h - 24) {
-                break;
-            }
             final boolean hot = row.clockPercent() < 100;
-            Draw.text(g, font, row.name(), left, ry + 4, skin.text());
-            Draw.text(g, font, row.celsius() < 0 ? "-" : row.celsius() + " C", left, ry + 16,
+            // A machine opens on its own page, its cards seen from above.
+            if (inside(pointerX, pointerY, left, ry, list[2] - SCROLL_W, height - 4)) {
+                g.fill(left, ry, left + list[2] - SCROLL_W, ry + height - 4, skin.listHover());
+            }
+            hits.add("server." + row.name(), left, ry, list[2] - SCROLL_W, height - 4, () -> server(row.name()));
+            Draw.text(g, font, Texts.clip(font, row.name(), NeuralManagerLayout.SERVER_NAME_W - 4), left + 2, ry + 4,
+                    skin.text());
+            Draw.text(g, font, row.celsius() < 0 ? "-" : row.celsius() + " C", left + 2, ry + 16,
                     hot ? c.amber() : skin.dim());
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.CLOCK.with(row.clockPercent())), left, ry + 28,
+            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.CLOCK.with(row.clockPercent())), left + 2, ry + 28,
                     hot ? c.amber() : skin.dim());
             for (int k = 0; k < row.cards().size(); k++) {
                 final int cy = ry + k / across * (NeuralManagerLayout.CARD_H + 4);
-                if (cy + NeuralManagerLayout.CARD_H > y + h - 24) {
-                    break;
-                }
                 final NeuralStatePayload.CardRow card = row.cards().get(k);
                 final int cx = x + NeuralManagerLayout.cardX(k % across);
                 final boolean free = card.model().isEmpty();
@@ -913,29 +1244,59 @@ public final class NeuralManagerApp implements IDesktopApp {
                     Draw.textCentered(g, font, GameText.resolve(NeuralManagerTexts.FREE),
                             cx + NeuralManagerLayout.CARD_W / 2, cy + 20, skin.dim());
                 } else {
-                    item(g, card.icon(), cx + 16, cy + 6);
+                    DesktopItems.item(g, new ItemStack(iconItem(card.icon())), cx + 16, cy + 6);
                     if (!legend.contains(card.model())) {
                         legend.add(card.model());
                         legendTiles.add(tileColour(card.tile()));
                     }
                 }
                 Draw.textCentered(g, font, memory(card.vramMb()), cx + NeuralManagerLayout.CARD_W / 2, cy + 34,
-                        skin.text());
+                        free ? skin.text() : inkOn(tileColour(card.tile())));
             }
             ry += height;
         }
+        hits.uncut();
+        Draw.popScissor(g);
+        scrollBar(g, left + list[2] - SCROLL_W, y + list[1], list[3], ry - from);
         int lx = left;
         for (int i = 0; i < legend.size(); i++) {
-            g.fill(lx, y + h - 20, lx + 12, y + h - 10, legendTiles.get(i));
-            Draw.text(g, font, legend.get(i), lx + 16, y + h - 19, skin.dim());
-            lx += 24 + font.width(legend.get(i));
+            final String name = Texts.clip(font, legend.get(i), left + list[2] - lx - 16);
+            g.fill(lx, y + h - 14, lx + 12, y + h - 4, legendTiles.get(i));
+            Draw.text(g, font, name, lx + 16, y + h - 13, skin.dim());
+            lx += 24 + font.width(name);
+            if (lx + 30 > left + list[2]) {
+                break;
+            }
         }
     }
 
-    /* An AI Rack's strip over its machines: its number, its CDU's water, its Power Shelf and its Interconnect. */
-    private void rackStrip(final GuiGraphics g, final Font font, final int x, final int y, final int w,
-                           final NeuralStatePayload.ServerRow row) {
-        card(g, x, y, w, NeuralManagerLayout.BAR_H);
+    /* The machine whose page is open: the one chosen, or the only one there is; null for the list of them all. */
+    @Nullable
+    private NeuralStatePayload.ServerRow shownServer() {
+        if (data == null || server.equals(ALL_SERVERS)) {
+            return null;
+        }
+        return data.servers().stream().filter(row -> row.name().equals(server)).findFirst()
+                .orElse(data.servers().size() == 1 ? data.servers().getFirst() : null);
+    }
+
+    private void server(final String name) {
+        server = name;
+        scroll = 0;
+    }
+
+    /* How far the list of the page drawn may be scrolled, as that page says. */
+    private void reaches(final int most) {
+        scrollMost = most;
+        scroll = Math.max(0, Math.min(most, scroll));
+    }
+
+    /*
+     * An AI Rack's strip over its machines: its number, its CDU's water, its Power Shelf, its Interconnect and its
+     * CS-3s; how tall it stands.
+     */
+    private int rackStrip(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                          final NeuralStatePayload.ServerRow row) {
         final List<String> parts = new ArrayList<>();
         parts.add(GameText.resolve(NeuralManagerTexts.RACK.with(row.rack())));
         if (row.cooled() < 0) {
@@ -951,20 +1312,21 @@ public final class NeuralManagerApp implements IDesktopApp {
                 : NeuralManagerTexts.NO_SHELF.text()));
         parts.add(GameText.resolve(row.joined() > 0 ? NeuralManagerTexts.JOINED.with(row.joined())
                 : NeuralManagerTexts.NO_SWITCH.text()));
-        // In a narrow window the gaps close up first, then the words are drawn smaller, so every part still reads.
-        int words = 0;
-        for (final String part : parts) {
-            words += font.width(part);
+        if (row.wafers() > 0) {
+            // A CS-3 has no node of its own: it is the rack's, and lends its wafer to the AI Servers under it.
+            parts.add(GameText.resolve(NeuralManagerTexts.WAFERS.with(row.wafers(),
+                    memory(row.wafers() * WaferScale.WAFER_BYTES / BYTES_A_MB))));
         }
-        final int room = w - 16;
-        final int gap = Math.max(STRIP_LEAST_GAP, Math.min(STRIP_GAP, (room - words) / (parts.size() - 1)));
-        final float scale = Math.max(STRIP_LEAST_SCALE, Math.min(1F,
-                (room - gap * (parts.size() - 1)) / (float) Math.max(1, words)));
-        float px = x + 8;
+        // In a narrow window the strip takes as many lines as its parts need, so every one of them still reads.
+        final List<int[]> placed = NeuralManagerLayout.rowsOf(parts.stream().mapToInt(font::width).toArray(), w - 16,
+                STRIP_GAP);
+        final int tall = NeuralManagerLayout.BAR_H + placed.getLast()[1] * NeuralManagerLayout.LINE_H;
+        card(g, x, y, w, tall);
         for (int i = 0; i < parts.size(); i++) {
-            Draw.textScaled(g, font, parts.get(i), (int) px, y + 5, i == 0 ? skin.text() : skin.dim(), scale);
-            px += font.width(parts.get(i)) * scale + gap;
+            Draw.text(g, font, parts.get(i), x + 8 + placed.get(i)[0], y + 5
+                    + placed.get(i)[1] * NeuralManagerLayout.LINE_H, i == 0 ? skin.text() : skin.dim());
         }
+        return tall;
     }
 
     private static int celsius(final Fluid fluid) {
@@ -981,83 +1343,22 @@ public final class NeuralManagerApp implements IDesktopApp {
                 : NeuralManagerTexts.MEGABYTES.with(mb));
     }
 
-    /* What a model running on the computer runs on, as its row says it. */
-    private static Text runsOn(final NeuralStatePayload.RunRow run) {
-        final String memory = UnitFormatter.forCurrentLocale().compact(run.bytes(), Unit.BYTES);
-        return switch (run.on()) {
-            case NeuralStatePayload.RunRow.ON_HX1 -> NeuralManagerTexts.ON_HX1.text();
-            case NeuralStatePayload.RunRow.ON_VRAM -> NeuralManagerTexts.ON_VRAM.with(memory);
-            default -> NeuralManagerTexts.ON_NPU.with(memory);
-        };
+    private void renderPc(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                          final int h) {
+        NeuralPcPage.draw(new PagePen(g, font, skin, hits, pointerX, pointerY), PALETTE.get(), data.pc(),
+                (id, name) -> send(NeuralRequestPayload.UNLOAD, id, data.pc().name()),
+                () -> loading.open(data.models(), notLoadedHere(), data.pc().name()), pageScroll(),
+                x + NeuralManagerLayout.left(), y + NeuralManagerLayout.TITLE_Y + 1, NeuralManagerLayout.contentW(w),
+                h - NeuralManagerLayout.TITLE_Y - 4);
     }
 
-    private void renderPc(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
-                          final int mx, final int my) {
-        final Colours c = PALETTE.get();
-        final NeuralStatePayload.PcRow pc = data.pc();
-        renderHeading(g, font, x, y, GameText.resolve(NeuralManagerTexts.THIS_PC),
-                GameText.resolve(NeuralManagerTexts.THIS_PC_SUB));
-        final int left = x + NeuralManagerLayout.left();
-        final int cw = NeuralManagerLayout.contentW(w);
-        final int top = y + NeuralManagerLayout.BAR_Y;
-        final int third = (cw - 2 * NeuralManagerLayout.CARD_GAP) / 3;
-        final String[][] cards = {
-            {GameText.resolve(NeuralManagerTexts.NEURAL_PROCESSOR),
-                GameText.resolve(NeuralManagerTexts.TOPS.with(pc.npuTops())),
-                GameText.resolve(pc.npuCards() > 0 ? NeuralManagerTexts.IN_PROCESSOR_AND_CARDS.with(pc.npuCards())
-                        : NeuralManagerTexts.IN_PROCESSOR.text())},
-            {GameText.resolve(NeuralManagerTexts.HX1), pc.hx1().isEmpty() ? "-" : pc.hx1(),
-                GameText.resolve(pc.hx1().isEmpty() ? NeuralManagerTexts.NO_HX1 : NeuralManagerTexts.CAST_IN)},
-            {GameText.resolve(NeuralManagerTexts.SYSTEM_MEMORY),
-                GameText.resolve(NeuralManagerTexts.OF_LOADED.with(pc.memoryUsedMb() / 1024 + " GB",
-                        pc.memoryTotalMb() / 1024 + " GB")), GameText.resolve(NeuralManagerTexts.HOLDS_MODELS)}};
-        for (int i = 0; i < 3; i++) {
-            final int cx = left + i * (third + NeuralManagerLayout.CARD_GAP);
-            card(g, cx, top, third, 40);
-            Draw.text(g, font, cards[i][0], cx + 6, top + 4, skin.dim());
-            Draw.text(g, font, cards[i][1], cx + 6, top + 15, skin.text());
-            Draw.text(g, font, cards[i][2], cx + 6, top + 27, skin.dim());
-        }
-        final int runY = top + 48;
-        card(g, left, runY, cw, 70);
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.RUNNING_HERE), left + 6, runY + 4, skin.text());
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.MODEL), left + 24, runY + 15, skin.dim());
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.ON), left + cw / 3, runY + 15, skin.dim());
-        final String tokensHead = GameText.resolve(NeuralManagerTexts.TOKENS_SECOND);
-        Draw.text(g, font, tokensHead, left + cw - 6 - font.width(tokensHead), runY + 15, skin.dim());
-        int ry = runY + 27;
-        for (final NeuralStatePayload.RunRow run : pc.running()) {
-            if (ry > runY + 60) {
-                break;
-            }
-            item(g, run.icon().startsWith(ModelIcons.ITEM) ? run.icon().substring(ModelIcons.ITEM.length())
-                    : "minecraft:paper", left + 4, ry - 4);
-            Draw.text(g, font, run.model(), left + 24, ry, skin.text());
-            Draw.text(g, font, GameText.resolve(runsOn(run)), left + cw / 3, ry, skin.text());
-            final String tokens = UnitFormatter.forCurrentLocale().compact(run.tokensPerSecond());
-            Draw.text(g, font, tokens, left + cw - 6 - font.width(tokens), ry, c.green());
-            ry += 11;
-        }
-        final int chartY = runY + 78;
-        final int chartH = Math.max(40, Math.min(90, h - (chartY - y) - 40));
-        card(g, left, chartY, cw / 2 - 4, chartH);
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.PC_TOKENS), left + 6, chartY + 4, skin.dim());
-        areaChart(g, left + 6, chartY + 16, cw / 2 - 16, chartH - 22, pc.tokensHour().isEmpty() ? data.tokensHour()
-                : pc.tokensHour());
-        card(g, left + cw / 2 + 4, chartY, cw / 2 - 4, chartH);
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.HOW_IT_RUNS), left + cw / 2 + 10, chartY + 4,
-                skin.text());
-        final List<String> note = wrap(font, GameText.resolve(NeuralManagerTexts.HOW_IT_RUNS_NOTE), cw / 2 - 20);
-        for (int i = 0; i < note.size() && chartY + 16 + i * 10 < chartY + chartH - 8; i++) {
-            Draw.text(g, font, note.get(i), left + cw / 2 + 10, chartY + 16 + i * 10, skin.dim());
-        }
-        final int by = chartY + chartH + 8;
-        button(g, font, left, by, 90, NeuralManagerTexts.LOAD_A_MODEL);
-        button(g, font, left + 96, by, 96, NeuralManagerTexts.GENERATE_HERE);
-        button(g, font, left + 198, by, 130, NeuralManagerTexts.CAST_AT_LITHOGRAPHY);
+    /* The first model that is not on this computer yet, which is what its Load is most likely for. */
+    private String notLoadedHere() {
+        return data.models().stream().filter(NeuralStatePayload.ModelRow::made)
+                .filter(model -> data.pc().machine().held().stream().noneMatch(row -> row.id().equals(model.id())))
+                .map(NeuralStatePayload.ModelRow::id).findFirst().orElse("");
     }
 
-    /* ---------------------------------------------------------------- the classic face -------------------- */
 
     private void renderClassic(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                                final int h, final int mx, final int my) {
@@ -1098,19 +1399,23 @@ public final class NeuralManagerApp implements IDesktopApp {
                 g.fill(x + list[0] + 1, ry - 1, x + list[0] + list[2] - 1, ry + 9, skin.listSelect());
             }
             final int ink = chosen ? PALETTE.get().chosenInk() : skin.text();
-            Draw.text(g, font, row.name(), x + cols[0] + 2, ry, ink);
-            Draw.text(g, font, row.architecture().toUpperCase(Locale.ROOT), x + cols[1] + 2, ry, ink);
+            Draw.text(g, font, Texts.clip(font, row.name(), cols[1] - cols[0] - 4), x + cols[0] + 2, ry, ink);
+            Draw.text(g, font, Texts.clip(font, row.architecture().toUpperCase(Locale.ROOT), cols[2] - cols[1] - 4),
+                    x + cols[1] + 2, ry, ink);
             Draw.text(g, font, row.known().isEmpty() ? "-" : row.known().getFirst().bp() / 100 + "%", x + cols[2] + 2,
                     ry, ink);
-            Draw.text(g, font, row.loadedOn().isEmpty() ? GameText.resolve(NeuralManagerTexts.ON_DISK)
-                    : GameText.resolve(NeuralManagerTexts.LOADED_ON.with(row.loadedOn())), x + cols[3] + 2, ry, ink);
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(!row.loadingOn().isEmpty()
+                    ? NeuralManagerTexts.LOADING.with(row.loadingOn(), row.loadingPercent())
+                    : row.loadedOn().isEmpty() ? NeuralManagerTexts.ON_DISK.text()
+                    : NeuralManagerTexts.LOADED_ON.with(row.loadedOn())), list[0] + list[2] - cols[3] - 4),
+                    x + cols[3] + 2, ry, ink);
         }
         if (!rows.isEmpty()) {
             final NeuralStatePayload.ModelRow row = rows.get(selected);
-            final String knows = row.known().isEmpty() ? "-" : shortItem(row.known().getFirst().item());
-            Draw.text(g, font, GameText.resolve(NeuralManagerTexts.CLASSIC_DETAIL.with(row.name(), knows,
-                    UnitFormatter.forCurrentLocale().compact(row.bytes(), Unit.BYTES))), x + list[0] + 3,
-                    y + list[1] + list[3] - 24, skin.text());
+            final String knows = row.known().isEmpty() ? "-" : itemName(row.known().getFirst().item());
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.CLASSIC_DETAIL.with(row.name(),
+                    knows, UnitFormatter.forCurrentLocale().compact(row.bytes(), Unit.BYTES))), list[2] - 6),
+                    x + list[0] + 3, y + list[1] + list[3] - 24, skin.text());
             Draw.text(g, font, GameText.resolve(NeuralManagerTexts.CLASSIC_TRAINED_ON.with(
                     row.lineage().isEmpty() ? 0 : row.lineage().size(), row.syntheticBp() == 0
                             ? GameText.resolve(NeuralManagerTexts.NON_SYNTHETIC)
@@ -1145,6 +1450,11 @@ public final class NeuralManagerApp implements IDesktopApp {
         }
         final int sy = y + h - NeuralManagerLayout.CLASSIC_STATUS_H;
         skin.panel(g, x, sy, w, NeuralManagerLayout.CLASSIC_STATUS_H);
+        if (saying()) {
+            // What came of the last action takes the status line while it is news.
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(said), w - 6), x + 3, sy + 2, skin.text());
+            return;
+        }
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.CLASSIC_STATUS.with(data.models().size(),
                 data.trainings().size())), x + 3, sy + 2, skin.text());
         if (!data.framework().isEmpty()) {
@@ -1174,7 +1484,7 @@ public final class NeuralManagerApp implements IDesktopApp {
                     case 0 -> open(Dialog.GENERATE);
                     case 1 -> open(Dialog.TRAIN);
                     case 2 -> open(Dialog.SAMPLE);
-                    case 3 -> open(Dialog.LOAD);
+                    case 3 -> openLoading();
                     default -> unloadSelected();
                 }
             }
@@ -1185,25 +1495,27 @@ public final class NeuralManagerApp implements IDesktopApp {
 
     private void clickModels(final int mx, final int my) {
         final List<NeuralStatePayload.ModelRow> rows = shownModels();
-        final int[] list = NeuralManagerLayout.modelsList(width, height);
+        final int[] list = NeuralManagerLayout.modelsList(width, pageH);
+        final Font font = Minecraft.getInstance().font;
         if (rows.isEmpty()) {
-            if (inside(mx, my, list[0], list[1] + 18, 110, NeuralManagerLayout.BUTTON_H)) {
+            if (inside(mx, my, list[0], list[1] + 18, buttonW(font, NeuralManagerTexts.NEW_MODEL),
+                    NeuralManagerLayout.BUTTON_H)) {
                 open(Dialog.CREATE);
             }
             return;
         }
-        if (mx >= list[0] && mx < list[0] + list[2]) {
+        if (inside(mx, my, list[0], list[1], list[2], list[3])) {
             for (int i = 0; i < rows.size(); i++) {
-                if (my >= NeuralManagerLayout.modelRowY(i)
-                        && my < NeuralManagerLayout.modelRowY(i) + NeuralManagerLayout.MODEL_ROW_H) {
+                if (inside(mx, my + scroll, list[0], NeuralManagerLayout.modelRowY(i), list[2],
+                        NeuralManagerLayout.MODEL_ROW_H)) {
                     selected = i;
                 }
             }
             return;
         }
         final NeuralStatePayload.ModelRow row = rows.get(Math.min(selected, rows.size() - 1));
-        final int[] p = NeuralManagerLayout.modelPanel(width, height);
-        for (final PanelButton each : panelButtons(Minecraft.getInstance().font, p, row)) {
+        final int[] p = NeuralManagerLayout.modelPanel(width, pageH);
+        for (final PanelButton each : panelButtons(font, p, row)) {
             if (!inside(mx, my, each.x(), each.y(), each.w(), NeuralManagerLayout.BUTTON_H)) {
                 continue;
             }
@@ -1214,7 +1526,7 @@ public final class NeuralManagerApp implements IDesktopApp {
             } else if (each.label() == NeuralManagerTexts.RENAME) {
                 open(Dialog.RENAME);
             } else if (row.loadedOn().isEmpty()) {
-                open(Dialog.LOAD);
+                loading.open(data.models(), row.id(), "");
             } else {
                 send(NeuralRequestPayload.UNLOAD, row.id(), row.loadedOn().split(", ")[0]);
             }
@@ -1223,16 +1535,7 @@ public final class NeuralManagerApp implements IDesktopApp {
     }
 
     private void clickDatasets(final int mx, final int my) {
-        int ry = NeuralManagerLayout.datasetRowY(0);
-        final int rows = data.datasets().isEmpty() ? 0 : data.datasets().size();
-        ry += data.datasets().isEmpty() ? 20 : 0;
-        for (int i = 0; i < rows; i++) {
-            if (ry + NeuralManagerLayout.DATASET_ROW_H > height - 70) {
-                break;
-            }
-            ry += NeuralManagerLayout.DATASET_ROW_H + 4;
-        }
-        ry += 4;
+        final int ry = NeuralManagerLayout.datasetButtonsY(pageH);
         final Font font = Minecraft.getInstance().font;
         final int[] row = buttons(font, NeuralManagerLayout.left(), DATASET_BUTTONS);
         final Dialog[] opens = {Dialog.SAMPLE, Dialog.CREATE, Dialog.TRAIN};
@@ -1247,38 +1550,40 @@ public final class NeuralManagerApp implements IDesktopApp {
     private void clickTrainings(final int mx, final int my) {
         final int left = NeuralManagerLayout.left();
         final int top = NeuralManagerLayout.CONTENT_Y;
+        final Font font = Minecraft.getInstance().font;
         if (data.trainings().isEmpty()) {
-            if (inside(mx, my, left, top + 20, 96, NeuralManagerLayout.BUTTON_H)) {
+            if (inside(mx, my, left, top + 20, buttonW(font, NeuralManagerTexts.NEW_TRAINING),
+                    NeuralManagerLayout.BUTTON_H)) {
                 open(Dialog.TRAIN);
             }
             return;
         }
-        final int chartH = Math.min(150, height - (top + 38) - 40);
-        final int by = top + 38 + chartH + 8;
+        final int by = top + 38 + NeuralManagerLayout.trainingChartH(pageH) + 8;
         final NeuralStatePayload.TrainingRow t = data.trainings().get(Math.min(selected,
                 data.trainings().size() - 1));
-        if (inside(mx, my, left, by, 96, NeuralManagerLayout.BUTTON_H)) {
-            open(Dialog.TRAIN);
-        } else if (inside(mx, my, left + 102, by, 60, NeuralManagerLayout.BUTTON_H)) {
-            send(NeuralRequestPayload.PAUSE, t.id());
-        } else if (inside(mx, my, left + 168, by, 50, NeuralManagerLayout.BUTTON_H)) {
-            send(NeuralRequestPayload.STOP, t.id());
-        } else if (inside(mx, my, left, top, NeuralManagerLayout.contentW(width), 30)) {
-            selected = (selected + 1) % data.trainings().size();
+        final TextKey[] labels = trainingButtons(t);
+        final int pressed = pressed(mx, my, by, buttons(font, left, labels), labels, font);
+        switch (pressed) {
+            case 0 -> open(Dialog.TRAIN);
+            case 1 -> send(NeuralRequestPayload.PAUSE, t.id());
+            case 2 -> send(NeuralRequestPayload.STOP, t.id());
+            default -> {
+                if (inside(mx, my, left, top, NeuralManagerLayout.contentW(width), 30)) {
+                    selected = (selected + 1) % data.trainings().size();
+                }
+            }
         }
     }
 
-    private void clickPc(final int mx, final int my) {
-        final int top = NeuralManagerLayout.BAR_Y;
-        final int chartY = top + 48 + 78;
-        final int chartH = Math.max(40, Math.min(90, height - chartY - 40));
-        final int by = chartY + chartH + 8;
-        final int left = NeuralManagerLayout.left();
-        if (inside(mx, my, left, by, 90, NeuralManagerLayout.BUTTON_H)) {
-            open(Dialog.LOAD);
-        } else if (inside(mx, my, left + 96, by, 96, NeuralManagerLayout.BUTTON_H)) {
-            open(Dialog.GENERATE);
+    /* Which of a row of buttons a click lands on, each starting where {@code starts} says, or -1 for none. */
+    private static int pressed(final int mx, final int my, final int y, final int[] starts, final TextKey[] labels,
+                               final Font font) {
+        for (int i = 0; i < labels.length; i++) {
+            if (inside(mx, my, starts[i], y, buttonW(font, labels[i]), NeuralManagerLayout.BUTTON_H)) {
+                return i;
+            }
         }
+        return -1;
     }
 
     /* ---------------------------------------------------------------- dialogs ----------------------------- */
@@ -1288,26 +1593,27 @@ public final class NeuralManagerApp implements IDesktopApp {
      * chosen in it is found again in the new lists by its name, and one that is gone falls back to the first choice.
      */
     private void take(final NeuralStatePayload now) {
-        final NeuralStatePayload before = data;
-        if (before == null || dialog == Dialog.NONE) {
+        if (!now.note().english().isEmpty()) {
+            said = now.note();
+            refused = now.refused();
+            saidAt = Util.getMillis();
+        }
+        if (data == null || dialog == Dialog.NONE) {
             data = now;
             return;
         }
         final NeuralStatePayload.ModelRow model = selectedModel();
+        final List<String> picked = new ArrayList<>();
+        for (int i = 0; i < lists.size(); i++) {
+            picked.add(picked(i));
+        }
         data = now;
-        final List<String> models = ids(before);
-        switch (dialog) {
-            case GENERATE -> {
-                choices[0] = again(models, ids(now), choices[0], 1);
-                choices[1] = again(before.stores(), now.stores(), choices[1], 1);
-            }
-            case TRAIN -> {
-                choices[0] = again(models, ids(now), choices[0], 0);
-                choices[1] = again(before.machines(), now.machines(), choices[1], 1);
-            }
-            case SAMPLE -> choices[0] = again(before.stores(), now.stores(), choices[0], 1);
-            case LOAD -> choices[1] = again(before.machines(), now.machines(), choices[1], 0);
-            default -> { }
+        if (dialog == Dialog.CREATING) {
+            answered(now);
+            return;
+        }
+        for (int i = 0; i < lists.size(); i++) {
+            offer(i, picked.get(i));
         }
         if (model == null) {
             return;
@@ -1316,108 +1622,361 @@ public final class NeuralManagerApp implements IDesktopApp {
         final int at = rows.stream().map(NeuralStatePayload.ModelRow::id).toList().indexOf(model.id());
         if (at >= 0) {
             selected = at;
-        } else if (dialog == Dialog.RENAME || dialog == Dialog.LOAD) {
-            // The model it was about is gone, and it is never to be done to the one now in its place.
-            dialog = Dialog.NONE;
-            fields.clear();
+        } else if (dialog == Dialog.RENAME) {
+            close();
         }
     }
 
-    private static List<String> ids(final NeuralStatePayload state) {
-        return state.models().stream().map(NeuralStatePayload.ModelRow::id).toList();
-    }
-
-    /* Where what {@code choice} named is in the list now, {@code own} choices of the dialog standing before it. */
-    private static int again(final List<String> before, final List<String> now, final int choice, final int own) {
-        final int at = choice - own;
-        return at < 0 || at >= before.size() ? 0 : Math.max(0, now.indexOf(before.get(at)) + own);
+    /*
+     * What the computer said to a new model just asked for: begun, and the terminal shows its weights being written; or
+     * refused, and the dialog it was asked in comes back as it was left, with why, for another try.
+     */
+    private void answered(final NeuralStatePayload now) {
+        if (begun || now.note().english().isEmpty()) {
+            return;
+        }
+        if (now.refused()) {
+            dialog = Dialog.CREATE;
+            // On the file's name, what most often has to change for the next try to be taken.
+            form.focus(fields.getLast());
+        } else {
+            begun = true;
+        }
     }
 
     private void open(final Dialog which) {
-        dialog = which;
-        choices = new int[4];
-        fields.clear();
-        iconTab = 0;
-        iconChoice = 0;
-        tileChoice = 0;
+        close();
         final NeuralStatePayload.ModelRow model = selectedModel();
+        dialog = which;
+        for (int i = 0; i < which.choiceRows; i++) {
+            final int row = i;
+            offers.add(List.of());
+            offersRead.add(List.of());
+            lists.add(form.add(new Dropdown(List.of(), () -> choices[row], index -> choose(row, index),
+                    word -> word)));
+        }
+        for (int i = 0; i < which.choiceRows; i++) {
+            offer(i, opensOn(i, model));
+        }
         switch (which) {
-            case GENERATE -> {
-                choices[0] = model == null ? 0 : data.models().indexOf(model) + 1;
-                fields.add(field(model == null || model.known().isEmpty() ? "minecraft:diamond"
-                        : model.known().getFirst().item()));
-                fields.add(field("64"));
-            }
-            case TRAIN -> {
-                choices[0] = model == null ? 0 : Math.max(0, data.models().indexOf(model));
-                fields.add(field(data.datasets().isEmpty() ? "" : data.datasets().getFirst().path()));
-                fields.add(field("10"));
-            }
+            case GENERATE -> digits("64");
+            case TRAIN -> digits("10");
             case SAMPLE -> {
-                fields.add(field("minecraft:diamond"));
-                fields.add(field("64"));
-                fields.add(field("datasets/diamond.ds"));
+                digits("64");
+                suggested = datasetFile();
+                words(suggested);
             }
             case CREATE -> {
-                choices[0] = ARCHITECTURES.indexOf(Architecture.MLP);
-                fields.add(field(GameText.resolve(NeuralManagerTexts.NEW_MODEL_NAME)));
-                fields.add(field("100000"));
-                fields.add(field("4096"));
-                fields.add(field("models/new-model.mdl"));
+                words(GameText.resolve(NeuralManagerTexts.NEW_MODEL_NAME));
+                digits("100000");
+                digits("4096");
+                words(newModelFile());
             }
-            case RENAME -> fields.add(field(model == null ? "" : model.name()));
+            case RENAME -> words(model == null ? "" : model.name());
             default -> { }
+        }
+        if (!fields.isEmpty()) {
+            form.focus(fields.getFirst());
+            fields.getFirst().selectAll();
         }
     }
 
-    private void clickDialog(final int mx, final int my, final double rawX, final double rawY, final int button) {
-        final int[] box = NeuralManagerLayout.dialogBox(width, height);
-        final int bx = mx - box[0];
-        final int by = my - box[1];
-        final int okX = box[2] - NeuralManagerLayout.PAD - 2 * 84 - 6;
-        final int okY = box[3] - NeuralManagerLayout.PAD - NeuralManagerLayout.BUTTON_H;
-        if (inside(bx, by, okX + 90, okY, 84, NeuralManagerLayout.BUTTON_H)
-                || inside(bx, by, box[2] - 14, 2, 12, 12)) {
-            dialog = Dialog.NONE;
-            fields.clear();
+    /* Closes the open dialog, whatever was filled in let go. */
+    private void close() {
+        dialog = Dialog.NONE;
+        form.clear();
+        lists.clear();
+        fields.clear();
+        offers.clear();
+        offersRead.clear();
+        choices = new int[4];
+        iconTab = 0;
+        iconChoice = 0;
+        tileChoice = 0;
+        making = "";
+        begun = false;
+        suggested = "";
+    }
+
+    /* What the dialog's list {@code row} opens on: the model chosen on its page, where the dialog can use it. */
+    private String opensOn(final int row, @Nullable final NeuralStatePayload.ModelRow model) {
+        final boolean chosen = model != null && (face == Face.CLASSIC || page == MODELS);
+        return switch (dialog) {
+            case GENERATE -> row == 0 && chosen && !itemsOf(List.of(model)).isEmpty() ? model.id()
+                    : row == 2 ? PRIORITIES[1] : "";
+            case TRAIN -> row == 0 && chosen ? model.id() : "";
+            case CREATE -> Architecture.MLP.serializedName();
+            default -> "";
+        };
+    }
+
+    /* What the dialog's list {@code row} offers, each by what the network calls it; empty stands for no choice. */
+    private List<String> offeredIn(final int row) {
+        final List<String> out = new ArrayList<>();
+        switch (dialog) {
+            case GENERATE -> {
+                switch (row) {
+                    case 0 -> {
+                        out.add("");
+                        data.models().stream().filter(model -> !itemsOf(List.of(model)).isEmpty())
+                                .forEach(model -> out.add(model.id()));
+                    }
+                    case 1 -> {
+                        out.add("");
+                        out.addAll(data.stores());
+                    }
+                    case 2 -> out.addAll(List.of(PRIORITIES));
+                    default -> {
+                        final NeuralStatePayload.ModelRow model = modelOf(picked(0));
+                        out.addAll(itemsOf(model == null ? data.models() : List.of(model)));
+                    }
+                }
+            }
+            case TRAIN -> {
+                switch (row) {
+                    case 0 -> data.models().stream().filter(model -> model.made() && !model.speaks())
+                            .forEach(model -> out.add(model.id()));
+                    case 1 -> {
+                        out.add("");
+                        out.addAll(data.machines());
+                    }
+                    default -> data.datasets().forEach(dataset -> out.add(dataset.path()));
+                }
+            }
+            case SAMPLE -> {
+                if (row == 0) {
+                    out.add("");
+                    out.addAll(data.stores());
+                } else {
+                    data.samples().forEach(sample -> out.add(sample.item()));
+                }
+            }
+            case CREATE -> ARCHITECTURES.forEach(architecture -> out.add(architecture.serializedName()));
+            default -> { }
+        }
+        return out;
+    }
+
+    /* How the dialog's list {@code row} reads what it offers as {@code id}. */
+    private String read(final int row, final String id) {
+        return switch (dialog) {
+            case GENERATE -> switch (row) {
+                case 0 -> id.isEmpty() ? GameText.resolve(NeuralManagerTexts.ANY_MODEL) : modelName(id);
+                case 1 -> id.isEmpty() ? GameText.resolve(NeuralManagerTexts.THE_NETWORK) : id;
+                case 2 -> id;
+                default -> itemName(id);
+            };
+            case TRAIN -> switch (row) {
+                case 0 -> modelName(id);
+                case 1 -> id.isEmpty() ? GameText.resolve(NeuralManagerTexts.THE_FASTEST) : id;
+                default -> data.datasets().stream().filter(dataset -> dataset.path().equals(id))
+                        .map(NeuralStatePayload.DatasetRow::file).findFirst().orElse(id);
+            };
+            case SAMPLE -> row == 1 ? itemName(id) : id.isEmpty() ? GameText.resolve(NeuralManagerTexts.EVERY_SERVER)
+                    : id;
+            case CREATE -> id.toUpperCase(Locale.ROOT);
+            default -> id;
+        };
+    }
+
+    /* Fills the dialog's list {@code row} with what it offers now, {@code keep} chosen again while it is offered. */
+    private void offer(final int row, final String keep) {
+        final List<String> now = List.copyOf(offeredIn(row));
+        final List<String> words = now.stream().map(id -> read(row, id)).toList();
+        choices[row] = Math.max(0, now.indexOf(keep));
+        if (now.equals(offers.get(row)) && words.equals(offersRead.get(row))) {
+            return; // an open list stays open under the player's pointer
+        }
+        offers.set(row, now);
+        offersRead.set(row, words);
+        final List<Supplier<String>> options = new ArrayList<>();
+        words.forEach(word -> options.add(() -> word));
+        lists.get(row).setOptions(options);
+    }
+
+    private void choose(final int row, final int index) {
+        // An arrow pressed on a list with nothing in it names the place before its first.
+        choices[row] = Math.max(0, index);
+        if (dialog == Dialog.GENERATE && row == 0) {
+            offer(3, picked(3));
+        } else if (dialog == Dialog.SAMPLE && row == 1) {
+            // The file follows the item for as long as the player leaves its name alone.
+            final TextField file = fields.get(1);
+            final boolean own = file.edit().equals(suggested);
+            suggested = datasetFile();
+            if (own) {
+                file.set(suggested);
+            }
+        }
+    }
+
+    /* The dialog's lists on what somebody else at the machine chose in them. */
+    private void chooseAll(final List<Integer> told) {
+        for (int i = 0; i < Math.min(told.size(), Math.min(choices.length, lists.size())); i++) {
+            if (choices[i] != told.get(i)) {
+                choose(i, told.get(i));
+            }
+        }
+    }
+
+    /* What the dialog's list {@code row} has chosen, by what the network calls it; empty for no choice, or nothing. */
+    private String picked(final int row) {
+        return row < offers.size() && choices[row] < offers.get(row).size() ? offers.get(row).get(choices[row]) : "";
+    }
+
+    /* The items {@code models} generate, those of the loaded ones first. */
+    private static List<String> itemsOf(final List<NeuralStatePayload.ModelRow> models) {
+        final Set<String> out = new LinkedHashSet<>();
+        models.stream().filter(model -> !model.forecasts() && !model.speaks())
+                .sorted(Comparator.comparing(model -> model.loadedOn().isEmpty()))
+                .forEach(model -> model.known().stream().map(NeuralStatePayload.KnownRow::item)
+                        .filter(item -> ModelIcons.itemOf(item) != Items.AIR).forEach(out::add));
+        return List.copyOf(out);
+    }
+
+    @Nullable
+    private NeuralStatePayload.ModelRow modelOf(final String id) {
+        return data.models().stream().filter(model -> model.id().equals(id)).findFirst().orElse(null);
+    }
+
+    @Nullable
+    private NeuralStatePayload.ModelRow modelAt(final String path) {
+        return path.isEmpty() ? null : data.models().stream().filter(model -> model.path().equals(path)).findFirst()
+                .orElse(null);
+    }
+
+    /* A model by its name, and by its file too where another goes by the same name, as its generations do. */
+    private String modelName(final String id) {
+        final NeuralStatePayload.ModelRow model = modelOf(id);
+        if (model == null) {
+            return id;
+        }
+        final boolean shared = data.models().stream().anyMatch(other -> !other.id().equals(id)
+                && other.name().equals(model.name()));
+        return shared ? model.name() + " (" + model.file() + ")" : model.name();
+    }
+
+    /* The dataset the item chosen is sampled into, named after it. */
+    private String datasetFile() {
+        final String id = picked(1);
+        return DATASETS_FOLDER + (id.isEmpty() ? "samples" : id.substring(id.indexOf(':') + 1).replace('/', '_'))
+                + DATASET_ENDING;
+    }
+
+    /* The file a new model is offered: one no model of the network has, so making it wipes none. */
+    private String newModelFile() {
+        final Set<String> taken = new HashSet<>();
+        data.models().forEach(model -> taken.add(model.file()));
+        String name = NEW_MODEL_FILE;
+        for (int i = 2; taken.contains(name); i++) {
+            name = NEW_MODEL_FILE + "-" + i;
+        }
+        return MODELS_FOLDER + name + MODEL_ENDING;
+    }
+
+    /* Whether the dialog has all its OK needs. */
+    private boolean ready() {
+        return switch (dialog) {
+            case GENERATE -> !picked(3).isEmpty() && parse(value(0), 0L) > 0L;
+            case TRAIN -> !picked(0).isEmpty() && !picked(2).isEmpty();
+            case SAMPLE -> !picked(1).isEmpty() && parse(value(0), 0L) > 0L && !value(1).isEmpty();
+            case CREATE -> !value(0).isEmpty() && parse(value(1), 0L) > 0L && parse(value(2), 0L) > 0L
+                    && !value(3).isEmpty();
+            case RENAME -> !value(0).isEmpty();
+            default -> true;
+        };
+    }
+
+    /* What keeps the dialog from being ready that typing in it will not mend, or empty for nothing. */
+    private Text missing() {
+        return switch (dialog) {
+            case GENERATE -> picked(3).isEmpty() ? NeuralManagerTexts.KNOWS_NO_ITEM.text() : Text.EMPTY;
+            case TRAIN -> picked(0).isEmpty() ? NeuralManagerTexts.NO_MODELS.text()
+                    : picked(2).isEmpty() ? NeuralManagerTexts.NO_DATASETS.text() : Text.EMPTY;
+            case SAMPLE -> picked(1).isEmpty() ? NeuralManagerTexts.NOTHING_TO_SAMPLE.text() : Text.EMPTY;
+            default -> Text.EMPTY;
+        };
+    }
+
+    private TextKey okLabel() {
+        final NeuralStatePayload.ModelRow made = dialog == Dialog.CREATING ? modelAt(making) : null;
+        return made != null && made.made() ? NeuralManagerTexts.CLOSE : dialog.ok;
+    }
+
+    /*
+     * Where the dialog's buttons stand in its box, each as wide as its words: OK's x and width, Cancel's, 0 wide while
+     * there is nothing left to cancel, and their y.
+     */
+    private int[] dialogButtons(final Font font, final int[] box) {
+        final int cancelW = dialog == Dialog.CREATING ? 0 : Math.max(NeuralManagerLayout.DIALOG_BUTTON_W,
+                buttonW(font, NeuralManagerTexts.CANCEL));
+        final int okW = Math.max(NeuralManagerLayout.DIALOG_BUTTON_W, buttonW(font, okLabel()));
+        final int cancelX = box[2] - NeuralManagerLayout.PAD - cancelW;
+        return new int[] {cancelX - (cancelW == 0 ? 0 : BAR_GAP) - okW, okW, cancelX, cancelW,
+            box[3] - NeuralManagerLayout.PAD - NeuralManagerLayout.BUTTON_H};
+    }
+
+    /* Moves the keyboard to the dialog's next field or list, or the one before, round and round, as Tab does. */
+    private void nextField(final boolean back) {
+        final List<UiComponent> all = form.children();
+        if (all.isEmpty()) {
             return;
         }
-        if (inside(bx, by, okX, okY, 84, NeuralManagerLayout.BUTTON_H)) {
+        // A list left open would go on lying over the field the keyboard went to, and take the next click.
+        form.closeOverlay();
+        final int now = all.indexOf(form.focusedChild());
+        form.focus(all.get(Math.floorMod(now < 0 ? (back ? -1 : 0) : now + (back ? -1 : 1), all.size())));
+    }
+
+    private void clickDialog(final double rawX, final double rawY, final int button) {
+        if (dialog != Dialog.CREATING && form.overlayOpen()) {
+            // A list dropped down lies over the buttons and takes the click, or closes on one outside it.
+            form.mouseClicked(rawX, rawY, button);
+            return;
+        }
+        final int[] box = dialogAt;
+        final int bx = (int) rawX - box[0];
+        final int by = (int) rawY - box[1];
+        final int[] foot = dialogButtons(Minecraft.getInstance().font, box);
+        if (inside(bx, by, foot[2], foot[4], foot[3], NeuralManagerLayout.BUTTON_H)) {
+            close();
+            return;
+        }
+        if (inside(bx, by, foot[0], foot[4], foot[1], NeuralManagerLayout.BUTTON_H)) {
             confirm();
             return;
         }
-        final int fx = NeuralManagerLayout.PAD + NeuralManagerLayout.FIELD_LABEL_W;
-        final int fw = NeuralManagerLayout.dialogFieldW(box[2]);
-        for (int i = 0; i < dialog.choiceRows; i++) {
-            if (inside(bx, by, fx, NeuralManagerLayout.dialogFieldY(i), fw, NeuralManagerLayout.FIELD_H)) {
-                choices[i] = (choices[i] + 1) % Math.max(1, choiceCount(i));
-                return;
-            }
-        }
-        for (final TextField field : fields) {
-            field.mouseClicked(rawX, rawY, button);
+        if (dialog != Dialog.CREATING) {
+            form.mouseClicked(rawX, rawY, button);
         }
         if (dialog == Dialog.RENAME) {
             clickRenameGrid(bx, by);
         }
     }
 
-    /* What the dialog's OK asks of the computer. */
+    /* What the dialog's OK asks of the computer; nothing until it has all it needs. */
     private void confirm() {
+        if (!ready()) {
+            return;
+        }
         final NeuralStatePayload.ModelRow model = selectedModel();
+        final NeuralStatePayload.ModelRow picked = modelOf(picked(0));
         switch (dialog) {
-            case GENERATE -> send(NeuralRequestPayload.GENERATE, choices[0] == 0 ? ""
-                            : data.models().get(choices[0] - 1).path(), value(0), value(1),
-                    choices[1] == 0 ? "" : data.stores().get(choices[1] - 1), PRIORITIES[choices[2]]);
-            case TRAIN -> send(NeuralRequestPayload.TRAIN, data.models().isEmpty() ? ""
-                            : data.models().get(Math.min(choices[0], data.models().size() - 1)).path(), value(0),
-                    choices[1] == 0 ? "" : data.machines().get(choices[1] - 1), value(1));
-            case SAMPLE -> send(NeuralRequestPayload.SAMPLE, value(0), value(1),
-                    choices[0] == 0 ? "" : data.stores().get(choices[0] - 1), value(2));
+            case GENERATE -> send(NeuralRequestPayload.GENERATE, picked == null ? "" : picked.path(), picked(3),
+                    value(0), picked(1), picked(2));
+            case TRAIN -> send(NeuralRequestPayload.TRAIN, picked == null ? "" : picked.path(), picked(2), picked(1),
+                    value(0));
+            case SAMPLE -> send(NeuralRequestPayload.SAMPLE, picked(1), value(0), picked(0), value(1));
             case CREATE -> {
+                making = value(3).toLowerCase(Locale.ROOT).endsWith(MODEL_ENDING) ? value(3)
+                        : value(3) + MODEL_ENDING;
                 send(NeuralRequestPayload.CREATE, value(0), ModelIcons.ITEM + "minecraft:diamond", TILES[0],
-                        ARCHITECTURES.get(choices[0]).serializedName(), value(1), value(2), value(3));
+                        picked(0), value(1), value(2), making);
+                // The dialog keeps what was filled in, for when the computer refuses it, and nothing typed at the
+                // terminal goes on changing it out of sight.
+                form.focus(null);
                 dialog = Dialog.CREATING;
+                begun = false;
                 return;
             }
             case RENAME -> {
@@ -1428,38 +1987,57 @@ public final class NeuralManagerApp implements IDesktopApp {
                     send(NeuralRequestPayload.RENAME, model.id(), value(0), icon, TILES[tileChoice]);
                 }
             }
-            case LOAD -> {
-                if (model != null && !data.machines().isEmpty()) {
-                    send(NeuralRequestPayload.LOAD, model.id(), data.machines().get(Math.min(choices[1],
-                            data.machines().size() - 1)));
-                }
-            }
             default -> { }
         }
-        dialog = Dialog.NONE;
-        fields.clear();
+        close();
+    }
+
+    /* Under a dialog's fields: what it still lacks, why the computer last refused it, or how much there is to read. */
+    private void renderFoot(final GuiGraphics g, final Font font, final int bx, final int by, final int[] box) {
+        final int y = by + NeuralManagerLayout.dialogFieldY(lists.size() + fields.size()) + 4;
+        final int w = box[2] - 2 * NeuralManagerLayout.PAD;
+        final Text lacks = missing();
+        if (!lacks.english().isEmpty()) {
+            lines(g, font, GameText.resolve(lacks), bx + NeuralManagerLayout.PAD, y, w, PALETTE.get().red());
+        } else if (dialog == Dialog.CREATE && refused && saying()) {
+            lines(g, font, GameText.resolve(said), bx + NeuralManagerLayout.PAD, y, w, PALETTE.get().red());
+        } else if (dialog == Dialog.SAMPLE) {
+            final long held = data.samples().stream().filter(sample -> sample.item().equals(picked(1)))
+                    .mapToLong(NeuralStatePayload.SampleRow::held).findFirst().orElse(0L);
+            lines(g, font, GameText.resolve(NeuralManagerTexts.HELD_AND_USED_UP.with(whole(held))),
+                    bx + NeuralManagerLayout.PAD, y, w, skin.dim());
+        }
     }
 
     private void renderGenerateFoot(final GuiGraphics g, final Font font, final int bx, final int by,
                                     final int[] box) {
+        final String item = picked(3);
+        if (item.isEmpty()) {
+            renderFoot(g, font, bx, by, box);
+            return;
+        }
         final Colours c = PALETTE.get();
         final int y0 = by + NeuralManagerLayout.dialogFieldY(5) + 4;
         g.fill(bx + 10, y0, bx + box[2] - 10, y0 + 12, c.tint());
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.WHAT_IT_TAKES), bx + 14, y0 + 2, skin.text());
-        final long amount = parse(value(1), 64L);
-        final NeuralStatePayload.ModelRow model = choices[0] == 0 ? selectedModel()
-                : data.models().get(choices[0] - 1);
-        final int accuracy = model == null ? 0 : model.known().stream().filter(k -> k.item().equals(value(0)))
-                .mapToInt(NeuralStatePayload.KnownRow::bp).findFirst().orElse(0);
-        final long good = amount * accuracy / 10_000L;
+        final long amount = parse(value(0), 0L);
+        // With no model chosen, the best of those that know the item is the one the network takes.
+        final NeuralStatePayload.ModelRow model = modelOf(picked(0));
+        final int accuracy = (model == null ? data.models() : List.of(model)).stream()
+                .flatMap(each -> each.known().stream()).filter(known -> known.item().equals(item))
+                .mapToInt(NeuralStatePayload.KnownRow::bp).max().orElse(0);
+        // The network goes on until every one asked for came out right, and what it misses on the way is slop.
+        final long misses = accuracy <= 0 ? 0L : (long) (amount * (10_000.0 - accuracy) / accuracy);
+        final int valueX = bx + 14 + Math.max(font.width(GameText.resolve(NeuralManagerTexts.GOOD)),
+                font.width(GameText.resolve(NeuralManagerTexts.MISSES))) + 10;
+        final int valueW = bx + box[2] - 10 - valueX;
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.GOOD), bx + 14, y0 + 16, skin.dim());
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.GOOD_LINE.with(
-                UnitFormatter.forCurrentLocale().compact(good), shortItem(value(0)), accuracy / 100)),
-                bx + 100, y0 + 16, c.green());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.GOOD_LINE.with(whole(amount),
+                itemName(item), accuracy / 100)), valueW), valueX, y0 + 16, c.green());
         Draw.text(g, font, GameText.resolve(NeuralManagerTexts.MISSES), bx + 14, y0 + 28, skin.dim());
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.MISSES_LINE.with(
-                UnitFormatter.forCurrentLocale().compact(amount - good))), bx + 100, y0 + 28, c.amber());
-        Draw.text(g, font, GameText.resolve(NeuralManagerTexts.INTO_NOTE), bx + 14, y0 + 44, skin.dim());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(NeuralManagerTexts.MISSES_LINE.with(whole(misses))),
+                valueW), valueX, y0 + 28, c.amber());
+        lines(g, font, GameText.resolve(NeuralManagerTexts.INTO_NOTE), bx + 14, y0 + 42, box[2] - 28, skin.dim());
     }
 
     private void renderRenameFoot(final GuiGraphics g, final Font font, final int bx, final int by, final int[] box,
@@ -1484,7 +2062,7 @@ public final class NeuralManagerApp implements IDesktopApp {
                 Draw.outline(g, cx, cy, 24, 24, c.accent());
             }
             if (iconTab == 0) {
-                g.renderItem(new ItemStack(ICON_ITEMS[i]), cx + 4, cy + 4);
+                DesktopItems.item(g, new ItemStack(ICON_ITEMS[i]), cx + 4, cy + 4);
             } else {
                 Draw.textCentered(g, font, SYMBOLS[i].substring(0, 1).toUpperCase(Locale.ROOT), cx + 12, cy + 8,
                         c.accent());
@@ -1504,11 +2082,12 @@ public final class NeuralManagerApp implements IDesktopApp {
         card(g, px, gy + 12, box[2] / 2 - 22, 52);
         g.fill(px + 6, gy + 18, px + 30, gy + 42, tileColour(TILES[tileChoice]));
         if (iconTab == 0) {
-            g.renderItem(new ItemStack(ICON_ITEMS[iconChoice]), px + 10, gy + 22);
+            DesktopItems.item(g, new ItemStack(ICON_ITEMS[iconChoice]), px + 10, gy + 22);
         }
-        Draw.text(g, font, value(0), px + 36, gy + 18, skin.text());
-        Draw.text(g, font, model.file(), px + 36, gy + 29, skin.dim());
-        Draw.text(g, font, architectureLine(model), px + 36, gy + 40, skin.dim());
+        final int wordsW = box[2] / 2 - 22 - 40;
+        Draw.text(g, font, Texts.clip(font, value(0), wordsW), px + 36, gy + 18, skin.text());
+        Draw.text(g, font, Texts.clip(font, model.file(), wordsW), px + 36, gy + 29, skin.dim());
+        Draw.text(g, font, Texts.clip(font, architectureLine(model), wordsW), px + 36, gy + 40, skin.dim());
     }
 
     private void clickRenameGrid(final int bx, final int by) {
@@ -1539,28 +2118,27 @@ public final class NeuralManagerApp implements IDesktopApp {
     }
 
     /* The terminal that writes a new model's weights, while its creation runs. */
-    private void renderCreating(final GuiGraphics g, final Font font, final int bx, final int by, final int[] box) {
+    private void renderCreating(final GuiGraphics g, final Font font, final int bx, final int by, final int[] box,
+                                @Nullable final NeuralStatePayload.ModelRow made) {
         final Colours c = PALETTE.get();
-        final NeuralStatePayload.ModelRow made = data.models().stream().filter(m -> !m.made())
-                .reduce((first, second) -> second).orElse(null);
         final int tx = bx + 10;
         final int ty = by + 20;
         final int tw = box[2] - 20;
-        final int th = box[3] - 110;
+        final int th = box[3] - 116;
         g.fill(tx, ty, tx + tw, ty + th, c.terminal());
-        if (made == null) {
+        if (made == null || !begun) {
             Draw.text(g, font, "> " + GameText.resolve(NeuralManagerTexts.ASKING), tx + 4, ty + 4, c.terminalInk());
             return;
         }
-        Draw.text(g, font, "> " + GameText.resolve(NeuralManagerTexts.CREATING_LINE.with(made.file(),
+        Draw.text(g, font, Texts.clip(font, "> " + GameText.resolve(NeuralManagerTexts.CREATING_LINE.with(made.file(),
                 made.architecture().toUpperCase(Locale.ROOT), UnitFormatter.forCurrentLocale().compact(
                         made.parameters()), UnitFormatter.forCurrentLocale().compact(made.bytes(), Unit.BYTES))),
-                tx + 4, ty + 4, skin.dim());
+                tw - 8), tx + 4, ty + 4, c.terminalInk());
         final int lines = Math.max(1, (th - 20) / 10);
         final int written = Math.max(1, made.writtenPermille() * lines / 1_000);
         for (int i = 0; i < written && i < lines; i++) {
-            Draw.text(g, font, weightsLine(made.id().hashCode() + i * 31), tx + 10, ty + 16 + i * 10,
-                    c.terminalInk());
+            Draw.text(g, font, Texts.clip(font, weightsLine(made.id().hashCode() + i * 31), tw - 14), tx + 10,
+                    ty + 16 + i * 10, c.terminalInk());
         }
         final int barY = ty + th + 8;
         g.fill(tx, barY, tx + tw, barY + 8, c.tint());
@@ -1577,6 +2155,19 @@ public final class NeuralManagerApp implements IDesktopApp {
 
     /* ---------------------------------------------------------------- helpers ----------------------------- */
 
+    /*
+     * Asks as the window opens, for its network's disks to be looked over too. Only the window of the player at the
+     * screen: one made for a monitor's face in the world is made again each time the face is, by everybody who sees
+     * it, and shows what the network knows already.
+     */
+    private void askAsItOpens() {
+        if (OffscreenDesktop.drawingFace()) {
+            ask();
+        } else {
+            send(NeuralRequestPayload.LOOK, NeuralRequestPayload.OPENED);
+        }
+    }
+
     private void ask() {
         lastAsk = Util.getMillis();
         PacketDistributor.sendToServer(new NeuralRequestPayload(host, NeuralRequestPayload.LOOK, List.of()));
@@ -1592,7 +2183,7 @@ public final class NeuralManagerApp implements IDesktopApp {
     }
 
     private List<NeuralStatePayload.ModelRow> shownModels() {
-        final String wanted = search.value().strip().toLowerCase(Locale.ROOT);
+        final String wanted = search.query();
         if (wanted.isEmpty()) {
             return data.models();
         }
@@ -1609,6 +2200,23 @@ public final class NeuralManagerApp implements IDesktopApp {
         return rows.isEmpty() ? null : rows.get(Math.max(0, Math.min(rows.size() - 1, selected)));
     }
 
+    /** Opens the choice of where the model selected, or the first there is, is loaded. */
+    public void openLoading() {
+        final NeuralStatePayload.ModelRow model = selectedModel();
+        loading.open(data.models(), model == null ? "" : model.id(), "");
+    }
+
+    /** The middle of what was drawn as {@code id} on the page, or on the choice of where a model is loaded. */
+    public int @Nullable [] pointOf(final String id) {
+        return loading.isOpen() ? loading.centre(id) : hits.centre(id);
+    }
+
+    /** How many machines the choice of where a model is loaded was told of; 0 before the answer. */
+    public int placesTold() {
+        final LoadPlacesPayload told = loading.places();
+        return told == null ? 0 : told.machines().size();
+    }
+
     private void unloadSelected() {
         final NeuralStatePayload.ModelRow model = selectedModel();
         if (model != null && !model.loadedOn().isEmpty()) {
@@ -1616,54 +2224,70 @@ public final class NeuralManagerApp implements IDesktopApp {
         }
     }
 
-    private String choiceText(final int row) {
-        return switch (dialog) {
-            case GENERATE -> switch (row) {
-                case 0 -> choices[0] == 0 ? GameText.resolve(NeuralManagerTexts.ANY_MODEL)
-                        : data.models().get(choices[0] - 1).name();
-                case 1 -> choices[1] == 0 ? GameText.resolve(NeuralManagerTexts.THE_NETWORK)
-                        : data.stores().get(choices[1] - 1);
-                default -> PRIORITIES[choices[2]];
-            };
-            case TRAIN -> row == 0 ? (data.models().isEmpty() ? "-"
-                    : data.models().get(Math.min(choices[0], data.models().size() - 1)).name())
-                    : choices[1] == 0 ? GameText.resolve(NeuralManagerTexts.THE_FASTEST)
-                    : data.machines().get(choices[1] - 1);
-            case SAMPLE -> choices[0] == 0 ? GameText.resolve(NeuralManagerTexts.EVERY_SERVER)
-                    : data.stores().get(choices[0] - 1);
-            case CREATE -> ARCHITECTURES.get(choices[0]).serializedName().toUpperCase(Locale.ROOT);
-            case LOAD -> row == 0 ? (selectedModel() == null ? "-" : selectedModel().name())
-                    : data.machines().isEmpty() ? "-" : data.machines().get(Math.min(choices[1],
-                            data.machines().size() - 1));
-            default -> "";
-        };
+    /* Adds a field to the open dialog that takes any words, holding {@code value}. */
+    private void words(final String value) {
+        fields.add(form.add(new TextField(NeuralRequestPayload.MOST_CHARS)).set(value));
     }
 
-    private int choiceCount(final int row) {
-        return switch (dialog) {
-            case GENERATE -> row == 0 ? data.models().size() + 1 : row == 1 ? data.stores().size() + 1
-                    : PRIORITIES.length;
-            case TRAIN -> row == 0 ? data.models().size() : data.machines().size() + 1;
-            case SAMPLE -> data.stores().size() + 1;
-            case CREATE -> ARCHITECTURES.size();
-            case LOAD -> row == 0 ? 1 : data.machines().size();
-            default -> 1;
-        };
+    /* Adds a field that takes a whole number, holding {@code value}: a letter typed in one would read as nothing. */
+    private void digits(final String value) {
+        fields.add(form.add(new TextField(MOST_DIGITS) {
+
+            @Override
+            protected boolean accepts(final char c) {
+                return c >= '0' && c <= '9';
+            }
+        }).set(value));
     }
 
-    private TextField field(final String value) {
-        final TextField field = new TextField(NeuralRequestPayload.MOST_CHARS);
-        field.set(value);
-        return field;
-    }
-
+    /* What the dialog's field {@code index} holds, as it is being typed. */
     private String value(final int index) {
-        return index < fields.size() ? fields.get(index).value().strip() : "";
+        return index < fields.size() ? fields.get(index).edit().strip() : "";
+    }
+
+    /* Whether what came of the last action is still news. */
+    private boolean saying() {
+        return !said.english().isEmpty() && Util.getMillis() - saidAt < SAID_MILLIS;
+    }
+
+    /* Where the page shown stands, for the ones drawn apart: they say how far they go, and their bar where to. */
+    private NeuralServerPage.Scroll pageScroll() {
+        return new NeuralServerPage.Scroll(scroll, this::reaches, to -> scroll = to);
+    }
+
+    /*
+     * The page's scroll bar at its right edge, over {@code room} pixels of {@code whole}, which also says how far the
+     * wheel moves it; nothing where all of it shows.
+     */
+    private void scrollBar(final GuiGraphics g, final int x, final int y, final int room, final int whole) {
+        scrollMost = Math.max(0, whole - room);
+        scroll = Math.max(0, Math.min(scrollMost, scroll));
+        if (scrollMost == 0) {
+            return;
+        }
+        final int thumb = Math.max(8, room * room / Math.max(1, whole));
+        g.fill(x, y, x + SCROLL_W, y + room, skin.edge());
+        final int at = y + (room - thumb) * scroll / scrollMost;
+        skin.scrollThumb(g, x, at, SCROLL_W, thumb);
+        ScrollGrips.upright(g, x, y, SCROLL_W, room, at, thumb, scrollMost, to -> scroll = to);
+    }
+
+    /* Draws {@code text} on as many lines as {@code w} pixels take it in; where the line after them stands. */
+    private static int lines(final GuiGraphics g, final Font font, final String text, final int x, final int y,
+                             final int w, final int ink) {
+        int at = y;
+        for (final String line : wrap(font, text, w)) {
+            Draw.text(g, font, line, x, at, ink);
+            at += NeuralManagerLayout.LINE_H;
+        }
+        return at;
     }
 
     private void button(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                         final TextKey label) {
-        skin.button(g, font, x, y, w, NeuralManagerLayout.BUTTON_H, GameText.resolve(label), false, false, false);
+        final boolean over = dialog == Dialog.NONE
+                && inside(pointerX, pointerY, x, y, w, NeuralManagerLayout.BUTTON_H);
+        skin.button(g, font, x, y, w, NeuralManagerLayout.BUTTON_H, GameText.resolve(label), over, false, false);
     }
 
     private void card(final GuiGraphics g, final int x, final int y, final int w, final int h) {
@@ -1680,8 +2304,9 @@ public final class NeuralManagerApp implements IDesktopApp {
         Draw.text(g, font, foot, x + 6, y + 27, skin.dim());
     }
 
-    private void tag(final GuiGraphics g, final Font font, final int right, final int y,
-                     final NeuralStatePayload.ModelRow row) {
+    /* The chip that says how a model stands, ending at {@code right}; how wide it is. */
+    private int tag(final GuiGraphics g, final Font font, final int right, final int y,
+                    final NeuralStatePayload.ModelRow row) {
         final Colours c = PALETTE.get();
         final String text;
         final int ink;
@@ -1694,6 +2319,15 @@ public final class NeuralManagerApp implements IDesktopApp {
             text = GameText.resolve(NeuralManagerTexts.COLLAPSED);
             ink = c.chosenInk();
             ground = c.red();
+        } else if (!row.loadingOn().isEmpty()) {
+            text = GameText.resolve(NeuralManagerTexts.LOADING_SHORT.with(row.loadingPercent()));
+            ink = c.accent();
+            ground = c.tint();
+        } else if (row.speaks()) {
+            // It comes trained, and knows no item because it makes none.
+            text = GameText.resolve(NeuralManagerTexts.LANGUAGE_MODEL);
+            ink = c.accent();
+            ground = c.tint();
         } else if (row.known().isEmpty()) {
             text = GameText.resolve(NeuralManagerTexts.NOT_TRAINED);
             ink = skin.dim();
@@ -1714,17 +2348,18 @@ public final class NeuralManagerApp implements IDesktopApp {
         final int w = font.width(text) + 8;
         g.fill(right - w, y, right, y + 11, ground);
         Draw.text(g, font, text, right - w + 4, y + 2, ink);
+        return w;
     }
 
     private void tile(final GuiGraphics g, final String icon, final String tile, final int x, final int y) {
         g.fill(x, y, x + 28, y + 28, tileColour(tile));
-        g.renderItem(new ItemStack(iconItem(icon)), x + 6, y + 6);
+        DesktopItems.item(g, new ItemStack(iconItem(icon)), x + 6, y + 6);
     }
 
     private void item(final GuiGraphics g, final String id, final int x, final int y) {
         final Item item = ModelIcons.itemOf(id);
         if (item != Items.AIR) {
-            g.renderItem(new ItemStack(item), x, y);
+            DesktopItems.item(g, new ItemStack(item), x, y);
         }
     }
 
@@ -1732,7 +2367,7 @@ public final class NeuralManagerApp implements IDesktopApp {
         g.pose().pushPose();
         g.pose().translate(x, y, 0F);
         g.pose().scale(scale, scale, 1F);
-        g.renderItem(new ItemStack(item), 0, 0);
+        DesktopItems.item(g, new ItemStack(item), 0, 0);
         g.pose().popPose();
     }
 
@@ -1806,13 +2441,44 @@ public final class NeuralManagerApp implements IDesktopApp {
                 x - 17, y + h + 6, skin.dim());
     }
 
+    /* What a model knows on one line: each thing's picture with its share, and how many more at the end. */
+    private int knownInOneLine(final GuiGraphics g, final Font font, final NeuralStatePayload.ModelRow row, final int x,
+                               final int y, final int w) {
+        int at = x;
+        for (int i = 0; i < row.known().size(); i++) {
+            final NeuralStatePayload.KnownRow known = row.known().get(i);
+            final String share = known.bp() / 100 + "%";
+            final String rest = i == row.known().size() - 1 ? "" : "+" + (row.known().size() - 1 - i);
+            final int wide = 18 + font.width(share) + 4;
+            if (i > 0 && at + wide + font.width(rest) > x + w) {
+                Draw.text(g, font, "+" + (row.known().size() - i), at, y, skin.dim());
+                break;
+            }
+            item(g, known.item(), at, y - 4);
+            Draw.text(g, font, share, at + 18, y, row.collapsed() ? PALETTE.get().red() : skin.text());
+            at += wide;
+        }
+        return y + 13;
+    }
+
+    /* The machine whose disk a model's file is on, after what it is: two copies of one are told apart by it. */
+    private String placeLine(final NeuralStatePayload.ModelRow row) {
+        return row.on().isEmpty() ? architectureLine(row)
+                : GameText.resolve(NeuralManagerTexts.KIND_ON.with(architectureLine(row), row.on()));
+    }
+
     private String architectureLine(final NeuralStatePayload.ModelRow row) {
         return row.architecture().toUpperCase(Locale.ROOT).replace("TRANSFORMER", "Transformer")
                 .replace("DIFFUSION", "Diffusion") + " " + UnitFormatter.forCurrentLocale().compact(row.parameters());
     }
 
+    /* A count in full, 1,024 rather than 1.02K: how many samples there are is what a model's accuracy goes by. */
+    private static String whole(final long count) {
+        return String.format(UnitFormatter.forCurrentLocale().locale(), "%,d", count);
+    }
+
     private String datasetLine(final NeuralStatePayload.DatasetRow row) {
-        final String count = UnitFormatter.forCurrentLocale().compact(row.samples());
+        final String count = whole(row.samples());
         return switch (row.kind()) {
             case 1 -> GameText.resolve(NeuralManagerTexts.DAYS_OF.with(count));
             case 2 -> GameText.resolve(NeuralManagerTexts.PLANS_OF.with(count));
@@ -1833,14 +2499,16 @@ public final class NeuralManagerApp implements IDesktopApp {
         return minutes < 60L ? minutes + " min" : minutes / 60L + " h " + minutes % 60L + " min";
     }
 
-    private static String shortItem(final String id) {
-        final int colon = id.indexOf(':');
-        return (colon < 0 ? id : id.substring(colon + 1)).replace('_', ' ');
+    /* An item as its players read it, whatever its id; a database's plans, which are no item, by their name. */
+    private static String itemName(final String id) {
+        return GameText.resolve(ModelIcons.nameOf(id));
     }
 
-    private static String shortGeneration(final String file) {
+    /* The generation a model's file is: v3 for gold-v3, and v1 for the first, whose name says none. */
+    private static String generationName(final String file) {
         final int dash = file.lastIndexOf("-v");
-        return dash >= 0 ? file.substring(dash + 1) : file.length() > 4 ? file.substring(0, 4) : file;
+        final String number = dash < 0 ? "" : file.substring(dash + 2);
+        return number.isEmpty() || !number.chars().allMatch(Character::isDigit) ? "v1" : "v" + number;
     }
 
     private static Item iconItem(final String icon) {
@@ -1849,6 +2517,13 @@ public final class NeuralManagerApp implements IDesktopApp {
             return item == Items.AIR ? Items.PAPER : item;
         }
         return Items.PAPER;
+    }
+
+    /* The darker or the lighter of its two inks, whichever is read best on {@code ground}, a tile of any colour. */
+    private static int inkOn(final int ground) {
+        final Colours c = PALETTE.get();
+        return ColorContrast.ratio(c.terminal(), ground) >= ColorContrast.ratio(c.chosenInk(), ground) ? c.terminal()
+                : c.chosenInk();
     }
 
     private static int tileColour(final String tile) {
@@ -1864,13 +2539,6 @@ public final class NeuralManagerApp implements IDesktopApp {
         final int gr = (((a >> 8) & 0xFF) * 3 + ((b >> 8) & 0xFF)) / 4;
         final int bl = ((a & 0xFF) * 3 + (b & 0xFF)) / 4;
         return OPAQUE | (r << 16) | (gr << 8) | bl;
-    }
-
-    /* A small downward triangle at the right of a choice field, three rows of pixels narrowing to a point. */
-    private static void caret(final GuiGraphics g, final int x, final int y, final int colour) {
-        for (int row = 0; row < 3; row++) {
-            g.fill(x + row, y + row, x + 5 - row, y + row + 1, colour);
-        }
     }
 
     private static boolean inside(final int mx, final int my, final int x, final int y, final int w, final int h) {
@@ -1934,13 +2602,12 @@ public final class NeuralManagerApp implements IDesktopApp {
     /** The dialogs, each with its title, its OK, and how many of its rows choose rather than take typing. */
     private enum Dialog {
         NONE(NeuralManagerTexts.TITLE, NeuralManagerTexts.SAVE, 0),
-        GENERATE(NeuralManagerTexts.GENERATE, NeuralManagerTexts.GENERATE, 3),
-        TRAIN(NeuralManagerTexts.NEW_TRAINING, NeuralManagerTexts.TRAIN, 2),
-        SAMPLE(NeuralManagerTexts.SAMPLE, NeuralManagerTexts.SAMPLE, 1),
+        GENERATE(NeuralManagerTexts.GENERATE, NeuralManagerTexts.GENERATE, 4),
+        TRAIN(NeuralManagerTexts.NEW_TRAINING, NeuralManagerTexts.TRAIN, 3),
+        SAMPLE(NeuralManagerTexts.SAMPLE, NeuralManagerTexts.SAMPLE, 2),
         CREATE(NeuralManagerTexts.NEW_MODEL, NeuralManagerTexts.CREATE, 1),
         CREATING(NeuralManagerTexts.TITLE, NeuralManagerTexts.BACKGROUND, 0),
-        RENAME(NeuralManagerTexts.NAME_AND_ICON, NeuralManagerTexts.SAVE, 0),
-        LOAD(NeuralManagerTexts.LOAD, NeuralManagerTexts.LOAD, 2);
+        RENAME(NeuralManagerTexts.NAME_AND_ICON, NeuralManagerTexts.SAVE, 0);
 
         private final TextKey title;
         private final TextKey ok;
@@ -1964,7 +2631,6 @@ public final class NeuralManagerApp implements IDesktopApp {
                 case CREATE -> new TextKey[] {NeuralManagerTexts.ARCHITECTURE, NeuralManagerTexts.NAME,
                     NeuralManagerTexts.PARAMETERS, NeuralManagerTexts.WINDOW, NeuralManagerTexts.FILE};
                 case RENAME -> new TextKey[] {NeuralManagerTexts.NAME};
-                case LOAD -> new TextKey[] {NeuralManagerTexts.MODEL, NeuralManagerTexts.MACHINE};
                 default -> new TextKey[0];
             };
             final String[] out = new String[keys.length];
@@ -1988,16 +2654,25 @@ public final class NeuralManagerApp implements IDesktopApp {
      * @param ground      a card's ground
      * @param terminal    the ground of the terminal that writes the weights
      * @param terminalInk its green
-     * @param veil        the shade over the window behind a dialog
      * @param chosenInk   the ink on a chosen row and on a collapsed model's chip
      * @param wash        the white a note or a chip is mixed toward
      * @param freeCard    the ground a free card is mixed toward
      * @param iconCell    the ground an icon's cell is mixed toward
      * @param quietChip   the ground an untrained or forecasting model's chip is mixed toward
      * @param blankTile   the tile of a model whose own tile does not read
+     * @param checkpoint  a checkpoint's mark on the accuracy curve
+     * @param cardEdge    the edge of a graphics card seen from above, and the ground of its lights
+     * @param cardBack    its back
+     * @param cardRoom    its memory with nothing in it
+     * @param cardLine    the quarters marked on it
+     * @param lit         a light of its work
+     * @param warm        a light of its work near all it can do
+     * @param screens     what the monitors and windows hold of its memory
+     * @param quiet       a conversation that waits off the card
      */
     public record Colours(int accent, int tint, int green, int red, int amber, int fill, int edge, int ground,
-                          int terminal, int terminalInk, int veil, int chosenInk, int wash, int freeCard, int iconCell,
-                          int quietChip, int blankTile, int checkpoint) {
+                          int terminal, int terminalInk, int chosenInk, int wash, int freeCard, int iconCell,
+                          int quietChip, int blankTile, int checkpoint, int cardEdge, int cardBack, int cardRoom,
+                          int cardLine, int lit, int warm, int screens, int quiet) {
     }
 }

@@ -8,10 +8,12 @@
 package dev.jstech.core.api.client;
 
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.IMenuLook;
 import dev.jstech.core.client.gui.component.Texts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The look every component draws through: the colours of a surface and the primitives a control is made of.
@@ -238,6 +240,13 @@ public interface ISkin {
     /** The colour of a line of an open list: the chosen one apart from the others. */
     default int popupText(final boolean chosen) {
         return chosen ? accent() : text();
+    }
+
+    /** How this skin draws its menus, or null where they are the toolkit's own in its colours. */
+    @ApiStatus.Experimental
+    @Nullable
+    default IMenuLook menus() {
+        return null;
     }
 
     /** The ground a chart is drawn on. */

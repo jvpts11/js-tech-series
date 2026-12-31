@@ -7,15 +7,15 @@
     },
     {
       "count": 1,
-      "item": "jscore:aluminium_foil"
+      "tag": "c:foils/aluminium"
     },
     {
       "count": 1,
-      "item": "jscore:silver_dust"
+      "tag": "c:dusts/silver"
     },
     {
       "count": 1,
-      "item": "jscore:indium_dust"
+      "tag": "c:dusts/indium"
     }
   ],
   "outputs": [

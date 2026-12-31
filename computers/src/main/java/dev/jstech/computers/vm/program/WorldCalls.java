@@ -72,7 +72,14 @@ final class WorldCalls implements IWorldCall {
     /** How many files the program holds open, counted among what it holds, so a reload counts them too. */
     @Override
     public int openFiles() {
-        return this.process.heap().count(OpenFile::isOpen);
+        int open = 0;
+        // Among the files it holds alone, so opening one costs the same however much else the program holds.
+        for (final Values.Obj file : this.process.heap0().files()) {
+            if (OpenFile.isOpen(file)) {
+                open++;
+            }
+        }
+        return open;
     }
 
     /** Counts the rows the call being answered brought back inside a record, towards its price. */

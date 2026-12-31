@@ -47,6 +47,19 @@ A name with a space in it goes in double quotes, in every one of them.
 
 dir lists the folder you name, or the folder you are in. Each row shows when the item was last written, its size and its name. A folder shows <DIR> in place of a size, and a read-only file has [RO] after its name. The last line counts the files and the folders and gives the total size in mB, a thousandth of the room one item takes. An empty folder says File Not Found. With a star, dir lists only what matches: dir \*.txt.
 
+{{table}} shows the switches that change the list. They go before the folder or after it, and you can use several at once: dir /S /B \*.txt.
+
+Table: The switches of dir
+
+| Switch | What it does |
+| --- | --- |
+| `/S` | Lists the folders inside it too, one after the other. |
+| `/B` | Prints the names and nothing else. |
+| `/W` | Prints the names across the screen. |
+| `/P` | Stops at each screen until you press a key. |
+| `/A:D` | Lists folders only. /A:-D lists files only. |
+| `/O:N` | Puts the list in order of name. S is for the size, D for the date, E for the extension and G for the folders first; a dash before the letter turns the order round. |
+
 ```command
 id: jsc:command/mc_dos/dir
 ```
@@ -85,7 +98,7 @@ del deletes one file and prints "deleted" and its name. There is no recycle bin 
 id: jsc:command/mc_dos/del
 ```
 
-copy copies one file, or a whole folder tree within one drive. When the destination is a folder, the copy goes into it and keeps its name. Between drives it copies files only, and on success it prints "1 file(s) copied." It never writes over a file that is there already. A file another computer shares can be copied by its network name, but not moved ([](jsc:shared_folders)).
+copy copies one file, or a whole folder tree within one drive. When the destination is a folder, the copy goes into it and keeps its name. A star copies every file that matches: copy \*.txt C:\\NOTES. Between drives it copies files only, and on success it prints "1 file(s) copied." When a file of that name is there already, copy and move ask "Overwrite NAME? (Yes/No/All)" before they write over it, and /Y at the end of the line answers yes beforehand. A file another computer shares can be copied by its network name, but not moved ([](jsc:shared_folders)).
 
 ```command
 id: jsc:command/mc_dos/copy
@@ -137,6 +150,20 @@ id: jsc:command/mc_dos/67ark
 id: jsc:command/mc_dos/knot
 ```
 
+## Whole folders, on Frames
+
+xcopy copies the files of a folder into another, and makes that other one when it is not there. With /S it takes the folders inside it too, from one drive to another, where copy would take files only. xcopy C:\\WORK D:\\WORK /S keeps a second copy of a whole project. For a file of the same name already there, it asks first; /Y answers yes to every one.
+
+```command
+id: jsc:command/frames/xcopy
+```
+
+robocopy does the same, from Frames 7 on, and replaces what is there without being told to.
+
+```command
+id: jsc:command/frames/robocopy
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] NAME: .dat files are read-only (use the Network Interactor to access items)
@@ -157,8 +184,8 @@ id: jsc:command/mc_dos/knot
 > [!PROBLEM] Directories are not supported on this drive.
 > This drive is flat and holds no folders. Put the folder on another drive.
 
-> [!PROBLEM] NAME: a file of that name is already there
-> Choose another name, or delete the old file first. Within one drive, copy says "The system cannot find the file specified." for the same reason.
+> [!PROBLEM] The file cannot be copied onto itself.
+> The two names on the line are one and the same file. Give the copy another name or another folder.
 
 > [!PROBLEM] NAME: the destination is read-only
 > Copy or move the file into a folder that you can write to.

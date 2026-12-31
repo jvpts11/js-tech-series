@@ -31,7 +31,7 @@ Table: Prophet Database versions by era
 | Advanced | 23ai |
 | Exa | 26ai |
 
-Its tools are the Prophet Reactive Console ([](jsc:prophet_console)) and Prophet IQL Developer ([](jsc:prophet_developer)). It also keeps views and procedures. Its other features, each from the version it came in, are in [](jsc:prophet_features).
+Its tools are the Prophet Reactive Console ([](jsc:prophet_console)) and Prophet IQL Developer ([](jsc:prophet_developer)). It also keeps views and procedures. It says what it did in a sentence, as "Table created." or "3 rows updated.", and numbers its refusals ORA. Its other features, each from the version it came in, are in [](jsc:prophet_features).
 
 ## The statements
 

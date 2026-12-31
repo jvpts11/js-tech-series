@@ -11,7 +11,7 @@ Once PK-UX runs, its prompt does four jobs for you: it installs PK-UX on other m
 Ignis-UX installs this machine's PK-UX on other Itanic machines, with nobody at their keyboards.
 
 1. Type make_depots. It makes this machine an install server.
-2. Type add_new_client and the hostname of the machine to install.
+2. Type add_new_client and the name of the machine to install: the one you gave it in its window, or its hostname when it has a system already.
 3. Start that machine from the network, in its firmware ([](jsc:network_boot)). It finds the server and installs by itself.
 
 remove_client forgets a machine.
@@ -52,6 +52,36 @@ glance shows how busy the processors, the disk and the memory are, then every pr
 
 ```command
 id: jsc:command/pk_ux/glance
+```
+
+## Knowing the machine
+
+Six commands say what a PK-UX machine is made of, and none of them changes anything. machinfo prints its processors, its memory, its board and its system. ioscan lists every device with the driver that has it, and ioscan -C disk only the disks. bdf says how full each file system is, in kilobytes; df says it in larger units.
+
+```command
+id: jsc:command/pk_ux/machinfo
+```
+
+```command
+id: jsc:command/pk_ux/ioscan
+```
+
+```command
+id: jsc:command/pk_ux/bdf
+```
+
+parstatus shows the hard partitions the machine is cut into, which is one for a machine of one board. kctune lists the kernel's limits, how many processes and open files there may be, and they grow with the memory. setboot says which disk the machine starts from, and which it tries when that one fails; you choose them in the firmware's setup ([](jsc:firmware)).
+
+```command
+id: jsc:command/pk_ux/parstatus
+```
+
+```command
+id: jsc:command/pk_ux/kctune
+```
+
+```command
+id: jsc:command/pk_ux/setboot
 ```
 
 ## Keeping a cluster's services running

@@ -7,9 +7,12 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.gui.layout.CdeExitLayout;
 import dev.jstech.computers.operation.payload.MachinePowerPayload;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.motion.GreyFilter;
 import dev.jstech.core.motion.Motion;
@@ -18,6 +21,8 @@ import dev.jstech.core.motion.MotionSpec;
 import dev.jstech.core.motion.MotionStyles;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
@@ -39,6 +44,8 @@ final class PowerDialog {
     private int surfaceH;
     /* Whether a frame has drawn the dialog since it opened; until then a click has nowhere to land. */
     private boolean drawn;
+    /** Whether it asks how to log off, not how to turn off: a window of Frames XP's. */
+    private boolean logOff;
     /** Frames 95's own Shut Down, which it asks with instead of the list. */
     private final Frames95ShutDown frames95 = new Frames95ShutDown();
 
@@ -56,6 +63,63 @@ final class PowerDialog {
     }
 
     void open() {
+        this.logOff = false;
+        this.show();
+    }
+
+    /**
+     * Asks how to leave the session instead, as Frames XP's Log Off does: another person's turn with everything left
+     * running, or the session ended.
+     */
+    void openLogOff() {
+        this.logOff = true;
+        this.show();
+    }
+
+    /**
+     * Asks with the small menu the later Frames open over the Start's own power button, its foot at {@code bottom}:
+     * what the machine can do, one press each and no window in the middle of the desktop.
+     *
+     * @param besideShutDown whether it hangs from the arrow of a button that shuts down by itself, as Frames 7's does,
+     *                       so it offers the rest
+     */
+    void menuOver(final int x, final int bottom, final boolean besideShutDown) {
+        final List<ContextMenu.Item> items = new ArrayList<>();
+        if (besideShutDown) {
+            items.add(DeskMenu.item(DesktopTexts.LOG_OFF, true, () -> choose(MachinePowerPayload.ACTION_LOG_OFF)));
+        } else {
+            if (canStandBy()) {
+                items.add(sleep());
+            }
+            items.add(DeskMenu.item(DesktopTexts.SHUT_DOWN, true, this::shutDown));
+        }
+        items.add(DeskMenu.item(DesktopTexts.RESTART, true, () -> choose(MachinePowerPayload.ACTION_RESTART)));
+        if (besideShutDown && canStandBy()) {
+            items.add(sleep());
+        }
+        desktop.taskbar().menu().open(items, x, bottom, 0, 0, desktop.view().width(), bottom);
+    }
+
+    /** Shuts the machine down with nothing asked, as the button of that name does. */
+    void shutDown() {
+        choose(MachinePowerPayload.ACTION_SHUTDOWN);
+    }
+
+    /** The same for starting it again. */
+    void restart() {
+        choose(MachinePowerPayload.ACTION_RESTART);
+    }
+
+    /** Puts the screen away with everything left running, for whoever signs in next. */
+    void lock() {
+        choose(MachinePowerPayload.ACTION_SWITCH_USER);
+    }
+
+    private ContextMenu.Item sleep() {
+        return DeskMenu.item(DesktopTexts.SLEEP, true, () -> choose(MachinePowerPayload.ACTION_STAND_BY));
+    }
+
+    private void show() {
         this.open = true;
         this.drawn = false;
         this.frames95.reset();
@@ -106,6 +170,11 @@ final class PowerDialog {
         final int x = x();
         final int y = y();
         shade(g, surfaceW, surfaceH);
+        if (desktop.panelStyle() == PanelStyle.FRAMES_XP) {
+            LunaPowerWindow.render(g, font, desktop.deskName(), logOff, canStandBy(), surfaceW, surfaceH, mouseX,
+                    mouseY);
+            return;
+        }
         skin.windowShadow(g, x, y, POWER_W, height());
         skin.windowFrame(g, x, y, POWER_W, height());
         skin.titleBar(g, x, y, POWER_W, 14);
@@ -150,6 +219,15 @@ final class PowerDialog {
             }
             return true;
         }
+        if (desktop.panelStyle() == PanelStyle.FRAMES_XP) {
+            final int pressed = LunaPowerWindow.pressed(logOff, canStandBy(), surfaceW, surfaceH, mouseX, mouseY);
+            if (pressed == LunaPowerWindow.CANCEL) {
+                open = false;
+            } else if (pressed != LunaPowerWindow.NOTHING) {
+                choose(pressed);
+            }
+            return true;
+        }
         final int x = x();
         final int y = y();
         for (int i = 0; i < CHOICES.length; i++) {
@@ -183,6 +261,16 @@ final class PowerDialog {
             frames95.move(key == GLFW.GLFW_KEY_UP ? -1 : 1);
         }
         return true;
+    }
+
+    /** Where on the surface a test presses for {@code action} on Frames XP's window; null for one it does not offer. */
+    int[] pointOf(final int action) {
+        return LunaPowerWindow.pointOf(action, logOff, surfaceW, surfaceH);
+    }
+
+    /* Whether the machine can go on in its memory alone, drawing little; a server's cannot. */
+    private boolean canStandBy() {
+        return ClientHosts.at(desktop.host()) instanceof IOsHost machine && machine.canStandBy();
     }
 
     /** Tells the machine what was chosen, and puts the dialog away. */

@@ -353,7 +353,7 @@ final class ComputerHardware {
 
     /**
      * The usable VRAM in MB across the installed GPUs, or 0 when the parts make no computer. A card seated in
-     * a slot older than itself contributes only what that slot's bandwidth allows.
+     * a slot older or narrower than itself is slower and keeps its memory whole.
      */
     int totalVramMb() {
         final ComputerBuild build = current();
@@ -402,7 +402,11 @@ final class ComputerHardware {
                     final CpuSpec cpu = HardwareRegistry.cpu(stack);
                     return cpu == null ? null : this.machine.tuned(stack, cpu);
                 });
-        final List<RamSpec> rams = seated(boardRamSlots(), this.layout::ramSlot, HardwareRegistry::ram);
+        final List<RamSpec> rams = new ArrayList<>(seated(boardRamSlots(), this.layout::ramSlot,
+                HardwareRegistry::ram));
+        for (final ItemStack stack : this.machine.moduleMemory()) {
+            add(rams, HardwareRegistry.ram(stack));
+        }
         final List<IExpansionCardSpec> pcieCards = new ArrayList<>();
         // Each card keeps the seat it was put in, whose slot of the board it sits in.
         final List<Integer> cardSeats = new ArrayList<>();
@@ -443,7 +447,8 @@ final class ComputerHardware {
         // The bridge across the linked graphics cards, in the case's own slot when it has one.
         final GpuBridgeSpec bridge = this.layout.bridgeSlot() < 0 ? null
                 : GpuBridgeItem.of(this.handler.getStackInSlot(this.layout.bridgeSlot()));
-        return new ComputerBuild(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks, cardSeats, bridge);
+        return this.machine.fed(new ComputerBuild(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks, cardSeats,
+                bridge));
     }
 
     /*

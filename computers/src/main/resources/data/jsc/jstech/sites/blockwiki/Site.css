@@ -1,0 +1,131 @@
+body {
+    margin: 0;
+    background: #f6f6f6 url(/paper.pix);
+    color: #202122;
+    font-size: 14px;
+}
+a {
+    color: #002bb8;
+    text-decoration: none;
+}
+.page {
+    display: flex;
+    padding: 8px 10px 14px 10px;
+    gap: 12px;
+}
+.side {
+    width: 190px;
+}
+.logo {
+    text-align: center;
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+.side h3 {
+    color: #505050;
+    font-size: 14px;
+    font-weight: normal;
+    margin: 0 0 2px 6px;
+}
+.box {
+    background: #ffffff;
+    border: 1px solid #aaaaaa;
+    padding: 5px 6px 5px 24px;
+    margin: 0 0 12px 0;
+    color: #6a9ad8;
+}
+.main {
+    flex: 1;
+}
+.tabs {
+    display: flex;
+    gap: 5px;
+    padding: 0 12px;
+}
+.tabs a {
+    background: #fbfbfb;
+    border: 1px solid #aaaaaa;
+    border-bottom: 0;
+    padding: 4px 10px;
+}
+.tabs .here {
+    background: #ffffff;
+    border: 1px solid #fabd23;
+    border-bottom: 0;
+    color: #000000;
+}
+.body {
+    background: #ffffff;
+    border: 1px solid #aaaaaa;
+    padding: 10px 16px 14px 16px;
+}
+h1 {
+    font-size: 26px;
+    font-weight: normal;
+    border-bottom: 1px solid #aaaaaa;
+    margin: 0 0 4px 0;
+    padding-bottom: 3px;
+}
+h2 {
+    font-size: 20px;
+    font-weight: normal;
+    border-bottom: 1px solid #aaaaaa;
+    margin: 14px 0 6px 0;
+    padding-bottom: 2px;
+}
+.from {
+    color: #606060;
+    font-size: 13px;
+    margin: 0 0 8px 0;
+}
+.article {
+    display: flex;
+    gap: 16px;
+}
+.words {
+    flex: 1;
+}
+.facts {
+    width: 236px;
+    background: #f9f9f9;
+    border: 1px solid #aaaaaa;
+    text-align: center;
+}
+.facts b {
+    display: block;
+    background: #c8b8a0;
+    color: #000000;
+    font-weight: normal;
+    padding: 3px;
+}
+.facts img {
+    margin: 8px 0;
+}
+.facts table {
+    width: 100%;
+    font-size: 13px;
+}
+.facts th {
+    background: #efe8dc;
+    font-weight: normal;
+    text-align: left;
+    padding: 2px 6px;
+    width: 100px;
+    white-space: nowrap;
+}
+.facts td {
+    padding: 2px 6px;
+}
+.contents {
+    background: #f9f9f9;
+    border: 1px solid #aaaaaa;
+    width: 200px;
+    padding: 5px 10px;
+    margin: 10px 0;
+}
+.foot {
+    background: #f9f9f9;
+    border: 1px solid #aaaaaa;
+    padding: 4px 8px;
+    margin-top: 14px;
+}

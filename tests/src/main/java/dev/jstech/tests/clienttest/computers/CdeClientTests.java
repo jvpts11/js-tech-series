@@ -74,17 +74,17 @@ public final class CdeClientTests {
                 .then(SETTLE, () -> clickAt(ctx,
                         desktop(ctx).frontPanelArrowPoint(CdeFrontPanelLayout.Control.APPLICATIONS)))
                 .thenWaitUntil(() -> desktop(ctx).subpanelLabels().equals(List.of("Application Manager",
-                                "Performance Meter", "Workstation Info")), SCREEN_WAIT,
+                                "Performance Meter", "Process Manager", "Workstation Info")), SCREEN_WAIT,
                         "the arrow over Applications to raise its subpanel")
                 .thenScreenshot(SETTLE, "cde-applications");
     }
 
     /**
-     * A subpanel is a place to keep things and not a menu: what is chosen on it starts, the subpanel stays up,
-     * and only the arrow it came up by puts it away again.
+     * What is chosen on a subpanel starts and the subpanel goes down, out of the way of the window; one from which
+     * nothing was chosen goes down by the arrow it came up by.
      */
     @ClientTest(timeoutTicks = 3600)
-    public static void subpanel_startsWhatIsChosenAndStaysUpUntilItsArrowIsPressed(final ClientTestContext ctx) {
+    public static void subpanel_startsWhatIsChosenAndGoesDown(final ClientTestContext ctx) {
         atCde(ctx)
                 .then(SETTLE, () -> clickAt(ctx,
                         desktop(ctx).frontPanelArrowPoint(CdeFrontPanelLayout.Control.EDITOR)))
@@ -93,12 +93,12 @@ public final class CdeClientTests {
                 .then(SETTLE, () -> clickAt(ctx, desktop(ctx).subpanelPoint("Calculator")))
                 .thenWaitUntil(() -> desktop(ctx).shownWindowLabels().contains("Calculator"), SCREEN_WAIT,
                         "the Calculator to start from the subpanel")
-                .thenAssert(1, () -> !desktop(ctx).subpanelLabels().isEmpty(), "and the subpanel is still up")
+                .thenAssert(1, () -> desktop(ctx).subpanelLabels().isEmpty(), "and the subpanel goes down")
                 .thenScreenshot(SETTLE, "cde-personal-applications")
                 .then(SETTLE, () -> clickAt(ctx,
                         desktop(ctx).frontPanelArrowPoint(CdeFrontPanelLayout.Control.FILES)))
                 .thenWaitUntil(() -> desktop(ctx).subpanelLabels().equals(List.of("Home", "Desktop")), SCREEN_WAIT,
-                        "the arrow over Files to raise its own subpanel in place of the other")
+                        "the arrow over Files to raise its own subpanel")
                 .then(SETTLE, () -> clickAt(ctx,
                         desktop(ctx).frontPanelArrowPoint(CdeFrontPanelLayout.Control.FILES)))
                 .thenWaitUntil(() -> desktop(ctx).subpanelLabels().isEmpty(), SCREEN_WAIT,

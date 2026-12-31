@@ -30,6 +30,13 @@ final class AutopilotArt {
                     0xFF2E5A45, 0xFF7FE0A0, 0xFFFFFFFF, 0xFFE8EEFF, 0xFFC9D3E8, 0xFFD5DCEC, 0xFF1B2033, 0xFF626A82,
                     0xFF2F7BF0, 0xFF6A62F2, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF19845C, 0xFFD9F1E6, 0xFF2F6FE0, 0xFFDFEAFD));
 
+    /* The same with the pane as the system's dark mode wears it; the taskbar's box is dark in either. */
+    private static final Palette<Colours> DARK = Palettes.declare(JsComputers.MODID, "desktop/autopilot_dark",
+            new Colours(0xFF2B3242, 0xFF232936, 0xFF3A4356, 0xFFD5DBEA, 0xFF343C50, 0xFF2A3143, 0xFF4A5670, 0xFFFFFFFF,
+                    0xFF8FD0FF, 0xFF4A90F5, 0xFF8B6CF0, 0xFFD06BE0, 0xFF4AA3FF, 0xFF7B61FF, 0xFFD06BE0, 0xFF1F3B2E,
+                    0xFF2E5A45, 0xFF7FE0A0, 0xFF262B38, 0xFF1D2130, 0xFF454D62, 0xFF3A4154, 0xFFECEFF8, 0xFFA2ABC0,
+                    0xFF2F7BF0, 0xFF6A62F2, 0xFFFFFFFF, 0xFF303646, 0xFF62D39C, 0xFF1F3D31, 0xFF8DB4FF, 0xFF263655));
+
     /* The plane, a cell a pixel: its lit wing, its body, the fold in the shade and the tail. */
     private static final List<String> PLANE = List.of(
             ".........a",
@@ -116,6 +123,11 @@ final class AutopilotArt {
         return PALETTE.get();
     }
 
+    /** The colours of the pane, which follows the system's dark mode as every window does. */
+    static Colours colours(final boolean dark) {
+        return dark ? DARK.get() : PALETTE.get();
+    }
+
     /** Autopilot's paper plane. */
     static void plane(final GuiGraphics g, final int x, final int y) {
         final Colours c = PALETTE.get();
@@ -126,6 +138,11 @@ final class AutopilotArt {
             case 'd' -> c.tail();
             default -> 0;
         });
+    }
+
+    /** How wide that box is for {@code words} to be whole in it. */
+    static int boxWidth(final Font font, final String words) {
+        return font.width(words) + PLANE_W + 13;
     }
 
     /** The box of the taskbar that asks it, brighter and with a stronger line under it when {@code hot}. */

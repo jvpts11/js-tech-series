@@ -25,15 +25,15 @@ HTTPS needs a certificate: a server proves it is the one its name says, and a co
 
 You set it up once, on the Certificates page of the Addressing tab of the Network Manager:
 
-1. Press Set up a certificate authority... and pick a server of the network to run it. It is called after the network, as Ores Network Root CA.
+1. Press Set up a certificate authority... and pick a server of the network to run it. It is called after the network, as Iron Works Root CA.
 2. Press Issue... to make a certificate.
-3. Type the name it is for, the one people write in the browser, and a second name it also covers if the site has two.
+3. Type the name it is for, the one people write in the browser, and in Also for the site's other names, with commas between them.
 4. Choose how long it lasts: 90 days, 365 days, or with no limit. Then press Issue.
 5. Open the site with `https://` before its name. It works when the browser shows the padlock.
 
 The page lists each certificate with the days it was issued and runs out, and whether it is valid, expired or revoked. Renew issues the one picked again from today; Revoke ends it for good.
 
-Every computer of the network trusts its own authority. Another network's computers trust it once they hold its root certificate: Export root certificate saves it on the Mainframe's disk (as `/root/ores-network-root-ca.crt`, or `C:\` on Frames). Copy it to the other computer, then trust it there:
+Every computer of the network trusts its own authority. Another network's computers trust it once they hold its root certificate: Export root certificate saves it on the Mainframe's disk (in your own folder, as `/home/player/iron-works-root-ca.crt`, or in `C:\` on Frames). Copy it to the other computer, then trust it there:
 
 Table: Trusting another network's authority
 

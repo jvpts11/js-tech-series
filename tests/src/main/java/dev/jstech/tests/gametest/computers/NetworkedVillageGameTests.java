@@ -166,9 +166,11 @@ public final class NetworkedVillageGameTests {
                     }
                 }
                 helper.assertValueEqual(ours, chance > 0.0 ? VillageShops.KINDS.size() : 0, "of ours at " + chance);
-                helper.assertTrue(plains + networkedPlains > 0 && Math.abs((double) networkedPlains
-                        / (plains + networkedPlains) - chance) < 1.0E-6, "a village of the plains is a networked one "
-                        + "as often as " + chance + ": " + networkedPlains + " to " + plains);
+                // It is picked more often than that, for the places whose ground does not suit a whole village.
+                final double share = (double) networkedPlains / Math.max(1, plains + networkedPlains);
+                helper.assertTrue(chance == 0.0 || chance == 1.0 ? share == chance : share >= chance && plains > 0,
+                        "a village of the plains is a networked one as often as " + chance + " and more, the game's "
+                                + "own still there for the rest: " + networkedPlains + " to " + plains);
             }
         } finally {
             NetworkedVillages.join(registries, VillagerSettings.networkedVillageChance());
@@ -214,6 +216,8 @@ public final class NetworkedVillageGameTests {
         helper.assertValueEqual(mainframe.installedOsId(), AbandonedLoadouts.networkSystem(),
                 "the Mainframe runs the network's system");
         helper.assertTrue(rack.rackEra() == era && mainframe.ports(PortKind.VIDEO) > 0, "of the village's era");
+        // A bare processor heats without end: the Mainframe would stop, and the village's network with it.
+        helper.assertValueEqual(mainframe.thermal().bareProcessors(), 0, "of its processors with no cooler over them");
         final Set<BlockPos> powered = AbandonedBuildingGameTests.poweredFromBanks(helper);
         helper.assertTrue(AbandonedBuildingGameTests.reaches(helper, powered, mainframe.getBlockPos())
                 && AbandonedBuildingGameTests.reaches(helper, powered, rack.getBlockPos()),

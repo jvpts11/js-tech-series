@@ -32,6 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -42,11 +43,11 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The telephone calls of one dimension (computers/docs/design/internet.md). A modem dials a number; the computer whose
- * modem answers at it, in the same dimension, takes the call if its modem answers and the password is right; the two
- * modems shake hands for as long as the slower one takes, and then, while the call lasts, the two networks are
- * federated at the call's speed and lag, each network doing on the other what that side allows. A call ends when
- * either side hangs up, or a computer goes off, loses its modem or its network, or its chunk is unloaded: the modem's
- * NO CARRIER. Never saved: calls drop when the world stops, as real ones do.
+ * modem answers at it, in the same dimension, picks up if its modem answers; the two modems shake hands for as long as
+ * the slower one takes, and the password is looked at. Then, while the call lasts, the two networks are federated at
+ * the call's speed and lag, each network doing on the other what that side allows. A call ends when either side hangs
+ * up, or a computer goes off, loses its modem or its network, or its chunk is unloaded: the modem's NO CARRIER. Never
+ * saved: calls drop when the world stops, as real ones do.
  */
 @TextHolder
 public final class DialUpCalls {
@@ -103,10 +104,22 @@ public final class DialUpCalls {
 
     /**
      * Dials {@code number} from {@code caller}'s modem, signing in with {@code password}; why not, if the call cannot
-     * even start. A call that starts shakes hands first and comes up later.
+     * even start. A call that starts shakes hands first and comes up later, or is turned down then for its password,
+     * which {@link DialUpState#takeRefusal} answers.
      */
     public Optional<Text> dial(final ServerLevel level, final AbstractComputerBlockEntity caller, final String number,
                                final String password) {
+        final DialUpState state = caller.console().dialUp();
+        state.refused(Text.EMPTY, level.getGameTime());
+        return dial(level, caller, number, password, why -> state.refused(why, level.getGameTime()));
+    }
+
+    /**
+     * The same, telling {@code turnedDown} why when the far end does not accept the password. The far end asks for it
+     * once the modems agree and not before, as a real one does, so a wrong one is heard of after the handshake.
+     */
+    public Optional<Text> dial(final ServerLevel level, final AbstractComputerBlockEntity caller, final String number,
+                               final String password, final Consumer<Text> turnedDown) {
         final Text cannot = callerRefusal(level, caller, number);
         if (cannot != null) {
             return Optional.of(cannot);
@@ -118,7 +131,7 @@ public final class DialUpCalls {
         }
         final AbstractComputerBlockEntity answerer = found.get();
         final NetworkUuid home = caller.networkUuid();
-        final Text refused = answererRefusal(level, answerer, home, shown, password);
+        final Text refused = answererRefusal(level, answerer, home, shown);
         if (refused != null) {
             return Optional.of(refused);
         }
@@ -126,7 +139,7 @@ public final class DialUpCalls {
         final InstalledModem theirs = answerer.modem();
         calls.add(new DialUpCall(caller.getBlockPos(), answerer.getBlockPos(), home, answerer.networkUuid(),
                 mine.number(), theirs == null ? shown : theirs.number(), ModemModel.agreed(mine.model(),
-                theirs == null ? mine.model() : theirs.model()), level.getGameTime()));
+                theirs == null ? mine.model() : theirs.model()), level.getGameTime(), password, turnedDown));
         return Optional.empty();
     }
 
@@ -199,13 +212,12 @@ public final class DialUpCalls {
     }
 
     /*
-     * Why {@code answerer}, found at the number {@code shown}, does not take a call from the network {@code home}
-     * signing in with {@code password}: in a call, not answering, no network or the caller's own, a wrong password;
-     * null when it takes it.
+     * Why {@code answerer}, found at the number {@code shown}, does not pick up a call from the network {@code home}:
+     * in a call, not answering, no network or the caller's own; null when it does.
      */
     @Nullable
     private Text answererRefusal(final ServerLevel level, final AbstractComputerBlockEntity answerer,
-                                 final NetworkUuid home, final String shown, final String password) {
+                                 final NetworkUuid home, final String shown) {
         if (callOf(answerer.getBlockPos()).isPresent()) {
             return BUSY.with(shown);
         }
@@ -217,10 +229,7 @@ public final class DialUpCalls {
         if (far == null || !owned(level, far)) {
             return FAR_NO_NETWORK.with(shown);
         }
-        if (far.equals(home)) {
-            return SAME_NETWORK.with(shown);
-        }
-        return server.admits(password) ? null : WRONG_PASSWORD.with(shown);
+        return far.equals(home) ? SAME_NETWORK.with(shown) : null;
     }
 
     private static void tickAll(final MinecraftServer server) {
@@ -234,8 +243,9 @@ public final class DialUpCalls {
 
     private void tick(final ServerLevel level) {
         final long now = level.getGameTime();
-        // The calls that lost their carrier end after the pass, so the list is walked as it is, not copied each tick.
+        // The calls that end do so after the pass, so the list is walked as it is, not copied each tick.
         List<DialUpCall> dropped = null;
+        List<DialUpCall> turnedDown = null;
         for (final DialUpCall call : calls) {
             final AbstractComputerBlockEntity caller = computer(level, call.caller());
             final AbstractComputerBlockEntity answerer = computer(level, call.answerer());
@@ -247,6 +257,11 @@ public final class DialUpCalls {
                 continue;
             }
             if (call.agreedBy(now)) {
+                if (!answerer.console().dialUp().server().admits(call.password())) {
+                    turnedDown = turnedDown == null ? new ArrayList<>() : turnedDown;
+                    turnedDown.add(call);
+                    continue;
+                }
                 connected(level, call, caller, answerer, now);
             }
             if (call.up()) {
@@ -255,6 +270,13 @@ public final class DialUpCalls {
         }
         if (dropped != null) {
             dropped.forEach(call -> end(level, call, NO_CARRIER.text()));
+        }
+        if (turnedDown != null) {
+            for (final DialUpCall call : turnedDown) {
+                final Text why = WRONG_PASSWORD.with(shown(call.answerNumber()));
+                end(level, call, why);
+                call.turnedDown(why);
+            }
         }
     }
 

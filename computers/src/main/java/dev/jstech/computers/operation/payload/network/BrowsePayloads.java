@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.operation.payload.network;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.web.BrowserWindows;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.internet.HttpRefusal;
@@ -28,7 +27,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,6 +57,35 @@ public final class BrowsePayloads {
                 ComputerAccess.machine(BrowsePayload.Fetch::hostPos), BrowsePayloads::fetch);
         registrar.playToClient(BrowsePayload.TYPE, BrowsePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> BrowserWindows.accept(payload)));
+        registrar.playToClient(BrowsePicturePayload.TYPE, BrowsePicturePayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> BrowserWindows.accept(payload)));
+    }
+
+    /** The window a page is fetched for: the page itself, and what it shows as that comes. */
+    @FunctionalInterface
+    public interface IWindow {
+
+        /** The page came, or why it did not. */
+        void page(BrowsePayload page);
+
+        /** One of its pictures came. */
+        default void picture(final BrowsePicturePayload picture) {
+        }
+
+        /** The window of {@code player}'s game. */
+        static IWindow of(final ServerPlayer player) {
+            return new IWindow() {
+                @Override
+                public void page(final BrowsePayload page) {
+                    PacketDistributor.sendToPlayer(player, page);
+                }
+
+                @Override
+                public void picture(final BrowsePicturePayload picture) {
+                    PacketDistributor.sendToPlayer(player, picture);
+                }
+            };
+        }
     }
 
     private static void fetch(final BrowsePayload.Fetch fetch, final ServerPlayer player, final ServerLevel level) {
@@ -67,8 +94,8 @@ public final class BrowsePayloads {
         }
         // A server's management controller answers on its own, whether the server is on or not.
         final Optional<HttpUrl> url = HttpUrl.parse(fetch.url());
-        if (url.isPresent() && host instanceof AbstractComputerBlockEntity from) {
-            final Optional<ServerControllers.Found> controller = ServerControllers.find(level, from, url.get().host());
+        if (url.isPresent()) {
+            final Optional<ServerControllers.Found> controller = ServerControllers.find(level, host, url.get().host());
             if (controller.isPresent()) {
                 final ServerControllers.State state = ServerControllers.stateOf(level, controller.get());
                 PacketDistributor.sendToPlayer(player, pageOf(fetch, fetch.url(), new HttpAnswer(200,
@@ -77,8 +104,7 @@ public final class BrowsePayloads {
             }
         }
         final MachineServices services = host.services();
-        visit(services == null ? null : services.http(), level.getServer(), fetch,
-                page -> PacketDistributor.sendToPlayer(player, page));
+        visit(services == null ? null : services.http(), level.getServer(), fetch, IWindow.of(player));
     }
 
     /**
@@ -86,9 +112,9 @@ public final class BrowsePayloads {
      * to {@code to}; with no {@code http} (the machine off, the portable on no network), at once that it is on none.
      */
     public static void visit(@Nullable final IHttpRequester http, final MinecraftServer server,
-                             final BrowsePayload.Fetch fetch, final Consumer<BrowsePayload> to) {
+                             final BrowsePayload.Fetch fetch, final IWindow to) {
         if (http == null) {
-            to.accept(pageOf(fetch, fetch.url(), HttpAnswer.refused(HttpRefusal.NO_NETWORK, ""), 0));
+            to.page(pageOf(fetch, fetch.url(), HttpAnswer.refused(HttpRefusal.NO_NETWORK, ""), 0));
             return;
         }
         new Visit(to, fetch, http, server, server.getTickCount()).go(fetch.method(), fetch.url(), fetch.body(), 0);
@@ -101,8 +127,19 @@ public final class BrowsePayloads {
     private static String controllerPage(final ServerControllers.State state) {
         return "<html><head><title>" + CONTROLLER_TITLE + " - " + state.hostname() + "</title></head><body><h1>"
                 + state.name() + " (" + state.hostname() + ")</h1><p>" + state.mgmt() + " " + state.address()
-                + "</p><p>" + (state.running() ? "On: " + state.os() : state.powered() ? "Starting" : "Off")
-                + "</p></body></html>";
+                + "</p><p>" + standing(state) + "</p></body></html>";
+    }
+
+    /* How the server stands, in the page's words: on only once its system is up. */
+    private static String standing(final ServerControllers.State state) {
+        return switch (state.screen()) {
+            case DARK -> "Off";
+            case CLOSING -> "Closing down";
+            case SELF_TEST, BOOT_MENU, STARTING -> "Starting";
+            case NO_SYSTEM -> "On: no system";
+            case UP -> "On: " + state.os();
+            case SETUP -> "On: setup";
+        };
     }
 
     /* What the window is sent for an answer to {@code url}. */
@@ -126,7 +163,7 @@ public final class BrowsePayloads {
      */
     private static final class Visit {
 
-        private final Consumer<BrowsePayload> to;
+        private final PageExtras extras;
         private final BrowsePayload.Fetch fetch;
         private final IHttpRequester http;
         private final MinecraftServer server;
@@ -137,9 +174,9 @@ public final class BrowsePayloads {
         private static final String COOKIE = "cookie";
         private static final String SET_COOKIE = "set-cookie";
 
-        private Visit(final Consumer<BrowsePayload> to, final BrowsePayload.Fetch fetch, final IHttpRequester http,
+        private Visit(final IWindow to, final BrowsePayload.Fetch fetch, final IHttpRequester http,
                       final MinecraftServer server, final int started) {
-            this.to = to;
+            this.extras = new PageExtras(http, fetch, to);
             this.fetch = fetch;
             this.http = http;
             this.server = server;
@@ -229,7 +266,7 @@ public final class BrowsePayloads {
                 go(keep ? method : GET, next.get().text(), keep ? fetch.body() : "", redirects + 1);
                 return;
             }
-            to.accept(pageOf(fetch, url, withCookies(url, answer), server.getTickCount() - started));
+            extras.complete(pageOf(fetch, url, withCookies(url, answer), server.getTickCount() - started));
         }
     }
 }

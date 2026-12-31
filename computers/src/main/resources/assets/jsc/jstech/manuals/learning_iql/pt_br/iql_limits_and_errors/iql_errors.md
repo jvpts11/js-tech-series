@@ -131,14 +131,16 @@ Table: Recusas de partes e de passos
 | `<PALAVRA> só se diz de um pedido que pega itens` | WAIT, NOWAIT e SKIP LOCKED precisam de um verbo que pegue itens. CRAFT e RECEIVE não aceitam SKIP LOCKED. |
 | `USING LOCK só se diz de um pedido que pega itens` | A mesma coisa, para o USING LOCK. |
 | `ON uma máquina e FOR NETWORK só se dizem de um LOCK IN MEMORY` | Coloque IN MEMORY, ou tire os dois. |
+| `Para indicar outra rede, escreva ON NETWORK '<nome>'; uma máquina depois de ON só vale para um LOCK IN MEMORY` | Coloque NETWORK antes do nome. |
 | `<VERBO> não alcança rede além da sua` | Só SEND, RECEIVE, CRAFT ... ON, QUERY ... ON e COUNT ... ON citam outra rede. |
 | `SEND precisa dizer para onde: TO NETWORK 'nome', ou TO AE2, RS ou CREATE` | Coloque TO e a rede. |
 | `RECEIVE precisa dizer de onde: FROM NETWORK 'nome', FROM ANY NETWORK, ou FROM AE2, RS ou CREATE` | Coloque FROM e a rede. |
 | `a rede de outro mod só aceita SEND, RECEIVE e QUERY` | Leve os itens com SEND ou RECEIVE. |
 | `ADDRESS só se diz de um SEND TO CREATE, cujos pacotes levam um endereço na saída` | Tire o ADDRESS. |
-| `uma rede além desta é lida pelos itens dela: QUERY items ON ...` | De outra rede, só dá para ler os itens. |
+| `de uma rede além desta se leem os itens, QUERY items ON ..., e de uma federada também os computadores, QUERY hosts ON NETWORK 'nome'` | De outra rede dá para ler os itens e, se for federada, os computadores. |
 | `uma Operação composta aceita no máximo 8 passos` | Divida em duas. |
 | `os verbos da frente vão LOCK, FETCH, CRAFT, cada um uma vez, e CRAFT não vai na frente de um CRAFT` | Coloque os verbos nessa ordem. |
+| `FETCH traz o que falta para o pedido que vem depois dele, então vai na frente de um: FETCH CRAFT 64 torch` | Escreva o pedido depois do FETCH. Se você só quer trazer itens, use RECEIVE. |
 | `<VERBO> não é um passo: ...` | A mensagem lista os verbos que um passo pode ser. |
 | `<palavra> não é um tipo de disco: hdd, ssd ou nvme` | Depois de TIER vai um dos três. |
 
@@ -172,7 +174,7 @@ Table: Mensagens de instruções salvas, durações e arquivos
 
 | A mensagem | O que significa, e como resolver |
 | --- | --- |
-| `CREATE espera VIEW, PROCEDURE ou JOB` | Depois de CREATE vai uma dessas palavras. O comando run diz isso de CREATE TABLE e CREATE DATABASE, que ele não aceita. |
+| `CREATE cria um DATABASE, uma TABLE, uma VIEW, ...` | A palavra depois de CREATE não é nenhuma das que a mensagem lista. Um modelo é criado no Neural Manager, ou treinado. |
 | `CREATE <TIPO> precisa de um nome e de um corpo AS` | Escreva o nome, depois AS e a instrução, nessa ordem. O tipo é VIEW, PROCEDURE ou JOB. |
 | `esperava AS depois do nome de <TIPO>` | Depois do nome vai AS. |
 | `CREATE <TIPO> precisa de um corpo depois de AS` | Depois de AS vai a instrução. |
@@ -218,7 +220,8 @@ Table: Recusas de uma consulta por inteiro
 | --- | --- |
 | `esperava <o quê>, encontrou <texto>` | A consulta para de fazer sentido nesse texto. Olhe logo antes dele: falta uma vírgula ou uma palavra, ou ficou um parêntese aberto. |
 | `um texto entre aspas ficou aberto` | Feche as aspas. |
-| `não há tabela <nome>` | O banco que você está usando não tem essa tabela. Uma view não pode ir depois de FROM. |
+| `não há tabela <nome>` | O banco que você está usando não tem nenhuma tabela nem view com esse nome. |
+| `a view <nome> roda uma instrução que não lê linhas, então não pode ir depois de FROM` | Ali só vai a view de um QUERY. Uma view que faz craft ou move itens não devolve tabela nenhuma. |
 | `não há coluna <nome>` | Confira o nome da coluna. Um texto precisa de aspas, senão é lido como coluna. |
 | `a coluna <nome> está em mais de uma tabela: nomeie-a com a sua tabela, como t.<nome>` | Coloque antes da coluna o nome da tabela, ou a letra que você deu a ela. |
 | `não há função <nome>` | Use uma das funções de um QUERY. |
@@ -245,7 +248,9 @@ Table: Recusas de bancos de dados
 | `O banco de dados '<nome>' já existe. Escolha outro nome de banco de dados.` | 1801, 1007, 1543 | Use outro nome. |
 | `<servidor> não é um servidor desta rede em execução.` | 5009, 1105, 1119 | Confira o nome, e ligue o servidor. |
 | `<servidor> é o último servidor em que o master escreve: não pode ser dado a um banco de dados.` | 5014, 1105, 1119 | Coloque mais um servidor na rede antes. |
-| `O banco de dados '<nome>' não conseguiu escrever os seus arquivos em <servidores>: veja se cada servidor está ligado e tem espaço.` | nenhum | Faça o que ela diz, e digite a instrução de novo. |
+| `O banco de dados '<nome>' não conseguiu escrever os seus arquivos: <servidor> <motivo>.` | nenhum | Ela cita cada servidor que falhou e o que falta nele. Resolva isso, ou escolha outros servidores depois do ON. |
+| `<servidor> não tem sistema instalado, então não guarda arquivos: instale um nele ou escolha outro servidor.` | nenhum | Um servidor sem sistema não guarda nada novo, nem itens nem arquivos. Faça o que ela diz. |
+| `Nenhum servidor desta rede tem um sistema instalado para guardar os arquivos do banco de dados: instale um em algum servidor.` | nenhum | Instale um sistema em um dos servidores. |
 | `O banco de dados '<nome>' não pode ser aberto: o seu arquivo em <servidor> está ausente, e fica Recovery Pending até ele voltar.` | 945, 1812, 1157 | Ligue esse servidor, ou coloque ele de volta. |
 | `Não é possível descartar o banco de dados 'master' porque é um banco de dados de sistema.` | 3708, 1044, 1031 | O master fica, e as tabelas do sistema dele também. |
 | `<nome> guarda <n> itens em <tabelas>. ...` | 3730, 3730, 2449 | Tire os itens do jeito que a mensagem mostra, ou coloque WITH ITEMS para destruir tudo. |

@@ -45,6 +45,9 @@ public class TextField extends UiComponent {
     private Runnable onBlur;
     private boolean revertOnEscape = true;
     private BooleanSupplier masked = () -> false;
+    /* The room before the words, and how large they are written. */
+    private int lead;
+    private float scale = 1.0F;
 
     /* What a masked field shows for each character of its text. */
     private static final char MASK = '•';
@@ -81,7 +84,7 @@ public class TextField extends UiComponent {
         return state.dirty();
     }
 
-    /** Text shown in the field while it is empty and idle. */
+    /** Text shown in the field while it is empty, with the keyboard in it or not. */
     public TextField setPlaceholder(final String value) {
         placeholder = () -> value;
         return this;
@@ -106,6 +109,11 @@ public class TextField extends UiComponent {
     public TextField setOnEnter(final Consumer<String> action) {
         onEnter = action;
         return this;
+    }
+
+    /* Whether Enter in the field starts something of the field's own, so a popup's default button is left alone. */
+    boolean startsOnEnter() {
+        return onEnter != null;
     }
 
     /** Fires on every keystroke, for a field that filters something as it is typed. */
@@ -147,6 +155,17 @@ public class TextField extends UiComponent {
         return this;
     }
 
+    /**
+     * Writes the words at {@code size} of the font's own, {@code before} further in than they begin: the room of a
+     * picture that whoever has the field draws there, such as a lens.
+     */
+    @ApiStatus.Experimental
+    public TextField setWords(final int before, final float size) {
+        lead = before;
+        scale = size;
+        return this;
+    }
+
     /** Whether a character may be typed; a file name refuses path separators. */
     protected boolean accepts(final char c) {
         return c >= 32 && c != 127;
@@ -181,8 +200,21 @@ public class TextField extends UiComponent {
             this.offset = 0;
         }
         ctx.skin().field(g, x(), y(), width(), height(), focused);
+        if (this.scale == 1.0F) {
+            words(g, ctx, x() + 3 + this.lead, y() + (height() - 7) / 2, width() - 6 - this.lead, focused);
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().translate(x() + 3 + this.lead, y() + (height() - 7 * this.scale) / 2, 0.0F);
+        g.pose().scale(this.scale, this.scale, 1.0F);
+        words(g, ctx, 0, 0, (int) ((width() - 6 - this.lead) / this.scale), focused);
+        g.pose().popPose();
+    }
+
+    /* The text from {@code left}, in {@code room} of it: what is typed with its caret, or what the field is for. */
+    private void words(final GuiGraphics g, final UiContext ctx, final int left, final int textY, final int room,
+                       final boolean focused) {
         final String shown = shown(focused ? state.edit() : state.value());
-        final int textY = y() + (height() - 7) / 2;
         final int ground = ctx.skin().fieldBg();
         if (focused) {
             /*
@@ -190,7 +222,7 @@ public class TextField extends UiComponent {
              * the stretch that ends at the caret, or the whole text when it fits.
              */
             final String tail = suffix.get();
-            final int avail = width() - 8 - ctx.font().width(tail);
+            final int avail = room - 2 - ctx.font().width(tail);
             final int caret = state.caret();
             int offset = 0;
             while (offset < caret && ctx.font().width(shown.substring(offset, caret)) > avail) {
@@ -203,26 +235,34 @@ public class TextField extends UiComponent {
                 final int from = Math.max(offset, state.selectionStart());
                 final int to = Math.min(offset + visible.length(), state.selectionEnd());
                 if (to > from) {
-                    final int sx = x() + 3 + ctx.font().width(shown.substring(offset, from));
-                    final int ex = x() + 3 + ctx.font().width(shown.substring(offset, to));
+                    final int sx = left + ctx.font().width(shown.substring(offset, from));
+                    final int ex = left + ctx.font().width(shown.substring(offset, to));
                     g.fill(sx, textY - 1, ex, textY + 8, ComponentPalette.get().selection());
                 }
             }
-            Draw.text(g, ctx.font(), visible, x() + 3, textY, ctx.skin().fieldText(), ground);
-            final int caretX = x() + 3 + ctx.font().width(shown.substring(offset, caret));
+            if (shown.isEmpty()) {
+                /*
+                 * What the field is for is still said until something is typed: a box opens with the keyboard already
+                 * in its field, and nobody would read there what goes in it.
+                 */
+                Draw.text(g, ctx.font(), Texts.clip(ctx.font(), placeholder.get(), avail), left, textY,
+                        ctx.skin().dim(), ground);
+            } else {
+                Draw.text(g, ctx.font(), visible, left, textY, ctx.skin().fieldText(), ground);
+            }
+            final int caretX = left + ctx.font().width(shown.substring(offset, caret));
             g.fill(caretX, textY - 1, caretX + 1, textY + 8, ctx.skin().fieldText());
             if (!tail.isEmpty()) {
-                Draw.text(g, ctx.font(), tail, x() + 3 + ctx.font().width(visible) + 1, textY, ctx.skin().dim(),
-                        ground);
+                Draw.text(g, ctx.font(), tail, left + ctx.font().width(visible) + 1, textY, ctx.skin().dim(), ground);
             }
             return;
         }
         if (shown.isEmpty()) {
-            Draw.text(g, ctx.font(), Texts.clip(ctx.font(), placeholder.get(), width() - 6), x() + 3, textY,
-                    ctx.skin().dim(), ground);
+            Draw.text(g, ctx.font(), Texts.clip(ctx.font(), placeholder.get(), room), left, textY, ctx.skin().dim(),
+                    ground);
         } else {
-            Draw.text(g, ctx.font(), Texts.clip(ctx.font(), shown, width() - 6), x() + 3, textY,
-                    ctx.skin().fieldText(), ground);
+            Draw.text(g, ctx.font(), Texts.clip(ctx.font(), shown, room), left, textY, ctx.skin().fieldText(),
+                    ground);
         }
     }
 
@@ -245,6 +285,17 @@ public class TextField extends UiComponent {
     /** Selects the whole text, as an address bar does when it is clicked into: Ctrl+C then copies it whole. */
     public TextField selectAll() {
         state.selectAll();
+        return this;
+    }
+
+    /**
+     * Selects the first {@code length} characters, the caret after them: the name of a file without its extension, as
+     * a save dialog has it, so what is typed next takes its place.
+     */
+    @ApiStatus.Experimental
+    public TextField selectFirst(final int length) {
+        state.setCaret(0);
+        state.moveTo(length, true);
         return this;
     }
 
@@ -282,11 +333,11 @@ public class TextField extends UiComponent {
     /** The place in the edit a horizontal position on the field means: between the two nearest characters. */
     private int indexAt(final double mx) {
         final String shown = shown(state.edit());
-        final int left = x() + 3;
+        final int left = x() + 3 + this.lead;
         for (int i = this.offset; i < shown.length(); i++) {
             final int before = this.font.width(shown.substring(this.offset, i));
             final int after = this.font.width(shown.substring(this.offset, i + 1));
-            if (mx < left + (before + after) / 2.0) {
+            if (mx < left + (before + after) / 2.0 * this.scale) {
                 return i;
             }
         }
@@ -403,6 +454,21 @@ public class TextField extends UiComponent {
         if (onBlur != null) {
             onBlur.run();
         }
+    }
+
+    @Override
+    @Nullable
+    @ApiStatus.Experimental
+    public String shownState() {
+        // What is typed unseen is for nobody else to see either.
+        return masked.getAsBoolean() ? null : state.edit();
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        state.follow(told);
+        edited();
     }
 
     private void edited() {

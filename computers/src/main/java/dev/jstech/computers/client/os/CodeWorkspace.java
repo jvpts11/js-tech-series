@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import com.mojang.logging.LogUtils;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.web.css.CssTyping;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
@@ -32,6 +33,7 @@ import dev.jstech.core.text.Text;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -40,6 +42,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import net.minecraft.resources.ResourceLocation;
@@ -63,6 +67,9 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     /* The parts of a system a player writes that its build links into one kernel (sigma build --os). */
     private static final List<String> KERNEL_PARTS = List.of("kernel", "drivers", "fs", "init");
     private static final Logger LOGGER = LogUtils.getLogger();
+    /* What is said of a program not all read yet. */
+    private static final IProgrammingLanguage.CompileReport NOTHING_SAID = new IProgrammingLanguage.CompileReport(
+            IProgrammingLanguage.CompileResult.failed(List.of()), List.of(), false);
     /** The mode a file is read in when it is picked to be read as no language at all. */
     public static final String PLAIN_TEXT = "plaintext";
 
@@ -77,6 +84,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         private boolean saveHeld;
         private boolean closeHeld;
         private List<IProgrammingLanguage.Complaint> complaints = List.of();
+        private List<IProgrammingLanguage.Complaint> warnings = List.of();
 
         private Doc(final String path) {
             this.path = path;
@@ -107,6 +115,24 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         public List<IProgrammingLanguage.Complaint> complaints() {
             return this.complaints;
         }
+
+        /** What the compiler only warned of in it, as it stands. */
+        public List<IProgrammingLanguage.Complaint> warnings() {
+            return this.warnings;
+        }
+    }
+
+    /**
+     * A project as its build reads it.
+     *
+     * @param language the language it is built in, which for a site takes its pages and its Sigma# together
+     * @param paths    every source of it and of the libraries it stands on, by their paths on the disk
+     */
+    record Program(IProgrammingLanguage language, List<String> paths) {
+
+        Program {
+            paths = List.copyOf(paths);
+        }
     }
 
     /** A save on its way: the file, the text that was sent, and whether the tab closes once it is safe. */
@@ -126,6 +152,12 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
      * without projects leaves it at none, and a file is then checked at what the machine's compiler knows.
      */
     private ToIntFunction<String> projectVersion = path -> 0;
+    /** The program the file at a path is a source of, null for one that is a program of its own or of its folder. */
+    private Function<String, Program> programOf = path -> null;
+    /* The sources of programs as the disk holds them, by path, the ones asked for and the ones still to come. */
+    private final Map<String, String> programTexts = new HashMap<>();
+    private final Set<String> programAsked = new HashSet<>();
+    private final Set<String> programWaited = new HashSet<>();
 
     /*
      * The folder the workspace is on. It starts on the machine's own, and an editor that works in
@@ -138,6 +170,12 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
 
     /** The subfolders the player has opened up in a tree, by path. */
     private final Set<String> expanded = new LinkedHashSet<>();
+
+    /** What was written and not saved on the files a window left open is to open again, by path, until each comes. */
+    private final Map<String, String> unsaved = new HashMap<>();
+    /* The file somebody else at the machine has in front, and those they have on tabs that did not come yet. */
+    private String frontTold = "";
+    private List<String> missingTold = List.of();
 
     /** Folders still to be asked for, one at a time, since one listing is waited for at once. */
     private final ArrayDeque<String> toList = new ArrayDeque<>();
@@ -158,6 +196,11 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     /** Checks each file at the version of its language its project names, as {@code versionOf} reads it. */
     public void setProjectVersion(final ToIntFunction<String> versionOf) {
         this.projectVersion = versionOf;
+    }
+
+    /** Checks each file as a source of the program {@code asked} says it is one of, beside the others of it. */
+    void setPrograms(final Function<String, Program> asked) {
+        this.programOf = asked;
     }
 
     /* What is on the disk */
@@ -258,7 +301,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         if (listing.dir().equals(this.folder)) {
             this.files.clear();
             for (final DiskFilesPayload.WireFile file : listing.files()) {
-                if (!file.directory() && (languageOf(file.path()) != null || isListing(file.path()))) {
+                if (!file.directory() && (languageOf(file.path()) != null || isListing(file.path())
+                        || CssTyping.is(file.path()))) {
                     this.files.add(file);
                 }
             }
@@ -372,10 +416,20 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
 
     @Override
     public void onContent(final String path, final String content, final boolean exists) {
+        final int open = indexOf(path);
+        if (open >= 0) {
+            readAgain(this.docs.get(open), content);
+            if (!this.toOpen.isEmpty() || !this.endOn.isEmpty()) {
+                openNext();
+            }
+            return;
+        }
         final Doc doc = new Doc(path);
-        doc.area.setText(content)
+        final String left = this.unsaved.remove(path);
+        doc.area.setText(left != null ? left : content)
                 .setPalette(this.palette)
-                .setColouring(lines -> colour(path, lines));
+                .setColouring(colouring(path));
+        doc.dirty = left != null && !left.equals(content);
         final int[] landing = this.landings.remove(path);
         if (landing != null) {
             doc.area.document().setCursor(landing[0], landing[1]);
@@ -401,22 +455,56 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     }
 
     /**
-     * What is open here, as a window remembers it for the machine: the folder, then every file on a
-     * tab, then the one in front, a line each.
+     * Declares the files on the tabs, the one in front, the folders open in the tree, and what is written on each file
+     * with changes on no disk and on the one in front, told apart so that whoever writes on another, or on another
+     * place of the same one, keeps it. The folder is each editor's own to declare, before these.
+     *
+     * @param opener puts the files told on tabs, those alone: {@link #openOnly}, or an editor's own way, which may have
+     *               them wait for something
      */
-    public String describeOpen() {
-        final StringBuilder out = new StringBuilder(this.folder);
-        for (final Doc doc : this.docs) {
-            out.append('\n').append(doc.path);
+    void shares(final SharedFields fields, final Consumer<List<String>> opener) {
+        fields.text("front", () -> current() == null ? "" : current().path, this::frontTold)
+                .words("files", () -> this.docs.stream().map(Doc::path).toList(), opener)
+                .words("tree", () -> this.expanded, told -> {
+                    for (final String each : told) {
+                        if (!this.expanded.contains(each)) {
+                            toggleFolder(each);
+                        }
+                    }
+                    this.expanded.retainAll(told);
+                })
+                .each("text", this::textsTold, this::textTold)
+                .words("unsaved", () -> this.docs.stream().filter(Doc::dirty).map(Doc::path).toList(),
+                        this::unsavedTold);
+    }
+
+    /** The file somebody else at the machine has in front, by its path. */
+    String frontTold() {
+        return this.frontTold;
+    }
+
+    /** Has the files {@code told} on the tabs, those alone and in that order. */
+    void openOnly(final List<String> told) {
+        final Doc front = current();
+        this.docs.removeIf(doc -> !told.contains(doc.path));
+        this.docs.sort(Comparator.comparingInt(doc -> told.indexOf(doc.path)));
+        this.current = this.docs.indexOf(front);
+        final List<String> missing = told.stream().filter(path -> indexOf(path) < 0).toList();
+        if (OffscreenDesktop.drawingFace()) {
+            // A machine hands its files to who is at it alone: a face shows what is told of them.
+            missing.forEach(this::standIn);
+        } else if (!missing.isEmpty() && !missing.equals(this.missingTold)) {
+            openAll(missing, this.frontTold);
         }
-        final Doc current = current();
-        return out.append('\n').append(current == null ? "" : current.path).toString();
+        // One that cannot be opened is asked for once, and not again at each word told of the others.
+        this.missingTold = missing;
+        frontTold(this.frontTold);
     }
 
     /**
-     * Reads what {@link #describeOpen} wrote: the files go on tabs again, one after the other, and the
-     * one that was in front ends in front. The folder is the caller's to set, since each editor treats
-     * its folder differently.
+     * Reads what an editor wrote of its files before it declared them by name: the folder, then a line for each, then
+     * the one in front. They go on tabs again, one after the other. The folder is the caller's to set, since each
+     * editor treats its folder differently.
      */
     public void reopen(final String described) {
         final String[] lines = described.split("\n", -1);
@@ -432,7 +520,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         openAll(paths, lines[lines.length - 1]);
     }
 
-    /** The first line of what {@link #describeOpen} wrote: the folder it was on. */
+    /** The first line of what {@link #reopen} reads: the folder it was on. */
     public static String folderOf(final String described) {
         final int end = described.indexOf('\n');
         return end < 0 ? described : described.substring(0, end);
@@ -492,6 +580,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             if (doc.area.text().equals(pending.text())) {
                 doc.dirty = false;
             }
+            // What the disk has of it now, which is what the program it is in is read with once its tab is closed.
+            this.programTexts.put(doc.path, pending.text());
             // A save can be a file the folder did not have; the list and the survey read the disk again.
             refresh();
             if (this.surveyed.contains(dirOf(doc.path))) {
@@ -577,7 +667,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         }
         for (final Doc doc : this.docs) {
             if (doc.path.equals(path)) {
-                doc.area.setColouring(lines -> colour(path, lines));
+                doc.area.setColouring(colouring(path));
             }
         }
     }
@@ -609,9 +699,27 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
                 && MachineListing.claims(path.substring(dot + 1));
     }
 
+    /* How a file is coloured while it is written, a style sheet's with a sample of each colour it gives. */
+    private CodeArea.IColouring colouring(final String path) {
+        return new CodeArea.IColouring() {
+            @Override
+            public List<List<CodeRuns.Run>> runsOf(final List<String> lines) {
+                return colour(path, lines);
+            }
+
+            @Override
+            public Map<Integer, Integer> samplesOf(final List<String> lines) {
+                return CssTyping.is(path) ? CssTyping.samples(lines) : Map.of();
+            }
+        };
+    }
+
     /** The rows of a file, coloured as a listing or by whichever language owns it. */
     private List<List<CodeRuns.Run>> colour(final String path, final List<String> lines) {
         final boolean picked = this.modes.containsKey(path);
+        if (!picked && CssTyping.is(path)) {
+            return CodeRuns.byLine(lines, CssTyping.colours(lines));
+        }
         if (!picked && isListing(path)) {
             return colourListing(lines);
         }
@@ -699,6 +807,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         final IProgrammingLanguage language = sourceLanguageOf(doc.path);
         if (language == null) {
             doc.complaints = List.of();
+            doc.warnings = List.of();
             doc.area.setMarks(List.of());
             return;
         }
@@ -709,8 +818,25 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
          */
         final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
         sources.add(new IProgrammingLanguage.SourceText(doc.name(), doc.area.text()));
-        sources.addAll(siblingsOf(doc, language));
-        doc.complaints = about(doc.name(), complaintsOf(language, sources, doc.path()));
+        final Program program = this.programOf.apply(doc.path);
+        if (program != null) {
+            /*
+             * A file of a project is read as the project is built: in its language and beside every one of its sources,
+             * whatever folder they are in, so a class of a site is no page and a page knows the classes beside it. That
+             * the program starts nowhere is for its build to say, since no file of it is the one that is wrong.
+             */
+            final boolean whole = addProgram(program, doc, sources);
+            final IProgrammingLanguage.CompileReport said = whole ? reportOf(program.language(), sources, doc.path())
+                    : NOTHING_SAID;
+            doc.complaints = about(doc.name(), said.result().complaints()).stream()
+                    .filter(one -> !ProblemReport.aboutTheWhole(one)).toList();
+            doc.warnings = about(doc.name(), said.warnings());
+        } else {
+            sources.addAll(siblingsOf(doc, language));
+            final IProgrammingLanguage.CompileReport said = reportOf(language, sources, doc.path());
+            doc.complaints = about(doc.name(), said.result().complaints());
+            doc.warnings = about(doc.name(), said.warnings());
+        }
         final List<CodeArea.Mark> marks = new ArrayList<>(doc.complaints.size());
         for (final IProgrammingLanguage.Complaint complaint : doc.complaints) {
             marks.add(markOf(doc, complaint));
@@ -723,17 +849,70 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
      * every key, half written, and by whatever compiler another mod brought: one that breaks on it is a file that
      * could not be read, never the end of the player's game.
      */
-    private List<IProgrammingLanguage.Complaint> complaintsOf(final IProgrammingLanguage language,
-                                                              final List<IProgrammingLanguage.SourceText> sources,
-                                                              final String path) {
+    private IProgrammingLanguage.CompileReport reportOf(final IProgrammingLanguage language,
+                                                        final List<IProgrammingLanguage.SourceText> sources,
+                                                        final String path) {
         try {
-            return language.compile(sources, InstalledCompilers.options(language, "",
-                    this.projectVersion.applyAsInt(path))).complaints();
+            return language.report(sources, InstalledCompilers.options(language, "",
+                    this.projectVersion.applyAsInt(path)));
         } catch (final RuntimeException | StackOverflowError broken) {
             LOGGER.error("The {} compiler broke on the file {} as it was edited", language.id(), path, broken);
-            return List.of(new IProgrammingLanguage.Complaint(ProblemReport.nameOf(path), 1, 1, "",
-                    EditorTexts.COMPILER_BROKE.text()));
+            return new IProgrammingLanguage.CompileReport(IProgrammingLanguage.CompileResult.failed(List.of(
+                    new IProgrammingLanguage.Complaint(ProblemReport.nameOf(path), 1, 1, "",
+                            EditorTexts.COMPILER_BROKE.text()))), List.of(), false);
         }
+    }
+
+    /*
+     * Puts the program's other sources beside {@code doc}'s in {@code sources}, each under its own path, and says
+     * whether they are all there. One nobody has read yet is asked for, and the open files are read again when it
+     * comes; until then nothing is said of them, since every name in it would be called missing.
+     */
+    private boolean addProgram(final Program program, final Doc doc,
+                               final List<IProgrammingLanguage.SourceText> sources) {
+        final List<String> unread = new ArrayList<>();
+        boolean whole = true;
+        for (final String path : program.paths()) {
+            if (path.equals(doc.path)) {
+                continue;
+            }
+            final String text = programText(path);
+            if (text != null) {
+                sources.add(new IProgrammingLanguage.SourceText(path, text));
+            } else if (!this.programAsked.contains(path)) {
+                unread.add(path);
+            } else if (this.programWaited.contains(path)) {
+                whole = false;
+            }
+        }
+        // On a monitor's face the files are only looked at: their programs are read at the screen.
+        if (!unread.isEmpty() && !OffscreenDesktop.drawingFace()) {
+            this.programAsked.addAll(unread);
+            this.programWaited.addAll(unread);
+            VirtualStudioSources.read(this.host, unread, List.of(), read -> {
+                unread.forEach(this.programWaited::remove);
+                learn(read.texts());
+            });
+        }
+        return whole && unread.isEmpty();
+    }
+
+    /* A source of a program as the player sees it: the open copy, else what was last read or saved of it, else null. */
+    @Nullable
+    private String programText(final String path) {
+        for (final Doc open : this.docs) {
+            if (open.path.equals(path)) {
+                return open.area.text();
+            }
+        }
+        final String read = this.programTexts.get(path);
+        return read != null ? read : this.folderTexts.get(path);
+    }
+
+    /** Takes in what the disk holds of a program's sources, just read, and reads what is open again beside them. */
+    void learn(final Map<String, String> texts) {
+        this.programTexts.putAll(texts);
+        this.docs.forEach(this::recompile);
     }
 
     /*
@@ -747,7 +926,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         final String name = ProblemReport.nameOf(path);
         final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
         sources.add(new IProgrammingLanguage.SourceText(name, this.folderTexts.getOrDefault(path, "")));
-        final List<IProgrammingLanguage.Complaint> alone = complaintsOf(language, sources, path);
+        final List<IProgrammingLanguage.Complaint> alone = reportOf(language, sources, path).result().complaints();
         if (alone.isEmpty()) {
             return alone;
         }
@@ -759,7 +938,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
                         other.getValue()));
             }
         }
-        return sources.size() == 1 ? alone : about(name, complaintsOf(language, sources, path));
+        return sources.size() == 1 ? alone
+                : about(name, reportOf(language, sources, path).result().complaints());
     }
 
     /* The complaints about the file called {@code name}, and those about none in particular. */
@@ -1096,7 +1276,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             return;
         }
         final Doc copy = new Doc(path);
-        copy.area.setText(doc.area.text()).setPalette(this.palette).setColouring(lines -> colour(path, lines));
+        copy.area.setText(doc.area.text()).setPalette(this.palette).setColouring(colouring(path));
         copy.area.setTabSize(doc.area.tabSize());
         // On no disk until the machine says so: a save it refuses leaves the tab marked, and closing it asks.
         copy.dirty = true;
@@ -1131,7 +1311,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             return;
         }
         final Doc doc = new Doc(path);
-        doc.area.setText("").setPalette(this.palette).setColouring(lines -> colour(path, lines));
+        doc.area.setText("").setPalette(this.palette).setColouring(colouring(path));
         this.docs.add(doc);
         this.current = this.docs.size() - 1;
         doc.dirty = true;
@@ -1233,6 +1413,69 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         final Doc doc = current();
         if (doc != null) {
             doc.dirty = true;
+            recompile(doc);
+        }
+    }
+
+    /* What somebody else at the machine does in the same window */
+
+    private void frontTold(final String told) {
+        this.frontTold = told;
+        final int at = indexOf(told);
+        if (at >= 0) {
+            this.current = at;
+        } else if (!this.toOpen.isEmpty()) {
+            this.endOn = told;
+        }
+    }
+
+    /* What is written on each file whose text no disk has, and on the one in front, by its path. */
+    private Map<String, String> textsTold() {
+        final Map<String, String> out = new LinkedHashMap<>();
+        for (final Doc doc : this.docs) {
+            if (doc.dirty || doc == current()) {
+                out.put(doc.path, doc.area.text());
+            }
+        }
+        return out;
+    }
+
+    private void textTold(final String path, final String text) {
+        final int at = indexOf(path);
+        if (at < 0) {
+            this.unsaved.put(path, text);
+            return;
+        }
+        final Doc doc = this.docs.get(at);
+        if (!doc.area.text().equals(text)) {
+            doc.area.document().follow(text);
+            recompile(doc);
+        }
+    }
+
+    /* Marks the files told as changed, those alone; one saved meanwhile is read from the disk again. */
+    private void unsavedTold(final List<String> told) {
+        for (final Doc doc : List.copyOf(this.docs)) {
+            final boolean saved = doc.dirty && !told.contains(doc.path);
+            doc.dirty = told.contains(doc.path);
+            if (saved && doc != current() && !OffscreenDesktop.drawingFace()) {
+                CodeFileReplies.expectContent(this, doc.path);
+                PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, doc.path));
+            }
+        }
+    }
+
+    /* A file on a tab, with what is told of it to come, for a monitor's face. */
+    private void standIn(final String path) {
+        final Doc doc = new Doc(path);
+        doc.area.setText("").setPalette(this.palette).setColouring(colouring(path));
+        this.docs.add(doc);
+    }
+
+    /* A file already on a tab, as the disk has it now; one changed here since keeps what was written. */
+    private void readAgain(final Doc doc, final String content) {
+        if (!doc.dirty && !doc.area.text().equals(content)) {
+            doc.area.document().follow(content);
             recompile(doc);
         }
     }

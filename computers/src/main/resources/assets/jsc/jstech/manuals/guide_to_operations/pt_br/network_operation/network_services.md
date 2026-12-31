@@ -22,7 +22,7 @@ Table: Os serviços de um servidor
 | Cache Preditivo | Deixa na memória os itens mais procurados do servidor e reduz a latência de leitura em 15%, ou em 20% com um modelo de previsão carregado. | Standard |
 | Monitor de Integridade | Lê tudo de novo depois que um disco é trocado com o servidor ligado, para o índice da rede não ficar na dúvida. | Standard |
 | Compressor de Dados | Aperta os itens: cabe um quinto a mais nos discos, mas cada leitura demora dois ticks a mais. | Standard |
-| Serviço de Mensagens | Guarda as conversas da rede ([](jsc:messenger)). | Standard |
+| Serviço de Mensagens | Guarda as contas, as salas e as conversas do Messenger ([](jsc:messenger)). | Standard |
 | KnotHub | Guarda o código em que a rede está trabalhando, revisão por revisão ([](jsc:knot_and_knothub)). | Standard |
 | Soundfoundry Server | Transmite o catálogo de músicas para todos os Soundfoundry da rede ([](jsc:soundfoundry)). | Standard |
 | OpenSouk | Um site de compra e venda, com itens e arquivos por Teracoin ([](jsc:opensouk)). | Standard |

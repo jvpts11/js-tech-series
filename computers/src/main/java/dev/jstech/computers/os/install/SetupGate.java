@@ -84,6 +84,30 @@ public final class SetupGate {
      */
     public static Optional<Text> refusal(final IOsHost host, final ProgramSpec spec, final boolean removing,
                                          final boolean hasMedium) {
+        return refusal(host, spec, removing, hasMedium, spec.minDiskMb(), false);
+    }
+
+    /**
+     * Why the machine refuses a choice of the program's parts, from its disc, or empty when it may go ahead.
+     *
+     * @param addedMb   what the choice has yet to put on the disk
+     * @param mayChange whether a program that is there already may have its parts changed
+     */
+    public static Optional<Text> refusal(final IOsHost host, final ProgramSpec spec, final int addedMb,
+                                         final boolean mayChange) {
+        return refusal(host, spec, false, true, addedMb, mayChange);
+    }
+
+    /**
+     * Why the machine cannot run a program that was put on its disk while the disk was in no computer, in the words
+     * its setup would have refused it with; empty for a machine that can.
+     */
+    public static Optional<Text> cannotRun(final IOsHost host, final ProgramSpec spec) {
+        return eraRefusal(host, spec).or(() -> hostScope(host, spec)).or(() -> partsRefusal(host, spec));
+    }
+
+    private static Optional<Text> refusal(final IOsHost host, final ProgramSpec spec, final boolean removing,
+                                          final boolean hasMedium, final int neededMb, final boolean mayChange) {
         final ComputerConsoleState console = host.console();
         if (console == null) {
             return Optional.of(CANNOT_HOLD.text());
@@ -96,12 +120,12 @@ public final class SetupGate {
         if (spec.preinstalled()) {
             return Optional.of(COMES_WITH_EVERY_SYSTEM.with(name));
         }
-        if (installed(host, console, spec)) {
+        if (!mayChange && installed(host, console, spec)) {
             return Optional.of(ALREADY_INSTALLED.with(name));
         }
-        final Era era = host.displayEra();
-        if (spec.minEra() != HardwareEra.VINTAGE && era != null && !OsGating.canInstall(spec.minEra(), era)) {
-            return Optional.of(NEEDS_ERA.with(name, spec.minEra().text(), era.text()));
+        final Optional<Text> age = eraRefusal(host, spec);
+        if (age.isPresent()) {
+            return age;
         }
         final OsDef os = host.installedOs();
         if (os == null) {
@@ -119,26 +143,20 @@ public final class SetupGate {
         if (scope.isPresent()) {
             return scope;
         }
-        if (host.maxCpuMhz() < spec.minCpuMhz()) {
-            return Optional.of(NEEDS_PROCESSOR.with(name, spec.minCpuMhz(), host.maxCpuMhz()));
+        final Optional<Text> parts = partsRefusal(host, spec);
+        if (parts.isPresent()) {
+            return parts;
         }
-        // The professional programs ask more cores than one processor of their era has: a Workstation Computer's two.
-        final int cores = Workloads.minCores(spec.id().toString());
-        if (host.cpuCores() < cores) {
-            return Optional.of(NEEDS_CORES.with(name, cores, host.cpuCores()));
-        }
-        if (host.totalVramMb() < spec.minVramMb()) {
-            return Optional.of(NEEDS_VIDEO_MEMORY.with(name, spec.minVramMb(), host.totalVramMb()));
-        }
-        if (host.systemDiskFreeMb() < spec.minDiskMb()) {
-            return Optional.of(NEEDS_DISK.with(name, spec.minDiskMb(), host.systemDiskFreeMb()));
+        if (host.systemDiskFreeMb() < neededMb) {
+            return Optional.of(NEEDS_DISK.with(name, neededMb, host.systemDiskFreeMb()));
         }
         if (!hasMedium) {
             return Optional.of(PUT_DISC_IN.with(name));
         }
-        // The registry's own word is the last one, in case a rule lives there and nowhere above.
+        // The registry's own word is the last one, in case a rule lives there and nowhere above; the room was looked
+        // at by what is really asked for, which is not always the whole program.
         if (!framed && !OsRegistry.canInstallProgram(os.id(), spec.id(), host.maxCpuMhz(), host.totalVramMb(),
-                host.systemDiskFreeMb())) {
+                Math.max(spec.minDiskMb(), host.systemDiskFreeMb()))) {
             return Optional.of(CANNOT_INSTALL_HERE.with(name));
         }
         return Optional.empty();
@@ -150,7 +168,7 @@ public final class SetupGate {
      * <p>A Mainframe's services live on the Mainframe: one of them that is on it is installed whether
      * or not the console lists it, and removing it has to be allowed on the strength of the service.
      */
-    private static boolean installed(final IOsHost host, final ComputerConsoleState console, final ProgramSpec spec) {
+    static boolean installed(final IOsHost host, final ComputerConsoleState console, final ProgramSpec spec) {
         if (console.isInstalled(spec.id().toString())) {
             return true;
         }
@@ -159,6 +177,30 @@ public final class SetupGate {
             return service != null && service.installed();
         }
         return false;
+    }
+
+    /* A machine older than the hardware the program was written for. */
+    private static Optional<Text> eraRefusal(final IOsHost host, final ProgramSpec spec) {
+        final Era era = host.displayEra();
+        return spec.minEra() != HardwareEra.VINTAGE && era != null && !OsGating.canInstall(spec.minEra(), era)
+                ? Optional.of(NEEDS_ERA.with(spec.displayName(), spec.minEra().text(), era.text()))
+                : Optional.empty();
+    }
+
+    /* The parts the program asks for: its processor's pace and cores, and its video memory. */
+    private static Optional<Text> partsRefusal(final IOsHost host, final ProgramSpec spec) {
+        final String name = spec.displayName();
+        if (host.maxCpuMhz() < spec.minCpuMhz()) {
+            return Optional.of(NEEDS_PROCESSOR.with(name, spec.minCpuMhz(), host.maxCpuMhz()));
+        }
+        // The professional programs ask more cores than one processor of their era has: a Workstation Computer's two.
+        final int cores = Workloads.minCores(spec.id().toString());
+        if (host.cpuCores() < cores) {
+            return Optional.of(NEEDS_CORES.with(name, cores, host.cpuCores()));
+        }
+        return host.totalVramMb() < spec.minVramMb()
+                ? Optional.of(NEEDS_VIDEO_MEMORY.with(name, spec.minVramMb(), host.totalVramMb()))
+                : Optional.empty();
     }
 
     /** A program bound to one kind of machine refuses every other kind by name. */

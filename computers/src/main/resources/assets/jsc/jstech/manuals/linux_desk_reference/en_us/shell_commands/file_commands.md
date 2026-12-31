@@ -52,7 +52,11 @@ id: jsc:command/linux/touch
 id: jsc:command/linux/write
 ```
 
-cp makes a copy of a file, or of a whole folder on the same drive, and mv moves or renames one. If the second name is a folder, the file goes into it under the name it has. Neither writes over a file that is there already, so delete the old one first.
+mkdir makes one folder, inside a folder that is there. With -p it makes every folder on the way too: mkdir -p notes/2026/june.
+
+cp makes a copy of a file, and mv moves or renames one. If the last name is a folder, the file goes into it under the name it has, and then you can name several files at once: cp a.txt b.txt notes. A whole folder is copied with -r, which takes everything in it along: cp -r notes old_notes.
+
+Both write over a file that is there already, without a word. Look with ls before you type a name twice, or give -n, which leaves a file that is there as it is.
 
 ```command
 id: jsc:command/linux/cp
@@ -62,7 +66,7 @@ id: jsc:command/linux/cp
 id: jsc:command/linux/mv
 ```
 
-rm deletes one file for good: it does not pass through the trash of the desktop. rmdir removes a folder once it is empty.
+rm deletes files for good: they do not pass through the trash of the desktop. With -i it asks about each one first. rmdir removes a folder once it is empty, and rm -r removes a folder with everything in it.
 
 ```command
 id: jsc:command/linux/rm
@@ -113,17 +117,22 @@ id: jsc:command/linux/knot
 > [!PROBLEM] The command answers with a line that starts with usage.
 > It lacks a name. The line shows what goes after it: usage: cat <file> asks for the name of a file.
 
-> [!PROBLEM] The answer ends in "file not found".
-> No file of that name is in the folder you are in. Type ls to see the names, or pwd to see the folder.
+> [!PROBLEM] The answer ends in "No such file or directory".
+> Nothing of that name is in the folder you are in. Type ls to see the names, or pwd to see the folder. If you were making a file or a folder, the one it goes in is missing: make it first, with mkdir.
 
-> [!PROBLEM] The answer ends in "not enough free space on the disk".
+> [!PROBLEM] The answer ends in "No space left on device".
 > The disk is full. Type df to see how full each one is, then delete files or move them to another drive.
 
-> [!PROBLEM] rmdir says "The directory is not empty."
-> Delete the files in it first, or move them out.
+> [!PROBLEM] cp says "-r not specified; omitting directory".
+> You named a folder. Type cp -r to copy it with everything in it.
+
+> [!PROBLEM] The answer ends in "Is a directory".
+> rm deletes files only, unless you give it -r, and cat reads files only.
+
+> [!PROBLEM] The answer of rmdir ends in "Directory not empty".
+> Delete the files in it first, or move them out. rm -r deletes the folder and the files together.
 
 > [!PROBLEM] The mkfs.ext4 command says the file you named does not exist.
 > Name a partition and not a disk, such as /dev/sdb1. lsblk lists them.
-
 
 > [!SEE] jsc:file_tree, jsc:text_tools

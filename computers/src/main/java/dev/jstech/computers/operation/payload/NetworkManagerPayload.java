@@ -7,14 +7,16 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.NetworkStatistics;
+import dev.jstech.core.persistence.NetworkNames;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -29,13 +31,9 @@ public record NetworkManagerPayload(IHostAddress hostPos, String networkId, Stri
                                     List<IndexFrame> index)
         implements CustomPacketPayload {
 
-    public static final int MAX_NODES = 128;
-    /** The most frames the index lies on that the map is told of: the orchestrator and its Subframes. */
-    public static final int MAX_INDEX_FRAMES = 32;
     private static final int NETWORK_ID = 48;
     private static final int NODE_ID = 64;
     private static final int LINK_NAME = 64;
-    public static final int MAX_STAT_TYPES = 16;
     /* The capacity graph's samples, with room to spare. */
     public static final int MAX_GRAPH = 256;
     private static final int WEEK_HOURS = 168;
@@ -91,23 +89,64 @@ public record NetworkManagerPayload(IHostAddress hostPos, String networkId, Stri
     }
 
     /**
+     * How many of one type settled in each part of the last hour, of the last day and of the last 7 days, oldest first
+     * ({@link NetworkStatistics#counts}); empty for a period it had none in.
+     */
+    public record TypeCounts(byte type, int[] hour, int[] day, int[] week) {
+    }
+
+    /**
      * The Stats tab: each type over the last game hour, day and 7 days; the most Operations in flight at once this game
      * day and the tick it was reached; and the share of the orchestration capacity used in each sample of the last 2
      * game hours, oldest first, in percent.
      */
     public record Statistics(List<TypeStat> hour, List<TypeStat> day, List<TypeStat> week, int peakToday,
-                             long peakAt, byte[] graph) {
+                             long peakAt, byte[] graph, List<TypeCounts> counts) {
         public static final Statistics EMPTY = new Statistics(List.of(), List.of(), List.of(), 0, 0L, new byte[0]);
 
+        /** The same with nothing told of its parts of an hour, a day and a week. */
+        public Statistics(final List<TypeStat> hour, final List<TypeStat> day, final List<TypeStat> week,
+                          final int peakToday, final long peakAt, final byte[] graph) {
+            this(hour, day, week, peakToday, peakAt, graph, List.of());
+        }
+
+        // Hand-written because the field count is past what StreamCodec.composite overloads accept.
         public static final StreamCodec<RegistryFriendlyByteBuf, Statistics> STREAM_CODEC =
-                StreamCodec.composite(
-                        TypeStat.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_STAT_TYPES)), Statistics::hour,
-                        TypeStat.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_STAT_TYPES)), Statistics::day,
-                        TypeStat.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_STAT_TYPES)), Statistics::week,
-                        ByteBufCodecs.VAR_INT, Statistics::peakToday,
-                        ByteBufCodecs.VAR_LONG, Statistics::peakAt,
-                        ByteBufCodecs.byteArray(MAX_GRAPH), Statistics::graph,
-                        Statistics::new);
+                StreamCodec.of(Statistics::encode, Statistics::decode);
+
+        private static void encode(final RegistryFriendlyByteBuf buf, final Statistics statistics) {
+            for (final List<TypeStat> period : List.of(statistics.hour, statistics.day, statistics.week)) {
+                TypeStat.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, period);
+            }
+            buf.writeVarInt(statistics.peakToday);
+            buf.writeVarLong(statistics.peakAt);
+            ByteBufCodecs.byteArray(MAX_GRAPH).encode(buf, statistics.graph);
+            buf.writeVarInt(statistics.counts.size());
+            for (final TypeCounts counts : statistics.counts) {
+                buf.writeByte(counts.type());
+                buf.writeVarIntArray(counts.hour());
+                buf.writeVarIntArray(counts.day());
+                buf.writeVarIntArray(counts.week());
+            }
+        }
+
+        private static Statistics decode(final RegistryFriendlyByteBuf buf) {
+            final StreamCodec<RegistryFriendlyByteBuf, List<TypeStat>> period =
+                    TypeStat.STREAM_CODEC.apply(ByteBufCodecs.list());
+            final List<TypeStat> hour = period.decode(buf);
+            final List<TypeStat> day = period.decode(buf);
+            final List<TypeStat> week = period.decode(buf);
+            final int peakToday = buf.readVarInt();
+            final long peakAt = buf.readVarLong();
+            final byte[] graph = ByteBufCodecs.byteArray(MAX_GRAPH).decode(buf);
+            final int types = buf.readVarInt();
+            final List<TypeCounts> counts = new ArrayList<>();
+            for (int i = 0; i < types; i++) {
+                counts.add(new TypeCounts(buf.readByte(), buf.readVarIntArray(), buf.readVarIntArray(),
+                        buf.readVarIntArray()));
+            }
+            return new Statistics(hour, day, week, peakToday, peakAt, graph, counts);
+        }
 
         /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
         public Statistics {
@@ -115,6 +154,7 @@ public record NetworkManagerPayload(IHostAddress hostPos, String networkId, Stri
             day = List.copyOf(day);
             week = List.copyOf(week);
             graph = graph.clone();
+            counts = List.copyOf(counts);
         }
 
         /** The rows of the period of {@code hours}: 1, 24 or 168. */
@@ -173,7 +213,7 @@ public record NetworkManagerPayload(IHostAddress hostPos, String networkId, Stri
     /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
     public NetworkManagerPayload {
         nodes = List.copyOf(nodes);
-        index = List.copyOf(index.size() > MAX_INDEX_FRAMES ? index.subList(0, MAX_INDEX_FRAMES) : index);
+        index = List.copyOf(index);
     }
 
     /** A network's answer with no index parts drawn, as one without Subframes or an example shows it. */
@@ -187,19 +227,24 @@ public record NetworkManagerPayload(IHostAddress hostPos, String networkId, Stri
         IHostAddress.STREAM_CODEC.encode(buf, p.hostPos());
         ByteBufCodecs.stringUtf8(NETWORK_ID).encode(buf, p.networkId());
         ByteBufCodecs.stringUtf8(NetworkNames.MOST).encode(buf, p.networkName());
-        NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)).encode(buf, p.nodes());
+        NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, p.nodes());
         Hardware.STREAM_CODEC.encode(buf, p.hardware());
         Statistics.STREAM_CODEC.encode(buf, p.statistics());
-        IndexFrame.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_INDEX_FRAMES)).encode(buf, p.index());
+        IndexFrame.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, p.index());
     }
 
     private static NetworkManagerPayload decode(final RegistryFriendlyByteBuf buf) {
         return new NetworkManagerPayload(IHostAddress.STREAM_CODEC.decode(buf),
                 ByteBufCodecs.stringUtf8(NETWORK_ID).decode(buf),
                 ByteBufCodecs.stringUtf8(NetworkNames.MOST).decode(buf),
-                NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)).decode(buf),
+                NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
                 Hardware.STREAM_CODEC.decode(buf), Statistics.STREAM_CODEC.decode(buf),
-                IndexFrame.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_INDEX_FRAMES)).decode(buf));
+                IndexFrame.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf));
+    }
+
+    /** The same, told to the computer {@code asker}, which shows the network from where it is. */
+    public NetworkManagerPayload told(final IHostAddress asker) {
+        return new NetworkManagerPayload(asker, networkId, networkName, nodes, hardware, statistics, index);
     }
 
     @Override

@@ -37,6 +37,8 @@ final class CallDispatch {
     /** The most threads a program may have at once, its main one among them. */
     static final int MOST_THREADS = 64;
 
+    private static final TextKey NOT_ON_CARD = TextKey.of("jsc.vm.call_dispatch.not_on_card",
+            "a graphics card only computes: it cannot call %s.%s");
     private static final TextKey NOT_ANSWERED = TextKey.of("jsc.vm.call_dispatch.not_answered",
             "the runtime does not answer for %s");
     private static final TextKey NO_HANDLER = TextKey.of("jsc.vm.call_dispatch.no_handler",
@@ -87,6 +89,9 @@ final class CallDispatch {
             if (site.intrinsic() != null) {
                 this.answer(frame, site, line);
                 return;
+            }
+            if (this.process.current().card != null) {
+                throw new Halt(Halt.Reason.REFUSED, line, NOT_ON_CARD.with(named.owner(), named.name()));
             }
             if (site.handled() != null) {
                 this.handle(frame, site, line);

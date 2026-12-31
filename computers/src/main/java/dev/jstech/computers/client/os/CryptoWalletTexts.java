@@ -117,6 +117,8 @@ final class CryptoWalletTexts {
             "This wallet's file no longer holds its key.");
     static final TextKey NOTE_BAD_ADDRESS = TextKey.of("jsc.crypto_wallet.note.bad_address",
             "That is not a Teracoin address: one starts with trc1q or trc1z and has 35 letters.");
+    static final TextKey NOTE_MISTYPED = TextKey.of("jsc.crypto_wallet.note.mistyped",
+            "A letter of that address is wrong: its last six check the others.");
     static final TextKey NOTE_NOTHING = TextKey.of("jsc.crypto_wallet.note.nothing", "Type an amount to send.");
     static final TextKey NOTE_TOO_MUCH = TextKey.of("jsc.crypto_wallet.note.too_much",
             "The wallet does not hold that much.");

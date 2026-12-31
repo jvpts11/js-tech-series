@@ -12,7 +12,6 @@ import dev.jstech.computers.ai.WaferScale;
 import dev.jstech.computers.blockentity.RackUnitHost;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
-import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.NpuCardSpec;
@@ -39,13 +38,12 @@ import org.jetbrains.annotations.Nullable;
  * @param thermalMilli      what its heat leaves of its speed, in thousandths
  * @param vramBytes         its video memory, pooled with a rack's when a GPU Interconnect Switch joins it
  * @param memoryBytes       its system memory
- * @param disk              its fastest disk, which writes a model's weights
  * @param waferTokens       its share of its rack's Cerebrum CS-3s each tick, while a model fits on their wafers
  * @param waferBytes        the memory on those wafers
  */
 public record AiMachine(NodeUuid node, boolean running, boolean framework, boolean serves, boolean aiServer,
                         long processorCapacity, long trainCards, long npuTops, int thermalMilli, long vramBytes,
-                        long memoryBytes, StorageTier disk, long waferTokens, long waferBytes) {
+                        long memoryBytes, long waferTokens, long waferBytes) {
 
     private static final long MB = 1L << 20;
 
@@ -88,12 +86,6 @@ public record AiMachine(NodeUuid node, boolean running, boolean framework, boole
             vram = rackVram(unit);
         }
         final long memory = host.ramBuffer() * StorageTier.MB_PER_ITEM * MB;
-        StorageTier disk = StorageTier.HDD;
-        for (final DiskSpec spec : build.disks()) {
-            if (spec.tier().compareTo(disk) > 0) {
-                disk = spec.tier();
-            }
-        }
         final int thermal = (int) Math.max(0L, Math.min(1_000L, Math.round(host.heatClock() * 1_000.0)));
         // An AI Server drives its rack's CS-3s with the rack's other running AI Servers, each taking an even share.
         long waferTokens = 0L;
@@ -105,7 +97,7 @@ public record AiMachine(NodeUuid node, boolean running, boolean framework, boole
             waferBytes = wafers * WaferScale.WAFER_BYTES;
         }
         return new AiMachine(host.nodeUuid(), host.isRunning(), framework, AiSoftware.serves(host), aiServer,
-                build.totalCapacity(), trainCards, tops, thermal, vram, memory, disk, waferTokens, waferBytes);
+                build.totalCapacity(), trainCards, tops, thermal, vram, memory, waferTokens, waferBytes);
     }
 
     /** The tokens it trains with each tick, a model fitting on any wafer it drives: its processors, cards and wafer. */

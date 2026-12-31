@@ -1,0 +1,13 @@
+{
+  "dark": "#FF3A3A3E",
+  "darkInk": "#FFF0F0F4",
+  "flatMine": "#FF0A84FF",
+  "flatMineInk": "#FFFFFFFF",
+  "flatTheirs": "#FFE5E5EA",
+  "ink": "#FF141414",
+  "mineFoot": "#FFC8E4FF",
+  "mineTop": "#FF8AC4FF",
+  "shine": "#70FFFFFF",
+  "theirsFoot": "#FFF4F4F6",
+  "theirsTop": "#FFD8D8DC"
+}

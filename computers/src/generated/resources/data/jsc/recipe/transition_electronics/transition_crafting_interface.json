@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:polycarbonate_sheet"
+      "tag": "c:sheets/polycarbonate"
     },
     {
       "count": 1,

@@ -87,6 +87,30 @@ class InstallerFlowTest {
         assertEquals(1, flow.targetSlot());
     }
 
+    /** A player's own system never goes over what a full disk holds, unless the disk is erased for it. */
+    @Test
+    void plain_onAFullDiskWaitsForItToBeErased() {
+        final InstallerFlow flow = InstallerFlow.quoted(InstallerStyle.PLAIN, "jsc:player/alex/ember", "Ember", 2_048,
+                100, List.of(FULL_WITH_UBUNTU), "lab", List.of(), "");
+        flow.next();
+        assertEquals(InstallerPage.DISK, flow.page());
+        flow.next();
+        assertEquals(InstallerPage.DISK, flow.page(), "Enter does not start the copy");
+        flow.askErase(1);
+        flow.confirmErase();
+        flow.next();
+        assertEquals(InstallerPage.COPY, flow.page());
+    }
+
+    /** MC-NET's one page is its disk page too. */
+    @Test
+    void mcNet_doesNotStartOverAFullDisk() {
+        final InstallerFlow flow = InstallerFlow.quoted(InstallerStyle.MC_NET, "jsc:mc_net", "MC-NET", 2_048, 100,
+                List.of(FULL_WITH_UBUNTU), "core", List.of(), "");
+        flow.next();
+        assertEquals(InstallerPage.WELCOME, flow.page());
+    }
+
     @Test
     void askErase_answeredNo_leavesTheDiskAsItWas() {
         final InstallerFlow flow = frames11(List.of(FULL_WITH_UBUNTU));
@@ -187,6 +211,22 @@ class InstallerFlowTest {
             flow.advance(flow.ticksUnlocked());
         }
         assertEquals(InstallerPage.DONE, flow.page(), "nobody answers a JumpStart install, and it still ends");
+    }
+
+    @Test
+    void restedOnTheLastPage_isOnlyOfAnInstallNobodyAnswersAndAfterAWhile() {
+        final InstallerFlow answered = framesXp(List.of(EMPTY_500));
+        answered.goTo(InstallerPage.DONE);
+        final InstallerFlow alone = framesXp(List.of(EMPTY_500));
+        alone.startHandsOff();
+        assertFalse(alone.restedOnTheLastPage(), "it is still at work");
+        alone.goTo(InstallerPage.DONE);
+        int ticks = 1;
+        while (!alone.restedOnTheLastPage() && ticks < 1000) {
+            ticks++;
+            assertFalse(answered.restedOnTheLastPage(), "one a player answers waits for them");
+        }
+        assertEquals(100, ticks, "five seconds to read that it is done");
     }
 
     @Test

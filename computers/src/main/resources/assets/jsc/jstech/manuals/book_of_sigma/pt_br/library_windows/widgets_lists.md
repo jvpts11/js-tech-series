@@ -31,10 +31,10 @@ Table: As tabelas e as árvores
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
-| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.AddItemRow, Table.Clear, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
+| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.AddItemRow, Table.Clear, Table.ClearColumns, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
 | `TreeView` | `TreeView.new()` | `TreeView.Add, TreeView.Clear, TreeView.NodeText, TreeView.Count, TreeView.Selected, TreeView.OnSelect` |
 
-Em uma Table, Table.AddColumn(header) cria uma coluna, e Table.AddRow recebe de um a quatro textos, ou uma lista de textos para uma linha maior. O Table.AddItemRow, da versão 3, recebe o id de um item e mais um a três textos, e mostra o ícone do item na primeira célula, ao lado do primeiro texto. Table.Cell(row, column) devolve o texto daquele lugar, com a linha e a coluna contadas a partir de 1.
+Em uma Table, Table.AddColumn(header) cria uma coluna, e Table.AddRow recebe de um a quatro textos, ou uma lista de textos para uma linha maior. O Table.AddItemRow, da versão 3, recebe o id de um item e mais um a três textos, e mostra o ícone do item na primeira célula, ao lado do primeiro texto. Table.Cell(row, column) devolve o texto daquele lugar, com a linha e a coluna contadas a partir de 1. O Table.Clear() tira as linhas e deixa as colunas. O Table.ClearColumns(), da versão 3, tira as duas coisas, para uma tabela que vai mostrar outra resposta, com outras colunas.
 
 Em uma TreeView, TreeView.Add(text) devolve o número do nó que criou, e TreeView.Add(text, parent) põe o nó novo embaixo do nó com esse número. O TreeView.NodeText devolve o texto de um nó pelo número dele. Table e TreeView são da versão 2.
 
@@ -99,7 +99,7 @@ Table: Os outros widgets
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
-| `TextArea` | `TextArea.new(), TextArea.new(text)` | `TextArea.Text, TextArea.OnChange` |
+| `TextArea` | `TextArea.new(), TextArea.new(text)` | `TextArea.Text, TextArea.Monospaced, TextArea.OnChange, TextArea.OnFocus` |
 | `NumberBox` | `NumberBox.new(), NumberBox.new(least, most)` | `NumberBox.Value, NumberBox.Least, NumberBox.Most, NumberBox.Step, NumberBox.OnChange` |
 | `Slider` | `Slider.new(), Slider.new(least, most)` | `Slider.Value, Slider.Least, Slider.Most, Slider.Step, Slider.OnChange` |
 | `GroupBox` | `GroupBox.new(), GroupBox.new(text)` | `GroupBox.Text, GroupBox.Content` |

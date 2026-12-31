@@ -17,9 +17,11 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * OpenWindows' desk on Solarix 2 (computers/docs/design/operating-systems.md), as the approved picture draws it: no
@@ -51,10 +53,14 @@ final class OpenLookShell {
     private static final TextKey INTRO = TextKey.of("jsc.desktop.open_look.intro", "Desktop Intro...");
     private static final TextKey EXIT = TextKey.of("jsc.desktop.open_look.exit", "Exit...");
 
-    /* The programs under Programs, the DeskSet's, and under Utilities, in the order Sun's menus listed them. */
+    /* The programs under Programs, the DeskSet's, in the order Sun's menus listed them. */
     private static final List<String> DESKSET = List.of("jsc:files", "jsc:command_prompt", "jsc:editor",
             "jsc:calculator");
-    private static final List<String> TOOLS = List.of("jsc:system_monitor", "jsc:network");
+    /* What the menu's own rows open, and with the DeskSet everything of it that is not under Utilities. */
+    private static final String SETTINGS = "jsc:settings";
+    private static final String HELP_VIEWER = "jsc:help_viewer";
+    private static final Set<String> IN_THE_MENU = Set.of("jsc:files", "jsc:command_prompt", "jsc:editor",
+            "jsc:calculator", SETTINGS, HELP_VIEWER);
     private static final String[] PIN = {".##...", "#..###", ".##..."};
     private static final int MENU_W = 96;
     private static final int ROW = 9;
@@ -116,15 +122,20 @@ final class OpenLookShell {
         }
         final Colours c = PALETTE.get();
         final Font font = this.desktop.textFont();
-        final List<Row> rows = List.of(new Row(GameText.resolve(PROGRAMS.text()), true, () -> this.submenu = 0),
-                new Row(GameText.resolve(UTILITIES.text()), true, () -> this.submenu = 1),
-                new Row(GameText.resolve(PROPERTIES.text()), false, () -> this.open("jsc:settings")),
-                new Row(GameText.resolve(HELP.text()), false, () -> this.open("jsc:help_viewer")),
-                new Row(GameText.resolve(INTRO.text()), false, () -> this.open("jsc:help_viewer")),
-                new Row(GameText.resolve(EXIT.text()), false, () -> {
-                    this.close();
-                    this.desktop.power().open();
-                }));
+        final List<Launcher> utilities = this.utilities();
+        final List<Row> rows = new ArrayList<>();
+        rows.add(new Row(GameText.resolve(PROGRAMS.text()), true, () -> this.submenu = ROWS_PROGRAMS));
+        // A machine with nothing more than the DeskSet has no Utilities, rather than an empty menu of them.
+        if (!utilities.isEmpty()) {
+            rows.add(new Row(GameText.resolve(UTILITIES.text()), true, () -> this.submenu = ROWS_UTILITIES));
+        }
+        rows.add(new Row(GameText.resolve(PROPERTIES.text()), false, () -> this.open(SETTINGS)));
+        rows.add(new Row(GameText.resolve(HELP.text()), false, () -> this.open(HELP_VIEWER)));
+        rows.add(new Row(GameText.resolve(INTRO.text()), false, () -> this.open(HELP_VIEWER)));
+        rows.add(new Row(GameText.resolve(EXIT.text()), false, () -> {
+            this.close();
+            this.desktop.power().open();
+        }));
         final int h = 16 + rows.size() * ROW + 4;
         final int x = Math.min(this.menuX, sw - MENU_W - 4);
         final int y = Math.min(this.menuY, sh - h - 4);
@@ -147,31 +158,56 @@ final class OpenLookShell {
             this.hits.addFirst(new Hit(x, ry - 1, MENU_W, ROW, row.action()));
         }
         if (this.submenu >= 0) {
-            final List<String> ids = this.submenu == ROWS_PROGRAMS ? DESKSET : TOOLS;
-            final List<Launcher> launchers = new ArrayList<>();
-            for (final String id : ids) {
-                final Launcher launcher = this.desktop.catalogue().find(l -> l.programId() != null
-                        && l.programId().toString().equals(id));
-                if (launcher != null) {
-                    launchers.add(launcher);
-                }
-            }
-            final int sx = x + MENU_W - 2;
-            final int sy = y + 17 + (this.submenu == ROWS_UTILITIES ? ROW : 0) - 3;
-            final int shH = launchers.size() * ROW + 6;
-            box(g, c, sx, sy, MENU_W, shH);
+            final List<Launcher> launchers = this.submenu == ROWS_PROGRAMS ? this.deskSet() : utilities;
+            // As many to a column as the glass is tall for, and as many columns as they take.
+            final int most = Math.max(1, (sh - 16) / ROW);
+            final int columns = Math.max(1, (launchers.size() + most - 1) / most);
+            final int down = Math.min(launchers.size(), most);
+            final int shH = down * ROW + 6;
+            final int sx = Math.max(4, Math.min(x + MENU_W - 2, sw - columns * MENU_W - 4));
+            final int sy = Math.max(4, Math.min(y + 14 + this.submenu * ROW, sh - shH - 4));
+            box(g, c, sx, sy, columns * MENU_W, shH);
             for (int i = 0; i < launchers.size(); i++) {
                 final Launcher launcher = launchers.get(i);
-                final int ry = sy + 3 + i * ROW;
-                final boolean lit = lmx >= sx && lmx < sx + MENU_W && lmy >= ry - 1 && lmy < ry + ROW - 1;
+                final int rx = sx + i / most * MENU_W;
+                final int ry = sy + 3 + i % most * ROW;
+                final boolean lit = lmx >= rx && lmx < rx + MENU_W && lmy >= ry - 1 && lmy < ry + ROW - 1;
                 if (lit) {
-                    g.fill(sx + 2, ry - 1, sx + MENU_W - 2, ry + ROW - 1, c.lit());
+                    g.fill(rx + 2, ry - 1, rx + MENU_W - 2, ry + ROW - 1, c.lit());
                 }
-                TextWall.draw(g, font, TextWall.clip(font, launcher.label(), MENU_W - 10), sx + 6, ry,
+                TextWall.draw(g, font, TextWall.clip(font, launcher.label(), MENU_W - 10), rx + 6, ry,
                         lit ? c.litInk() : c.line());
-                this.hits.addFirst(new Hit(sx, ry - 1, MENU_W, ROW, () -> this.run(launcher)));
+                this.hits.addFirst(new Hit(rx, ry - 1, MENU_W, ROW, () -> this.run(launcher)));
             }
         }
+    }
+
+    /* The DeskSet, as much of it as the machine has. */
+    private List<Launcher> deskSet() {
+        final List<Launcher> out = new ArrayList<>();
+        for (final String id : DESKSET) {
+            final Launcher launcher = this.launcherOf(id);
+            if (launcher != null) {
+                out.add(launcher);
+            }
+        }
+        return out;
+    }
+
+    /* Everything else the machine can start that the menu has no row of its own for: its tools and what was put on. */
+    private List<Launcher> utilities() {
+        final List<Launcher> out = new ArrayList<>();
+        for (final Launcher launcher : this.desktop.catalogue().all()) {
+            if (launcher.programId() == null || !IN_THE_MENU.contains(launcher.programId().toString())) {
+                out.add(launcher);
+            }
+        }
+        return out;
+    }
+
+    @Nullable
+    private Launcher launcherOf(final String id) {
+        return this.desktop.catalogue().find(l -> l.programId() != null && l.programId().toString().equals(id));
     }
 
     /** A click on the menu or on an icon; one anywhere else while the menu is up puts it away. */
@@ -190,8 +226,7 @@ final class OpenLookShell {
     }
 
     private void open(final String id) {
-        final Launcher launcher = this.desktop.catalogue().find(l -> l.programId() != null
-                && l.programId().toString().equals(id));
+        final Launcher launcher = this.launcherOf(id);
         if (launcher != null) {
             this.run(launcher);
         } else {

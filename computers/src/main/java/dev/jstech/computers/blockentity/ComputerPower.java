@@ -266,11 +266,16 @@ final class ComputerPower {
         tag.putBoolean("ManualOn", this.manualOn);
         tag.putBoolean("AutoStart", this.autoStart);
         tag.putLong("UpSince", this.phases.upSince());
+        tag.putBoolean("AtFirmware", this.phases.atFirmware());
     }
 
     void load(final CompoundTag tag) {
         this.manualOn = tag.getBoolean("ManualOn");
         this.autoStart = tag.getBoolean("AutoStart");
         this.phases.restoreUpSince(this.manualOn ? tag.getLong("UpSince") : 0L);
+        if (this.manualOn && tag.getBoolean("AtFirmware")) {
+            // Left at its firmware's setup, it had started nothing: it stands there again.
+            this.phases.standAtFirmware();
+        }
     }
 }

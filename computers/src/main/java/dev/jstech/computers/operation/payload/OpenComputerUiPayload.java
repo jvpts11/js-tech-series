@@ -23,9 +23,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param host         the computer block position
  * @param monitorPos   the monitor the player used
  * @param firmwareKind the id of the {@code FirmwareKind} to render
+ * @param house        the id of the {@code FirmwareHouse} whose firmware it is
  * @param name         the host's display name
  */
-public record OpenComputerUiPayload(IHostAddress host, IHostAddress monitorPos, int firmwareKind,
+public record OpenComputerUiPayload(IHostAddress host, IHostAddress monitorPos, int firmwareKind, int house,
                                     String name) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<OpenComputerUiPayload> TYPE =
@@ -36,6 +37,7 @@ public record OpenComputerUiPayload(IHostAddress host, IHostAddress monitorPos, 
                     IHostAddress.STREAM_CODEC, OpenComputerUiPayload::host,
                     IHostAddress.STREAM_CODEC, OpenComputerUiPayload::monitorPos,
                     ByteBufCodecs.VAR_INT, OpenComputerUiPayload::firmwareKind,
+                    ByteBufCodecs.VAR_INT, OpenComputerUiPayload::house,
                     ByteBufCodecs.STRING_UTF8, OpenComputerUiPayload::name,
                     OpenComputerUiPayload::new);
 

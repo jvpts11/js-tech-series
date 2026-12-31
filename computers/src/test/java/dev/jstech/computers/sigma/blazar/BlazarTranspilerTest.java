@@ -101,11 +101,11 @@ class BlazarTranspilerTest {
     void translate_keepsAnAddressAndADoubledAtAsText() {
         final BlazarTranspiler.Translation read = BlazarTranspiler.translate("Mail.blz", """
                 @page "/mail"
-                <p>Write to admin@ores.net, or @@ores.</p>
+                <p>Write to admin@iron.net, or @@works.</p>
                 """);
         assertTrue(read.problems().isEmpty(), read.problems().toString());
-        assertTrue(read.source().contains("admin@ores.net, or @ores."), read.source());
-        assertFalse(read.source().contains("w.Text(\"\" + (ores"), read.source());
+        assertTrue(read.source().contains("admin@iron.net, or @works."), read.source());
+        assertFalse(read.source().contains("w.Text(\"\" + (works"), read.source());
     }
 
     @Test

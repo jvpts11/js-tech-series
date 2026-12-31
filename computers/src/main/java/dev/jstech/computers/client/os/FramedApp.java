@@ -14,6 +14,7 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -37,6 +38,11 @@ final class FramedApp implements IDesktopApp {
         this.version = version;
         this.skin = OsSkin.forDesktop(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, version.desktop()));
         inner.applySkin(skin);
+    }
+
+    /** The program inside the frame. */
+    IDesktopApp inner() {
+        return inner;
     }
 
     @Override public String title() {
@@ -73,6 +79,36 @@ final class FramedApp implements IDesktopApp {
         return inner.placeIconId();
     }
 
+    @Override public boolean fillsWindow() {
+        return inner.fillsWindow();
+    }
+
+    @Override public boolean onGlass() {
+        return inner.onGlass();
+    }
+
+    @Override public int titleRoom() {
+        return inner.titleRoom();
+    }
+
+    @Override public void drawTitle(final GuiGraphics graphics, final Font font, final TitleBand band,
+                                    final int mouseX, final int mouseY) {
+        inner.drawTitle(graphics, font, band, mouseX, mouseY);
+    }
+
+    @Override public boolean renderTitleBar(final GuiGraphics graphics, final Font font, final int x, final int y,
+                                            final int width, final int end, final int mouseX, final int mouseY) {
+        return inner.renderTitleBar(graphics, font, x, y, width, end, mouseX, mouseY);
+    }
+
+    @Override public boolean onTitleBar(final double mouseX, final double mouseY) {
+        return inner.onTitleBar(mouseX, mouseY);
+    }
+
+    @Override public List<MenuStrip.Menu> barMenus() {
+        return inner.barMenus();
+    }
+
     @Override public boolean drawsOwnFrame() {
         return inner.drawsOwnFrame();
     }
@@ -99,6 +135,14 @@ final class FramedApp implements IDesktopApp {
 
     @Override public void restoreState(final String state) {
         inner.restoreState(state);
+    }
+
+    @Override public boolean followState(final String state) {
+        return inner.followState(state);
+    }
+
+    @Override public void shares(final SharedFields fields) {
+        inner.shares(fields);
     }
 
     @Override public void showExample(final String example) {

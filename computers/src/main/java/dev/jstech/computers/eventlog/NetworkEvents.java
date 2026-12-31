@@ -7,11 +7,13 @@
  */
 package dev.jstech.computers.eventlog;
 
+import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.machine.NetworkListening;
 import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextHolder;
@@ -74,11 +76,17 @@ public final class NetworkEvents {
     public static final TextKey TOOK_OVER = TextKey.of("jsc.event_log.took_over", "Took the network over");
     public static final TextKey BACK_AS_SUBFRAME = TextKey.of("jsc.event_log.back_as_subframe",
             "Back, its place taken: goes on as a Subframe");
+    /** A Subframe that ran the network while its Mainframe was gone gives it to the one that is here. */
+    public static final TextKey HANDED_BACK = TextKey.of("jsc.event_log.handed_back",
+            "Gave the network back to its Mainframe and lends again");
     public static final TextKey ENGINE_STAYS = TextKey.of("jsc.event_log.engine_stays", "Engine stays %s");
     public static final TextKey ENGINE_NOW = TextKey.of("jsc.event_log.engine_now", "Engine is now %s");
     public static final TextKey NO_ENGINE = TextKey.of("jsc.event_log.no_engine", "The network has no engine now");
-    public static final TextKey OPERATIONS_DISCARDED = TextKey.of("jsc.event_log.operations_discarded",
-            "%s of its Operations DISCARDED");
+    public static final CountText OPERATIONS_DISCARDED = new CountText(
+            TextKey.of("jsc.event_log.operations_discarded.one", "%s of its Operations was DISCARDED"),
+            TextKey.of("jsc.event_log.operations_discarded", "%s of its Operations were DISCARDED"));
+    public static final TextKey NO_OPERATION_LOST = TextKey.of("jsc.event_log.no_operation_lost",
+            "None of its Operations was lost");
     public static final TextKey ON_UPS = TextKey.of("jsc.event_log.on_ups",
             "On its UPS's battery: the power went");
     public static final TextKey ANCHOR_SHORT = TextKey.of("jsc.event_log.anchor_short",
@@ -168,11 +176,11 @@ public final class NetworkEvents {
     }
 
     /**
-     * What the log calls a machine: the name a player gave it, else its id ({@link #machineId}), as the network names
-     * its servers ({@code SRV-3fa2c1}).
+     * What the log calls a machine: the name a player gave it, else the hostname it is born with ({@code srv-3fa2c1}),
+     * as every other list of the network does.
      */
     public static String machineName(final String customName, final HostScope machine, final NodeUuid node) {
-        return customName.isEmpty() ? machineId(machine, node) : customName;
+        return customName.isEmpty() ? Hostnames.auto(machine.id(), node.value()) : customName;
     }
 
     /**

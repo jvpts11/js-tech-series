@@ -33,7 +33,7 @@ Table: Os subcomandos
 | `status` | Mostra a instalação que está rodando, ou a última. |
 | `cancel` | Para a instalação depois que os nós que estão sendo gravados terminarem. |
 
-Tanto faz escrever o nome com letra maiúscula ou minúscula. Se ele tiver espaços, coloque entre aspas, como em cluster nodes "Roteador · NORTE". O install responde com o trabalho que começou, quantos nós ele grava ao mesmo tempo, e o lembrete de acompanhar com cluster status. A linha do status diz qual é o trabalho e quantos nós estão concluídos, gravando, na fila e ignorados.
+Tanto faz escrever o nome com letra maiúscula ou minúscula. Se ele tiver espaços, coloque entre aspas, como em cluster nodes "Roteador · DC1". O install responde com o trabalho que começou, quantos nós ele grava ao mesmo tempo, e o lembrete de acompanhar com cluster status. A linha do status diz qual é o trabalho e quantos nós estão concluídos, gravando, na fila e ignorados.
 
 Table: As colunas do list
 

@@ -72,6 +72,8 @@ public class ImmersionTankBlockEntity extends ServerRackBlockEntity {
     private int ticks;
     /* The fluid held goes to every player who sees the tank, whose model shows it; the rest only to its screen. */
     private final DerivedInt fluidShown = fields().derived("TankFluid", this::fluidCode).toClient();
+    /* How high its fluid stands, in pixels, told to who sees it only as it rises or falls by one. */
+    private final DerivedInt levelShown = fields().derived("TankLevel", this::levelPixels).toClient();
     private final DerivedInt amountShown = fields().derived("TankAmount", fluid::getFluidAmount).toMenu();
     private final DerivedInt budgetShown = fields().derived("TankBudget", () -> budgetWatts).toMenu();
     private final DerivedInt loadShown = fields().derived("TankLoad", this::thermalLoadWatts).toMenu();
@@ -84,6 +86,9 @@ public class ImmersionTankBlockEntity extends ServerRackBlockEntity {
 
     /** How much fluid the tank holds, in millibuckets: sixteen buckets. */
     public static final int CAPACITY = 16_000;
+    /* The pixels a full tank stands high: to its brim, or as far as the two-phase fluid's coil. */
+    private static final double FULL = 25;
+    private static final double FULL_UNDER_THE_COIL = 21.5;
     /* Below this share of its fluid a server's top stands out of it, and the tank takes less heat away. */
     public static final double FULL_DEPTH = 0.75;
     /* Below this share the FLUID lamp asks for topping up. */
@@ -285,6 +290,14 @@ public class ImmersionTankBlockEntity extends ServerRackBlockEntity {
         return fluidShown.getAsInt();
     }
 
+    /**
+     * How high the fluid stands over the tank's floor, in pixels, as who sees the tank knows it: none for an empty
+     * one, and at least one for any fluid at all. The two-phase fluid stops short of the brim, under its cold coil.
+     */
+    public int levelShown() {
+        return levelShown.getAsInt();
+    }
+
     public int amountShown() {
         return amountShown.getAsInt();
     }
@@ -312,6 +325,14 @@ public class ImmersionTankBlockEntity extends ServerRackBlockEntity {
     /** How many of the own bays of the server seated at {@code seat} hold a drive, as the menu last had it. */
     public int drivesShown(final int seat) {
         return seat >= 0 && seat < CAPACITY_U ? drivesShown[seat].getAsInt() : 0;
+    }
+
+    private int levelPixels() {
+        if (fluid.getFluidAmount() == 0) {
+            return 0;
+        }
+        final double most = kind() == ImmersionFluids.Kind.TWO_PHASE ? FULL_UNDER_THE_COIL : FULL;
+        return Math.max(1, (int) Math.round(most * level()));
     }
 
     @Override

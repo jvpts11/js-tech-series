@@ -26,14 +26,14 @@ Table: How wide a survey reaches
 | 128 x 128 | 48 |
 | 256 x 256 | 48, of an Exa supercomputer |
 
-The station stands in the middle of the square it surveys. It finds every block the game counts as an ore, those of other mods too.
+The station stands in the middle of the square it surveys. It finds every block the game counts as an ore, those of other mods too, and counts an ore as one whatever rock it lies in: iron in deepslate is iron.
 
 ## Making a survey
 
 1. Place the station over the ground you want to know. It is two blocks long.
 2. Join a data cable to the port on the back of its rear block, an access or a backbone cable up to the Standard's ([](jsc:data_cables)).
 3. Open its window. It shows the station's name and address, the square, the supercomputers that can image it (enough or too small) and the survey under way.
-4. Pick the square, and the supercomputer if you have more than one.
+4. Pick the square, and the supercomputer if you have more than one. Until you pick one, the square is the largest your supercomputers can image. If none can image the one you picked, the window says so in amber: START still records it, and the file waits for a bigger supercomputer.
 5. Press START. It records 512 strikes, half a second apart, which takes a little over four minutes. STOP lets go of what it has.
 6. Wait for the imaging. The station sends the file by itself, as a SEISMIC job ([](jsc:slurry)), and shows how far it is. A square of 64 x 64 takes about 12 minutes on ordinary Standard nodes.
 7. When the window says "Imaged whole: open it in the Seismic Viewer", do so.

@@ -340,13 +340,13 @@ public final class MouldingGameTests {
     private static BlockPos linkedMoulder(final GameTestHelper helper) {
         final ChainMachine moulder = machine("injection_moulder");
         final BlockPos terminal = formed(helper, moulder);
-        TestCables.lay(helper, place(moulder, "peripheral_port").east(), ComputingModule.VINTAGE_PERIPHERAL_CABLE);
+        TestCables.lay(helper, place(moulder, "peripheral_port").south(), ComputingModule.VINTAGE_PERIPHERAL_CABLE);
         EraNetwork.runningComputer(TestWorldBuilder.forGameTest(helper), EraKit.LEGACY, computerPlace());
         return terminal;
     }
 
     private static BlockPos computerPlace() {
-        return place(machine("injection_moulder"), "peripheral_port").east(2);
+        return place(machine("injection_moulder"), "peripheral_port").south(2);
     }
 
     private static AbstractComputerBlockEntity computer(final GameTestHelper helper) {

@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Frames Pocket's programs, as the K0.11 apps page drew its network: a white window under the system's title bar,
+ * Frames Pocket's programs, as its network shows them best: a white window under the system's title bar,
  * a list with the heads of its columns, the chosen row in dark blue, push buttons and check boxes in grey; the left
  * soft key does the page's own work and the right one opens the Menu, where the program's other pages are, as the
  * Pocket PC's programs kept them. Its settings are tabs of icons, each opening a window of boxes and lists.
@@ -43,7 +43,7 @@ public final class FramesPocketKit implements IAppKit {
     private static final int ACROSS = 3;
     private static final float LINE_H = 8.5F;
     private static final String[] TICK = {"....X", "...X.", "X.X..", ".X..."};
-    /** Its colours, as the K0.11 apps page drew them. */
+    /** Its colours. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/frames_pocket_apps",
             new Colours(0xFFFFFFFF, 0xFF000000, 0xFFE8ECF4, 0xFF303030, 0xFF0A246A, 0xFFFFD040, 0xFF808080,
                     0xFFD4D0C8, 0xFF404040, 0xFF008000, 0xFFC07000, 0xFFC00000, 0xFFE0E0E0, 0x66000000));
@@ -124,8 +124,7 @@ public final class FramesPocketKit implements IAppKit {
 
     @Override
     public float section(final MobileCanvas c, final float y, final String label) {
-        c.text(c.fit(label, c.width() - 8, MobileCanvas.SMALL), 4, y + 1, COLOURS.get().black(), MobileCanvas.SMALL,
-                Align.LEFT, true);
+        c.text(label, 4, y + 1, COLOURS.get().black(), MobileCanvas.SMALL, Align.LEFT, true, c.width() - 8);
         return y + 11;
     }
 
@@ -160,8 +159,7 @@ public final class FramesPocketKit implements IAppKit {
         c.rect(x, y, w, h, k.edge());
         c.rect(x, y, w - 1, h - 1, k.white());
         c.rect(x + 1, y + 1, w - 2, h - 2, k.face());
-        c.text(c.fit(label, w - 4, MobileCanvas.SMALL), x + w / 2, y + 3, k.black(), MobileCanvas.SMALL,
-                Align.CENTRE, primary);
+        c.text(label, x + w / 2, y + 3, k.black(), MobileCanvas.SMALL, Align.CENTRE, primary, w - 4);
         c.press(x, y, w, h, tap);
         return y + h;
     }
@@ -212,8 +210,7 @@ public final class FramesPocketKit implements IAppKit {
 
     @Override
     public void note(final MobileCanvas c, final float y, final String words, final Tone tone) {
-        c.text(c.fit(words, c.width() - 8, MobileCanvas.SMALL), c.width() / 2.0F, y, ink(tone), MobileCanvas.SMALL,
-                Align.CENTRE, false);
+        c.text(words, c.width() / 2.0F, y, ink(tone), MobileCanvas.SMALL, Align.CENTRE, false, c.width() - 8);
     }
 
     @Override
@@ -403,7 +400,7 @@ public final class FramesPocketKit implements IAppKit {
     private void said(final MobileCanvas c, final String words, final float x, final float y, final float room,
                       final int argb) {
         final float size = style.small();
-        c.text(c.fit(words, room, size), x, y - (size - MobileCanvas.SMALL) * 2, argb, size, Align.LEFT, false);
+        c.text(words, x, y - (size - MobileCanvas.SMALL) * 2, argb, size, Align.LEFT, false, room);
     }
 
     /** Frames Pocket programs' colours, as the palette above names them. */

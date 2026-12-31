@@ -56,8 +56,8 @@ Table: As respostas do CHECK CRAFT
 
 ## Se algo der errado
 
-> [!PROBLEM] o passo <n> de <m>, <passo>, não foi feito: a linha dele diz por quê
-> Abra a linha desse passo no log. O que os passos de antes fizeram continua feito.
+> [!PROBLEM] o passo <n> de <m>, <passo>, não foi feito: <motivo>
+> A sequência parou nesse passo, pelo motivo que ela mostra. O que os passos de antes fizeram continua feito, e o que estava travado para a sequência fica livre de novo.
 
 > [!PROBLEM] os verbos da frente vão LOCK, FETCH, CRAFT, cada um uma vez, e CRAFT não vai na frente de um CRAFT
 > Coloque os verbos nesta ordem, antes do verbo principal: LOCK, depois FETCH, depois CRAFT.

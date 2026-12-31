@@ -37,7 +37,7 @@ public final class IqlScript {
             "SET", "OFFER", "WITH", "ASC", "DESC", "AND", "OR", "NOT", "ALL", "CONTAINS", "HAS", "LIKE", "IN", "ON",
             "CREATE", "VIEW", "PROCEDURE", "PROC", "JOB", "AS", "EVERY", "WHEN", "EXEC", "CALL", "TOP", "BUS",
             "INTERFACE", "REDSTONE", "OUT", "RUN", "PRIORITY", "INVENTORY", "SAMPLE", "TRAIN", "INFER", "LOAD",
-            "UNLOAD", "MODEL", "INTO", "USING", "STOCK", "PLANS", "OF", "AT", "CHECKPOINT", "WINDOW");
+            "UNLOAD", "MODEL", "INTO", "USING", "STOCK", "PLANS", "OF", "AT", "CHECKPOINT", "WINDOW", "TELL");
 
     private IqlScript() {
     }

@@ -8,11 +8,14 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.program.tty.ITtyProcess;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +45,12 @@ final class RackTerminals {
 
     /** One tick of the terminal of the server mounted at that row. */
     void tick(final ServerLevel level, final int row) {
-        this.feeds.computeIfAbsent(row, at -> new TerminalFeed(new Unit(at))).tick(level);
+        this.feed(row).tick(level);
+    }
+
+    /** Lines the server at that row says at its terminal of its own accord. */
+    void tell(final ServerLevel level, final int row, final List<WireLine> lines) {
+        this.feed(row).tell(level, lines);
     }
 
     /** The programs of the server at that row ran a tick: what the one in front of its terminal printed is sent. */
@@ -50,9 +58,11 @@ final class RackTerminals {
         this.programFeed(row).push(level);
     }
 
-    /** The program in front of the terminal of the server at that row was ended from outside it, and is said so. */
-    void frontKilled(final ServerLevel level, final int row) {
-        this.programFeed(row).frontKilled(level);
+    /** The programs in front of those terminals of the server at that row were ended from outside, and are said so. */
+    void frontKilled(final ServerLevel level, final int row, final Collection<Integer> killed) {
+        if (!killed.isEmpty()) {
+            this.programFeed(row).frontKilled(level, killed);
+        }
     }
 
     void opened(final ServerPlayer viewer) {
@@ -66,6 +76,10 @@ final class RackTerminals {
     /** Who is at the rack's glass looking at the server at that row: nobody while its switch is turned elsewhere. */
     List<ServerPlayer> watching(final ServerLevel level, final int row) {
         return this.rack.shownRow() == row ? this.viewers.at(level) : List.of();
+    }
+
+    private TerminalFeed feed(final int row) {
+        return this.feeds.computeIfAbsent(row, at -> new TerminalFeed(new Unit(at)));
     }
 
     private ProgramFeed programFeed(final int row) {
@@ -105,7 +119,8 @@ final class RackTerminals {
                     ? rack.asUnit(this.row, () -> {
                         final ServerCliComputer shell = new ServerCliComputer(rack, level);
                         shell.useSession(session);
-                        return shell.promptLine();
+                        // With an ssh session open the prompt that comes back is the far computer's, as at any other.
+                        return SshTerminal.standing(rack, level, shell);
                     })
                     : CliLine.plain("");
         }

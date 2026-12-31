@@ -41,7 +41,7 @@ You need a network whose Mainframe runs ([](jsc:first_network)), a rack, a serve
 6. Click the rack with an empty hand to open the rack screen, and put disks in the server's drive bays, the front slots of its rows ([](jsc:rack_drive_bays)).
 7. Click the server's faceplate to read its card. ONLINE means that it is on the network, and its disks are room for your items from then on.
 
-A server needs no system to keep items. It needs one to run programs and services, and you install it at a monitor as on any computer ([](jsc:installing)).
+A server needs a system to keep new items, and to run programs and services. You install it at a monitor as on any computer ([](jsc:installing)).
 
 ## Placing a rack
 

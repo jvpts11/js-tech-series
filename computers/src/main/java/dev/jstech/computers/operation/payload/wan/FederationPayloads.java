@@ -37,8 +37,12 @@ import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -143,18 +147,45 @@ public final class FederationPayloads {
         }
         switch (payload.action()) {
             case FederationRequestPayload.TAKE -> {
-                final MoveDestinations.Dest dest = MoveDestinations.resolveDest(host, level, home,
-                        TerminalSelectPayload.DEST_LOCAL, "");
+                final MoveDestinations.Dest dest = destOf(payload, host, level, home);
                 if (dest != null && payload.key().isPresent()) {
                     mainframe.submitFederated(FederatedOperation.take(level, path, payload.key().get(), amount,
-                            dest.handler()), OperationPriority.DEFAULT);
+                            dest.handler()).takingFrom(serversNamed(level, path.target(), payload.how().sources())),
+                            payload.how().priority());
                 }
             }
             case FederationRequestPayload.SEND -> send(player, level, mainframe, path);
+            case FederationRequestPayload.SEND_STORED -> payload.key().filter(key -> path.allows(WanRight.SEND))
+                    .ifPresent(key -> mainframe.submitFederated(FederatedOperation.sendStored(level, path, key, amount),
+                            payload.how().priority()));
             case FederationRequestPayload.CRAFT -> payload.key().ifPresent(key -> mainframe.submitFederated(
-                    FederatedOperation.craft(level, path, key, amount), OperationPriority.DEFAULT));
+                    FederatedOperation.craft(level, path, key, amount), payload.how().priority()));
             default -> { }
         }
+    }
+
+    /* Where a take puts what it brings: the computer here the request names, or the one it is made at. */
+    @Nullable
+    private static MoveDestinations.Dest destOf(final FederationRequestPayload payload,
+                                                final IComputerTerminalHost host, final ServerLevel level,
+                                                final NetworkUuid home) {
+        final String dest = payload.how().dest();
+        return MoveDestinations.resolveDest(host, level, home, dest.isEmpty() ? TerminalSelectPayload.DEST_LOCAL
+                : TerminalSelectPayload.DEST_SERVER, dest);
+    }
+
+    /* The servers of {@code network} called by {@code names}; none for no names, which is any of them. */
+    private static Set<NodeUuid> serversNamed(final ServerLevel level, final NetworkUuid network,
+                                              final List<String> names) {
+        final Set<NodeUuid> out = new HashSet<>();
+        if (!names.isEmpty()) {
+            for (final NetworkHosts.Host host : HostIndex.hostsOf(DataWires.homeOf(level, network), network)) {
+                if (names.contains(host.hostname())) {
+                    out.add(host.node());
+                }
+            }
+        }
+        return out;
     }
 
     /*
@@ -168,19 +199,20 @@ public final class FederationPayloads {
         final List<FederationPath> ways = WanFederation.of(level).inPortOrder(home, level.getGameTime());
         switch (payload.action()) {
             case FederationRequestPayload.TAKE -> {
-                final MoveDestinations.Dest dest = MoveDestinations.resolveDest(host, level, home,
-                        TerminalSelectPayload.DEST_LOCAL, "");
+                final MoveDestinations.Dest dest = destOf(payload, host, level, home);
+                final List<String> chosen = payload.how().sources();
                 if (dest == null || payload.key().isEmpty()) {
                     return;
                 }
                 final StorageKey key = payload.key().get();
                 long left = amount;
                 for (final FederationPath path : ways) {
-                    final long there = path.allows(WanRight.TAKE)
+                    final boolean asked = chosen.isEmpty() || chosen.contains(path.target().asString());
+                    final long there = asked && path.allows(WanRight.TAKE)
                             ? Math.min(left, NetworkStorage.of(level, path.target()).count(key)) : 0L;
                     if (there > 0L) {
                         mainframe.submitFederated(FederatedOperation.take(level, path, key, there, dest.handler()),
-                                OperationPriority.DEFAULT);
+                                payload.how().priority());
                         left -= there;
                     }
                     if (left <= 0L) {
@@ -190,6 +222,9 @@ public final class FederationPayloads {
             }
             case FederationRequestPayload.SEND -> ways.stream().filter(path -> path.allows(WanRight.SEND)).findFirst()
                     .ifPresent(path -> send(player, level, mainframe, path));
+            case FederationRequestPayload.SEND_STORED -> payload.key().ifPresent(key -> ways.stream()
+                    .filter(path -> path.allows(WanRight.SEND)).findFirst().ifPresent(path -> mainframe.submitFederated(
+                            FederatedOperation.sendStored(level, path, key, amount), payload.how().priority())));
             case FederationRequestPayload.CRAFT -> payload.key().flatMap(key -> ways.stream()
                     .filter(path -> path.allows(WanRight.CRAFT) && craftable(level, path.target()).contains(key))
                     .findFirst().map(path -> FederatedOperation.craft(level, path, key, amount)))
@@ -237,10 +272,11 @@ public final class FederationPayloads {
         // The dimension it stands in, which is another one across an interdimensional link.
         final ServerLevel there = DataWires.homeOf(level, target);
         final String name = WanFederation.farName(level, path);
+        final String spokenOf = WanFederation.farNetworkName(level, path);
         final NetworkStorage storage = NetworkStorage.of(level, target);
         int crossing = 0;
         for (final OperationRecord record : live) {
-            if (FederatedOperation.KIND.equals(record.kind()) && record.machine().equals(name)) {
+            if (FederatedOperation.KIND.equals(record.kind()) && record.machine().equals(spokenOf)) {
                 crossing++;
             }
         }

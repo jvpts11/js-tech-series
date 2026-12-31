@@ -44,6 +44,9 @@ public final class Frames12Splash {
     private static final int CIRCLE_FROM = 35;
     private static final int CIRCLE_GOES = 165;
     private static final int CIRCLE_THICK = 3;
+    /* The room the circles leave round words, and round the turning ring from its middle. */
+    private static final int QUIET = 6;
+    private static final int QUIET_RING = 14;
     private static final float SIGN_IN_FROM = 0.73F;
     private static final float SIGNED_IN = 0.78F;
 
@@ -61,7 +64,7 @@ public final class Frames12Splash {
         }
         final GuiGraphics g = f.g();
         f.fill(c.dark());
-        circles(f, c);
+        circles(f, c, greeting);
         if (greeting) {
             SplashKit.words(g, f.font(), f.title(), f.centre(), f.y() + StartScreenLayout.MARK_Y + 10, 3.0F, c.ink());
         } else {
@@ -99,9 +102,19 @@ public final class Frames12Splash {
         }
     }
 
-    /* Circles going out from the mark, each fading as it goes, a row of the glass at a time. */
-    private static void circles(final SplashFrame f, final Colours c) {
+    /*
+     * Circles going out from the mark, each fading as it goes, a row of the glass at a time. They break round the ring
+     * and the line under it, and round the greeting, so nothing that is read has a stroke running through it.
+     */
+    private static void circles(final SplashFrame f, final Colours c, final boolean greeting) {
         final int cy = f.y() + StartScreenLayout.MARK_Y + StartScreenLayout.PANE + StartScreenLayout.PANE_GAP / 2;
+        final int ringTop = f.y() + StartScreenLayout.MARK_RING_Y - QUIET_RING;
+        final int lineTop = f.y() + StartScreenLayout.MARK_LINE_Y - QUIET;
+        final int lineFoot = f.y() + StartScreenLayout.MARK_LINE_Y + f.font().lineHeight + QUIET;
+        final int lineHalf = f.subtitle().isEmpty() ? 0 : f.font().width(f.subtitle()) / 2 + QUIET;
+        final int titleTop = f.y() + StartScreenLayout.MARK_Y + 10 - QUIET;
+        final int titleFoot = titleTop + 3 * f.font().lineHeight + 2 * QUIET;
+        final int titleHalf = greeting ? 3 * f.font().width(f.title()) / 2 + QUIET : 0;
         for (int n = 0; n < CIRCLES; n++) {
             final double t = (f.loop() / CIRCLE_TICKS + n / (double) CIRCLES) % 1.0;
             final double outer = CIRCLE_FROM + t * CIRCLE_GOES;
@@ -113,8 +126,11 @@ public final class Frames12Splash {
                 final double dy = y - cy;
                 final int wide = (int) Math.round(Math.sqrt(outer * outer - dy * dy));
                 final int hollow = Math.abs(dy) >= inner ? 0 : (int) Math.round(Math.sqrt(inner * inner - dy * dy));
-                span(f, f.centre() - wide, f.centre() - hollow, y, colour);
-                span(f, f.centre() + hollow, f.centre() + wide, y, colour);
+                final int quiet = y >= lineTop && y < lineFoot ? lineHalf
+                        : y >= ringTop && y < lineTop ? QUIET_RING : y >= titleTop && y < titleFoot ? titleHalf : 0;
+                final int clear = Math.max(hollow, quiet);
+                span(f, f.centre() - wide, f.centre() - clear, y, colour);
+                span(f, f.centre() + clear, f.centre() + wide, y, colour);
             }
         }
     }

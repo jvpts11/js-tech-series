@@ -17,6 +17,9 @@ final class UpdateShieldTray implements ITrayIcon {
 
     /** The one the tray holds. */
     static final UpdateShieldTray INSTANCE = new UpdateShieldTray();
+    /** The program it opens. */
+    static final ResourceLocation UPDATE_MANAGER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "update_manager");
 
     private static final ResourceLocation SHIELD =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/tray/update_shield.png");

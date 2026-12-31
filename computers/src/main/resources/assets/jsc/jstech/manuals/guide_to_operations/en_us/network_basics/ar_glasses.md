@@ -32,7 +32,7 @@ Open the Network Manager's Map on the network's Mainframe, pick a machine and pr
 
 ## A desktop in the air
 
-Look at a computer of the network and press [[B]]: its desktop opens before you, with the world still going on round it. Looking at no computer, [[B]] opens the one the glasses lead to. It is the same session a remote desktop opens ([](jsc:remote_desktop)), so the same computers can be reached, and their own monitor says somebody is there. Both keys can be changed in the game's controls.
+Look at a computer of the network and press [[Y]]: its desktop opens before you, with the world still going on round it. Looking at no computer, [[Y]] opens the one the glasses lead to. It is the same session a remote desktop opens ([](jsc:remote_desktop)), so the same computers can be reached, and their own monitor says somebody is there. Both keys can be changed in the game's controls.
 
 ## Charging them
 

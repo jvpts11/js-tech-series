@@ -15,7 +15,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.crash.PlayerPanic;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.player.PlayerBoot;
-import dev.jstech.computers.os.player.SystemScreen;
+import dev.jstech.computers.vm.program.SystemScreen;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;

@@ -35,12 +35,14 @@ import org.jetbrains.annotations.Nullable;
 public final class PromptCompletion {
 
     private final IHostAddress host;
-    private final int session;
+    private int session;
     private final Supplier<TypedLine> line;
     private final Consumer<TypedLine> put;
     /* What the prompt answers by itself, for a line that never reaches the machine; null for one that does. */
     private final Function<TypedLine, LineChoices> own;
     private final TabRound round;
+    /* The virtual machine whose console the prompt is, empty for a prompt of the machine itself. */
+    private String guest = "";
     /* The question of the round's that the last thing sent asks. */
     private int asked;
     /* The rows last laid out, and what for: they are drawn every frame and change once a press. */
@@ -81,6 +83,17 @@ public final class PromptCompletion {
         this.round = new TabRound(longest);
     }
 
+    /** From here on the prompt is that of the machine's terminal {@code terminal}. */
+    public void atTerminal(final int terminal) {
+        this.session = terminal;
+    }
+
+    /** The same, for the prompt at the console of the virtual machine {@code name}; empty for the machine's own. */
+    public PromptCompletion atGuest(final String name) {
+        this.guest = name;
+        return this;
+    }
+
     /** Takes a machine's answer to the prompt that asked, unless another question has been asked since. */
     public static void accept(final LineChoicesPayload answer) {
         final PromptCompletion asker = waiting;
@@ -118,7 +131,7 @@ public final class PromptCompletion {
         waiting = this;
         sent++;
         PacketDistributor.sendToServer(new CompleteLinePayload(this.host, this.session, now.text(), now.caret(),
-                sent));
+                sent, this.guest));
     }
 
     /** Puts the line back as it was typed; whether there was anything to take back. */

@@ -50,7 +50,9 @@ Table: A resposta a uma palavra desconhecida
 
 | Sistema | O que ele diz |
 | --- | --- |
-| Linux e a maioria dos outros | `comando não encontrado: lst`, e `digite 'help' para listar os comandos` |
+| Linux | `bash: lst: comando não encontrado`, e `digite 'help' para listar os comandos` |
+| Os sistemas da Quince | `zsh: command not found: lst` |
+| Solarix e PK-UX | `comando não encontrado: lst` |
 | UNIX System V | `lst: não encontrado` |
 | FreeBSD | `lst: não encontrado. Tente: apropos <palavra>, ou man intro` |
 | OpenBSD | `ksh: lst: não encontrado` |

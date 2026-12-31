@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.supercomputer;
 
+import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
 import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.cluster.GroupInstalls;
 import dev.jstech.computers.neural.SupercomputerTraining;
@@ -33,6 +34,7 @@ public final class SupercomputerUses {
         Slurry.work(JobKind.HPL, Top500.WORK);
         Slurry.work(JobKind.IQL, ParallelQueries.WORK);
         SeismicSurveys.listen();
+        SeismicStationBlockEntity.listen();
         Slurry.work(JobKind.SEISMIC, SeismicSurveys.WORK);
         // A model trained across the nodes (computers/docs/design/ai.md).
         Slurry.work(JobKind.TRAIN, SupercomputerTraining.WORK);

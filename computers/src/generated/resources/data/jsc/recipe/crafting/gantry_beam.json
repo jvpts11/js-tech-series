@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "jsc:machine_casing"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "R": {
+      "tag": "c:rods/steel"
+    }
+  },
+  "pattern": [
+    "PPP",
+    " C ",
+    "RRR"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:gantry_beam"
+  }
+}

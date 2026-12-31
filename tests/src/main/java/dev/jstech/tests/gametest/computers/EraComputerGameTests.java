@@ -13,9 +13,11 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.tests.JsTests;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -233,6 +235,10 @@ public final class EraComputerGameTests {
         final ItemStack otherSocket = new ItemStack(HardwareItems.CPU_VELOCION_EPIC_7251.get());
         helper.assertTrue(standard.refusal(PersonalComputerBlockEntity.CPU_SLOT, otherSocket) == PartRefusals.CPU,
                 "a processor of another socket is kept out for the socket");
+        final List<Component> said = standard.refusalLines(PartRefusals.CPU, otherSocket);
+        helper.assertTrue(said.size() == 3 && said.getFirst().getString().equals(otherSocket.getHoverName().getString())
+                && said.get(1).getString().equals(PartRefusals.CPU.english())
+                && said.get(2).getString().contains("LGA_1150"), "naming it, the rule and the board's socket: " + said);
         helper.assertTrue(standard.refusal(PersonalComputerBlockEntity.GPU_SLOTS_START,
                 new ItemStack(ComputingModule.PHI_5100.get())) == PartRefusals.PHI, "a Phi is kept out for nodes");
         helper.assertTrue(standard.refusal(PersonalComputerBlockEntity.MOTHERBOARD_SLOT, otherSocket)

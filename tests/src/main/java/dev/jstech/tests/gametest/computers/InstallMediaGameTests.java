@@ -254,7 +254,7 @@ public final class InstallMediaGameTests {
     }
 
     @GameTest(template = ARENA)
-    public static void dockStation_holdsTheStickAndFillsItsBlock(final GameTestHelper helper) {
+    public static void dockStation_holdsTheStickAndIsAsLargeAsItLooks(final GameTestHelper helper) {
         final BlockPos dockPos = new BlockPos(2, 2, 2);
         final BlockPos dvdPos = new BlockPos(4, 2, 2);
         helper.setBlock(dockPos, ComputingModule.DOCK_STATION.get());
@@ -270,8 +270,8 @@ public final class InstallMediaGameTests {
                     helper.assertTrue(!dvd.acceptsMedia(stick), "a DVD drive cannot read a flash drive: Frames 11 needs the dock");
                     final AABB box = helper.getBlockState(dockPos)
                             .getShape(helper.getLevel(), helper.absolutePos(dockPos)).bounds();
-                    helper.assertTrue(box.maxY >= 1.0D && box.getXsize() >= 1.0D,
-                            "the dock is a full block, as every device is: " + box);
+                    helper.assertTrue(box.maxY > 0.5D && box.maxY < 1.0D && box.getXsize() < 1.0D && box.maxZ >= 1.0D,
+                            "the dock is as large as it looks, its back against the block behind: " + box);
                     final AABB drive = helper.getBlockState(dvdPos)
                             .getShape(helper.getLevel(), helper.absolutePos(dvdPos)).bounds();
                     helper.assertTrue(drive.maxY >= 1.0D, "the disc drives stay full blocks");

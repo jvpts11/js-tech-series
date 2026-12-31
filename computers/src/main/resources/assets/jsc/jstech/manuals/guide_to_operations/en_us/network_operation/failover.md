@@ -43,7 +43,7 @@ When the owner is back, it runs the network again, and the standby goes back to 
 
 To see it work, switch the owner off with its power button. After 3 seconds the standby's screen reads ONLINE, and your computers find the network again.
 
-A Pakard Hyperdome has no FAILOVER switch: its cabinet holds the Mainframe and a standby in two partitions, and when its system goes down, the second one brings it back after 5 seconds.
+A Pakard Hyperdome has no FAILOVER switch: its cabinet holds the Mainframe and a standby in two partitions, and when its system goes down, the second one brings it back after 5 seconds. The second partition has to have a processor and memory of its own.
 
 ## If something goes wrong
 

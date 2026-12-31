@@ -10,7 +10,10 @@ package dev.jstech.computers.operation.payload.program;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.client.os.TerminalArguments;
 import dev.jstech.computers.engine.EngineRequirements;
+import dev.jstech.computers.blockentity.MonitorBlockEntity;
+import dev.jstech.computers.gui.layout.CommandPromptLayout;
 import dev.jstech.computers.menu.CommandPromptMenu;
+import dev.jstech.computers.menu.DosTerminalMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.CommandOutputPayload;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -43,6 +46,8 @@ import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.util.Loaded;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -59,13 +64,23 @@ import java.util.List;
  */
 public final class ConsolePayloads {
 
-    /**
-     * How many characters wide a command prompt is: the shell lays its output out to this and long lines wrap
-     * at it. The number the glass draws, so a table a command lines up here is lined up on the screen too.
-     */
-    static final int CLI_WIDTH = TermBuffer.MONITOR_COLUMNS;
-
     private ConsolePayloads() {
+    }
+
+    /*
+     * How many characters wide the command prompt is: the shell lays its output out to this and long lines wrap at it.
+     * The number the glass draws, so a table a command lines up here is lined up on the screen too: more of them on
+     * monitors joined into a wide screen, but for a DOS, whose text screen has its eighty and no more.
+     */
+    private static int columnsOf(final CommandPromptMenu menu, final IComputerTerminalHost host,
+                                 final ServerLevel level) {
+        final BlockPos screen = menu.screenAddress().blockPos();
+        if (menu instanceof DosTerminalMenu || screen == null
+                || !(Loaded.blockEntity(level, screen) instanceof MonitorBlockEntity monitor)) {
+            return TermBuffer.MONITOR_COLUMNS;
+        }
+        return CommandPromptLayout.columns(monitor.glass().desktop(),
+                host.console() == null ? 0 : host.console().settings().guiScale());
     }
 
     /** Registers the payloads this class handles. */
@@ -113,24 +128,30 @@ public final class ConsolePayloads {
          */
         final var here = new ServerCliComputer(host, level);
         final var running = here.foreground();
+        // The key that clears the glass means it only at a prompt, and is no word for whatever stands in front of one.
+        final boolean wipes = DesktopShellPayloads.CLEAR.equals(payload.line());
+        final String typed = wipes ? "" : payload.line();
         if (running != null) {
             final List<WireLine> wire = new ArrayList<>();
-            final boolean still = DesktopShellPayloads.drainForeground(running, payload.line(), wire);
+            final boolean still = DesktopShellPayloads.drainForeground(running, typed, wire);
             final var held = ProgramKeyboard.heldBy(running);
-            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(still ? ""
-                    : SshTerminal.standing(host, level, here).text(), wire, still && held != null
-                    ? ProgramKeyboard.atTerminal(held) : TerminalKeyboard.PROMPT));
+            answered(player, level, menu, host, still ? "" : SshTerminal.standing(host, level, here).text(), wire,
+                    still && held != null ? ProgramKeyboard.atTerminal(held) : TerminalKeyboard.PROMPT);
             return;
         }
         /*
          * A tool is in front of the terminal: what is typed is the tool's, not the shell's. Its question is
          * answered, Ctrl+C stops it, and anything else goes nowhere, as it would at a real terminal.
          */
-        final TerminalTools.Turn turn = TerminalTools.typed(host, level, payload.line());
+        final TerminalTools.Turn turn = TerminalTools.typed(host, level, typed);
         if (turn != null) {
             final CliLine standing = SshTerminal.standing(host, level, here);
-            PacketDistributor.sendToPlayer(player, new CommandOutputPayload(turn.ended() ? standing.text() : "",
-                    turn.lines(), TerminalTools.settled(turn.keyboard(), standing)));
+            answered(player, level, menu, host, turn.ended() ? standing.text() : "", turn.lines(),
+                    TerminalTools.settled(turn.keyboard(), standing));
+            return;
+        }
+        if (wipes) {
+            wiped(player, level, menu, host, SshTerminal.standing(host, level, here));
             return;
         }
         // "run/open <program>" checks another program can run here, and says it opens from the desktop.
@@ -155,13 +176,14 @@ public final class ConsolePayloads {
         final var localComputer =
                 new ServerCliComputer(host, level, player);
         final var session = SshTerminal.targetOf(host, level, payload.line());
-        final var computer = session == null ? localComputer : new ServerCliComputer(session.terminal(), level);
+        final var computer = session == null ? localComputer : session.shell(level);
         /*
          * The shell speaks the installed OS kernel's family (DOS verbs on MC-DOS/Frames, POSIX on Linux), or
          * the live installer's verbs while a live medium is booted; a session's line runs as what it reaches, a
          * server in a rack or a guest inside its machine.
          */
-        final var shell = SshTerminal.within(session, () -> CliCommands.shellFor(computer, CLI_WIDTH));
+        final int columns = columnsOf(menu, host, level);
+        final var shell = SshTerminal.within(session, () -> CliCommands.shellFor(computer, columns));
         final String typedAt = SshTerminal.within(session, () -> SshTerminal.prompt(localComputer, computer));
         final int before = SshProgram.inFront(session, computer);
         final var response = SshTerminal.within(session, () -> shell.run(payload.line(), computer));
@@ -185,10 +207,15 @@ public final class ConsolePayloads {
         final ITtyProcess tool = response.started() != null ? response.started()
                 : SshProgram.startedBy(session, computer, before);
         if (tool != null) {
-            // The machine's own prompt, which is session 0.
-            final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), tool, 0);
+            final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), tool);
             wire.addAll(opening.lines());
             keyboard = opening.keyboard();
+        } else {
+            // A setup the line began keeps the terminal as its package manager would, until it is done.
+            final TerminalTools.Turn held = TerminalTools.heldBySetup(host, level);
+            if (held != null) {
+                keyboard = held.keyboard();
+            }
         }
         /*
          * A machine about to restart after its last words is closing down, not waiting at a prompt: none comes back,
@@ -197,14 +224,23 @@ public final class ConsolePayloads {
         if (localComputer.rebootAfterWords()) {
             keyboard = TerminalKeyboard.heldBy(null);
         }
+        final TerminalKeyboard settled = TerminalTools.settled(keyboard, prompt);
         PacketDistributor.sendToPlayer(player, new CommandOutputPayload(response.clearScreen(), prompt.text(), wire,
                 handOver == null ? "" : handOver.editor(),
-                handOver == null ? "" : handOver.path(), false, TerminalTools.settled(keyboard, prompt)));
-        // What the glass now holds, for a monitor showing this terminal in the world: the line typed, then the reply.
-        if (host.console() != null) {
-            host.console().printed(false, List.of(new WireLine(typedAt + payload.line(), CliStyle.PROMPT.id())));
-            host.console().printed(response.clearScreen(), wire);
+                handOver == null ? "" : handOver.path(), false, settled));
+        /*
+         * What the glass now holds, the line typed and then the reply, for a monitor showing this terminal in the
+         * world and for whoever opens it next; and what everybody else at it is shown now.
+         */
+        final List<WireLine> both = new ArrayList<>(wire);
+        if (!response.clearScreen() && !payload.line().isEmpty()) {
+            both.addFirst(new WireLine(typedAt + " " + payload.line(), CliStyle.PROMPT.id()));
         }
+        if (host.console() != null) {
+            host.console().printed(response.clearScreen(), both);
+        }
+        TerminalViewers.toOthersAtPrompt(level, menu.hostAddress(), player, response.clearScreen(), prompt.text(),
+                both, settled);
         // Only this machine's own shell takes this machine down; a session's reboot was carried out above.
         if (DesktopShellPayloads.handleReboot(player, level, menu.screenAddress(), menu.hostAddress(),
                 localComputer)) {
@@ -215,6 +251,32 @@ public final class ConsolePayloads {
             host.console().pushHistory(payload.line().trim());
             ((BlockEntity) host).setChanged();
         }
+    }
+
+    /*
+     * What came of a line typed at whatever stands in front of the prompt: on the terminal's glass, back to whoever
+     * typed it, and to everybody else at it.
+     */
+    private static void answered(final ServerPlayer player, final ServerLevel level, final CommandPromptMenu menu,
+                                 final IComputerTerminalHost host, final String prompt, final List<WireLine> lines,
+                                 final TerminalKeyboard keyboard) {
+        if (host.console() != null && !lines.isEmpty()) {
+            host.console().printed(false, lines);
+        }
+        PacketDistributor.sendToPlayer(player, new CommandOutputPayload(prompt, lines, keyboard));
+        TerminalViewers.toOthersAtPrompt(level, menu.hostAddress(), player, false, prompt, lines, keyboard);
+    }
+
+    /* The glass cleared by its key, for whoever pressed it and everybody else at it, with the prompt left on it. */
+    private static void wiped(final ServerPlayer player, final ServerLevel level, final CommandPromptMenu menu,
+                              final IComputerTerminalHost host, final CliLine prompt) {
+        if (host.console() != null) {
+            host.console().printed(true, List.of());
+        }
+        final TerminalKeyboard keyboard = TerminalTools.settled(TerminalKeyboard.PROMPT, prompt);
+        PacketDistributor.sendToPlayer(player, new CommandOutputPayload(true, prompt.text(), List.of(), "", "", false,
+                keyboard));
+        TerminalViewers.toOthersAtPrompt(level, menu.hostAddress(), player, true, prompt.text(), List.of(), keyboard);
     }
 
     static void launchProgram(final ServerPlayer player,
@@ -319,19 +381,21 @@ public final class ConsolePayloads {
          * drive all the same.
          */
         final int drives = live ? disksIn(host) : cli == null ? 0 : cli.mounts().size() + mirrorSeconds(host);
-        PacketDistributor.sendToPlayer(player, new ConsoleInitPayload(
-                Hosts.addressOf((BlockEntity) host),
-                List.copyOf(history), commands, drives));
         /*
          * A monitor opened while a tool is in front has to be told so, or it would show a prompt the machine
          * is not going to read from: the fetch would go on scrolling past a terminal that looked idle. One
          * opened on an idle machine is told what its prompt is instead, in the shell's own colours, so that
          * the terminal never has to guess at a prompt it has not been shown yet.
          */
+        TerminalTools.heldBySetup(host, player.serverLevel());
         final TerminalKeyboard keyboard = TerminalTools.keyboardOf(host.console());
         // A program in front has the keyboard the way a tool does, asking with what it left open.
         final var held = player.level() instanceof ServerLevel onLevel
                 ? ProgramKeyboard.heldBy(new ServerCliComputer(host, onLevel).foreground()) : null;
+        // And one opened later shows what is there already, whoever typed it: the glass is the machine's.
+        final List<WireLine> glass = console == null ? List.of() : console.glass();
+        PacketDistributor.sendToPlayer(player, new ConsoleInitPayload(Hosts.addressOf((BlockEntity) host),
+                List.copyOf(history), commands, drives, glass));
         if (held != null) {
             PacketDistributor.sendToPlayer(player, new CommandOutputPayload("", List.of(),
                     ProgramKeyboard.atTerminal(held)));

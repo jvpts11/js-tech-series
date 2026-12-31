@@ -19,7 +19,7 @@ Table: As versões do Prophet YourIQL por era
 | Advanced | 9.0 | Prophet | sim |
 | Exa | 11.0 | Prophet | sim |
 
-Para começar a usar, coloque o disco dele numa unidade ligada ao Mainframe, digite install youriql no prompt de lá e troque o motor que você tinha ([](jsc:engine_services)). Deu certo quando a aba Serviços mostra o Prophet YourIQL como Rodando. Ele não tem um estúdio próprio: você digita em qualquer prompt, com iql na frente ([](jsc:where_to_type_iql)), ou manda as instruções de um programa em Sigma.
+Para começar a usar, coloque o disco dele numa unidade ligada ao Mainframe, digite install youriql no prompt de lá e troque o motor que você tinha ([](jsc:engine_services)). Deu certo quando a aba Serviços mostra o Prophet YourIQL como Rodando. Você digita em qualquer prompt, com iql na frente ([](jsc:where_to_type_iql)), ou manda as instruções de um programa em Sigma. A partir da versão 5.0 ele também tem um programa só dele, o YourIQL Workbench, em que você consulta com o mouse e desenha as suas tabelas ([](jsc:youriql_workbench)).
 
 ## O que ele guarda
 
@@ -29,7 +29,7 @@ Bancos de dados e tabelas, ele guarda em todas as versões, e dá aos arquivos n
 
 ## Como ele responde
 
-As recusas dele têm uma numeração própria, como "ERRO 1146: Nome de objeto inválido 'orders'.", que aparece quando você tenta mudar as linhas de uma tabela que não existe. Para limitar as linhas de uma QUERY, use LIMIT, como em `QUERY * FROM items LIMIT 10`.
+Uma instrução que deu certo responde "Query OK" com as linhas que ela mudou, como em "Query OK, 3 linhas afetadas", e o USE responde "Banco de dados trocado". As recusas dele têm uma numeração própria, como "ERRO 1146: Nome de objeto inválido 'orders'.", que aparece quando você tenta mudar as linhas de uma tabela que não existe. Para limitar as linhas de uma QUERY, use LIMIT, como em `QUERY * FROM items LIMIT 10`.
 
 O YourIQL não tem estados. Se você quer que a rede mantenha um nível sozinha, use o Prophet Database ([](jsc:prophet_database)).
 

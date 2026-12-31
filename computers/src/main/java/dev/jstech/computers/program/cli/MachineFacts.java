@@ -30,14 +30,10 @@ import java.util.Set;
 @TextHolder
 final class MachineFacts {
 
-    /** How wide each column of a process listing is. */
-    private static final int PID_W = 7;
-    private static final int NAME_W = 14;
-    private static final int FILE_W = 24;
-    private static final int STATE_W = 10;
-    private static final int MEM_W = 10;
-    /** The least a column of names keeps on a narrow glass: enough to tell two of them apart. */
-    private static final int NARROWEST = 8;
+    /** Which column of a process listing the names stand in, after the numbers. */
+    private static final int NAME_COLUMN = 1;
+    /** Where a Unix keeps every command and every program's file. */
+    private static final String UNIX_COMMANDS = "/usr/bin/";
 
     private static final TextKey NO_TASKS = TextKey.of("jsc.cli.facts.no_tasks", "No tasks are running.");
     private static final TextKey NO_PROCESSES = TextKey.of("jsc.cli.facts.no_processes", "no processes");
@@ -93,25 +89,28 @@ final class MachineFacts {
          * runs it, and then the file is the only thing telling two of them apart. The heads are laid out once they
          * are in the reader's language, so a longer word still leaves the next column where it was.
          */
-        // A narrow glass takes its room from the file's column first and then the name's.
-        final int over = Math.max(0, PID_W + NAME_W + FILE_W + STATE_W + MEM_W - ctx.out().width());
-        final int fileW = Math.max(NARROWEST, FILE_W - over);
-        final int nameW = Math.max(NARROWEST, NAME_W - (over - (FILE_W - fileW)));
-        final int nameAt = PID_W;
-        final int fileAt = nameAt + nameW;
-        final int stateAt = fileAt + fileW;
-        final int end = stateAt + STATE_W + MEM_W;
-        ctx.out().line(CliLine.of(new CliSpan(PID.text(), CliStyle.HEADER), CliSpan.pad(nameAt),
-                new CliSpan(NAME.text(), CliStyle.HEADER), CliSpan.pad(fileAt),
-                new CliSpan(FILE.text(), CliStyle.HEADER), CliSpan.pad(stateAt),
-                new CliSpan(STATE.text(), CliStyle.HEADER),
-                new CliSpan(Text.EMPTY, CliStyle.PLAIN, new CliSpan.Fill(end, true, true)),
-                new CliSpan(MEM.text(), CliStyle.HEADER)));
+        /*
+         * Each column is as wide as what it holds, with room after it: with widths fixed ahead, a name exactly as
+         * long as its column ran into the file after it. A narrow glass takes its room from the widest of them.
+         */
+        final CliTable table = CliTable.of(false, false, false, false, true).row(PID.text().english(),
+                NAME.text().english(), FILE.text().english(), STATE.text().english(), MEM.text().english());
         for (final ICliComputer.SigmaProcess one : running) {
-            ctx.out().line(CliText.pad(String.valueOf(one.id()), PID_W)
-                    + CliText.pad(one.name(), nameW) + CliText.pad(one.file(), fileW)
-                    + CliText.pad(one.state(), STATE_W)
-                    + CliText.padLeft(RamLedger.heldLabel(one.heldBytes()), MEM_W));
+            table.row(String.valueOf(one.id()), one.name(), one.file(), one.state(),
+                    RamLedger.heldLabel(one.heldBytes()));
+        }
+        final int width = ctx.out().width();
+        final int[] at = table.starts(width);
+        ctx.out().line(CliLine.of(new CliSpan(PID.text(), CliStyle.HEADER), CliSpan.pad(at[NAME_COLUMN]),
+                new CliSpan(NAME.text(), CliStyle.HEADER), CliSpan.pad(at[NAME_COLUMN + 1]),
+                new CliSpan(FILE.text(), CliStyle.HEADER), CliSpan.pad(at[NAME_COLUMN + 2]),
+                new CliSpan(STATE.text(), CliStyle.HEADER),
+                new CliSpan(Text.EMPTY, CliStyle.PLAIN, new CliSpan.Fill(at[at.length - 1], true, true)),
+                new CliSpan(MEM.text(), CliStyle.HEADER)));
+        // The first line is the heads in English, which gave the columns their room and is drawn in colour above.
+        final List<String> lines = table.lines(width);
+        for (final String line : lines.subList(1, lines.size())) {
+            ctx.out().line(line);
         }
     }
 
@@ -191,6 +190,13 @@ final class MachineFacts {
     /** Where a command lives, which for a machine like this is which package put it there. */
     static void whereIs(final CliContext ctx, final String name, final ShellFamily family) {
         final ICliCommand found = ctx.shell().find(name, ctx.computer());
+        if (family == ShellFamily.POSIX && (found != null && found.available(ctx.computer())
+                || ctx.computer().programs().stream().anyMatch(program -> program.name().equalsIgnoreCase(name)))) {
+            // On a Unix a command and an installed program are the same thing, a file in one folder, and which says it.
+            ctx.out().line(Text.literal(UNIX_COMMANDS + (found == null ? name.toLowerCase(Locale.ROOT)
+                    : found.name())));
+            return;
+        }
         if (found == null || !found.available(ctx.computer())) {
             ctx.out().error(switch (family) {
                 case DOS -> NOT_FOUND_DOS.with(name);

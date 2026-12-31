@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  * no registry, answered by the network's DNS on its Mainframe for the network and its federated networks
  * (computers/docs/design/internet.md).
  *
- * @param name          the domain, as {@code oresnetwork.com}
+ * @param name          the domain, as {@code iron-works.com}
  * @param everyComputer whether every computer of the network is named under it too, by its hostname
  * @param records       the names set in it
  */

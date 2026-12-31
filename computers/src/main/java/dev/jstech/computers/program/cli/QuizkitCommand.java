@@ -81,7 +81,7 @@ public final class QuizkitCommand implements ICliCommand {
         } else if (verb.equals("jobs") && ctx.argCount() < 2) {
             console.jobs().forEach(ctx.out()::line);
         } else {
-            ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+            ctx.out().error(CliTexts.usageOf(name(), usage()));
         }
     }
 }

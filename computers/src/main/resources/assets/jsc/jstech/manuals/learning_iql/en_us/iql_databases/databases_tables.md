@@ -37,6 +37,30 @@ ALTER TABLE prices ADD COLUMN stock INT adds a column, and ALTER TABLE prices DR
 
 A table like prices only holds what you write in it. To hold real items in a table, make it AS ITEMS ([](jsc:databases_items)).
 
+## Tables that depend on each other
+
+Say you keep the people who trade with you in one table, and their orders in another. An order by somebody who is not in the first table is a mistake. REFERENCES has the engine refuse it for you.
+
+> [!DEFINE] Reference
+> A column that may only hold values another table already has. Databases also call it a foreign key.
+
+```iql orders.iql
+CREATE TABLE people (who TEXT PRIMARY KEY, since TIME);
+CREATE TABLE orders (id INT PRIMARY KEY, who TEXT REFERENCES people (who), item ITEM, qty INT);
+INSERT INTO people (who) VALUES ('mira');
+INSERT INTO orders VALUES (1, 'mira', 'oak_planks', 64);
+```
+
+After the column's type, write REFERENCES, the other table, and in brackets the column of it that has the values. That column has to be the table's PRIMARY KEY or UNIQUE, and of the same type. With no brackets, it is the key.
+
+From then on the two tables hold each other:
+
+- A row of orders with a name people does not have is refused. An empty name is allowed, unless the column is NOT NULL.
+- A person who still has orders cannot be deleted, nor their name changed. Take their orders out first.
+- people cannot be dropped or emptied while orders references it.
+
+To add a reference to a table you have already, use ALTER TABLE orders ADD COLUMN and write it after the new column's type. Both tables have to be in the same database, and a table of items cannot be referenced. The YourIQL Workbench draws these references as lines between the tables ([](jsc:youriql_workbench)).
+
 ## Reading rows
 
 QUERY reads rows in full: columns and the values worked out of them, JOIN of two tables ON a condition, WHERE, GROUP BY with COUNT, SUM, AVG, MIN and MAX, HAVING, ORDER BY, DISTINCT, CASE, WITH and subqueries. It reads the network's own tables the same way, so you can join your prices with the items the network holds.
@@ -80,6 +104,9 @@ SELECT takes items out of the network; it never reads rows. Use QUERY to read a 
 
 > [!PROBLEM] The answer is "Cannot insert the value NULL into column".
 > Give that column a value; it is NOT NULL or part of the key.
+
+> [!PROBLEM] The answer ends in "has that value", or in "references it".
+> Two tables depend on each other. In the first case, put the value in the other table before this row. In the second, take out the rows that need it first.
 
 > [!PROBLEM] The answer is "Column name or number of supplied values does not match".
 > Give a value for each column, in the order of the table, or name the columns you give: INSERT INTO prices (item, price) VALUES ('coal', 0.1).

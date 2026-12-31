@@ -18,8 +18,6 @@ import dev.jstech.computers.sigma.Diagnostic;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.sigma.SystemFacts;
-import dev.jstech.core.jstechseries.tier.Era;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -42,6 +40,7 @@ final class SystemBuild {
     private static final TextKey COMPILING = TextKey.of("jsc.cli.system_build.compiling", "Compiling %s... ok");
     private static final TextKey NO_SOURCES = TextKey.of("jsc.cli.system_build.no_sources",
             "%s holds no Σ# sources (.sgs)");
+    private static final TextKey NO_FOLDER = TextKey.of("jsc.cli.system_build.no_folder", "there is no folder %s here");
     private static final TextKey NO_SYSTEM = TextKey.of("jsc.cli.system_build.no_system",
             "no class in %s implements ISystem");
     /* The system, its author, its era, its instruction set, its memory and its kernel. */
@@ -103,7 +102,9 @@ final class SystemBuild {
         }
         final List<SourceFile> sources = sources(ctx, folder);
         if (sources.isEmpty()) {
-            ctx.out().error(CliTexts.SAID_BY.with(verb, NO_SOURCES.with(folder)));
+            // Typed from inside the folder it names, there is no folder of that name to have sources or not.
+            final boolean there = DosCarrying.isFolder(ctx.computer(), SigmaCommands.at(ctx.computer(), folder));
+            ctx.out().error(CliTexts.SAID_BY.with(verb, (there ? NO_SOURCES : NO_FOLDER).with(folder)));
             return;
         }
         final SigmaCompiler.Result first = SigmaCompiler.compile(sources);
@@ -336,14 +337,7 @@ final class SystemBuild {
     }
 
     static Text eraText(final String named) {
-        final Era era = switch (named) {
-            case "Vintage" -> HardwareEra.VINTAGE;
-            case "Transition" -> HardwareEra.TRANSITION;
-            case "Standard" -> HardwareEra.STANDARD;
-            case "Advanced" -> HardwareEra.ADVANCED;
-            default -> HardwareEra.LEGACY;
-        };
-        return era.text();
+        return PlayerSystem.eraOf(named).text();
     }
 
     static String join(final String folder, final String name) {

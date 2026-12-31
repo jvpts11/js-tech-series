@@ -160,13 +160,9 @@ public final class LiveInstallMatrixGameTests {
             for (final LiveInstallState.Distro distro : LiveInstallState.Distro.values()) {
                 final TerminalHand hand = fresh(helper, network, distro, Disks.SMALL);
                 partition(hand, "sda");
-                if (distro == LiveInstallState.Distro.ARCH) {
-                    archBase(hand, "sda", "/boot");
-                } else {
-                    gentooBase(hand, "sda", "/efi");
-                }
+                base(hand, distro);
                 final String refused = hand.type("reboot");
-                helper.assertTrue(refused.toLowerCase(Locale.ROOT).contains("no base system"),
+                helper.assertTrue(saysNothingIsThere(distro, refused),
                         distro + ": the restart says there is no base system; the session went\n"
                                 + hand.transcript(TRANSCRIPT));
             }
@@ -189,19 +185,40 @@ public final class LiveInstallMatrixGameTests {
                 hand.type("t 1 uefi");
                 hand.type("n " + SMALL_ROOT);
                 hand.type("w");
-                if (distro == LiveInstallState.Distro.ARCH) {
-                    archBase(hand, "sda", "/boot");
-                } else {
-                    gentooBase(hand, "sda", "/efi");
-                }
+                base(hand, distro);
                 final String said = hand.transcript(TRANSCRIPT);
                 helper.assertTrue(said.contains(distro == LiveInstallState.Distro.ARCH
                         ? "not enough free disk space" : "No space left on device"),
                         distro + ": the base system does not fit and the tool says so; the session went\n" + said);
-                helper.assertTrue(hand.type("reboot").toLowerCase(Locale.ROOT).contains("no base system"),
+                helper.assertTrue(saysNothingIsThere(distro, hand.type("reboot")),
                         distro + ": the restart says there is no base system");
             }
         }).thenSucceed();
+    }
+
+    /* The base system laid down on the disk's two partitions, the way each distribution does it. */
+    private static void base(final TerminalHand hand, final LiveInstallState.Distro distro) {
+        switch (distro) {
+            case ARCH -> archBase(hand, "sda", "/boot");
+            case GENTOO -> gentooBase(hand, "sda", "/efi");
+            case NIXOS -> nixosBase(hand);
+        }
+    }
+
+    /* NixOS: the disks made and mounted, the machine's file written, and the system built from it. */
+    private static void nixosBase(final TerminalHand hand) {
+        hand.type("mkfs.fat -F 32 -n boot /dev/sda1");
+        hand.type("mkfs.ext4 -L nixos /dev/sda2");
+        hand.type("mount /dev/sda2 /mnt");
+        hand.type("mount --mkdir /dev/sda1 /mnt/boot");
+        hand.type("nixos-generate-config --root /mnt");
+        hand.type("nixos-install");
+    }
+
+    /* Whether a refused restart says there is no system on the disk, in the distribution's own words. */
+    private static boolean saysNothingIsThere(final LiveInstallState.Distro distro, final String refused) {
+        return refused.toLowerCase(Locale.ROOT).contains(distro == LiveInstallState.Distro.NIXOS
+                ? "not installed on the disk yet" : "no base system");
     }
 
     /* Every layout of the distribution in the era: on the era's network's computer, and on a Mainframe alone. */

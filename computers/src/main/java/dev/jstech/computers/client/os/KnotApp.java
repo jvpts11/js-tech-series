@@ -7,229 +7,263 @@
  */
 package dev.jstech.computers.client.os;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.knot.KnotDiff;
+import dev.jstech.computers.messenger.MessengerBook;
 import dev.jstech.computers.operation.payload.KnotActionPayload;
 import dev.jstech.computers.operation.payload.KnotStatePayload;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
-import dev.jstech.computers.program.cli.Stamps;
-import dev.jstech.core.client.gui.component.Button;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
-import dev.jstech.core.client.gui.component.Popup;
-import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
-import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
-import dev.jstech.core.palette.Palette;
-import dev.jstech.core.palette.PaletteHolder;
-import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * Knot: the network's KnotHub, and a folder of this machine that is a working copy of one of its repositories.
- *
- * <p>The way the desktop client it imitates lays it out: the repository and its branch along the top, with Pull and
- * Refresh; down the left, the working copy's changes, each ticked to go into the next commit, and the summary and
- * description it goes with; or the history, a commit a row. On the right, what changed in the file picked, or what
- * the commit picked saved, as the tree of its folders. A machine with no working copy yet clones one from the hub,
- * makes a repository of a folder, or adds a folder that already is one.
- *
- * <p>A commit is read off this machine's own disk rather than sent as text, so what the hub keeps is what the
- * machine really holds; it goes to the hub at once, which is the only copy of the history there is.
+ * Knot (computers/docs/design/programs.md): a repository in a folder of the machine, in a window. The bar says which,
+ * on which branch, and what there is to send; the history has the branches drawn beside the commits, each with what it
+ * changed; the changes are ticked and committed; and a file two branches changed is settled place by place.
  */
-@PaletteHolder
 public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
-
-    /* Every Knot window open, each on a working copy of its own. */
-    private static final Set<KnotApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
     private final Panel root = new Panel();
+    private final TaskHits hits = new TaskHits();
+    private final ContextMenu menu = new ContextMenu(130, 11);
     private final FileDialog dialog;
-    private final Button pullButton;
-    private final Button refreshButton;
-    private final TabStrip tabs;
-    private final ListView<KnotStatePayload.Change> changes;
-    private final ListView<KnotStatePayload.Commit> history;
-    /* Held to what the request carries, so the window can never be handed more than the packet takes. */
-    private final TextField summary = new TextField(KnotActionPayload.MAX_MESSAGE / 2);
-    private final TextField description = new TextField(KnotActionPayload.MAX_MESSAGE / 2);
-    private final Button commitButton;
-    private final Button cloneButton;
-    private final Button makeButton;
-    private final Button addButton;
-    private final ContextMenu repoMenu = new ContextMenu(130, 11);
-    /* The window that clones a repository from the hub. */
-    private final Popup clone = new Popup(GameText.resolve(KnotTexts.CLONE), 240, 150).setLayouter(this::layoutClone);
-    private final TextField cloneFilter = new TextField(32);
-    private final ListView<KnotStatePayload.Repo> cloneList;
-    private final TextField clonePath = new TextField(KnotActionPayload.MAX_PATH);
-    /** The files of the working copy left out of the next commit; every other changed file goes in. */
+    private final TextField summary = new TextField(120);
+    private final TextField description = new TextField(240);
+    private final TextField first = new TextField(KnotActionPayload.MAX_PATH);
+    private final TextField second = new TextField(KnotActionPayload.MAX_PATH);
+    private final KnotSettle settle;
+    /** The files left out of the next commit; every other changed file goes in. */
     private final Set<String> unticked = new HashSet<>();
-
     private OsSkin skin = OsSkin.fallback();
-    private KnotStatePayload state = KnotStatePayload.none();
-    /** The working copy: a folder of this machine's disk, empty while there is none. */
+    private KnotStatePayload state;
     private String folder = "";
-    /** The file whose changes the right side shows, inside the working copy. */
+    private boolean onHistory = true;
+    /* Whether its window was the one in front when it was last drawn. */
+    private boolean inFront;
+    private String shown = "";
     private String picked = "";
-    /** The commit the history shows, 0 for none. */
-    private int shown;
-    /* Where the right side was last drawn, so the wheel scrolls what is under it. */
-    private int diffScroll;
-    private int headerBottom;
-    private int repoRight;
+    private Asking asking = Asking.NOTHING;
+    private int listScroll;
+    private int lineScroll;
+    private int mouseX;
+    private int mouseY;
+    /* Where the lines begin, so the wheel turns what is under it. */
+    private int linesLeft;
 
-    private static final int HEAD_H = 22;
-    private static final int TAB_H = 11;
-    private static final int ROW_H = 11;
-    private static final int HISTORY_ROW_H = 19;
-    private static final int LEFT_W = 112;
-    private static final int BOX_H = 11;
-    private static final int STATUS_H = 10;
-    private static final int MARGIN = 4;
-    private static final int TICK = 6;
-    private static final int TREE_STEP = 8;
-    private static final int TAB_CHANGES = 0;
-    private static final int TAB_HISTORY = 1;
-    /** Where the machine keeps the folders Knot has opened as working copies, newest first. */
+    /** The windows open now, each told what its machine answers. */
+    private static final Set<KnotApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
+    /** The repositories opened on each machine, as its file last said. */
+    private static final Map<IHostAddress, List<String>> FOLDERS = HostMemory.ofAll();
+    /** Where the machine keeps them, newest first. */
     private static final String FOLDERS_FILE = "ProgramData/Knot/folders.txt";
     private static final int MOST_FOLDERS = 8;
-    /**
-     * Knot's own colours, {@code jsc:app/knot}: an added line's band and ink, a removed line's band and ink, a
-     * repository whose server is away, the marks of a file that came new, changed, or went, and the letter on a mark.
-     */
-    private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/knot",
-            new Colours(0xFFDCF5DE, 0xFF16621F, 0xFFFBDDDB, 0xFF8A1F18, 0xFFB4231F, 0xFF2E7D32, 0xFFB8860B,
-                    0xFFB4231F, 0xFFFFFFFF));
-    /** The working copies opened on each machine, as its file last said. */
-    private static final Map<IHostAddress, List<String>> FOLDERS = HostMemory.ofAll();
+    private static final int BAR_H = 26;
+    private static final int LIST_W = 196;
+    private static final int TABS_H = 18;
+    private static final int COMMIT_BOX_H = 58;
+    private static final long MINUTE = 1000L / 60L;
+    private static final long HOUR = 1000L;
+    private static final long DAY = 24_000L;
+
+    /** What the window asks for before it does something. */
+    private enum Asking {
+        NOTHING,
+        CLONE,
+        REMOTE,
+        BRANCH
+    }
 
     public KnotApp(final IHostAddress host, final IHostAddress monitorPos) {
         this.host = host;
         this.monitorPos = monitorPos;
+        this.state = KnotStatePayload.none(host, "", Text.EMPTY);
         this.dialog = new FileDialog(host, this);
-        this.pullButton = this.root.add(new Button(GameText.resolve(SocialTexts.PULL), this::pull));
-        this.refreshButton = this.root.add(new Button(GameText.resolve(SocialTexts.REFRESH), this::look));
-        this.tabs = this.root.add(new TabStrip(List.of(GameText.resolve(KnotTexts.CHANGES),
-                GameText.resolve(KnotTexts.HISTORY))).fitToLabels(10).setUnderline(true));
-        this.tabs.setOnSelect(tab -> {
-            this.shown = tab == TAB_HISTORY && !this.state.log().commits().isEmpty()
-                    ? this.state.log().commits().getFirst().number() : 0;
-            this.picked = "";
-            look();
-        });
-        this.changes = this.root.add(new ListView<>(() -> this.state.copy().changes(), ROW_H, this::drawChange)
-                .setSelectable(true).setOnClick(this::onChange));
-        this.history = this.root.add(new ListView<>(() -> this.state.log().commits(), HISTORY_ROW_H,
-                this::drawCommit).setSelectable(true).setOnClick(this::onCommit));
         this.root.add(this.summary.setPlaceholder(GameText.resolve(KnotTexts.SUMMARY)));
         this.root.add(this.description.setPlaceholder(GameText.resolve(KnotTexts.DESCRIPTION)));
-        this.commitButton = this.root.add(new Button(
-                () -> GameText.resolve(KnotTexts.COMMIT_FILES.with(ticked().size())), this::commit).setPrimary(true));
-        this.cloneButton = this.root.add(new Button(GameText.resolve(KnotTexts.CLONE), this::openClone)
-                .setPrimary(true));
-        this.makeButton = this.root.add(new Button(GameText.resolve(KnotTexts.MAKE), this::makeRepository));
-        this.addButton = this.root.add(new Button(GameText.resolve(KnotTexts.ADD), this::addFolder));
-        this.clone.add(this.cloneFilter.setPlaceholder(GameText.resolve(KnotTexts.FILTER)));
-        this.cloneList = this.clone.add(new ListView<>(this::cloneRows, ROW_H + 2, this::drawRepo)
-                .setSelectable(true).setOnClick((index, button, mx, my) -> pickClone(index)));
-        this.clone.add(this.clonePath);
-        this.clone.add(new Button(GameText.resolve(KnotTexts.CHOOSE), this::chooseClonePath));
-        this.clone.add(new Button(GameText.resolve(StudioTexts.CANCEL), this.clone::close));
-        this.clone.add(new Button(GameText.resolve(KnotTexts.CLONE_BUTTON), this::cloneNow).setPrimary(true));
+        this.root.add(this.first);
+        this.root.add(this.second);
+        this.settle = new KnotSettle(this.root);
+        this.summary.setOnEnter(typed -> this.commit());
         OPEN.add(this);
-        readFolders();
-        look();
+        this.readFolders();
     }
 
-    /**
-     * Takes the network's answer into the windows it is for: those of that computer on the working copy it asked
-     * about. One window never shows, nor commits, what changed in another's.
-     */
+    /** Takes a machine's answer into the windows of it that are on that folder. */
     public static void accept(final KnotStatePayload payload) {
         for (final KnotApp app : List.copyOf(OPEN)) {
-            if (app.host.equals(payload.hostPos()) && app.folder.equals(payload.asked())) {
+            if (app.host.equals(payload.hostPos()) && app.folder.equals(payload.folder())) {
                 app.take(payload);
             }
         }
     }
 
-    /*
-     * The answer to what this window asked, or to a second one on the same folder: what changed and the history are
-     * the same for both, and the commit and the file picked are each window's own.
-     */
-    private void take(final KnotStatePayload answer) {
-        final String compared = answer.diff().file();
-        if (answer.log().shown() == this.shown && (compared.isEmpty() || compared.equals(this.picked))) {
-            this.state = answer;
-            return;
-        }
-        this.state = new KnotStatePayload(answer.hub(), answer.copy(),
-                new KnotStatePayload.Log(answer.log().commits(), this.state.log().shown(), this.state.log().files()),
-                this.state.diff());
-    }
-
-    /* Asking */
-
-    private void look() {
-        send(KnotActionPayload.LOOK, this.picked, "", List.of());
-    }
-
-    private void send(final int action, final String file, final String message, final List<String> files) {
-        PacketDistributor.sendToServer(new KnotActionPayload(this.host, this.monitorPos, action,
-                new KnotActionPayload.Where("", this.folder), file, message, this.shown, files));
-    }
-
-    /* The changed files that go into the next commit: every one but those left out. */
-    private List<String> ticked() {
-        final List<String> out = new ArrayList<>();
-        for (final KnotStatePayload.Change change : this.state.copy().changes()) {
-            if (!this.unticked.contains(change.path())) {
-                out.add(change.path());
+    /** Opens Knot on {@code desktop} about to clone what is at {@code address}, as a KnotHub's page asks. */
+    static void clone(final DesktopState desktop, final String address) {
+        desktop.opener().startProgram(Programs.KNOT.toString());
+        for (final KnotApp app : List.copyOf(OPEN)) {
+            if (app.host.equals(desktop.host()) && !OffscreenDesktop.drawingFace()) {
+                app.put(Asking.CLONE, address, CodeWorkspace.HOME + "/" + leaf(address));
             }
         }
-        return out;
+    }
+
+    // for the tests
+
+    /** Opens the repository in the folder {@code path}, as picking it in the menu does. */
+    public void openRepository(final String path) {
+        this.useFolder(path);
+    }
+
+    public KnotStatePayload state() {
+        return this.state;
+    }
+
+    /** Where something is on the desktop, by its name in the window. */
+    public int[] at(final String id) {
+        final int[] at = this.hits.centre(id);
+        return at == null ? new int[] {0, 0} : at;
+    }
+
+    /** Writes what the next commit says, as typing it does. */
+    public void say(final String words) {
+        this.summary.set(words);
+    }
+
+    // asking
+
+    private void take(final KnotStatePayload answer) {
+        // Whoever was on the newest commit goes on to the one made after it.
+        final List<KnotStatePayload.Row> before = this.state.log().rows();
+        final List<KnotStatePayload.Row> now = answer.log().rows();
+        if (this.onHistory && !before.isEmpty() && !now.isEmpty() && this.shown.equals(before.getFirst().id())
+                && !now.getFirst().id().equals(this.shown)) {
+            this.shown = "";
+            this.picked = "";
+        }
+        // Another window on the same folder may have asked: what is common is taken, what is each one's own is kept.
+        final boolean mine = answer.log().shown().equals(this.shown) && (answer.lines().file().isEmpty()
+                || answer.lines().file().equals(this.picked));
+        this.state = mine ? answer : new KnotStatePayload(answer.hostPos(), answer.folder(), answer.there(),
+                answer.note(), answer.place(), answer.files(), new KnotStatePayload.Log(answer.log().rows(),
+                this.state.log().shown(), this.state.log().message(), this.state.log().files()), this.state.lines());
+        this.settle.take(this.state.lines());
+        this.unticked.retainAll(this.state.files().stream().map(KnotStatePayload.Change::path).toList());
+        if (this.state.there() && this.shown.isEmpty() && this.onHistory && !this.state.log().rows().isEmpty()) {
+            this.show(this.state.log().rows().getFirst().id());
+        } else if (mine && this.picked.isEmpty() && !this.shown.isEmpty() && !this.state.log().files().isEmpty()) {
+            this.pick(this.state.log().files().getFirst().path());
+        }
+        // While two branches are being brought together the first file to settle comes up by itself.
+        if (!this.state.place().merging().isEmpty() && !this.settle.open()) {
+            this.state.files().stream().filter(KnotStatePayload.Change::unsettled).findFirst().ifPresent(one -> {
+                this.onHistory = false;
+                this.shown = "";
+                this.pick(one.path());
+            });
+        }
+    }
+
+    private void ask(final int action, final String... words) {
+        if (!this.folder.isEmpty() && !OffscreenDesktop.drawingFace()) {
+            PacketDistributor.sendToServer(new KnotActionPayload(this.host, this.monitorPos, action, this.folder,
+                    this.shown, this.picked, List.of(words)));
+        }
+    }
+
+    /** Has the machine do something that writes in the folder, and what shows files look again. */
+    private void act(final int action, final String... words) {
+        this.ask(action, words);
+        FilesApps.diskChanged();
+    }
+
+    private void show(final String commit) {
+        this.shown = commit;
+        this.picked = "";
+        this.lineScroll = 0;
+        final KnotStatePayload.Log log = this.state.log();
+        // The first file of a commit comes up with it, once the machine has said which it is.
+        this.picked = log.shown().equals(commit) && !log.files().isEmpty() ? log.files().getFirst().path() : "";
+        this.ask(KnotActionPayload.LOOK);
+    }
+
+    private void pick(final String path) {
+        this.picked = path;
+        this.lineScroll = 0;
+        this.ask(KnotActionPayload.LOOK);
+    }
+
+    private void turn(final boolean history) {
+        this.onHistory = history;
+        this.listScroll = 0;
+        if (history) {
+            this.show(this.state.log().rows().isEmpty() ? "" : this.state.log().rows().getFirst().id());
+        } else {
+            this.shown = "";
+            this.pick(this.state.files().isEmpty() ? "" : this.state.files().getFirst().path());
+        }
     }
 
     private void commit() {
-        final List<String> files = ticked();
-        final String said = this.summary.edit().trim();
-        if (files.isEmpty() || said.isEmpty()) {
+        final List<String> words = new ArrayList<>();
+        final String said = this.summary.edit().strip();
+        final String more = this.description.edit().strip();
+        words.add(more.isEmpty() ? said : said + "\n\n" + more);
+        this.state.files().stream().map(KnotStatePayload.Change::path).filter(path -> !this.unticked.contains(path))
+                .forEach(words::add);
+        if (said.isEmpty() || words.size() < 2) {
             return;
         }
-        final String described = this.description.edit().trim();
-        final String message = described.isEmpty() ? said : said + "\n\n" + described;
-        send(KnotActionPayload.COMMIT, "", message.length() > KnotActionPayload.MAX_MESSAGE
-                ? message.substring(0, KnotActionPayload.MAX_MESSAGE) : message, files);
+        this.act(KnotActionPayload.COMMIT, words.toArray(String[]::new));
         this.summary.set("");
         this.description.set("");
         this.picked = "";
     }
 
-    private void pull() {
-        send(KnotActionPayload.PULL, "", "", List.of());
-        FilesApps.diskChanged();
+    /** Keeps the file as it was settled; with it the last one, the merge is committed too. */
+    private void keep() {
+        final String text = this.settle.text();
+        if (text == null) {
+            return;
+        }
+        final boolean last = this.unsettled() <= 1;
+        this.act(KnotActionPayload.SETTLE, this.settle.name(), text);
+        this.settle.take(KnotStatePayload.Lines.NONE);
+        this.picked = "";
+        if (last) {
+            this.act(KnotActionPayload.COMMIT, "");
+            this.onHistory = true;
+            this.shown = "";
+        }
     }
 
-    /* The working copies */
+    private int unsettled() {
+        return (int) this.state.files().stream().filter(KnotStatePayload.Change::unsettled).count();
+    }
+
+    // which repository
 
     private void readFolders() {
         if (OffscreenDesktop.drawingFace()) {
@@ -244,278 +278,147 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
         if (!FOLDERS_FILE.equals(path)) {
             return;
         }
-        final List<String> read = new ArrayList<>();
-        for (final String line : (exists ? content : "").split("\n")) {
-            if (!line.isBlank() && read.size() < MOST_FOLDERS) {
-                read.add(line.trim());
-            }
-        }
+        final List<String> read = (exists ? content : "").lines().map(String::strip).filter(line -> !line.isEmpty())
+                .limit(MOST_FOLDERS).toList();
         FOLDERS.put(this.host, read);
         if (this.folder.isEmpty() && !read.isEmpty()) {
-            useFolder(read.getFirst());
+            this.useFolder(read.getFirst());
         }
     }
 
-    /* Opens {@code chosen} as the working copy, and keeps it first among the machine's. */
     private void useFolder(final String chosen) {
         this.folder = chosen;
-        // What the folder before it changed is not this one's to commit while the machine reads it.
-        final KnotStatePayload none = KnotStatePayload.none();
-        this.state = new KnotStatePayload(this.state.hub(), none.copy(), none.log(), none.diff());
+        this.state = KnotStatePayload.none(this.host, chosen, Text.EMPTY);
+        this.settle.take(KnotStatePayload.Lines.NONE);
         this.unticked.clear();
         this.picked = "";
-        this.shown = 0;
-        this.tabs.setSelected(TAB_CHANGES);
+        this.shown = "";
+        this.listScroll = 0;
+        this.onHistory = true;
         final List<String> known = new ArrayList<>(FOLDERS.getOrDefault(this.host, List.of()));
         known.remove(chosen);
         known.addFirst(chosen);
-        while (known.size() > MOST_FOLDERS) {
-            known.removeLast();
-        }
-        FOLDERS.put(this.host, known);
-        FileSaves.sendUnheard(this.host, FOLDERS_FILE, String.join("\n", known) + "\n");
-        look();
+        final List<String> kept = known.stream().limit(MOST_FOLDERS).toList();
+        FOLDERS.put(this.host, kept);
+        FileSaves.sendUnheard(this.host, FOLDERS_FILE, String.join("\n", kept) + "\n");
+        this.ask(KnotActionPayload.LOOK);
     }
 
-    private void makeRepository() {
+    private void begin() {
         this.dialog.openFolder(KnotTexts.PICK_FOLDER.text(), CodeWorkspace.HOME, chosen -> {
-            this.folder = chosen;
-            send(KnotActionPayload.MAKE, "", "", List.of());
-            useFolder(chosen);
+            this.useFolder(chosen);
+            this.act(KnotActionPayload.INIT);
         });
     }
 
-    private void addFolder() {
+    private void openOne() {
         this.dialog.openFolder(KnotTexts.PICK_FOLDER.text(), CodeWorkspace.HOME, this::useFolder);
     }
 
-    /* The menu under the repository's name: the machine's working copies, then cloning another. */
-    private List<ContextMenu.Item> repoItems() {
+    private List<ContextMenu.Item> repositories() {
         final List<ContextMenu.Item> out = new ArrayList<>();
         for (final String known : FOLDERS.getOrDefault(this.host, List.of())) {
-            out.add(new ContextMenu.Item(GameText.resolve(KnotTexts.REPOSITORY_AT.with(leafOf(known),
-                    shownPath(known))), true, () -> useFolder(known)));
+            out.add(ContextMenu.Item.ticked(leaf(known), "", known.equals(this.folder), true,
+                    () -> this.useFolder(known)));
+        }
+        if (!out.isEmpty()) {
+            out.add(ContextMenu.Item.separator());
+        }
+        out.add(item(KnotTexts.NEW_REPOSITORY, this::begin));
+        out.add(item(KnotTexts.OPEN_REPOSITORY, this::openOne));
+        out.add(item(KnotTexts.CLONE, () -> this.put(Asking.CLONE, "", CodeWorkspace.HOME + "/")));
+        if (this.state.there()) {
+            out.add(ContextMenu.Item.separator());
+            out.add(item(KnotTexts.REMOTE, this::askRemote));
+        }
+        return out;
+    }
+
+    private List<ContextMenu.Item> branches() {
+        final String mine = this.state.place().branch();
+        final List<ContextMenu.Item> out = new ArrayList<>();
+        final List<ContextMenu.Item> merges = new ArrayList<>();
+        for (final String name : this.state.place().branches()) {
+            out.add(ContextMenu.Item.ticked(name, "", name.equals(mine), true, () -> this.goTo(name)));
+            if (!name.equals(mine)) {
+                merges.add(new ContextMenu.Item(name, true, () -> this.act(KnotActionPayload.MERGE, name)));
+            }
         }
         out.add(ContextMenu.Item.separator());
-        out.add(new ContextMenu.Item(GameText.resolve(KnotTexts.OTHER_REPOSITORY), true, this::openClone));
-        out.add(new ContextMenu.Item(GameText.resolve(KnotTexts.ADD), true, this::addFolder));
+        out.add(item(KnotTexts.NEW_BRANCH, () -> this.put(Asking.BRANCH, "", "")));
+        out.add(ContextMenu.Item.submenu(GameText.resolve(KnotTexts.MERGE_INTO.with(mine)), merges));
         return out;
     }
 
-    /* Cloning */
-
-    private void openClone() {
-        this.cloneFilter.set("");
-        this.cloneList.setSelected(-1);
-        this.clonePath.set("");
-        this.clone.open();
-        look();
+    private void goTo(final String branch) {
+        this.shown = "";
+        this.picked = "";
+        this.act(KnotActionPayload.SWITCH, branch);
     }
 
-    private List<KnotStatePayload.Repo> cloneRows() {
-        final String typed = this.cloneFilter.edit().trim().toLowerCase(Locale.ROOT);
-        final List<KnotStatePayload.Repo> out = new ArrayList<>();
-        for (final KnotStatePayload.Repo repo : this.state.hub().repos()) {
-            if (typed.isEmpty() || (repo.owner() + "/" + repo.name()).toLowerCase(Locale.ROOT).contains(typed)) {
-                out.add(repo);
+    private static ContextMenu.Item item(final TextKey name, final Runnable does) {
+        return new ContextMenu.Item(GameText.resolve(name), true, does);
+    }
+
+    // what it asks for first
+
+    private void askRemote() {
+        this.put(Asking.REMOTE, this.state.place().address(), "");
+    }
+
+    private void put(final Asking what, final String one, final String other) {
+        this.asking = what;
+        this.first.set(one);
+        this.second.set(other);
+        this.root.focus(this.first);
+    }
+
+    private void answered() {
+        final String one = this.first.edit().strip();
+        final Asking what = this.asking;
+        if (one.isEmpty()) {
+            return;
+        }
+        this.asking = Asking.NOTHING;
+        switch (what) {
+            case CLONE -> {
+                final String into = this.second.edit().strip();
+                this.useFolder(into.endsWith("/") ? into + leaf(one) : into);
+                this.act(KnotActionPayload.CLONE, one);
+            }
+            case REMOTE -> this.act(KnotActionPayload.REMOTE, "origin", one);
+            case BRANCH -> this.act(KnotActionPayload.BRANCH, one);
+            case NOTHING -> {
             }
         }
-        return out;
     }
 
-    private void pickClone(final int index) {
-        final List<KnotStatePayload.Repo> rows = cloneRows();
-        if (index >= 0 && index < rows.size()) {
-            this.clonePath.set(shownPath(CodeWorkspace.HOME + "/" + rows.get(index).name()));
-        }
-    }
-
-    /*
-     * Choose picks the folder the clone goes in, and the local path is a folder of the repository's name inside it,
-     * as GitHub Desktop's is: the working copy is known by its folder's name, so it must be the repository's.
-     */
-    private void chooseClonePath() {
-        this.dialog.openFolder(KnotTexts.PICK_FOLDER.text(), CodeWorkspace.HOME, chosen -> {
-            final List<KnotStatePayload.Repo> rows = cloneRows();
-            final int index = this.cloneList.selected();
-            final String repo = index >= 0 && index < rows.size() ? rows.get(index).name() : "";
-            final String parent = typedPath(chosen);
-            this.clonePath.set(shownPath(repo.isEmpty() || leafOf(parent).equals(repo) ? parent
-                    : parent.isEmpty() ? repo : parent + "/" + repo));
-        });
-    }
-
-    private void cloneNow() {
-        final List<KnotStatePayload.Repo> rows = cloneRows();
-        final int index = this.cloneList.selected();
-        final String typed = typedPath(this.clonePath.edit());
-        if (index < 0 || index >= rows.size() || typed.isEmpty()) {
-            return;
-        }
-        // A working copy is known by its folder's name, so a path that names another folder is the one it goes in.
-        final String repo = rows.get(index).name();
-        final String path = leafOf(typed).equals(repo) ? typed : typed + "/" + repo;
-        this.clone.close();
-        PacketDistributor.sendToServer(new KnotActionPayload(this.host, this.monitorPos, KnotActionPayload.CLONE,
-                new KnotActionPayload.Where(repo, path), "", "", 0, List.of()));
-        FilesApps.diskChanged();
-        useFolder(path);
-    }
-
-    /* A folder of the disk as a person reads it, C:\progs\farm, from the path it is kept by, progs/farm. */
-    private static String shownPath(final String path) {
-        return "C:\\" + path.replace('/', '\\');
-    }
-
-    /* The path a folder is kept by, from what a person typed: a drive letter and backslashes taken off. */
-    private static String typedPath(final String typed) {
-        String path = typed.trim().replace('\\', '/');
-        if (path.length() >= 2 && path.charAt(1) == ':') {
-            path = path.substring(2);
-        }
-        while (path.startsWith("/")) {
-            path = path.substring(1);
-        }
-        while (path.endsWith("/")) {
-            path = path.substring(0, path.length() - 1);
-        }
-        return path;
-    }
-
-    private static String leafOf(final String path) {
-        final int slash = path.lastIndexOf('/');
-        return slash >= 0 ? path.substring(slash + 1) : path;
-    }
-
-    /* Rows */
-
-    private void drawChange(final GuiGraphics g, final UiContext ctx, final KnotStatePayload.Change change,
-                            final int index, final int x, final int y, final int width, final int height,
-                            final boolean hovered, final boolean selected) {
-        ctx.skin().listRow(g, x, y, width, height, hovered, selected);
-        // The tick: filled while the file goes into the next commit.
-        final boolean in = !this.unticked.contains(change.path());
-        g.fill(x + 2, y + 2, x + 2 + TICK, y + 2 + TICK, ctx.skin().edge());
-        g.fill(x + 3, y + 3, x + 1 + TICK, y + 1 + TICK, in ? ctx.skin().accent() : ctx.skin().fieldBg());
-        final String mark = markOf(change.kind());
-        final int markW = ctx.font().width(mark) + 4;
-        g.fill(x + width - markW - 2, y + 1, x + width - 2, y + height - 1, colourOf(change.kind()));
-        Draw.text(g, ctx.font(), mark, x + width - markW, y + 2, PALETTE.get().markInk());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(change.path().replace('/', '\\'),
-                width - TICK - markW - 10), x + TICK + 5, y + 2, ctx.skin().listRowText(selected));
-    }
-
-    private void onChange(final int index, final int button, final double mx, final double my) {
-        final List<KnotStatePayload.Change> rows = this.state.copy().changes();
-        if (index < 0 || index >= rows.size()) {
-            return;
-        }
-        final String path = rows.get(index).path();
-        // A click on the tick takes the file in or out of the commit; anywhere else shows what changed in it.
-        if (mx < this.changes.x() + TICK + 4) {
-            if (!this.unticked.remove(path)) {
-                this.unticked.add(path);
-            }
-            return;
-        }
-        this.picked = path;
-        this.diffScroll = 0;
-        look();
-    }
-
-    private void drawCommit(final GuiGraphics g, final UiContext ctx, final KnotStatePayload.Commit commit,
-                            final int index, final int x, final int y, final int width, final int height,
-                            final boolean hovered, final boolean selected) {
-        ctx.skin().listRow(g, x, y, width, height, hovered, selected || commit.number() == this.shown);
-        final String title = firstLine(commit.message());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(title, width - 6), x + 3, y + 1,
-                ctx.skin().listRowText(selected));
-        final String files = GameText.resolve(KnotTexts.FILES.with(commit.files()));
-        final String who = GameText.resolve(KnotTexts.COMMIT_LINE.with(commit.author(), Stamps.of(commit.at())));
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(who, width - ctx.font().width(files) - 12), x + 3,
-                y + 10, ctx.skin().dim());
-        Draw.text(g, ctx.font(), files, x + width - 3 - ctx.font().width(files), y + 10, ctx.skin().dim());
-    }
-
-    private void onCommit(final int index, final int button, final double mx, final double my) {
-        final List<KnotStatePayload.Commit> rows = this.state.log().commits();
-        if (index >= 0 && index < rows.size()) {
-            this.shown = rows.get(index).number();
-            this.picked = "";
-            look();
-        }
-    }
-
-    private void drawRepo(final GuiGraphics g, final UiContext ctx, final KnotStatePayload.Repo repo,
-                          final int index, final int x, final int y, final int width, final int height,
-                          final boolean hovered, final boolean selected) {
-        ctx.skin().listRow(g, x, y, width, height, hovered, selected);
-        final String about = GameText.resolve(KnotTexts.COMMITS_ON.with(repo.commits(),
-                "Day " + Stamps.day(repo.lastAt())));
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(repo.owner() + "/" + repo.name(),
-                width - ctx.font().width(about) - 12), x + 4, y + 2, ctx.skin().listRowText(selected));
-        Draw.text(g, ctx.font(), about, x + width - 4 - ctx.font().width(about), y + 2, ctx.skin().dim());
-    }
-
-    private static String markOf(final int kind) {
-        return switch (kind) {
-            case KnotStatePayload.Change.ADDED -> "A";
-            case KnotStatePayload.Change.DELETED -> "D";
-            default -> "M";
-        };
-    }
-
-    private static int colourOf(final int kind) {
-        return switch (kind) {
-            case KnotStatePayload.Change.ADDED -> PALETTE.get().addedMark();
-            case KnotStatePayload.Change.DELETED -> PALETTE.get().deletedMark();
-            default -> PALETTE.get().modifiedMark();
-        };
-    }
-
-    private static String firstLine(final String message) {
-        final int end = message.indexOf('\n');
-        return end < 0 ? message : message.substring(0, end);
-    }
-
-    /* The window */
-
-    @Override
-    public void onClosed() {
-        OPEN.remove(this);
-        this.dialog.release();
-    }
-
-    @Override
-    public void onRestored() {
-        OPEN.add(this);
-        look();
-    }
+    // the window
 
     @Override
     public String title() {
-        return this.folder.isEmpty() ? ProgramClient.nameOf("knot")
-                : ProgramClient.nameOf("knot") + " - " + leafOf(this.folder);
+        return this.settle.open() ? GameText.resolve(KnotTexts.SETTLE_TITLE.with(leaf(this.settle.name()),
+                ProgramClient.nameOf("knot"))) : ProgramClient.nameOf("knot");
     }
 
     @Override
     public int defaultWidth() {
-        return 300;
+        return 486;
     }
 
     @Override
     public int defaultHeight() {
-        return 200;
+        return 304;
     }
 
     @Override
     public int minWidth() {
-        return 250;
+        return 380;
     }
 
     @Override
     public int minHeight() {
-        return 150;
+        return 200;
     }
 
     @Override
@@ -523,321 +426,487 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
         this.skin = osSkin;
     }
 
+    /** Come back to, it looks at the folder again: a commit or a merge may have been made at a prompt meanwhile. */
     @Override
-    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
-                              final int width, final int height, final int mouseX, final int mouseY,
-                              final float partialTick) {
-        final UiContext ctx = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
-        g.fill(x, y, x + width, y + height, this.skin.windowBg());
-        final boolean empty = this.folder.isEmpty();
-        for (final UiComponent part : List.of(this.pullButton, this.refreshButton, this.tabs, this.changes,
-                this.history, this.summary, this.description, this.commitButton)) {
-            part.setVisible(!empty);
+    public void frameState(final boolean focused, final int pressedControl) {
+        if (focused && !this.inFront && this.state.there()) {
+            this.ask(KnotActionPayload.LOOK);
         }
-        for (final UiComponent part : List.of(this.cloneButton, this.makeButton, this.addButton)) {
-            part.setVisible(empty);
+        this.inFront = focused;
+    }
+
+    @Override
+    public void onRestored() {
+        OPEN.add(this);
+        this.ask(KnotActionPayload.LOOK);
+    }
+
+    @Override
+    public void onClosed() {
+        OPEN.remove(this);
+        this.dialog.release();
+        CodeFileReplies.forget(this);
+    }
+
+    /** The repository, the page of it, the commit and the file looked at, and what is written for the next commit. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.text("folder", () -> this.folder, told -> {
+            if (!told.isBlank()) {
+                this.useFolder(told);
+            }
+        })
+                .on("history", () -> this.onHistory, told -> this.onHistory = told)
+                .text("commit", () -> this.shown, this::show)
+                .text("file", () -> this.picked, this::pick)
+                .words("unticked", () -> this.unticked, told -> {
+                    this.unticked.clear();
+                    this.unticked.addAll(told);
+                })
+                .one("asking", () -> this.asking, told -> this.asking = told, Asking.values())
+                .number("rows_from", () -> this.listScroll, told -> this.listScroll = Math.max(0, told))
+                .number("lines_from", () -> this.lineScroll, told -> this.lineScroll = Math.max(0, told))
+                .panel("page", this.root);
+    }
+
+    @Override
+    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                              final int height, final int mx, final int my, final float partialTick) {
+        this.mouseX = mx;
+        this.mouseY = my;
+        this.hits.clear();
+        this.root.children().forEach(one -> one.setVisible(false));
+        final PagePen pen = new PagePen(g, font, this.skin, this.hits, mx, my);
+        final UiContext ctx = new UiContext(this.skin, font, mx, my, partialTick);
+        pen.fill(x, y, width, height, pen.page());
+        if (this.settle.open()) {
+            this.settle.draw(pen, ctx, x, y, width, height, this.unsettled() <= 1,
+                    () -> this.act(KnotActionPayload.LEAVE), this::keep);
+            return;
         }
-        if (empty) {
-            drawEmpty(g, font, x, y, width);
+        this.bar(pen, x, y, width);
+        if (!this.state.there()) {
+            this.none(pen, x, y + BAR_H, width);
         } else {
-            drawHeader(g, font, x, y, width);
-            layoutLeft(x, y + HEAD_H, height - HEAD_H - STATUS_H);
-            final int rightX = x + LEFT_W + 1;
-            final int rightW = width - LEFT_W - 1;
-            final int bodyY = y + HEAD_H;
-            final int bodyH = height - HEAD_H - STATUS_H;
-            g.fill(x + LEFT_W, bodyY, x + LEFT_W + 1, bodyY + bodyH, this.skin.edge());
-            if (this.tabs.selected() == TAB_HISTORY) {
-                drawCommitDetail(g, font, rightX, bodyY, rightW, bodyH);
-            } else {
-                drawDiff(g, font, rightX, bodyY, rightW, bodyH);
-            }
+            this.lists(pen, ctx, x, y + BAR_H, height - BAR_H);
+            this.contents(pen, x + LIST_W + 1, y + BAR_H, width - LIST_W - 1, height - BAR_H);
         }
-        this.root.render(g, ctx);
-        drawStatus(g, font, x, y + height - STATUS_H, width);
-        if (this.clone.isOpen()) {
-            this.clone.renderIn(g, ctx, x, y, width, height);
-        }
-        this.repoMenu.render(g, ctx);
-    }
-
-    private void drawEmpty(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        Draw.text(g, font, GameText.resolve(KnotTexts.NO_REPOSITORY), x + MARGIN * 3, y + MARGIN * 3,
-                this.skin.text());
-        int by = y + MARGIN * 3 + 16;
-        // As wide as the longest of the three says, so none of them is cut, as far as the window goes.
-        int widest = 0;
-        for (final Button button : List.of(this.cloneButton, this.makeButton, this.addButton)) {
-            widest = Math.max(widest, font.width(button.label()) + 16);
-        }
-        final int bw = Math.min(width - MARGIN * 6, Math.max(150, widest));
-        for (final Button button : List.of(this.cloneButton, this.makeButton, this.addButton)) {
-            button.setBounds(x + MARGIN * 3, by, bw, BOX_H + 1);
-            by += BOX_H + 5;
+        if (this.asking != Asking.NOTHING) {
+            this.card(pen, ctx, x, y + BAR_H, width);
         }
     }
 
-    private void drawHeader(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        this.skin.panel(g, x, y, width, HEAD_H);
-        Draw.text(g, font, GameText.resolve(KnotTexts.REPOSITORY), x + MARGIN, y + 2, this.skin.dim());
-        final String named = GameText.resolve(KnotTexts.REPOSITORY_AT.with(leafOf(this.folder),
-                shownPath(this.folder))) + "  v";
-        final int nameW = Math.min(font.width(named), width / 2 - MARGIN * 2);
-        Draw.text(g, font, font.plainSubstrByWidth(named, nameW), x + MARGIN, y + 11, this.skin.text());
-        this.repoRight = x + MARGIN + nameW;
-        this.headerBottom = y + HEAD_H;
-        final int branchX = x + width / 2;
-        g.fill(branchX - 4, y + 2, branchX - 3, y + HEAD_H - 2, this.skin.edge());
-        Draw.text(g, font, GameText.resolve(KnotTexts.BRANCH), branchX, y + 2, this.skin.dim());
-        Draw.text(g, font, GameText.resolve(KnotTexts.MAIN), branchX, y + 11, this.skin.text());
-        final int refreshW = font.width(GameText.resolve(SocialTexts.REFRESH)) + 8;
-        final int pullW = font.width(GameText.resolve(SocialTexts.PULL)) + 8;
-        this.refreshButton.setBounds(x + width - MARGIN - refreshW, y + 5, refreshW, 12);
-        this.pullButton.setBounds(x + width - MARGIN - refreshW - 3 - pullW, y + 5, pullW, 12);
-        this.pullButton.setEnabled(this.state.hub().service().online());
-    }
-
-    private void layoutLeft(final int x, final int y, final int height) {
-        this.tabs.setBounds(x, y, LEFT_W, TAB_H);
-        final int listY = y + TAB_H + 10;
-        final boolean onChanges = this.tabs.selected() == TAB_CHANGES;
-        this.changes.setVisible(onChanges);
-        this.summary.setVisible(onChanges);
-        this.description.setVisible(onChanges);
-        this.commitButton.setVisible(onChanges);
-        this.history.setVisible(!onChanges);
-        final int boxes = BOX_H * 3 + 8;
-        this.changes.setBounds(x, listY, LEFT_W, Math.max(0, height - TAB_H - 10 - boxes - MARGIN));
-        this.history.setBounds(x, y + TAB_H + 1, LEFT_W, Math.max(0, height - TAB_H - 1));
-        final int boxY = y + height - boxes;
-        this.summary.setBounds(x + MARGIN, boxY, LEFT_W - MARGIN * 2, BOX_H);
-        this.description.setBounds(x + MARGIN, boxY + BOX_H + 3, LEFT_W - MARGIN * 2, BOX_H);
-        this.commitButton.setBounds(x + MARGIN, boxY + BOX_H * 2 + 6, LEFT_W - MARGIN * 2, BOX_H);
-        this.commitButton.setEnabled(!ticked().isEmpty() && !this.summary.edit().isBlank()
-                && this.state.hub().service().online());
-    }
-
-    /* The file picked: its path, what happened to it, and its lines with the added and the removed marked. */
-    private void drawDiff(final GuiGraphics g, final Font font, final int x, final int y, final int width,
-                          final int height) {
-        if (this.tabs.selected() == TAB_CHANGES) {
-            Draw.text(g, font, GameText.resolve(KnotTexts.CHANGED_FILES.with(this.state.copy().changes().size())),
-                    x - LEFT_W + MARGIN - 1, y + TAB_H + 1, this.skin.dim());
-        }
-        final String file = this.state.diff().file();
-        if (file.isEmpty()) {
+    /* What is open, where it stands, and what there is to send. */
+    private void bar(final PagePen pen, final int x, final int y, final int w) {
+        final KnotPaint.Colours c = KnotPaint.colours(pen);
+        final KnotStatePayload.Place place = this.state.place();
+        pen.fill(x, y, w, BAR_H, c.bar());
+        final int third = Math.min(148, w - 244 - 60);
+        this.part(pen, c, "repository", KnotPaint.REPOSITORY, x, y, 122, GameText.resolve(KnotTexts.REPOSITORY),
+                this.folder.isEmpty() ? "-" : leaf(this.folder), true, () -> this.drop(pen, this.repositories(), x, y));
+        if (!this.state.there()) {
             return;
         }
-        Draw.text(g, font, font.plainSubstrByWidth(file.replace('/', '\\'), width - 60), x + MARGIN, y + 3,
-                this.skin.text());
-        final String kind = GameText.resolve(kindOf(file));
-        Draw.text(g, font, kind, x + width - MARGIN - font.width(kind), y + 3, PALETTE.get().addedInk());
-        final List<KnotStatePayload.DiffLine> lines = this.state.diff().lines();
-        final int top = y + 14;
-        final int rows = Math.max(0, (height - 14) / ROW_H);
-        this.diffScroll = Math.max(0, Math.min(this.diffScroll, Math.max(0, lines.size() - rows)));
-        for (int i = 0; i < rows && this.diffScroll + i < lines.size(); i++) {
-            final KnotStatePayload.DiffLine line = lines.get(this.diffScroll + i);
-            final int ry = top + i * ROW_H;
-            final int band = switch (line.kind()) {
-                case KnotStatePayload.DiffLine.ADDED -> PALETTE.get().added();
-                case KnotStatePayload.DiffLine.REMOVED -> PALETTE.get().removed();
-                default -> 0;
-            };
-            if (band != 0) {
-                g.fill(x, ry, x + width, ry + ROW_H, band);
-            }
-            final int ink = switch (line.kind()) {
-                case KnotStatePayload.DiffLine.ADDED -> PALETTE.get().addedInk();
-                case KnotStatePayload.DiffLine.REMOVED -> PALETTE.get().removedInk();
-                default -> this.skin.dim();
-            };
-            final String mark = switch (line.kind()) {
-                case KnotStatePayload.DiffLine.ADDED -> "+";
-                case KnotStatePayload.DiffLine.REMOVED -> "-";
-                default -> " ";
-            };
-            final String number = String.valueOf(this.diffScroll + i + 1);
-            Draw.text(g, font, number, x + MARGIN + 12 - font.width(number), ry + 1, this.skin.dim());
-            Draw.text(g, font, font.plainSubstrByWidth(mark + line.text(), width - MARGIN * 2 - 18),
-                    x + MARGIN + 16, ry + 1, ink);
-        }
-    }
-
-    /* What the working copy did to the file shown, as its changes list says. */
-    private TextKey kindOf(final String file) {
-        for (final KnotStatePayload.Change change : this.state.copy().changes()) {
-            if (change.path().equals(file)) {
-                return change.kind() == KnotStatePayload.Change.ADDED ? KnotTexts.NEW_FILE
-                        : change.kind() == KnotStatePayload.Change.DELETED ? KnotTexts.DELETED : KnotTexts.MODIFIED;
-            }
-        }
-        return KnotTexts.MODIFIED;
-    }
-
-    /* The commit picked: what it says, who made it and when, and the tree of the files it saved. */
-    private void drawCommitDetail(final GuiGraphics g, final Font font, final int x, final int y, final int width,
-                                  final int height) {
-        KnotStatePayload.Commit commit = null;
-        for (final KnotStatePayload.Commit each : this.state.log().commits()) {
-            if (each.number() == this.shown) {
-                commit = each;
-            }
-        }
-        if (commit == null) {
+        this.part(pen, c, "branch", KnotPaint.BRANCH, x + 122, y, 122, GameText.resolve(KnotTexts.BRANCH),
+                place.branch(), true, () -> this.drop(pen, this.branches(), x + 122, y));
+        if (place.remote().isEmpty()) {
+            this.part(pen, c, "remote", KnotPaint.UP, x + 244, y, third, GameText.resolve(KnotTexts.NO_REMOTE),
+                    GameText.resolve(KnotTexts.GIVE_ONE), false, this::askRemote);
             return;
         }
-        Draw.text(g, font, font.plainSubstrByWidth(firstLine(commit.message()), width - MARGIN * 2),
-                x + MARGIN * 2, y + MARGIN * 2, this.skin.text());
-        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(KnotTexts.COMMITTED_ON.with(commit.author(),
-                Stamps.of(commit.at()), commit.number())), width - MARGIN * 2), x + MARGIN * 2, y + MARGIN * 2 + 10,
-                this.skin.dim());
-        int ry = y + MARGIN * 2 + 24;
-        final Set<String> drawnFolders = new HashSet<>();
-        for (final KnotStatePayload.Change file : this.state.log().files()) {
-            final String[] parts = file.path().split("/");
-            String sofar = "";
-            for (int depth = 0; depth < parts.length - 1 && ry < y + height - ROW_H; depth++) {
-                sofar = sofar + parts[depth] + "/";
-                if (drawnFolders.add(sofar)) {
-                    Draw.text(g, font, "v " + parts[depth], x + MARGIN * 2 + depth * TREE_STEP, ry, this.skin.text());
-                    ry += ROW_H;
+        final String to = place.address().replaceFirst("^https?://", "").replaceFirst("/.*$", "");
+        final int count = place.behind() > 0 ? place.behind() : place.ahead();
+        final String much = GameText.resolve(count == 0 ? KnotTexts.NOTHING_NEW.with(to)
+                : (count == 1 ? KnotTexts.COMMIT_OF : KnotTexts.COMMITS_OF).with(to, count));
+        // What the other side has comes in before anything of this one can go out.
+        if (place.behind() > 0) {
+            this.part(pen, c, "pull", KnotPaint.DOWN, x + 244, y, third, GameText.resolve(KnotTexts.PULL_FROM.with(
+                    place.remote())), much, false, () -> this.act(KnotActionPayload.PULL, place.remote()));
+        } else if (place.ahead() > 0) {
+            this.part(pen, c, "push", KnotPaint.UP, x + 244, y, third, GameText.resolve(KnotTexts.PUSH_TO.with(
+                    place.remote())), much, false, () -> this.ask(KnotActionPayload.PUSH, place.remote()));
+        } else {
+            this.part(pen, c, "fetch", KnotPaint.ROUND, x + 244, y, third, GameText.resolve(KnotTexts.FETCH_FROM.with(
+                    place.remote())), much, false, () -> this.ask(KnotActionPayload.FETCH, place.remote()));
+        }
+        final String when = this.fetched(place.fetched());
+        final int room = w - 244 - third - 16;
+        if (pen.smallW(when) <= room) {
+            pen.smallTo(when, x + w - 8, y + 10, c.barDim());
+        }
+        pen.spot("fetched", x + 244 + third, y, w - 244 - third, BAR_H,
+                () -> this.ask(KnotActionPayload.FETCH, place.remote()));
+    }
+
+    private void part(final PagePen pen, final KnotPaint.Colours c, final String id, final String[] sign, final int x,
+                      final int y, final int w, final String above, final String words, final boolean opens,
+                      final Runnable pressed) {
+        if (pen.over(x, y, w, BAR_H)) {
+            pen.fill(x, y, w, BAR_H, PagePen.mix(c.bar(), c.onBar(), 0.12));
+        }
+        pen.glyph(sign, x + 9, y + 9, c.onBar());
+        pen.small(above, x + 23, y + 4, c.barDim());
+        pen.small(pen.cut(words, w - (opens ? 40 : 28)), x + 23, y + 14, c.onBar());
+        if (opens) {
+            pen.glyph(KnotPaint.OPENS, x + w - 12, y + 12, c.onBar());
+        }
+        pen.fill(x + w, y, 1, BAR_H, c.barLine());
+        pen.spot(id, x, y, w, BAR_H, pressed);
+    }
+
+    private void drop(final PagePen pen, final List<ContextMenu.Item> items, final int x, final int y) {
+        final int[] from = pen.inWindow(x, y + BAR_H);
+        PageMenus.drop(this.menu, items, from[0], from[1]);
+    }
+
+    private String fetched(final long at) {
+        final Minecraft mc = Minecraft.getInstance();
+        if (at < 0 || mc.level == null) {
+            return GameText.resolve(KnotTexts.NEVER_FETCHED);
+        }
+        final long gone = Math.max(0L, mc.level.getDayTime() - at);
+        return GameText.resolve(gone < MINUTE * 2 ? KnotTexts.FETCHED_NOW.text()
+                : gone < HOUR ? KnotTexts.FETCHED_MINUTES.with(gone / MINUTE)
+                : gone < DAY ? KnotTexts.FETCHED_HOURS.with(gone / HOUR) : KnotTexts.FETCHED_DAYS.with(gone / DAY));
+    }
+
+    private void lists(final PagePen pen, final UiContext ctx, final int x, final int y, final int h) {
+        final KnotPaint.Colours c = KnotPaint.colours(pen);
+        pen.fill(x, y, LIST_W, h, pen.soft());
+        pen.fill(x + LIST_W, y, 1, h, pen.line());
+        final int many = this.state.files().size();
+        this.tab(pen, c, "changes", x, y, GameText.resolve(KnotTexts.CHANGES) + (many > 0 ? "  " + many : ""),
+                !this.onHistory, () -> this.turn(false));
+        this.tab(pen, c, "history", x + LIST_W / 2, y, GameText.resolve(KnotTexts.HISTORY), this.onHistory,
+                () -> this.turn(true));
+        pen.fill(x, y + TABS_H, LIST_W, 1, pen.line());
+        final int top = y + TABS_H + 1;
+        if (this.onHistory) {
+            this.commits(pen, x, top, h - TABS_H - 1);
+        } else {
+            this.changes(pen, ctx, x, top, h - TABS_H - 1);
+        }
+    }
+
+    private void tab(final PagePen pen, final KnotPaint.Colours c, final String id, final int x, final int y,
+                     final String words, final boolean on, final Runnable pressed) {
+        pen.smallMid(words, x + LIST_W / 4, y + 6, on ? pen.ink() : pen.dim());
+        if (on) {
+            pen.fill(x, y + TABS_H - 2, LIST_W / 2, 2, c.front());
+        }
+        pen.spot(id, x, y, LIST_W / 2, TABS_H, pressed);
+    }
+
+    private void commits(final PagePen pen, final int x, final int y, final int h) {
+        final List<KnotStatePayload.Row> rows = this.state.log().rows();
+        if (rows.isEmpty()) {
+            pen.wrap(GameText.resolve(KnotTexts.NOTHING_COMMITTED), x + 10, y + 10, LIST_W - 20, pen.dim());
+            return;
+        }
+        final int seen = Math.max(1, h / KnotPaint.COMMIT_H);
+        this.listScroll = Math.max(0, Math.min(this.listScroll, rows.size() - seen));
+        final int marks = KnotPaint.wide(rows);
+        Draw.pushScissor(pen.graphics(), x, y, x + LIST_W, y + h);
+        for (int i = this.listScroll; i < rows.size() && (i - this.listScroll) * KnotPaint.COMMIT_H < h; i++) {
+            final KnotStatePayload.Row row = rows.get(i);
+            final int at = y + (i - this.listScroll) * KnotPaint.COMMIT_H;
+            if (row.id().equals(this.shown)) {
+                pen.fill(x, at, LIST_W, KnotPaint.COMMIT_H, PagePen.mix(pen.page(), pen.accent(), 0.16));
+            } else if (pen.over(x, at, LIST_W, KnotPaint.COMMIT_H)) {
+                pen.fill(x, at, LIST_W, KnotPaint.COMMIT_H, pen.skin().listHover());
+            }
+            KnotPaint.branches(pen, row, x, at);
+            pen.small(pen.cut(row.title(), LIST_W - marks - 8), x + marks, at + 5, pen.ink());
+            final String by = GameText.resolve(KnotTexts.BY_AT.with(row.author(), KnotPaint.when(row.at())));
+            pen.small(by, x + marks, at + 16, pen.dim());
+            int tx = x + marks + pen.smallW(by) + 6;
+            for (final KnotStatePayload.Label label : row.labels()) {
+                if (tx < x + LIST_W - 20) {
+                    tx += KnotPaint.label(pen, label, tx, at + 14) + 3;
                 }
             }
-            if (ry >= y + height - ROW_H) {
-                break;
+            pen.spot("commit." + i, x, at, LIST_W, KnotPaint.COMMIT_H, () -> this.show(row.id()));
+        }
+        Draw.popScissor(pen.graphics());
+        pen.scrolled(x + LIST_W - 4, y + 1, h - 2, this.listScroll, rows.size(), seen, to -> this.listScroll = to);
+    }
+
+    private void changes(final PagePen pen, final UiContext ctx, final int x, final int y, final int h) {
+        final List<KnotStatePayload.Change> files = this.state.files();
+        final int room = h - COMMIT_BOX_H;
+        if (files.isEmpty()) {
+            pen.wrap(GameText.resolve(KnotTexts.NOTHING_CHANGED), x + 10, y + 10, LIST_W - 20, pen.dim());
+        }
+        final int seen = Math.max(1, room / KnotPaint.FILE_H);
+        this.listScroll = Math.max(0, Math.min(this.listScroll, Math.max(0, files.size() - seen)));
+        for (int i = this.listScroll; i < files.size() && i - this.listScroll < seen; i++) {
+            final KnotStatePayload.Change one = files.get(i);
+            final int at = y + (i - this.listScroll) * KnotPaint.FILE_H;
+            if (one.path().equals(this.picked)) {
+                pen.fill(x, at, LIST_W, KnotPaint.FILE_H, PagePen.mix(pen.page(), pen.accent(), 0.16));
+            } else if (pen.over(x, at, LIST_W, KnotPaint.FILE_H)) {
+                pen.fill(x, at, LIST_W, KnotPaint.FILE_H, pen.skin().listHover());
             }
-            final int fx = x + MARGIN * 2 + (parts.length - 1) * TREE_STEP;
-            final String name = parts[parts.length - 1];
-            Draw.text(g, font, name, fx, ry, this.skin.text());
-            Draw.text(g, font, markOf(file.kind()), fx + font.width(name) + 4, ry, colourOf(file.kind()));
-            ry += ROW_H;
+            pen.spot("file." + i, x, at, LIST_W, KnotPaint.FILE_H, () -> this.pick(one.path()),
+                    () -> this.overFile(one));
+            pen.skin().checkbox(pen.graphics(), pen.font(), x + 6, at + 3, 8, !this.unticked.contains(one.path()),
+                    pen.over(x, at, 18, KnotPaint.FILE_H));
+            pen.spot("tick." + i, x, at, 18, KnotPaint.FILE_H, () -> {
+                if (!this.unticked.remove(one.path())) {
+                    this.unticked.add(one.path());
+                }
+            });
+            KnotPaint.mark(pen, one.kind(), x + 20, at + 4);
+            final String much = one.unsettled() ? GameText.resolve(KnotTexts.UNSETTLED)
+                    : KnotPaint.counts(one.added(), one.removed());
+            pen.small(pen.cut(one.path(), LIST_W - 42 - pen.smallW(much)), x + 32, at + 5, pen.ink());
+            pen.smallTo(much, x + LIST_W - 7, at + 5, one.unsettled() ? KnotPaint.colours(pen).of(3) : pen.dim());
+        }
+        pen.scrolled(x + LIST_W - 4, y + 1, room - 2, this.listScroll, files.size(), seen,
+                to -> this.listScroll = to);
+        final int box = y + room;
+        pen.fill(x, box, LIST_W, 1, pen.line());
+        place(this.summary, ctx, pen, x + 6, box + 5, LIST_W - 12);
+        place(this.description, ctx, pen, x + 6, box + 21, LIST_W - 12);
+        final String button = GameText.resolve(KnotTexts.COMMIT_TO.with(this.state.place().branch()));
+        if (this.summary.edit().isBlank() || files.stream().allMatch(one -> this.unticked.contains(one.path()))) {
+            pen.buttonOff(x + 6, box + 39, LIST_W - 12, button);
+        } else {
+            pen.button("commit", x + 6, box + 39, LIST_W - 12, button, true, this::commit);
         }
     }
 
-    private void drawStatus(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        this.skin.statusBar(g, x, y, width, STATUS_H);
-        final KnotStatePayload.Service service = this.state.hub().service();
-        // What the hub had to say about the last thing asked of it comes first: that is what was asked about.
-        final String left = !service.note().isEmpty() ? GameText.resolve(service.note())
-                : service.online() ? GameText.resolve(KnotTexts.HUB_ON.with(service.host()))
-                : GameText.resolve(KnotTexts.OFFLINE);
-        Draw.text(g, font, font.plainSubstrByWidth(left, width - MARGIN * 2), x + MARGIN, y + 1,
-                service.online() ? this.skin.dim() : PALETTE.get().offline());
+    /* The menu over a changed file. */
+    private void overFile(final KnotStatePayload.Change one) {
+        PageMenus.drop(this.menu, List.of(item(KnotTexts.PUT_BACK, () -> {
+            final DesktopState desktop = DesktopScreen.current();
+            if (desktop != null) {
+                desktop.notices().ask(this.title(), GameText.resolve(KnotTexts.PUT_BACK_ASKS.with(one.path())),
+                        () -> this.act(KnotActionPayload.RESTORE, one.path()));
+            }
+        })), this.mouseX, this.mouseY);
     }
 
-    private void layoutClone(final Popup p) {
-        final int x = p.x() + MARGIN;
-        final int w = p.width() - MARGIN * 2;
-        final List<UiComponent> c = p.children();
-        int y = p.contentTop() + 12;
-        this.cloneFilter.setBounds(x, y, w, BOX_H);
-        y += BOX_H + 3;
-        final int listH = Math.max(ROW_H, p.bottom() - y - BOX_H * 3 - 22);
-        this.cloneList.setBounds(x, y, w, listH);
-        y += listH + 12;
-        this.clonePath.setBounds(x, y, w - 44, BOX_H);
-        c.get(3).setBounds(x + w - 40, y, 40, BOX_H);
-        final int by = p.bottom() - BOX_H - MARGIN;
-        c.get(4).setBounds(p.right() - MARGIN - 84, by, 40, BOX_H);
-        c.get(5).setBounds(p.right() - MARGIN - 40, by, 40, BOX_H);
+    /* What the commit shown says and changed, or the changed file picked, line by line. */
+    private void contents(final PagePen pen, final int x, final int y, final int w, final int h) {
+        this.linesLeft = x;
+        int top = y;
+        final KnotStatePayload.Log log = this.state.log();
+        if (this.onHistory && !log.shown().isEmpty()) {
+            final KnotStatePayload.Row row = log.rows().stream().filter(one -> one.id().equals(log.shown())).findFirst()
+                    .orElse(null);
+            pen.title(pen.cut(log.message().lines().findFirst().orElse(""), Math.round((w - 20) * 0.85F)), x + 10,
+                    y + 7, pen.ink());
+            if (row != null) {
+                MessengerPictures.face(pen.graphics(), (room, what) -> { }, MessengerBook.SKIN + row.author(), x + 10,
+                        y + 20, 8);
+                final int added = log.files().stream().mapToInt(KnotStatePayload.Change::added).sum();
+                final int gone = log.files().stream().mapToInt(KnotStatePayload.Change::removed).sum();
+                final String id = row.id().substring(0, Math.min(7, row.id().length()));
+                pen.small(pen.cut(GameText.resolve(log.files().size() == 1
+                        ? KnotTexts.FILE_LINE.with(row.author(), id, added, gone)
+                        : KnotTexts.FILES_LINE.with(row.author(), id, log.files().size(), added, gone)), w - 32),
+                        x + 22, y + 21, pen.dim());
+            }
+            pen.fill(x, y + 32, w, 1, pen.line());
+            top = y + 33;
+            final int most = Math.max(2, (h - 33) / KnotPaint.FILE_H / 3);
+            for (int i = 0; i < Math.min(most, log.files().size()); i++) {
+                final KnotStatePayload.Change one = log.files().get(i);
+                if (one.path().equals(this.picked)) {
+                    pen.fill(x, top, w, KnotPaint.FILE_H, PagePen.mix(pen.page(), pen.accent(), 0.08));
+                }
+                KnotPaint.mark(pen, one.kind(), x + 10, top + 4);
+                final String much = KnotPaint.counts(one.added(), one.removed());
+                pen.small(pen.cut(one.path(), w - 40 - pen.smallW(much)), x + 23, top + 5, pen.ink());
+                pen.smallTo(much, x + w - 10, top + 5, pen.dim());
+                pen.spot("saved." + i, x, top, w, KnotPaint.FILE_H, () -> this.pick(one.path()));
+                top += KnotPaint.FILE_H;
+            }
+            pen.fill(x, top, w, 1, pen.line());
+            top++;
+        }
+        final int room = y + h - top;
+        final List<KnotDiff.Line> lines = this.state.lines().lines();
+        if (lines.isEmpty() || this.picked.isEmpty()) {
+            pen.small(GameText.resolve(this.state.note()), x + 10, top + 9, pen.dim());
+            return;
+        }
+        final int seen = Math.max(1, room / KnotPaint.LINE_H);
+        this.lineScroll = Math.max(0, Math.min(this.lineScroll, Math.max(0, lines.size() - seen)));
+        Draw.pushScissor(pen.graphics(), x, top, x + w, y + h);
+        for (int i = this.lineScroll; i < lines.size() && (i - this.lineScroll) * KnotPaint.LINE_H < room; i++) {
+            KnotPaint.line(pen, lines.get(i), x, top + (i - this.lineScroll) * KnotPaint.LINE_H, w);
+        }
+        Draw.popScissor(pen.graphics());
+        pen.scrolled(x + w - 4, top + 1, room - 2, this.lineScroll, lines.size(), seen, to -> this.lineScroll = to);
+        this.note(pen, x, y + h, w);
     }
 
-    /* Input */
+    /* What came of what was asked, over the foot of the lines while it is new. */
+    private void note(final PagePen pen, final int x, final int foot, final int w) {
+        final String said = GameText.resolve(this.state.note());
+        if (!said.isEmpty()) {
+            pen.fill(x, foot - 14, w, 14, pen.soft());
+            pen.fill(x, foot - 15, w, 1, pen.line());
+            pen.small(pen.cut(said, w - 16), x + 8, foot - 10, pen.ink());
+        }
+    }
+
+    private void none(final PagePen pen, final int x, final int y, final int w) {
+        final boolean has = !this.folder.isEmpty();
+        pen.title(GameText.resolve(has ? KnotTexts.NOT_ONE.with(leaf(this.folder)) : KnotTexts.NONE_YET.text()), x + 24,
+                y + 26, pen.ink());
+        final int under = pen.wrap(GameText.resolve(has ? KnotTexts.NOT_ONE_LINE : KnotTexts.NONE_YET_LINE),
+                x + 24, y + 42, Math.min(300, w - 48), pen.dim());
+        int at = x + 24;
+        if (has) {
+            at += pen.button("begin.here", at, under + 8, 0, GameText.resolve(KnotTexts.BEGIN_HERE), true,
+                    () -> this.act(KnotActionPayload.INIT)) + 6;
+        }
+        at += pen.button("begin", at, under + 8, 0, GameText.resolve(KnotTexts.NEW_REPOSITORY), !has, this::begin) + 6;
+        at += pen.button("open", at, under + 8, 0, GameText.resolve(KnotTexts.OPEN_REPOSITORY), false,
+                this::openOne) + 6;
+        pen.button("clone", at, under + 8, 0, GameText.resolve(KnotTexts.CLONE), false,
+                () -> this.put(Asking.CLONE, "", CodeWorkspace.HOME + "/"));
+        pen.small(GameText.resolve(this.state.note()), x + 24, under + 30, KnotPaint.colours(pen).gone());
+    }
+
+    /* The small card that asks for a name or an address, under the bar. */
+    private void card(final PagePen pen, final UiContext ctx, final int x, final int y, final int w) {
+        final boolean clone = this.asking == Asking.CLONE;
+        final int wide = 260;
+        final int tall = clone ? 86 : this.asking == Asking.REMOTE ? 68 : 48;
+        final int cx = x + (w - wide) / 2;
+        final int cy = y + 14;
+        pen.fill(cx + 2, cy + 2, wide, tall, PagePen.mix(pen.page(), pen.ink(), 0.25));
+        pen.card(cx, cy, wide, tall);
+        pen.spot("card", cx, cy, wide, tall, () -> { });
+        final boolean address = this.asking != Asking.BRANCH;
+        pen.small(GameText.resolve(address ? KnotTexts.ADDRESS : KnotTexts.NAME), cx + 8, cy + 10, pen.ink());
+        place(this.first, ctx, pen, cx + 54, cy + 6, wide - 62);
+        int at = cy + 24;
+        if (address) {
+            pen.small(pen.cut(GameText.resolve(KnotTexts.ADDRESS_HINT), wide - 16), cx + 8, at + 2, pen.dim());
+            at += 16;
+        }
+        if (clone) {
+            pen.small(GameText.resolve(KnotTexts.INTO), cx + 8, at + 6, pen.ink());
+            place(this.second, ctx, pen, cx + 54, at + 2, wide - 62);
+            at += 20;
+        }
+        final String does = GameText.resolve(clone ? KnotTexts.CLONE_IT : address ? KnotTexts.KEEP_IT
+                : KnotTexts.MAKE_IT);
+        pen.button("card.do", cx + wide - 120, at + 4, 54, does, true, this::answered);
+        pen.button("card.cancel", cx + wide - 62, at + 4, 54, GameText.resolve(KnotTexts.CANCEL), false,
+                () -> this.asking = Asking.NOTHING);
+    }
+
+    private static void place(final TextField field, final UiContext ctx, final PagePen pen, final int x, final int y,
+                              final int w) {
+        field.setVisible(true);
+        field.setBounds(x, y, w, 14);
+        field.render(pen.graphics(), ctx);
+    }
+
+    private static String leaf(final String path) {
+        final String whole = path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+        return whole.substring(whole.lastIndexOf('/') + 1);
+    }
+
+    // hands
 
     @Override
-    public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY,
-                             final int button) {
-        if (this.clone.isOpen()) {
-            this.clone.mouseClicked(mouseX, mouseY, button);
-            return;
-        }
-        if (this.repoMenu.isOpen()) {
-            this.repoMenu.mouseClicked(mouseX, mouseY, button);
-            return;
-        }
-        // The repository's name is a drop-down: the machine's working copies, and the ways to another.
-        if (!this.folder.isEmpty() && mouseY < this.headerBottom && mouseX < this.repoRight + 8
-                && mouseY > this.headerBottom - HEAD_H + 9) {
-            this.repoMenu.open(repoItems(), (int) mouseX, this.headerBottom, window.x(), window.y(), window.width(),
-                    window.height());
-            return;
-        }
-        this.root.mouseClicked(mouseX, mouseY, button);
+    public boolean modalActive() {
+        return this.menu.isOpen();
     }
 
     @Override
-    public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY,
-                              final int button) {
-        this.root.mouseReleased(mouseX, mouseY, button);
+    public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                            final int height, final int mx, final int my) {
+        this.menu.render(g, new UiContext(this.skin, font, mx, my, 0F));
+    }
+
+    @Override
+    public void mouseClicked(final DesktopWindow window, final double mx, final double my, final int button) {
+        if (this.menu.isOpen()) {
+            this.menu.mouseClicked(mx, my, button);
+            return;
+        }
+        final TextField typed = this.fieldAt(mx, my);
+        if (typed != null) {
+            this.root.mouseClicked(mx, my, button);
+        } else if (!this.hits.press(mx, my, button)) {
+            this.root.mouseClicked(mx, my, button);
+        }
+    }
+
+    @Nullable
+    private TextField fieldAt(final double mx, final double my) {
+        for (final TextField one : List.of(this.first, this.second, this.summary, this.description)) {
+            if (one.visible() && one.contains(mx, my)) {
+                return one;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void mouseDragged(final DesktopWindow window, final double mx, final double my, final int button) {
+        this.root.mouseDragged(mx, my, button);
+    }
+
+    @Override
+    public void mouseReleased(final DesktopWindow window, final double mx, final double my, final int button) {
+        this.root.mouseReleased(mx, my, button);
     }
 
     @Override
     public boolean mouseScrolled(final double delta) {
-        this.diffScroll = Math.max(0, this.diffScroll - (int) Math.signum(delta));
+        if (this.menu.isOpen()) {
+            return this.menu.mouseScrolled(this.mouseX, this.mouseY, delta);
+        }
+        if (this.settle.open()) {
+            return this.settle.scrolled(this.mouseX, this.mouseY, delta);
+        }
+        if (this.mouseX < this.linesLeft) {
+            this.listScroll -= (int) Math.signum(delta) * (this.onHistory ? 1 : 3);
+        } else {
+            this.lineScroll -= (int) Math.signum(delta) * 3;
+        }
         return true;
     }
 
     @Override
     public boolean takesTyping() {
-        return this.clone.isOpen() || IDesktopApp.typingIn(this.root);
+        return IDesktopApp.typingIn(this.root);
     }
 
     @Override
     public boolean charTyped(final char c) {
-        return this.clone.isOpen() ? this.clone.charTyped(c) : this.root.charTyped(c);
-    }
-
-    @Override
-    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        if (this.clone.isOpen()) {
-            return this.clone.keyPressed(key, scanCode, modifiers);
-        }
-        if (this.repoMenu.isOpen()) {
-            return this.repoMenu.keyPressed(key, scanCode, modifiers);
-        }
-        return this.root.keyPressed(key, scanCode, modifiers);
+        return this.root.charTyped(c);
     }
 
     @Override
     public boolean wantsEscape() {
-        return this.clone.isOpen() || this.repoMenu.isOpen();
+        return this.menu.isOpen() || this.asking != Asking.NOTHING;
     }
 
-    /* For tests */
-
-    /** Whether the network's KnotHub answered, which is what lets anything be committed. */
-    public boolean online() {
-        return this.state.hub().service().online();
-    }
-
-    /** How many commits the repository's history lists, for a test to read. */
-    public int commitCount() {
-        return this.state.log().commits().size();
-    }
-
-    /** How many files the working copy changed, for a test to read. */
-    public int changeCount() {
-        return this.state.copy().changes().size();
-    }
-
-    /** Opens {@code path} as the working copy, as Add a folder does once one is picked; for a test. */
-    public void openWorkingCopy(final String path) {
-        useFolder(path);
-    }
-
-    /** The desktop point in the middle of the summary's box, from the last frame drawn. */
-    public int[] summaryPoint() {
-        return this.summary.center();
-    }
-
-    /** The desktop point in the middle of the Commit button, from the last frame drawn. */
-    public int[] commitPoint() {
-        return this.commitButton.center();
-    }
-
-    /** Knot's colours, as the palette above names them. */
-    private record Colours(int added, int addedInk, int removed, int removedInk, int offline, int addedMark,
-                           int modifiedMark, int deletedMark, int markInk) {
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (this.menu.isOpen()) {
+            return this.menu.keyPressed(key, scanCode, modifiers);
+        }
+        if (this.asking != Asking.NOTHING) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                this.asking = Asking.NOTHING;
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                this.answered();
+                return true;
+            }
+        }
+        return this.root.keyPressed(key, scanCode, modifiers);
     }
 }

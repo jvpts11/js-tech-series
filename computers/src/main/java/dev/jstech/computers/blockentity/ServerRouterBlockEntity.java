@@ -52,7 +52,6 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -68,7 +67,7 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
 
     private final ValueField<String> customName = fields().value("CustomName", Codec.STRING, "").save();
     private final Map<Direction, LoadBalanceMode> loadBalanceModes = new EnumMap<>(Direction.class);
-    // Player-given section names by face, shown by the Cluster Manager instead of "Router · EAST".
+    // Player-given section names by face, shown by the Cluster Manager instead of "Router · DC2".
     private final Map<Direction, String> sectionNames = new EnumMap<>(Direction.class);
     // Where the next spreading write on each face starts, so round-robin actually takes turns.
     private final Map<Direction, Integer> balanceCursors = new EnumMap<>(Direction.class);
@@ -102,6 +101,8 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
 
     /** A block has six faces; one is the auto-detected input, leaving at most five output sections. */
     public static final int MAX_SECTIONS = 5;
+    /** What stands between a router's name and its section's in the name a section has by itself. */
+    public static final String SECTION_OF = " · ";
 
     private static final String INPUT_IN_FRONT = "InputInFront";
     private static final int RECOMPUTE_INTERVAL = 20;
@@ -252,14 +253,20 @@ public class ServerRouterBlockEntity extends SyncedBlockEntity {
         return sectionNames.getOrDefault(face, "");
     }
 
-    /** What the section on {@code face} is called: the player's name for it, or the router's and the face's. */
+    /**
+     * What the section on {@code face} is called: the player's name for it, or the router's and the number the face's
+     * tag reads, DC1 to DC5, so the section is found on the block by its name.
+     */
     public String sectionLabel(final Direction face) {
         final String custom = sectionName(face);
         if (!custom.isEmpty()) {
             return custom;
         }
+        final BlockState state = getBlockState();
+        final int number = state.hasProperty(HorizontalDirectionalBlock.FACING)
+                ? ServerRouterFaces.numberOf(state.getValue(HorizontalDirectionalBlock.FACING), face) : 0;
         final String router = customName().isEmpty() ? GameText.resolve(ClusterJobTexts.ROUTER_NAME) : customName();
-        return router + " · " + face.getName().toUpperCase(Locale.ROOT);
+        return router + SECTION_OF + "DC" + number;
     }
 
     /** What the section on {@code face} has been doing, for its diagnostics; null for a face that never had one. */

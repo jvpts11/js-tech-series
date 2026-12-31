@@ -10,7 +10,7 @@ The orders belong to the shop, not to whoever is looking. For that, add a file t
 using System.*;
 using System.Collections.*;
 
-namespace Ores;
+namespace Coal;
 
 class Orders {
     static List<string> all = new List<string>();
@@ -24,7 +24,7 @@ class Orders {
 }
 ```
 
-`namespace` is the project's name, and `@using Ores` at the top of a page brings what is in it to that page. The page before this one already asked for it, in hope.
+`namespace` is the project's name, and `@using Coal` at the top of a page brings what is in it to that page. The page before this one already asked for it, in hope.
 
 Anything `static` there is there once, for every visitor. It keeps the last 100 orders, because a list that only grows is a bill that has not come yet.
 
@@ -32,7 +32,7 @@ Now give it a page, `Pages/Orders.blz`:
 
 ```listing
 @page "/orders"
-@using Ores
+@using Coal
 <title>Orders</title>
 <h1>Orders</h1>
 <ul>@foreach (string line in Orders.All()) {<li>@line</li>}</ul>

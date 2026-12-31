@@ -11,39 +11,38 @@ import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.core.gui.layout.GuiLayout;
 
 /**
- * Where everything of the Standard Soundfoundry sits: the bar along its top, the sidebar with its pages, its playlists
- * and the Soundfoundry Server it streams from, the page itself, and the bar along its foot with the song playing, the
- * transport, the point in the song, where the sound comes out and how loud.
+ * Where everything of the Standard Soundfoundry sits under its window's title bar: the sidebar with its pages, its
+ * playlists and the Soundfoundry Server it streams from, the page itself, and the bar along its foot with the song
+ * playing, the transport, the point in the song, where the sound comes out and how loud.
  *
- * <p>The window is drawn at whatever size it is handed, from the smallest it allows to the whole desktop: the sidebar
- * keeps its width, the bars keep their height and stretch, and the page fits as many albums and songs as it has room
- * for. Positions are measured from the window's top-left corner; those of a page from the page's own corner, just
- * past the sidebar under the top bar.
+ * <p>It is drawn at whatever size it is handed, from the smallest it allows to the whole desktop: the sidebar keeps its
+ * width, the foot keeps its height and stretches, and the page fits as many albums and songs as it has room for.
+ * Positions are measured from the content's top-left corner; those of a page from the page's own corner, just past
+ * the sidebar.
  *
  * <p>This class is pure and carries no Minecraft dependency.
  */
 public final class SoundfoundryStandardLayout {
 
     public static final int DEFAULT_W = 630;
-    public static final int DEFAULT_H = 410;
+    public static final int DEFAULT_H = 392;
     public static final int MIN_W = 520;
-    public static final int MIN_H = 320;
+    public static final int MIN_H = 302;
 
-    public static final int TITLE_H = 18;
     public static final int SIDE_W = 150;
     public static final int FOOT_H = 56;
     /** The page's margin on either side. */
     public static final int PAD = 14;
 
-    /* The sidebar, measured from the window's corner like the bars. */
-    public static final int NAV_Y = 28;
+    /* The sidebar, measured from the content's corner like the foot. */
+    public static final int NAV_Y = 10;
     public static final int NAV_STEP = 16;
     public static final int NAV_GLYPH_X = 12;
     public static final int NAV_TEXT_X = 26;
-    public static final Rect SIDE_RULE = new Rect(10, 80, 130, 1);
-    public static final int PLAYLISTS_Y = 88;
-    public static final Rect NEW_PLAYLIST = new Rect(130, 86, 12, 11);
-    public static final int LIST_Y = 104;
+    public static final Rect SIDE_RULE = new Rect(10, 62, 130, 1);
+    public static final int PLAYLISTS_Y = 70;
+    public static final Rect NEW_PLAYLIST = new Rect(130, 68, 12, 11);
+    public static final int LIST_Y = 86;
     public static final int LIST_STEP = 14;
     public static final int SWATCH_X = 12;
     public static final int LIST_TEXT_X = 28;
@@ -113,26 +112,9 @@ public final class SoundfoundryStandardLayout {
     private SoundfoundryStandardLayout() {
     }
 
-    /** The window's top bar. */
-    public static Rect titleBar(final int w) {
-        return new Rect(0, 0, w, TITLE_H);
-    }
-
-    public static Rect minimize(final int w) {
-        return new Rect(w - 54, 3, 14, 12);
-    }
-
-    public static Rect maximize(final int w) {
-        return new Rect(w - 36, 3, 14, 12);
-    }
-
-    public static Rect close(final int w) {
-        return new Rect(w - 18, 3, 14, 12);
-    }
-
-    /** The sidebar, between the two bars. */
+    /** The sidebar, above the foot. */
     public static Rect sidebar(final int h) {
-        return new Rect(0, TITLE_H, SIDE_W, h - TITLE_H - FOOT_H);
+        return new Rect(0, 0, SIDE_W, h - FOOT_H);
     }
 
     /** One of the three pages the sidebar opens, by its place. */
@@ -156,9 +138,9 @@ public final class SoundfoundryStandardLayout {
         return new Rect(8, h - FOOT_H - SERVER_BOX_H - 6, SERVER_BOX_W, SERVER_BOX_H);
     }
 
-    /** The page, between the sidebar and the window's right edge and between the two bars. */
+    /** The page, between the sidebar and the window's right edge and above the foot. */
     public static Rect page(final int w, final int h) {
-        return new Rect(SIDE_W, TITLE_H, w - SIDE_W, h - TITLE_H - FOOT_H);
+        return new Rect(SIDE_W, 0, w - SIDE_W, h - FOOT_H);
     }
 
     /** How many albums fit across a page of that width. */
@@ -251,12 +233,6 @@ public final class SoundfoundryStandardLayout {
     /** Every part of the window at that size, for the test that nothing overlaps. */
     public static GuiLayout layout(final int w, final int h) {
         final GuiLayout l = new GuiLayout(w, h);
-        final Rect minimize = minimize(w);
-        l.box("minimize", minimize.x(), minimize.y(), minimize.w(), minimize.h());
-        final Rect maximize = maximize(w);
-        l.box("maximize", maximize.x(), maximize.y(), maximize.w(), maximize.h());
-        final Rect close = close(w);
-        l.box("close", close.x(), close.y(), close.w(), close.h());
         for (int i = 0; i < 3; i++) {
             final Rect nav = nav(i);
             l.box("nav" + i, nav.x(), nav.y(), nav.w(), nav.h());

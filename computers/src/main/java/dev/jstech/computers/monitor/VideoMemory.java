@@ -12,6 +12,8 @@ import dev.jstech.computers.block.MonitorPanel;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.machine.ProgramView;
 import dev.jstech.computers.os.GraphicsPrograms;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
@@ -180,6 +182,19 @@ public final class VideoMemory {
                 ledger.add("monitor:" + endpoint, need, VramLedger.Kind.MONITOR);
             }
             screens.add(new Screen(endpoint, need, fits, free));
+        }
+        /*
+         * The programs the player wrote that draw on canvases hold a window's memory each, after the monitors: one
+         * that does not fit draws without the card's memory rather than putting a monitor out.
+         */
+        final MachinePrograms programs = host.programs();
+        if (programs != null && programs.dotsASecond() > 0.0) {
+            for (final ProgramView program : programs.view()) {
+                final long need = VramLedger.windowKb(era, false);
+                if (programs.dotsASecond(program.id()) > 0.0 && ledger.fits(need)) {
+                    ledger.add(program.name(), need, VramLedger.Kind.WINDOW);
+                }
+            }
         }
         return new State(ledger, List.copyOf(screens), shares(build));
     }

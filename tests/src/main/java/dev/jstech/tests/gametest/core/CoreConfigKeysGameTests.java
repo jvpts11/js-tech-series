@@ -141,14 +141,33 @@ public final class CoreConfigKeysGameTests {
         final Map<String, Object> chosen = Map.of(ConfigFile.VERSION_KEY, 2, CoreConfigKeys.HAZARDS, hazards);
         same(helper, true, CoreConfigKeys.FILE.peek(CoreConfigKeys.HAZARDS_RADIATION, chosen),
                 "radiation turned on in a file of today's layout");
-        same(helper, false, LightingSettings.FILE.peek(LightingSettings.COLOURED,
-                Map.of(ConfigFile.VERSION_KEY, 1, "lighting", Map.of("coloured", true))), "coloured light");
+        same(helper, false, LightingSettings.FILE.peek(LightingSettings.ENABLED,
+                Map.of(ConfigFile.VERSION_KEY, 1, "lighting", Map.of("coloured", true))), "the Core's light");
         same(helper, false, EffectSettings.FILE.peek(EffectSettings.DISTORTION,
                 Map.of(ConfigFile.VERSION_KEY, 1, "effects", Map.of("distortion", true))), "heat haze");
         same(helper, false, AudioSettings.FILE.peek(AudioSettings.ACOUSTICS,
                 Map.of(ConfigFile.VERSION_KEY, 1, "acoustics", true)), "the sound of places");
         same(helper, true, AudioSettings.FILE.peek(AudioSettings.DUCKING,
                 Map.of(ConfigFile.VERSION_KEY, 1, "duck_under_alerts", true)), "alerts lowering the other sounds");
+        helper.succeed();
+    }
+
+    /**
+     * One switch turns all of the Core's light on and off. A file from before it, with either light on, has the switch
+     * on and keeps which; one with both off has the switch off, and both ready for the day it is turned on.
+     */
+    @GameTest(template = ARENA)
+    public static void light_hasOneSwitchForAllOfIt(final GameTestHelper helper) {
+        final Map<String, Object> one = Map.of(ConfigFile.VERSION_KEY, 2, "lighting", Map.of("coloured", true,
+                "dynamic", false));
+        same(helper, true, LightingSettings.FILE.peek(LightingSettings.ENABLED, one), "on where coloured light was");
+        same(helper, true, LightingSettings.FILE.peek(LightingSettings.COLOURED, one), "coloured light kept on");
+        same(helper, false, LightingSettings.FILE.peek(LightingSettings.DYNAMIC, one), "dynamic light kept off");
+        final Map<String, Object> none = Map.of(ConfigFile.VERSION_KEY, 2, "lighting", Map.of("coloured", false,
+                "dynamic", false));
+        same(helper, false, LightingSettings.FILE.peek(LightingSettings.ENABLED, none), "off where both were");
+        same(helper, true, LightingSettings.FILE.peek(LightingSettings.COLOURED, none), "coloured light ready");
+        same(helper, true, LightingSettings.FILE.peek(LightingSettings.DYNAMIC, none), "dynamic light ready");
         helper.succeed();
     }
 

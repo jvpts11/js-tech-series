@@ -27,7 +27,7 @@ Table: Slurry at the prompt
 | sbatch weather [days] [--on name] | Sends a weather forecast that many days ahead. With no number it looks five days ahead, on 8 nodes ([](jsc:weather_forecasts)). |
 | sbatch hpl [--on name] | Sends LINPACK. |
 | sbatch seismic <survey> [--on name] | Images a survey by its number. |
-| sbatch train <model> <dataset> [nodes] [--on name] | Trains a model on a dataset, by the paths of their files, on 16 nodes unless you say how many. |
+| sbatch train <model> <dataset> [nodes] [--on name] | Trains a model on a dataset, on 16 nodes unless you say how many. The model goes by its name, wherever on the network its file is; the dataset by its file's path on the computer you type at. |
 | squeue | Lists every job: its number, kind, nodes, state, time and what it works on. |
 | scancel <job> | Cancels a job. |
 
@@ -55,11 +55,16 @@ A held job keeps its place and its progress; released, it goes on where it stopp
 
 ## If something goes wrong
 
-> [!PROBLEM] sbatch says "the job was not taken: too few nodes, or nothing to work on".
-> The machine has fewer nodes than the job needs, or there is no such survey. Send the job to a bigger machine with --on, or add nodes.
+When a job is not taken, sbatch says "Batch job submission failed" and why, and the Cluster Manager gives the same reason.
 
-> [!PROBLEM] sbatch says "the job was not taken: no node of the machine is up".
+> [!PROBLEM] The reason starts with "Nodes needed".
+> The machine has fewer nodes than the job needs, or fewer of them on. The line says how many of each. Send the job to a bigger machine with --on, add nodes, or ask for less: a forecast of fewer days, a TRAIN on fewer nodes.
+
+> [!PROBLEM] The reason is "No node of the machine is up".
 > LINPACK measures the machine as it is, and nothing of it is running. Switch its nodes on, with a system on each.
+
+> [!PROBLEM] A TRAIN is not taken.
+> There is no model of that name on the network, or no dataset at that path on your computer; or the model learned all of that dataset already, and needs more samples in it. The same model on the same dataset is not taken twice either, while the first job waits or runs.
 
 > [!PROBLEM] The command is not found.
 > The computer does not run Linux, or has no slurry package. Install it from the Mirror, or from its USB stick ([](jsc:programs)).

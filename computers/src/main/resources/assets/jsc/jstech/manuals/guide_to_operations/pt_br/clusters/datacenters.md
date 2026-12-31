@@ -30,7 +30,7 @@ Uma seção são os racks que uma face de saída do Roteador de Servidores alcan
 
 O uplink nunca tem seção, e uma face cujo cabo volta para o Mainframe também não: os racks que estiverem ali continuam na rede, mas em seção nenhuma. E um Rack de Supercomputador nunca entra numa seção, porque ele é do supercomputador dele ([](jsc:supercomputers)).
 
-O rótulo de uma seção mostra os racks (R) e os servidores (S) dela. Enquanto você não muda, o nome dela é o do roteador e o lado para onde a face está virada, como em Roteador · EAST.
+O rótulo de uma seção mostra os racks (R) e os servidores (S) dela. Enquanto você não muda, o nome dela é o do roteador e o número que está na etiqueta da face, de DC1 a DC5, como em Roteador · DC2.
 
 ## Quantos racks cabem
 

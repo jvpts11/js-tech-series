@@ -54,10 +54,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The monitors of every era: a monitor against its computer needs no cable, flat panels side by side join into one
@@ -116,6 +120,11 @@ public final class MonitorGameTests {
         final MonitorBlockEntity monitor = entity(helper, PC.east());
         final List<Component> said = new ArrayList<>();
         final ServerPlayer player = listening(helper, PC.east(3), said);
+        // The game tells of a block a player placed so, which is how a device knows whom to tell what it linked to.
+        final ServerLevel level = helper.getLevel();
+        final BlockPos at = helper.absolutePos(PC.east());
+        NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(BlockSnapshot.create(level.dimension(), level, at),
+                level.getBlockState(at.below()), player));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(monitor.noComputerInReach(),
                         "alone, the monitor finds no computer in reach"))
@@ -358,6 +367,41 @@ public final class MonitorGameTests {
                 .thenSucceed();
     }
 
+    /*
+     * Three abreast and one high are longer than the widest picture, so the glass comes down over the frame to give it
+     * height, and the button goes down with it. Four by two are no longer than that, and keep the button in its place.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void panel_ofAWideScreenIsSwitchedByItsLowerButton(final GameTestHelper helper) {
+        TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        final BlockPos[] wall = wall(PC.north(), 3, 1);
+        for (final BlockPos member : wall) {
+            helper.setBlock(member, facing(ComputingModule.MONITOR.get(), Direction.SOUTH));
+        }
+        final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "wide-presser"));
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(lit(helper, wall), "every monitor of the screen lights");
+                    helper.assertTrue(corner(helper, wall) != null, "the screen has its button on a corner");
+                    helper.assertTrue(helper.getBlockState(corner(helper, wall)).getValue(MonitorBlock.LOW),
+                            "which is lower on a wide screen");
+                })
+                .thenExecute(() -> {
+                    final BlockPos corner = corner(helper, wall);
+                    final MonitorKind kind = kind(ComputingModule.MONITOR.get());
+                    clickFront(helper, corner, player, (kind.button(0, true) + kind.button(2, true)) / 2.0,
+                            (kind.button(1, true) + kind.button(3, true)) / 2.0);
+                })
+                .thenWaitUntil(() -> {
+                    for (final BlockPos member : wall) {
+                        helper.assertTrue(!entity(helper, member).switchedOn(),
+                                "the lower button switches off every monitor of the screen");
+                    }
+                })
+                .thenSucceed();
+    }
+
     /* A desktop system takes a while to come up, its self-test and its own start both. */
     @GameTest(template = ARENA, timeoutTicks = 900)
     public static void picture_describesWhatTheMachineShows(final GameTestHelper helper) {
@@ -517,6 +561,17 @@ public final class MonitorGameTests {
             }
         }
         return cells;
+    }
+
+    /* The one of them the screen's button is on, or null while none has it. */
+    @Nullable
+    private static BlockPos corner(final GameTestHelper helper, final BlockPos[] members) {
+        for (final BlockPos member : members) {
+            if (helper.getBlockState(member).getValue(MonitorBlock.BUTTON)) {
+                return member;
+            }
+        }
+        return null;
     }
 
     private static boolean lit(final GameTestHelper helper, final BlockPos[] members) {

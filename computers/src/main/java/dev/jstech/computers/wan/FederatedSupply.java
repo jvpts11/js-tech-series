@@ -23,6 +23,7 @@ import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +53,14 @@ public final class FederatedSupply {
     private static final TextKey SHORT = TextKey.of("jsc.wan.supply.short",
             "%s made %s of the %s the order needed");
 
+    private static final TextKey PART_OF = TextKey.of("jsc.wan.supply.part_of", "part of CRAFT %s");
+
     private FederatedSupply() {
+    }
+
+    /** How the log names who asked for a part of the craft {@code order}: the craft, by the short id its row shows. */
+    public static String partOf(final UUID order) {
+        return GameText.resolve(PART_OF.with(ShortId.of(order.toString())));
     }
 
     /**
@@ -96,6 +105,33 @@ public final class FederatedSupply {
     }
 
     /**
+     * Whether an order of {@code key} that nothing on {@code home}'s network makes has anywhere to go: a federated
+     * network that crafts for its orders and makes it, or another mod's network joined to this one that does. Asked
+     * before an order is taken, so that one nobody can make is refused with the reason and never started.
+     */
+    public static boolean madeElsewhere(final MainframeBlockEntity home, final StorageKey key) {
+        final NetworkUuid network = home.networkUuid();
+        if (!(home.getLevel() instanceof ServerLevel level) || network == null) {
+            return false;
+        }
+        for (final FederationPath path : WanFederation.of(level).inPortOrder(network, level.getGameTime())) {
+            if (!path.allows(WanRight.CRAFT_FOR)) {
+                continue;
+            }
+            final MainframeBlockEntity far = DataWires.mainframeOf(level, path.target());
+            if (far != null && far.networkOperations().planner() != null && far.anythingMakes(key)) {
+                return true;
+            }
+        }
+        for (final IForeignSupply foreign : ForeignSupplies.of(level).of(network, level.getGameTime())) {
+            if (foreign.makes().contains(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * What the networks {@code home}'s is federated with give its orders now, each in the order of the ports: the stock
      * of those that let it fill its orders, and what those that craft for its orders can make. Empty when none lets it.
      */
@@ -112,7 +148,8 @@ public final class FederatedSupply {
             if (far == null) {
                 continue;
             }
-            sources.add(new Source(path, WanFederation.farName(level, path),
+            // Known by the network's own name, as every other row of an order names it, not by its gateway's.
+            sources.add(new Source(path, FederatedSends.nameOf(level, path.target()),
                     fill ? Map.copyOf(far.networkIndex().snapshot()) : Map.of(), craftFor ? madeOn(far) : Set.of(),
                     null));
         }
@@ -337,8 +374,17 @@ public final class FederatedSupply {
          * order's own pool, where no other order takes them.
          */
         public Run(final MainframeBlockEntity home, final List<Import> imports, final IDataSink into) {
+            this(home, imports, into, "");
+        }
+
+        /**
+         * The same for the order {@code order} ({@link #partOf}), which each of its Operations names in the log: a row
+         * of five sticks beside the forty that were asked for read as an order of its own.
+         */
+        public Run(final MainframeBlockEntity home, final List<Import> imports, final IDataSink into,
+                   final String order) {
             for (final Import wanted : imports) {
-                steps.add(new Step(home, wanted, into));
+                steps.add(new Step(home, wanted, into, order));
             }
             tick();
         }
@@ -399,6 +445,8 @@ public final class FederatedSupply {
         private final MainframeBlockEntity home;
         private final Import wanted;
         private final IDataSink into;
+        /* The order it is a part of, as the log names it; empty for none. */
+        private final String order;
         /* The craft there and the fetch, each the one under way or the last one, for the order's rows. */
         @Nullable
         private FederatedOperation crafting;
@@ -423,10 +471,12 @@ public final class FederatedSupply {
         /* The most crafts and fetches one import starts, for one other orders keep taking from under it. */
         private static final int MOST_ROUNDS = 4;
 
-        private Step(final MainframeBlockEntity home, final Import wanted, final IDataSink into) {
+        private Step(final MainframeBlockEntity home, final Import wanted, final IDataSink into,
+                     final String order) {
             this.home = home;
             this.wanted = wanted;
             this.into = into;
+            this.order = order;
             this.craftNext = wanted.made();
         }
 
@@ -518,7 +568,7 @@ public final class FederatedSupply {
                     ? FederatedOperation.fetchMade(level, path, wanted.key(), amount(), into)
                     : FederatedOperation.fill(level, path, wanted.key(), amount(), into);
             final FederatedOperation started = op == null ? null
-                    : home.submitFederated(op, OperationPriority.DEFAULT);
+                    : home.submitFederated(op.askedFor(order), OperationPriority.DEFAULT);
             if (started == null) {
                 why = OperationFailure.of(NOT_REACHED, wanted.source().name());
             } else if (craft) {

@@ -35,13 +35,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param history    the plans made lately, the newest first
  * @param rules      the planner's rules and the dialect's hints
  * @param statistics what the planner reckons with
+ * @param backups    the backups the network holds, each by its job and the day it was made
  */
 public record NextgreStudioPayload(int window, boolean ok, Text engine, Text network, Text message,
                                    Optional<NextgrePlanView> plan, IqlTable table, List<HistoryRow> history,
-                                   List<NextgreEngine.RuleRow> rules, List<NextgreEngine.StatRow> statistics)
-        implements CustomPacketPayload {
+                                   List<NextgreEngine.RuleRow> rules, List<NextgreEngine.StatRow> statistics,
+                                   List<Text> backups) implements CustomPacketPayload {
 
-    /** The most rows of each list sent, so a packet stays small whatever other mods add. */
+    /** The most plans and rows sent; what mods add to the planner travels whole. */
     public static final int MAX_ROWS = 64;
     /* The most columns of the table sent, past what any of the engine's own answers has. */
     private static final int MAX_COLUMNS = 12;
@@ -55,8 +56,17 @@ public record NextgreStudioPayload(int window, boolean ok, Text engine, Text net
     public NextgreStudioPayload {
         table = cut(table);
         history = List.copyOf(history.subList(0, Math.min(history.size(), MAX_ROWS)));
-        rules = List.copyOf(rules.subList(0, Math.min(rules.size(), MAX_ROWS)));
-        statistics = List.copyOf(statistics.subList(0, Math.min(statistics.size(), MAX_ROWS)));
+        rules = List.copyOf(rules);
+        statistics = List.copyOf(statistics);
+        backups = List.copyOf(backups);
+    }
+
+    /** What a studio is shown with no backup to list. */
+    public NextgreStudioPayload(final int window, final boolean ok, final Text engine, final Text network,
+                                final Text message, final Optional<NextgrePlanView> plan, final IqlTable table,
+                                final List<HistoryRow> history, final List<NextgreEngine.RuleRow> rules,
+                                final List<NextgreEngine.StatRow> statistics) {
+        this(window, ok, engine, network, message, plan, table, history, rules, statistics, List.of());
     }
 
     @Override
@@ -105,6 +115,7 @@ public record NextgreStudioPayload(int window, boolean ok, Text engine, Text net
             TextCodecs.STREAM_CODEC.encode(buf, stat.name());
             TextCodecs.STREAM_CODEC.encode(buf, stat.value());
         }
+        buf.writeCollection(payload.backups(), (to, one) -> TextCodecs.STREAM_CODEC.encode(buf, one));
     }
 
     private static NextgreStudioPayload read(final RegistryFriendlyByteBuf buf) {
@@ -136,21 +147,21 @@ public record NextgreStudioPayload(int window, boolean ok, Text engine, Text net
                     buf.readVarLong() - 1, buf.readVarLong() - 1, buf.readByte(), buf.readVarLong(),
                     buf.readBoolean()));
         }
-        final int ruleCount = Math.min(buf.readVarInt(), MAX_ROWS);
+        final int ruleCount = buf.readVarInt();
         final List<NextgreEngine.RuleRow> rules = new ArrayList<>(ruleCount);
         for (int i = 0; i < ruleCount; i++) {
             rules.add(new NextgreEngine.RuleRow(ByteBufCodecs.STRING_UTF8.decode(buf),
                     TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(),
                     buf.readByte()));
         }
-        final int statCount = Math.min(buf.readVarInt(), MAX_ROWS);
+        final int statCount = buf.readVarInt();
         final List<NextgreEngine.StatRow> statistics = new ArrayList<>(statCount);
         for (int i = 0; i < statCount; i++) {
             statistics.add(new NextgreEngine.StatRow(TextCodecs.STREAM_CODEC.decode(buf),
                     TextCodecs.STREAM_CODEC.decode(buf)));
         }
         return new NextgreStudioPayload(window, ok, engine, network, message, plan, new IqlTable(columns, cells),
-                history, rules, statistics);
+                history, rules, statistics, buf.readList(from -> TextCodecs.STREAM_CODEC.decode(buf)));
     }
 
     /* The table as much of it as travels, every row a cell for each of its columns. */

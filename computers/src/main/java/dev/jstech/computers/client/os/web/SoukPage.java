@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os.web;
 
+import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.gui.layout.BrowserLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.HttpUrl;
@@ -16,6 +17,7 @@ import dev.jstech.computers.souk.SoukPath;
 import dev.jstech.computers.souk.SoukService;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.net.URLEncoder;
@@ -86,6 +88,8 @@ public final class SoukPage {
     private static final int CARET_MS = 530;
     private static final int SCROLL_STEP = 22;
     private static final int NOTE_H = 12;
+    private static final int BAR_W = 3;
+    private static final int BAR_LEAST = 8;
 
     SoukPage(final IHostAddress host, final BrowserEngine engine) {
         this.host = host;
@@ -173,6 +177,10 @@ public final class SoukPage {
         target = nextTarget;
         fields.clear();
         focus = null;
+        // What was looked for stays in the box over what was found.
+        if (!path().query().isEmpty()) {
+            field(SoukHeader.SEARCH, SoukHeader.MOST_SEARCHED, false).set(path().query());
+        }
         scroll = 0;
         picking = "";
         disputeOrder = -1;
@@ -249,10 +257,18 @@ public final class SoukPage {
         Draw.pushScissor(g, x, top, x + w, y + h);
         final int tall = body(g, font, x, top - scroll, w);
         Draw.popScissor(g);
-        scroll = Math.max(0, Math.min(scroll, tall + NOTE_H - (h - SoukLook.HEADER_H)));
+        final int room = h - SoukLook.HEADER_H - NOTE_H;
+        scroll = Math.max(0, Math.min(scroll, tall - room));
         headerHits = hits.size();
         SoukHeader.draw(this, g, font, x, y, w);
         note(g, font, x, y + h - NOTE_H, w);
+        if (tall > room) {
+            final int thumb = Math.max(BAR_LEAST, room * room / tall);
+            final int at = top + (room - thumb) * scroll / (tall - room);
+            g.fill(x + w - BAR_W, top, x + w, top + room, c.track());
+            g.fill(x + w - BAR_W, at, x + w, at + thumb, c.dim());
+            ScrollGrips.upright(g, x + w - BAR_W, top, BAR_W, room, at, thumb, tall - room, to -> scroll = to);
+        }
     }
 
     /** A click on the page at a point of the screen; whether the page took it. */
@@ -285,12 +301,12 @@ public final class SoukPage {
         return focus != null && focus.typed(c);
     }
 
-    boolean keyPressed(final int key) {
+    boolean keyPressed(final int key, final int modifiers) {
         if (focus == null) {
             return false;
         }
-        if (key == GLFW.GLFW_KEY_BACKSPACE) {
-            return focus.erased();
+        if (focus.pressed(key, modifiers)) {
+            return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             focus(null);
@@ -336,7 +352,8 @@ public final class SoukPage {
     }
 
     void ask(final int action, final List<String> args, final Optional<StorageKey> item) {
-        if (urlHost.isEmpty()) {
+        // A site answers only the player at the browser, so a page drawn on a monitor's face in the world asks nothing.
+        if (urlHost.isEmpty() || OffscreenDesktop.drawingFace()) {
             return;
         }
         lastAction = action;

@@ -22,7 +22,8 @@ Table: The file window on each edition
 | Frames XP | Files | A menu bar, a toolbar, and an address bar with a Go button. The blue task pane stands down the left. My Computer lists the drives, and the folders can be shown as Tiles. |
 | Frames 7 | Files | Computer, with its drives grouped as hard disk drives and devices with removable storage, and a command bar over the list. The navigation pane holds Favorites, Libraries, Computer and Network, and a details pane lies along the foot of the window. |
 | Frames 10 | File Explorer | Quick access as its home, a navigation tree, a ribbon of tabs, an address of clickable crumbs, back and forward buttons, a search box and a details pane. |
-| Frames 11 and 12 | File Explorer | Home, with its Gallery, a command bar, and a This PC that lists the drives only. |
+| Frames 11 | File Explorer | Home, with its Gallery, a command bar, and a This PC that lists the drives only. |
+| Frames 12 | File Explorer | Icons with the pictures themselves, the way to the folder under the title, a row of menus, and a pane that says what the chosen file is. |
 
 ### Frames 10
 
@@ -44,9 +45,17 @@ The File tab comes first when the machine has a terminal for it to open. Press [
 
 While a file or a folder is picked, the details pane beside the list shows its picture, its name, its type and its properties, if the window is wide enough.
 
-### Frames 11 and 12
+### Frames 12
 
-File Explorer on Frames 11, and on Frames 12, has a command bar in place of the ribbon. It has New, with a menu of what you can make; pictures for Cut, Copy, Paste, Rename, Share and Delete; then Sort, View and Filter, each with its own menu; and a button for more commands. A button at the right end of the bar shows or hides the details pane. The commands that cannot work now are faded.
+File Explorer on Frames 12 opens on icons, and a picture shows itself. The title is the name of the folder, and the way to it stands under it: click a folder of the way to go there. New, Sort and View are menus beside the search box. View also has Back, Forward and Up, changes the icons to Details, and shows or hides the pane at the right.
+
+That pane is about the file you chose, or about the folder when you chose none. On a computer that runs Autopilot, it says in a sentence what the file is, and "Ask about it" opens Autopilot on it ([](jsc:frames_12)).
+
+A right click opens the menu of what you clicked. "Copy as path" copies where the file is, to paste at a prompt.
+
+### Frames 11
+
+File Explorer on Frames 11 has a command bar in place of the ribbon. It has New, with a menu of what you can make; pictures for Cut, Copy, Paste, Rename, Share and Delete; then Sort, View and Filter, each with its own menu; and a button for more commands. A button at the right end of the bar shows or hides the details pane. The commands that cannot work now are faded.
 
 Its home is called Home, with a Gallery and a list of Favorites. This PC shows the drives and the network locations, and no folders.
 
@@ -73,6 +82,11 @@ Table: Keys in the Files window
 | `Ctrl+X` | Cuts the selected row, unless it is on a read-only medium. |
 | `Ctrl+V` | Pastes what you copied or cut. |
 | `Ctrl+A` | Selects every file and folder in the listing. |
+| `Ctrl+Shift+N` | Makes a folder here, ready for you to name it. |
+| `Ctrl+N` | Opens another window on this folder. |
+| `Ctrl+F` | Goes to the search. |
+| `Ctrl+L` | Goes to the address, for you to type a path. |
+| `F5` | Looks at the folder again. |
 | `Esc` | Closes the ribbon, if one is open. |
 
 ## Moving a file

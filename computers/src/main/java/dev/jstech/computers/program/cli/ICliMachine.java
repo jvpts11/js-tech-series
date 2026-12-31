@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.ai.CardReport;
 import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OpenBsdServices;
@@ -15,14 +16,19 @@ import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.SystemdUnits;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.devices.DeviceMap;
+import dev.jstech.computers.os.journal.JournalEntry;
 import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.quantum.QuizkitConsole;
 import dev.jstech.computers.rack.NeverstopFacts;
+import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.teracoin.LightkeepConsole;
 import dev.jstech.computers.teracoin.MinerConsole;
+import dev.jstech.computers.teracoin.MiningPool;
+import dev.jstech.computers.teracoin.PoolDesk;
+import dev.jstech.computers.teracoin.StakingPool;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -70,9 +76,31 @@ public interface ICliMachine {
         return "";
     }
 
+    /** Whether the machine has a graphics card of Envya's, whose driver brings tools of its own. */
+    default boolean hasEnvyaCard() {
+        return false;
+    }
+
+    /** What the driver of Envya's cards says of the machine's: their heat, watts, memory and work, and what is on. */
+    default CardReport graphicsCards() {
+        return CardReport.NONE;
+    }
+
     /** The machine's Teracoin miner, or null where the machine cannot mine. */
     @Nullable
     default MinerConsole miner() {
+        return null;
+    }
+
+    /** The Mining Pool this server runs, for whoever is at its own prompt; null on a machine that runs none. */
+    @Nullable
+    default PoolDesk<MiningPool> miningPool() {
+        return null;
+    }
+
+    /** The Staking Pool this server runs, for whoever is at its own prompt; null on a machine that runs none. */
+    @Nullable
+    default PoolDesk<StakingPool> stakingPool() {
         return null;
     }
 
@@ -160,6 +188,11 @@ public interface ICliMachine {
      */
     default boolean setHostname(final String name) {
         return false;
+    }
+
+    /** What to say of this computer's hostname when another computer of its network has it too; empty for none. */
+    default Text hostnameConflict() {
+        return Text.EMPTY;
     }
 
     /**
@@ -271,11 +304,29 @@ public interface ICliMachine {
     }
 
     /**
+     * What the program installed here that goes by that word is, its name and a line on what it does, for one that is
+     * no command of the shell; null when the machine has none.
+     */
+    @Nullable
+    default Text programNamed(final String word) {
+        return null;
+    }
+
+    /**
      * Whether that word is a program installed here that shows itself only in windows, on a system with no desktop
      * running to show them: its name is a program the machine has, and still nothing a prompt can open.
      */
     default boolean windowsWithoutDesktop(final String word) {
         return false;
+    }
+
+    /**
+     * The Setup of the ready-made website that goes by the command {@code word}, asked in text, on a server with no
+     * desktop to show its window on; null when the word is no such site's.
+     */
+    @Nullable
+    default ITtyProcess siteSetup(final String word) {
+        return null;
     }
 
     /**
@@ -347,6 +398,14 @@ public interface ICliMachine {
      */
     default boolean startUnit(final String name, final boolean on) {
         return false;
+    }
+
+    /**
+     * What answers at the port the service {@code name} serves its pages at, by its name, when it is another program of
+     * this machine: the service runs and nobody reaches it. Empty for one that has its port to itself.
+     */
+    default String portTaker(final String name) {
+        return "";
     }
 
     /** The programs this system runs as services (computers/docs/design/internet.md); none on a machine with none. */
@@ -446,6 +505,20 @@ public interface ICliMachine {
     }
 
     /**
+     * The file that the package a player published runs, installed here under the name {@code word}, as this system's
+     * prompt takes its path; null when no package of that name is here.
+     */
+    @Nullable
+    default String packageProgram(final String word) {
+        return null;
+    }
+
+    /** What this machine's system wrote down of itself, from this start and the ones before it, oldest first. */
+    default List<JournalEntry> journal() {
+        return List.of();
+    }
+
+    /**
      * The names the shell knows on this machine, by name in upper case.
      *
      * <p>They belong to the machine and not to a prompt, so a name set at a monitor stays there in a
@@ -455,6 +528,15 @@ public interface ICliMachine {
      */
     default Map<String, String> shellVariables() {
         return Map.of();
+    }
+
+    /** What the last command run at this terminal ended with: 0 when it worked, as {@code $?} says it. */
+    default int exitStatus() {
+        return 0;
+    }
+
+    /** Keeps what a command ended with, for the next one of its line and for the next line. */
+    default void setExitStatus(final int status) {
     }
 
     /** Gives a name a value on this machine, or forgets it when the value is blank. */
@@ -486,6 +568,24 @@ public interface ICliMachine {
     /** The id of the processor's instruction set, which Quince's systems name their architecture after; empty if none. */
     default String processorIsa() {
         return "";
+    }
+
+    /**
+     * The id of the design the processor is built on, its microarchitecture, which Solarix tells its machine classes
+     * apart by; empty when the machine has no processor that says.
+     */
+    default String processorDesign() {
+        return "";
+    }
+
+    /** Whether the machine's system has a desktop on it, up already or to come up with it. */
+    default boolean hasDesktop() {
+        return false;
+    }
+
+    /** The words this desktop's file manager is started by at the prompt; none on a machine with no desktop. */
+    default List<String> fileManagers() {
+        return List.of();
     }
 
     /** The system information for {@code screenfetch}, or null when no OS is installed. */

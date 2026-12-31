@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.operation.payload.network;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.VirtualStudioInstall;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.internet.HostIndex;
@@ -52,7 +51,7 @@ public final class SiteInstallPayloads {
      * The running Linux and Frames computers of {@code dev}'s network, by their hostnames: machines, servers in racks
      * and guests alike.
      */
-    public static List<String> serversOf(final ServerLevel level, final AbstractComputerBlockEntity dev) {
+    public static List<String> serversOf(final ServerLevel level, final IOsHost dev) {
         final NetworkUuid network = dev.networkUuid();
         final List<String> out = new ArrayList<>();
         if (network == null) {
@@ -70,7 +69,7 @@ public final class SiteInstallPayloads {
 
     private static void servers(final SiteInstallPayload.ServersRequest payload, final ServerPlayer player,
                                 final ServerLevel level) {
-        if (Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity dev) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost dev) {
             PacketDistributor.sendToPlayer(player, new SiteInstallPayload.Servers(payload.hostPos(),
                     serversOf(level, dev)));
         }
@@ -78,7 +77,7 @@ public final class SiteInstallPayloads {
 
     private static void install(final SiteInstallPayload payload, final ServerPlayer player,
                                 final ServerLevel level) {
-        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity dev)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost dev)) {
             return;
         }
         final SiteInstaller.Installed done = SiteInstaller.install(level, dev, new SiteInstaller.Request(

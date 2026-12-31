@@ -113,6 +113,16 @@ public final class UpdateManagerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.words("ticked", () -> this.ticked, told -> {
+            this.ticked.clear();
+            this.ticked.addAll(told);
+        })
+                .number("picked", () -> this.picked, told -> this.picked = Math.max(0, told))
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         WINDOWS.closed(host, this);
     }

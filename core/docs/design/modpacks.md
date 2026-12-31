@@ -36,7 +36,9 @@ place.
 ### One item per material
 
 - **Unification**: even when ten mods bring copper dust, outputs and drops prefer the Core's item, and the others'
-  copies are replaced, with a setting for it, as Almost Unified does.
+  copies are replaced, with a setting for it, as Almost Unified does. The copies go out of sight, and one a player
+  comes by all the same becomes the item kept, in the world, in chests, in inventories, in trades and in networks. A
+  pack may take plain copies out of the game altogether, their ids leading to the item kept.
 - **Conditions on recipes**: by installed mod, by the value of a setting, by knowledge.
 
 ### For those who build the pack

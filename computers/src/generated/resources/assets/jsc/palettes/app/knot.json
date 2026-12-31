@@ -1,11 +1,19 @@
 {
-  "added": "#FFDCF5DE",
-  "addedInk": "#FF16621F",
-  "addedMark": "#FF2E7D32",
-  "deletedMark": "#FFB4231F",
-  "markInk": "#FFFFFFFF",
-  "modifiedMark": "#FFB8860B",
-  "offline": "#FFB4231F",
-  "removed": "#FFFBDDDB",
-  "removedInk": "#FF8A1F18"
+  "bar": "#FF24292F",
+  "barDim": "#FFAAB4C0",
+  "barLine": "#FF454D57",
+  "cameGround": "#FFE2F6E6",
+  "changed": "#FFC88A1A",
+  "fifth": "#FF1A8A8A",
+  "fourth": "#FFC86A00",
+  "front": "#FFF0702A",
+  "gone": "#FFD1453B",
+  "headGround": "#FFE8F1FC",
+  "main": "#FF2F9E4F",
+  "onBar": "#FFFFFFFF",
+  "remote": "#FF6A737D",
+  "second": "#FF2A6FD6",
+  "tag": "#FF8A6A1A",
+  "third": "#FF8A5AD0",
+  "wentGround": "#FFFDE8E6"
 }

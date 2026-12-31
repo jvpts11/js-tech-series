@@ -15,11 +15,14 @@ import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayDeque;
@@ -43,10 +46,13 @@ import org.lwjgl.glfw.GLFW;
  */
 @PaletteHolder
 @TextHolder
-public final class IntegrityVmManagerApp implements IDesktopApp {
+public final class IntegrityVmManagerApp implements IMenuedApp {
 
     private final IHostAddress host;
     private final ContextMenu context = new ContextMenu(110, 11);
+    private final ProgramMenus menus = new ProgramMenus(this, "integrity_vm_manager").file(FILE, List::of)
+            .add(VIEW, () -> List.of(ProgramMenus.refresh(this::askTable)))
+            .add(ACTIONS, this::actionLines).help(HELP);
     private final Consumer<VmTablePayload> listener = this::onTable;
     /* Each running guest's busyness, a sample a second, the oldest first. */
     private final Map<String, Deque<Integer>> history = new HashMap<>();
@@ -60,13 +66,20 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private boolean draggingBar;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    /* What the status line says of a button that had nothing to act on; empty for none. */
+    private Text hint = Text.EMPTY;
     /* The Create or Modify dialog while it is open: whether it modifies, and what it holds. */
     private boolean dialog;
     private boolean modifying;
-    private String dialogName = "";
+    private final TypedText dialogName = new TypedText(MOST_NAME, IntegrityVmManagerApp::namable);
     private boolean dialogLinux;
     private int dialogCores = 1;
     private int dialogMb = 2_048;
+    private int dialogX;
+    private int dialogY;
+    private final DrawnDialog machineBox = new DrawnDialog(() -> GameText.resolve(this.modifying
+            ? DIALOG_MODIFY.with(this.dialogName.text()) : DIALOG_CREATE.text()), () -> this.dialog,
+            this::drawDialog, () -> this.dialog = false);
     private int lastX;
     private int lastY;
     private int lastW;
@@ -83,15 +96,17 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private static final int STATUS_H = 11;
     private static final int LABEL_W = 44;
     private static final int CARD_W = 118;
+    /* The chosen guest's card: four lines of the small letters, each clear of the next. */
+    private static final int CARD_LINE_H = 9;
+    private static final int CARD_H = 4 * CARD_LINE_H + 4;
     private static final int SAMPLES = 50;
     /* How soon after a sample the next may be taken: short of the second between two of this window's own. */
     private static final long SAMPLE_GAP_MS = 750L;
     private static final long ASK_EVERY_TICKS = 20L;
     private static final int MB_STEP = 512;
     private static final int DIALOG_W = 190;
-    private static final int DIALOG_H = 92;
-    /** What the window goes by. */
-    private static final String KEY = "jsc:integrity_vm_manager";
+    private static final int MOST_NAME = 24;
+    private static final int DIALOG_H = 80;
     private static final String CONSOLE = "vm_console";
     /** The manager's colours, as the approved picture draws them. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID,
@@ -101,7 +116,6 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private static final TextKey TITLE = TextKey.of("jsc.integrity_vm.title", "Integrity VM Manager: %s");
     private static final TextKey FILE = TextKey.of("jsc.integrity_vm.file", "File");
     private static final TextKey VIEW = TextKey.of("jsc.integrity_vm.view", "View");
-    private static final TextKey TOOLS = TextKey.of("jsc.integrity_vm.tools", "Tools");
     private static final TextKey ACTIONS = TextKey.of("jsc.integrity_vm.actions", "Actions");
     private static final TextKey HELP = TextKey.of("jsc.integrity_vm.help", "Help");
     private static final TextKey TAB_VMS = TextKey.of("jsc.integrity_vm.tab_vms", "Virtual Machines");
@@ -114,9 +128,6 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private static final TextKey CONSOLE_BUTTON = TextKey.of("jsc.integrity_vm.console", "Console");
     private static final TextKey MODIFY = TextKey.of("jsc.integrity_vm.modify", "Modify...");
     private static final TextKey REMOVE = TextKey.of("jsc.integrity_vm.remove", "Remove");
-    private static final TextKey REFRESH = TextKey.of("jsc.integrity_vm.refresh", "Refresh");
-    private static final TextKey CLOSE = TextKey.of("jsc.integrity_vm.close", "Close");
-    private static final TextKey HELP_TOPICS = TextKey.of("jsc.integrity_vm.help_topics", "Help Topics");
     private static final TextKey NAME = TextKey.of("jsc.integrity_vm.name", "Name");
     private static final TextKey STATE = TextKey.of("jsc.integrity_vm.state", "State");
     private static final TextKey GUEST_OS = TextKey.of("jsc.integrity_vm.guest_os", "Guest OS");
@@ -131,18 +142,28 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private static final TextKey HOST = TextKey.of("jsc.integrity_vm.host", "host");
     private static final TextKey CORES_FREE = TextKey.of("jsc.integrity_vm.cores_free", "%s free");
     private static final TextKey GB_FREE = TextKey.of("jsc.integrity_vm.gb_free", "%s GB free");
-    private static final TextKey CARD_CORES = TextKey.of("jsc.integrity_vm.card_cores", "%s: %s VCPUs, %s");
+    private static final CountText CARD_CORES = new CountText(
+            TextKey.of("jsc.integrity_vm.card_cores.one", "%s: %s VCPU, %s"),
+            TextKey.of("jsc.integrity_vm.card_cores.many", "%s: %s VCPUs, %s"));
     private static final TextKey CARD_DISK = TextKey.of("jsc.integrity_vm.card_disk", "Disk: /dev/rdisk/disk%s");
     private static final TextKey CARD_NET = TextKey.of("jsc.integrity_vm.card_net", "Net: vswitch lan0");
     private static final TextKey CARD_PAYS = TextKey.of("jsc.integrity_vm.card_pays", "Pays %s %% to run");
     private static final TextKey GRAPH = TextKey.of("jsc.integrity_vm.graph",
             "CPU of each running guest, the last hour");
-    private static final TextKey STATUS = TextKey.of("jsc.integrity_vm.status",
-            "%s virtual machines, %s running   Host keeps %s cores and %s");
+    private static final CountText MACHINES = new CountText(
+            TextKey.of("jsc.integrity_vm.machines.one", "%s virtual machine, %s running"),
+            TextKey.of("jsc.integrity_vm.machines.many", "%s virtual machines, %s running"));
+    private static final CountText HOST_KEEPS = new CountText(
+            TextKey.of("jsc.integrity_vm.host_keeps.one", "Host keeps %s core and %s"),
+            TextKey.of("jsc.integrity_vm.host_keeps.many", "Host keeps %s cores and %s"));
+    private static final TextKey CHOOSE_FIRST = TextKey.of("jsc.integrity_vm.choose_first",
+            "Choose a virtual machine in the list first.");
     private static final TextKey NO_HYPERVISOR = TextKey.of("jsc.integrity_vm.no_hypervisor",
             "This server runs no Integrity VM.");
-    private static final TextKey HOST_TAB_LINE = TextKey.of("jsc.integrity_vm.host_tab_line",
-            "%s cores and %s MB; the host keeps %s cores and %s MB, %s cores and %s MB are free.");
+    private static final TextKey IN_ALL = TextKey.of("jsc.integrity_vm.in_all", "In all");
+    private static final TextKey KEPT = TextKey.of("jsc.integrity_vm.kept", "Kept by the host");
+    private static final TextKey GIVEN = TextKey.of("jsc.integrity_vm.given", "Given to running guests");
+    private static final TextKey FREE = TextKey.of("jsc.integrity_vm.free", "Free");
     private static final TextKey STORAGE_LINE = TextKey.of("jsc.integrity_vm.storage_line",
             "%s   /dev/rdisk/disk%s   backing store on the host's disk");
     private static final TextKey NETWORK_LINE = TextKey.of("jsc.integrity_vm.network_line",
@@ -158,7 +179,7 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     public IntegrityVmManagerApp(final IHostAddress host) {
         this.host = host;
         VmTables.listen(listener);
-        ask(VmCommandPayload.read(host));
+        askTable();
     }
 
     @Override
@@ -190,12 +211,25 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         lastH = height;
         refreshIfDue();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, VIEW, TOOLS, ACTIONS, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
+        page(g, font, x, y, width, height, mouseX, mouseY, partialTick);
+        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
+        menus.render(g, ctx, x, y, width, height);
+        if (dialog) {
+            machineBox.show(g, ctx, DIALOG_W, DIALOG_H, x, y, width, height);
         }
+        if (context.isOpen()) {
+            context.render(g, ctx);
+        }
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
+    }
+
+    /* The tabs and the one in front, with the status line. */
+    private void page(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                      final int height, final int mouseX, final int mouseY, final float partialTick) {
         int tx = x + 3;
         final List<TextKey> tabs = List.of(TAB_VMS, TAB_HOST, TAB_STORAGE, TAB_NETWORK);
         for (int i = 0; i < tabs.size(); i++) {
@@ -217,12 +251,6 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         placeBar();
         bar.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
         renderStatus(g, font, x, y + height - STATUS_H, width);
-        if (dialog) {
-            renderDialog(g, font, x, y, width, height, mouseX, mouseY);
-        }
-        if (context.isOpen()) {
-            context.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
-        }
     }
 
     @Override
@@ -235,11 +263,10 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
             clickDialog(mouseX, mouseY);
             return;
         }
-        final Font font = Minecraft.getInstance().font;
-        if (mouseY < lastY + MENU_H) {
-            openMenuBar(font, mouseX);
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
+        final Font font = Minecraft.getInstance().font;
         if (mouseY < lastY + MENU_H + TAB_H + 1) {
             int tx = lastX + 3;
             final List<TextKey> tabs = List.of(TAB_VMS, TAB_HOST, TAB_STORAGE, TAB_NETWORK);
@@ -273,6 +300,7 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         final int index = (int) ((mouseY - rowsTop) / ROW_H);
         if (mouseY >= rowsTop && index >= 0 && index < ROWS && firstShown() + index < table.rows().size()) {
             chosen = firstShown() + index;
+            hint = Text.EMPTY;
             if (button == 1) {
                 context.open(guestItems(), (int) mouseX, (int) mouseY, lastX, lastY, lastW, lastH);
             }
@@ -306,14 +334,14 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
             return context.keyPressed(key, scanCode, modifiers);
         }
         if (!dialog) {
-            return false;
+            return menus.keyPressed(key, scanCode, modifiers);
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
             dialog = false;
         } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             confirmDialog();
-        } else if (key == GLFW.GLFW_KEY_BACKSPACE && !modifying && !dialogName.isEmpty()) {
-            dialogName = dialogName.substring(0, dialogName.length() - 1);
+        } else if (!modifying) {
+            dialogName.press(key, modifiers);
         }
         return true;
     }
@@ -323,9 +351,7 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         if (!dialog || modifying) {
             return false;
         }
-        if ((Character.isLetterOrDigit(c) || c == '-' || c == '_') && dialogName.length() < 24) {
-            dialogName += c;
-        }
+        dialogName.type(c);
         return true;
     }
 
@@ -336,7 +362,20 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
 
     @Override
     public boolean wantsEscape() {
-        return dialog || context.isOpen();
+        return dialog || context.isOpen() || menus.isOpen();
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .number("chosen", () -> this.chosen, told -> this.chosen = told)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told))
+                .on("dialog", () -> this.dialog, told -> this.dialog = told)
+                .on("modifying", () -> this.modifying, told -> this.modifying = told)
+                .text("name", this.dialogName::text, this.dialogName::follow)
+                .on("linux", () -> this.dialogLinux, told -> this.dialogLinux = told)
+                .number("cores", () -> this.dialogCores, told -> this.dialogCores = Math.max(1, told))
+                .number("memory", () -> this.dialogMb, told -> this.dialogMb = Math.max(MB_STEP, told));
     }
 
     @Override
@@ -372,8 +411,12 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         }
         final long now = mc.level.getGameTime();
         if (now - askedAt >= ASK_EVERY_TICKS) {
-            ask(VmCommandPayload.read(host));
+            askTable();
         }
+    }
+
+    private void askTable() {
+        ask(VmCommandPayload.read(host));
     }
 
     private void ask(final VmCommandPayload payload) {
@@ -453,14 +496,17 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         g.fill(x + 8 + font.width(hostLine), y + 4, x + width - 4, y + 5, skin.edge());
         y += 11;
         final int barX = x + 4 + LABEL_W;
-        final int barW = width - LABEL_W - CARD_W - 60;
+        final String coresFree = GameText.resolve(CORES_FREE.with(table.freeCores()));
+        final String memoryFree = GameText.resolve(GB_FREE.with(String.format(Locale.ROOT, "%.1f",
+                table.freeMb() / 1024.0)));
+        // The bars give up what the words beside them need, whatever the language, so the card covers neither.
+        final int barW = width - LABEL_W - CARD_W - Math.max(font.width(coresFree), font.width(memoryFree)) - 16;
         drawBar(g, font, c, x, y, barX, barW, CORES, table.hostCores(), table.keptCores(), true);
-        Draw.text(g, font, GameText.resolve(CORES_FREE.with(table.freeCores())), barX + barW + 4, y + 1, skin.dim());
+        Draw.text(g, font, coresFree, barX + barW + 4, y + 1, skin.dim());
         drawBar(g, font, c, x, y + 13, barX, barW, MEMORY, table.hostMb(), table.keptMb(), false);
-        Draw.text(g, font, GameText.resolve(GB_FREE.with(String.format(Locale.ROOT, "%.1f", table.freeMb() / 1024.0))),
-                barX + barW + 4, y + 14, skin.dim());
+        Draw.text(g, font, memoryFree, barX + barW + 4, y + 14, skin.dim());
         drawCard(g, font, x + width - CARD_W - 4, y - 2);
-        y += 30;
+        y += CARD_H;
         Draw.text(g, font, GameText.resolve(GRAPH), x + 4, y, skin.text());
         // The names of the guests the list shows, as many as fit beside the title; the list scrolled names the others.
         final int titleRight = x + 4 + font.width(GameText.resolve(GRAPH)) + 6;
@@ -513,15 +559,16 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     /* The chosen guest's card: its cores and memory, its disk, its network, what it pays to run. */
     private void drawCard(final GuiGraphics g, final Font font, final int x, final int y) {
         final VmTablePayload.Row row = chosenRow();
-        skin.field(g, x, y, CARD_W, 30, false);
+        skin.field(g, x, y, CARD_W, CARD_H, false);
         if (row == null) {
             return;
         }
-        final List<String> lines = List.of(GameText.resolve(CARD_CORES.with(row.name(), row.vcpus(),
+        final List<String> lines = List.of(GameText.resolve(CARD_CORES.of(row.vcpus(), row.name(), row.vcpus(),
                 memory(row.memoryMb()))), GameText.resolve(CARD_DISK.with(10 + row.number())),
                 GameText.resolve(CARD_NET), GameText.resolve(CARD_PAYS.with(table.overhead())));
         for (int i = 0; i < lines.size(); i++) {
-            Texts.small(g, font, Texts.clip(font, lines.get(i), CARD_W - 6), x + 3, y + 2 + i * 7, skin.text());
+            Texts.small(g, font, Texts.clip(font, lines.get(i), Texts.smallFits(CARD_W - 6)), x + 3,
+                    y + 2 + i * CARD_LINE_H, skin.text());
         }
     }
 
@@ -564,9 +611,7 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private void renderOtherTab(final GuiGraphics g, final Font font, final int x, final int top, final int width) {
         skin.field(g, x + 4, top, width - 8, ROW_H * (ROWS + 2), false);
         if (tab == 1) {
-            Draw.text(g, font, Texts.clip(font, GameText.resolve(HOST_TAB_LINE.with(table.hostCores(), table.hostMb(),
-                    table.keptCores(), table.keptMb(), table.freeCores(), table.freeMb())), width - 16), x + 8,
-                    top + 3, skin.text());
+            renderHost(g, font, x + 8, top + 3, width - 16);
             return;
         }
         final int first = firstShown();
@@ -579,38 +624,61 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         }
     }
 
+    /* The host's cores and memory, a column each: what there is, what the host keeps, what is given, what is left. */
+    private void renderHost(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
+        final TextKey[] lines = {IN_ALL, KEPT, GIVEN, FREE};
+        final int[] cores = {table.hostCores(), table.keptCores(),
+            table.hostCores() - table.keptCores() - table.freeCores(), table.freeCores()};
+        final int[] mb = {table.hostMb(), table.keptMb(), table.hostMb() - table.keptMb() - table.freeMb(),
+            table.freeMb()};
+        int labels = 0;
+        for (final TextKey line : lines) {
+            labels = Math.max(labels, font.width(GameText.resolve(line)));
+        }
+        final int first = x + Math.min(labels + 16, width / 2);
+        final int second = first + font.width(GameText.resolve(CORES)) + 24;
+        Draw.text(g, font, GameText.resolve(CORES), first, y, skin.dim());
+        Draw.text(g, font, GameText.resolve(MEMORY), second, y, skin.dim());
+        for (int i = 0; i < lines.length; i++) {
+            final int row = y + (i + 1) * ROW_H;
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(lines[i]), first - x - 6), x, row, skin.text());
+            Draw.text(g, font, String.valueOf(Math.max(0, cores[i])), first, row, skin.text());
+            Draw.text(g, font, memory(Math.max(0, mb[i])), second, row, skin.text());
+        }
+    }
+
     private void renderStatus(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
         skin.statusBar(g, x, y, width, STATUS_H);
         int running = 0;
         for (final VmTablePayload.Row row : table.rows()) {
             running += row.running() ? 1 : 0;
         }
-        final String said = GameText.resolve(table.said());
-        final String words = said.isEmpty() ? GameText.resolve(STATUS.with(table.rows().size(), running,
-                table.keptCores(), memory(table.keptMb()))) : said;
+        // A button pressed with no guest chosen is answered here, as what the server says is.
+        final String said = GameText.resolve(hint.isEmpty() ? table.said() : hint);
+        final String words = said.isEmpty() ? GameText.resolve(MACHINES.of(table.rows().size(), table.rows().size(),
+                running)) + "   " + GameText.resolve(HOST_KEEPS.of(table.keptCores(), table.keptCores(),
+                memory(table.keptMb()))) : said;
         Draw.text(g, font, Texts.clip(font, words, width - 8), x + 4, y + 2,
-                said.isEmpty() || table.saidOk() ? skin.text() : PALETTE.get().error());
+                said.isEmpty() || hint.isEmpty() && table.saidOk() ? skin.text() : PALETTE.get().error());
     }
 
-    /* The Create or Modify dialog in front of the page. */
-    private void renderDialog(final GuiGraphics g, final Font font, final int x, final int y, final int width,
-                              final int height, final int mouseX, final int mouseY) {
-        final int dx = x + (width - DIALOG_W) / 2;
-        final int dy = y + (height - DIALOG_H) / 2;
-        skin.panel(g, dx, dy, DIALOG_W, DIALOG_H);
-        Draw.text(g, font, GameText.resolve(modifying ? DIALOG_MODIFY.with(dialogName) : DIALOG_CREATE.text()), dx + 6,
-                dy + 4, skin.text());
+    /* What the Create or Modify window holds, drawn where the window stands now; its clicks look there too. */
+    private void drawDialog(final GuiGraphics g, final UiContext ctx, final int dx, final int dy, final int width,
+                            final int height) {
+        final Font font = ctx.font();
+        dialogX = dx;
+        dialogY = dy;
         final int fx = dx + 64;
-        Draw.text(g, font, GameText.resolve(NAME), dx + 6, dy + 18, skin.text());
-        skin.field(g, fx, dy + 16, DIALOG_W - 70, 11, !modifying);
-        Draw.text(g, font, dialogName + (modifying ? "" : "_"), fx + 3, dy + 18, skin.text());
-        Draw.text(g, font, GameText.resolve(GUEST_OS), dx + 6, dy + 32, skin.text());
-        skin.button(g, font, fx, dy + 30, DIALOG_W - 70, 11, GameText.resolve(dialogLinux ? LINUX : HOST_SYSTEM),
+        Draw.text(g, font, GameText.resolve(NAME), dx + 6, dy + 6, skin.text());
+        skin.field(g, fx, dy + 4, DIALOG_W - 70, 11, !modifying);
+        dialogName.draw(g, font, fx + 3, dy + 6, DIALOG_W - 76, skin.text(), !modifying && TypedText.blinks());
+        Draw.text(g, font, GameText.resolve(GUEST_OS), dx + 6, dy + 20, skin.text());
+        skin.button(g, font, fx, dy + 18, DIALOG_W - 70, 11, GameText.resolve(dialogLinux ? LINUX : HOST_SYSTEM),
                 false, false, false);
-        Draw.text(g, font, GameText.resolve(VCPUS), dx + 6, dy + 46, skin.text());
-        stepper(g, font, fx, dy + 44, String.valueOf(dialogCores));
-        Draw.text(g, font, GameText.resolve(MEMORY), dx + 6, dy + 60, skin.text());
-        stepper(g, font, fx, dy + 58, GameText.resolve(MB.with(dialogMb)));
+        Draw.text(g, font, GameText.resolve(VCPUS), dx + 6, dy + 34, skin.text());
+        stepper(g, font, fx, dy + 32, String.valueOf(dialogCores));
+        Draw.text(g, font, GameText.resolve(MEMORY), dx + 6, dy + 48, skin.text());
+        stepper(g, font, fx, dy + 46, GameText.resolve(MB.with(dialogMb)));
         skin.button(g, font, dx + DIALOG_W - 108, dy + DIALOG_H - 16, 48, 12, GameText.resolve(OK),
                 false, false, true);
         skin.button(g, font, dx + DIALOG_W - 56, dy + DIALOG_H - 16, 48, 12, GameText.resolve(CANCEL),
@@ -624,18 +692,18 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     }
 
     private void clickDialog(final double mouseX, final double mouseY) {
-        final int dx = lastX + (lastW - DIALOG_W) / 2;
-        final int dy = lastY + (lastH - DIALOG_H) / 2;
+        final int dx = dialogX;
+        final int dy = dialogY;
         final int fx = dx + 64;
-        if (hit(mouseX, mouseY, fx, dy + 30, DIALOG_W - 70, 11) && !modifying) {
+        if (hit(mouseX, mouseY, fx, dy + 18, DIALOG_W - 70, 11) && !modifying) {
             dialogLinux = !dialogLinux;
-        } else if (hit(mouseX, mouseY, fx, dy + 44, 11, 11)) {
+        } else if (hit(mouseX, mouseY, fx, dy + 32, 11, 11)) {
             dialogCores = Math.max(1, dialogCores - 1);
-        } else if (hit(mouseX, mouseY, fx + 70, dy + 44, 11, 11)) {
+        } else if (hit(mouseX, mouseY, fx + 70, dy + 32, 11, 11)) {
             dialogCores = Math.min(Math.max(1, table.hostCores()), dialogCores + 1);
-        } else if (hit(mouseX, mouseY, fx, dy + 58, 11, 11)) {
+        } else if (hit(mouseX, mouseY, fx, dy + 46, 11, 11)) {
             dialogMb = Math.max(MB_STEP, dialogMb - MB_STEP);
-        } else if (hit(mouseX, mouseY, fx + 70, dy + 58, 11, 11)) {
+        } else if (hit(mouseX, mouseY, fx + 70, dy + 46, 11, 11)) {
             dialogMb = Math.min(Math.max(MB_STEP, table.hostMb()), dialogMb + MB_STEP);
         } else if (hit(mouseX, mouseY, dx + DIALOG_W - 108, dy + DIALOG_H - 16, 48, 12)) {
             confirmDialog();
@@ -648,9 +716,13 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         if (dialogName.isEmpty()) {
             return;
         }
-        ask(new VmCommandPayload(host, modifying ? "resize" : "create", dialogName, dialogLinux ? "linux" : "",
+        ask(new VmCommandPayload(host, modifying ? "resize" : "create", dialogName.text(), dialogLinux ? "linux" : "",
                 dialogCores, dialogMb));
         dialog = false;
+    }
+
+    private static boolean namable(final int letter) {
+        return Character.isLetterOrDigit(letter) || letter == '-' || letter == '_';
     }
 
     /* The buttons over the list: Create VM, Start, Stop, Console, Modify, by where the click fell. */
@@ -669,6 +741,7 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     /* What a button or a menu entry does. */
     private void act(final TextKey label) {
         final VmTablePayload.Row row = chosenRow();
+        hint = label == CREATE || row != null ? Text.EMPTY : CHOOSE_FIRST.text();
         if (label == CREATE) {
             openDialog(false, "", 1, 2_048);
         } else if (row == null) {
@@ -687,7 +760,7 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
     private void openDialog(final boolean modify, final String name, final int cores, final int mb) {
         dialog = true;
         modifying = modify;
-        dialogName = name;
+        dialogName.set(name);
         dialogLinux = false;
         dialogCores = cores;
         dialogMb = mb;
@@ -705,33 +778,10 @@ public final class IntegrityVmManagerApp implements IDesktopApp {
         return out;
     }
 
-    private void openMenuBar(final Font font, final double mouseX) {
-        int mx = lastX + 4;
-        for (final TextKey menu : List.of(FILE, VIEW, TOOLS, ACTIONS, HELP)) {
-            final int w = font.width(GameText.resolve(menu));
-            if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                context.open(menuItems(menu), mx - 2, lastY + MENU_H, lastX, lastY, lastW, lastH);
-                return;
-            }
-            mx += w + 10;
-        }
-    }
-
-    private List<ContextMenu.Item> menuItems(final TextKey menu) {
-        if (menu == ACTIONS) {
-            final List<ContextMenu.Item> out = new ArrayList<>(guestItems());
-            out.addFirst(new ContextMenu.Item(GameText.resolve(CREATE), true, () -> act(CREATE)));
-            return out;
-        }
-        if (menu == VIEW || menu == TOOLS) {
-            return List.of(new ContextMenu.Item(GameText.resolve(REFRESH), true,
-                    () -> ask(VmCommandPayload.read(host))));
-        }
-        if (menu == HELP) {
-            return List.of(new ContextMenu.Item(GameText.resolve(HELP_TOPICS), true,
-                    () -> ActiveDesktop.openProgramById("help_viewer")));
-        }
-        return List.of(new ContextMenu.Item(GameText.resolve(CLOSE), true, () -> ActiveDesktop.requestClose(KEY)));
+    private List<ContextMenu.Item> actionLines() {
+        final List<ContextMenu.Item> out = new ArrayList<>(guestItems());
+        out.addFirst(new ContextMenu.Item(GameText.resolve(CREATE), true, () -> act(CREATE)));
+        return out;
     }
 
     private static boolean hit(final double mx, final double my, final int x, final int y, final int w, final int h) {

@@ -7,7 +7,50 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### API
-- Versions: J's Core's API is at version 127. The entries below say what versions 116 to 127 brought.
+- Versions: J's Core's API is at version 132. The entries below say what versions 116 to 132 brought.
+- Fields drawn by hand (version 132): `TypedText` is a line of text a skin draws itself, with the caret, the
+  selection, the clicks and every key a text field has, an `ILetters` for which letters it takes, and a form for a
+  password. `TextKeys`, `TextEditState` and `TextDocument` gain what it stands on. Experimental.
+- What a component shows (version 132): a component with something a person put there tells it as text and takes it
+  back (`UiComponent.shownState`, `showState`), and `ShownStates` does so for a whole panel, for a screen two players
+  share or one opened again. `TextPatch` is the part of a text that changed. Experimental.
+- Scroll bars (version 132): `ScrollGrips` makes any bar a program draws one that can be held and dragged, upright
+  or lying. Experimental.
+- Windows and menus (version 132): a `Popup` may stand in a window of its host's (`Popup.IHost`), `ContextMenu.down`
+  says which menus are open, `PointerShape` has the four shapes of resizing, and `MenuBar.setLettering` sizes its words.
+  Experimental.
+- Scenes (version 132): a cell of a `ViewportScene` may carry what its block entity holds, for the block to be drawn
+  as it stands in the world, and `KeptScenePaint` keeps a scene's picture between frames. Experimental.
+- Machine faces (version 132): a `FacePicture` may tell the work from its beginning to its end (`story`), so the
+  machine shows the frame its progress is at. Experimental, the whole of it now, as its shape has changed.
+- Ports and parts (version 132): `IMultiblockPortHost.portMeets` and `MultiblockPorts.meets` say whether a cable meets a
+  structure at a port, `IPeripheralOwner.takesMore` whether one more device may be linked, and `CommonIngredients` gives
+  recipes the common tag of a thing in place of one item. Experimental.
+- Menus with a look (version 131): a skin may draw its menus in its own way with an `IMenuLook`, given by
+  `ISkin.menus()`, and an entry may have an `IMenuPicture` before its words (`ContextMenu.Item.with`). A look may put
+  the entries in an order of its own (`arranged`) and have the first of them beside one another in one row (`strip`).
+  `TextField.setWords` leaves room for a picture before what is typed and sets the size of the words. Experimental.
+- Faint lights (version 131): `FaintLights` shows a block entity's light to the client's coloured light alone, too
+  faint for the game to count. A line of the light colours' data map may also give a block's `strength` and `glow`.
+  Experimental.
+- Models of formed structures (version 130): a model file may have a `<model>.moved.json` beside it that names the
+  bones a mod's own code moves, such as a robot's arms in the open middle of a machine: the data run leaves them out of
+  the shape of the structure's blocks. Experimental.
+- Docking (version 130): `FaceDocking` finds the block of the same kind a block's face has met, squarely and at a
+  walking pace at the most, whether either rides a moving structure or a contraption, for whatever two of them pass from
+  one to the other. Experimental.
+- Data (version 130): `OtherModsPartsProvider` writes the tags by which recipes ask for another mod's parts, empty
+  in a game without that mod. Experimental.
+- Manuals (version 129): `ManualPages.find` searches the manuals a player has as their reader does, answering each
+  page with its title, its manual and the line the words are in, and `ManualPages.text` gives a page's plain words;
+  `GuidePlain` turns an entry into them. Experimental.
+- Components (version 128): `TextKeys` gives any `TextDocument` the keys a text field has, typing, moving,
+  selecting, copying and pasting; `ContextMenu.Item.ticked` is an item with a tick beside it; `ListView.setRowHeight`
+  and `CellGrid.setGrounds` change a list's rows and whether a grid's cells have a ground. Experimental.
+- Texts (version 128): `CountText`, a sentence with its form for one and its form for any other number, for "1 file"
+  and "3 files" to be two sentences a translation writes as its language does. Experimental.
+- Text areas (version 128): `TextArea.showFrom` shows the text from a line down, for a page opened again where its
+  reader was. Experimental.
 - Text fields (version 127): `TextField.setOnEnter`, called with the text when Enter is pressed in the field,
   changed or not, and never because the keyboard went elsewhere: for a text that starts something, a dialog's name or an
   address. `setOnCommit` is still called on leaving the field, and is for a value to keep. Experimental.
@@ -104,6 +147,18 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   `GuideHooks.openCopy` opens a book where it was put down. Experimental.
 
 ### Added
+- Copies of an item, gone from sight. With several mods that make the same ingot, the ones that do not stand are
+  left out of the creative inventory and of the recipe viewers, and a copy becomes the item kept as it is dropped, as a
+  chest with it is opened, as it comes into an inventory, in what villagers buy and sell, and in a network's storage.
+  Each can be turned off in `jstech-unification.toml`. A modpack may take plain copies out of the game altogether from
+  the studio's Recipes tab: their ids lead to the item kept in every world and chest, from the next start on.
+- One switch for the Core's light, in its settings: with it on, a torch, a lamp or a glowing block of any mod
+  lights what is around it in its own colour, softly and in a circle, and its glow hides behind what stands before it.
+  Off, nothing of the game's light changes and nothing of it costs. It is off unless the player had one of the lights on.
+- Portable energy interfaces, with Create installed: the Portable JE Interface and the Portable FE Interface pass
+  energy between something carried and something that stands, docking face to face within two blocks as Create's own
+  portable interfaces do. The one that stands gives to the one that is carried, unless an empty hand sets one to always
+  give or always take.
 - Dimension types can be tagged `jscore:no_interdimensional_link`, marking a dimension against links between
   dimensions.
 - Chunk loading: the chunk quota is off by default. Turned on, the chunks per owner and the server's budget under
@@ -136,6 +191,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Using a Signal Probe on a sensor while sneaking chooses which of its readings its signal tells.
 
 ### Changed
+- JEI and EMI show each machine's recipes on the machine's own screen.
+- A large sound or video sent to the server goes at the pace the server takes it in, a piece at a time.
+- A machine's name plate goes as far as its display, so a long name is written whole.
 - Manuals: a page that covers a family of items no mod registered is told as a fault of its file, with the
   file's others; the page still reads.
 - Energy: a large grid costs the server far less each tick, as every machine on it is fed over a way of many
@@ -160,6 +218,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   it.
 
 ### Fixed
+- A part that stands more than half a block out of its block answers a click on its far end, which the server
+  refused.
+- Settings: the settings screen opens with a mod whose setting starts outside the range that mod gives it, as one
+  of Create: Enchantment Industry's does. It did not open from the list of mods, and the game crashed when it was
+  opened from another mod's list of settings.
 - Settings screen: an entry typed for a list was added by a click on any other button of the screen, Undo among
   them. Enter or Add adds it.
 - Numbers: amounts such as 65.54KB were written the way the computer's own system writes them, with a comma on

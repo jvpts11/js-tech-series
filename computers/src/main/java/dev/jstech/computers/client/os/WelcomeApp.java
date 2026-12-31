@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.WelcomeLayout;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestWelcomePayload;
 import dev.jstech.computers.operation.payload.WelcomePayload;
@@ -16,7 +17,10 @@ import dev.jstech.computers.operation.payload.WelcomeStartupPayload;
 import dev.jstech.computers.os.boot.WelcomeFacts;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -113,7 +117,7 @@ public final class WelcomeApp implements IDesktopApp {
 
     @Override
     public ResourceLocation iconId() {
-        return ICON;
+        return this.skin.twelve() ? ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "this_pc") : ICON;
     }
 
     /* The newest shape's cards hold a program's whole name and three lines under it, in a longer language too. */
@@ -143,6 +147,11 @@ public final class WelcomeApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tip", () -> this.tip, told -> this.tip = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }
@@ -163,6 +172,10 @@ public final class WelcomeApp implements IDesktopApp {
         this.closeButton = null;
         this.nextTipButton = null;
         this.startupBox = null;
+        if (this.skin.twelve()) {
+            this.renderTwelve(new AutopilotPen(g, font, this.skin.isDark(), null, mouseX, mouseY), x, y, width, height);
+            return;
+        }
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
         if (this.facts == null) {
             Draw.text(g, font, GameText.resolve(WelcomeTexts.GETTING_READY), x + PAD, y + PAD, this.skin.dim());
@@ -180,7 +193,7 @@ public final class WelcomeApp implements IDesktopApp {
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY,
                              final int button) {
-        if (this.facts == null) {
+        if (this.facts == null || button != 0) {
             return;
         }
         if (hit(this.startupBox, mouseX, mouseY)) {
@@ -204,7 +217,63 @@ public final class WelcomeApp implements IDesktopApp {
 
     /** How big this edition's window opens. */
     private WelcomeLayout room() {
-        return this.skin.flatForm() ? WelcomeLayout.WIDE : WelcomeLayout.SMALL;
+        final OsSkin.Form form = this.skin.form();
+        return this.skin.twelve() ? WelcomeLayout.TWELVE : this.skin.flatForm() ? WelcomeLayout.WIDE
+                : form == OsSkin.Form.LUNA || form == OsSkin.Form.AERO ? WelcomeLayout.PANED : WelcomeLayout.SMALL;
+    }
+
+    /**
+     * Frames 12's shape: the greeting, two by two the programs with their pictures and what is true of this computer
+     * in a line, and along the foot whether it comes up again and the way out.
+     */
+    private void renderTwelve(final AutopilotPen pen, final int x, final int y, final int w, final int h) {
+        if (this.facts == null) {
+            pen.text(GameText.resolve(WelcomeTexts.GETTING_READY), x + PAD, y + PAD, pen.dim(), ShellPen.SMALL);
+            return;
+        }
+        pen.bold(pen.cutBold(GameText.resolve(WelcomeTexts.IS_READY.with(this.facts.machineName())), w - 18,
+                ShellPen.WORDS), x + 9, y + 8, pen.ink(), ShellPen.WORDS);
+        final String[][] cards = {
+            {"this_pc", GameText.resolve(WelcomeTexts.HARDWARE_SHORT.with(this.facts.cpuName(),
+                    DiskSpec.sizeLabel(this.facts.memoryMb())))},
+            {"command_prompt", GameText.resolve(this.facts.mirrorAnswers()
+                    ? WelcomeTexts.MIRROR_SHORT.with(this.facts.mirrorHost()) : WelcomeTexts.NO_MIRROR_SHORT.text())},
+            {"network", GameText.resolve(this.facts.networked() ? Text.literal(this.facts.networkHost())
+                    : WelcomeTexts.NOT_CABLED.text())},
+            {"files", GameText.resolve(WelcomeTexts.FOLDERS_SHORT.with(this.facts.systemSlot()))}};
+        final int cardW = (w - 22) / 2;
+        // As tall as the window leaves them, so what is true of the computer has its second line.
+        final int cardH = Math.max(25, Math.min(34, (h - 22 - 20) / 2 - 3));
+        final Font font = Minecraft.getInstance().font;
+        for (int i = 0; i < cards.length; i++) {
+            final int cx = x + 9 + i % 2 * (cardW + 4);
+            final int cy = y + 22 + i / 2 * (cardH + 3);
+            pen.card(cx, cy, cardW, cardH, pen.over(cx, cy, cardW, cardH));
+            pen.icon(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, cards[i][0]), this.skin.iconSet(), cx + 5,
+                    cy + (cardH - 16) / 2.0F, 16);
+            pen.bold(pen.cutBold(label(cards[i][0]), cardW - 30, ShellPen.SMALL), cx + 25, cy + 5, pen.ink(),
+                    ShellPen.SMALL);
+            final List<String> told = TextTable.wrap(cards[i][1], Math.round((cardW - 30) / ShellPen.SMALL),
+                    font::width);
+            final int lines = Math.min(told.size(), cardH < 33 ? 1 : 2);
+            for (int line = 0; line < lines; line++) {
+                final boolean more = line == lines - 1 && told.size() > lines;
+                pen.text(more ? pen.cut(told.get(line) + " " + told.get(line + 1), cardW - 30, ShellPen.SMALL)
+                        : told.get(line), cx + 25, cy + 14.67F + line * 8, pen.dim(), ShellPen.SMALL);
+            }
+            this.doors.add(new Door(cards[i][0], new int[]{cx, cy, cardW, cardH}));
+        }
+        final int by = y + h - 16;
+        pen.rect(x + 9, by, 8, 8, pen.colours().card());
+        pen.frame(x + 9, by, 8, 8, pen.link(), ShellPen.THIN);
+        if (this.facts.showAtStartup()) {
+            pen.rect(x + 11, by + 2, 4, 4, pen.link());
+        }
+        final String again = GameText.resolve(WelcomeTexts.SHOW_AT_STARTUP);
+        pen.text(again, x + 21, by + 1.67F, pen.ink(), ShellPen.SMALL);
+        this.startupBox = new int[]{x + 9, by, 14 + (int) pen.wide(again, ShellPen.SMALL), 9};
+        this.closeButton = new int[]{x + w - 50, by - 3, 42, ROW};
+        pen.button("close", GameText.resolve(WelcomeTexts.CLOSE), x + w - 50, by - 3, 42, ROW, true, () -> { });
     }
 
     /** The one thing a welcome remembers, told to the machine that keeps it. */
@@ -335,7 +404,12 @@ public final class WelcomeApp implements IDesktopApp {
                      final String key, final String value) {
         final int keyW = Math.min(76, w / 2);
         Draw.text(g, font, clip(font, key, keyW - 4), x, y, this.skin.dim());
-        Draw.text(g, font, clip(font, value, w - keyW), x + keyW, y, this.skin.text());
+        // A value longer than its room is said in the small letters before any of it is cut.
+        if (font.width(value) <= w - keyW) {
+            Draw.text(g, font, value, x + keyW, y, this.skin.text());
+        } else {
+            Texts.small(g, font, clip(font, value, Texts.smallFits(w - keyW)), x + keyW, y + 1, this.skin.text());
+        }
         return y + 11;
     }
 

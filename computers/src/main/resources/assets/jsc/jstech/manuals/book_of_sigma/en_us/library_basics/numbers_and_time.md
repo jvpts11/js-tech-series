@@ -37,13 +37,20 @@ Table: Math members
 | `Math.Min(a, b)` | The smaller of two numbers. |
 | `Math.Max(a, b)` | The larger of two numbers. |
 | `Math.Floor(number)` | The whole number at or below a decimal number. |
-| `Math.Ceil(number)` | The whole number at or above a decimal number. Sigma# only. |
+| `Math.Ceil(number)` | The whole number at or above a decimal number. |
 | `Math.Round(number)` | The nearest whole number. Sigma# only. |
 | `Math.Sqrt(number)` | The square root of a decimal number. |
 | `Math.Pow(number, power)` | A number raised to a power. |
 | `Math.Clamp(value, low, high)` | The value, kept between low and high. Sigma# only. |
+| `Math.Sin(angle), Math.Cos(angle), Math.Tan(angle)` | The sine, the cosine and the tangent of an angle. Version 3. |
+| `Math.Asin(number), Math.Acos(number), Math.Atan(number)` | The angle that has that sine, cosine or tangent. Version 3. |
+| `Math.Atan2(y, x)` | The angle of the way from 0, 0 to that point. Version 3. |
+| `Math.Exp(number), Math.Log(number), Math.Log10(number)` | The power of e, the natural logarithm and the one of base 10. Version 3. |
+| `Math.PI, Math.E` | The two numbers. Sigma# only, version 3. |
 
-Sigma offers Abs, Min, Max, Floor, Sqrt and Pow. The other members here are Sigma# only.
+Sigma has every member that does not say Sigma# only, and calls it by its old name: sqrt(x), sin(x), atan2(y, x).
+
+Angles are in radians: a whole turn is 2 * Math.PI, and to turn degrees into them you multiply by Math.PI / 180.
 
 Abs, Min, Max and Clamp give an int when you hand them ints, and a double when you hand them doubles. The others always give a double, even Floor, Ceil and Round. To put one of those in an int, write a cast: int whole = (int) Math.Round(2.6); gives 3.
 

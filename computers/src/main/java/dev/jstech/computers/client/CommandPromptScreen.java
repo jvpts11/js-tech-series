@@ -9,6 +9,7 @@ package dev.jstech.computers.client;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.gui.layout.CommandPromptLayout;
+import dev.jstech.computers.client.monitor.PanelWidths;
 import dev.jstech.computers.client.os.CodeFileReplies;
 import dev.jstech.computers.client.os.HandOvers;
 import dev.jstech.computers.client.os.ParkedEditors;
@@ -24,6 +25,7 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RunCommandPayload;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.edit.InkPalette;
+import dev.jstech.computers.client.term.ProgramGlasses;
 import dev.jstech.computers.client.term.PromptCompletion;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermPainter;
@@ -44,6 +46,7 @@ import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.client.recipeview.RecipeViewers;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.motion.MotionKinds;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.ConsoleGreeting;
@@ -71,6 +74,7 @@ import org.lwjgl.glfw.GLFW;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -233,9 +237,13 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
     protected void init() {
         /*
          * A console fills the same glass everything else a machine shows does, the desktop included: a monitor
-         * does not change size when the machine leaves one for the other.
+         * does not change size when the machine leaves one for the other. On a wide screen it is as wide as the
+         * desktop would be, but for a DOS, which knows its eighty columns and no more and stands in the middle.
          */
-        this.imageWidth = MonitorGlass.width(this.width);
+        final int desktop = dosStyle() ? MonitorGlass.WIDTH : PanelWidths.desktopAt(menu.screenAddress());
+        final int columns = CommandPromptLayout.columns(desktop, menu.scalePercent());
+        this.scrollback.setColumns(columns);
+        this.imageWidth = MonitorGlass.width(this.width, desktop);
         this.imageHeight = MonitorGlass.height(this.height);
         /*
          * The text is drawn at the machine's display scale, the one its desktop is drawn at, as near it as crisp
@@ -243,8 +251,8 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * them smaller: what the machine laid out for that many cells stays laid out.
          */
         final TermFace.Fitted fitted = TermFace.forGlass(
-                this.imageWidth - CommandPromptLayout.GLASS_LEFT - CommandPromptLayout.GLASS_RIGHT_MARGIN,
-                TermBuffer.MONITOR_COLUMNS, menu.scalePercent());
+                this.imageWidth - CommandPromptLayout.GLASS_LEFT - CommandPromptLayout.GLASS_RIGHT_MARGIN, columns,
+                menu.scalePercent());
         this.textScale = fitted.scale();
         this.painter.use(fitted.face());
         // A machine with only its terminal draws its programs' windows here, in letters.
@@ -357,16 +365,36 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
          * window opens) rather than being guessed client-side, and it is what makes a terminal
          * opened over ssh or a KVM channel obviously belong to the machine it is talking to.
          */
-        if (!identityShown) {
-            identityShown = true;
-            final Text machine = menu.hostname().isBlank() ? CommandPromptTexts.UNNAMED.text()
-                    : Text.literal(menu.hostname());
-            final int count = payload.drives();
-            final Text drives = count == 0 ? CommandPromptTexts.NO_DRIVES.text()
-                    : (count == 1 ? CommandPromptTexts.ONE_DRIVE : CommandPromptTexts.DRIVES).with(count);
-            push(CommandPromptTexts.MACHINE.with(machine, drives), CliStyle.DIM);
-            push("", CliStyle.PLAIN);
+        if (identityShown && !behind(payload.glass())) {
+            return;
         }
+        // The glass is the machine's: what somebody else typed at it meanwhile is on it, as is what came of that.
+        if (identityShown) {
+            scrollback.clear();
+        }
+        identityShown = true;
+        final Text named = menu.hostname().isBlank() ? CommandPromptTexts.UNNAMED.text()
+                : Text.literal(menu.hostname());
+        final int count = payload.drives();
+        final Text drives = count == 0 ? CommandPromptTexts.NO_DRIVES.text()
+                : (count == 1 ? CommandPromptTexts.ONE_DRIVE : CommandPromptTexts.DRIVES).with(count);
+        push(CommandPromptTexts.MACHINE.with(named, drives), CliStyle.DIM);
+        push("", CliStyle.PLAIN);
+        for (final WireLine line : payload.glass()) {
+            scrollback.push(line.toLine());
+            // The last of them may be a tool's, so a bar that grows next is drawn over it.
+            toolSpoke = true;
+        }
+    }
+
+    /* Whether the lines this screen kept end otherwise than those on the machine's own glass, {@code glass}. */
+    private boolean behind(final List<WireLine> glass) {
+        if (glass.isEmpty()) {
+            return false;
+        }
+        final List<CliLine> had = scrollback.lines();
+        return had.isEmpty() || !had.getLast().text(GameText.LOADED)
+                .equals(glass.getLast().toLine().text(GameText.LOADED));
     }
 
     private void apply(final CommandOutputPayload payload) {
@@ -378,14 +406,23 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         for (final WireLine line : payload.lines()) {
             final CliLine said = line.toLine();
             if (over || (line.over() && toolSpoke)) {
-                scrollback.replaceLast(said);
+                scrollback.replace(line.fromLast(), said);
                 over = false;
             } else {
                 scrollback.push(said);
             }
             toolSpoke = toolSpoke || payload.keyboard().busy();
         }
-        keyboard = payload.keyboard();
+        /*
+         * Lines the machine printed on its own, a setup's bar for one, come with no prompt and nobody at the keyboard:
+         * they say nothing of who has it. Taken as the prompt coming back, each drawing of the bar let the next line
+         * typed ahead run under the tool still in front.
+         */
+        final boolean onItsOwn = payload.prompt().isEmpty() && !payload.handsOver()
+                && !payload.keyboard().busy() && !payload.keyboard().namesThePrompt();
+        if (!onItsOwn) {
+            keyboard = payload.keyboard();
+        }
         if (!keyboard.busy()) {
             toolSpoke = false;
         }
@@ -581,6 +618,14 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             drawWindows(g, windows);
             return;
         }
+        final ProgramGlasses drawn = ProgramGlasses.at(AtTerminal.PROMPT);
+        if (drawn != null) {
+            // The program in front draws on the glass by itself, until it ends.
+            drawn.render(g, font, CommandPromptLayout.EDITOR_MARGIN, CommandPromptLayout.EDITOR_MARGIN,
+                    imageWidth - 2 * CommandPromptLayout.EDITOR_MARGIN,
+                    imageHeight - 2 * CommandPromptLayout.EDITOR_MARGIN);
+            return;
+        }
         drawTyping(g, typing);
 
         // Usage hint: once the verb is recognised, show how it is used, dimmed on the right.
@@ -755,6 +800,28 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             paste();
             return true;
         }
+        if (keyboard.raw() && !((mods & GLFW.GLFW_MOD_CONTROL) != 0 && key == InputConstants.KEY_C)) {
+            // Every key is the program's, Escape too; Ctrl+C below still stops it.
+            final int code = ProgramGlasses.codeOf(key);
+            if (code >= 0) {
+                PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
+                        DesktopShellPayloads.keyLine(code)));
+            }
+            return true;
+        }
+        if (key == InputConstants.KEY_L && (mods & GLFW.GLFW_MOD_CONTROL) != 0) {
+            if (!keyboard.busy()) {
+                PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
+                        DesktopShellPayloads.CLEAR));
+            }
+            return true;
+        }
+        if (key == InputConstants.KEY_PAGEUP || key == InputConstants.KEY_PAGEDOWN) {
+            // A page of what was said, less the line that carries the eye from one to the next.
+            final int page = Math.max(1, visibleRows() - 1);
+            scrollBy(key == InputConstants.KEY_PAGEUP ? page : -page);
+            return true;
+        }
         if (key == 257 || key == 335) { // Enter / numpad Enter
             selector.clear();
             submit();
@@ -812,6 +879,13 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         return super.keyPressed(key, scan, mods);
     }
 
+    /** A key let go, which a program whose window asks what is held is told. */
+    @Override
+    public boolean keyReleased(final int key, final int scan, final int mods) {
+        final SigmaTextWindows windows = this.editor == null ? SigmaTextWindows.active(menu.hostAddress()) : null;
+        return windows != null && windows.keyReleased(key) || super.keyReleased(key, scan, mods);
+    }
+
     @Override
     public boolean charTyped(final char c, final int mods) {
         if (RecipeViewers.typing()) {
@@ -823,6 +897,12 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         final SigmaTextWindows windows = SigmaTextWindows.active(menu.hostAddress());
         if (windows != null) {
             return windows.charTyped(c);
+        }
+        // A program that reads the keyboard by itself has every letter as it is typed.
+        if (keyboard.raw()) {
+            PacketDistributor.sendToServer(new RunCommandPayload(menu.hostAddress(), menu.screenAddress(),
+                    DesktopShellPayloads.keyLine(c)));
+            return true;
         }
         // A tool that is working and has asked nothing is not reading the keyboard: what is typed waits for the shell.
         // A tool that asked for a key gets the one pressed at once, and nothing typed shows after its question.
@@ -962,14 +1042,27 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         return Math.max(0, end - visibleRows());
     }
 
+    /** Files the player let go over the game go to the program that has the glass. */
+    @Override
+    public void onFilesDrop(final List<Path> files) {
+        if (this.editor != null) {
+            this.editor.filesDropped(files);
+        }
+    }
+
     @Override
     public boolean mouseScrolled(final double mouseX, final double mouseY, final double dx, final double dy) {
         if (this.editor != null) {
             return this.editor.scrolled(dy);
         }
-        final int maxScroll = Math.max(0, scrollback.rows().size() - visibleRows());
-        scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset + (int) Math.signum(dy)));
+        scrollBy((int) Math.signum(dy));
         return true;
+    }
+
+    /* Back over what was said by so many rows, or on again, never past either end. */
+    private void scrollBy(final int rows) {
+        final int maxScroll = Math.max(0, scrollback.rows().size() - visibleRows());
+        scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset + rows));
     }
 
     /**

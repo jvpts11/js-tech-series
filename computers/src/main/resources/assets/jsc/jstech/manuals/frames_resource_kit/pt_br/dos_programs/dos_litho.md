@@ -24,7 +24,7 @@ id: jsc:command/mc_dos/litho
 
 ## Se algo der errado
 
-> [!PROBLEM] O prompt diz "comando não encontrado: litho".
+> [!PROBLEM] O prompt responde "Comando ou nome de arquivo inválido" ao litho.
 > O programa não está instalado neste computador. Instale pelo disquete dele ([](jsc:programs)).
 
 > [!PROBLEM] A tela diz "Nenhuma Estação de Litografia está ligada a este computador".

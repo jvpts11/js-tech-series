@@ -55,6 +55,8 @@ public final class ReadySiteSetup {
     /** The memory limit a ready-made site is set up with, a modest server's share. */
     public static final int LIMIT_MB = 512;
     private static final int KB = 1024;
+    /* The folder beside the site's own files that what its visitors write is kept in. */
+    private static final String KEPT = "kept";
 
     private ReadySiteSetup() {
     }
@@ -109,7 +111,8 @@ public final class ReadySiteSetup {
                                  final String folder, final String separator, final String address,
                                  final Request request, final List<Text> lines) {
         final ReadySite site = request.site();
-        final Map<String, String> files = site.files(request.sample());
+        // Set up again over itself, the site is written anew and what its visitors wrote stays where it was kept.
+        final Map<String, String> files = site.files(request.sample(), folder + separator + KEPT);
         makeFolders(shell, folder, separator);
         final List<SourceText> sources = new ArrayList<>();
         for (final Map.Entry<String, String> file : files.entrySet()) {
@@ -213,7 +216,8 @@ public final class ReadySiteSetup {
 
     private static boolean write(final ServerCliComputer shell, final String path, final String content,
                                  final List<Text> lines) {
-        final ICliComputer.FsResult written = shell.writeFile(path, content);
+        // The files are the site's own, brought by its Setup: its pictures go down as they are too.
+        final ICliComputer.FsResult written = shell.writeMade(path, content);
         if (!written.ok()) {
             lines.add(SiteInstaller.NOT_WRITTEN.with(path, written.message()));
         }

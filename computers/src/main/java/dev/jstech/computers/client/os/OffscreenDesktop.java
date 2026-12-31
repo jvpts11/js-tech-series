@@ -8,10 +8,12 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
+import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.fs.FsPaths;
@@ -57,6 +59,20 @@ public final class OffscreenDesktop implements DesktopSurface {
         state.prepare();
     }
 
+    /** Whether it is the desktop of the system {@code systemId}. */
+    public boolean runs(final String systemId) {
+        return state.osId().toString().equals(systemId);
+    }
+
+    /**
+     * Says how large the area it will be drawn into is, before it is drawn the first time, so windows shown until then
+     * are laid out for it.
+     */
+    public void sizeFor(final int areaWidth, final int areaHeight) {
+        this.width = areaWidth;
+        this.height = areaHeight;
+    }
+
     /**
      * Draws the desktop into an area of that size at the pose's origin, with the pointer at a point of it, the way the
      * monitor's screen draws it on a game window of that size: the monitor's frame, and the desktop inside its glass.
@@ -74,8 +90,9 @@ public final class OffscreenDesktop implements DesktopSurface {
         Grounds.clear();
         drawingFace = true;
         try {
-            state.paint(g, (int) Math.floor(view.localX(mouseX)), (int) Math.floor(view.localY(mouseY)),
-                    partialTick);
+            // Its programs ask things of "the desktop", which is this one and not the one of a screen that is open.
+            DesktopScreen.withActive(state, () -> state.paint(g, (int) Math.floor(view.localX(mouseX)),
+                    (int) Math.floor(view.localY(mouseY)), partialTick));
         } finally {
             drawingFace = false;
             Grounds.clear();
@@ -98,11 +115,21 @@ public final class OffscreenDesktop implements DesktopSurface {
      * describes, mirrored as it changes. Nothing goes back to the machine.
      */
     public void showWindows(final List<OpenWindow> windows, final int workspace) {
+        showWindows(windows, workspace, List.of());
+    }
+
+    /** The same, with the windows {@code programs} the players' own programs have open on the machine over them. */
+    public void showWindows(final List<OpenWindow> windows, final int workspace,
+                            final List<UiWindowPayload> programs) {
         // A window made for a face asks for its first look of the machine as it is made, and is told where it is.
         final boolean before = drawingFace;
         drawingFace = true;
         try {
-            state.mirrorWindows(windows, workspace);
+            /*
+             * Not as "the desktop that is up", as it is painted: the windows are made by whether one is open on the
+             * player's screen, and this one is not.
+             */
+            state.mirrorWindows(windows, workspace, programs);
         } finally {
             drawingFace = before;
         }
@@ -122,6 +149,27 @@ public final class OffscreenDesktop implements DesktopSurface {
             default -> WifiPopup.Stage.LIST;
         };
         state.showWifiExample(networks, picked, at, typed);
+    }
+
+    /**
+     * Shows a part of GNOME's, Plasma's or Cinnamon's panel out, as a manual pictures it: {@code menu}, {@code
+     * everything} for every program of GNOME's, {@code calendar}, {@code quick}, {@code notices} or {@code status};
+     * {@code typed} is in the menu's search. On any other desktop the menu alone opens.
+     */
+    public void showShell(final String part, final String typed) {
+        state.showShellExample(part, typed);
+    }
+
+    /**
+     * Shows a notice that has come, in the list of them, and up on the glass when {@code up}: from whom, what it says,
+     * the program it opens and what its button is called, each empty when it has none.
+     */
+    public void showNotice(final String from, final String title, final String body, final String opens,
+                           final String action, final boolean up) {
+        state.notices().showBalloon(new DesktopNotices.Said(from, title, body, opens, action), null);
+        if (!up) {
+            state.notices().dismissBalloon();
+        }
     }
 
     /**
@@ -147,6 +195,17 @@ public final class OffscreenDesktop implements DesktopSurface {
             programs.add(window.app());
         }
         return programs;
+    }
+
+    /** The windows drawn with no program in them, by the key each is known by: their insides are bare. */
+    public List<String> emptyWindows() {
+        final List<String> bare = new ArrayList<>();
+        for (final DesktopWindow window : state.wm().all()) {
+            if (window.app() instanceof MirroredWindowApp) {
+                bare.add(window.appKey());
+            }
+        }
+        return bare;
     }
 
     /** What the desktop lists as things it can start, in the order its launcher shows them. */
@@ -188,6 +247,12 @@ public final class OffscreenDesktop implements DesktopSurface {
     @Override
     public int surfaceHeight() {
         return height;
+    }
+
+    /** The area is made for the glass, so the glass is as wide as the area leaves it. */
+    @Override
+    public int glassAsks() {
+        return Math.max(MonitorGlass.WIDTH, width - MonitorGlass.BESIDE);
     }
 
     @Override

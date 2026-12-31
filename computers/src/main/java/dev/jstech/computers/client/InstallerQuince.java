@@ -29,6 +29,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -92,6 +94,8 @@ final class InstallerQuince {
     /* Where the desktop's icons stand, down its right side. */
     private static final int ICON_X = 352;
     private static final int ROW = 11;
+    /* From one line of a page's title to the next, when it takes two. */
+    private static final int TITLE_STEP = 10;
 
     private InstallerQuince() {
     }
@@ -294,10 +298,14 @@ final class InstallerQuince {
         }
         final int tx = platinum ? px0 : px0 + 8;
         final int textW = platinum ? pw : pw - 16;
-        final Component title = platinum ? Component.literal(heading(flow))
-                : Component.literal(heading(flow)).withStyle(ChatFormatting.BOLD);
-        Draw.text(g, font, title, tx, top + (platinum ? 8 : 12), c.ink());
-        int ty = top + 26;
+        // A title longer than the page is wide goes on a second line, and what is under it moves down with it.
+        final Style lettering = Style.EMPTY.withBold(!platinum);
+        int titleY = top + (platinum ? 8 : 12);
+        for (final FormattedText line : font.getSplitter().splitLines(heading(flow), textW, lettering)) {
+            Draw.text(g, font, Component.literal(line.getString()).withStyle(lettering), tx, titleY, c.ink());
+            titleY += TITLE_STEP;
+        }
+        int ty = Math.max(top + 26, titleY + 4);
         final InstallerFlow.Disk disk = flow.target();
         switch (page) {
             case WELCOME -> ty = paragraph(g, font, WELCOME_BODY.with(flow.systemName()), tx, ty, textW, c.ink());

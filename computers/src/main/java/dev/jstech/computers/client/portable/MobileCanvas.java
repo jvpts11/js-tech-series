@@ -12,6 +12,7 @@ import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.motion.FadeLayer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +43,10 @@ public final class MobileCanvas {
     public static final float SMALL = 1.5F;
     public static final float BIG = 4.0F;
     public static final float HUGE = 6.0F;
+    /* The smallest a name is written to fit its room, how much smaller each try is, and how tall a letter is. */
+    static final float LEAST = 1.125F;
+    private static final float STEP = 0.125F;
+    private static final float GLYPH = 8.0F;
     /* Half pixels to a GUI pixel. */
     private static final int HALF = 2;
     /* The pixels the game draws an item's icon at. */
@@ -232,6 +237,46 @@ public final class MobileCanvas {
         });
     }
 
+    /**
+     * The part of a ring {@code t} pixels thick inside radius {@code r} round {@code (cx, cy)} that {@code share} of
+     * it is, from 0 to 1, from its top the way a clock goes; the whole of a slice when {@code t} is {@code r}.
+     */
+    public void arc(final float cx, final float cy, final float r, final float t, final float share, final int argb) {
+        slice(cx, cy, r, t, 0.0F, share, argb);
+    }
+
+    /** What {@link #arc} leaves out: the ring from {@code from} of it on to its end. */
+    public void rest(final float cx, final float cy, final float r, final float t, final float from, final int argb) {
+        slice(cx, cy, r, t, from, 1.0F, argb);
+    }
+
+    /**
+     * A square {@code size} wide with corners rounded to {@code r} and a round hole of radius {@code hole} in its
+     * middle: the veil over an icon still on its way.
+     */
+    public void pierced(final float x, final float y, final float size, final float r, final float hole,
+                        final int argb) {
+        final int x0 = h2(x);
+        final int y0 = h2(y);
+        final int wide = h2(size);
+        final int radius = h2(r);
+        final float middle = wide / 2.0F;
+        final float open = hole * HALF;
+        half(() -> {
+            for (int row = 0; row < wide; row++) {
+                final int in = inset(row, wide, radius);
+                final float dy = row + 0.5F - middle;
+                if (Math.abs(dy) >= open) {
+                    graphics.fill(x0 + in, y0 + row, x0 + wide - in, y0 + row + 1, argb);
+                    continue;
+                }
+                final float across = (float) Math.sqrt(open * open - dy * dy);
+                graphics.fill(x0 + in, y0 + row, x0 + Math.round(middle - across), y0 + row + 1, argb);
+                graphics.fill(x0 + Math.round(middle + across), y0 + row, x0 + wide - in, y0 + row + 1, argb);
+            }
+        });
+    }
+
     /** A pixel glyph drawn from rows of {@code X}, each mark {@code k} pixels square. */
     public void glyph(final String[] rows, final float x, final float y, final int argb, final float k) {
         for (int j = 0; j < rows.length; j++) {
@@ -257,6 +302,14 @@ public final class MobileCanvas {
     public void picture(final ResourceLocation texture, final int texW, final int texH, final int u, final int v,
                         final int uw, final int vh, final float x, final float y, final float w, final float h) {
         half(() -> graphics.blit(texture, h2(x), h2(y), h2(w), h2(h), u, v, uw, vh, texW, texH));
+    }
+
+    /** What {@code drawing} draws from its own corner, laid at {@code (x, y)}: a player's face, say. */
+    public void on(final float x, final float y, final Consumer<GuiGraphics> drawing) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0.0F);
+        drawing.accept(graphics);
+        graphics.pose().popPose();
     }
 
     /** The icon of {@code stack}, {@code size} pixels square, its top left at {@code (x, y)}. */
@@ -304,6 +357,20 @@ public final class MobileCanvas {
         return text(text, x, y, argb, size, Align.LEFT, false);
     }
 
+    /**
+     * Writes {@code text} in {@code room} pixels: a little smaller where it does not fit at {@code size}, and only
+     * where not even that is enough cut short, so a name is read whole wherever it can be. Returns its width.
+     */
+    public float text(final String text, final float x, final float y, final int argb, final float size,
+                      final Align align, final boolean bold, final float room) {
+        float used = size;
+        while (used > LEAST && width(text, used) > room) {
+            used = Math.max(LEAST, used - STEP);
+        }
+        // Smaller, it stands lower by half of what it lost, on the same middle.
+        return text(fit(text, room, used), x, y + (size - used) * GLYPH / 2.0F / HALF, argb, used, align, bold);
+    }
+
     /** How wide {@code text} runs at {@code size}, in GUI pixels. */
     public float width(final String text, final float size) {
         return font.width(text) * size / HALF;
@@ -341,6 +408,35 @@ public final class MobileCanvas {
             cut = cut.substring(0, cut.length() - 1);
         }
         return cut.strip() + ELLIPSIS;
+    }
+
+    /* A ring's part between two shares of the way round it, a run of half pixels at a time. */
+    private void slice(final float cx, final float cy, final float r, final float t, final float from, final float to,
+                       final int argb) {
+        final float outer = r * HALF;
+        final float inner = Math.max(0.0F, (r - t) * HALF);
+        final float x = cx * HALF;
+        final float y = cy * HALF;
+        half(() -> {
+            for (int row = (int) Math.floor(y - outer); row < (int) Math.ceil(y + outer); row++) {
+                final float dy = row + 0.5F - y;
+                int start = Integer.MIN_VALUE;
+                final int last = (int) Math.ceil(x + outer);
+                for (int at = (int) Math.floor(x - outer); at <= last; at++) {
+                    final float dx = at + 0.5F - x;
+                    final double far = Math.sqrt(dx * dx + dy * dy);
+                    // From straight up, the way a clock goes, as a share of the whole way round.
+                    final double round = (Math.atan2(dx, -dy) / (2.0 * Math.PI) + 1.0) % 1.0;
+                    final boolean on = at < last && far < outer && far >= inner && round >= from && round < to;
+                    if (on && start == Integer.MIN_VALUE) {
+                        start = at;
+                    } else if (!on && start != Integer.MIN_VALUE) {
+                        graphics.fill(start, row, at, row + 1, argb);
+                        start = Integer.MIN_VALUE;
+                    }
+                }
+            }
+        });
     }
 
     /* Draws {@code drawing} on the grid of half pixels. */

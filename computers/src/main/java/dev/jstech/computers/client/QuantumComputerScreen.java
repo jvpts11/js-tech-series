@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
@@ -181,8 +183,24 @@ public class QuantumComputerScreen extends AbstractComputerScreen<QuantumCompute
         if (doing.isEmpty()) {
             return;
         }
-        JsTechTheme.textS(g, font, GameText.resolve(doing), x + QuantumComputerLayout.DOING_X,
-                y + QuantumComputerLayout.DOING_Y, JsTechTheme.amber());
+        // Beside the chandelier, from the foot up: what it is doing, and over it what cost it its calibration.
+        final List<String> lines = lines(GameText.resolve(doing));
+        int row = lines.size();
+        for (final String line : lines) {
+            row--;
+            JsTechTheme.textS(g, font, line, x + QuantumComputerLayout.DOING_X, y + QuantumComputerLayout.DOING_Y
+                    - row * QuantumComputerLayout.DOING_PITCH, JsTechTheme.amber());
+        }
+        final QuantumStatus lost = computer.lostTo();
+        if (lost != QuantumStatus.OFF && !status.lacking()) {
+            final List<String> why = lines(GameText.resolve(QuantumComputerTexts.LOST_TO.with(lost.word())));
+            row = lines.size() + why.size();
+            for (final String line : why) {
+                row--;
+                JsTechTheme.textS(g, font, line, x + QuantumComputerLayout.DOING_X, y + QuantumComputerLayout.DOING_Y
+                        - row * QuantumComputerLayout.DOING_PITCH, JsTechTheme.dim());
+            }
+        }
         if (status == QuantumStatus.COOLING || status == QuantumStatus.CALIBRATING) {
             final int bx = x + QuantumComputerLayout.DOING_X;
             final int by = y + QuantumComputerLayout.BAR_Y;
@@ -261,6 +279,12 @@ public class QuantumComputerScreen extends AbstractComputerScreen<QuantumCompute
             computer.wattsShown() > 0, computer.linked()};
         final int[] colours = {JsTechTheme.green(), JsTechTheme.accent(), JsTechTheme.accent()};
         AssemblyPainter.drawLamps(g, font, x, y, LAMPS, captions, lit, colours);
+    }
+
+    /* {@code words} in lines that keep clear of the chandelier. */
+    private List<String> lines(final String words) {
+        return font.getSplitter().splitLines(words, QuantumComputerLayout.DOING_W * 4 / 3, Style.EMPTY).stream()
+                .limit(QuantumComputerLayout.DOING_LINES).map(FormattedText::getString).map(String::strip).toList();
     }
 
     private boolean press(final int action) {

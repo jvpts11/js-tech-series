@@ -85,7 +85,7 @@ public final class JsComputersApi {
      * answers rather than this mod's: see the Core's.
      */
     // Worked out as the class loads, so an add-on that reads it reads what is installed, not what it was built with.
-    public static final int VERSION = Integer.valueOf(35);
+    public static final int VERSION = Integer.valueOf(42);
 
     /* The languages the computers of a world can be programmed in. */
     private static final LanguageRegistry LANGUAGES = new LanguageRegistry();

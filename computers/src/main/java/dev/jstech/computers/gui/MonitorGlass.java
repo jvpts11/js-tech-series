@@ -19,6 +19,11 @@ public final class MonitorGlass {
     /** The glass at its full size, which is what it is on any window with the room for it. */
     public static final int WIDTH = 384;
     public static final int HEIGHT = 256;
+    /**
+     * The widest a desktop is on monitors joined into one screen, 21 to 9: as wide as the glass can open in a game
+     * window at the size the game picks for a full screen of its own.
+     */
+    public static final int WIDEST = 596;
 
     /** What is kept clear beside the glass and above and below it, for the monitor's own shell. */
     public static final int BESIDE = 44;
@@ -29,7 +34,12 @@ public final class MonitorGlass {
 
     /** How wide the glass is in a window that wide: all of it, or what the window leaves. */
     public static int width(final int windowWidth) {
-        return Math.max(0, Math.min(windowWidth - BESIDE, WIDTH));
+        return width(windowWidth, WIDTH);
+    }
+
+    /** How wide the glass of a screen whose desktop is that wide is in a window that wide. */
+    public static int width(final int windowWidth, final int desktop) {
+        return Math.max(0, Math.min(windowWidth - BESIDE, desktop));
     }
 
     /** How tall the glass is in a window that tall. */

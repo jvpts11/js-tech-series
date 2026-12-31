@@ -715,10 +715,14 @@ public class ClusterManagementComputerBlockEntity extends AbstractSmallComputerB
         return Math.max(INSTALL_TICKS_MIN, Math.min(INSTALL_TICKS_MAX, (int) (INSTALL_TICKS_AT_2GHZ * 2000L / mhz)));
     }
 
-    /** The name a node shows: its own, as its desktop and the KVM show it, or its kind. */
+    /**
+     * The name a node shows: the hostname set in its system, which the network and the list of every machine know it
+     * by; else the name it was given, as its desktop and the KVM show it; or its kind.
+     */
     public static String nodeName(final ServerRackBlockEntity rack, final int row) {
         final ItemStack stack = rack.getServers().getStackInSlot(row);
-        final String custom = rack.unitName(row);
+        final String hostname = rack.chosenHostnameAt(row);
+        final String custom = hostname.isEmpty() ? rack.unitName(row) : hostname;
         if (!custom.isEmpty()) {
             return custom;
         }

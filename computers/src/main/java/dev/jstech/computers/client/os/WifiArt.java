@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.WifiPopupLayout.Rect;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.guide.TextTable;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -108,26 +109,17 @@ final class WifiArt {
         }
     }
 
-    /** What a password field shows: the letters, or a mark for each while it is hidden. */
-    static String shown(final String typed, final boolean visible) {
-        return visible ? typed : String.valueOf(HIDDEN).repeat(typed.length());
-    }
-
     /**
-     * The words a field holds, kept to its room from their end so what is typed last shows, and the caret after them
-     * while it has the typing.
+     * What a field holds, a mark for each letter unless it is {@code visible}, with the caret in it while it has the
+     * typing.
      */
-    static void fieldText(final GuiGraphics g, final Font font, final Rect r, final String text, final int ink,
-                          final boolean typing) {
-        String fit = text;
-        while (!fit.isEmpty() && font.width(fit) > r.w() - 6) {
-            fit = fit.substring(1);
-        }
+    static void fieldText(final GuiGraphics g, final Font font, final Rect r, final TypedText typed,
+                          final boolean visible, final int ink, final boolean typing) {
         final int ty = r.y() + (r.h() - 7) / 2;
-        Draw.text(g, font, fit, r.x() + 3, ty, ink);
-        if (typing) {
-            final int cx = r.x() + 3 + font.width(fit);
-            g.fill(cx, ty - 1, cx + 1, ty + 8, ink);
+        if (visible) {
+            typed.draw(g, font, r.x() + 3, ty, r.w() - 6, ink, typing);
+        } else {
+            typed.drawHidden(g, font, HIDDEN, r.x() + 3, ty, r.w() - 6, ink, typing);
         }
     }
 

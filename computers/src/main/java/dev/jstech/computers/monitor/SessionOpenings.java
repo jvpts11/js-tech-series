@@ -16,6 +16,8 @@ import dev.jstech.computers.operation.payload.OpenPostPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.OsInstallProgressPayload;
 import dev.jstech.computers.operation.payload.crash.OpenCrashPayload;
+import dev.jstech.computers.operation.payload.desktop.DesktopListings;
+import dev.jstech.computers.os.FirmwareHouse;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -75,12 +77,16 @@ public final class SessionOpenings {
                         damaged);
     }
 
-    /* What a machine of Quince's puts on the glass besides: its start, its start-up choices, its fault. */
+    /* What a maker's firmware puts on the glass besides: whose it is, and Quince's start, its choices and its fault. */
     private static QuincePost quince(@Nullable final IOsHost machine) {
-        if (machine == null || machine.quinceStart() == QuinceStart.NONE) {
+        if (machine == null) {
             return QuincePost.NONE;
         }
-        return new QuincePost(machine.quinceStart(), machine.atStartupChoices(), machine.hardwareFault() != null);
+        final QuinceStart start = machine.quinceStart();
+        final boolean quince = start != QuinceStart.NONE;
+        // Only the Quince chip has its choices over the self-test; on the firmwares before it they are the setup.
+        return new QuincePost(machine.firmwareHouse(), start, start == QuinceStart.CHIP && machine.atStartupChoices(),
+                quince && machine.hardwareFault() != null);
     }
 
     /** The boot manager the machine is standing at, with what is left of its wait. */
@@ -150,13 +156,14 @@ public final class SessionOpenings {
                 os != null ? os.displayName() : "", OsInstallRunner.targetLabel(slot), slot, Text.EMPTY);
     }
 
-    /** The machine's firmware setup, in the firmware its era wears. */
+    /** The machine's firmware setup, in the firmware its era wears or its maker's own. */
     public static OpenComputerUiPayload firmware(final Level level, final IHostAddress monitorPos,
                                                  final IHostAddress owner, @Nullable final IOsHost computer) {
         final String name = Hosts.nameOf(level, owner).getString();
         final Era era = computer == null ? null : computer.displayEra();
         return new OpenComputerUiPayload(owner, monitorPos,
-                FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD).id(), name);
+                FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD).id(),
+                (computer == null ? FirmwareHouse.PC : computer.firmwareHouse()).id(), name);
     }
 
     /**
@@ -171,7 +178,8 @@ public final class SessionOpenings {
         final OsDef system = computer.installedOs();
         return new BootIdentity(desktop == null ? "" : desktop.getPath(),
                 system == null ? "" : system.displayName(), Installers.hostName(computer),
-                computer.console() == null ? "" : computer.console().desktop().cdeStyle().encoded(),
+                computer.console() == null ? ""
+                        : DesktopListings.cdeStyleOf(computer, computer.console()).encoded(),
                 system == null ? "" : system.ownSplash());
     }
 

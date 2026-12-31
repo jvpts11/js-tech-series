@@ -57,7 +57,7 @@ final class ServicesExample {
                 nameOf(ENGINE), ProgramVersions.of(ENGINE), vendorOf(ENGINE), HOST,
                 NetworkServicesPayload.ENGINE_RUNNING, def == null ? "" : def.dialect(),
                 spec == null ? 0 : spec.ramMb(), capabilities, ITEM_TYPES, SERVERS, UP_TICKS, PLANS_TODAY, IN_FLIGHT,
-                (byte) EngineRole.ORCHESTRATOR.id(), "", "");
+                (byte) EngineRole.ORCHESTRATOR.id(), "", "", false);
         final List<NetworkServicesPayload.EngineRow> installed = List.of(
                 new NetworkServicesPayload.EngineRow(ENGINE.toString(), nameOf(ENGINE), vendorOf(ENGINE),
                         ProgramVersions.of(ENGINE), NetworkServicesPayload.ROW_ACTIVE),

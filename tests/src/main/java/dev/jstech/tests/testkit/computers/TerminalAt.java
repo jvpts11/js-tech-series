@@ -12,8 +12,8 @@ import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
-import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.SigmaBuildRun;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
@@ -41,7 +41,8 @@ public final class TerminalAt {
 
     /**
      * Types one line and gives back what was printed at once: what the command said, and the opening of
-     * whatever tool it left running. What a tool prints after that goes by on the machine's own tick.
+     * whatever tool it left running. What a tool prints after that goes by on the machine's own tick. A build
+     * is over by the time this returns, since what it builds is what a test types the next line for.
      */
     public String type(final String line) {
         this.givenAwayOn = "";
@@ -53,12 +54,9 @@ public final class TerminalAt {
         final CliShell.Response response =
                 CliCommands.shellFor(computer, TermBuffer.MONITOR_COLUMNS).run(line, computer);
         this.givenAwayOn = response.handOver() == null ? "" : response.handOver().path();
-        final StringBuilder out = new StringBuilder();
-        for (final CliLine said : response.lines()) {
-            out.append(said.text()).append('\n');
-        }
-        if (response.started() != null) {
-            out.append(wire(TerminalTools.started(this.host, this.level, line, response.started(), 0).lines()));
+        final StringBuilder out = new StringBuilder(TestShell.text(response));
+        if (response.started() != null && !(response.started() instanceof SigmaBuildRun<?>)) {
+            out.append(wire(TerminalTools.started(this.host, this.level, line, response.started()).lines()));
         }
         return out.toString();
     }

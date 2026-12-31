@@ -18,11 +18,11 @@
     },
     {
       "count": 2,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     },
     {
       "count": 2,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   ],
   "outputs": [

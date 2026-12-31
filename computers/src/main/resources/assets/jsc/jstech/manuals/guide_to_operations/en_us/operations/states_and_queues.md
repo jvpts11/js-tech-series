@@ -32,7 +32,7 @@ The queues do not share their capacity among themselves. A second graphics card 
 
 The pace of the whole Mainframe is the lower of two figures. One is its orchestration capacity: how many items a tick the Mainframe, with its Subframes, can move. The other is its random-access memory (RAM) buffer, the working memory of the Mainframe in items a tick ([](jsc:memory)).
 
-The Hardware tab of the Network Manager shows the queues in use, as Parallel queues, and the Orchestration capacity, in items a tick ([](jsc:network_manager)). Some work takes no queue, because the Mainframe only waits for it: a machine step of an autocraft ([](jsc:how_autocrafting_works)), and the training and running of a model ([](jsc:ai_statements)).
+The Operations page of the Network Manager shows each queue and what it is doing, and its Hardware page the orchestration capacity, in items a tick ([](jsc:network_manager)). Some work takes no queue, because the Mainframe only waits for it: a machine step of an autocraft ([](jsc:how_autocrafting_works)), and the training and running of a model ([](jsc:ai_statements)).
 
 You can hot-swap a graphics card without losing work. The number of queues changes in place, and the Operations keep running.
 

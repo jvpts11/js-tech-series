@@ -260,8 +260,17 @@ public final class SoukPayloads {
             c.note = SoukActions.NOTE_FEE_SET;
             return;
         }
-        c.note = c.state.decide(c.number(0), "1".equals(c.arg(1))).isEmpty() ? SoukActions.NOTE_NOT_YOURS
-                : SoukActions.NOTE_DECIDED;
+        final boolean paySeller = "1".equals(c.arg(1));
+        final List<SoukSite.Payout> paid = c.state.decide(c.number(0), paySeller);
+        final SoukSite.Order order = c.state.order(c.number(0));
+        if (paid.isEmpty() || order == null) {
+            c.note = SoukActions.NOTE_NOT_YOURS;
+            return;
+        }
+        // Who got what: the first payment is the seller's, or the buyer's own back.
+        c.note = paySeller ? SoukActions.NOTE_DECIDED : SoukActions.NOTE_REFUNDED;
+        c.noteText = Trc.money(paid.getFirst().amount()) + SoukActions.NOTE_PARTS
+                + (paySeller ? order.seller() : order.buyer());
     }
 
     private static void addWallet(final Asked c) {

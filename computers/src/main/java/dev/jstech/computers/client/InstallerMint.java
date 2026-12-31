@@ -9,18 +9,25 @@ package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.monitor.MonitorPainter;
+import dev.jstech.computers.client.os.LiveWindow;
+import dev.jstech.computers.client.os.MintPartitionPage;
+import dev.jstech.computers.client.os.MintPartitionTexts;
 import dev.jstech.computers.client.os.OffscreenDesktop;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.client.os.WallpaperStyle;
 import dev.jstech.computers.gui.layout.InstallerLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
 import dev.jstech.computers.os.FileSystemType;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.install.DiskSpot;
 import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
+import dev.jstech.computers.os.install.Placement;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -30,6 +37,8 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
@@ -56,7 +65,7 @@ final class InstallerMint implements IOwnInstallerPage {
     /* Where each clickable thing was drawn last, {x, y, w, h}, with what clicking it does. */
     private final List<Hit> hits = new ArrayList<>();
     /** Something else: the partitions laid out by hand. */
-    private final InstallerMintPartitioner partitioner;
+    private final MintPartitionPage partitioner;
     private InstallerFlow flow;
     /* On the type page: whether the choice is Something else, and whether its partitioner is the page shown. */
     private boolean manual;
@@ -68,27 +77,28 @@ final class InstallerMint implements IOwnInstallerPage {
     /* Whether the dialog listing the changes is up, waiting for Continue or Go Back. */
     private boolean confirming;
     /* The computer's name being typed on the page that asks who you are. */
-    private String typing = "";
+    private final TypedText typing = new TypedText(InstallerFlow.MOST_NAME_LETTERS);
     /* Whether the slideshow was skipped, leaving the plain copy on the window. */
     private boolean skipped;
 
-    /** The window's chrome and page, as Cinnamon draws them on Mint. */
+    /** The colours of the window's page. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "installer/mint",
-            new Colours(0xFF2B2B2B, 0xFFF7F7F7, 0xFFB0B0B0, 0xFF69B03B, 0xFF6E6E6E, 0xFFFFFFFF, 0xFFFBFBFB,
-                    0xFFD8D8D8, 0xFFC8C8C8, 0xFF3A7BD5, 0xFF555555, 0xFF2E3A23, 0xFF34462A, 0xFFD8E8C8,
-                    0xFF2B2B2B));
+            new Colours(0xFFFAFAFA, 0xFFC4C4C4, 0xFF6AB04A, 0xFF6E6E6E, 0xFFFFFFFF, 0xFFFBFBFB, 0xFFD8D8D8,
+                    0xFFC8C8C8, 0xFF3A7BD5, 0xFF555555, 0xFF2E3A23, 0xFF34462A, 0xFFD8E8C8, 0xFF2B2B2B));
     private static final ResourceLocation MARK =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/splash/mint_mark.png");
-    private static final ResourceLocation ICON = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
-            "textures/gui/program/live_installer/cinnamon.png");
     private static final int MARK_TEX = 192;
 
-    /* The window, on the glass, as the mock places it; its title bar and the page inside it. */
-    private static final int WIN_X = 52;
-    private static final int WIN_Y = 16;
-    private static final int WIN_W = 280;
-    private static final int WIN_H = 210;
-    private static final int TITLE_H = 16;
+    /* The window's page on the glass: the window itself is the live desktop's, drawn as small as that desktop is. */
+    private static final int PAGE_X = 18;
+    private static final int PAGE_Y = 20;
+    private static final int PAGE_W = 348;
+    private static final int PAGE_H = 211;
+    /* How tall the bar of a window is on the glass. */
+    private static final int TITLE_H = 12;
+    /* The live desktop's pixels to three of the glass. */
+    private static final int DESK = 4;
+    private static final int GLASS = 3;
     private static final int PAD = 7;
     private static final int ROW = 7;
     /* A gigabyte, which is what the divider moves by. */
@@ -96,8 +106,10 @@ final class InstallerMint implements IOwnInstallerPage {
     private static final int BUTTON_H = 11;
     private static final int DOTS = 7;
     private static final int CARET_TICKS = 10;
+    private static final int FIELD_W = 110;
+    private static final int FIELD_STEP = 16;
 
-    private static final TextKey INSTALL = TextKey.of("jsc.installer.mint.install", "Install");
+    private static final TextKey INSTALL = TextKey.of("jsc.installer.mint.install", "Install %s");
     private static final TextKey HAS_SYSTEM = TextKey.of("jsc.installer.mint.has_system",
             "This computer currently has %s on it. What would you like to do?");
     private static final TextKey NO_SYSTEM = TextKey.of("jsc.installer.mint.no_system",
@@ -143,10 +155,7 @@ final class InstallerMint implements IOwnInstallerPage {
     private static final TextKey FINISHED = TextKey.of("jsc.installer.mint.finished",
             "Installation has finished. You can continue testing %s now, but until you restart the computer, any"
                     + " changes you make or documents you save will not be preserved.");
-    static final TextKey QUIT = TextKey.of("jsc.installer.mint.quit", "Quit");
-    static final TextKey BACK = TextKey.of("jsc.installer.mint.back", "Back");
     private static final TextKey CONTINUE = TextKey.of("jsc.installer.mint.continue", "Continue");
-    static final TextKey INSTALL_NOW = TextKey.of("jsc.installer.mint.install_now", "Install Now");
     private static final TextKey SOMETHING_ELSE = TextKey.of("jsc.installer.mint.something_else", "Something else");
     private static final TextKey SOMETHING_ELSE_SUB = TextKey.of("jsc.installer.mint.something_else_sub",
             "You can create or resize partitions yourself, or choose multiple partitions for %s.");
@@ -162,8 +171,8 @@ final class InstallerMint implements IOwnInstallerPage {
         this.host = host;
         this.monitor = monitor;
         this.memoryMb = memoryMb;
-        this.partitioner = new InstallerMintPartitioner(send, host, monitor, () -> this.partitioning = false,
-                this::quit);
+        this.partitioner = new MintPartitionPage(send, host, monitor, () -> this.partitioning = false, this::quit,
+                () -> this.confirming = true);
         this.accept(flow, false);
     }
 
@@ -176,7 +185,7 @@ final class InstallerMint implements IOwnInstallerPage {
         }
         this.confirming = false;
         this.partitioning = false;
-        this.typing = given.computerName();
+        this.typing.set(given.computerName());
         final int beside = this.besideIndex();
         this.alongside = beside >= 0;
         this.eraseIndex = Math.max(0, given.disks().indexOf(given.target()));
@@ -188,18 +197,18 @@ final class InstallerMint implements IOwnInstallerPage {
         this.hits.clear();
         final Colours c = PALETTE.get();
         this.desktop(g, x, y);
-        final int wx = x + WIN_X;
-        final int wy = y + WIN_Y;
         final boolean dialogUp = this.confirming || this.flow.page() == InstallerPage.DONE;
-        this.window(g, font, c, wx, wy, !dialogUp);
-        final int cx = wx + 2;
-        final int cy = wy + TITLE_H;
-        final int cw = WIN_W - 4;
-        final int ch = WIN_H - TITLE_H - 2;
+        LiveWindow.onGlass(g, font, x, y, MintPartitionPage.WIN_X, MintPartitionPage.WIN_Y, MintPartitionPage.WIN_W,
+                MintPartitionPage.WIN_H, GameText.resolve(INSTALL.with(this.flow.systemName())), !dialogUp);
+        final int cx = x + PAGE_X;
+        final int cy = y + PAGE_Y;
+        final int cw = PAGE_W;
+        final int ch = PAGE_H;
+        g.fill(cx, cy, cx + cw, cy + ch, c.window());
         switch (this.flow.page()) {
             case DISK -> {
                 if (this.partitioning) {
-                    this.partitioner.paint(g, font, cx, cy, cw, ch, blink);
+                    this.partitioner.paint(g, font, x, y, mouseX, mouseY, blink);
                 } else {
                     this.type(g, font, c, cx, cy, cw, ch);
                 }
@@ -221,12 +230,11 @@ final class InstallerMint implements IOwnInstallerPage {
     }
 
     @Override
-    public boolean key(final int key) {
+    public boolean key(final int key, final int modifiers) {
         if (this.onPartitioner()) {
             return this.partitioner.key(key);
         }
-        if (key == GLFW.GLFW_KEY_BACKSPACE && this.flow.page() == InstallerPage.NAME && !this.typing.isEmpty()) {
-            this.typing = this.typing.substring(0, this.typing.length() - 1);
+        if (this.flow.page() == InstallerPage.NAME && this.typing.press(key, modifiers)) {
             return true;
         }
         if (this.flow.page() == InstallerPage.ALONGSIDE && !this.confirming
@@ -267,12 +275,21 @@ final class InstallerMint implements IOwnInstallerPage {
         if (this.onPartitioner()) {
             return this.partitioner.typed(letter);
         }
-        if (this.flow.page() == InstallerPage.NAME && !this.confirming && letter >= ' ' && letter != 127
-                && this.typing.length() < InstallerFlow.MOST_NAME_LETTERS) {
-            this.typing += letter;
-            return true;
+        return this.flow.page() == InstallerPage.NAME && !this.confirming && this.typing.type(letter);
+    }
+
+    @Override
+    public void shares(final String page, final SharedFields fields) {
+        fields.text(page + "name", this.typing::text, this.typing::follow)
+                .on(page + "manual", () -> this.manual, to -> this.manual = to)
+                .on(page + "partitioning", () -> this.partitioning, to -> this.partitioning = to)
+                .on(page + "alongside", () -> this.alongside, to -> this.alongside = to)
+                .number(page + "disk", () -> this.eraseIndex, to -> this.eraseIndex = Math.max(0, to))
+                .on(page + "confirming", () -> this.confirming, to -> this.confirming = to)
+                .on(page + "skipped", () -> this.skipped, to -> this.skipped = to);
+        if (this.partitioning) {
+            this.partitioner.shares(page, fields);
         }
-        return false;
     }
 
     @Override
@@ -289,9 +306,24 @@ final class InstallerMint implements IOwnInstallerPage {
         return false;
     }
 
+    /** On the page of the partitions what goes by that name, and on the others what is written with those words. */
+    @Override
+    @Nullable
+    public int[] point(final String named) {
+        if (this.onPartitioner()) {
+            return this.partitioner.point(named);
+        }
+        for (final Hit hit : this.hits) {
+            if (hit.words().equals(named)) {
+                return new int[] {hit.x() + hit.w() / 2, hit.y() + hit.h() / 2};
+            }
+        }
+        return null;
+    }
+
     /* The live desktop behind the window: as the monitor's face last drew it, or its wallpaper when it has none. */
     private void desktop(final GuiGraphics g, final int x, final int y) {
-        final OffscreenDesktop desktop = MonitorPainter.desktopOf(this.monitor);
+        final OffscreenDesktop desktop = MonitorPainter.liveDesktopOf(this.monitor, this.flow.systemId());
         final Minecraft mc = Minecraft.getInstance();
         if (desktop != null && mc.screen != null) {
             desktop.paint(g, mc.screen.width, mc.screen.height, Integer.MIN_VALUE / 2, Integer.MIN_VALUE / 2, 0.0F);
@@ -301,20 +333,6 @@ final class InstallerMint implements IOwnInstallerPage {
         g.pose().translate(x, y, 0.0F);
         WallpaperStyle.MINT_Y.paint(g, InstallerLayout.WIDTH, InstallerLayout.HEIGHT, false);
         g.pose().popPose();
-    }
-
-    /*
-     * The window's frame: the edge, green while it has the focus, the title bar with its icon and the three
-     * controls.
-     */
-    private void window(final GuiGraphics g, final Font font, final Colours c, final int wx, final int wy,
-                        final boolean active) {
-        g.fill(wx, wy, wx + WIN_W, wy + WIN_H, active ? c.accent() : c.edge());
-        g.fill(wx + 2, wy + 2, wx + WIN_W - 2, wy + WIN_H - 2, c.window());
-        Draw.blended(() -> g.blit(ICON, wx + 3, wy + 2, 12, 12, 0.0F, 0.0F, 16, 16, 16, 16));
-        TextWall.draw(g, font, GameText.resolve(INSTALL.text()), wx + 17, wy + 5, c.title());
-        TextWall.draw(g, font, "_  o  x", wx + WIN_W - 30, wy + 4, c.title());
-        g.fill(wx + 2, wy + TITLE_H - 1, wx + WIN_W - 2, wy + TITLE_H, c.track());
     }
 
     /* The installation type: beside the system already there, or the whole disk. */
@@ -343,7 +361,7 @@ final class InstallerMint implements IOwnInstallerPage {
             final InstallerFlow.Disk disk = this.flow.disks().get(this.eraseIndex);
             final String drive = GameText.resolve(DRIVE.with(disk.label() + " (" + gigabytes(disk.sizeMb()) + ")"));
             TextWall.draw(g, font, drive, x + PAD + 12, ty, c.dim());
-            this.hits.add(new Hit(x + PAD + 12, ty - 1, TextWall.width(font, drive), ROW + 2, false,
+            this.hits.add(new Hit(drive, x + PAD + 12, ty - 1, TextWall.width(font, drive), ROW + 2, false,
                     () -> this.eraseIndex = (this.eraseIndex + 1) % this.flow.disks().size()));
             ty += ROW + 3;
         }
@@ -352,8 +370,8 @@ final class InstallerMint implements IOwnInstallerPage {
                 GameText.resolve(SOMETHING_ELSE_SUB.with(this.flow.systemName())), () -> this.manual = true);
         this.dots(g, c, x + w / 2, y + h - 22, 3);
         this.buttons(g, font, c, x + w - PAD, y + h - BUTTON_H - 5,
-                new Button(QUIT, false, this::quit), new Button(BACK, false, null),
-                new Button(CONTINUE, true, this::chooseType));
+                new Button(MintPartitionTexts.QUIT, false, this::quit),
+                new Button(MintPartitionTexts.BACK, false, null), new Button(CONTINUE, true, this::chooseType));
     }
 
     /* Beside another system: the disk divided between the two, and the swap that goes with the new one. */
@@ -380,22 +398,24 @@ final class InstallerMint implements IOwnInstallerPage {
             g.fill(x + PAD + split + 1, ty, x + PAD + barW, ty + 20, c.accent());
             g.fill(x + PAD + split - 1, ty - 2, x + PAD + split + 1, ty + 22, c.divider());
             TextWall.draw(g, font, other, x + PAD + 4, ty + 3, c.field());
-            TextWall.draw(g, font, device + beside.number() + " (" + nameOf(beside.fileSystem()) + ")  "
-                    + gigabytes(shrunk.sizeMb()), x + PAD + 4, ty + 11, c.field());
+            TextWall.draw(g, font, LinuxDisks.partition(device, beside.number()) + " ("
+                    + nameOf(beside.fileSystem()) + ")  " + gigabytes(shrunk.sizeMb()), x + PAD + 4, ty + 11,
+                    c.field());
             TextWall.draw(g, font, this.flow.systemName(), x + PAD + split + 5, ty + 3, c.field());
-            TextWall.draw(g, font, device + system.number() + " (" + nameOf(system.fs()) + ")  "
+            TextWall.draw(g, font, LinuxDisks.partition(device, system.number()) + " (" + nameOf(system.fs()) + ")  "
                     + gigabytes(system.sizeMb()), x + PAD + split + 5, ty + 11, c.field());
             // A click on either side moves the divider a gigabyte towards it, as LEFT and RIGHT do.
-            this.hits.add(new Hit(x + PAD, ty, split, 20, false, () -> this.moveDivider(-1)));
-            this.hits.add(new Hit(x + PAD + split, ty, barW - split, 20, false, () -> this.moveDivider(1)));
+            this.hits.add(new Hit("<", x + PAD, ty, split, 20, false, () -> this.moveDivider(-1)));
+            this.hits.add(new Hit(">", x + PAD + split, ty, barW - split, 20, false, () -> this.moveDivider(1)));
             ty += 27;
         }
         this.paragraph(g, font, GameText.resolve(SWAP.with(gigabytes(this.memoryMb.getAsInt()),
                 this.flow.systemName())), x + PAD, ty, w - 2 * PAD, c.dim());
         this.dots(g, c, x + w / 2, y + h - 22, 3);
         this.buttons(g, font, c, x + w - PAD, y + h - BUTTON_H - 5,
-                new Button(QUIT, false, this::quit), new Button(BACK, false, this::back),
-                new Button(INSTALL_NOW, true, () -> this.confirming = true));
+                new Button(MintPartitionTexts.QUIT, false, this::quit),
+                new Button(MintPartitionTexts.BACK, false, this::back),
+                new Button(MintPartitionTexts.INSTALL_NOW, true, () -> this.confirming = true));
     }
 
     /* Who are you: the computer's name typed while the files are copied; the account's own fields wait for accounts. */
@@ -406,13 +426,17 @@ final class InstallerMint implements IOwnInstallerPage {
         final int fieldX = x + 97;
         int ty = y + 22;
         ty = this.field(g, font, c, labelRight, fieldX, ty, GameText.resolve(YOUR_NAME.text()),
-                Minecraft.getInstance().getUser().getName(), false, blink);
-        ty = this.field(g, font, c, labelRight, fieldX, ty, GameText.resolve(COMPUTER_NAME.text()), this.typing,
-                true, blink);
+                Minecraft.getInstance().getUser().getName());
+        TextWall.right(g, font, GameText.resolve(COMPUTER_NAME.text()), labelRight, ty + 3, c.ink());
+        g.fill(fieldX, ty, fieldX + FIELD_W, ty + 11, c.edge());
+        g.fill(fieldX + 1, ty + 1, fieldX + FIELD_W - 1, ty + 10, c.field());
+        this.typing.draw(g, font, fieldX + 3, ty + 3, FIELD_W - 6, TextWall.SCALE, c.ink(),
+                blink / CARET_TICKS % 2 == 0);
+        ty += FIELD_STEP;
         // Folded to the window, as the real one folds it: on one line it ran past the window's right edge.
         ty = this.paragraph(g, font, GameText.resolve(COMPUTER_NOTE.text()), fieldX, ty - 4, x + w - PAD - fieldX,
                 c.dim()) + 4;
-        this.field(g, font, c, labelRight, fieldX, ty, GameText.resolve(USERNAME.text()), "player", false, blink);
+        this.field(g, font, c, labelRight, fieldX, ty, GameText.resolve(USERNAME.text()), "player");
         this.dots(g, c, x + w / 2, y + h - 22, 5);
         this.buttons(g, font, c, x + w - PAD, y + h - BUTTON_H - 5, new Button(CONTINUE, true, this::named));
     }
@@ -450,35 +474,40 @@ final class InstallerMint implements IOwnInstallerPage {
 
     /* The question before anything is written: the changes, listed as the real one lists them. */
     private void writeDialog(final GuiGraphics g, final Font font, final Colours c, final int x, final int y) {
-        final int dx = x + 77;
+        final int dw = 228;
+        final int dh = 120;
+        final int dx = x + 78;
         final int dy = y + 57;
-        final int dw = 230;
-        final int dh = 118;
-        this.dialog(g, font, c, dx, dy, dw, dh, GameText.resolve(WRITE_TITLE.text()));
-        final InstallerFlow.Disk disk = this.choiceDisk();
-        int ty = this.paragraph(g, font, GameText.resolve(WRITE_TEXT.text()), dx + 6, dy + TITLE_H + 3, dw - 12,
+        this.dialog(g, font, c, x, y, dx, dy, dw, dh, GameText.resolve(WRITE_TITLE.text()));
+        // Something else writes to the partition picked in its table, on the disk that one is on.
+        final InstallerFlow.Disk disk = this.partitioning ? this.flow.target() : this.choiceDisk();
+        int ty = this.paragraph(g, font, GameText.resolve(WRITE_TEXT.text()), dx + 6, dy + TITLE_H + 3, dw - 20,
                 c.ink()) + 2;
         final String device = this.deviceOf(disk);
         ty = this.listed(g, font, c, dx + 6, ty, GameText.resolve(TABLES.text()),
                 List.of(disk == null ? device : disk.label() + " (" + device + ")"));
         // What the installer is about to write, read off its plan: the partition shrunk and the ones made.
-        final InstallPlan.Plan plan = this.alongside || disk == null ? this.flow.plan()
+        final InstallPlan.Plan plan = this.alongside || this.partitioning || disk == null ? this.flow.plan()
                 : InstallPlan.erasing(this.flow, disk);
         final DiskSpot beside = this.flow.besideSpot();
         final PartitionEntry shrunk = plan.layout() == null ? null : plan.layout().find(plan.shrunk());
-        if (this.alongside && beside != null && shrunk != null) {
+        if (this.alongside && !this.partitioning && beside != null && shrunk != null) {
             ty = this.listed(g, font, c, dx + 6, ty, GameText.resolve(RESIZED.text()),
                     List.of(GameText.resolve(RESIZE.with(beside.number(), device, gigabytes(beside.sizeMb()),
                             gigabytes(shrunk.sizeMb())))));
         }
-        final List<String> formatted = new ArrayList<>();
+        final Map<Integer, String> formatted = new TreeMap<>();
+        if (this.partitioning && disk != null) {
+            this.partitioner.writtenAnew(disk).forEach(spot -> formatted.put(spot.number(), spot.fs()));
+        }
         for (final int number : plan.made()) {
             final PartitionEntry made = plan.layout() == null ? null : plan.layout().find(number);
             if (made != null) {
-                formatted.add(GameText.resolve(AS.with(number, device, nameOf(made.fs()))));
+                formatted.put(number, nameOf(made.fs()));
             }
         }
-        this.listed(g, font, c, dx + 6, ty, GameText.resolve(FORMATTED.text()), formatted);
+        this.listed(g, font, c, dx + 6, ty, GameText.resolve(FORMATTED.text()), formatted.entrySet().stream()
+                .map(one -> GameText.resolve(AS.with(one.getKey(), device, one.getValue()))).toList());
         this.buttons(g, font, c, dx + dw - 6, dy + dh - BUTTON_H - 5,
                 new Button(GO_BACK, false, () -> this.confirming = false),
                 new Button(CONTINUE, true, this::write));
@@ -486,11 +515,11 @@ final class InstallerMint implements IOwnInstallerPage {
 
     /* The end: the system is on the disk; testing goes on until the machine is restarted into it. */
     private void doneDialog(final GuiGraphics g, final Font font, final Colours c, final int x, final int y) {
-        final int dx = x + 87;
-        final int dy = y + 80;
         final int dw = 210;
         final int dh = 75;
-        this.dialog(g, font, c, dx, dy, dw, dh, this.heading(InstallerPage.DONE));
+        final int dx = x + 87;
+        final int dy = y + 81;
+        this.dialog(g, font, c, x, y, dx, dy, dw, dh, this.heading(InstallerPage.DONE));
         this.paragraph(g, font, GameText.resolve(FINISHED.with(this.flow.systemName())), dx + 6, dy + TITLE_H + 4,
                 dw - 12, c.ink());
         this.buttons(g, font, c, dx + dw - 6, dy + dh - BUTTON_H - 5,
@@ -498,13 +527,12 @@ final class InstallerMint implements IOwnInstallerPage {
                 new Button(RESTART_NOW, true, () -> this.act(InstallerActionPayload.ACTION_REBOOT, 0)));
     }
 
-    private void dialog(final GuiGraphics g, final Font font, final Colours c, final int dx, final int dy,
-                        final int dw, final int dh, final String title) {
-        g.fill(dx, dy, dx + dw, dy + dh, c.accent());
-        g.fill(dx + 2, dy + 2, dx + dw - 2, dy + dh - 2, c.window());
-        TextWall.draw(g, font, title, dx + 6, dy + 5, c.title());
-        TextWall.draw(g, font, "x", dx + dw - 10, dy + 4, c.title());
-        g.fill(dx + 2, dy + TITLE_H - 1, dx + dw - 2, dy + TITLE_H, c.track());
+    /* A window over the installer's own, its place and size in threes of the glass, which are fours of the desktop. */
+    private void dialog(final GuiGraphics g, final Font font, final Colours c, final int x, final int y, final int dx,
+                        final int dy, final int dw, final int dh, final String title) {
+        LiveWindow.onGlass(g, font, x, y, (dx - x) / GLASS * DESK, (dy - y) / GLASS * DESK, dw / GLASS * DESK,
+                dh / GLASS * DESK, title, true);
+        g.fill(dx, dy + TITLE_H, dx + dw, dy + dh, c.window());
     }
 
     /* A heading over the indented rows it lists, as the write dialog lists what changes; answers the next free row. */
@@ -528,19 +556,18 @@ final class InstallerMint implements IOwnInstallerPage {
         }
         TextWall.draw(g, font, head, x + 11, y, c.ink());
         final int next = this.paragraph(g, font, sub, x + 11, y + ROW + 1, w - 11, c.dim()) + 4;
-        this.hits.add(new Hit(x, y - 1, w, next - y, false, choose));
+        this.hits.add(new Hit(head, x, y - 1, w, next - y, false, choose));
         return next;
     }
 
-    /* A label right-aligned at {@code labelRight} and the field beside it; answers the next row. */
+    /* A label right-aligned at {@code labelRight} and beside it what the machine knows; answers the next row. */
     private int field(final GuiGraphics g, final Font font, final Colours c, final int labelRight, final int fieldX,
-                      final int y, final String label, final String value, final boolean editable, final int blink) {
+                      final int y, final String label, final String value) {
         TextWall.right(g, font, label, labelRight, y + 3, c.ink());
-        g.fill(fieldX, y, fieldX + 110, y + 11, c.edge());
-        g.fill(fieldX + 1, y + 1, fieldX + 109, y + 10, editable ? c.field() : c.window());
-        final boolean caret = editable && (blink / CARET_TICKS) % 2 == 0;
-        TextWall.draw(g, font, value + (caret ? "_" : ""), fieldX + 3, y + 3, editable ? c.ink() : c.dim());
-        return y + 16;
+        g.fill(fieldX, y, fieldX + FIELD_W, y + 11, c.edge());
+        g.fill(fieldX + 1, y + 1, fieldX + FIELD_W - 1, y + 10, c.window());
+        TextWall.draw(g, font, value, fieldX + 3, y + 3, c.dim());
+        return y + FIELD_STEP;
     }
 
     /* The row of dots that marks the step, lit up to the one the page is. */
@@ -575,7 +602,7 @@ final class InstallerMint implements IOwnInstallerPage {
             TextWall.centered(g, font, label, x + w / 2, y + 2, button.action() == null ? c.dim() : c.ink());
         }
         if (button.action() != null) {
-            this.hits.add(new Hit(x, y, w, BUTTON_H, button.primary(), button.action()));
+            this.hits.add(new Hit(label, x, y, w, BUTTON_H, button.primary(), button.action()));
         }
     }
 
@@ -615,6 +642,9 @@ final class InstallerMint implements IOwnInstallerPage {
             return;
         }
         this.act(InstallerActionPayload.ACTION_SELECT_DISK, disk.slot());
+        // A partition picked in Something else before is let go: this way the installer finds the place.
+        this.send.accept(InstallerActionPayload.of(this.host, this.monitor, InstallerActionPayload.ACTION_PLACE,
+                disk.slot(), Placement.ANYWHERE));
         if (this.alongside) {
             this.act(InstallerActionPayload.ACTION_CANCEL_ERASE, 0);
             this.act(InstallerActionPayload.ACTION_NEXT, 0);
@@ -627,6 +657,11 @@ final class InstallerMint implements IOwnInstallerPage {
     private void write() {
         final InstallerFlow.Disk disk = this.choiceDisk();
         this.confirming = false;
+        if (this.partitioning) {
+            // Its partitions are chosen already: only the going on is left to say.
+            this.act(InstallerActionPayload.ACTION_NEXT, 0);
+            return;
+        }
         if (disk == null) {
             return;
         }
@@ -637,10 +672,10 @@ final class InstallerMint implements IOwnInstallerPage {
     }
 
     private void named() {
-        if (this.typing.isBlank()) {
+        if (this.typing.text().isBlank()) {
             return;
         }
-        this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing));
+        this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing.text()));
         this.act(InstallerActionPayload.ACTION_NEXT, 0);
     }
 
@@ -714,23 +749,23 @@ final class InstallerMint implements IOwnInstallerPage {
     /* What the installer calls a disk, by its place among the machine's: sda for the first. */
     private String deviceOf(@Nullable final InstallerFlow.Disk disk) {
         final int index = disk == null ? 0 : Math.max(0, this.flow.disks().indexOf(disk));
-        return "sd" + (char) ('a' + index);
+        return this.flow.linuxDisks().name(index);
     }
 
     private static String gigabytes(final long mb) {
         return String.format(Locale.ROOT, "%.1f GB", mb / (double) MB_PER_GB);
     }
 
-    /** Something drawn that a click lands on, and what it does; the primary one is what Enter presses. */
-    private record Hit(int x, int y, int w, int h, boolean primary, Runnable action) {
+    /** Something drawn that a click lands on, what it has written, and what it does; Enter presses the primary one. */
+    private record Hit(String words, int x, int y, int w, int h, boolean primary, Runnable action) {
     }
 
     /** A button: its word, whether it is the page's own, and what it does; a null action greys it out. */
     private record Button(TextKey label, boolean primary, @Nullable Runnable action) {
     }
 
-    /** The window's colours, as the palette above names them. */
-    private record Colours(int title, int window, int edge, int accent, int dim, int field, int face, int track,
-                           int dotOff, int other, int divider, int slide, int stripe, int slideText, int ink) {
+    /** The colours of the page, as the palette above names them. */
+    private record Colours(int window, int edge, int accent, int dim, int field, int face, int track, int dotOff,
+                           int other, int divider, int slide, int stripe, int slideText, int ink) {
     }
 }

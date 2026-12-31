@@ -87,7 +87,7 @@ public final class ProgramClient {
         register(rl("network"), (host, mon, os) -> new NetworkInteractorApp(host, mon));
         // Quince calls it About This Computer, and it is its own window: the memory, or the machine in brief.
         // The Frames' System Properties, where those systems kept the machine's facts, each Frames' own tabs.
-        register(rl("system_properties"), (host, mon, os) -> new SystemPropertiesApp(host, mon,
+        register(rl("system_properties"), (host, mon, os) -> new SystemPropertiesApp(host, mon, os,
                 onStyle(os, PanelStyle.FRAMES_XP) ? SystemPropertiesApp.Look.XP
                         : onStyle(os, PanelStyle.FRAMES_7) || onStyle(os, PanelStyle.FRAMES_10)
                         || onStyle(os, PanelStyle.FRAMES_11) ? SystemPropertiesApp.Look.MODERN
@@ -98,12 +98,14 @@ public final class ProgramClient {
                 : new ThisPcApp(host, os));
         // CDE's settings are its Style Manager, which the approved desktop keeps to what CDE itself offered.
         register(rl("settings"), (host, mon, os) -> onCde(os) ? new StyleManagerApp()
-                : quinceX(os) ? new QuincePreferencesApp(host, os) : new SettingsApp(host, mon));
+                : new SettingsApp(host, mon, os));
         // Quince's own programs (computers/docs/design/quince.md).
         register(rl("preview"), (host, mon, os) -> new PreviewApp(host));
         register(rl("qtunes"), (host, mon, os) -> new QTunesApp(host));
         register(rl("system_profiler"), (host, mon, os) -> new QuinceSystemProfilerApp(host, os));
         register(rl("quince_store"), (host, mon, os) -> new QuinceStoreApp(host, os));
+        register(rl("droidix_store"), (host, mon, os) -> new DroidixStoreApp(host));
+        register(rl("droidix_network"), (host, mon, os) -> new DroidixNetworkApp(host));
         // The browsers of the eras, one engine under each one's chrome (computers/docs/design/internet.md).
         for (final BrowserKind browser : BrowserKind.values()) {
             register(rl(browser.program()), (host, mon, os) -> new BrowserApp(host, browser));
@@ -124,6 +126,10 @@ public final class ProgramClient {
             register(rl(site.program()), (host, mon, os) -> new SiteSetupApp(host, site));
         }
         register(rl("server_admin"), (host, mon, os) -> new ServerAdminApp(host, os));
+        // What the two Frames servers open on.
+        register(rl("manage_your_server"), (host, mon, os) -> new ServerTasksApp(host, ServerTasksApp.Page.MANAGE));
+        register(rl("initial_configuration"), (host, mon, os) -> new ServerTasksApp(host,
+                ServerTasksApp.Page.INITIAL));
         // Linux Mint's own programs (computers/docs/design/operating-systems.md).
         register(rl("software_manager"), (host, mon, os) -> new SoftwareManagerApp(host));
         register(rl("update_manager"), (host, mon, os) -> new UpdateManagerApp(host));
@@ -153,7 +159,7 @@ public final class ProgramClient {
         register(rl("files"), (host, mon, os) -> new FilesApp(host, os.getPath(),
                 onStyle(os, PanelStyle.FRAMES_10) || onStyle(os, PanelStyle.FRAMES_11) ? ExplorerHome.QUICK : "",
                 mon));
-        register(rl("editor"), (host, mon, os) -> new EditorApp(host));
+        register(rl("editor"), (host, mon, os) -> new EditorApp(host, os));
         register(rl("command_prompt"), (host, mon, os) -> new ShellApp(host, os));
         register(rl("megashell"), (host, mon, os) -> ShellApp.megashell(host, os));
         register(rl("printers"), (host, mon, os) -> new PrintersFolderApp(host));
@@ -173,7 +179,7 @@ public final class ProgramClient {
         register(rl("sam"), (host, mon, os) -> new SamApp(host));
         register(rl("overview"), (host, mon, os) -> new OverViewApp(host));
         register(rl("serviceward"), (host, mon, os) -> new ServicewardApp(host));
-        register(rl("your_phone"), (host, mon, os) -> new YourPhoneApp(host));
+        register(rl("your_phone"), (host, mon, os) -> new YourPhoneApp(host, mon));
         register(rl("hyperdeck"), (host, mon, os) -> new HyperDeckApp(host));
         register(rl("quartzpress"), (host, mon, os) -> new QuartzPressApp(host));
         register(rl("harborer_desktop"), (host, mon, os) -> new HarborerDesktopApp(host));
@@ -181,10 +187,15 @@ public final class ProgramClient {
         register(rl("framer"), FramerConfigApp::new);
         register(rl("courier_tower"), (host, mon, os) -> new CourierTowerApp(host));
         register(rl("beacon"), (host, mon, os) -> new BeaconApp(host));
-        register(rl("system_monitor"), (host, mon, os) -> new SystemMonitorApp(host));
+        // GNOME's, Plasma's and Quince's are each their own; every other desktop has the plain one.
+        register(rl("system_monitor"), (host, mon, os) -> {
+            final IDesktopApp own = UnixMonitorApp.of(host, os, false);
+            return own == null ? new SystemMonitorApp(host) : own;
+        });
         register(rl("calculator"), (host, mon, os) -> new CalculatorApp());
         register(rl("network_manager"), (host, mon, os) -> new NetworkManagerApp(host, mon));
-        register(rl("task_manager"), (host, mon, os) -> new TaskManagerApp(host, os));
+        // Each Frames' own, and the system monitor of every other desktop.
+        register(rl("task_manager"), (host, mon, os) -> FramesTaskManagerApp.of(host, os));
         register(rl("device_manager"), (host, mon, os) -> new DeviceManagerApp(host, os));
         // The Frames' Defrag, in the form of the edition it opens on.
         register(rl("defrag"), (host, mon, os) -> new DefragApp(host, os));
@@ -192,11 +203,18 @@ public final class ProgramClient {
         register(rl("disk_management"), (host, mon, os) -> new DiskManagementApp(host, os));
         register(rl("frames_firewall"), (host, mon, os) -> new FramesFirewallApp(host));
         register(rl("frames_services"), (host, mon, os) -> new FramesServicesApp(host));
+        register(rl("event_viewer"), (host, mon, os) -> new EventViewerApp(host));
+        register(rl("quince_console"), (host, mon, os) -> new QuinceConsoleApp(host));
         // Installable programs.
         register(rl("isms"), (host, mon, os) -> new IsmsApp(host, mon));
         // Its Profiler, which Tools opens in a window of its own and which comes back with the session.
         register(rl("isms/profiler"), (host, mon, os) -> new IsmsProfilerApp(host, mon));
         register(rl("nextgre_studio"), (host, mon, os) -> new NextgreStudioApp(host, mon));
+        register(rl("youriql_workbench"), (host, mon, os) -> new YourIqlWorkbenchApp(host, mon));
+        register(rl("visual_paradox"), (host, mon, os) -> new ParadoxApp(host, mon));
+        register(rl("contraption_manager"), (host, mon, os) -> new ContraptionManagerApp(host, mon));
+        register(rl("nerdbench"), (host, mon, os) -> new NerdbenchApp(host));
+        register(rl("threedmarc"), (host, mon, os) -> new ThreeDMarcApp(host));
         register(rl("prophet_console"), (host, mon, os) -> new ProphetConsoleApp(host, mon));
         register(rl("prophet_developer"), (host, mon, os) -> new ProphetDeveloperApp(host, mon));
         register(rl("autodeck"), AutodeckApp::new);
@@ -219,7 +237,10 @@ public final class ProgramClient {
         // Soundfoundry's second window, which its NET button opens and which comes back with the session.
         register(rl("soundfoundry/share"), (host, mon, os) -> new SoundfoundryShareApp(host));
         register(rl("exceed"), (host, mon, os) -> new ExceedApp(host, mon));
-        register(rl("messenger"), (host, mon, os) -> new MessengerApp(host, mon));
+        // On the older desktops each conversation is a window of its own, which comes back with the session too.
+        register(rl("messenger"), MessengerApp::new);
+        register(rl("messenger/talk"), MessengerTalkApp::new);
+        register(rl("messenger_service"), (host, mon, os) -> new MessengerServiceApp(host, mon));
         register(rl("crypto_wallet"), (host, mon, os) -> new CryptoWalletApp(host));
         register(rl("mining_panel"), (host, mon, os) -> new MiningPanelApp(host));
         register(rl("staking_panel"), (host, mon, os) -> new StakingPanelApp(host));
@@ -248,12 +269,6 @@ public final class ProgramClient {
     }
 
     /** Whether a program is being opened on CDE, whatever system CDE stands on. */
-    /** Whether that desktop is one of Quince's from Quince OS X on, whose settings are its System Preferences. */
-    private static boolean quinceX(final ResourceLocation desktopId) {
-        final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
-        return desktop != null && desktop.panelStyle() == PanelStyle.QUINCE_X;
-    }
-
     private static boolean onCde(final ResourceLocation desktopId) {
         final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
         return desktop != null && desktop.panelStyle() == PanelStyle.CDE;

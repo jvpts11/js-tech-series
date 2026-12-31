@@ -154,6 +154,13 @@ public final class ComputersServerConfig {
             .named("Power supply life")
             .activeWhen(PSU_FAILURES);
 
+    public static final ConfigKey<Boolean> MONITORS_ON_CABINETS = ConfigKey.flag("hardware.monitors_on_cabinets",
+                    false)
+            .comment("Whether a monitor may be plugged straight into a Mainframe or a WAN Gateway Computer.",
+                    "Off, one whose sides take modules is seen on its Console Module, and a monitor plugged into it "
+                            + "before stays plugged until it is taken away.")
+            .named("Monitors straight on Mainframes");
+
     public static final ConfigKey<Integer> AMBIENT_BASE = ConfigKey.whole("temperature.ambient_base", 20)
             .range(-40, 60)
             .comment("The surroundings a computer stands in where the biome's own temperature is 0.8, as in the "
@@ -262,6 +269,16 @@ public final class ComputersServerConfig {
                             + "turn them on as well.")
             .named("Outside components");
 
+    /** The most memory the operating system a player wrote may hold, in megabytes. */
+    public static final ConfigKey<Integer> PLAYER_SYSTEM_MEMORY_MB = ConfigKey.whole(
+                    "programs.player_system_memory_mb", 64).range(1, 1_024)
+            .comment("The most memory an operating system a player wrote may hold, in megabytes. It holds a quarter "
+                            + "of its computer's memory, and never more than this.",
+                    "All of it is written with the world each time the world is saved, so a system that never lets go "
+                            + "of what it asks for makes the save as large as this allows. One already running keeps "
+                            + "what it had until its computer restarts.")
+            .named("A player's own system").unit("MB");
+
     public static final ConfigKey<Integer> LOST_DEVICE_HOURS = ConfigKey.whole("wireless.lost_device_hours", 72)
             .range(1, 8_760)
             .comment("How long a portable device may be out of every player's inventory and every charging dock "
@@ -345,6 +362,7 @@ public final class ComputersServerConfig {
             .key(UPDATE_COST)
             .key(PSU_FAILURES)
             .key(PSU_LIFE_MULTIPLIER)
+            .key(MONITORS_ON_CABINETS)
             .key(AMBIENT_BASE)
             .key(BIOME_FACTOR)
             .key(NETHER_EXTRA)
@@ -360,6 +378,7 @@ public final class ComputersServerConfig {
             .key(SOUNDFOUNDRY_CATALOG)
             .key(ETHERNET_KILOBYTES_PER_SECOND)
             .key(OUTSIDE_COMPONENTS)
+            .key(PLAYER_SYSTEM_MEMORY_MB)
             .key(LOST_DEVICE_HOURS)
             .key(OWN_CHAIN))))))
             .build();
@@ -405,6 +424,11 @@ public final class ComputersServerConfig {
     /** How much longer than their lines' lives every power supply lasts. */
     public static double psuLifeMultiplier() {
         return FILE.get(PSU_LIFE_MULTIPLIER);
+    }
+
+    /** Whether a new monitor may be plugged straight into a cabinet that is seen on its Console Module. */
+    public static boolean monitorsOnCabinets() {
+        return FILE.get(MONITORS_ON_CABINETS);
     }
 
     /**
@@ -464,6 +488,11 @@ public final class ComputersServerConfig {
     /** Whether a program may use a component of a kind that reaches outside the game. */
     public static boolean outsideComponents() {
         return FILE.get(OUTSIDE_COMPONENTS);
+    }
+
+    /** The memory a player's own system may hold on a machine with {@code ramMb} of it, in megabytes. */
+    public static int playerSystemMemoryMb(final long ramMb) {
+        return (int) Math.clamp(ramMb / 4L, 1L, FILE.get(PLAYER_SYSTEM_MEMORY_MB));
     }
 
     /** Whether the server offers its music catalogue. */

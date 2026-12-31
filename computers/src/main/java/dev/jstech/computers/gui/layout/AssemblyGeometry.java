@@ -11,6 +11,7 @@ import dev.jstech.computers.hardware.CaseBays;
 import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.HouseWorkstation;
+import dev.jstech.computers.hardware.RigPower;
 import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -189,8 +190,8 @@ public final class AssemblyGeometry {
     /** The case's rectangle: its left and top. */
     public static final int CASE_LEFT = 8;
     public static final int CASE_TOP = 30;
-    /** The rail of captions over the case. */
-    public static final int RAIL_Y = 23;
+    /** The rail of captions over the case, clear of the line under the header. */
+    public static final int RAIL_Y = 24;
     /** The header strip: its left, top and the inset of its title. */
     public static final int HEADER_X = 6;
     public static final int HEADER_Y = 6;
@@ -209,6 +210,8 @@ public final class AssemblyGeometry {
      * four, the link chips between them, as an HGX's (computers/docs/design/ai.md).
      */
     public static final String AI_SERVER = "ai_server";
+    /* A Subframe's case pictures, whose back has a bay for a second supply. */
+    private static final String SUBFRAME = "subframe";
     public static final int[] BASEBOARD_X = {42, 63, 138, 159};
     public static final int[] BASEBOARD_Y = {86, 109};
     /** The front panel's width, its power button's height and a readout's. */
@@ -265,6 +268,7 @@ public final class AssemblyGeometry {
     private static final int TOWER_CARDS = 4;
     private static final int TOWER_DISKS = 2;
     private static final int BIG_CPUS = 4;
+    private static final int SUBFRAME_CPUS = 2;
     private static final int BIG_RAM = 8;
     private static final int BIG_CARDS = 6;
     private static final int MAINFRAME_DISKS = 4;
@@ -277,21 +281,26 @@ public final class AssemblyGeometry {
     private static final int TAB_H = 13;
     private static final int TAB_GAP = 2;
     /*
-     * The rig's open frame: where its case ends (the frame's right and bottom), the rail the risers sit on, the row of
-     * the board's seats with the supply and the disk at its ends, and the gap down to the inventory.
+     * The rig's open frame: where it ends, its risers' seats, the row of the board's with the disk at its end, the
+     * supplies' on the lowest deck, and the gap down to the inventory.
      */
     private static final int RIG_TRAY_RIGHT = 157;
-    private static final int RIG_CASE_BOTTOM = 156;
-    private static final int RIG_RAIL = 72;
-    private static final int RIG_ROW = 116;
-    private static final int RIG_CPU_X = 62;
-    private static final int RIG_DIMM_X = 88;
-    private static final int RIG_DISK_X = 160;
-    private static final int RIG_PSU_X = 12;
+    private static final Box RIG_FRAME = new Box(6, 26, 176, 128);
+    private static final int RIG_CASE_BOTTOM = 154;
+    private static final int RIG_RISER_Y = 57;
+    private static final int RIG_ROW = 96;
+    private static final int RIG_BOARD_X = 21;
+    private static final int RIG_CPU_X = 48;
+    private static final int RIG_DIMM_X = 79;
+    private static final int RIG_DISK_X = 157;
+    /* The supplies' places on the lowest deck: the first's seat, and from one place to the next. */
+    private static final int RIG_PSU_X = 14;
+    private static final int RIG_PSU_Y = 125;
+    private static final int RIG_PSU_PITCH = 42;
     private static final int RIG_RAM = 2;
-    private static final int RIG_INVENTORY_GAP = 8;
+    private static final int RIG_INVENTORY_GAP = 10;
     /* The hint under the rig's readouts: its top, its lines and their pitch. */
-    private static final int RIG_HINT_TOP = 112;
+    private static final int RIG_HINT_TOP = 129;
     private static final int RIG_HINT_LINES = 4;
     private static final int RIG_HINT_PITCH = 8;
     private static final int RIG_HINT_CHARS = 16;
@@ -505,6 +514,15 @@ public final class AssemblyGeometry {
     }
 
     /**
+     * A Subframe's geometry (computers/docs/design/computers.md): the Mainframe's, drawn with its own pictures, its two
+     * sockets in one row and a bay for its second supply over the first's.
+     */
+    public static AssemblyGeometry subframe(final int readouts) {
+        return new AssemblyGeometry(Kind.MAINFRAME, 0, false, false, CaseCooling.MAINFRAME, readouts, true, 0,
+                BRIDGE_DX, false, TowerSeats.tower(false), SUBFRAME, null);
+    }
+
+    /**
      * The WAN Gateway Computer's geometry: the Mainframe's cabinet, the same board in it and the same cooling, with no
      * operations strip, since a gateway runs no Operations of its own.
      */
@@ -555,14 +573,20 @@ public final class AssemblyGeometry {
         return risers;
     }
 
-    /** The top of the rig's rail, the risers' seats just under it and the cards standing on it. */
-    public int rail() {
-        return RIG_RAIL;
+    /** The rig's frame, with its three decks: the cards on their risers, the board, and the supplies. */
+    public Box rigFrame() {
+        return RIG_FRAME;
     }
 
-    /** The top of the row of the rig's board, the supply and the disk; their captions stand over it. */
-    public int rigRow() {
-        return RIG_ROW;
+    /** The place of the rig's supply {@code index} on the lowest deck, from its colour's stripe to its watts. */
+    public Box rigSupply(final int index) {
+        return new Box(RIG_PSU_X - 3 + index * RIG_PSU_PITCH, RIG_PSU_Y - 3, RIG_PSU_PITCH - 2, 29);
+    }
+
+    /** The left of the seat of riser {@code index}: the risers at even steps about the frame's middle. */
+    public int riserX(final int index) {
+        final double pitch = risers > 6 ? 20.6 : risers > 4 ? 27.0 : 34.0;
+        return (int) (RIG_FRAME.x() + RIG_FRAME.w() / 2.0 - (risers - 1) * pitch / 2.0 - 9 + index * pitch) + 1;
     }
 
     /** Where line {@code line} of the hint under the rig's readouts goes, from 0: its left is the readouts'. */
@@ -844,7 +868,7 @@ public final class AssemblyGeometry {
         for (final Seat seat : seats(Face.BOARD)) {
             final String key = switch (seat.kind()) {
                 case BOARD -> "mobo";
-                case PSU -> "psu";
+                case PSU -> seat.index() == 0 ? "psu" : "psu_" + seat.index();
                 case CPU -> cpus == 1 ? "cpu" : "cpu_" + seat.index();
                 case RAM -> "ram_" + seat.index();
                 case CARD -> cardKey + "_" + seat.index();
@@ -880,26 +904,16 @@ public final class AssemblyGeometry {
         return l;
     }
 
-    /** Where the rig's captions go: the risers' over the frame, and each part's over its seat in the board's row. */
-    public int[] rigCaption(final SeatKind of) {
-        return switch (of) {
-            case RISER -> new int[] {CASE_LEFT + 6, RAIL_Y};
-            case PSU -> new int[] {RIG_PSU_X, RIG_ROW - 8};
-            case CPU -> new int[] {RIG_CPU_X, RIG_ROW - 8};
-            case RAM -> new int[] {RIG_DIMM_X, RIG_ROW - 8};
-            case DISK -> new int[] {RIG_DISK_X, RIG_ROW - 8};
-            default -> throw new IllegalArgumentException("the rig has no caption for " + of);
-        };
+    /** Where the rig's one caption goes, the disk's, over its seat: the others say what they are by their shape. */
+    public int[] rigDiskCaption() {
+        return new int[] {RIG_DISK_X, RIG_ROW - 9};
     }
 
-    /* The rig's captions and the lines of its hint, as text the tests check stays inside the screen. */
+    /* The rig's caption, its supplies' watts and the lines of its hint, as text the tests check stays inside. */
     private void rigCaptions(final GuiLayout l) {
-        final SeatKind[] captioned = {SeatKind.RISER, SeatKind.PSU, SeatKind.CPU, SeatKind.RAM, SeatKind.DISK};
-        final String[] names = {"risersCaption", "psuCaption", "cpuCaption", "dimmCaption", "diskCaption"};
-        final int[] chars = {6, 3, 3, 4, 4};
-        for (int i = 0; i < captioned.length; i++) {
-            final int[] at = rigCaption(captioned[i]);
-            l.text(names[i], at[0], at[1], chars[i], 0.75f);
+        l.text("diskCaption", rigDiskCaption()[0], rigDiskCaption()[1], 4, 0.75f);
+        for (final Seat seat : seats(SeatKind.PSU)) {
+            l.text("watts_" + seat.index(), seat.x() + SEAT + 2, seat.y() + 1, 4, 0.75f);
         }
         for (int line = 0; line < RIG_HINT_LINES; line++) {
             l.text("hint_" + line, rightX, hintY(line), RIG_HINT_CHARS, 0.75f);
@@ -989,21 +1003,23 @@ public final class AssemblyGeometry {
     }
 
     /*
-     * The rig's seats: the risers along the rail, centred in the frame, then the mining board's row under them, the
-     * supply at its left end and the disk at its right, the board, the processor and the two memory slots between.
+     * The rig's seats, deck by deck as the machine has them: the risers across the top, centred in the frame; the
+     * mining board's row under them, the board, the processor and the two memory slots, the disk at its right end; and
+     * the four supplies on the lowest.
      */
     private List<Seat> rigSeats() {
         final List<Seat> out = new ArrayList<>();
-        out.add(new Seat(SeatKind.BOARD, 0, BOARD_X + 4, RIG_ROW));
+        out.add(new Seat(SeatKind.BOARD, 0, RIG_BOARD_X, RIG_ROW));
         out.add(new Seat(SeatKind.CPU, 0, RIG_CPU_X, RIG_ROW));
         for (int i = 0; i < RIG_RAM; i++) {
             out.add(new Seat(SeatKind.RAM, i, RIG_DIMM_X + i * PITCH, RIG_ROW));
         }
-        out.add(new Seat(SeatKind.PSU, 0, RIG_PSU_X, RIG_ROW));
+        for (int i = 0; i < RigPower.PLACES; i++) {
+            out.add(new Seat(SeatKind.PSU, i, RIG_PSU_X + i * RIG_PSU_PITCH, RIG_PSU_Y));
+        }
         out.add(new Seat(SeatKind.DISK, 0, RIG_DISK_X, RIG_ROW));
-        final int first = CASE_LEFT + 6 + (caseRight - CASE_LEFT - 8 - risers * PITCH) / 2;
         for (int i = 0; i < risers; i++) {
-            out.add(new Seat(SeatKind.RISER, i, first + i * PITCH, RIG_RAIL + 3));
+            out.add(new Seat(SeatKind.RISER, i, riserX(i), RIG_RISER_Y));
         }
         return out;
     }
@@ -1114,7 +1130,8 @@ public final class AssemblyGeometry {
                 out.add(new Seat(SeatKind.DISK, i, frontX, disksTop + i * PITCH));
             }
         } else {
-            for (int i = 0; i < BIG_CPUS; i++) {
+            // A Subframe's board is a server's, whose two sockets stand in one row.
+            for (int i = 0; i < (SUBFRAME.equals(picture) ? SUBFRAME_CPUS : BIG_CPUS); i++) {
                 out.add(new Seat(SeatKind.CPU, i, CPU_X + (i % 2) * PITCH, TOP + (i / 2) * PITCH));
             }
             for (int i = 0; i < BIG_RAM; i++) {
@@ -1131,6 +1148,9 @@ public final class AssemblyGeometry {
                 }
             }
             out.add(new Seat(SeatKind.PSU, 0, REAR_X, CAGE_Y));
+            if (SUBFRAME.equals(picture)) {
+                out.add(new Seat(SeatKind.PSU, 1, REAR_X, CAGE_Y - PITCH));
+            }
             if (kind == Kind.MAINFRAME) {
                 // The bridge over the risers' tops, across the cards it links: its slot over the first riser's top.
                 out.add(new Seat(SeatKind.BRIDGE, 0, CAGE_X[0], CAGE_Y - PITCH + 2));

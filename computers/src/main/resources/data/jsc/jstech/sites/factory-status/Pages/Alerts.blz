@@ -1,0 +1,11 @@
+@page "/alerts"
+@using FactoryStatus
+<title>Factory Status: Alerts</title>
+<div class="page">
+<Side Open="Alerts"/>
+<div class="main">
+<div class="head"><h1>Alerts</h1></div>
+<div class="card">
+@foreach (string alert in Status.Alerts()) {<div class="item"><b class="red">!</b>@alert</div>}
+@if (Status.Alerts().Count == 0) {<p class="green">All is well.</p>}
+</div></div></div>

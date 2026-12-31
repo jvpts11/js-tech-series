@@ -30,7 +30,7 @@ id: jsc:command/mc_dos/neuralmgr
 
 ## Se algo der errado
 
-> [!PROBLEM] O prompt diz "comando não encontrado: neuralmgr".
+> [!PROBLEM] O prompt responde "Comando ou nome de arquivo inválido" ao neuralmgr.
 > O programa não está instalado neste computador. Instale pelo disquete dele ([](jsc:programs)).
 
 > [!PROBLEM] A caixa de modelos está vazia.

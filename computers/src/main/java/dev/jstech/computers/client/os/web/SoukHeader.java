@@ -19,6 +19,9 @@ import net.minecraft.client.gui.GuiGraphics;
  */
 final class SoukHeader {
 
+    /** The search box's field, by its name on the page, and the most letters it holds. */
+    static final String SEARCH = "search";
+    static final int MOST_SEARCHED = 64;
     private static final int SEARCH_X = 113;
     private static final int SELL_W = 77;
     private static final int BOX_H = 16;
@@ -44,25 +47,18 @@ final class SoukHeader {
         final int nx = ox - 6 - font.width(name);
         final int sellX = page.signedIn() ? Math.min(right - 157, nx - 6 - SELL_W) : right - 157;
         final int searchW = Math.max(60, sellX - 10 - (x + SEARCH_X));
-        final SoukField search = page.field("search", 64, false);
+        final SoukField search = page.field(SEARCH, MOST_SEARCHED, false);
         g.fill(x + SEARCH_X, y + 7, x + SEARCH_X + searchW, y + 7 + BOX_H, c.search());
         Draw.outline(g, x + SEARCH_X, y + 7, searchW, BOX_H, search.focused() ? c.souk() : c.edge());
         SoukLook.glass(g, x + SEARCH_X + 6, y + 12);
-        final String typed = search.text();
-        if (typed.isEmpty()) {
+        if (search.isEmpty()) {
             Draw.text(g, font, Texts.clip(font, GameText.resolve(SoukTexts.SEARCH), searchW - 26), x + SEARCH_X + 19,
                     y + 11, c.dim());
-        } else {
-            final String shown = SoukLook.clipEnd(font, typed, searchW - 26);
-            Draw.text(g, font, shown, x + SEARCH_X + 19, y + 11, c.ink());
-            if (search.focused() && page.caret()) {
-                final int cx = x + SEARCH_X + 19 + font.width(shown);
-                g.fill(cx, y + 10, cx + 1, y + 19, c.ink());
-            }
         }
-        page.hit("search", x + SEARCH_X, y + 7, searchW, BOX_H, () -> {
+        search.draw(g, font, x + SEARCH_X + 19, y + 11, searchW - 26, c.ink(), search.focused() && page.caret());
+        page.hit(SEARCH, x + SEARCH_X, y + 7, searchW, BOX_H, () -> {
         });
-        page.onEnter("search", () -> page.search(search.text()));
+        page.onEnter(SEARCH, () -> page.search(search.text()));
         SoukLook.button(g, font, GameText.resolve(SoukTexts.SELL), sellX, y + 7, SELL_W, BOX_H, true);
         page.hit("sell", sellX, y + 7, SELL_W, BOX_H, () -> page.go(page.signedIn() ? "/sell" : "/join"));
         if (page.signedIn()) {

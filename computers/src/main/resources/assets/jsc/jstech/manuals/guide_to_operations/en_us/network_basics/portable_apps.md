@@ -9,7 +9,7 @@ This page shows how to use the apps of a portable ([](jsc:portables)) that are n
 
 ## Messenger
 
-The Messenger app installs from the Standard era on, and it talks to the network's Messenger Service, so a server in a rack of the network has to run it ([](jsc:messenger)). Open a room to read it and type in the field under it. If no server runs the service, the app says so.
+The Messenger app installs from the Standard era on, and it talks to the network's Messenger Service, so a server in a rack of the network has to run it ([](jsc:messenger)). Sign in with the account you use on a computer, or make one there. The account you signed in with stays signed in on that portable until you sign out, on the page You. Talks lists your conversations, People your friends and whoever asks to be one, and Rooms the rooms you are in. Open one to read it and type in the field under it. The field at the top finds a person or a room by name. If no server runs the service, the app says so.
 
 ## Maps
 
@@ -61,7 +61,7 @@ Prospecting shows a compass with north up. It has a needle for each vein within 
 
 ## The browser
 
-Every portable comes with its family's browser: Safaro on qOS, Chromo on Droidix and Expedition on Frames Pocket. Type an address in its bar and press [[Enter]], as on a computer's browser ([](jsc:browsers)). The portable reaches the web through the access point it joined, so it sees the sites of its network and of the networks federated with it. A page it cannot open says why: no computer answers to the name, the server refused, it took too long, or a firewall blocked the way. A site whose certificate is not trusted shows a warning first, with Visit anyway under it.
+Every portable comes with its family's browser: Safaro on qOS, Chromo on Droidix and Expedition on Frames Pocket. Type an address in its bar and press [[Enter]], as on a computer's browser ([](jsc:browsers)). The portable reaches the web through the access point it joined, so it sees the sites of its network and of the networks federated with it. KnotHub and OpenSouk have a page for a small screen, on which you browse, search and read; buying and changing things is done at a computer. A page it cannot open says why: no computer answers to the name, the server refused, it took too long, or a firewall blocked the way. A site whose certificate is not trusted shows a warning first, with Visit anyway under it.
 
 ## Clock, Calculator and Weather
 

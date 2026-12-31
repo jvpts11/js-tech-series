@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:ruthenium_dust"
+      "tag": "c:dusts/ruthenium"
     }
   ],
   "outputs": [

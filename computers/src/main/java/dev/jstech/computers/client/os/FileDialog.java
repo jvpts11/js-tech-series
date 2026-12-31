@@ -24,6 +24,7 @@ import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.TextField;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.GameText;
@@ -134,6 +135,8 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
     private static final int SIZE_W = 30;
     /** The width of the labels in front of the name and the kind: "File name:" has to fit. */
     private static final int LABEL_W = 54;
+    /* The button that picks a folder, wide enough for its words in either language. */
+    private static final int SELECT_W = 92;
     private static final int HISTORY_MAX = 32;
     /** The right button's menu over the list: as wide and its rows as tall as the file manager's. */
     private static final int MENU_W = 96;
@@ -267,13 +270,16 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.forwardStack.clear();
         this.name.set(initialName == null ? "" : initialName);
         final int dot = this.name.edit().lastIndexOf('.');
-        this.name.setCaret(dot > 0 ? dot : this.name.edit().length());
+        // Typing begins a name of one's own in place of the one offered, whose kind is kept.
+        this.name.selectFirst(dot > 0 ? dot : this.name.edit().length());
         this.newFolder.setVisible(what != Mode.OPEN_FILE);
         if (!this.open) {
             this.open = true;
             ActiveDesktop.openDialogFor(this.owner, this);
         }
-        request(start == null ? "" : start);
+        // On a Unix a program that asks for no folder starts in the player's own, as they all do, not at the root.
+        final boolean nowhere = start == null || start.isEmpty();
+        request(!nowhere ? start : this.posix ? parentOf(FilesApp.desktopDirAt(this.host, false)) : "");
         this.root.focus(what == Mode.SAVE ? this.name : this.rows);
     }
 
@@ -302,6 +308,10 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         if (target.length() > FsPaths.MAX_PATH_LENGTH) {
             this.message = FileDialogTexts.PATH_TOO_LONG.with(FsPaths.MAX_PATH_LENGTH);
             return;
+        }
+        if (this.mode == Mode.OPEN_FOLDER && !target.equals(this.dir)) {
+            // The folder gone into is the one shown now; the name left over would be looked for inside it.
+            this.name.set("");
         }
         this.dir = target;
         this.listed.clear();
@@ -446,7 +456,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         final boolean here = place.target().equals(onMedia() ? mediaRoot() : this.dir);
         ctx.skin().listRow(g, x, y, width, height, hovered, here);
         FileIcons.draw(g, x + 2, y, place.icon(), this.skin.iconSet());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(place.label(), width - NAME_DX - 3), x + NAME_DX,
+        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), place.label(), width - NAME_DX - 3), x + NAME_DX,
                 y + TEXT_DY, ctx.skin().listRowText(here));
     }
 
@@ -608,7 +618,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         FileIcons.draw(g, nameX - NAME_DX + 2, y, entry.up() ? FileIcons.Kind.UP
                 : FileIcons.kindOfPath(entry.file().path(), entry.file().directory()), this.skin.iconSet());
         final int textY = y + TEXT_DY;
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(entry.name(), typeX - nameX - 4), nameX, textY,
+        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), entry.name(), typeX - nameX - 4), nameX, textY,
                 ctx.skin().listRowText(selected));
         final String type = entry.up() ? GameText.resolve(FileDialogTexts.UP_ONE_LEVEL)
                 : entry.file().directory() ? GameText.resolve(FileDialogTexts.FOLDER)
@@ -740,7 +750,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.renaming = entry.file().path();
         this.renameField.set(entry.name());
         final int dot = entry.name().lastIndexOf('.');
-        this.renameField.setCaret(dot > 0 && !entry.file().directory() ? dot : entry.name().length());
+        this.renameField.selectFirst(dot > 0 && !entry.file().directory() ? dot : entry.name().length());
         this.renameField.setVisible(true);
         this.root.focus(this.renameField);
     }
@@ -1030,7 +1040,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.rows.setBounds(lx, y + 10, lw, listH - 10);
         placeRenameField();
         y += listH + 3;
-        final int primaryW = this.mode == Mode.OPEN_FOLDER ? 64 : 38;
+        final int primaryW = this.mode == Mode.OPEN_FOLDER ? SELECT_W : 38;
         final int buttonsW = primaryW + 4 + 38;
         final int right = cx + cw - 1;
         this.nameLabel.setBounds(x, y + 2, LABEL_W, 9);

@@ -14,7 +14,8 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.SceneHandoff;
 import dev.jstech.computers.client.os.SettingsApp;
-import dev.jstech.computers.gui.layout.EffectsPageLayout;
+import dev.jstech.computers.client.os.SettingsSheetApp;
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.OsMotions;
@@ -54,6 +55,9 @@ public final class MotionClientTests {
     private static final String CALCULATOR = "Calculator";
     /** The Settings program by its key, which every desktop knows whatever it calls the program. */
     private static final String SETTINGS = "jsc:settings";
+    /** The windows of tabs Frames 95 and XP keep their effects in. */
+    private static final String DISPLAY_SHEET = "jsc:settings/display";
+    private static final String LOOK_SHEET = "jsc:settings/look";
     /** Every motion at eight times its own length. */
     private static final DesktopEffects SLOW = new DesktopEffects(List.of(), 800);
 
@@ -180,57 +184,56 @@ public final class MotionClientTests {
     }
 
     @ClientTest(timeoutTicks = 2400)
-    public static void frames95_displayEffectsSwitchesMinimizingAndCancelPutsItBack(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "frames_95", null, false), ctx, SettingsApp.PAGE_DISPLAY)
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsControlCenter(1)))
-                .thenWaitUntil(() -> off(ctx, OsMotions.MINIMIZE), SCREEN_WAIT, "minimizing switched off")
-                .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE),
-                        "with the box clear a window goes down to its button at once")
+    public static void frames95_displayEffectsWaitForApplyAndCancelLetsThemGo(final ClientTestContext ctx) {
+        effectsSheet(booted(ctx, "frames_95", null, false), ctx, DISPLAY_SHEET, 1)
+                .then(SETTLE, () -> ctx.clickDesktop(sheet(ctx, DISPLAY_SHEET).at("effect.1")))
+                .thenAssert(SETTLE * 4, () -> desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE),
+                        "a box cleared changes nothing before Apply")
                 .thenScreenshot(2, "effects-frames95")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsFooterCenter(1)))
-                .thenWaitUntil(() -> !off(ctx, OsMotions.MINIMIZE) && !settings(ctx).effectsOpen(), SCREEN_WAIT,
-                        "Cancel to put the box back and leave the page");
+                .then(SETTLE, () -> ctx.clickDesktop(sheet(ctx, DISPLAY_SHEET).at("apply")))
+                .thenWaitUntil(() -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE), SCREEN_WAIT,
+                        "applied, a window goes down to its button at once")
+                .then(SETTLE, () -> ctx.clickDesktop(sheet(ctx, DISPLAY_SHEET).at("effect.1")))
+                .then(SETTLE, () -> ctx.clickDesktop(sheet(ctx, DISPLAY_SHEET).at("cancel")))
+                .thenWaitUntil(() -> sheet(ctx, DISPLAY_SHEET) == null, SCREEN_WAIT, "Cancel to close the window")
+                .thenAssert(SETTLE * 4, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE),
+                        "and what was ticked before it is let go");
     }
 
     @ClientTest(timeoutTicks = 2400)
     public static void framesXp_bestPerformanceSwitchesEveryEffectOff(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "frames_xp", null, false), ctx, 1)
-                .then(SETTLE, () -> {
-                    final int[] first = settings(ctx).effectsControlCenter(2);
-                    ctx.clickDesktop(new int[] {first[0], first[1] + EffectsPageLayout.presetY(2)});
-                })
-                .thenWaitUntil(() -> off(ctx, OsMotions.MINIMIZE) && off(ctx, OsMotions.MENUS)
-                        && off(ctx, OsMotions.ICON_SHADOWS), SCREEN_WAIT, "every effect switched off")
-                .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.MENU_SHOW)
-                                && !desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE),
-                        "best performance keeps the menus and the windows still")
+        effectsSheet(booted(ctx, "frames_xp", null, false), ctx, LOOK_SHEET, 3)
+                .then(SETTLE, () -> ctx.clickDesktop(sheet(ctx, LOOK_SHEET).at("effect.2.2")))
                 .thenScreenshot(2, "effects-frames-xp")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsFooterCenter(0)))
-                .thenWaitUntil(() -> !settings(ctx).effectsOpen() && settings(ctx).page() == 1, SCREEN_WAIT,
-                        "OK to go back to the System page");
+                .then(SETTLE, () -> ctx.clickDesktop(sheet(ctx, LOOK_SHEET).at("ok")))
+                .thenWaitUntil(() -> sheet(ctx, LOOK_SHEET) == null, SCREEN_WAIT, "OK to close the window")
+                .thenWaitUntil(() -> !desktop(ctx).kindMoves(MotionKinds.MENU_SHOW)
+                                && !desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE), SCREEN_WAIT,
+                        "best performance keeps the menus and the windows still");
     }
 
     @ClientTest(timeoutTicks = 2400)
     public static void frames11_animationEffectsSwitchesEveryMotionOff(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "frames_11", null, false), ctx, SettingsApp.PAGE_PERSONALIZE)
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsControlCenter(0)))
+        effectsPage(booted(ctx, "frames_11", null, false), ctx, 0)
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("effect.0")))
                 .thenWaitUntil(() -> off(ctx, OsMotions.ANIMATIONS), SCREEN_WAIT, "Animation effects switched off")
                 .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_OPEN)
                                 && !desktop(ctx).kindMoves(MotionKinds.MENU_SHOW),
                         "with Animation effects off no window grows and no flyout slides")
                 .thenScreenshot(2, "effects-frames11")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsBackCenter()))
-                .thenWaitUntil(() -> settings(ctx).page() == SettingsApp.PAGE_PERSONALIZE, SCREEN_WAIT,
-                        "Back to go to Personalize");
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("back")))
+                .thenWaitUntil(() -> settings(ctx).at("part.effects")[0] > 0, SCREEN_WAIT,
+                        "the page's own name to go back to Personalize");
     }
 
     @ClientTest(timeoutTicks = 2400)
     public static void plasma_animationSpeedAtInstantStopsEveryMotion(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "ubuntu", "jsc:kde_plasma", false), ctx, SettingsApp.PAGE_PERSONALIZE)
+        effectsPage(booted(ctx, "ubuntu", "jsc:kde_plasma", false), ctx, 0)
                 .then(SETTLE, () -> {
-                    final int[] box = settings(ctx).effectsControlBox(0);
-                    ctx.clickDesktop(new int[] {box[0] + box[2] - 4, box[1] + EffectsPageLayout.LINE_H + 6});
+                    final int[] box = settings(ctx).boxOf("effect.0");
+                    ctx.clickDesktop(new int[] {box[0] + box[2] - 4, box[1] + box[3] / 2});
                 })
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("apply")))
                 .thenWaitUntil(() -> settings(ctx).effectsShown() != null
                         && settings(ctx).effectsShown().speed() == 0, SCREEN_WAIT, "the speed set to Instant")
                 .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_OPEN),
@@ -240,10 +243,13 @@ public final class MotionClientTests {
 
     @ClientTest(timeoutTicks = 2400)
     public static void kdeClassic_menuEffectDisableStopsTheMenusRolling(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "ubuntu", "jsc:kde_plasma", true), ctx, SettingsApp.PAGE_PERSONALIZE)
+        effectsPage(booted(ctx, "ubuntu", "jsc:kde_plasma", true), ctx, 4)
                 .thenAssert(0, () -> "kde_classic".equals(desktop(ctx).motionProfile()),
                         "a Legacy machine's KDE moves as KDE 3 did")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsControlCenter(4)))
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("effect.4")))
+                .thenWaitUntil(() -> settings(ctx).listPoint("Disable") != null, SCREEN_WAIT, "the choices to drop")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).listPoint("Disable")))
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("apply")))
                 .thenWaitUntil(() -> off(ctx, OsMotions.MENUS), SCREEN_WAIT, "the menu effect disabled")
                 .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.MENU_SHOW)
                                 && desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE),
@@ -253,8 +259,8 @@ public final class MotionClientTests {
 
     @ClientTest(timeoutTicks = 2400)
     public static void gnomeClassic_wireframeOffStopsTheOutline(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "ubuntu", "jsc:gnome", true), ctx, SettingsApp.PAGE_PERSONALIZE)
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsControlCenter(0)))
+        effectsPage(booted(ctx, "ubuntu", "jsc:gnome", true), ctx, 0)
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("effect.0")))
                 .thenWaitUntil(() -> off(ctx, OsMotions.WIREFRAME), SCREEN_WAIT, "the wireframe switched off")
                 .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE),
                         "no outline travels to the button")
@@ -263,8 +269,8 @@ public final class MotionClientTests {
 
     @ClientTest(timeoutTicks = 2400)
     public static void gnome_reduceAnimationKeepsEveryWindowStill(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "ubuntu", "jsc:gnome", false), ctx, SettingsApp.PAGE_PERSONALIZE)
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsControlCenter(0)))
+        effectsPage(booted(ctx, "ubuntu", "jsc:gnome", false), ctx, 0)
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("effect.0")))
                 .thenWaitUntil(() -> off(ctx, OsMotions.ANIMATIONS), SCREEN_WAIT, "Reduce Animation switched on")
                 .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_OPEN)
                                 && !desktop(ctx).kindMoves(MotionKinds.MENU_SHOW),
@@ -274,13 +280,15 @@ public final class MotionClientTests {
 
     @ClientTest(timeoutTicks = 2400)
     public static void cinnamon_openingWindowsNoneAndWindowEffectsOff(final ClientTestContext ctx) {
-        effectsPage(booted(ctx, "ubuntu", "jsc:cinnamon", false), ctx, SettingsApp.PAGE_PERSONALIZE)
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsControlCenter(6)))
+        effectsPage(booted(ctx, "ubuntu", "jsc:cinnamon", false), ctx, 6)
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("effect.6")))
+                .thenWaitUntil(() -> settings(ctx).listPoint("None") != null, SCREEN_WAIT, "the choices to drop")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).listPoint("None")))
                 .thenWaitUntil(() -> off(ctx, OsMotions.MAP), SCREEN_WAIT, "opening windows set to none")
                 .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_OPEN)
                                 && desktop(ctx).kindMoves(MotionKinds.WINDOW_CLOSE),
                         "a window opens at once and still shrinks away when closed")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsControlCenter(1)))
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("effect.1")))
                 .thenWaitUntil(() -> off(ctx, OsMotions.EFFECTS), SCREEN_WAIT, "window effects switched off")
                 .thenAssert(SETTLE, () -> !desktop(ctx).kindMoves(MotionKinds.WINDOW_CLOSE)
                                 && !desktop(ctx).kindMoves(MotionKinds.WINDOW_MINIMIZE),
@@ -311,19 +319,32 @@ public final class MotionClientTests {
                         "the desktop's programs to be listed");
     }
 
-    /** Opens Settings on the page {@code parent} and from there the system's effects page. */
+    /** Opens Settings on the system's effects, whose row {@code row} the test is about to press. */
     private static ClientTestContext effectsPage(final ClientTestContext chain, final ClientTestContext ctx,
-                                                 final int parent) {
+                                                 final int row) {
         return chain.then(SETTLE, () -> DesktopScreen.requestOpen(SETTINGS))
                 .thenWaitUntil(() -> settings(ctx) != null && settings(ctx).effectsShown() != null, SCREEN_WAIT,
                         "the Settings window with the machine's settings")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).navCenter(parent)))
-                .thenWaitUntil(() -> settings(ctx).effectsEntryCenter()[0] != 0, SCREEN_WAIT,
-                        "the button to the system's effects page")
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).effectsEntryCenter()))
-                .thenWaitUntil(() -> settings(ctx).effectsOpen() && (settings(ctx).effectsBackCenter()[0] != 0
-                                || settings(ctx).effectsFooterCenter(0)[0] != 0),
-                        SCREEN_WAIT, "the system's effects page built");
+                .then(SETTLE, () -> settings(ctx).showPage(SettingsSubject.EFFECTS))
+                .thenWaitUntil(() -> settings(ctx).at("effect." + row)[0] > 0, SCREEN_WAIT,
+                        "the system's effects to be shown");
+    }
+
+    /** The same on a system that opens each thing in a window of tabs. */
+    private static ClientTestContext effectsSheet(final ClientTestContext chain, final ClientTestContext ctx,
+                                                  final String key, final int row) {
+        return chain.then(SETTLE, () -> DesktopScreen.requestOpen(key))
+                .thenWaitUntil(() -> sheet(ctx, key) != null && sheet(ctx, key).known() != null, SCREEN_WAIT,
+                        "the window of tabs with the machine's settings")
+                .then(SETTLE, () -> ctx.clickDesktop(sheet(ctx, key).at("tab.effects")))
+                .thenWaitUntil(() -> sheet(ctx, key).at("effect." + row)[0] > 0, SCREEN_WAIT, "its Effects tab");
+    }
+
+    @Nullable
+    private static SettingsSheetApp sheet(final ClientTestContext ctx, final String key) {
+        final DesktopScreen desktop = ctx.screen(DesktopScreen.class);
+        final DesktopWindow window = desktop == null ? null : desktop.windowFor(key);
+        return window != null && window.app() instanceof SettingsSheetApp app ? app : null;
     }
 
     /** Lets every motion move again, slowed to eight times its length, or keeps it reduced. */

@@ -23,11 +23,11 @@
     },
     {
       "count": 2,
-      "item": "jscore:titanium_rod"
+      "tag": "c:rods/titanium"
     },
     {
       "count": 2,
-      "item": "jscore:glass_lens"
+      "tag": "c:lenses/glass"
     }
   ],
   "outputs": [

@@ -81,7 +81,7 @@ final class StructureEntries {
                         pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, structure.id())),
                         structure.size(), structure.reach(), structure.fit(),
                         Optional.ofNullable(structure.foundation()).map(block -> block.get().defaultBlockState()),
-                        structure.growth(), structure.streets())));
+                        structure.growth(), structure.streets(), structure.treeless())));
     }
 
     static void sets(final BootstrapContext<StructureSet> context, final String modid) {

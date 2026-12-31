@@ -15,7 +15,8 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * Paints a 3D view's scene straight into the world, as a block entity's renderer draws: a holographic monitor's volume,
  * a projector's guide. The same scene model and the same painter as a view in a window, so what a window shows and what
- * stands in the world are drawn alike; only a look that keeps no meshes (flat, wireframe, hologram) is meant for it.
+ * stands in the world are drawn alike; only a look that keeps no meshes (flat, wireframe, hologram) is meant for it,
+ * and a scene of real blocks is for {@link KeptScenePaint}.
  */
 @ApiStatus.Experimental
 public final class ScenePaint {

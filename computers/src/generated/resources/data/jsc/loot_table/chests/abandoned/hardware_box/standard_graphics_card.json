@@ -6,6 +6,10 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "jsc:gpu_flarepro_2270"
+        },
+        {
+          "type": "minecraft:item",
           "name": "jsc:gpu_radiance_hd_7750"
         },
         {

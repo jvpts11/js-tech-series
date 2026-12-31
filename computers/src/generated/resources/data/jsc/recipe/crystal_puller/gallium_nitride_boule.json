@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:gallium_ingot"
+      "tag": "c:ingots/gallium"
     }
   ],
   "matter_inputs": [

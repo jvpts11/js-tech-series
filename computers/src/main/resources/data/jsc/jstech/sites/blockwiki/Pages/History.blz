@@ -1,0 +1,13 @@
+@page "/history"
+@using BlockWiki
+<title>Recent changes - BlockWiki</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="page">
+<Side/>
+<div class="main">
+<div class="tabs"><a href="/">article</a><a class="here" href="/history">history</a></div>
+<div class="body">
+<h1>Recent changes</h1>
+<ul>@foreach (string change in Wiki.History) {<li>@change</li>}</ul>
+@if (Wiki.History.Count == 0) {<p>No page has been changed yet.</p>}
+</div></div></div>

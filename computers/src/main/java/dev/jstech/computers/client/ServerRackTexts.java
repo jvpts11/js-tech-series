@@ -34,9 +34,12 @@ final class ServerRackTexts {
     /* The header of a rack hotter than its air sheds with no water coming. */
     static final TextKey NO_WATER = TextKey.of("jsc.rack.no_water", "%s/%sU  %s°C  NO WATER");
     static final TextKey OFFLINE = TextKey.of("jsc.rack.offline", "%s/%sU  OFFLINE");
+    static final TextKey UNJOINED = TextKey.of("jsc.rack.unjoined", "%s/%sU  %s");
     static final TextKey UNIT = TextKey.of("jsc.rack.unit", "%sU");
     static final TextKey INCOMPLETE = TextKey.of("jsc.rack.incomplete", "INCOMPLETE");
     static final TextKey OFF = TextKey.of("jsc.rack.off", "OFF");
+    /** A server that is off because its power supply failed. */
+    static final TextKey PSU_FAILED = TextKey.of("jsc.rack.psu_failed", "PSU FAILED");
     static final TextKey ONLINE = TextKey.of("jsc.rack.online", "ONLINE");
     static final TextKey READY = TextKey.of("jsc.rack.ready", "READY");
     static final TextKey REBUILD = TextKey.of("jsc.rack.rebuild", "REBUILD %s%%");
@@ -67,6 +70,8 @@ final class ServerRackTexts {
     static final TextKey NO_PARTNER = TextKey.of("jsc.rack.no_partner", "no partner");
     static final TextKey IN_STEP = TextKey.of("jsc.rack.in_step", "in step");
     static final TextKey RUNNING_ALONE = TextKey.of("jsc.rack.running_alone", "running alone");
+    static final TextKey PARTNER_ALONE = TextKey.of("jsc.rack.partner_alone", "down, partner runs");
+    static final TextKey NEITHER_RUNS = TextKey.of("jsc.rack.neither_runs", "neither runs");
     static final TextKey FAILOVER_AT = TextKey.of("jsc.rack.failover_at", "day %s %s");
     static final TextKey PAIR_LAMP = TextKey.of("jsc.rack.pair_lamp", "PAIR");
     static final TextKey RESERVE_TIP = TextKey.of("jsc.rack.reserve_tip",

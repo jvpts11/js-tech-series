@@ -72,9 +72,16 @@ public record VmTablePayload(IHostAddress hostPos, String hypervisor, String hos
      * @param memoryMb   its memory
      * @param running    whether it runs
      * @param cpuPercent how busy it is now, of its own cores
+     * @param upTicks    how long ago it was started, in ticks; 0 for one that is off, and for a zone
      */
     public record Row(String name, int number, String system, int vcpus, int memoryMb, boolean running,
-                      int cpuPercent) {
+                      int cpuPercent, long upTicks) {
+
+        /** A zone's row, whose table says nothing of when it was booted. */
+        public Row(final String name, final int number, final String system, final int vcpus, final int memoryMb,
+                   final boolean running, final int cpuPercent) {
+            this(name, number, system, vcpus, memoryMb, running, cpuPercent, 0L);
+        }
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final VmTablePayload p) {
@@ -98,6 +105,7 @@ public record VmTablePayload(IHostAddress hostPos, String hypervisor, String hos
             buf.writeVarInt(row.memoryMb());
             buf.writeBoolean(row.running());
             buf.writeVarInt(row.cpuPercent());
+            buf.writeVarLong(row.upTicks());
         }
         TextCodecs.STREAM_CODEC.encode(buf, p.said());
         buf.writeBoolean(p.saidOk());
@@ -118,7 +126,7 @@ public record VmTablePayload(IHostAddress hostPos, String hypervisor, String hos
         final List<Row> rows = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             rows.add(new Row(buf.readUtf(TEXT_MAX), buf.readVarInt(), buf.readUtf(TEXT_MAX), buf.readVarInt(),
-                    buf.readVarInt(), buf.readBoolean(), buf.readVarInt()));
+                    buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), buf.readVarLong()));
         }
         final Text said = TextCodecs.STREAM_CODEC.decode(buf);
         return new VmTablePayload(hostPos, hypervisor, host, hostCores, hostMb, keptCores, keptMb, freeCores, freeMb,

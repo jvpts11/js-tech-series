@@ -7,12 +7,16 @@
  */
 package dev.jstech.computers.os;
 
+import dev.jstech.core.text.LongText;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * One program window a machine has open: which program, where it floats, whether it is minimized or
@@ -20,10 +24,10 @@ import java.util.List;
  * computer that was left running comes back to the same windows for anyone who looks at its monitor,
  * and after the game itself was closed.
  *
- * <p>What a program had open is what it says it had, in a few lines of its own making: a studio names
- * its solution and the files on its tabs, an explorer its folder. It is what a person would expect to
- * find again on a machine that was left on; what a program had half typed and unsaved is not, and a
- * real machine does not hand that back after a restart either.
+ * <p>What a program had open is what it says it had: a studio names its solution and the files on its tabs, an
+ * explorer its folder, an editor its pages with what is typed on them. It is what a person expects to find on a
+ * machine that was left on, and what whoever looks at its monitor, or sits down at it beside somebody else, sees
+ * there as it is done; switched off or restarted, a machine has no window open and none of it.
  *
  * @param key       the launcher key of the program
  * @param x         the floating left edge, in desktop pixels
@@ -37,25 +41,42 @@ import java.util.List;
  *                   with one workspace keeps everything on the first
  * @param opened     where the window stands in the order the windows were opened in, which is the order the panel
  *                   lists them in, counted from nought; {@link #NO_ORDER} for one kept before that was written down
+ * @param id         the number the window is known by on every desktop showing the machine, for as long as it is open;
+ *                   {@link #NO_ID} for one the machine has yet to number
  */
 public record OpenWindow(String key, int x, int y, int w, int h, boolean minimized, boolean maximized,
-                         String state, int workspaces, int opened) {
+                         String state, int workspaces, int opened, int id) {
 
     /** The most windows a machine remembers; more than this is not a desktop anyone left on purpose. */
     public static final int MAX = 32;
     /** A window whose place in the opening order is not known. */
     public static final int NO_ORDER = -1;
+    /** A window with no number yet. */
+    public static final int NO_ID = 0;
 
     /**
-     * The most a program's state may take on the wire. A state is a few paths, and one that grew past
-     * this is cut at a line, so what survives is still whole paths and not the front half of one.
+     * The most a program's state may take: a good many whole files not saved yet. Most are a few paths; an editor's is
+     * the text on its pages. One that grew past this is cut at a line, so what survives is still whole paths and not
+     * the front half of one.
      */
-    public static final int STATE_MAX = 480;
+    public static final int STATE_MAX = 262_144;
+    /** The most the states of all of a machine's windows take together. */
+    public static final int STATES_MAX = 1_048_576;
+
+    /* The fields a terminal window names its terminal under: the word itself, or more of them with a point after it. */
+    private static final String TERMINAL = "term";
 
     public OpenWindow {
         state = clipState(state);
         workspaces = WorkspaceSet.normalised(workspaces);
         opened = Math.max(NO_ORDER, opened);
+    }
+
+    /** A window the machine has yet to number. */
+    public OpenWindow(final String key, final int x, final int y, final int w, final int h,
+                      final boolean minimized, final boolean maximized, final String state, final int workspaces,
+                      final int opened) {
+        this(key, x, y, w, h, minimized, maximized, state, workspaces, opened, NO_ID);
     }
 
     /** A window whose place in the opening order is not told. */
@@ -76,6 +97,45 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
         this(key, x, y, w, h, minimized, maximized, state, WorkspaceSet.only(0));
     }
 
+    /** A number for a window just opened, which no other has: they are drawn from far too many to come up twice. */
+    public static int freshId() {
+        return ThreadLocalRandom.current().nextInt(1, Integer.MAX_VALUE);
+    }
+
+    /** {@code windows} with a number for each that has none, or that has another's. */
+    public static List<OpenWindow> numbered(final List<OpenWindow> windows) {
+        final Set<Integer> given = new HashSet<>();
+        final List<OpenWindow> out = new ArrayList<>(windows.size());
+        for (final OpenWindow window : windows) {
+            if (window.id != NO_ID && given.add(window.id)) {
+                out.add(window);
+            } else {
+                final OpenWindow made = window.withId(freshId());
+                given.add(made.id);
+                out.add(made);
+            }
+        }
+        return out;
+    }
+
+    /** The numbers of the terminals {@code windows} show, by what each says of itself. */
+    public static Set<Integer> terminals(final List<OpenWindow> windows) {
+        final Set<Integer> out = new HashSet<>();
+        for (final OpenWindow window : windows) {
+            for (final Map.Entry<String, String> field : KeptFields.of(window.state).entrySet()) {
+                if (field.getKey().equals(TERMINAL) || field.getKey().startsWith(TERMINAL + ".")) {
+                    try {
+                        out.add(Integer.parseInt(field.getValue()));
+                    } catch (final NumberFormatException none) {
+                        // A field of that name that is no terminal's.
+                        continue;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     /** Whether the window shows while that workspace is up. */
     public boolean on(final int shown) {
         return WorkspaceSet.holds(this.workspaces, shown);
@@ -93,6 +153,45 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
         return cut <= 0 ? "" : state.substring(0, cut);
     }
 
+    /**
+     * {@code windows} with no more told of them than a machine keeps: the front-most keep their states first, and one
+     * whose state no longer fits comes back as its program opens.
+     */
+    public static List<OpenWindow> fitted(final List<OpenWindow> windows) {
+        int left = STATES_MAX;
+        final OpenWindow[] out = windows.toArray(new OpenWindow[0]);
+        for (int i = out.length - 1; i >= 0; i--) {
+            if (out[i].state.length() > left) {
+                out[i] = out[i].withoutState();
+            }
+            left -= out[i].state.length();
+        }
+        return List.of(out);
+    }
+
+    /** The same window with nothing told of what its program has open. */
+    public OpenWindow withoutState() {
+        return this.withState("");
+    }
+
+    /** The same window with its program showing {@code now}. */
+    public OpenWindow withState(final String now) {
+        return new OpenWindow(this.key, this.x, this.y, this.w, this.h, this.minimized, this.maximized, now,
+                this.workspaces, this.opened, this.id);
+    }
+
+    /** The same window at another place in the opening order. */
+    public OpenWindow openedAt(final int place) {
+        return new OpenWindow(this.key, this.x, this.y, this.w, this.h, this.minimized, this.maximized, this.state,
+                this.workspaces, place, this.id);
+    }
+
+    /** The same window under another number. */
+    public OpenWindow withId(final int number) {
+        return new OpenWindow(this.key, this.x, this.y, this.w, this.h, this.minimized, this.maximized, this.state,
+                this.workspaces, this.opened, number);
+    }
+
     public CompoundTag save() {
         final CompoundTag tag = new CompoundTag();
         tag.putString("Key", key);
@@ -103,7 +202,7 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
         tag.putBoolean("Min", minimized);
         tag.putBoolean("Max", maximized);
         if (!state.isEmpty()) {
-            tag.putString("State", state);
+            LongText.put(tag, "State", state);
         }
         // Left out on the first workspace alone, which is what reading nothing comes back as.
         if (workspaces != WorkspaceSet.only(0)) {
@@ -112,14 +211,17 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
         if (opened != NO_ORDER) {
             tag.putInt("Opened", opened);
         }
+        if (id != NO_ID) {
+            tag.putInt("Id", id);
+        }
         return tag;
     }
 
     public static OpenWindow load(final CompoundTag tag) {
         return new OpenWindow(tag.getString("Key"), tag.getInt("X"), tag.getInt("Y"),
                 tag.getInt("W"), tag.getInt("H"), tag.getBoolean("Min"), tag.getBoolean("Max"),
-                tag.getString("State"), tag.getInt("Workspaces"),
-                tag.contains("Opened") ? tag.getInt("Opened") : NO_ORDER);
+                LongText.get(tag, "State"), tag.getInt("Workspaces"),
+                tag.contains("Opened") ? tag.getInt("Opened") : NO_ORDER, tag.getInt("Id"));
     }
 
     public static ListTag saveAll(final List<OpenWindow> windows) {
@@ -137,6 +239,6 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
                 out.add(load(tag));
             }
         }
-        return out;
+        return numbered(out);
     }
 }

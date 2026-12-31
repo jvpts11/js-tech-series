@@ -16,7 +16,7 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:magnesium_ingot"
+      "tag": "c:ingots/magnesium"
     }
   ],
   "matter_inputs": [

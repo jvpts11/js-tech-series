@@ -53,6 +53,8 @@ public final class JsTests {
         Arenas.declare(MODID, "bench", 48, 8, 48);
         // Room for two WAN Gateway Computers a long-distance line apart, each with its own place's machines.
         Arenas.declare(MODID, "wan", 16, 6, 16);
+        // Room for a small airship over the network on the ground.
+        Arenas.declare(MODID, "airship", 10, 14, 18);
         Arenas.declare(MODID, "tall", 12, 32, 12);
         // A deep floor for caves, pits and lava tubes to be hollowed under, with their reach round them.
         Arenas.declare(MODID, "cavern", 41, 24, 41);
@@ -189,6 +191,8 @@ public final class JsTests {
         // A hazard of the test mod's own and a contamination of the land, to prove the Core's hazard kit.
         TestHazards.declare();
         TestSounds.CONTENT.register(modEventBus);
+        // A copy of an item that a modpack's list takes out of the game, to prove the Core leaves it unmade.
+        TestRemovedCopy.register(modEventBus);
         // A cable that never shares a block, to show the shared block refusing it company.
         TestCableTypes.register(modEventBus);
         // An energy of the test mod's own with four classes and a unit, to prove the Core's energy kit.

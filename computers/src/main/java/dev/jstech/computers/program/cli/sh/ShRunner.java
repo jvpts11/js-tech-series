@@ -14,12 +14,14 @@ import dev.jstech.computers.program.cli.CliContext;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliOutput;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.CliTokenizer;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.PosixPath;
 import dev.jstech.core.text.Glob;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -40,6 +42,8 @@ public final class ShRunner {
 
     /** How many lines one stage may hand to the next, so a pipeline cannot be made to fill a machine. */
     private static final int MOST_PIPED_LINES = 4096;
+    /* The file of every Unix that keeps nothing sent to it and has nothing to read. */
+    private static final String NOWHERE = "/dev/null";
 
     private static final TextKey WHOLE_TERMINAL = TextKey.of("jsc.cli.sh.whole_terminal",
             "takes the whole terminal, so it cannot be piped or redirected");
@@ -110,10 +114,10 @@ public final class ShRunner {
             }
         }
         List<String> feeding = new ArrayList<>();
-        if (!line.from().isEmpty()) {
+        if (!line.from().isEmpty() && !line.from().equals(NOWHERE)) {
             final ICliComputer.FsResult read = computer.readFile(PosixPath.typed(computer, line.from()));
             if (!read.ok()) {
-                out.error(PosixPath.said(computer, read.message(), line.from()));
+                out.error(said(computer, read.message(), line.from()));
                 return new CliShell.Response(out.lines(), false);
             }
             feeding = linesOf(read.message().english());
@@ -125,7 +129,7 @@ public final class ShRunner {
             final ICliCommand command = shell.find(stage.word(), computer);
             last = command;
             if (command == null || !command.available(computer)) {
-                out.error(CliTexts.NOT_FOUND.with(stage.word()));
+                out.error(CliTexts.notFound(computer.platform(), stage.word()));
                 return new CliShell.Response(out.lines(), false);
             }
             final CliOutput page = new CliOutput(out.width());
@@ -135,13 +139,15 @@ public final class ShRunner {
                 out.error(CliTexts.FAILED.with(stage.word(), String.valueOf(unexpected.getMessage())));
                 return new CliShell.Response(out.lines(), false);
             }
-            if (page.started() != null) {
+            if (!page.settled()) {
                 // Its work is done while it holds the terminal, which a pipe has none of: let go of, it did nothing.
                 out.error(CliTexts.SAID_BY.with(stage.word(), WHOLE_TERMINAL));
                 return new CliShell.Response(out.lines(), false);
             }
-            printed = page.lines();
+            printed = answered(computer, stage, page, out);
             feeding = textOf(printed);
+            // A line ends as its last command did, whatever became of the ones before it.
+            out.fail(page.status() != 0 ? page.status() : complained(page) ? 1 : 0);
         }
         if (line.writes()) {
             return written(computer, line, out, feeding);
@@ -153,18 +159,63 @@ public final class ShRunner {
         return new CliShell.Response(out.lines(), last instanceof CliShell.IClearMarker);
     }
 
+    /*
+     * What a command printed, for the next one or the file. What it complained of is not part of it: that goes to the
+     * glass, past the pipe, unless its own arrow sends it along with the rest, into a file, or nowhere.
+     */
+    private static List<CliLine> answered(final ICliComputer computer, final ShLine.Stage stage,
+                                          final CliOutput page, final CliOutput out) {
+        if (stage.errorsWithOutput() || !complained(page)) {
+            return page.lines();
+        }
+        final List<CliLine> answer = new ArrayList<>();
+        final List<CliLine> complaints = new ArrayList<>();
+        for (final CliLine line : page.lines()) {
+            (line.style() == CliStyle.ERROR ? complaints : answer).add(line);
+        }
+        if (stage.errors().isEmpty()) {
+            complaints.forEach(out::line);
+        } else {
+            write(computer, stage.errors(), textOf(complaints), stage.addErrors(), out);
+        }
+        return answer;
+    }
+
+    private static boolean complained(final CliOutput page) {
+        return page.lines().stream().anyMatch(line -> line.style() == CliStyle.ERROR);
+    }
+
     /** Puts what the last command printed into the file the line named, and says what came of that. */
     private static CliShell.Response written(final ICliComputer computer, final ShLine line, final CliOutput out,
                                              final List<String> text) {
+        write(computer, line.into(), text, line.append(), out);
+        return new CliShell.Response(out.lines(), false);
+    }
+
+    private static void write(final ICliComputer computer, final String named, final List<String> text,
+                              final boolean append, final CliOutput out) {
+        if (named.equals(NOWHERE)) {
+            return;
+        }
+        final Text nowhere = computer.shellFamily() == ShellFamily.POSIX ? PosixPath.noFolderFor(computer, named) : null;
+        if (nowhere != null) {
+            out.error(nowhere);
+            return;
+        }
         final String content = String.join("\n", text);
         // The file after an arrow is a path like any other typed on the line, so it is read as the commands read one.
-        final String into = PosixPath.typed(computer, line.into());
-        final ICliComputer.FsResult wrote = line.append()
+        final String into = PosixPath.typed(computer, named);
+        final ICliComputer.FsResult wrote = append
                 ? computer.appendFile(into, onANewLine(computer, into, content)) : computer.writeFile(into, content);
         if (!wrote.ok()) {
-            out.error(PosixPath.said(computer, wrote.message(), line.into()));
+            out.error(said(computer, wrote.message(), named));
         }
-        return new CliShell.Response(out.lines(), false);
+    }
+
+    /* Why the shell could not read or write the file a line names, with its own name in front on a Unix. */
+    private static Text said(final ICliComputer computer, final Text refusal, final String named) {
+        final Text words = PosixPath.said(computer, refusal, named);
+        return computer.shellFamily() == ShellFamily.POSIX ? PosixPath.shellSays(computer, words) : words;
     }
 
     /*
@@ -246,6 +297,7 @@ public final class ShRunner {
                 }
             }
             case POSIX -> {
+                named.put("?", String.valueOf(computer.exitStatus()));
                 named.put("HOME", PosixPath.render(computer.tree(), PosixPath.home(computer.tree())));
                 named.put("PWD", PosixPath.render(computer.tree(), computer.currentLocation()));
                 /*

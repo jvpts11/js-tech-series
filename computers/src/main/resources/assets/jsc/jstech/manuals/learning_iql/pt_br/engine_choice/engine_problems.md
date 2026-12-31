@@ -28,7 +28,7 @@ Table: As mensagens do NextgreIQL, do Prophet YourIQL e do Prophet Database
 | Mensagem | Quando ela aparece | O que fazer |
 | --- | --- | --- |
 | `EXPLAIN precisa de uma instrução para explicar` | Não tem nada depois de EXPLAIN. | Escreva o CRAFT ou o SELECT depois dele. |
-| `O EXPLAIN mostra os planos de CRAFT, SELECT e de uma QUERY com FROM` | O EXPLAIN está na frente de outra instrução. | Use EXPLAIN só com uma dessas três. |
+| `O EXPLAIN mostra os planos de CRAFT, SELECT e QUERY` | O EXPLAIN está na frente de outra instrução. | Use EXPLAIN só com uma dessas três. |
 | `as dicas mudam o plano de um CRAFT` | Tem uma dica depois de outra instrução. | Tire a dica, ou troque a instrução por um CRAFT. |
 | `MAX PARALLEL pede um número inteiro acima de zero` | Depois de MAX PARALLEL tem uma palavra, ou 0. | Escreva um número inteiro, de 1 em diante. |
 | `nenhum servidor da rede se chama <nome>` | Um PREFER SOURCE ou AVOID SOURCE fala de um servidor que não está na rede. | Escreva o nome do servidor como a rede mostra. |
@@ -37,7 +37,7 @@ Table: As mensagens do NextgreIQL, do Prophet YourIQL e do Prophet Database
 | `a rede não conseguiu começar o craft de <item>` | O craft foi planejado, mas não dá para começar. | Confira o armazenamento e as máquinas da rede. |
 | `nada na rede sabe fazer <item>` | Nenhuma receita faz esse item. | Escolha um item que alguma receita faça. |
 | `todo plano para <item> foi posto de lado` | As regras do planejador não aceitaram nenhum dos planos. | Olhe a aba Regras do Nextgre Planner Studio ([](jsc:nextgre_planner_studio)). |
-| `o motor da rede não guarda views nem procedimentos` | Num CREATE, DROP ou EXEC de uma view ou de um procedimento, no NextgreIQL ou num Prophet YourIQL anterior ao 5.0. | Para ter views e procedimentos, use o Midsoft IQL Server, o YourIQL 5.0 ou mais novo, ou o Prophet Database. |
+| `o motor da rede não guarda views nem procedimentos` | Num CREATE, DROP ou EXEC de uma view ou de um procedimento, num Prophet YourIQL anterior ao 5.0. | Para ter views e procedimentos, use o YourIQL 5.0 ou mais novo, ou qualquer outro motor. |
 | `os jobs ficam com o Motor de Automação; instale-o primeiro no Mainframe` | Num CREATE JOB, quando o Motor de Automação não está instalado. | Instale o Motor de Automação no Mainframe ([](jsc:automation_engine)). |
 | `sintaxe: <a mensagem da linguagem>` | O motor não conseguiu ler a instrução. A mensagem mostra a palavra em que ele parou. | Corrija essa palavra ([](jsc:iql_errors)). |
 | `sintaxe: verbo desconhecido: KEEP` | Num KEEP, WATCH, FORGET ou EXPLAIN com um motor que não tem essa palavra, ou digitado depois de iql num prompt. | Use o motor que tem a palavra, e digite no programa próprio dele. |

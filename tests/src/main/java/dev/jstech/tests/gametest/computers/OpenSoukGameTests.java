@@ -211,8 +211,11 @@ public final class OpenSoukGameTests {
                             "Alex disputes it");
                     final SoukPayload.View disputes = shop.ask("/admin", SoukActions.VIEW, admin.token());
                     helper.assertValueEqual(disputes.orders().size(), 1, "the admin sees the dispute");
-                    helper.assertValueEqual(shop.ask("/admin", SoukActions.DECIDE, admin.token(),
-                            Integer.toString(order.id()), "0").note(), SoukActions.NOTE_DECIDED, "and refunds");
+                    final SoukPayload.View decided = shop.ask("/admin", SoukActions.DECIDE, admin.token(),
+                            Integer.toString(order.id()), "0");
+                    helper.assertValueEqual(decided.note(), SoukActions.NOTE_REFUNDED, "and refunds");
+                    helper.assertValueEqual(decided.noteText(), Trc.money(Trc.of(150)) + SoukActions.NOTE_PARTS
+                            + "Alex", "saying how much, and to whom");
                     helper.assertValueEqual(shop.site().owed().getFirst().address(), shop.addressOf(buyer),
                             "the refund goes back to the wallet that paid");
                 })

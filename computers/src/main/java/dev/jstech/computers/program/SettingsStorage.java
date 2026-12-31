@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.audio.SoundOutput;
+import dev.jstech.computers.notebook.PowerMode;
 import dev.jstech.computers.os.QuincePartitions;
 import dev.jstech.computers.os.virt.GuestVm;
 import dev.jstech.computers.os.virt.ZoneDef;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -89,6 +91,7 @@ final class SettingsStorage {
             s.put("Lines", lines);
         }
         s.putBoolean("RemovableAutoOpen", settings.removableAutoOpen());
+        s.putBoolean("Autopilot", settings.autopilot());
         s.putBoolean("RemoteAllowed", settings.remoteAllowed());
         s.putBoolean("CronEnabled", settings.cronEnabled());
         s.putBoolean("XenodmEnabled", settings.xenodmEnabled());
@@ -99,14 +102,17 @@ final class SettingsStorage {
         }
         s.putBoolean("TaskbarCentered", settings.taskbarCentered());
         s.putBoolean("DarkMode", settings.darkMode());
+        s.putString("PowerMode", settings.powerMode().id());
         if (!settings.effectsOff().isEmpty()) {
             s.put("EffectsOff", strings(new ArrayList<>(settings.effectsOff())));
         }
         s.putInt("EffectSpeed", settings.effectSpeed());
         // Always written, even empty: a machine whose player unpinned everything must not get the default back.
         s.put("Pinned", strings(settings.pinned()));
+        s.putBoolean("PinsChosen", settings.pinsChosen());
         // Always written too: a Start the player emptied stays empty.
         s.put("StartTiles", strings(settings.startTiles().encoded()));
+        saveStartUse(settings.startUse(), s);
         if (!settings.favourites().isEmpty()) {
             s.put("Favourites", strings(settings.favourites()));
         }
@@ -205,6 +211,7 @@ final class SettingsStorage {
             settings.setLines(key, strings(lines.getList(key, Tag.TAG_STRING)));
         }
         settings.setRemovableAutoOpen(!s.contains("RemovableAutoOpen") || s.getBoolean("RemovableAutoOpen"));
+        settings.setAutopilot(!s.contains("Autopilot") || s.getBoolean("Autopilot"));
         settings.setRemoteAllowed(!s.contains("RemoteAllowed") || s.getBoolean("RemoteAllowed"));
         settings.setCronEnabled(!s.contains("CronEnabled") || s.getBoolean("CronEnabled"));
         settings.setXenodmEnabled(s.getBoolean("XenodmEnabled"));
@@ -213,6 +220,8 @@ final class SettingsStorage {
         settings.setDaemonsEnabled(strings(s.getList("DaemonsEnabled", Tag.TAG_STRING)));
         settings.setTaskbarCentered(!s.contains("TaskbarCentered") || s.getBoolean("TaskbarCentered"));
         settings.setDarkMode(s.getBoolean("DarkMode"));
+        final PowerMode power = PowerMode.of(s.getString("PowerMode"));
+        settings.setPowerMode(power == null ? PowerMode.BALANCED : power);
         settings.setEffectsOff(strings(s.getList("EffectsOff", Tag.TAG_STRING)));
         settings.setEffectSpeed(s.contains("EffectSpeed") ? s.getInt("EffectSpeed")
                 : ComputerSettings.EFFECT_SPEED_NORMAL);
@@ -221,11 +230,15 @@ final class SettingsStorage {
         } else {
             settings.setPinned(List.of(ComputerSettings.DEFAULT_PINNED));
         }
+        // A machine from before this was kept whose row is not the one it came with had it changed by somebody.
+        settings.setPinsChosen(s.getBoolean("PinsChosen")
+                || !settings.pinned().equals(List.of(ComputerSettings.DEFAULT_PINNED)));
         if (s.contains("StartTiles")) {
             settings.startTiles().setEncoded(strings(s.getList("StartTiles", Tag.TAG_STRING)));
         } else {
             settings.startTiles().restoreDefaults();
         }
+        loadStartUse(settings.startUse(), s);
         settings.setFavourites(strings(s.getList("Favourites", Tag.TAG_STRING)));
         settings.starredFiles().setEncoded(strings(s.getList("StarredFiles", Tag.TAG_STRING)));
         final List<ComputerSettings.Share> shares = new ArrayList<>();
@@ -255,6 +268,41 @@ final class SettingsStorage {
         settings.putDefaultApps(texts(s.getCompound("DefaultApps")));
         settings.putDriveLetters(texts(s.getCompound("DriveLetters")));
         settings.putVariables(texts(s.getCompound("Variables")));
+    }
+
+    /* What the Start menu learned: the programs still new, and each person's starts and recent files. */
+    private static void saveStartUse(final StartUse use, final CompoundTag s) {
+        if (!use.unopened().isEmpty()) {
+            s.put("StartNew", strings(use.unopened()));
+        }
+        final ListTag people = new ListTag();
+        for (final UUID who : use.known()) {
+            final CompoundTag person = new CompoundTag();
+            person.putUUID("Who", who);
+            final CompoundTag started = new CompoundTag();
+            use.startedBy(who).forEach(started::putInt);
+            person.put("Started", started);
+            person.put("Recent", strings(use.recentOf(who)));
+            people.add(person);
+        }
+        if (!people.isEmpty()) {
+            s.put("StartUse", people);
+        }
+    }
+
+    private static void loadStartUse(final StartUse use, final CompoundTag s) {
+        use.restoreUnopened(strings(s.getList("StartNew", Tag.TAG_STRING)));
+        for (final Tag each : s.getList("StartUse", Tag.TAG_COMPOUND)) {
+            if (!(each instanceof CompoundTag person) || !person.hasUUID("Who")) {
+                continue;
+            }
+            final CompoundTag kept = person.getCompound("Started");
+            final Map<String, Integer> started = new LinkedHashMap<>();
+            for (final String key : kept.getAllKeys()) {
+                started.put(key, kept.getInt(key));
+            }
+            use.restore(person.getUUID("Who"), started, strings(person.getList("Recent", Tag.TAG_STRING)));
+        }
     }
 
     private static ListTag strings(final List<String> values) {

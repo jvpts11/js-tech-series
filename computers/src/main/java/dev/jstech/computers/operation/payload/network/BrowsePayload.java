@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.network;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.web.WebLook;
 import dev.jstech.core.text.TextBounds;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
@@ -32,15 +33,18 @@ import net.minecraft.resources.ResourceLocation;
  * @param error   the same in curl's words, which Postie shows
  * @param secure  whether it came over HTTPS from a server this computer trusts
  * @param took    how many ticks it took there and back
+ * @param sheets  the style sheets the page asks for, one after another, for a window that knows styles
  */
 public record BrowsePayload(IHostAddress hostPos, int window, String url, int status, List<String> headers,
-                            String body, String refusal, String error, boolean secure, int took)
+                            String body, String refusal, String error, boolean secure, int took, String sheets)
         implements CustomPacketPayload {
 
     /** The longest URL a window sends or gets back. */
     public static final int MOST_URL = 512;
     /** The most of a page that crosses to the window; a bigger page is cut, as the reader cuts it anyway. */
     public static final int MOST_BODY = 32_000;
+    /** The most of a page's style sheets that crosses with it, all of them together. */
+    public static final int MOST_SHEETS = 32_000;
     /** The most headers that cross. */
     public static final int MOST_HEADERS = 32;
     /** The longest header. */
@@ -66,6 +70,7 @@ public record BrowsePayload(IHostAddress hostPos, int window, String url, int st
                 buf.writeUtf(page.error(), MOST_WORD);
                 buf.writeBoolean(page.secure());
                 buf.writeVarInt(page.took());
+                buf.writeUtf(page.sheets(), MOST_SHEETS);
             },
             buf -> {
                 final IHostAddress hostPos = IHostAddress.STREAM_CODEC.decode(buf);
@@ -74,10 +79,19 @@ public record BrowsePayload(IHostAddress hostPos, int window, String url, int st
                 final int status = buf.readVarInt();
                 final List<String> headers = HEADERS.decode(buf);
                 return new BrowsePayload(hostPos, window, url, status, headers, buf.readUtf(MOST_BODY),
-                        buf.readUtf(MOST_WORD), buf.readUtf(MOST_WORD), buf.readBoolean(), buf.readVarInt());
+                        buf.readUtf(MOST_WORD), buf.readUtf(MOST_WORD), buf.readBoolean(), buf.readVarInt(),
+                        buf.readUtf(MOST_SHEETS));
             });
 
+    /** A page that asks for no style sheet. */
+    public BrowsePayload(final IHostAddress hostPos, final int window, final String url, final int status,
+                         final List<String> headers, final String body, final String refusal, final String error,
+                         final boolean secure, final int took) {
+        this(hostPos, window, url, status, headers, body, refusal, error, secure, took, "");
+    }
+
     public BrowsePayload {
+        sheets = TextBounds.clip(sheets, MOST_SHEETS);
         url = TextBounds.clip(url, MOST_URL);
         headers = headers.stream().limit(MOST_HEADERS).map(h -> TextBounds.clip(h, MOST_HEADER)).toList();
         body = TextBounds.clip(body, MOST_BODY);
@@ -96,9 +110,10 @@ public record BrowsePayload(IHostAddress hostPos, int window, String url, int st
      * @param method the HTTP method: GET for a link, POST for a form that says so, any for Postie
      * @param body   what a POST sends
      * @param verify whether a server must be trusted over HTTPS; false once the player chose to go on anyway
+     * @param look   how much of a page's look the window knows, which says what is fetched with it
      */
     public record Fetch(IHostAddress hostPos, int window, String method, String url, String body,
-                        List<String> headers, boolean verify) implements CustomPacketPayload {
+                        List<String> headers, boolean verify, WebLook look) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<Fetch> TYPE = new CustomPacketPayload.Type<>(
                 ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "browse_fetch"));
@@ -112,9 +127,17 @@ public record BrowsePayload(IHostAddress hostPos, int window, String url, int st
                     buf.writeUtf(fetch.body(), MOST_BODY);
                     HEADERS.encode(buf, fetch.headers());
                     buf.writeBoolean(fetch.verify());
+                    buf.writeVarInt(fetch.look().id());
                 },
                 buf -> new Fetch(IHostAddress.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readUtf(MOST_WORD),
-                        buf.readUtf(MOST_URL), buf.readUtf(MOST_BODY), HEADERS.decode(buf), buf.readBoolean()));
+                        buf.readUtf(MOST_URL), buf.readUtf(MOST_BODY), HEADERS.decode(buf), buf.readBoolean(),
+                        WebLook.byId(buf.readVarInt())));
+
+        /** Asked for by what only reads what the page says. */
+        public Fetch(final IHostAddress hostPos, final int window, final String method, final String url,
+                     final String body, final List<String> headers, final boolean verify) {
+            this(hostPos, window, method, url, body, headers, verify, WebLook.NONE);
+        }
 
         public Fetch {
             method = TextBounds.clip(method, MOST_WORD);

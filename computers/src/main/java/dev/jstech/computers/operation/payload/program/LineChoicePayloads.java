@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
@@ -19,6 +20,7 @@ import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.program.cli.tab.LineChoices;
 import dev.jstech.computers.program.cli.tab.LineCompleter;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import java.util.function.Supplier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -55,13 +57,19 @@ public final class LineChoicePayloads {
     public static LineChoices choicesFor(final IComputerTerminalHost host, final ServerLevel level,
                                          @Nullable final ServerPlayer player, final int session, final String line,
                                          final int caret) {
+        return AtTerminal.of(session, () -> choicesHere(host, level, player, line, caret));
+    }
+
+    /* The same, for the terminal being spoken for. */
+    private static LineChoices choicesHere(final IComputerTerminalHost host, final ServerLevel level,
+                                           @Nullable final ServerPlayer player, final String line, final int caret) {
         final ComputerConsoleState console = host.console();
         if (console == null) {
             return LineChoices.NONE;
         }
         final ServerCliComputer here = new ServerCliComputer(host, level, player);
-        here.useSession(session);
-        if (here.foreground() != null || console.foreground().running() || console.setup() != null) {
+        if (here.foreground() != null || console.foreground().running()
+                || console.setup() != null && console.setupTerminal() == AtTerminal.now()) {
             return LineChoices.NONE;
         }
         if (console.sshTarget() == null || SshTerminal.staysHere(line)) {
@@ -71,7 +79,7 @@ public final class LineChoicePayloads {
         if (far == null) {
             return LineChoices.NONE;
         }
-        final ServerCliComputer there = new ServerCliComputer(far.terminal(), level);
+        final ServerCliComputer there = far.shell(level);
         return far.run(() -> choicesOn(there, line, caret));
     }
 
@@ -81,9 +89,15 @@ public final class LineChoicePayloads {
 
     private static void handleCompleteLine(final CompleteLinePayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
-        final LineChoices found = Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host
-                ? choicesFor(host, level, player, payload.session(), payload.line(), payload.caret())
-                : LineChoices.NONE;
+        final Supplier<LineChoices> look = () ->
+                Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host
+                        ? choicesFor(host, level, player, payload.session(), payload.line(), payload.caret())
+                        : LineChoices.NONE;
+        final LineChoices found = payload.guest().isEmpty() ? look.get()
+                : GuestConsoles.within(level, payload.hostPos(), payload.guest(), key ->
+                        Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host
+                                ? choicesFor(host, level, player, AtTerminal.PROMPT, payload.line(), payload.caret())
+                                : LineChoices.NONE).orElse(LineChoices.NONE);
         PacketDistributor.sendToPlayer(player, new LineChoicesPayload(payload.question(), found));
     }
 

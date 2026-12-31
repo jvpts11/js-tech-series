@@ -74,10 +74,14 @@ public class MainframeModulePartBlock extends HorizontalDirectionalBlock impleme
 
     /*
      * The sticks in an I/O Module's ports and its drives' open trays stand out of its upper front block, which its
-     * front is counted from, looked at and clicked as its own.
+     * front is counted from, looked at and clicked as its own; so do the bays of a module of parts, out or in.
      */
     @Override
     public List<AABB> standingParts(final BlockState state, final BlockGetter level, final BlockPos pos) {
+        final PartsModuleBlockEntity parts = PartsModuleBlockEntity.frontAt(level, pos);
+        if (parts != null) {
+            return parts.standingBoxes(pos);
+        }
         final IoModuleBlockEntity module = IoModuleBlockEntity.frontAt(level, pos);
         return module == null ? List.of() : module.standingBoxes();
     }

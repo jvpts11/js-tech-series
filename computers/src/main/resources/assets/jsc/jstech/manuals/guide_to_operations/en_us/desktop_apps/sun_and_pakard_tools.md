@@ -7,13 +7,15 @@ icon: jsc:monitor
 
 Two houses of big machines wrote their own systems, and each system brings tools that no other has: Solarix, by Sun, and PK-UX, by Pakard. This page is a tour of them: what each tool is for, and how you open it. To install the systems themselves, see the page of the systems ([](jsc:the_systems)).
 
-All of these tools come with their system but one: StellarOffice Writer is installed from its own CD of the Legacy era ([](jsc:programs)).
+All of these tools come with their system but one: StellarOffice Writer is installed from its own CD of the Legacy era ([](jsc:programs)). You open their windows from the desktop's menu, or by typing their name at the prompt: smc, zfsadm, chime, sam.
 
 ## On Solarix
 
 DTrace lets you count what each program does. `dtrace -n 'syscall:::entry { @[execname] = count(); }'` counts the system calls by program; the io, ip and profile providers count the disk, the network and the processor's samples. Chime shows the same live, in a window. DTrace runs on Solarix 10 and newer, and on FreeBSD; Chime on Solarix 10 and newer ([](jsc:process_tools)).
 
 StellarOffice Writer writes documents: paragraphs in a style (Default, Heading, Subheading, List), in bold, italic or underlined, aligned left, centred, right or justified, saved as a .sdw file. It takes 180 megabytes (MB) of disk space, and Solarix 8 or newer.
+
+Its Edit menu undoes and does again ([[Ctrl]]+[[Z]] and [[Ctrl]]+[[Y]]), chooses the whole document ([[Ctrl]]+[[A]]) and finds words ([[Ctrl]]+[[F]]). In the strip that comes up, [[Enter]] goes to the next place they stand, [[Shift]]+[[Enter]] to the one before, and [[Esc]] puts it away. With everything chosen, a style, bold or an alignment goes to every paragraph.
 
 ZFS Administration, in the Sun Java Web Console, shows the storage pools, their health, their file systems and their snapshots, takes a snapshot and rolls one back. It is on Solarix 10 and newer, whose disks are ZFS. `zfs` and `zpool` do the same at the prompt ([](jsc:zfs_mirrors)).
 

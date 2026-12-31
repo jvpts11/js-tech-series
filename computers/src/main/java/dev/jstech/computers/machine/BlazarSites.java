@@ -66,6 +66,8 @@ public final class BlazarSites {
     private static final String UNNAMED = "blazar";
     /** The address of a site's own status page. */
     public static final String STATUS_PATH = "/_blazar";
+    /** What a browser is answered while every session a site's memory holds is taken. */
+    static final int UNAVAILABLE = 503;
     private static final Map<Key, Site> SITES = new HashMap<>();
     private static final Map<Owner, Integer> LIMITS = new HashMap<>();
     /*
@@ -273,7 +275,7 @@ public final class BlazarSites {
         HttpDelivery full(final MinecraftServer server, final String remote, final int capacity) {
             refusedToday++;
             log(server, FULL.with(remote, sessions.size(), capacity));
-            return new HttpDelivery(503, List.of(TEXT), FULL_BODY.english());
+            return new HttpDelivery(UNAVAILABLE, List.of(TEXT), FULL_BODY.english());
         }
 
         int perSecond() {

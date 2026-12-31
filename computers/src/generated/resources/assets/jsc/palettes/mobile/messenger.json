@@ -1,0 +1,16 @@
+{
+  "away": "#FFFF9500",
+  "busy": "#FFFF3B30",
+  "foot": "#FFF8F8FA",
+  "footDark": "#FF1C1C1E",
+  "free": "#FF34C759",
+  "light": "#FFFFFFFF",
+  "off": "#FFB0B0B6",
+  "roomBlue": "#FF5A6AC0",
+  "roomGreen": "#FF2A8A5A",
+  "roomOrange": "#FFC0702A",
+  "roomViolet": "#FF8A4A9A",
+  "smile": "#FFF4C430",
+  "smileMarks": "#FF4A3410",
+  "soft": "#FF8A8A90"
+}

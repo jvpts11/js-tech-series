@@ -1,0 +1,20 @@
+{
+  "band": "#FFE4F0F6",
+  "box": "#FF7A8A94",
+  "buttonFoot": "#FFD4DEE4",
+  "buttonInk": "#FF101820",
+  "buttonTop": "#FFFAFCFD",
+  "done": "#FF5AA83A",
+  "foot": "#FFF0F4F6",
+  "footInk": "#FF303A40",
+  "headFoot": "#FFDCECF4",
+  "link": "#FF0A4AC8",
+  "number": "#FF2A7A9C",
+  "onNumber": "#FFFFFFFF",
+  "page": "#FFFFFFFF",
+  "rule": "#FFA8C4D0",
+  "sub": "#FF5A7A8C",
+  "title": "#FF1A4A6A",
+  "undone": "#FFC8CCD0",
+  "value": "#FF404A52"
+}

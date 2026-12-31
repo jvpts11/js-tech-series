@@ -22,9 +22,10 @@ public final class SiteSetupLayout {
     public static final int HEIGHT = 206;
     public static final int PAD = 8;
     public static final int BAND_H = 34;
-    public static final int TITLE_Y = 7;
+    /* The title is half as large again as the line under it, whose tops its descending letters must not touch. */
+    public static final int TITLE_Y = 5;
     public static final int LINE_X = PAD + 10;
-    public static final int LINE_Y = 20;
+    public static final int LINE_Y = 22;
     public static final int LOGO = 24;
     public static final int LOGO_X = WIDTH - PAD - LOGO;
     public static final int LOGO_Y = (BAND_H - LOGO) / 2;

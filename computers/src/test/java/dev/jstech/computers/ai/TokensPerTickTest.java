@@ -21,6 +21,15 @@ class TokensPerTickTest {
     }
 
     @Test
+    void busyMilli_worksACardHarderThanItsFirstConversationsShare() {
+        assertEquals(0, TokensPerTick.busyMilli(0L, 1_000L));
+        assertEquals(500, TokensPerTick.busyMilli(250L, 1_000L), "a quarter of it keeps half of it busy");
+        assertEquals(1_000, TokensPerTick.busyMilli(1_000L, 1_000L));
+        assertEquals(1_000, TokensPerTick.busyMilli(5L, 0L), "one that can make none is at all it has");
+        assertEquals(10, TokensPerTick.busyMilli(1L, 1_000_000L), "one that works is never seen doing nothing");
+    }
+
+    @Test
     void infer_addsTheProcessorsTenthTheCardsAndTheNeuralProcessors() {
         assertEquals(100L + 2_000L + 250L * 40L, TokensPerTick.infer(1_000L, 2_000L, 40L, 1_000));
     }

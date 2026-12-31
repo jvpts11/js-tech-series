@@ -104,8 +104,8 @@ O sgdb é o depurador ([](jsc:sigma_debugging)), e o sgpack empacota um programa
 > [!PROBLEM] Aparece "este sistema instala programas a partir de mídia de instalação, não de um gerenciador de pacotes".
 > Coloque o disco do pacote em uma unidade ligada ao computador, e digite install com o nome dele.
 
-> [!PROBLEM] Aparece "requisitos não atendidos (hardware ou espaço livre em disco)".
-> O computador é de uma era antiga demais para o pacote, ou falta espaço no disco. Libere espaço, ou use um computador de uma era mais nova.
+> [!PROBLEM] Aparece "não há espaço livre no disco: 0 MB de 8 MB".
+> O disco tem menos espaço do que o pacote precisa, e a mensagem diz quanto tem e quanto falta ter. Apague arquivos ou remova um programa, e instale de novo.
 
 > [!PROBLEM] Aparece "este verbo precisa de um nome de pacote" depois de pckmgr install.
 > Faltou o nome do pacote depois de install, como em pckmgr install scc.

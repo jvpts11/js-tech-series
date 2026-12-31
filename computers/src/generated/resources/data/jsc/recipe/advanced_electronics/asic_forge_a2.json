@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     },
     {
       "count": 3,
@@ -27,7 +27,7 @@
     },
     {
       "count": 4,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   ],
   "outputs": [

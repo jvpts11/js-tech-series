@@ -17,7 +17,6 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.TerminalSelectPayload;
 import dev.jstech.computers.operation.payload.terminal.MoveDestinations;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.connect.Connection;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -194,6 +193,7 @@ public final class NetworkOperationGameTests {
         // The largest NVMe drives of the Standard, the rack's era: its bays refuse the Advanced ones.
         rackBe.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_2)));
         rackBe.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_2)));
+        TestWorldBuilder.giveSystem(rackBe, 0);
 
         /*
          * A large INSERT: far beyond one tick of the server's RAM-bounded write rate, so it is
@@ -249,7 +249,7 @@ public final class NetworkOperationGameTests {
         TestWorldBuilder.mountDefaultServer(rackBe, 0);
 
         // A large pull into a roomy sink, so it spans many ticks (it cannot finish before we cut it).
-        final long seeded = 8_000L;
+        final long[] seeded = {8_000L};
         final ItemStackHandler dest = new ItemStackHandler(1000);
         final java.util.concurrent.atomic.AtomicBoolean gone = new java.util.concurrent.atomic.AtomicBoolean(false);
         final java.util.concurrent.atomic.AtomicReference<
@@ -257,11 +257,14 @@ public final class NetworkOperationGameTests {
                 new java.util.concurrent.atomic.AtomicReference<>();
 
         helper.startSequence()
-                .thenExecuteAfter(SETTLE + 6, () -> rackBe.getServerStorage(0).insert(Items.COBBLESTONE, seeded))
+                // The drive its system is on takes a little less: a share of it is the system's.
+                .thenExecuteAfter(SETTLE + 6, () -> seeded[0] = rackBe.getServerStorage(0).insert(Items.COBBLESTONE,
+                        seeded[0]))
                 // Let the in-RAM catalog see the seeded items before the SELECT locks against it.
                 .thenExecuteAfter(2, () -> {
                     final var op = mainframe.submitNetworkSelect(
-                            Items.COBBLESTONE, seeded, new dev.jstech.computers.storage.ExternalDataPort(dest, null), "test", null);
+                            Items.COBBLESTONE, seeded[0], new dev.jstech.computers.storage.ExternalDataPort(dest, null),
+                            "test", null);
                     helper.assertTrue(op != null, "the SELECT should dispatch on a running mainframe");
                     op.abortWhen(gone::get);
                     opBox.set(op);
@@ -281,9 +284,9 @@ public final class NetworkOperationGameTests {
                     }
                     final long inNet = NetworkStorage.of(helper.getLevel(), mainframe.networkUuid())
                             .count(Items.COBBLESTONE);
-                    helper.assertTrue(inDest > 0L && inDest < seeded,
+                    helper.assertTrue(inDest > 0L && inDest < seeded[0],
                             "it moved some but not all before aborting; inDest=" + inDest);
-                    helper.assertTrue(inDest + inNet == seeded,
+                    helper.assertTrue(inDest + inNet == seeded[0],
                             "no items lost or created on abort; dest=" + inDest + " net=" + inNet);
                 })
                 .thenSucceed();

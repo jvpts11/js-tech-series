@@ -12,6 +12,7 @@ import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * What every client test of a desktop does the same way: starting a program from the Start menu, finding a
@@ -33,6 +34,17 @@ public final class DesktopSteps {
         final int item = desktop.launcherLabels().indexOf(label);
         ctx.assertTrue(item >= 0, "the Start menu must list " + label + "; got " + desktop.launcherLabels());
         ctx.click(desktop.startMenuItemX(item), desktop.startMenuItemY(item));
+    }
+
+    /**
+     * Opens the Start menu, types {@code label} and presses Enter, for the systems whose menu is searched as it is
+     * typed at and keeps on its first page only what is pinned there.
+     */
+    public static void launchTyped(final ClientTestContext ctx, final String label) {
+        final DesktopScreen desktop = ctx.screen(DesktopScreen.class);
+        ctx.click(desktop.startButtonX(), desktop.startButtonY());
+        ctx.type(label);
+        ctx.key(GLFW.GLFW_KEY_ENTER);
     }
 
     /**

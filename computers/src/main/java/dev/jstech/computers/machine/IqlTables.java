@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
@@ -21,14 +22,17 @@ import dev.jstech.computers.database.SystemTables;
 import dev.jstech.computers.database.TableHolds;
 import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.neural.NeuralMachines;
+import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.crafting.CraftPlaces;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IqlTable;
@@ -54,10 +58,12 @@ import dev.jstech.core.world.event.WorldEvents;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -89,8 +95,11 @@ public final class IqlTables {
     public static final List<String> ITEMS = List.of("item", "qty", "server", "tag", "enchant");
     /** The servers: the name, what they hold, the room they have left and their age. */
     public static final List<String> SERVERS = List.of("name", "used", "free", "era");
-    /** The servers' disks: the disk, its server, its kind, how many items it holds and how many it has. */
-    public static final List<String> DISKS = List.of("disk", "server", "tier", "size", "used");
+    /**
+     * The servers' disks: the disk, its server, its kind, how many items it holds and how many it has, and how many
+     * more there is room for, which is less than the two leave where the server's system and files are on it too.
+     */
+    public static final List<String> DISKS = List.of("disk", "server", "tier", "size", "used", "free");
     /**
      * The Operations in flight, then the log: the id, the verb, the state, the item, how far it went, and the
      * statement it came from, typed or built.
@@ -119,6 +128,15 @@ public final class IqlTables {
     /** What is locked on the network, which no Operation takes until it is unlocked: the item and how many. */
     public static final List<String> LOCKS = List.of("item", "qty", "tag", "enchant", "name", "owner", "left", "warm",
             "network");
+    /**
+     * The models the network knows (computers/docs/design/ai.md), a row a model file: its name, its architecture, how
+     * many parameters it has and what it weighs on a disk in bytes, the window it reads at once in tokens, the file it
+     * is, the machine whose disk keeps that file, and the machines that have it loaded in memory.
+     */
+    public static final List<String> MODELS = List.of("name", "kind", "parameters", "bytes", "window", "file", "host",
+            "loaded");
+    /** The table of the network's models. */
+    public static final String MODELS_TABLE = "models";
     /** The table of what the computer asking holds, which a studio counts on the computer it runs on. */
     public static final String LOCAL_TABLE = "local";
     /**
@@ -131,7 +149,8 @@ public final class IqlTables {
      * other mods' come after.
      */
     public static final List<String> TABLES = Stream.concat(Stream.of("items", "servers", "disks", "operations",
-            "recipes", "computers", "events", "power", LOCAL_TABLE, "locks"), SystemTables.NAMES.stream()).toList();
+            "recipes", "computers", "events", "power", LOCAL_TABLE, "locks", MODELS_TABLE),
+            SystemTables.NAMES.stream()).toList();
     /** The table of what the player typing at a prompt carries, which no network keeps: its columns. */
     public static final String INVENTORY_TABLE = "inventory";
     public static final List<String> INVENTORY_COLUMNS = List.of("item", "qty", "slot", "tag", "enchant");
@@ -159,6 +178,13 @@ public final class IqlTables {
             "inventory is what the player typing at a prompt carries: QUERY it there");
     private static final TextKey SHARED_NAME = TextKey.of("jsc.iql.table.shared_name",
             "More than one table is named %s: write its id, one of %s");
+    private static final TextKey NO_SUCH_STATE = TextKey.of("jsc.iql.table.no_such_state",
+            "no Operation is ever %s: its state is one of %s");
+    /* Every state the operations table writes of one, in the order an Operation may go through them. */
+    private static final List<String> OPERATION_STATES = Stream.of(OperationRecord.STATUS_PENDING,
+            OperationRecord.STATUS_PROCESSING, OperationRecord.STATUS_WAITING, OperationRecord.STATUS_RESOURCE_LOCKED,
+            OperationRecord.STATUS_COMPLETED, OperationRecord.STATUS_PARTIAL, OperationRecord.STATUS_FAILED,
+            OperationRecord.STATUS_DISCARDED).map(OperationRecord::statusName).toList();
     /** Ticks of the world's clock in one of its minutes. */
     private static final double TICKS_PER_MINUTE = 1_000.0 / 60.0;
     /* Ticks in one of the world's days, which the operations table's day counts. */
@@ -201,6 +227,7 @@ public final class IqlTables {
             case "power" -> powerRows(level, network);
             case LOCAL_TABLE -> held(operations.heldHere());
             case "locks" -> locks(level, network);
+            case MODELS_TABLE -> models(level, network);
             default -> SystemTables.columnsOf(table) != null ? SystemTables.rows(level, network, table)
                     : IqlStateTables.rows(level, network, state);
         };
@@ -317,6 +344,16 @@ public final class IqlTables {
         return NO_SUCH_TABLE.with(object);
     }
 
+    /**
+     * Why {@code where} can keep no row of {@code object}: it asks the operations table for a state no Operation ever
+     * has, which was answered as no rows with one running. Null for a WHERE that may keep some.
+     */
+    @Nullable
+    public static Text problem(final String object, @Nullable final IIqlCondition where) {
+        final String asked = "operations".equalsIgnoreCase(object) ? unknownState(where) : null;
+        return asked == null ? null : NO_SUCH_STATE.with(asked, String.join(", ", OPERATION_STATES));
+    }
+
     /** What {@code host} is, as the tables of the network's machines say it: a guest by the machine it runs in. */
     public static Text kindOf(final ServerLevel level, final NetworkHosts.Host host) {
         if (host.guest() != null) {
@@ -351,6 +388,7 @@ public final class IqlTables {
                 final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
                 yield mainframe == null ? 0 : mainframe.networkIndex().handLocks().all().size();
             }
+            case MODELS_TABLE -> NeuralState.of(level.getServer()).models(network).size();
             // What a computer holds is counted on that computer; the network alone has no answer.
             case LOCAL_TABLE -> 0;
             default -> {
@@ -387,6 +425,7 @@ public final class IqlTables {
             case "power" -> POWER;
             case LOCAL_TABLE -> LOCAL;
             case "locks" -> LOCKS;
+            case MODELS_TABLE -> MODELS;
             default -> SystemTables.columnsOf(table);
         };
     }
@@ -547,6 +586,9 @@ public final class IqlTables {
                 row.put("size", Text.literal(Long.toString(spec.capacityItems())));
                 row.put("used", Text.literal(Long.toString(DriveVolumes.usedWeight(disk)
                         / StorageKey.MB_EQ_PER_ITEM)));
+                // As the server's own df says it: its system and its files take room beside the items.
+                row.put("free", Text.literal(Long.toString(OsDisks.systemDiskFreeWeight(disk)
+                        / StorageKey.MB_EQ_PER_ITEM)));
                 rows.add(row);
             }
         }
@@ -587,6 +629,44 @@ public final class IqlTables {
         return rows;
     }
 
+    /*
+     * The network's models, a row a model file. Which machines have each in memory is read once for all of them, by
+     * the model's id, rather than once a model.
+     */
+    private static List<Map<String, Text>> models(final ServerLevel level, final NetworkUuid network) {
+        final NeuralState state = NeuralState.of(level.getServer());
+        final Map<UUID, List<String>> loadedOn = new HashMap<>();
+        for (final Map.Entry<NodeUuid, List<NeuralState.Loaded>> machine : state.allLoaded().entrySet()) {
+            for (final NeuralState.Loaded loaded : machine.getValue()) {
+                if (loaded.network().equals(network)) {
+                    loadedOn.computeIfAbsent(loaded.model().id(), id -> new ArrayList<>())
+                            .add(hostName(level, network, machine.getKey()));
+                }
+            }
+        }
+        final List<Map<String, Text>> rows = new ArrayList<>();
+        for (final NeuralState.ModelEntry entry : state.models(network)) {
+            final ModelFile model = entry.model();
+            final Map<String, Text> row = new LinkedHashMap<>();
+            row.put("name", Text.literal(model.name()));
+            row.put("kind", Text.literal(model.architecture().serializedName()));
+            row.put("parameters", Text.literal(Long.toString(model.parameters())));
+            row.put("bytes", Text.literal(Long.toString(model.bytes())));
+            row.put("window", Text.literal(Long.toString(model.window())));
+            row.put("file", Text.literal(entry.path()));
+            row.put("host", Text.literal(hostName(level, network, entry.via())));
+            row.put("loaded", Text.literal(String.join(", ", loadedOn.getOrDefault(model.id(), List.of()))));
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    /* The name the machine {@code node} answers to on {@code network}, or its short id when it is not in reach. */
+    private static String hostName(final ServerLevel level, final NetworkUuid network, final NodeUuid node) {
+        return HostIndex.nodeOf(level, network, node).map(NetworkHosts.Host::hostname)
+                .orElse(ShortId.of(node.asString()));
+    }
+
     private static List<Map<String, Text>> operations(final ServerLevel level, final NetworkUuid network,
                                                       final OperationsService operations) {
         final List<Map<String, Text>> rows = new ArrayList<>();
@@ -622,6 +702,27 @@ public final class IqlTables {
         return rows;
     }
 
+    /* The state {@code where} asks an Operation to be in, or not, that is none of theirs; null when there is none. */
+    @Nullable
+    private static String unknownState(@Nullable final IIqlCondition where) {
+        return switch (where) {
+            case null -> null;
+            case IIqlCondition.Comparison one -> ("state".equalsIgnoreCase(one.field())
+                    || "status".equalsIgnoreCase(one.field()))
+                    && (one.op() == IIqlCondition.Op.EQ || one.op() == IIqlCondition.Op.NEQ)
+                    && !OPERATION_STATES.contains(one.value().toLowerCase(Locale.ROOT)) ? one.value() : null;
+            case IIqlCondition.And both -> unknownStateOf(both.left(), both.right());
+            case IIqlCondition.Or either -> unknownStateOf(either.left(), either.right());
+            case IIqlCondition.Not not -> unknownState(not.inner());
+        };
+    }
+
+    @Nullable
+    private static String unknownStateOf(final IIqlCondition left, final IIqlCondition right) {
+        final String first = unknownState(left);
+        return first != null ? first : unknownState(right);
+    }
+
     private static Map<String, Text> operation(final String id, final String verb, final String state,
                                                final Text item, final long moved, final long requested,
                                                final String priority) {
@@ -629,6 +730,8 @@ public final class IqlTables {
         row.put("id", Text.literal(id));
         row.put("verb", Text.literal(verb));
         row.put("state", Text.literal(state.toLowerCase(Locale.ROOT)));
+        // What a WHERE may call it too, as an item's quantity goes by more than one name.
+        row.put("status", row.get("state"));
         row.put("item", item);
         row.put("moved", Text.literal(Long.toString(moved)));
         row.put("requested", Text.literal(Long.toString(requested)));

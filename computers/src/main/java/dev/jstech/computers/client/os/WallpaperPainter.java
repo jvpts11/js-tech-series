@@ -7,10 +7,11 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,7 +22,9 @@ import org.jetbrains.annotations.Nullable;
 final class WallpaperPainter {
 
     /* The systems that hang a picture of their own on whatever desktop they come up at. */
-    private static final Map<String, WallpaperStyle> SYSTEM_PICTURES = Map.of("jsc:cachyos", WallpaperStyle.CACHYOS);
+    private static final Map<String, WallpaperStyle> SYSTEM_PICTURES = Map.of("jsc:cachyos", WallpaperStyle.CACHYOS,
+            "jsc:frames_server_2003", WallpaperStyle.SERVER_2003, "jsc:frames_server_2008",
+            WallpaperStyle.SERVER_2008);
 
     private WallpaperPainter() {
     }
@@ -56,14 +59,41 @@ final class WallpaperPainter {
     }
 
     /**
-     * Fills the desktop glass {@code (0,0)-(w,h)} with {@link #styleFor}'s wallpaper.
-     *
-     * @param g    the graphics context (pose already translated to the desktop origin)
-     * @param dark whether the desktop is set to its dark theme
+     * The wallpaper {@code desktop} hangs with the player's {@code choice}: the chosen one, or its own; the theme's on
+     * GNOME, KDE Plasma and Cinnamon from the Standard on.
      */
-    static void paint(final GuiGraphics g, final int w, final int h, final ResourceLocation desktopId,
-                      final Platform platform, final String choice, final boolean dark, @Nullable final Era era,
-                      @Nullable final ResourceLocation osId) {
-        styleFor(desktopId, platform, choice, era, osId).paint(g, w, h, dark);
+    static IWallpaper of(final DesktopState desktop, final String choice) {
+        final DesktopPrefs prefs = desktop.prefs();
+        final IWallpaper chosen = WallpaperShelf.byId(choice);
+        final UnixInk unix = prefs.skin().unixInk();
+        return chosen == null && unix != null ? UnixWalls.of(unix, prefs.lookEra())
+                : styleFor(desktop.desktopId(), desktop.platform(), choice, prefs.lookEra(), desktop.osId());
+    }
+
+    /**
+     * Whether the wallpaper {@code desktop} hangs is light where its icons stand. False for what is no picture of this
+     * table: CDE's backdrops, a player's own desktop or drawing, and a system whose wallpapers are gone.
+     */
+    static boolean lightBehindIcons(final DesktopState desktop) {
+        final DesktopPrefs prefs = desktop.prefs();
+        if (desktop.panelStyle() == PanelStyle.CDE || desktop.player() != null
+                || desktop.lacks(SystemTree.Role.WALLPAPER) || prefs.wallpaper().startsWith(PixWallpaper.PREFIX)) {
+            return false;
+        }
+        // Droidix keeps its icons down the right side of the screen.
+        return WallpaperTone.light(of(desktop, prefs.wallpaper()).picture(hangsDark(desktop)),
+                desktop.panelStyle() == PanelStyle.DROIDIX);
+    }
+
+    /**
+     * Whether the desktop hangs the dark picture of its wallpaper: Frames 10 and 11 set to their dark theme, and
+     * Droidix while it is dark.
+     */
+    static boolean hangsDark(final DesktopState desktop) {
+        if (desktop.panelStyle() == PanelStyle.DROIDIX) {
+            return desktop.prefs().droidixDark();
+        }
+        return desktop.prefs().darkMode() && (desktop.panelStyle() == PanelStyle.FRAMES_11
+                || desktop.panelStyle() == PanelStyle.FRAMES_10);
     }
 }

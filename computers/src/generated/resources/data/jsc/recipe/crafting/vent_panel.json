@@ -3,10 +3,10 @@
   "category": "building",
   "key": {
     "P": {
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     "S": {
-      "item": "jscore:steel_sheet"
+      "tag": "c:sheets/steel"
     }
   },
   "pattern": [

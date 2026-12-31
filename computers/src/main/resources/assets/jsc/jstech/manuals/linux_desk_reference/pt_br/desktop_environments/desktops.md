@@ -52,4 +52,4 @@ Dá para ter mais de uma no mesmo computador. Nesse caso, toda vez que ele liga 
 > [!PROBLEM] O computador é Vintage, e a tela só mostra o terminal.
 > Todas as desta página pedem hardware Legacy ou mais novo, e o Cinnamon pede Standard. Use um computador mais novo.
 
-> [!SEE] jsc:install_a_desktop, jsc:desktop_program_names, jsc:the_systems, jsc:cde
+> [!SEE] jsc:install_a_desktop, jsc:desktop_keys, jsc:desktop_program_names, jsc:the_systems, jsc:cde

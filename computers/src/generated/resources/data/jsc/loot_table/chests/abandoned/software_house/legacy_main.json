@@ -226,7 +226,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_board"
+                  "Value": "jsc:miners_board"
                 }
               },
               "function": "minecraft:set_components"
@@ -250,7 +250,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_portal"
+                  "Value": "jsc:overworld_portal"
                 }
               },
               "function": "minecraft:set_components"

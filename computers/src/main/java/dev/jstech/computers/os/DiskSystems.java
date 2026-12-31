@@ -59,16 +59,18 @@ public record DiskSystems(List<Entry> installed, int bootIndex) {
 
     /**
      * One system on a disk: which it is, what it remembers about having been met, the room its installer left off the
-     * disk, as OpenBSD's leaves the sets a player took out (none for a system installed whole), and the page file it
-     * keeps on it, which Frames sizes itself as it comes up (none for a system that keeps its swap elsewhere).
+     * disk, as OpenBSD's leaves the sets a player took out (none for a system installed whole), the page file it
+     * keeps on it, which Frames sizes itself as it comes up (none for a system that keeps its swap elsewhere), and what
+     * the programs set up on it take (none for what was installed before setups weighed anything).
      */
-    public record Entry(ResourceLocation osId, SystemWelcome welcome, int savedMb, int pageMb) {
+    public record Entry(ResourceLocation osId, SystemWelcome welcome, int savedMb, int pageMb, int programsMb) {
 
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                 ResourceLocation.CODEC.fieldOf("os").forGetter(Entry::osId),
                 SystemWelcome.CODEC.optionalFieldOf("welcome", SystemWelcome.UNSEEN).forGetter(Entry::welcome),
                 Codec.INT.optionalFieldOf("saved", 0).forGetter(Entry::savedMb),
-                Codec.INT.optionalFieldOf("page", 0).forGetter(Entry::pageMb)
+                Codec.INT.optionalFieldOf("page", 0).forGetter(Entry::pageMb),
+                Codec.INT.optionalFieldOf("programs", 0).forGetter(Entry::programsMb)
         ).apply(inst, Entry::new));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
@@ -76,22 +78,24 @@ public record DiskSystems(List<Entry> installed, int bootIndex) {
                 SystemWelcome.STREAM_CODEC, Entry::welcome,
                 ByteBufCodecs.VAR_INT, Entry::savedMb,
                 ByteBufCodecs.VAR_INT, Entry::pageMb,
+                ByteBufCodecs.VAR_INT, Entry::programsMb,
                 Entry::new);
 
         public Entry {
             welcome = welcome == null ? SystemWelcome.UNSEEN : welcome;
             savedMb = Math.max(0, savedMb);
             pageMb = Math.max(0, pageMb);
+            programsMb = Math.max(0, programsMb);
         }
 
         /** A system installed whole. */
         public Entry(final ResourceLocation osId, final SystemWelcome welcome) {
-            this(osId, welcome, 0, 0);
+            this(osId, welcome, 0, 0, 0);
         }
 
         /** A system that keeps {@code savedMb} of itself off the disk, with no page file yet. */
         public Entry(final ResourceLocation osId, final SystemWelcome welcome, final int savedMb) {
-            this(osId, welcome, savedMb, 0);
+            this(osId, welcome, savedMb, 0, 0);
         }
     }
 
@@ -190,9 +194,8 @@ public record DiskSystems(List<Entry> installed, int bootIndex) {
         if (at < 0) {
             return this;
         }
-        final List<Entry> marked = new ArrayList<>(this.installed);
-        marked.set(at, new Entry(osId, welcome, this.installed.get(at).savedMb(), this.installed.get(at).pageMb()));
-        return new DiskSystems(marked, this.bootIndex);
+        final Entry was = this.installed.get(at);
+        return this.changing(at, new Entry(osId, welcome, was.savedMb(), was.pageMb(), was.programsMb()));
     }
 
     /** The room that system's installer left off the disk, in megabytes; none for one the disk does not carry. */
@@ -207,9 +210,8 @@ public record DiskSystems(List<Entry> installed, int bootIndex) {
         if (at < 0) {
             return this;
         }
-        final List<Entry> trimmed = new ArrayList<>(this.installed);
-        trimmed.set(at, new Entry(osId, this.installed.get(at).welcome(), mb, this.installed.get(at).pageMb()));
-        return new DiskSystems(trimmed, this.bootIndex);
+        final Entry was = this.installed.get(at);
+        return this.changing(at, new Entry(osId, was.welcome(), mb, was.pageMb(), was.programsMb()));
     }
 
     /** The page file that system keeps on the disk, in megabytes; none for one the disk does not carry. */
@@ -225,8 +227,29 @@ public record DiskSystems(List<Entry> installed, int bootIndex) {
             return this;
         }
         final Entry was = this.installed.get(at);
+        return this.changing(at, new Entry(osId, was.welcome(), was.savedMb(), mb, was.programsMb()));
+    }
+
+    /** What the programs set up on that system take on the disk, in megabytes. */
+    public int programsMbOf(@Nullable final ResourceLocation osId) {
+        final int at = this.indexOf(osId);
+        return at < 0 ? 0 : this.installed.get(at).programsMb();
+    }
+
+    /** The same disk, with that system's programs taking {@code mb}; one it does not carry changes nothing. */
+    public DiskSystems holding(final ResourceLocation osId, final int mb) {
+        final int at = this.indexOf(osId);
+        if (at < 0) {
+            return this;
+        }
+        final Entry was = this.installed.get(at);
+        return this.changing(at, new Entry(osId, was.welcome(), was.savedMb(), was.pageMb(), mb));
+    }
+
+    /* The same disk, with the system at that place written down anew. */
+    private DiskSystems changing(final int at, final Entry entry) {
         final List<Entry> next = new ArrayList<>(this.installed);
-        next.set(at, new Entry(osId, was.welcome(), was.savedMb(), mb));
+        next.set(at, entry);
         return new DiskSystems(next, this.bootIndex);
     }
 }

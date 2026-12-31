@@ -80,11 +80,12 @@ public final class FilesApps {
 
     /**
      * Has every open explorer ask the disk again, whatever folder each is on; one on a monitor's face the player is
-     * out of sight of asks nothing, since its machine would not answer.
+     * out of sight of asks nothing, since its machine would not answer, and one in sight no more often than a face
+     * asks, whatever is writing on the disk meanwhile.
      */
     public static void refreshAll() {
         for (final FilesApp app : List.copyOf(OPEN)) {
-            if (!app.onFace() || FaceReach.near(app.host())) {
+            if (!app.onFace() || app.faceAsksNow()) {
                 app.refresh();
             }
         }

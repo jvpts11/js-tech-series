@@ -42,7 +42,11 @@ final class SeismicViewerTexts {
     static final TextKey CANCEL = TextKey.of("jsc.seismic_viewer.cancel", "Cancel");
     static final TextKey PICK = TextKey.of("jsc.seismic_viewer.pick", "Pick a survey station to open");
     static final TextKey NO_SURVEY = TextKey.of("jsc.seismic_viewer.no_survey",
-            "This station has not recorded a survey yet.");
+            "%s has no survey yet: start one in its window.");
+    static final TextKey STILL_RECORDING = TextKey.of("jsc.seismic_viewer.still_recording",
+            "%s is recording its first survey: open it once it is recorded.");
+    static final TextKey OPEN_STATION = TextKey.of("jsc.seismic_viewer.open_station", "Open station...");
+    static final TextKey ASKING = TextKey.of("jsc.seismic_viewer.asking", "Asking for the survey of %s");
     // Volume
     static final TextKey FOUND = TextKey.of("jsc.seismic_viewer.found", "Found");
     static final TextKey ABOUT = TextKey.of("jsc.seismic_viewer.about", "~%s");
@@ -139,7 +143,7 @@ final class SeismicViewerTexts {
     static final TextKey ONLY = TextKey.of("jsc.seismic_viewer.only", "%s only");
     static final TextKey EXPORTED = TextKey.of("jsc.seismic_viewer.exported", "Map sent to the printer: %s");
     static final TextKey NO_PRINTER = TextKey.of("jsc.seismic_viewer.no_printer",
-            "No printer on the network to print the map");
+            "The map was not printed");
     static final TextKey VIEW_SAVED = TextKey.of("jsc.seismic_viewer.view_saved", "View saved: %s");
     static final TextKey VIEW_UNREAD = TextKey.of("jsc.seismic_viewer.view_unread", "Not a Seismic Viewer view");
     // Ore names, for the ores the game has; any other is called by its block's name.

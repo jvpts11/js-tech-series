@@ -17,11 +17,15 @@ import dev.jstech.computers.crafting.CraftCheck;
 import dev.jstech.computers.database.DatabaseFiles;
 import dev.jstech.computers.eventlog.NetworkEvent;
 import dev.jstech.computers.eventlog.NetworkEventLog;
+import dev.jstech.computers.messenger.MessengerRoom;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.IndexUpkeep;
 import dev.jstech.computers.operation.MoveLabels;
+import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.OperationStatements;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.social.MessengerActions;
+import dev.jstech.computers.operation.payload.social.MessengerPlace;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -36,6 +40,7 @@ import dev.jstech.computers.program.iql.IqlRestore;
 import dev.jstech.computers.program.iql.IqlScript;
 import dev.jstech.computers.program.iql.IqlScrub;
 import dev.jstech.computers.program.iql.IqlTable;
+import dev.jstech.computers.program.iql.IqlTell;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
@@ -84,7 +89,7 @@ final class IqlRequests {
     private static final TextKey NO_STATEMENT = TextKey.of("jsc.iql.request.no_statement",
             "%s %s kept no statement to run again");
     private static final TextKey RETRIED = TextKey.of("jsc.iql.request.retried", "%s %s run again: %s");
-    private static final TextKey CHECK_NONE = TextKey.of("jsc.iql.request.check_none",
+    static final TextKey CHECK_NONE = TextKey.of("jsc.iql.request.check_none",
             "nothing on this network makes %s");
     private static final TextKey CHECK_FULL = TextKey.of("jsc.iql.request.check_full",
             "%s %s can be made now: it takes %s");
@@ -99,6 +104,12 @@ final class IqlRequests {
     private static final TextKey NOT_EXPORTED = TextKey.of("jsc.iql.request.not_exported",
             "could not write %s on this computer");
     private static final TextKey UNKNOWN_ITEM = TextKey.of("jsc.iql.request.unknown_item", "no such item: %s");
+    private static final TextKey NO_MESSENGER = TextKey.of("jsc.iql.request.no_messenger",
+            "no server of this network runs the Messenger Service, so there is nobody to tell");
+    private static final TextKey NO_OPEN_ROOM = TextKey.of("jsc.iql.request.no_open_room",
+            "the Messenger has no open room: name one after IN");
+    private static final TextKey NO_ROOM = TextKey.of("jsc.iql.request.no_room", "the Messenger has no room called %s");
+    private static final TextKey TOLD = TextKey.of("jsc.iql.request.told", "said in %s");
     /* How many rows of a table or a log an EXPORT writes at most. */
     private static final int MOST_ROWS = 4_096;
 
@@ -125,7 +136,25 @@ final class IqlRequests {
                     this.terminal.originLabel(MoveLabels.IQL));
             case IqlScrub scrub -> ScrubRun.start(mainframe, scrub, this.terminal.originLabel(MoveLabels.IQL));
             case IqlComposed composed -> ComposedRun.start(mainframe, this.iql, composed);
+            case IqlTell tell -> tell(mainframe, tell);
         };
+    }
+
+    /* The network's own words in its Messenger, for whoever is in the room, at a computer or with a phone. */
+    private ICliComputer.OpResult tell(final MainframeBlockEntity mainframe, final IqlTell tell) {
+        final MessengerPlace place = MessengerPlace.on(this.level, mainframe.networkUuid());
+        if (place == null) {
+            return ICliComputer.OpResult.fail(NO_MESSENGER);
+        }
+        final MessengerRoom room = place.book().rooms().stream().filter(one -> tell.room().isEmpty()
+                ? one.reach() != MessengerRoom.Reach.PRIVATE : one.name().equalsIgnoreCase(tell.room())).findFirst()
+                .orElse(null);
+        if (room == null) {
+            return ICliComputer.OpResult.fail(tell.room().isEmpty() ? NO_OPEN_ROOM.text()
+                    : NO_ROOM.with(tell.room()));
+        }
+        MessengerActions.announce(place, room, tell.words());
+        return ICliComputer.OpResult.ok(TOLD.with(room.name()));
     }
 
     private ICliComputer.OpResult lifecycle(final MainframeBlockEntity mainframe, final IqlLifecycle asked) {
@@ -191,7 +220,13 @@ final class IqlRequests {
     }
 
     private ICliComputer.OpResult check(final MainframeBlockEntity mainframe, final IqlCheckCraft asked) {
-        final StorageKey key = StorageKey.byName(asked.item());
+        /*
+         * The item is read as every verb that acts on one reads it: by its id, with or without the mod's name in
+         * front, or by the name the game shows. Read by Minecraft's ids alone, it knew nothing a CRAFT would make.
+         */
+        final NetworkUuid network = mainframe.networkUuid();
+        final StorageKey key = ItemNames.exactly(asked.item(),
+                network == null ? Map.of() : NetworkStorage.of(this.level, network).query());
         if (key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(asked.item()));
         }

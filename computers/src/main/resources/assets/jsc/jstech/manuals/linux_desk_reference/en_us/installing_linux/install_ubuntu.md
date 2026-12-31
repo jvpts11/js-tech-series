@@ -6,7 +6,7 @@ order: 286
 
 Ubuntu has its own installer, which asks three things: where the system goes, what the computer is called, and whether a desktop comes with it. You start it from Ubuntu's install medium, the disc or stick a system is installed from ([](jsc:installing)). Put it in a drive joined to the computer, press [[F12]] as the computer starts, and pick the medium ([](jsc:boot_menu)).
 
-You need a Legacy computer or newer, and a disk with 8,192 MB of room. For a desktop, the computer also has to be on a network with a Mirror ([](jsc:mirror_and_packages)).
+You need a Legacy computer or newer, and a disk with 8,192 MB of room. The desktops come on the disc too, so you need no network to have one.
 
 > [!DEFINE] Install medium
 > The disc or stick a system is installed from. The installer is the program on it.
@@ -55,7 +55,7 @@ It worked when the computer starts from its own disk and stops at a prompt, or a
 ## If something goes wrong
 
 > [!PROBLEM] The Desktop page says "No Mirror answers, so it comes up at its terminal."
-> There is no desktop to choose, and the system starts at its prompt. Connect the computer to a network with a Mirror, then add a desktop after the first boot ([](jsc:install_a_desktop)).
+> The installer did not come from the disc, or the computer is older than every desktop. The system starts at its prompt. Add a desktop after the first boot ([](jsc:install_a_desktop)).
 
 > [!PROBLEM] The first page says "There is not room for Ubuntu here."
 > The choice under the cursor has no room for it. Choose another disk, or an entire one.

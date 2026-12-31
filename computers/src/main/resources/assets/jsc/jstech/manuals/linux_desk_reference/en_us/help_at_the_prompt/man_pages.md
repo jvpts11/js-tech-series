@@ -9,13 +9,13 @@ man shows the manual page of a command: what it does, how you type it and its op
 
 When the manuals of the series hold a page for the command, such as those of this book, man opens that page in the pager, which shows it a screen at a time. When they hold none, man prints the command's own page on the terminal, under its name in capitals, such as LS(1).
 
-On UNIX System V, FreeBSD, OpenBSD and NetBSD, man also reads the other entries of the manuals, by name. An entry named by its last part, such as graphics-cards, opens in the pager as a page of section 7. The entry on graphics cards is one of them ([](jsc:graphics_cards)). On Linux, info reads those ([](jsc:info_keys)).
+On every Unix but the Linuxes, from UNIX System V and the BSDs to Solarix, PK-UX and Quince OS X, man also reads the other entries of the manuals, by name. An entry named by its last part, such as graphics-cards, opens in the pager as a page of section 7. The entry on graphics cards is one of them ([](jsc:graphics_cards)). On Linux, info reads those ([](jsc:info_keys)).
 
 ## Using man
 
 1. Type man and a command's name, such as man ls.
 2. Read the page, then press q to return to the prompt.
-3. On UNIX System V or a BSD, type man graphics-cards to read the entry on graphics cards.
+3. On a Unix that is no Linux, type man graphics-cards to read the entry on graphics cards.
 
 {{table}} shows the keys that move you through a page.
 

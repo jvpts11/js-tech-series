@@ -1,0 +1,13 @@
+{
+  "bar": "#FFF8F8FA",
+  "black": "#FF000000",
+  "blue": "#FF007AFF",
+  "field": "#FFF0F0F4",
+  "frame": "#FFD0D0D6",
+  "ground": "#FFE4E4EA",
+  "ink": "#FF3A3A40",
+  "line": "#FFC4C6CC",
+  "soft": "#FF8A8A90",
+  "track": "#FFD8DCE4",
+  "white": "#FFFFFFFF"
+}

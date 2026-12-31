@@ -17,8 +17,10 @@ Table: The drive letters
 | Letter | Which drive it is |
 | --- | --- |
 | `C:` | The disk, or the partition of a disk, that MC-DOS started from. |
-| D: and up | The other disks in the disk slots and their partitions, then the readers, the Dock Station bays and the case-front drives. Each takes the lowest free letter when it first joins the computer, and keeps it. |
-| `A: and B:` | Never. The machine has no drive A: and no drive B:. |
+| `A: and B:` | The first two floppy drives. A third one takes a letter from D: up. |
+| D: and up | The other disks in the disk slots and their partitions, then the other drives: the readers, the Dock Station bays and the ones in the case's front. |
+
+Each drive takes the lowest letter free for its kind when it first joins the computer, and keeps it. A floppy drive that had another letter in an older world keeps that one.
 
 Removable drives are the ones you join to the computer ([](jsc:drives)). Data disks are the disks in its slots ([](jsc:disks)). A partition in a file system MC-DOS cannot read, such as one Linux made, gets no letter.
 
@@ -64,7 +66,7 @@ Type a command's name, a space and /? to read its page at the prompt. Typing hel
 
 ## If something goes wrong
 
-> [!PROBLEM] The prompt says "command not found: HELLO".
+> [!PROBLEM] The prompt says "Bad command or file name".
 > No command or program of that name is in the folder you are in or on the search path. Check the spelling, or type the full path, such as C:\\TOOLS\\HELLO. [Finding a command](jsc:finding_a_command) explains the rest.
 
 > [!PROBLEM] The prompt says "E:\\ The system cannot find the drive specified."

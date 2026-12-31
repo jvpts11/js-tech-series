@@ -202,7 +202,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_homepage"
+                  "Value": "jsc:steves_home_page"
                 }
               },
               "function": "minecraft:set_components"

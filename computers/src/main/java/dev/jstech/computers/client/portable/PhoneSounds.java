@@ -72,6 +72,11 @@ final class PhoneSounds {
         play(device, ComputingSounds.PHONE_RECORD, 1.0F);
     }
 
+    /** A telephone being looked for rings, as loud as it goes though its player had it silent. */
+    static void find() {
+        AudioEngine.playOnScreen(ComputingSounds.PHONE_ALARM, 1.0F, 1.0F);
+    }
+
     private static void play(final UUID device, final SoundKey sound, final float share) {
         final int volume = PortableViews.setup(device).value(MobileSetting.VOLUME);
         if (volume > 0) {

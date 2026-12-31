@@ -269,12 +269,13 @@ public final class ConfigFileGameTests {
                 "balance.crafting_work_scale",
                 "balance.program_machine_micros", "balance.program_server_micros", "power.draw_energy",
                 "printing.enchanted_books", "update.cost",
-                "hardware.psu_failures", "hardware.psu_life_multiplier", "temperature.ambient_base",
-                "temperature.biome_factor", "temperature.nether_extra", "temperature.restart_below_c",
-                "item_loss.power_loss", "item_loss.network_split", "item_loss.network_conflict",
-                "item_loss.corruption", "boot.show_boot_menu", "install_by_hand.gentoo_every_step",
-                "install_by_hand.arch_every_step", "prompt.list_commands", "soundfoundry.catalog",
-                "soundfoundry.ethernet_kilobytes_per_second", "programs.outside_components",
+                "hardware.psu_failures", "hardware.psu_life_multiplier", "hardware.monitors_on_cabinets",
+                "temperature.ambient_base", "temperature.biome_factor", "temperature.nether_extra",
+                "temperature.restart_below_c", "item_loss.power_loss", "item_loss.network_split",
+                "item_loss.network_conflict", "item_loss.corruption", "boot.show_boot_menu",
+                "install_by_hand.gentoo_every_step", "install_by_hand.arch_every_step", "prompt.list_commands",
+                "soundfoundry.catalog", "soundfoundry.ethernet_kilobytes_per_second", "programs.outside_components",
+                "programs.player_system_memory_mb",
                 "wireless.lost_device_hours", "survival.own_chain", "survival.working_ruin_chance"));
         // Each abandoned building's table of three, named by the building.
         for (final AbandonedBuilding building : AbandonedBuilding.values()) {
@@ -289,7 +290,7 @@ public final class ConfigFileGameTests {
                 "teracoin.fixed_difficulty", "teracoin.most_adjustment", "teracoin.adjust_blocks",
                 "teracoin.rare_item_chance", "teracoin.rare_items", "teracoin.quantum_attacks",
                 "teracoin.printer.prices", "ethera.target_seconds", "ethera.reward", "ethera.merge_height",
-                "ai.list", "ai.slop"));
+                "ai.list", "ai.slop", "ai.idle_conversation_minutes"));
         same(helper, computers, ComputersServerConfig.FILE.keys().stream().map(ConfigKey::dottedPath).toList(),
                 "the computers' settings");
         same(helper, "jstech-audio.json", AudioSettings.FILE.fileName(), "the player's sound file");

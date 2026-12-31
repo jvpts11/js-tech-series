@@ -12,16 +12,20 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.operation.payload.program.GuestConsoles;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.virt.GuestHosts;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.VirtualHosts;
 import dev.jstech.computers.os.virt.Zones;
+import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
+import dev.jstech.testkit.gametest.GameTestPlayers;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TerminalAt;
+import dev.jstech.tests.testkit.computers.TestFetchCommand;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -44,8 +49,10 @@ public final class GuestZoneGameTests {
     private static final String ARENA = "empty";
     private static final int SETTLE = 10;
     private static final String ZONE = "web";
+    private static final String GUEST = "ledger";
     private static final ResourceLocation SOLARIX = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "solarix_10");
+    private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu");
     /* A program that keeps running until its computer stops it. */
     private static final String KEEPER = """
             using System.*;
@@ -104,6 +111,48 @@ public final class GuestZoneGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A virtual machine's console is the guest's own: what is typed there runs in it, on its files and under its name,
+     * and a tool left in front of it goes on to its end by itself, leaving the terminal of the computer that runs the
+     * guest free. A window has it open only while the guest runs.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void guestConsole_isATerminalOfTheGuestsOwn(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity machine = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(new BlockPos(2, 2, 2), UBUNTU);
+        final TerminalAt terminal = new TerminalAt(machine, helper.getLevel());
+        final ServerPlayer steve = GameTestPlayers.connected(helper, "steve");
+        final GuestKey[] guest = new GuestKey[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(VirtualHosts.create(machine, GUEST, "jsc:debian", 1, 512).ok()
+                            && VirtualHosts.start(machine, GUEST, helper.getLevel().getGameTime()).ok(),
+                            "the computer makes and starts a virtual machine");
+                    guest[0] = GuestConsoles.running(machine, GUEST);
+                    helper.assertTrue(guest[0] != null && machine.openGuestConsole(guest[0], steve, 3,
+                            machine.hostAddress()), "its console opens in a window");
+                    final String named = machine.asGuest(guest[0], () -> terminal.type("hostname"));
+                    helper.assertTrue(named.contains(GUEST), "a line typed there is the guest's; got " + named);
+                    machine.asGuest(guest[0], () -> terminal.type("echo inside > note.txt"));
+                    helper.assertTrue(machine.asGuest(guest[0], () -> terminal.type("cat note.txt")).contains("inside")
+                            && !terminal.type("cat note.txt").contains("inside"), "on the guest's own files");
+                    TestFetchCommand.forget(nodeId(helper, machine, guest[0]));
+                    machine.asGuest(guest[0], () -> terminal.type(TestFetchCommand.NAME));
+                    helper.assertTrue(machine.asGuest(guest[0], terminal::busy) && !terminal.busy(),
+                            "a tool has the guest's terminal, and the computer's own is free");
+                })
+                .thenExecuteAfter(TestFetchCommand.WORK + SETTLE, () -> {
+                    helper.assertTrue(!machine.asGuest(guest[0], terminal::busy)
+                                    && TestFetchCommand.fetched(nodeId(helper, machine, guest[0])),
+                            "it goes on to its end by itself, and does its work there");
+                    VirtualHosts.stop(machine, GUEST);
+                    helper.assertTrue(GuestConsoles.running(machine, GUEST) == null,
+                            "stopped, it has no console to open");
+                    GameTestPlayers.leave(steve);
+                })
+                .thenSucceed();
+    }
+
     /** A zone goes by the number it booted with until it halts: halting another moves nothing that runs in it. */
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void haltingAZone_leavesTheOthersAsTheyRun(final GameTestHelper helper) {
@@ -148,6 +197,12 @@ public final class GuestZoneGameTests {
                             final Zones.Verb verb, final String zone) {
         final VirtualHosts.Result done = Zones.act(machine, verb, zone, 0, -1);
         helper.assertTrue(done.ok(), verb + " " + zone + ": " + done.message().english());
+    }
+
+    /* The name a tool run in the guest {@code key} of {@code machine} knows its computer by. */
+    private static String nodeId(final GameTestHelper helper, final PersonalComputerBlockEntity machine,
+                                 final GuestKey key) {
+        return machine.asGuest(key, () -> new ServerCliComputer(machine, helper.getLevel()).nodeId());
     }
 
     /* Asks {@code question} of the guest {@code key} of {@code machine}, as the machine it is. */

@@ -174,12 +174,21 @@ public final class SoundfoundryApp implements IDesktopApp {
     }
 
     @Override
-    public String saveState() {
-        return (playlistShown ? "1" : "0") + (playerShaded ? "1" : "0") + (listShaded ? "1" : "0") + ":" + scroll;
+    public void shares(final SharedFields fields) {
+        fields.on("playlist", () -> playlistShown, told -> playlistShown = told)
+                .on("vinyl", () -> vinylShown, told -> vinylShown = told)
+                .on("player_shaded", () -> playerShaded, told -> playerShaded = told)
+                .on("list_shaded", () -> listShaded, told -> listShaded = told)
+                .number("scroll", () -> scroll, told -> scroll = Math.max(0, told))
+                .numbers("picked", () -> picked, told -> {
+                    picked.clear();
+                    picked.addAll(told);
+                });
     }
 
+    /** The player's form was kept in words of its own before the machine kept the rest with it. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         if (state.length() < 4 || state.charAt(3) != ':') {
             return;
         }

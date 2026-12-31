@@ -75,6 +75,6 @@ making: jsc:exa_kvm_switch
 > Put a computer in the rack.
 
 > [!PROBLEM] The channel says OFF.
-> That machine is not running. Open the rack and click the power button on the machine's faceplate ([](jsc:server_racks)).
+> That machine is not running. Pick its row, then press the power button beside the monitor's frame: it turns on, and the row says ONLINE. The power button on the machine's faceplate, in the rack, does the same ([](jsc:server_racks)).
 
 > [!SEE] jsc:server_racks, jsc:rack_equipment, jsc:monitors

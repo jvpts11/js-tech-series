@@ -12,6 +12,8 @@ import dev.jstech.computers.os.GreeterSessions;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
+import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.terminal.IComputerTerminalHost;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -37,6 +39,8 @@ public record GreeterPayload(IHostAddress hostPos, String greeter, String system
 
     /** The most sessions a greeter lists. */
     public static final int MOST_SESSIONS = 12;
+    /** The most letters of the machine's name the greeter is sent, which is what its wire form takes. */
+    public static final int MOST_NAME = 64;
 
     public static final CustomPacketPayload.Type<GreeterPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "greeter"));
@@ -47,7 +51,7 @@ public record GreeterPayload(IHostAddress hostPos, String greeter, String system
             ByteBufCodecs.stringUtf8(64), GreeterPayload::system,
             ByteBufCodecs.stringUtf8(80).apply(ByteBufCodecs.list(MOST_SESSIONS)), GreeterPayload::sessions,
             ByteBufCodecs.stringUtf8(80), GreeterPayload::chosen,
-            ByteBufCodecs.stringUtf8(64), GreeterPayload::machine,
+            ByteBufCodecs.stringUtf8(MOST_NAME), GreeterPayload::machine,
             GreeterPayload::new);
 
     public GreeterPayload {
@@ -61,9 +65,10 @@ public record GreeterPayload(IHostAddress hostPos, String greeter, String system
         if (system == null || machine.console() == null || machine.console().greeted()) {
             return null;
         }
-        final List<String> desktops = OsDisks.installedDesktopIds(system, machine.console()).stream()
+        final List<String> desktops = desktopsOf(system, machine.console()).stream()
                 .map(ResourceLocation::toString).toList();
-        if (!GreeterSessions.greets(desktops)) {
+        if (desktops.isEmpty() || !GreeterSessions.greets(desktops)
+                && !GreeterSessions.asksAlways(system.id().toString())) {
             return null;
         }
         final List<String> sessions = GreeterSessions.sessionsOf(desktops);
@@ -71,8 +76,22 @@ public record GreeterPayload(IHostAddress hostPos, String greeter, String system
         final String chosen = sessions.contains(remembered) ? remembered
                 : machine.bootedDesktopId() == null ? sessions.getFirst()
                 : GreeterSessions.key(machine.bootedDesktopId().toString(), 0);
+        /*
+         * A greeter names the machine as its network does, by its hostname, which is what a real one's bar reads; the
+         * name handed in is its model's, kept for a machine that has no hostname.
+         */
+        final String hostname = machine instanceof IComputerTerminalHost terminal ? terminal.hostname() : "";
+        final String shown = hostname == null || hostname.isBlank() ? name : hostname;
         return new GreeterPayload(at, GreeterSessions.greeterOf(system.id().toString(), desktops).serializedName(),
-                system.id().toString(), sessions.subList(0, Math.min(MOST_SESSIONS, sessions.size())), chosen, name);
+                system.id().toString(), sessions.subList(0, Math.min(MOST_SESSIONS, sessions.size())), chosen,
+                shown.length() > MOST_NAME ? shown.substring(0, MOST_NAME) : shown);
+    }
+
+    /** The desktops a greeter of that system lets in to: those installed, or its own where it asks at every start. */
+    public static List<ResourceLocation> desktopsOf(final OsDef system, final ComputerConsoleState console) {
+        return GreeterSessions.asksAlways(system.id().toString())
+                ? system.bundledDesktop().map(List::of).orElse(List.of())
+                : OsDisks.installedDesktopIds(system, console);
     }
 
     @Override

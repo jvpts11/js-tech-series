@@ -263,8 +263,10 @@ public final class McpGame {
         }
         final Minecraft game = Minecraft.getInstance();
         // The studio's foot says the server is on, so its corner is left to the studio's own words.
-        McpMark.draw(g, game.font, game.getWindow().getGuiScaledWidth(), agents, !(game.screen instanceof StudioScreen),
-                acting, KeyActionsClient.mapping(CoreKeys.CUT_AGENTS).getTranslatedKeyMessage().getString());
+        final McpMark.Corner corner = game.screen == null ? McpMark.Corner.WORDS
+                : game.screen instanceof StudioScreen ? McpMark.Corner.NONE : McpMark.Corner.LIGHT;
+        final String cutKey = KeyActionsClient.mapping(CoreKeys.CUT_AGENTS).getTranslatedKeyMessage().getString();
+        McpMark.draw(g, game.font, game.getWindow().getGuiScaledWidth(), agents, corner, acting, cutKey);
     }
 
     private static CompletableFuture<CompoundTag> askStudio(final McpCall call, final String service,

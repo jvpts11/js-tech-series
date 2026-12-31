@@ -241,6 +241,14 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.whole("from", () -> this.source, told -> this.source = told)
+                .whole("to", () -> this.target, told -> this.target = told)
+                .number("copies", () -> this.copies, told -> this.copies = Math.max(1, told))
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         WINDOWS.closed(host, this);
         this.dialog.release();

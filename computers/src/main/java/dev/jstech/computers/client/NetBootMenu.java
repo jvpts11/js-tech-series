@@ -115,6 +115,11 @@ final class NetBootMenu {
         }
     }
 
+    /** The row chosen. */
+    int chosen() {
+        return this.selected;
+    }
+
     /** Whether the choice is booting from the local disk rather than one of the Mirror's systems. */
     boolean onLocalDisk() {
         return this.selected >= offers().size();

@@ -11,16 +11,22 @@ import dev.jstech.computers.api.machine.ITypedLine;
 import dev.jstech.computers.dialup.DialUpState;
 import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.internet.FirewallTags;
+import dev.jstech.computers.os.journal.MachineJournal;
 import dev.jstech.computers.os.service.ServiceTable;
 import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.defrag.MachineDefrag;
 import dev.jstech.computers.os.sunray.SunRayRegistry;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.SetupJob;
+import dev.jstech.computers.os.parts.InstalledCopy;
+import dev.jstech.computers.os.parts.SetupChoice;
 import dev.jstech.computers.os.proc.ProcessFigures;
 import dev.jstech.computers.os.virt.GuestKey;
+import dev.jstech.computers.os.work.MachineActivity;
+import dev.jstech.computers.os.work.MachineMeter;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.job.JobStorage;
 import dev.jstech.computers.program.job.MachineJobs;
@@ -31,6 +37,7 @@ import dev.jstech.computers.teracoin.TeracoinNbt;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.LongText;
 import dev.jstech.core.text.TextTags;
+import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -91,6 +98,8 @@ public final class ComputerConsoleState {
      * it was ended (Long.MAX_VALUE for until it is started again).
      */
     private final Map<Integer, ProcessFigures.Priority> priorities = new HashMap<>();
+    /* What the last command of each terminal ended with, for the ones that did not work; not saved. */
+    private final Map<Integer, Integer> exitStatuses = new HashMap<>();
     private final Set<String> endedProcesses = new HashSet<>();
     /* The number each window's program goes by in this run, by the window's key, the first one of it opened first. */
     private final Map<String, List<Integer>> windowNumbers = new HashMap<>();
@@ -100,19 +109,16 @@ public final class ComputerConsoleState {
     private final Map<String, Map<String, Long>> mounts = new HashMap<>();
     /* The Sun Ray units that spoke to this server and the sessions it keeps under their cards, for the run. */
     private final SunRayRegistry sunRays = new SunRayRegistry();
+    /* What its disk, its line and its graphics card really move, which its system monitors show, for the run. */
+    private final MachineMeter meter = new MachineMeter();
     private final DesktopLayout desktop = new DesktopLayout();
     /** Soundfoundry's playlist and how it plays, which go on with the screen closed. */
     private final SoundfoundryState soundfoundry = new SoundfoundryState();
     /*
-     * The tool running in front of this machine's terminal, if one is: a fetch, an unpack, a compile. Kept
-     * apart from this class because it is a thing of its own, with its own rules about what is written down.
+     * Its terminals, its own prompt and one for each terminal window of its desktop, each with what runs in front of
+     * it, a fetch, an unpack, a compile, what was printed on it and where its session goes.
      */
-    private final TerminalForeground foreground = new TerminalForeground();
-    /*
-     * The last lines the terminal printed this run, which is what a monitor showing it in the world draws.
-     * Deliberately not saved: a machine reloaded from disk starts its glass clean, as its terminal does.
-     */
-    private final Deque<WireLine> glass = new ArrayDeque<>();
+    private final MachineTerminals terminals = new MachineTerminals();
     private String computerName = "";
     /* The hostname set in the system, kept with it on its disk as /etc/hostname is; empty means automatic. */
     private String chosenHostname = "";
@@ -120,6 +126,8 @@ public final class ComputerConsoleState {
     private Firewall firewall = Firewall.OPEN;
     /* The programs it runs as services, kept with it as its unit files are. */
     private final ServiceTable services = new ServiceTable();
+    /* What happened on the machine from one start to the next, kept with the system as its logs are. */
+    private final MachineJournal journal = new MachineJournal();
     /* The other networks whose certificate authorities it trusts, by their ids, kept as its trust store is. */
     private final Set<String> trustedAuthorities = new LinkedHashSet<>();
     /* Its dial-up connections and how its modem answers, kept as its dialer's settings are. */
@@ -147,10 +155,14 @@ public final class ComputerConsoleState {
      */
     @Nullable
     private SetupJob setup;
+    /* What was last said of a setup, how far it is or how it ended; null before the first since the machine started. */
+    @Nullable
+    private SetupProgressPayload setupTold;
     /* The line of a program that follows that setup, or null when nobody does; neither this nor the next is saved. */
     @Nullable
     private LineRun setupRun;
-    private boolean promptBack;
+    /* The terminal the setup was asked for in, which it keeps as a package manager would: its own prompt when none. */
+    private int setupTerminal;
     /* The machine's Defrag: the pass under way, the last one's end and the weekly schedule. Saved. */
     private final MachineDefrag defrag = new MachineDefrag();
     /* The machine's Teracoin miner: the address it pays, its pool and whether it runs in the background. Saved. */
@@ -167,20 +179,6 @@ public final class ComputerConsoleState {
     private LiveInstallState liveInstall;
     /* Whether the machine runs the Rescue Stick, and whether from the stick or from memory; persisted with it. */
     private int rescue;
-    /*
-     * The machine this session is currently ssh'd into, as a packed block position, or null when the
-     * shell is local. In memory like the rest of the session: closing the terminal drops the remote
-     * shell, exactly as hanging up a real one does.
-     */
-    @Nullable
-    private Long sshTarget;
-    /* The server of a rack the session reaches there, -1 for a machine of its own; in memory as the target is. */
-    private int sshSlot = -1;
-    /* The guest of that machine the session reaches inside it, null for the machine itself. */
-    @Nullable
-    private GuestKey sshGuest;
-    /* Whether a session's far end went away under the line being typed, until that line's reply says so. */
-    private boolean sshLost;
 
     public static final int MAX_HISTORY = 100;
     /* The Rescue Stick not running, running from the stick, and running from memory. */
@@ -189,7 +187,7 @@ public final class ComputerConsoleState {
     private static final int RESCUE_IN_MEMORY = 2;
     /** How many other networks' authorities a trust store holds. */
     public static final int MOST_TRUSTED = 32;
-    /** How many printed lines the glass keeps: a screenful. */
+    /** The most lines a monitor in the world is told of a terminal: a screenful. */
     public static final int GLASS_LINES = 24;
     /* How many programs' windows one run numbers before it counts them again from nought. */
     private static final int MOST_NUMBERED = 256;
@@ -330,6 +328,11 @@ public final class ComputerConsoleState {
         sunRays.clear();
     }
 
+    /** What the machine's disk, line and graphics card move, a second at a time ({@link MachineActivity}). */
+    public MachineMeter meter() {
+        return meter;
+    }
+
     /** The Sun Ray units and sessions this machine serves, as a Sun Ray server. */
     public SunRayRegistry sunRays() {
         return sunRays;
@@ -384,12 +387,40 @@ public final class ComputerConsoleState {
         return installed;
     }
 
+    /**
+     * Installs a program a person asked for, which the Start menu marks as new until it is started; one that came
+     * with the machine or its system is no news to anybody and goes in with {@link #install}.
+     */
+    public boolean installNew(final String programId) {
+        final boolean installed = install(programId);
+        if (installed) {
+            settings.startUse().installed(programId);
+        }
+        return installed;
+    }
+
     public boolean uninstall(final String programId) {
         final boolean removed = programs.uninstall(programId);
         if (removed) {
+            settings.startUse().removed(programId);
             programWatcher.accept(programId, false);
         }
         return removed;
+    }
+
+    /** How that program was set up here: the parts it went without, its folder and what it takes on the disk. */
+    public InstalledCopy copyOf(final String programId) {
+        return programs.copyOf(programId);
+    }
+
+    /** Writes down how an installed program was set up; one that is not installed is not recorded. */
+    public void keepCopy(final String programId, final InstalledCopy copy) {
+        programs.keepCopy(programId, copy);
+    }
+
+    /** What the programs set up here take on the disk together, in megabytes. */
+    public int programsMb() {
+        return programs.sizeMb();
     }
 
     /** The version a package was installed at, or {@code ""} when it predates version tracking. */
@@ -445,15 +476,49 @@ public final class ComputerConsoleState {
         return programs.removeCommunity(name);
     }
 
+    /** What the last command at the terminal being spoken for ended with, 0 when it worked or none has run. */
+    public int exitStatus() {
+        return this.exitStatuses.getOrDefault(AtTerminal.now(), 0);
+    }
+
+    /** Keeps what a command at the terminal being spoken for ended with. */
+    public void setExitStatus(final int status) {
+        if (status == 0) {
+            this.exitStatuses.remove(AtTerminal.now());
+        } else {
+            this.exitStatuses.put(AtTerminal.now(), status);
+        }
+    }
+
     /** What the machine is setting up, or null when nothing. */
     @Nullable
     public SetupJob setup() {
         return setup;
     }
 
-    /** Starts a setup; the caller has already checked the machine can take the program. */
+    /**
+     * Starts a setup; the caller has already checked the machine can take the program. The terminal being spoken for
+     * is the one that asked for it, and the machine's own prompt when no terminal did.
+     */
     public void beginSetup(final SetupJob job) {
         this.setup = job;
+        this.setupTerminal = AtTerminal.now();
+    }
+
+    /** The terminal the setup under way keeps until it is done, as a package manager keeps the one it was typed at. */
+    public int setupTerminal() {
+        return this.setupTerminal;
+    }
+
+    /** What was last said of a setup, or null when none has run since the machine started. */
+    @Nullable
+    public SetupProgressPayload setupTold() {
+        return this.setupTold;
+    }
+
+    /** Keeps what is being said of a setup, for a window that is come back to after it was said. */
+    public void setSetupTold(final SetupProgressPayload said) {
+        this.setupTold = said;
     }
 
     /** Forgets the setup, done or cancelled. */
@@ -518,9 +583,14 @@ public final class ComputerConsoleState {
         this.rescue = RESCUE_OFF;
     }
 
-    /** What is running in front of the terminal, which may be nothing. */
+    /** The machine's terminals: its own prompt and one for each terminal window of its desktop. */
+    public MachineTerminals terminals() {
+        return this.terminals;
+    }
+
+    /** What is running in front of the terminal being spoken for ({@link AtTerminal}), which may be nothing. */
     public TerminalForeground foreground() {
-        return this.foreground;
+        return this.terminals.now().foreground();
     }
 
     /** Has {@code typed} write down what the setup under way prints from here on, and how it ends. */
@@ -549,18 +619,16 @@ public final class ComputerConsoleState {
     }
 
     /**
-     * Says that what stood in front of the terminal was stopped by somebody at none of the terminals open on it, which
-     * are told at the next tick that the prompt is back.
+     * Says that what stood in front of the terminal being spoken for was stopped by somebody at none of the screens
+     * showing it, which are told at the next tick that the prompt is back.
      */
     public void promptBack() {
-        this.promptBack = true;
+        this.terminals.now().promptBack();
     }
 
-    /** Whether that was said since this was last asked. */
+    /** Whether that was said of the terminal being spoken for since this was last asked. */
     public boolean takePromptBack() {
-        final boolean back = this.promptBack;
-        this.promptBack = false;
-        return back;
+        return this.terminals.now().takePromptBack();
     }
 
     /** Which run of this machine is on the glass. */
@@ -599,33 +667,21 @@ public final class ComputerConsoleState {
         this.session++;
         this.windowNumbers.clear();
         this.nextWindowNumber = 0;
-        /* Whatever was running in front of it went down with the machine, unfinished. */
-        this.foreground.clear();
-        this.glass.clear();
+        /* Whatever was running in front of its terminals went down with the machine, unfinished. */
+        this.terminals.clear();
     }
 
     /**
-     * Notes lines the terminal printed, after a clear of the glass when {@code clear}: a line printed over the last
-     * one takes its place, the way a bar grows where it stands.
+     * Notes lines the terminal being spoken for printed, after a clear of its glass when {@code clear}: a line printed
+     * over the last one takes its place, the way a bar grows where it stands.
      */
     public void printed(final boolean clear, final List<WireLine> lines) {
-        if (clear) {
-            this.glass.clear();
-        }
-        for (final WireLine line : lines) {
-            if (line.over() && !this.glass.isEmpty()) {
-                this.glass.removeLast();
-            }
-            this.glass.addLast(line);
-        }
-        while (this.glass.size() > GLASS_LINES) {
-            this.glass.removeFirst();
-        }
+        this.terminals.now().printed(clear, lines);
     }
 
-    /** The last lines the terminal printed this run, oldest first: what its glass shows. */
+    /** The lines on the glass of the terminal being spoken for, oldest first, as far back as a window scrolls. */
     public List<WireLine> glass() {
-        return List.copyOf(this.glass);
+        return this.terminals.now().glass();
     }
 
     /** The player-given computer name ({@code ""} means unset). */
@@ -696,6 +752,11 @@ public final class ComputerConsoleState {
         return services;
     }
 
+    /** What happened on the machine since this system was put on it. */
+    public MachineJournal journal() {
+        return journal;
+    }
+
     /**
      * Whether this system trusts the certificate authority of the network {@code network} (its id), added to its trust
      * store; its own network's it trusts whatever the store holds (computers/docs/design/internet.md).
@@ -719,10 +780,14 @@ public final class ComputerConsoleState {
         return dialUp;
     }
 
-    /** The packed position of the machine this session is connected to, or null when local. */
+    /**
+     * The packed position of the machine the terminal being spoken for has a session on, or null when its shell is this
+     * machine's own.
+     */
     @Nullable
     public Long sshTarget() {
-        return sshTarget;
+        final MachineTerminal.Far far = this.terminals.now().far();
+        return far == null ? null : far.target();
     }
 
     public void setSshTarget(@Nullable final Long packedPos) {
@@ -734,20 +799,34 @@ public final class ComputerConsoleState {
      * (-1 for a machine of its own), and inside it to its guest {@code guest} (null for the machine itself).
      */
     public void setSshTarget(@Nullable final Long packedPos, final int slot, @Nullable final GuestKey guest) {
-        this.sshTarget = packedPos;
-        this.sshSlot = packedPos == null ? -1 : slot;
-        this.sshGuest = packedPos == null ? null : guest;
+        setSshTarget(packedPos, slot, guest, null);
+    }
+
+    /** The same, on the federated network {@code across}; null for a machine of this one's own network. */
+    public void setSshTarget(@Nullable final Long packedPos, final int slot, @Nullable final GuestKey guest,
+                             @Nullable final NetworkUuid across) {
+        this.terminals.now().setFar(packedPos == null ? null
+                : new MachineTerminal.Far(packedPos, slot, guest, across));
+    }
+
+    /** The federated network the machine this session reaches is on, null for one of this machine's own or none. */
+    @Nullable
+    public NetworkUuid sshNetwork() {
+        final MachineTerminal.Far far = this.terminals.now().far();
+        return far == null ? null : far.across();
     }
 
     /** The row of the rack's server the session reaches, -1 for a machine of its own or none. */
     public int sshSlot() {
-        return sshSlot;
+        final MachineTerminal.Far far = this.terminals.now().far();
+        return far == null ? -1 : far.slot();
     }
 
     /** The guest the session reaches inside its machine, null for the machine itself or none. */
     @Nullable
     public GuestKey sshGuest() {
-        return sshGuest;
+        final MachineTerminal.Far far = this.terminals.now().far();
+        return far == null ? null : far.guest();
     }
 
     /**
@@ -755,15 +834,12 @@ public final class ComputerConsoleState {
      * the other machine, so the shell it comes back to drops it and says so ({@link #takeLostSession}).
      */
     public void loseSession() {
-        setSshTarget(null);
-        this.sshLost = true;
+        this.terminals.now().loseFar();
     }
 
     /** Whether the line about to be run was typed into a session that has just been lost; asking takes it back. */
     public boolean takeLostSession() {
-        final boolean lost = this.sshLost;
-        this.sshLost = false;
-        return lost;
+        return this.terminals.now().takeLostFar();
     }
 
     /**
@@ -778,7 +854,7 @@ public final class ComputerConsoleState {
         // on that disk too.
         programs.clear();
         // Whatever was being built went with the system it was being built for.
-        foreground.clear();
+        terminals.clear();
         // A setup half done was installing onto the system that is gone; finishing it would put a program on the
         // freshly formatted one.
         setup = null;
@@ -792,6 +868,7 @@ public final class ComputerConsoleState {
         setChosenHostname("");
         firewall = Firewall.OPEN;
         services.load(nothing);
+        journal.clear();
         trustedAuthorities.clear();
         dialUp.load(nothing);
         settings.setShares(List.of());
@@ -817,6 +894,16 @@ public final class ComputerConsoleState {
             job.putInt("Left", setup.ticksLeft());
             job.putString("Via", setup.manager().serializedName());
             job.putString("Package", setup.packageName());
+            final SetupChoice choice = setup.choice();
+            if (choice != null) {
+                final ListTag parts = new ListTag();
+                choice.parts().forEach(part -> parts.add(StringTag.valueOf(part)));
+                job.put("Parts", parts);
+                job.putString("Folder", choice.folder());
+            }
+            if (setupTerminal != AtTerminal.PROMPT) {
+                job.putInt("Terminal", setupTerminal);
+            }
             tag.put("Setup", job);
         }
         programs.save(tag);
@@ -832,11 +919,15 @@ public final class ComputerConsoleState {
         if (liveInstall != null) {
             LongText.put(tag, "LiveInstall", liveInstall.serialize());
         }
-        if (foreground.running()) {
-            final CompoundTag front = new CompoundTag();
-            foreground.save(front);
-            tag.put("Foreground", front);
+        final MachineTerminal prompt = terminals.at(AtTerminal.PROMPT);
+        if (prompt.inUse()) {
+            tag.put("Foreground", prompt.save());
         }
+        final ListTag windows = terminals.save();
+        if (!windows.isEmpty()) {
+            tag.put("Terminals", windows);
+        }
+        ShellLocationTags.save(locations, terminals.windowNumbers(), tag);
         desktop.save(tag);
         if (!computerName.isEmpty()) {
             tag.putString("ComputerName", computerName);
@@ -845,6 +936,7 @@ public final class ComputerConsoleState {
         tag.putString("Hostname", chosenHostname);
         FirewallTags.save(firewall, tag);
         services.save(tag);
+        journal.save(tag);
         if (!trustedAuthorities.isEmpty()) {
             final ListTag trusted = new ListTag();
             trustedAuthorities.forEach(network -> trusted.add(StringTag.valueOf(network)));
@@ -861,9 +953,9 @@ public final class ComputerConsoleState {
      */
     public void clear() {
         load(new CompoundTag());
-        // Neither is saved with a disk, so a disk swapped in finds the shell at the top and talking to no machine.
+        // A disk swapped in finds the shells at the top and talking to no machine.
         locations.clear();
-        setSshTarget(null);
+        terminals.clear();
     }
 
     public void load(final CompoundTag tag) {
@@ -887,13 +979,17 @@ public final class ComputerConsoleState {
             setup = new SetupJob(job.getString("Program"), job.getString("Name"),
                     job.getString("House"), job.getInt("SizeMb"), TextTags.read(job.getCompound("Source")),
                     job.getBoolean("Removing"), job.getInt("Total"), job.getInt("Left"),
-                    MANAGERS.find(job.getString("Via")), job.getString("Package"));
+                    MANAGERS.find(job.getString("Via")), job.getString("Package"),
+                    job.contains("Parts") ? new SetupChoice(partsOf(job), job.getString("Folder")) : null);
+            setupTerminal = job.getInt("Terminal");
         }
         liveInstall = LongText.has(tag, "LiveInstall")
                 ? LiveInstallState.deserialize(LongText.get(tag, "LiveInstall"))
                 : null;
         rescue = Math.max(RESCUE_OFF, Math.min(RESCUE_IN_MEMORY, tag.getInt("Rescue")));
-        foreground.load(tag.getCompound("Foreground"));
+        terminals.at(AtTerminal.PROMPT).load(tag.getCompound("Foreground"));
+        terminals.load(tag.getList("Terminals", Tag.TAG_COMPOUND));
+        ShellLocationTags.load(locations, tag);
         desktop.load(tag);
         computerName = tag.getString("ComputerName");
         // Commands, shares and miners of a world from before hostnames were set apart go on finding it by its name.
@@ -902,6 +998,7 @@ public final class ComputerConsoleState {
         chosenHostname = Hostnames.valid(hostname) ? hostname : "";
         firewall = FirewallTags.load(tag);
         services.load(tag);
+        journal.load(tag);
         trustedAuthorities.clear();
         for (final Tag entry : tag.getList("TrustedCAs", Tag.TAG_STRING)) {
             if (trustedAuthorities.size() < MOST_TRUSTED) {
@@ -911,5 +1008,12 @@ public final class ComputerConsoleState {
         dialUp.load(tag);
         SettingsStorage.load(settings, tag);
         SoundfoundryStorage.load(soundfoundry, tag);
+    }
+
+    /* The parts a setup under way was asked for. */
+    private static Set<String> partsOf(final CompoundTag job) {
+        final Set<String> parts = new LinkedHashSet<>();
+        job.getList("Parts", Tag.TAG_STRING).forEach(part -> parts.add(part.getAsString()));
+        return parts;
     }
 }

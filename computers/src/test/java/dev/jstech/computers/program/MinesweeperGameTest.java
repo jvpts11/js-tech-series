@@ -9,6 +9,7 @@ package dev.jstech.computers.program;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -168,6 +169,44 @@ class MinesweeperGameTest {
         assertEquals(MinesweeperGame.State.WON, g.state());
         g.toggleFlag(0, 0);
         assertEquals(MinesweeperGame.State.WON, g.state(), "a finished game ignores further input");
+    }
+
+    @Test
+    void read_givesBackTheBoardAsItWasLeft() {
+        final MinesweeperGame g = new MinesweeperGame(MinesweeperGame.Difficulty.BEGINNER, 42L);
+        g.reveal(4, 4);
+        g.toggleFlag(0, 0);
+        final MinesweeperGame back = MinesweeperGame.read(g.write());
+        assertEquals(g.write(), back.write());
+        assertEquals(g.minesRemaining(), back.minesRemaining());
+        for (int r = 0; r < g.rows(); r++) {
+            for (int c = 0; c < g.cols(); c++) {
+                assertEquals(g.adjacent(r, c), back.adjacent(r, c));
+            }
+        }
+        assertEquals(MinesweeperGame.State.PLAYING, back.state());
+    }
+
+    @Test
+    void read_knowsALostBoardAndABoardNotBegun() {
+        final MinesweeperGame g = new MinesweeperGame(5, 5, 3, 7L);
+        g.reveal(2, 2);
+        for (int i = 0; i < 25 && !g.isFinished(); i++) {
+            if (g.isMine(i / 5, i % 5)) {
+                g.reveal(i / 5, i % 5);
+            }
+        }
+        assertEquals(MinesweeperGame.State.LOST, MinesweeperGame.read(g.write()).state());
+        final MinesweeperGame fresh = MinesweeperGame.read(new MinesweeperGame(5, 5, 3, 7L).write());
+        fresh.reveal(0, 0);
+        assertFalse(fresh.isMine(0, 0), "the opening click of a board not begun is still safe");
+    }
+
+    @Test
+    void read_ofNoBoardIsNothing() {
+        assertNull(MinesweeperGame.read(""));
+        assertNull(MinesweeperGame.read("9 9 10 laid ...."));
+        assertNull(MinesweeperGame.read("a b c laid ."));
     }
 
     @Test

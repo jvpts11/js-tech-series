@@ -74,6 +74,12 @@ public enum InstallerStyle implements IStableName {
     /** Pale cards, a table of disks, one question to a page. */
     FRAMES_11("frames_11"),
 
+    /**
+     * One of Autopilot's panes with its steps down the left side: the language, the disks as cards with what is on each
+     * drawn in its share, then the copy, and what the computer is called once the system is on it.
+     */
+    FRAMES_12("frames_12"),
+
     /** The server installer: a coloured header, a body of text, and Done at the foot. */
     UBUNTU("ubuntu"),
 
@@ -130,6 +136,12 @@ public enum InstallerStyle implements IStableName {
     NETBSD("netbsd"),
 
     /**
+     * NonStop OS's System Generation (computers/docs/design/operating-systems.md): the operator's console, the volume
+     * that becomes the system's, the node's name, and the steps told for both processors as the two halves fill.
+     */
+    NONSTOP("nonstop"),
+
+    /**
      * Calamares as NixOS sets it up: a window on the live GNOME desktop its medium started, its steps down the side in
      * NixOS's colours and mark, who you are before the disk, and a summary that is the configuration.nix the machine
      * will be built from.
@@ -147,8 +159,36 @@ public enum InstallerStyle implements IStableName {
      * system on this PC or try it from its medium first, on which disk, and what the computer is called; then the copy
      * and the end.
      */
-    CHROMO("chromo");
+    CHROMO("chromo"),
 
+    /**
+     * Droidix's on a PC (computers/docs/design/operating-systems.md): what the computer is called, the disk it goes on,
+     * and a ring that fills while it is laid down; it starts over by itself at the end.
+     */
+    DROIDIX("droidix");
+
+    private static final TextKey FRAMES_12_WELCOME = TextKey.of("jsc.install.installer_style.frames_12_welcome",
+            "Hello");
+    private static final TextKey FRAMES_12_DISK = TextKey.of("jsc.install.installer_style.frames_12_disk",
+            "Where should Frames go?");
+    private static final TextKey FRAMES_12_COPY = TextKey.of("jsc.install.installer_style.frames_12_copy",
+            "Putting %s there");
+    private static final TextKey FRAMES_12_NAME = TextKey.of("jsc.install.installer_style.frames_12_name",
+            "What is this PC called?");
+    private static final TextKey FRAMES_12_DONE = TextKey.of("jsc.install.installer_style.frames_12_done",
+            "%s is ready");
+    private static final TextKey DROIDIX_NAME = TextKey.of("jsc.install.installer_style.droidix_name", "Name this PC");
+    private static final TextKey DROIDIX_DISK = TextKey.of("jsc.install.installer_style.droidix_disk",
+            "Choose a disk");
+    private static final TextKey DROIDIX_COPY = TextKey.of("jsc.install.installer_style.droidix_copy",
+            "Installing %s");
+    private static final TextKey DROIDIX_DONE = TextKey.of("jsc.install.installer_style.droidix_done", "%s is ready");
+    private static final TextKey STEP_DROIDIX_APPS = TextKey.of("jsc.install.installer_style.step_droidix_apps",
+            "Installing apps");
+    private static final TextKey STEP_DROIDIX_ACCOUNT =
+            TextKey.of("jsc.install.installer_style.step_droidix_account", "Your account");
+    private static final TextKey STEP_DROIDIX_START = TextKey.of("jsc.install.installer_style.step_droidix_start",
+            "Start entry");
     private static final TextKey TITLE_CHROMO = TextKey.of("jsc.install.installer_style.title_chromo", "%s Flex");
     private static final TextKey CHROMO_START = TextKey.of("jsc.install.installer_style.chromo_start", "Get started");
     private static final TextKey CHROMO_COPY = TextKey.of("jsc.install.installer_style.chromo_copy",
@@ -185,13 +225,13 @@ public enum InstallerStyle implements IStableName {
             "Finish");
     /* The steps of each copy, named as the real installers named what they lay down. */
     private static final TextKey STEP_SOLARIX_CORE = TextKey.of("jsc.install.installer_style.step_solarix_core",
-            "Core System Support (SUNWcsr, SUNWcsu)");
+            "Core System Support");
     private static final TextKey STEP_SOLARIX_END_USER =
             TextKey.of("jsc.install.installer_style.step_solarix_end_user", "End User System Support");
     private static final TextKey STEP_SOLARIX_DESKTOP = TextKey.of("jsc.install.installer_style.step_solarix_desktop",
-            "Desktop (SUNWdtcor, SUNWdtwm)");
+            "Desktop");
     private static final TextKey STEP_SOLARIX_MANUAL = TextKey.of("jsc.install.installer_style.step_solarix_manual",
-            "On-line manual pages (SUNWman)");
+            "On-line manual pages");
     private static final TextKey STEP_PK_UX_CORE = TextKey.of("jsc.install.installer_style.step_pk_ux_core",
             "OS-Core");
     private static final TextKey STEP_PK_UX_NETWORKING =
@@ -220,6 +260,10 @@ public enum InstallerStyle implements IStableName {
     private static final TextKey TITLE_SETUP = TextKey.of("jsc.install.installer_style.title_setup", "%s Setup");
 
     private static final TextKey PLAIN_WELCOME = TextKey.of("jsc.install.installer_style.plain_welcome", "Install %s");
+    private static final TextKey PLAIN_DISK = TextKey.of("jsc.install.installer_style.plain_disk",
+            "Which disk does %s go on?");
+    private static final TextKey HINT_PLAIN_DISK = TextKey.of("jsc.install.installer_style.hint_plain_disk",
+            "ENTER=Install  E=Erase the disk");
     private static final TextKey INSTALLING_SYSTEM =
             TextKey.of("jsc.install.installer_style.installing_system", "Installing %s");
     private static final TextKey INSTALLATION_COMPLETE =
@@ -349,7 +393,7 @@ public enum InstallerStyle implements IStableName {
     private static final TextKey HINT_RESTART = TextKey.of("jsc.install.installer_style.hint_restart",
             "ENTER=Restart");
     private static final TextKey HINT_XP_DISK = TextKey.of("jsc.install.installer_style.hint_xp_disk",
-            "ENTER=Install  D=Delete Partition  F3=Quit");
+            "ENTER=Install   C=Create Partition   D=Delete Partition   F3=Quit");
     private static final TextKey HINT_XP_FORMAT = TextKey.of("jsc.install.installer_style.hint_xp_format",
             "ENTER=Continue  ESC=Cancel");
     private static final TextKey HINT_UBUNTU_REBOOT = TextKey.of("jsc.install.installer_style.hint_ubuntu_reboot",
@@ -371,6 +415,16 @@ public enum InstallerStyle implements IStableName {
             TextKey.of("jsc.install.installer_style.step_plain_folders", "creating folders");
     private static final TextKey STEP_PLAIN_BOOT_ENTRY =
             TextKey.of("jsc.install.installer_style.step_plain_boot_entry", "registering the boot entry");
+    private static final TextKey STEP_NONSTOP_INITIALIZE =
+            TextKey.of("jsc.install.installer_style.step_nonstop_initialize", "INITIALIZE $SYSTEM, BOTH HALVES");
+    private static final TextKey STEP_NONSTOP_RESTORE =
+            TextKey.of("jsc.install.installer_style.step_nonstop_restore", "RESTORE SYS00 FROM THE MEDIUM");
+    private static final TextKey STEP_NONSTOP_BUILD =
+            TextKey.of("jsc.install.installer_style.step_nonstop_build", "BUILD THE OPERATING SYSTEM IMAGE");
+    private static final TextKey STEP_NONSTOP_DISKS =
+            TextKey.of("jsc.install.installer_style.step_nonstop_disks", "START THE DISK PROCESS PAIR");
+    private static final TextKey STEP_NONSTOP_TACL =
+            TextKey.of("jsc.install.installer_style.step_nonstop_tacl", "START TACL");
     private static final TextKey STEP_COPYING_FILES =
             TextKey.of("jsc.install.installer_style.step_copying_files", "Copying files");
     private static final TextKey STEP_NET_CHECKING =
@@ -511,8 +565,10 @@ public enum InstallerStyle implements IStableName {
     /** The pages this installer shows, in order, with the steps of the copy spread among them. */
     public List<Stage> stages() {
         return switch (this) {
+            // It says what becomes of the disk it goes on, and erases one only when told to, as every installer here.
             case PLAIN -> List.of(
                     new Stage(InstallerPage.WELCOME, InstallerChrome.FULL_TEXT, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.FULL_TEXT, List.of()),
                     new Stage(InstallerPage.COPY, InstallerChrome.FULL_TEXT, steps(
                             STEP_PLAIN_PREPARING, STEP_PLAIN_COPYING, STEP_PLAIN_FOLDERS,
                             STEP_PLAIN_BOOT_ENTRY)),
@@ -592,6 +648,14 @@ public enum InstallerStyle implements IStableName {
                             STEP_COPYING_FILES, STEP_SYSTEM_FOLDERS, STEP_BUILT_IN_PROGRAMS,
                             STEP_SETTING_UP_BOOT_ENTRY)),
                     new Stage(InstallerPage.DONE, InstallerChrome.CARD, List.of()));
+            case FRAMES_12 -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.SPLIT_PAGE, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.SPLIT_PAGE, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.SPLIT_PAGE, steps(
+                            STEP_COPYING_FILES, STEP_SYSTEM_FOLDERS, STEP_BUILT_IN_PROGRAMS,
+                            STEP_SETTING_UP_BOOT_ENTRY)),
+                    new Stage(InstallerPage.NAME, InstallerChrome.SPLIT_PAGE, List.of()),
+                    new Stage(InstallerPage.DONE, InstallerChrome.SPLIT_PAGE, List.of()));
             case UBUNTU -> List.of(
                     new Stage(InstallerPage.DISK, InstallerChrome.FULL_TEXT, List.of()),
                     new Stage(InstallerPage.NAME, InstallerChrome.FULL_TEXT, List.of()),
@@ -720,6 +784,12 @@ public enum InstallerStyle implements IStableName {
                     new Stage(InstallerPage.COPY, InstallerChrome.TERMINAL, steps(SET_NETBSD_KERN, SET_NETBSD_BASE,
                             SET_NETBSD_ETC, SET_NETBSD_COMP, SET_NETBSD_MAN, SET_NETBSD_XBASE)),
                     new Stage(InstallerPage.DONE, InstallerChrome.TERMINAL, List.of()));
+            case NONSTOP -> List.of(
+                    new Stage(InstallerPage.DISK, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.NAME, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.TERMINAL, steps(STEP_NONSTOP_INITIALIZE,
+                            STEP_NONSTOP_RESTORE, STEP_NONSTOP_BUILD, STEP_NONSTOP_DISKS, STEP_NONSTOP_TACL)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.TERMINAL, List.of()));
             /*
              * Calamares's steps, in the order each system's own setup puts them; the summary is the settings page,
              * where nothing is written yet. NixOS builds its machine from the file the summary shows.
@@ -747,6 +817,12 @@ public enum InstallerStyle implements IStableName {
                     new Stage(InstallerPage.SETTINGS, InstallerChrome.SPLIT_PAGE, List.of()),
                     new Stage(InstallerPage.COPY, InstallerChrome.SPLIT_PAGE, steps(STEP_PREPARING_DISK,
                             STEP_CHROMO_KERNEL, STEP_COPYING_SYSTEM, STEP_CHROMO_VERIFY)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.SPLIT_PAGE, List.of()));
+            case DROIDIX -> List.of(
+                    new Stage(InstallerPage.NAME, InstallerChrome.SPLIT_PAGE, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.SPLIT_PAGE, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.SPLIT_PAGE, steps(STEP_PREPARING_DISK,
+                            STEP_COPYING_SYSTEM, STEP_DROIDIX_APPS, STEP_DROIDIX_ACCOUNT, STEP_DROIDIX_START)),
                     new Stage(InstallerPage.DONE, InstallerChrome.SPLIT_PAGE, List.of()));
         };
     }
@@ -861,7 +937,7 @@ public enum InstallerStyle implements IStableName {
      * text phase and the table of Frames 7 to 11.
      */
     public boolean listsPartitions() {
-        return this == FRAMES_XP || this == FRAMES_7 || this == FRAMES_10 || this == FRAMES_11;
+        return this == FRAMES_XP || this == FRAMES_7 || this == FRAMES_10 || this == FRAMES_11 || this == FRAMES_12;
     }
 
     /** Whether this installer offers a desktop with the system when a Mirror answers. */
@@ -892,6 +968,7 @@ public enum InstallerStyle implements IStableName {
             case NETBSD -> TITLE_NETBSD.text();
             case CALAMARES_NIXOS, CALAMARES_CACHYOS -> TITLE_CALAMARES.with(systemName);
             case CHROMO -> TITLE_CHROMO.with(systemName);
+            case DROIDIX -> Text.literal(systemName);
             default -> TITLE_SETUP.with(systemName);
         };
     }
@@ -901,6 +978,7 @@ public enum InstallerStyle implements IStableName {
         return switch (this) {
             case PLAIN -> switch (page) {
                 case WELCOME -> PLAIN_WELCOME.with(systemName);
+                case DISK -> PLAIN_DISK.with(systemName);
                 case COPY -> INSTALLING_SYSTEM.with(systemName);
                 default -> INSTALLATION_COMPLETE.text();
             };
@@ -939,6 +1017,13 @@ public enum InstallerStyle implements IStableName {
                 case NAME -> FRAMES_11_NAME.text();
                 case COPY -> INSTALLING_SYSTEM.with(systemName);
                 default -> SETUP_FINISHED.text();
+            };
+            case FRAMES_12 -> switch (page) {
+                case WELCOME -> FRAMES_12_WELCOME.text();
+                case DISK -> FRAMES_12_DISK.text();
+                case NAME -> FRAMES_12_NAME.text();
+                case COPY -> FRAMES_12_COPY.with(systemName);
+                default -> FRAMES_12_DONE.with(systemName);
             };
             case FRAMES_7 -> switch (page) {
                 case WELCOME -> TITLE_INSTALL.with(systemName);
@@ -1024,7 +1109,7 @@ public enum InstallerStyle implements IStableName {
                 default -> Text.EMPTY;
             };
             /* The console installers' pages, like System V's, say what they are by their own content. */
-            case SOLARIX, PK_UX, NETBSD -> Text.EMPTY;
+            case SOLARIX, PK_UX, NETBSD, NONSTOP -> Text.EMPTY;
             case CALAMARES_NIXOS, CALAMARES_CACHYOS -> switch (page) {
                 case WELCOME -> CALAMARES_WELCOME.with(systemName);
                 case DISK -> CALAMARES_PARTITIONS.text();
@@ -1039,6 +1124,12 @@ public enum InstallerStyle implements IStableName {
                 case COPY -> CHROMO_COPY.with(systemName);
                 default -> CHROMO_DONE.with(systemName);
             };
+            case DROIDIX -> switch (page) {
+                case NAME -> DROIDIX_NAME.text();
+                case DISK -> DROIDIX_DISK.text();
+                case COPY -> DROIDIX_COPY.with(systemName);
+                default -> DROIDIX_DONE.with(systemName);
+            };
         };
     }
 
@@ -1050,6 +1141,12 @@ public enum InstallerStyle implements IStableName {
     /** The line of keys along the foot of the page, empty where the installer draws buttons instead. */
     public Text hint(final InstallerPage page) {
         return switch (this) {
+            case PLAIN -> switch (page) {
+                case WELCOME -> HINT_CONTINUE_EXIT.text();
+                case DISK -> HINT_PLAIN_DISK.text();
+                case DONE -> HINT_RESTART.text();
+                default -> Text.EMPTY;
+            };
             case MC_DOS -> switch (page) {
                 case WELCOME, SETTINGS -> HINT_CONTINUE_EXIT.text();
                 case DONE -> HINT_RESTART.text();

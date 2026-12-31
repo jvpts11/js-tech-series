@@ -17,6 +17,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.FastColor;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -36,7 +37,11 @@ final class EmptyDriveDialog {
     /* Where the dialog stood when last drawn, so a click lands where it was drawn. */
     private int dx;
     private int dy;
+    /* Where the pointer was as it was drawn. */
+    private int pointerX;
+    private int pointerY;
 
+    private static final float HOVER = 0.14F;
     private static final int W = 170;
     private static final int H = 72;
     private static final int TITLE_H = 13;
@@ -81,10 +86,12 @@ final class EmptyDriveDialog {
 
     /** Draws the dialog centred over the window's content {@code (x, y, w, h)}. */
     void render(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y, final int w,
-                final int h) {
+                final int h, final int mouseX, final int mouseY) {
         if (!open) {
             return;
         }
+        pointerX = mouseX;
+        pointerY = mouseY;
         dx = x + Math.max(0, (w - W) / 2);
         dy = y + Math.max(0, (h - H) / 2);
         final Colours c = PALETTE.get();
@@ -95,9 +102,10 @@ final class EmptyDriveDialog {
             errorMark(g, c, dx + 10, dy + TITLE_H + 8);
             Draw.text(g, font, GameText.resolve(NOT_ACCESSIBLE.with(letter)), dx + 36, dy + TITLE_H + 8, skin.text());
             Draw.text(g, font, GameText.resolve(NOT_READY), dx + 36, dy + TITLE_H + 20, skin.text());
-            skin.button(g, font, okX(), buttonY(), BUTTON_W, BUTTON_H, GameText.resolve(RETRY), false, false, true);
-            skin.button(g, font, cancelX(), buttonY(), BUTTON_W, BUTTON_H, GameText.resolve(CANCEL), false, false,
-                    false);
+            skin.button(g, font, okX(), buttonY(), BUTTON_W, BUTTON_H, GameText.resolve(RETRY),
+                    in(mouseX, mouseY, okX(), buttonY()), false, true);
+            skin.button(g, font, cancelX(), buttonY(), BUTTON_W, BUTTON_H, GameText.resolve(CANCEL),
+                    in(mouseX, mouseY, cancelX(), buttonY()), false, false);
             return;
         }
         g.fill(dx + 3, dy + 3, dx + W + 3, dy + H + 3, c.shadow());
@@ -165,8 +173,10 @@ final class EmptyDriveDialog {
     private void button(final GuiGraphics g, final Font font, final Colours c, final int x, final String words,
                         final boolean primary) {
         final int y = buttonY();
-        g.fill(x, y, x + BUTTON_W, y + BUTTON_H, c.button());
-        Draw.outline(g, x, y, BUTTON_W, BUTTON_H, primary ? c.primary() : c.buttonEdge());
+        final boolean over = in(pointerX, pointerY, x, y);
+        g.fill(x, y, x + BUTTON_W, y + BUTTON_H, over ? FastColor.ARGB32.lerp(HOVER, c.button(), c.primary())
+                : c.button());
+        Draw.outline(g, x, y, BUTTON_W, BUTTON_H, primary || over ? c.primary() : c.buttonEdge());
         Draw.text(g, font, words, x + (BUTTON_W - font.width(words)) / 2, y + 2, c.ink());
     }
 

@@ -50,14 +50,16 @@ public class CraftingComputerScreen extends AbstractTowerAssemblyScreen<Crafting
         final int factor = menu.craftFactorX100();
         /*
          * The Crafting Card is an accelerator with two stats: how many of a craft's stages this computer runs at once,
-         * summed over its cards, and how much faster than its processor; what that comes to on the parts of its own
-         * era is its tooltip.
+         * summed over its cards, and how much faster than its processor. What the two come to on the parts of its own
+         * era is what is shown, and they are its tooltip.
          */
+        final String speed = String.format(Locale.ROOT, "%.1f", menu.partsPerSecondX10() / 10.0);
         final Readout craft = factor > 0
                 ? new Readout(GameText.resolve(AssemblyTexts.CRAFT),
-                        GameText.resolve(AssemblyTexts.CRAFT_THREADS.with(menu.craftThreads(), formatFactor(factor))),
-                        JsTechTheme.accent(), List.of(GameText.component(AssemblyTexts.CRAFT_SPEED.with(
-                                String.format(Locale.ROOT, "%.1f", menu.partsPerSecondX10() / 10.0)))))
+                        GameText.resolve(AssemblyTexts.CRAFT_RATE.with(speed)), JsTechTheme.accent(),
+                        List.of(GameText.component(AssemblyTexts.CRAFT_SPEED.with(speed)),
+                                GameText.component(AssemblyTexts.CRAFT_THREADS.with(menu.craftThreads(),
+                                        formatFactor(factor)))))
                 : new Readout(GameText.resolve(AssemblyTexts.CRAFT), GameText.resolve(AssemblyTexts.NO_CARD),
                         JsTechTheme.amber());
         return List.of(capacity(List.of()), craft,

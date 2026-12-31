@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -213,6 +214,26 @@ public abstract class UiComponent {
      */
     public Optional<Component> pressLabel() {
         return Optional.empty();
+    }
+
+    /**
+     * What a person put in the component and sees there: the words typed in a field, the tab picked, how far a list is
+     * scrolled. A window two players look at is one window, so what one does in it is told to the other through this
+     * ({@link ShownStates}). Null for a component with nothing of its own to tell, whose owner holds what it shows, and
+     * for one whose words are for nobody else, as a password's.
+     */
+    @Nullable
+    @ApiStatus.Experimental
+    public String shownState() {
+        return null;
+    }
+
+    /**
+     * Shows what {@link #shownState} told of the same component somewhere else, leaving the keyboard and the caret
+     * where they are as far as the words allow. Whoever listens for the change hears of it as of any other.
+     */
+    @ApiStatus.Experimental
+    public void showState(final String told) {
     }
 
     /** Called when the component loses the keyboard: the place to commit what was typed. */

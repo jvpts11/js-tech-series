@@ -76,8 +76,7 @@ public final class SoundfoundryStandardClientTests {
                 .then(2, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(6, "soundfoundry_standard_home")
                 .then(SETTLE, () -> ctx.clickDesktop(app(ctx).point(SoundfoundryStandardLayout.SIDE_W
-                        + SoundfoundryStandardLayout.PAD + 30, SoundfoundryStandardLayout.TITLE_H
-                        + SoundfoundryStandardLayout.CARD_Y + 30)))
+                        + SoundfoundryStandardLayout.PAD + 30, SoundfoundryStandardLayout.CARD_Y + 30)))
                 .thenWaitUntil(() -> app(ctx).page() == SoundfoundryPagePayload.ALBUM && page(ctx) != null
                         && !page(ctx).rows().isEmpty(), WAIT, "a click on an album to open its page")
                 .then(SETTLE, () -> ctx.clickDesktop(app(ctx).point(inPage(SoundfoundryStandardLayout.PLAY))))
@@ -187,8 +186,7 @@ public final class SoundfoundryStandardClientTests {
 
     /* A part of a page, measured from the page's corner, as a part of the window. */
     private static Rect inPage(final Rect part) {
-        return new Rect(SoundfoundryStandardLayout.SIDE_W + part.x(), SoundfoundryStandardLayout.TITLE_H + part.y(),
-                part.w(), part.h());
+        return new Rect(SoundfoundryStandardLayout.SIDE_W + part.x(), part.y(), part.w(), part.h());
     }
 
     @Nullable

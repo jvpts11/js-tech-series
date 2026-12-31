@@ -25,6 +25,9 @@ import java.util.List;
  */
 public record ShWord(String text, boolean operator) {
 
+    /** How the arrow that catches what a command complains of starts: the number of that output, and the arrow. */
+    static final String ERRORS = "2>";
+
     /** The word as typed: a mark only when it was written bare and reads as one. */
     public static ShWord typed(final CliTokenizer.Token token) {
         return new ShWord(token.text(), !token.quoted() && isOperator(token.text()));
@@ -55,7 +58,8 @@ public record ShWord(String text, boolean operator) {
 
     /** Whether a bare word reads as one of the shell's marks: a pipe, an ampersand, or an arrow with its file. */
     public static boolean isOperator(final String text) {
-        return text.equals("|") || text.equals("&") || text.startsWith(">") || text.startsWith("<");
+        return text.equals("|") || text.equals("&") || text.startsWith(">") || text.startsWith("<")
+                || text.startsWith(ERRORS);
     }
 
     /** Whether this is the mark that sends a line to the background. */

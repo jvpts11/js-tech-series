@@ -328,6 +328,22 @@ Line.
 | Console | Vintage bench | 1 Machine Casing, 1 tube screen and 1 Vintage etched board | the screen and its board |
 | Disk Dock | Vintage bench | 1 Machine Casing, 1 Vintage etched board and 4 copper wires | the dock and its leads |
 
+**Large Prebuilder** and **Large Preinstaller** (step 3, Machine Casing), out of the small ones' blocks. The terminal
+of the first is made with a Chassis Dock, the second's with a Console Tower:
+
+| Block | Where | Recipe | What it is |
+| --- | --- | --- | --- |
+| Gantry Beam | Crafting Table | `SP SP SP / . MC . / SR SR SR` | the beam over the front |
+| Heavy Robot Arm | Vintage bench | 2 steel plates, 4 electric motors, 4 steel rods, 1 Vintage etched board and 2 arm covers | the small arm's joints, twice over |
+| Kitting Table | Crafting Table | `Parts Tray ×3 / SP MC SP` | the drawers of parts |
+| Assembly Rail | Crafting Table | `SR SR SR / SP MC SP / SR SR SR` | the rails the machine rolls on |
+| Chassis Dock | Crafting Table | `Case Lift, M, Case Lift / . MC .` | what holds the machine; both use it |
+| Scanner Bar | Vintage bench | 1 Machine Casing, 4 glass lenses, 2 steel rods and 1 Vintage etched board | what checks it at the end |
+| Media Library | Crafting Table | `Disk Dock ×3 / SP MC SP` | the shelves of discs |
+| Disc Lift | Crafting Table | `SR . SR / M MC M / SR . SR` | the lift and its guides |
+| Plug Head | Vintage bench | 1 Machine Casing, 3 Mainframe module connectors, 1 electric motor and 1 Vintage etched board | its three plugs |
+| Console Tower | Vintage bench | 2 steel plates, 2 tube screens, 1 console keyboard and 2 Vintage etched boards | the console |
+
 ### Components made at a bench
 
 Most components come out of the chain's machines ([Survival](survival.md)); these are assembled at a bench:

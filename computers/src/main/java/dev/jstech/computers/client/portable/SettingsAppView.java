@@ -479,7 +479,7 @@ final class SettingsAppView implements IMobileAppView {
                     app.card().chars())), MobileTap.open(OpenApp.own(app.card().id()))));
         }
         if (!own.isEmpty()) {
-            y = kit.panel(c, kit.section(c, y, say(StoreShelf.MADE_BY_PLAYERS)), own);
+            y = kit.panel(c, kit.section(c, y, say(StoreWords.MADE_BY_PLAYERS)), own);
         }
         return y;
     }

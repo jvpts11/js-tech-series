@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.component;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 
@@ -52,6 +53,18 @@ public class ScrollPanel extends Panel {
         return this;
     }
 
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        return Integer.toString(scroll);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        scroll = Math.max(0, StateNumbers.of(told, scroll)[0]);
+    }
+
     /** The largest scroll that still keeps the bottom of the content in view. */
     public int maxScroll() {
         return Math.max(0, contentHeight - height());
@@ -74,6 +87,8 @@ public class ScrollPanel extends Panel {
             final int thumbH = Math.max(8, trackH * height() / (contentHeight + 2));
             final int thumbY = y() + 1 + (trackH - thumbH) * scroll / max;
             ctx.skin().scrollThumb(g, right() - THUMB_W - 1, thumbY, THUMB_W, thumbH);
+            ScrollGrips.upright(g, right() - THUMB_W - 1, y() + 1, THUMB_W, trackH, thumbY, thumbH, max,
+                    this::setScroll);
         }
         // What a child has open (a drop-down's list) reaches past the window, so it is drawn outside the clip.
         renderOpen(g, ctx);

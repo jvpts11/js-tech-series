@@ -1,0 +1,169 @@
+body {
+    margin: 0;
+    background: #0f1420;
+    color: #e6ebf5;
+    font-size: 13px;
+}
+a {
+    color: #8a96b0;
+    text-decoration: none;
+}
+.page {
+    display: flex;
+}
+.side {
+    width: 134px;
+    min-height: 640px;
+    background: #0b0f19;
+    border-right: 1px solid #263149;
+    padding: 8px 6px;
+}
+.name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 6px 10px 6px;
+    font-size: 14px;
+}
+.side a {
+    display: block;
+    padding: 6px 10px;
+}
+.side .here {
+    background: #1c2a44;
+    border-left: 3px solid #4a9cff;
+    color: #e6ebf5;
+}
+.main {
+    flex: 1;
+    padding: 10px 14px 14px 14px;
+}
+.head {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.head h1 {
+    font-size: 21px;
+    font-weight: normal;
+    margin: 0;
+}
+.live {
+    margin-left: auto;
+    background: #143524;
+    color: #4ae08a;
+    padding: 4px 10px;
+}
+.tiles {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.tile {
+    flex: 1;
+    background: #182031;
+    border: 1px solid #263149;
+    border-top: 3px solid #4ae08a;
+    padding: 6px 10px 8px 10px;
+    color: #8a96b0;
+}
+.tile b {
+    display: block;
+    color: #e6ebf5;
+    font-size: 20px;
+    font-weight: normal;
+    margin: 3px 0;
+}
+.green {
+    color: #4ae08a;
+}
+.blue {
+    color: #4a9cff;
+}
+.amber {
+    color: #ffb44a;
+}
+.red {
+    color: #ff6a5a;
+}
+.row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.card {
+    background: #182031;
+    border: 1px solid #263149;
+    padding: 8px 12px 12px 12px;
+}
+.card h2 {
+    display: flex;
+    font-size: 14px;
+    font-weight: normal;
+    margin: 0 0 8px 0;
+}
+.card h2 span {
+    margin-left: auto;
+}
+.chart {
+    display: flex;
+    align-items: flex-end;
+    height: 110px;
+    border-bottom: 1px solid #263149;
+}
+.chart div {
+    flex: 1;
+    background: #27456f;
+    border-top: 2px solid #4a9cff;
+}
+.item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #8a96b0;
+    margin-bottom: 6px;
+}
+.item span {
+    width: 134px;
+    white-space: nowrap;
+}
+.item b {
+    width: 40px;
+    color: #e6ebf5;
+    font-weight: normal;
+    text-align: right;
+}
+.track {
+    flex: 1;
+    background: #101728;
+    height: 8px;
+}
+.track div {
+    background: #4ae08a;
+    height: 8px;
+}
+.track .low {
+    background: #ff6a5a;
+}
+.track .going {
+    background: #4a9cff;
+}
+.track .held {
+    background: #ffb44a;
+}
+table {
+    width: 100%;
+}
+td {
+    padding: 4px 6px 4px 0;
+    color: #8a96b0;
+}
+td b {
+    color: #e6ebf5;
+    font-weight: normal;
+}
+.pill {
+    display: inline-block;
+    padding: 2px 8px;
+    background: #22304a;
+}

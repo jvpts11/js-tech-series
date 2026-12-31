@@ -7,7 +7,7 @@
       "item": "jsc:qrusset_colour_blue"
     },
     {
-      "item": "minecraft:green_dye"
+      "tag": "c:dyes/green"
     }
   ],
   "result": {

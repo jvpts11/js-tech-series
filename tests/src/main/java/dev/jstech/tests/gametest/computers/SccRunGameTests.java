@@ -161,7 +161,7 @@ public final class SccRunGameTests {
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     final CliShell shell = CliCommands.shellFor(cli, 52);
                     final String said = text(shell.run("nosuchthing", cli));
-                    helper.assertTrue(said.contains("command not found: nosuchthing"), "got " + said);
+                    helper.assertTrue(said.contains("Bad command or file name"), "in MC-DOS's own words; got " + said);
                 })
                 .thenSucceed();
     }

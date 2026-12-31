@@ -13,8 +13,9 @@ import dev.jstech.computers.operation.payload.desktop.ProcessTablePayload;
 import dev.jstech.computers.operation.payload.desktop.RequestProcessTablePayload;
 import dev.jstech.computers.os.proc.LiveProcess;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.machine.MachineArt;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.client.machine.MachineArt;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -37,11 +38,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * GlancePlus, Glimpse's window on PK-UX (computers/docs/design/operating-systems.md): the processors, the memory, the
  * disk and the network, each a graph of the last minutes with its current, average and highest; a light per alarm,
- * yellow when one is over its line; Process List and Thread List show what runs, the busiest first.
+ * yellow when one is over its line; Process List shows what runs, the busiest first.
  */
 @PaletteHolder
 @TextHolder
-public final class GlancePlusApp implements IDesktopApp {
+public final class GlancePlusApp implements IMenuedApp {
 
     private static final Set<GlancePlusApp> OPEN = new HashSet<>();
 
@@ -58,8 +59,12 @@ public final class GlancePlusApp implements IDesktopApp {
     private int lastY;
     private int lastW;
     private int lastH;
+    private final ProgramMenus menus = new ProgramMenus(this, "glanceplus").file(FILE, List::of)
+            .add(REPORTS, () -> List.of(ProgramMenus.item(MAIN, this.listing, () -> this.listing = false),
+                    ProgramMenus.item(PROCESS_LIST, !this.listing, () -> this.listing = true),
+                    ProgramMenus.refresh(this::ask))).help(HELP);
 
-    private static final int MENU_H = 11;
+    private static final int MENU_H = ProgramMenus.HEIGHT;
     private static final int STATUS_H = 11;
     private static final int SAMPLES = 60;
     /* How soon after a sample the next may be taken: short of the second between two of this window's own. */
@@ -77,10 +82,8 @@ public final class GlancePlusApp implements IDesktopApp {
     private static final TextKey TITLE = TextKey.of("jsc.glanceplus.title", "GlancePlus - Main");
     private static final TextKey FILE = TextKey.of("jsc.glanceplus.file", "File");
     private static final TextKey REPORTS = TextKey.of("jsc.glanceplus.reports", "Reports");
-    private static final TextKey MONITOR = TextKey.of("jsc.glanceplus.monitor", "Monitor");
-    private static final TextKey CONFIGURE = TextKey.of("jsc.glanceplus.configure", "Configure");
     private static final TextKey HELP = TextKey.of("jsc.glanceplus.help", "Help");
-    private static final TextKey SYSTEM = TextKey.of("jsc.glanceplus.system", "System: ia64   PK-UX");
+    private static final TextKey SYSTEM = TextKey.of("jsc.glanceplus.system", "System: %s   PK-UX");
     private static final TextKey CPU = TextKey.of("jsc.glanceplus.cpu", "CPU");
     private static final TextKey MEMORY = TextKey.of("jsc.glanceplus.memory", "Memory");
     private static final TextKey DISK = TextKey.of("jsc.glanceplus.disk", "Disk");
@@ -90,7 +93,6 @@ public final class GlancePlusApp implements IDesktopApp {
     private static final TextKey AVG = TextKey.of("jsc.glanceplus.avg", "Avg %s %%");
     private static final TextKey HIGH = TextKey.of("jsc.glanceplus.high", "High %s %%");
     private static final TextKey PROCESS_LIST = TextKey.of("jsc.glanceplus.process_list", "Process List");
-    private static final TextKey THREAD_LIST = TextKey.of("jsc.glanceplus.thread_list", "Thread List");
     private static final TextKey MAIN = TextKey.of("jsc.glanceplus.main", "Main");
     private static final TextKey STATUS = TextKey.of("jsc.glanceplus.status",
             "Update every 1 s   Alarms: %s yellow");
@@ -144,13 +146,8 @@ public final class GlancePlusApp implements IDesktopApp {
             ask();
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, REPORTS, MONITOR, CONFIGURE, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
-        }
-        Draw.text(g, font, GameText.resolve(SYSTEM), x + 4, y + MENU_H + 2, skin.text());
+        Draw.text(g, font, GameText.resolve(SYSTEM.with(SunWebConsole.hostOf(host))), x + 4, y + MENU_H + 2,
+                skin.text());
         final int top = y + MENU_H + 13;
         final int buttonsY = y + height - STATUS_H - 15;
         if (listing) {
@@ -161,25 +158,33 @@ public final class GlancePlusApp implements IDesktopApp {
         renderButtons(g, font, x, buttonsY);
         skin.statusBar(g, x, y + height - STATUS_H, width, STATUS_H);
         Draw.text(g, font, GameText.resolve(STATUS.with(alarms())), x + 4, y + height - STATUS_H + 2, skin.text());
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
     }
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (menus.clicked(mouseX, mouseY, button)) {
+            return;
+        }
         final int buttonsY = lastY + lastH - STATUS_H - 15;
         if (mouseY < buttonsY || mouseY >= buttonsY + 13) {
             return;
         }
         final Font font = Minecraft.getInstance().font;
-        final String list = GameText.resolve(listing ? MAIN : PROCESS_LIST);
-        final String threads = GameText.resolve(THREAD_LIST);
-        final int threadsX = lastX + lastW - 8 - font.width(threads) - 12;
-        final int listX = threadsX - 6 - font.width(list) - 12;
-        if (mouseX >= threadsX) {
-            // What runs is listed either way; from the list, this button never leads back to the graphs.
-            listing = true;
-        } else if (mouseX >= listX && mouseX < threadsX - 6) {
+        final int listX = lastX + lastW - 8 - font.width(GameText.resolve(listing ? MAIN : PROCESS_LIST)) - 12;
+        if (mouseX >= listX && mouseX < lastX + lastW - 8) {
             listing = !listing;
         }
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.on("listing", () -> this.listing, told -> this.listing = told);
     }
 
     @Override
@@ -230,6 +235,9 @@ public final class GlancePlusApp implements IDesktopApp {
     private void renderGraphs(final GuiGraphics g, final Font font, final int x, final int top, final int width,
                               final int bottom) {
         final Colours c = PALETTE.get();
+        // On a dark system the graphs' ground is the system's, as everything round them is.
+        final int ground = skin.isDark() ? skin.fieldBg() : c.ground();
+        final int grid = skin.isDark() ? skin.edge() : c.grid();
         final TextKey[] names = {CPU, MEMORY, DISK, NETWORK};
         final int[] colours = {c.cpu(), c.memory(), c.disk(), c.network()};
         final int bandH = (bottom - top) / names.length;
@@ -240,9 +248,9 @@ public final class GlancePlusApp implements IDesktopApp {
             final int gx = x + 62;
             final int gw = width - 62 - 86;
             final int gh = bandH - 8;
-            g.fill(gx, by + 3, gx + gw, by + 3 + gh, c.ground());
+            g.fill(gx, by + 3, gx + gw, by + 3 + gh, ground);
             for (int v = 1; v < 6; v++) {
-                g.fill(gx + gw * v / 6, by + 3, gx + gw * v / 6 + 1, by + 3 + gh, c.grid());
+                g.fill(gx + gw * v / 6, by + 3, gx + gw * v / 6 + 1, by + 3 + gh, grid);
             }
             Draw.outline(g, gx, by + 3, gw, gh, skin.edge());
             final List<Integer> points = new ArrayList<>(samples.get(i));
@@ -263,7 +271,7 @@ public final class GlancePlusApp implements IDesktopApp {
             }
             final int avg = points.isEmpty() ? 0 : sum / points.size() / 10;
             final int lx = gx + gw + 6;
-            g.fill(lx, by + 3, lx + 8, by + 3 + gh, c.ground());
+            g.fill(lx, by + 3, lx + 8, by + 3 + gh, ground);
             Draw.outline(g, lx, by + 3, 8, gh, skin.edge());
             g.fill(lx + 1, by + 3 + gh - 1 - (gh - 2) * cur / 100, lx + 7, by + 3 + gh - 1, colours[i]);
             Texts.small(g, font, GameText.resolve(CUR.with(cur)), lx + 12, by + 4, skin.text());
@@ -282,7 +290,7 @@ public final class GlancePlusApp implements IDesktopApp {
                 break;
             }
             Draw.text(g, font, Texts.clip(font, String.format(Locale.ROOT, "%-18s %6d %7.1f %7dK %9d",
-                    p.name(), p.pid(), p.cpuPermille() / 10.0, p.memKb(), p.diskKbps()), width - 14), x + 7, ry,
+                    p.command(), p.pid(), p.cpuPermille() / 10.0, p.memKb(), p.diskKbps()), width - 14), x + 7, ry,
                     skin.text());
             ry += 9;
         }
@@ -304,11 +312,8 @@ public final class GlancePlusApp implements IDesktopApp {
             bx += bw + 3;
         }
         final String list = GameText.resolve(listing ? MAIN : PROCESS_LIST);
-        final String threads = GameText.resolve(THREAD_LIST);
-        int rx = x + lastW - 8 - font.width(threads) - 12;
-        skin.button(g, font, rx, y, font.width(threads) + 12, 13, threads, false, false, false);
-        rx -= font.width(list) + 12 + 6;
-        skin.button(g, font, rx, y, font.width(list) + 12, 13, list, false, listing, false);
+        final int wide = font.width(list) + 12;
+        skin.button(g, font, x + lastW - 8 - wide, y, wide, 13, list, false, listing, false);
     }
 
     /** GlancePlus's colours. */

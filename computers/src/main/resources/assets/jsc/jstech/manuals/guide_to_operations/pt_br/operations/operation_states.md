@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Os oito estados de uma Operação
 
-Toda Operação está sempre em um de oito estados, e é por ele que você sabe se é só esperar, se precisa fazer alguma coisa, ou se tem que pedir de novo. A aba Processos do [Gerenciador de Rede](jsc:network_manager) mostra o estado de cada uma, com as palavras da {{table}}. Nos outros computadores, quem mostra é a aba Operations do programa Rede ([](jsc:network_interactor)).
+Toda Operação está sempre em um de oito estados, e é por ele que você sabe se é só esperar, se precisa fazer alguma coisa, ou se tem que pedir de novo. A página Operations do [Gerenciador de Rede](jsc:network_manager) mostra o estado de cada uma, com as palavras da {{table}}. Nos outros computadores, quem mostra é a aba Operations do programa Rede ([](jsc:network_interactor)).
 
 Em três desses estados a Operação ainda está em andamento: na fila, em execução e aguardando. Os outros cinco são o fim da linha: ela terminou, e fica guardada no log ([](jsc:cancelling_and_the_log)).
 

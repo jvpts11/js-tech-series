@@ -30,8 +30,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class GlassFaces {
 
-    /* How far in front of the glass the picture is drawn, in blocks, so it never fights the glass for its depth. */
-    private static final float LIFT = 0.003F;
+    /*
+     * How far in front of the glass the picture is drawn, in blocks: over a tenth of a sixteenth, which the depth the
+     * game draws by still tells apart from the glass at the distance a computer is last drawn from.
+     */
+    private static final float LIFT = 0.008F;
     private static final float FRONT = MonitorKind.FRONT;
     /* The picture is drawn this many texture pixels to each unit it is laid out in, as on a monitor alone. */
     private static final int SCALE = 2;

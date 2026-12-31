@@ -99,6 +99,10 @@ public final class SoukActions {
     public static final int NOTE_CANNOT_RETURN = 36;
     /** The items of the listing were taken out of the site's storage since they were put up: nothing is paid. */
     public static final int NOTE_NOT_THERE = 37;
+    /** A dispute decided for its buyer: how much went back to them, and who they are. */
+    public static final int NOTE_REFUNDED = 38;
+    /** What stands between the parts of a note that names more than one thing. */
+    public static final String NOTE_PARTS = "\n";
 
     /** Where a wallet is, as the site keeps it: a Coldkey, or a computer's Crypto Wallet followed by its name. */
     public static final String WHERE_COLDKEY = "coldkey";

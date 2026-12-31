@@ -74,7 +74,7 @@ Table: Partes do Editor
 | Ir para | Pula para a linha que você disser. |
 | Barra de baixo | Mostra a linha e a coluna em que você está. |
 
-Dá para ter até 8 arquivos abertos ao mesmo tempo, e [[Ctrl]]+[[S]] salva o que está na frente. Abrir e Salvar Como usam a janela de arquivos do próprio sistema. O Editor é o programa padrão para texto, então é nele que um arquivo .txt abre. Cada arquivo pode ter no máximo 32.767 caracteres.
+Dá para ter até 8 arquivos abertos ao mesmo tempo, e [[Ctrl]]+[[S]] salva o que está na frente. Abrir e Salvar Como usam a janela de arquivos do próprio sistema. O Editor é o programa padrão para texto, então é nele que um arquivo .txt abre. Cada arquivo pode ter no máximo 1.048.576 caracteres.
 
 ## Configurações
 

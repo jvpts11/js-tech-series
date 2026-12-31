@@ -22,6 +22,9 @@ sealed interface IWait {
     /** Waiting for a line to be typed at the terminal. */
     Input INPUT = new Input();
 
+    /** Waiting for a key to be pressed there. */
+    Key KEY = new Key();
+
     /**
      * Not waiting: the thread runs when it is given budget. There is only ever the one, so asking whether a thread
      * waits is a comparison with it, the cheapest test there is, on a path taken once per instruction.
@@ -32,6 +35,10 @@ sealed interface IWait {
 
     /** Waiting for a line to be typed at the terminal. */
     record Input() implements IWait {
+    }
+
+    /** Waiting for a key to be pressed at the terminal. */
+    record Key() implements IWait {
     }
 
     /** Waiting for the tick {@code until}. */
@@ -67,6 +74,7 @@ sealed interface IWait {
         return switch (wait) {
             case None none -> "none";
             case Input input -> "input";
+            case Key key -> "key";
             case Sleep sleep -> "sleep";
             case Join join -> "join";
             case Lock lock -> "lock";
@@ -84,6 +92,7 @@ sealed interface IWait {
             case Reply reply -> reply.until();
             case None none -> 0L;
             case Input input -> 0L;
+            case Key key -> 0L;
             case Lock lock -> 0L;
         };
     }
@@ -97,6 +106,7 @@ sealed interface IWait {
             case Reply reply -> reply.request();
             case None none -> null;
             case Input input -> null;
+            case Key key -> null;
             case Sleep sleep -> null;
         };
     }
@@ -115,6 +125,7 @@ sealed interface IWait {
         return switch (kind) {
             case "none" -> NONE;
             case "input" -> INPUT;
+            case "key" -> KEY;
             case "sleep" -> new Sleep(until);
             case "join" -> new Join(on instanceof Integer thread ? thread : 0, until);
             case "lock" -> new Lock(on);

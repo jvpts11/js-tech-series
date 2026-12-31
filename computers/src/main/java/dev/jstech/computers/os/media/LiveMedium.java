@@ -8,8 +8,13 @@
 package dev.jstech.computers.os.media;
 
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.InstallMode;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.program.install.LiveInstallState;
+import dev.jstech.computers.registry.ComputingComponents;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -75,7 +80,15 @@ public final class LiveMedium {
         return live.overNetwork() ? Answer.PRESENT : holding(level, machine, live.distro());
     }
 
-    /** The distribution a live medium is of, or nothing when it is not a live medium at all. */
+    /** Whether that medium is a system's disc to be installed by hand from, of one that has a guided installer too. */
+    public static boolean byHand(final ItemStack medium) {
+        return medium.has(ComputingComponents.MEDIA_BY_HAND.get());
+    }
+
+    /**
+     * The distribution whose by-hand installation that system has, or nothing when it has none: every medium of it is
+     * a live one, unless it has a guided installer too, and then only the disc that says so.
+     */
     public static LiveInstallState.Distro distroOf(final ResourceLocation os) {
         if (os == null) {
             return null;
@@ -90,7 +103,9 @@ public final class LiveMedium {
 
     /** Whether that drive holds the live medium of that distribution. */
     private static boolean holds(final IMediaDrive drive, final LiveInstallState.Distro distro) {
-        return drive.installs(MediaKind.OS_INSTALL) && mediumName(distro).equals(drive.payload().getPath());
+        final OsDef system = drive.installs(MediaKind.OS_INSTALL) ? OsRegistry.getOs(drive.payload()) : null;
+        return system != null && mediumName(distro).equals(system.id().getPath())
+                && (system.installMode() != InstallMode.GUIDED || byHand(drive.medium()));
     }
 
     /** What that distribution's medium is called, which is the distribution's own name. */

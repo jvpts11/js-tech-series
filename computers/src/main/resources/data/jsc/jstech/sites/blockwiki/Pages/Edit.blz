@@ -1,0 +1,29 @@
+@page "/edit"
+@using BlockWiki
+<title>Editing @Read.At(Wiki.Titles, Number()) - BlockWiki</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="page">
+<Side/>
+<div class="main">
+<div class="tabs"><a href="/page?p=@Number()">article</a> <a href="/talk?p=@Number()">discussion</a> <a class="here"
+href="/edit?p=@Number()">edit</a> <a href="/history">history</a></div>
+<div class="body">
+<h1>Editing @Read.At(Wiki.Titles, Number())</h1>
+<p class="from">@said A line that begins with == is a heading.</p>
+<textarea style="width: 100%; height: 170px" @bind="text"></textarea>
+<p><button @onclick="Save">Save page</button></p>
+</div></div></div>
+@code {
+    string text = "";
+    string said = "Anybody may make a page better.";
+    public override void OnInitialized() {
+        if (Number() >= 0) { text = Wiki.Texts.Get(Number()); }
+    }
+    int Number() { return Read.Place(Param("p"), Wiki.Titles.Count); }
+    void Save() {
+        if (Number() >= 0 && text != "") {
+            Wiki.Edit(Number(), text);
+            said = "Saved. Thank you.";
+        }
+    }
+}

@@ -39,6 +39,7 @@ public enum ProgramShelf {
             Map.entry("knot", PROGRAMMING), Map.entry("vim", PROGRAMMING), Map.entry("emacs", PROGRAMMING),
             Map.entry("soundfoundry", SOUND_AND_VIDEO),
             Map.entry("storage_insights", SYSTEM_TOOLS), Map.entry("automation_manager", SYSTEM_TOOLS),
+            Map.entry("contraption_manager", SYSTEM_TOOLS), Map.entry("nerdbench", SYSTEM_TOOLS),
             Map.entry("craft_planner", NETWORK),
             Map.entry("crypto_wallet", INTERNET), Map.entry("mining_panel", NETWORK), Map.entry("miner", NETWORK),
             Map.entry("staking_panel", NETWORK), Map.entry("lightkeep", NETWORK), Map.entry("shop_manager", NETWORK),

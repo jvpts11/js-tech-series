@@ -93,7 +93,8 @@ public final class UpdateClientTests {
                 // Enchant: the sword's dialog, its Update button, and the window on its Enchant tab.
                 .then(2, () -> openDialog(ctx, "Diamond Sword"))
                 .thenWaitUntil(() -> interactor(ctx).hasPopup(), SCREEN_WAIT, "the sword's dialog")
-                .then(1, () -> ctx.clickDesktop(point(ctx, interactor(ctx).requestUpdateCenter())))
+                .then(2, () -> ctx.clickDesktop(point(ctx, interactor(ctx).requestSpot("more"))))
+                .then(2, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
                 .thenWaitUntil(() -> window(ctx) != null && window(ctx).preview() != null, SCREEN_WAIT,
                         "the Update window with what the network says of the sword")
                 .then(1, () -> ctx.assertTrue(window(ctx).tabOpen(UpdatePopup.TAB_ENCHANT_INDEX)
@@ -114,7 +115,8 @@ public final class UpdateClientTests {
                 // Smelt: the raw iron opens on the Smelt tab, the only one it takes.
                 .then(2, () -> openDialog(ctx, "Raw Iron"))
                 .thenWaitUntil(() -> interactor(ctx).hasPopup(), SCREEN_WAIT, "the raw iron's dialog")
-                .then(1, () -> ctx.clickDesktop(point(ctx, interactor(ctx).requestUpdateCenter())))
+                .then(2, () -> ctx.clickDesktop(point(ctx, interactor(ctx).requestSpot("more"))))
+                .then(2, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
                 .thenWaitUntil(() -> window(ctx) != null && window(ctx).preview() != null
                                 && window(ctx).tab() == UpdatePopup.TAB_SMELT_INDEX, SCREEN_WAIT,
                         "the Update window on the Smelt tab")

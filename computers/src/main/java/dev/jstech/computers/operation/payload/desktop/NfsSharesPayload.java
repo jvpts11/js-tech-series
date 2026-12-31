@@ -8,8 +8,10 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.operation.payload.NetworkManagerPayload;
+import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -24,17 +26,22 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param hostPos   the machine
  * @param ask       whether this is the window asking, rather than the machine answering
+ * @param change    what the window asks to be shared or not, a verb and its words ("share /export/home write",
+ *                  "unshare /export/home"); empty when it only asks how things stand
  * @param host      the machine's name
  * @param shares    its shared folders
  * @param reachable the other machines' shares, as host:/path
+ * @param said      what the change came to, for the window to say; empty when none was asked
  */
-public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, List<Row> shares,
-                               List<String> reachable) implements CustomPacketPayload {
+public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String change, String host, List<Row> shares,
+                               List<String> reachable, Text said) implements CustomPacketPayload {
 
-    /* More shares than a machine can have; its mounts and what it reaches are other machines', as many as a map has. */
+    /* More shares than a machine can have, and more machines than a network has to mount them. */
     private static final int MOST_SHARES = 32;
-    private static final int MOST_MACHINES = NetworkManagerPayload.MAX_NODES;
+    private static final int MOST_MACHINES = 1_024;
     private static final int TEXT_MAX = 128;
+    /* A path as long as a disk holds, and the words round it. */
+    private static final int CHANGE_MAX = FsPaths.MAX_PATH_LENGTH + 16;
 
     public static final CustomPacketPayload.Type<NfsSharesPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "nfs_shares"));
@@ -49,7 +56,12 @@ public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, L
 
     /** The window asking for the machine's shares. */
     public static NfsSharesPayload asking(final IHostAddress hostPos) {
-        return new NfsSharesPayload(hostPos, true, "", List.of(), List.of());
+        return changing(hostPos, "");
+    }
+
+    /** The window asking for {@code change} to be made, and for how the shares stand after it. */
+    public static NfsSharesPayload changing(final IHostAddress hostPos, final String change) {
+        return new NfsSharesPayload(hostPos, true, change, "", List.of(), List.of(), Text.EMPTY);
     }
 
     @Override
@@ -79,6 +91,8 @@ public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, L
         IHostAddress.STREAM_CODEC.encode(buf, p.hostPos());
         buf.writeBoolean(p.ask());
         // Cut to what the other side reads: a longer path or name would fail the write and drop the player.
+        buf.writeUtf(TextBounds.clip(p.change(), CHANGE_MAX), CHANGE_MAX);
+        TextCodecs.STREAM_CODEC.encode(buf, p.said());
         buf.writeUtf(TextBounds.clip(p.host(), TEXT_MAX), TEXT_MAX);
         buf.writeVarInt(p.shares().size());
         for (final Row row : p.shares()) {
@@ -99,6 +113,8 @@ public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, L
     private static NfsSharesPayload read(final RegistryFriendlyByteBuf buf) {
         final IHostAddress hostPos = IHostAddress.STREAM_CODEC.decode(buf);
         final boolean ask = buf.readBoolean();
+        final String change = buf.readUtf(CHANGE_MAX);
+        final Text said = TextCodecs.STREAM_CODEC.decode(buf);
         final String host = buf.readUtf(TEXT_MAX);
         final int count = Math.max(0, Math.min(buf.readVarInt(), MOST_SHARES));
         final List<Row> shares = new ArrayList<>(count);
@@ -117,6 +133,6 @@ public record NfsSharesPayload(IHostAddress hostPos, boolean ask, String host, L
         for (int i = 0; i < reachCount; i++) {
             reachable.add(buf.readUtf(TEXT_MAX));
         }
-        return new NfsSharesPayload(hostPos, ask, host, shares, reachable);
+        return new NfsSharesPayload(hostPos, ask, change, host, shares, reachable, said);
     }
 }

@@ -47,7 +47,7 @@ The Quince systems run on the processors Quince built them for, and on no other:
 
 NixOS builds the whole machine from one file, and every change it makes becomes a generation you can start again at boot. CachyOS installs packages built for its processor's level of the x86-64 line, the fastest that processor runs ([](jsc:nixos_and_cachyos)).
 
-Frames 12 brings Autopilot, an assistant that runs on the processor's neural processor when it gives enough TOPS (trillions of operations a second) ([](jsc:frames_12)). Frames XP 64-Bit Edition and Frames Server 2003 and 2008 run on the Itanic alone. Droidix, Doodle's phone system, also runs on a computer.
+Frames 12 brings Autopilot, an assistant that runs on the processor's neural processor when it gives enough TOPS (trillions of operations a second) ([](jsc:frames_12)). Frames XP 64-Bit Edition and Frames Server 2003 and 2008 run on the Itanic alone. Droidix, Doodle's phone system, also runs on a computer, and works with the phone you carry ([](jsc:droidix_pc)).
 
 ChromoOS is Doodle's system for small notebooks and, as ChromoOS Flex, for any computer of the Standard era or newer. It puts its own files right when some are gone ([](jsc:chromo_os)).
 

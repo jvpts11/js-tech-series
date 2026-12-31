@@ -22,7 +22,12 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class MediaNetwork {
 
-    private static final String VERSION = "1";
+    /**
+     * How many pieces are on their way at once, either way: about two hundred kilobytes, which a fast connection
+     * answers for within a few ticks and a slow one is never buried under.
+     */
+    public static final int ON_THE_WAY = 8;
+    private static final String VERSION = "2";
 
     private MediaNetwork() {
     }
@@ -38,6 +43,10 @@ public final class MediaNetwork {
         registrar.playToServer(MediaOfferPayload.TYPE, MediaOfferPayload.STREAM_CODEC, MediaNetwork::onOffer);
         registrar.playToServer(MediaUploadPiecePayload.TYPE, MediaUploadPiecePayload.STREAM_CODEC,
                 MediaNetwork::onUploadPiece);
+        registrar.playToServer(MediaPieceTakenPayload.TYPE, MediaPieceTakenPayload.STREAM_CODEC,
+                MediaNetwork::onPieceTaken);
+        registrar.playToClient(MediaUploadTakenPayload.TYPE, MediaUploadTakenPayload.STREAM_CODEC,
+                MediaNetwork::onUploadTaken);
         registrar.playToClient(MediaPiecePayload.TYPE, MediaPiecePayload.STREAM_CODEC, MediaNetwork::onPiece);
         registrar.playToClient(MediaMissingPayload.TYPE, MediaMissingPayload.STREAM_CODEC, MediaNetwork::onMissing);
         registrar.playToClient(MediaOfferReplyPayload.TYPE, MediaOfferReplyPayload.STREAM_CODEC,
@@ -61,9 +70,21 @@ public final class MediaNetwork {
         context.enqueueWork(() -> MediaUploads.piece((ServerPlayer) context.player(), payload));
     }
 
+    private static void onPieceTaken(final MediaPieceTakenPayload payload, final IPayloadContext context) {
+        context.enqueueWork(() -> MediaDownloads.taken(context.player().getUUID()));
+    }
+
     /* Runs on a client only: the payload is only ever sent to one. The same goes for the ones below. */
     private static void onPiece(final MediaPiecePayload payload, final IPayloadContext context) {
-        context.enqueueWork(() -> MediaCache.onPiece(payload));
+        // Said for every piece, wanted or not, since the server counts them all as on their way until then.
+        context.enqueueWork(() -> {
+            MediaCache.onPiece(payload);
+            context.reply(MediaPieceTakenPayload.INSTANCE);
+        });
+    }
+
+    private static void onUploadTaken(final MediaUploadTakenPayload payload, final IPayloadContext context) {
+        context.enqueueWork(() -> MediaUploader.onTaken(payload));
     }
 
     private static void onMissing(final MediaMissingPayload payload, final IPayloadContext context) {

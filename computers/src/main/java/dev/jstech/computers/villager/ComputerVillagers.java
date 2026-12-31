@@ -99,6 +99,7 @@ public final class ComputerVillagers {
         NeoForge.EVENT_BUS.addListener(ComputerTrades::onTrades);
         NeoForge.EVENT_BUS.addListener(ComputerTrades::onTraded);
         VillageShops.listen();
+        VillageShopVoids.listen();
         NetworkedVillages.register(modBus);
     }
 

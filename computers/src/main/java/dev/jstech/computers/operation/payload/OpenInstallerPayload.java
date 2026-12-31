@@ -19,6 +19,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.TextBounds;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -151,6 +152,7 @@ public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos
         buf.writeUtf(TextBounds.clip(p.placement().fileSystem(), MAX_NAME), MAX_NAME);
         buf.writeVarLong(p.placement().shrinkToMb());
         buf.writeVarInt(p.placement().mirrorSlot() + 1);
+        buf.writeMap(p.placement().folders(), (to, name) -> to.writeUtf(name, MAX_NAME), FriendlyByteBuf::writeVarLong);
         buf.writeUtf(p.facts().fileSystem().serializedName(), MAX_NAME);
         final int carriers = Math.min(p.facts().carriers().size(), FileSystemType.values().length);
         buf.writeVarInt(carriers);
@@ -228,7 +230,8 @@ public record OpenInstallerPayload(IHostAddress hostPos, IHostAddress monitorPos
         final boolean sshdEnabled = buf.readBoolean();
         final int options = buf.readVarInt();
         final Placement placement = new Placement(buf.readVarLong() - 1L, buf.readUtf(MAX_NAME), buf.readVarLong(),
-                buf.readVarInt() - 1);
+                buf.readVarInt() - 1,
+                buf.readMap(from -> from.readUtf(MAX_NAME), FriendlyByteBuf::readVarLong));
         final FileSystemType fileSystem = FileSystemType.byName(buf.readUtf(MAX_NAME));
         final int carrierCount = Math.min(buf.readVarInt(), FileSystemType.values().length);
         final List<FileSystemType> carriers = new ArrayList<>(carrierCount);

@@ -18,6 +18,7 @@ import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -128,10 +129,11 @@ final class CameraAppView implements IMobileAppView {
                 MobileCanvas.SMALL, Align.RIGHT, false);
         final String time = clock(filming == null ? 0 : filming.millis());
         final float wide = c.width(time, MobileCanvas.SMALL) + 6;
+        // From the left, not the middle: on a narrow glass the middle is where the video's size begins.
         if (filming != null) {
-            c.rounded(w / 2 - wide / 2, top + 2.5F, wide, 9, 1, k.red(), null);
+            c.rounded(4, top + 2.5F, wide, 9, 1, k.red(), null);
         }
-        c.text(time, w / 2, top + 4, k.white(), MobileCanvas.SMALL, Align.CENTRE, false);
+        c.text(time, 7, top + 4, k.white(), MobileCanvas.SMALL);
     }
 
     /* What the last picture or video came to, over the foot of the viewfinder. */
@@ -162,7 +164,11 @@ final class CameraAppView implements IMobileAppView {
                 case PHOTO -> AppTexts.PHOTO;
             }), x, y, mode == on ? k.yellow() : k.white(), MobileCanvas.SMALL, Align.CENTRE, false);
             if (!filming && modes.size() > 1) {
-                c.press(x - cell / 2, y - 3, cell, 12, MobileTap.run(() -> page.session().camera().mode(mode)));
+                c.press(x - cell / 2, y - 3, cell, 12, MobileTap.run(() -> {
+                    page.session().camera().mode(mode);
+                    // What the last picture came to is not said of the video about to be taken.
+                    page.state().cameraNote(Text.EMPTY);
+                }));
             }
         }
     }

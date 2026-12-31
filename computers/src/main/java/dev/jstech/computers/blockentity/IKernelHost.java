@@ -10,6 +10,7 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.os.IOsHost;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -34,9 +35,10 @@ interface IKernelHost extends IOsHost {
 
     /**
      * The kernel ended things for their memory: the lines it logged go to the consoles watching, the windows that went
-     * close on the desktops showing the machine, and a program ended in front of a terminal gives the prompt back.
+     * close on the desktops showing the machine, and a program ended in front of a terminal, those named in
+     * {@code frontKilled}, gives the prompt back.
      */
-    void memoryFreed(ServerLevel level, List<String> lines, List<String> windows, boolean frontKilled);
+    void memoryFreed(ServerLevel level, List<String> lines, List<String> windows, Set<Integer> frontKilled);
 
     /**
      * The system ran out of memory and asks the player what to force quit: the desktops showing the machine show the

@@ -39,16 +39,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param rules      its gateway's port forwarding
  * @param authority  its certificate authority; its name empty while it runs none
  * @param certificates the certificates the authority issued
- * @param computers  how many computers the network has, more than {@code rows} lists on one larger than a tab lists
+ * @param answer     whether it answers something done on the tab, and not a look at it: a look asked for before may
+ *                   come after, and says nothing of how what was done went
  */
 public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domains, String publicIpv4, int gateways,
                                        String prefix, String inside, List<Row> rows, List<Domain> own, Text notice,
                                        String gateway, List<String> federated, List<Rule> rules, Authority authority,
-                                       List<Cert> certificates, int computers)
-        implements CustomPacketPayload {
+                                       List<Cert> certificates, boolean answer) implements CustomPacketPayload {
 
-    /** The most computers a tab lists; past it, the tab says how many of them it shows. */
-    public static final int MOST_ROWS = 512;
     /** The most domains a tab lists. */
     public static final int MOST_DOMAINS = 16;
     /** The most names one domain shows. */
@@ -112,13 +110,15 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
      * @param name   the name under the domain, {@code @} for the domain itself
      * @param type   A, AAAA or CNAME
      * @param target what it points to
+     * @param leads  whether it leads to an address now
      */
-    public record Name(String name, String type, String target) {
+    public record Name(String name, String type, String target, boolean leads) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Name> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(MOST_TEXT), Name::name,
                 ByteBufCodecs.stringUtf8(MOST_TEXT), Name::type,
                 ByteBufCodecs.stringUtf8(MOST_TEXT), Name::target,
+                ByteBufCodecs.BOOL, Name::leads,
                 Name::new);
 
         public Name {
@@ -227,7 +227,7 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
      *
      * @param serial  its number, which the page's actions name it by
      * @param forName the name it is for
-     * @param alsoFor the other name it covers, empty for none
+     * @param alsoFor the other names it covers, with commas between, empty for none
      * @param issued  the world's day it was issued
      * @param expires the day it runs out, or -1 for never
      * @param state   valid, expired or revoked
@@ -262,7 +262,7 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
     private static final StreamCodec<ByteBuf, List<String>> DOMAIN_NAMES =
             ByteBufCodecs.stringUtf8(MOST_TEXT).apply(ByteBufCodecs.list(MOST_DOMAINS + 1));
     private static final StreamCodec<RegistryFriendlyByteBuf, List<Row>> ROWS =
-            Row.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_ROWS));
+            Row.STREAM_CODEC.apply(ByteBufCodecs.list());
     private static final StreamCodec<RegistryFriendlyByteBuf, List<Domain>> DOMAINS =
             Domain.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_DOMAINS));
 
@@ -282,13 +282,13 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
                 RULES.encode(buf, payload.rules());
                 Authority.STREAM_CODEC.encode(buf, payload.authority());
                 CERTS.encode(buf, payload.certificates());
-                buf.writeVarInt(payload.computers());
+                buf.writeBoolean(payload.answer());
             },
             buf -> new NetworkAddressingPayload(IHostAddress.STREAM_CODEC.decode(buf), DOMAIN_NAMES.decode(buf),
                     buf.readUtf(MOST_TEXT), buf.readVarInt(), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
                     ROWS.decode(buf), DOMAINS.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
                     buf.readUtf(MOST_TEXT), FEDERATED.decode(buf), RULES.decode(buf),
-                    Authority.STREAM_CODEC.decode(buf), CERTS.decode(buf), buf.readVarInt()));
+                    Authority.STREAM_CODEC.decode(buf), CERTS.decode(buf), buf.readBoolean()));
 
     public NetworkAddressingPayload {
         domains = domains.stream().limit(MOST_DOMAINS + 1L).map(d -> TextBounds.clip(d, MOST_TEXT)).toList();
@@ -296,8 +296,7 @@ public record NetworkAddressingPayload(IHostAddress hostPos, List<String> domain
         gateways = Math.max(0, gateways);
         prefix = TextBounds.clip(prefix, MOST_TEXT);
         inside = TextBounds.clip(inside, MOST_TEXT);
-        computers = Math.max(computers, rows.size());
-        rows = List.copyOf(rows.size() > MOST_ROWS ? rows.subList(0, MOST_ROWS) : rows);
+        rows = List.copyOf(rows);
         own = List.copyOf(own.size() > MOST_DOMAINS ? own.subList(0, MOST_DOMAINS) : own);
         gateway = TextBounds.clip(gateway, MOST_TEXT);
         federated = federated.stream().limit(MOST_FEDERATED).map(n -> TextBounds.clip(n, MOST_TEXT)).toList();

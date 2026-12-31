@@ -40,9 +40,11 @@ Table: The smallest setup, for one rack
 | Bucket of water | 2 | Fills the two loops, a bucket each. |
 | Energy, low voltage or FE | Up to 1.5 kW for the CDU and 3 kW for the Dry Cooler | Runs the pumps and the fans ([](jscore:insulated_copper_cable)). |
 
-The CDU's four ports are in its roof, and a pipe meets each one from above ({{table}}).
-
 ![CDU](item:jsc:cdu)
+
+The CDU's four ports are in its roof, and a pipe meets each one from above ({{table}}). The left pair is the racks' and the right pair the plant's. Here the plant is the Dry Cooler.
+
+The rack has two ports, in its roof too: Cold Water goes in at its back right, and Hot Water comes out at its front left. On this page, left and right are always yours as you stand looking at a machine's front.
 
 Table: The CDU's roof, seen from above with its front toward you
 
@@ -50,8 +52,6 @@ Table: The CDU's roof, seen from above with its front toward you
 | --- | --- | --- |
 | Back | From the racks: Hot Water in | To the plant: Hot Water out |
 | Front | To the racks: Cold Water out | From the plant: Cold Water in |
-
-The left pair is the racks' and the right pair the plant's. Here the plant is the Dry Cooler. The rack has two ports, in its roof too: Cold Water goes in at its back right, and Hot Water comes out at its front left. On this page, left and right are always yours as you stand looking at a machine's front.
 
 ## Building it, step by step
 
@@ -92,6 +92,7 @@ Table: What a bucket of water fills
 | Supercomputer Rack or AI Rack, any block | The rack's own COLD inlet, at its top back right, which holds one bucket |
 | Immersion tank, any block | Its cold water, not the fluid its servers stand in ([](jsc:immersion_tank)) |
 | A Mainframe's Cooling Module, any block | Its COLD inlet ([](jsc:mainframe_modules)) |
+| Quantum computer, on its Liquid Inlet | The cold water that takes its heat ([](jsc:quantum_computer)) |
 | Chiller, on its COLD Liquid Inlet | The loop of the tower |
 | Cooling Tower, on its FILL Liquid Inlet | The water it evaporates |
 

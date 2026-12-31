@@ -10,10 +10,12 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.os.edit.NanoReplace;
 import dev.jstech.computers.os.edit.NanoWords;
 import dev.jstech.computers.os.edit.TtyLook;
+import dev.jstech.computers.os.nix.NixTyping;
 import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.List;
+import java.util.Locale;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -78,6 +80,11 @@ public final class NanoKeys implements TtyEditor.IKeys {
     }
 
     @Override
+    public boolean numbers(final TtyEditor editor) {
+        return NixTyping.is(editor.path());
+    }
+
+    @Override
     public TtyLook look(final TtyEditor editor) {
         final String file = NanoWords.shown(editor.path());
         final boolean passing = this.asking == Asking.NOTHING || this.asking == Asking.HELP;
@@ -96,7 +103,10 @@ public final class NanoKeys implements TtyEditor.IKeys {
 
     @Override
     public void opened(final TtyEditor editor, final boolean existed) {
-        editor.say(existed ? NanoWords.read(lines(editor.document())) : NanoWords.NEW_FILE.text());
+        // Of a NixOS machine's file it says what it can end for whoever types in it.
+        editor.say(NixTyping.is(editor.path()) ? NanoWords.KNOWS_OPTIONS.with(String.format(Locale.ROOT, "%,d",
+                NixNames.options().count())) : existed ? NanoWords.read(lines(editor.document()))
+                : NanoWords.NEW_FILE.text());
     }
 
     @Override
@@ -156,7 +166,9 @@ public final class NanoKeys implements TtyEditor.IKeys {
         } else if (alt) {
             meta(editor, key);
         } else {
-            NanoMoves.alone(editor, key);
+            if (key != GLFW.GLFW_KEY_TAB || !NixNames.end(editor)) {
+                NanoMoves.alone(editor, key);
+            }
         }
         return true;
     }

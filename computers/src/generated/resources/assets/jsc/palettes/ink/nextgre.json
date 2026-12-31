@@ -1,0 +1,16 @@
+{
+  "bright": "#FFA0562A",
+  "caret": "#FF22303C",
+  "comment": "#FF4E7E4E",
+  "currentLine": "#FFF6F9FB",
+  "ground": "#FFFFFFFF",
+  "gutter": "#FFF4F7F9",
+  "gutterText": "#FF8A98A4",
+  "keyword": "#FF1A5FB4",
+  "name": "#FF22303C",
+  "number": "#FFA0562A",
+  "plain": "#FF22303C",
+  "selection": "#FF2A6F9E",
+  "symbol": "#FF44525E",
+  "text": "#FF2F7A40"
+}

@@ -36,6 +36,22 @@ class TextScreenTest {
     }
 
     @Test
+    void colours_mayBeTheAdaptersByTheirNumber() {
+        final TextScreen screen = new TextScreen(4, 3, TextScreen.WHITE, TextScreen.BLUE);
+        screen.fill(0, 1, 4, 1, TextScreen.BLACK, TextScreen.GREY);
+        screen.put(0, 1, "a", TextScreen.YELLOW, TextScreen.RED);
+        screen.put(1, 1, "b", TextScreen.CYAN);
+        assertEquals(TextScreen.cga(TextScreen.WHITE), screen.ink(0, 0));
+        assertEquals(TextScreen.cga(TextScreen.BLUE), screen.ground(0, 0));
+        assertEquals(TextScreen.cga(TextScreen.YELLOW), screen.ink(0, 1));
+        assertEquals(TextScreen.cga(TextScreen.RED), screen.ground(0, 1));
+        assertEquals(TextScreen.cga(TextScreen.CYAN), screen.ink(1, 1));
+        assertEquals(TextScreen.cga(TextScreen.BLACK), screen.ink(2, 1));
+        screen.shadow(0, 0, 2, 1, TextScreen.DARK_GREY, TextScreen.BLACK);
+        assertEquals(TextScreen.cga(TextScreen.BLACK), screen.ground(2, 1));
+    }
+
+    @Test
     void put_isCutAtTheEdgesRatherThanRefused() {
         final TextScreen screen = new TextScreen(5, 2, INK, GROUND);
         screen.put(-2, 0, "abcdefgh", INK, GROUND);

@@ -31,6 +31,9 @@ public enum BootSplash implements IStableName {
     /** Black, the logo above the middle, and three blocks running through a trough beneath it. */
     FRAMES_XP("frames_xp"),
 
+    /** Frames Server 2003's: XP's black and its trough, under the server's own name. */
+    FRAMES_SERVER_2003("frames_server_2003"),
+
     /** Black, four coloured lights that sweep in and close into the waving flag, and the system's words under it. */
     FRAMES_7("frames_7"),
 

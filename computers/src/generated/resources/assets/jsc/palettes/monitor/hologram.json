@@ -1,6 +1,10 @@
 {
-  "cast": "#E6B2ECFF",
-  "rule": "#E682E4F5",
-  "sheetFoot": "#903FD6F0",
-  "sheetTop": "#183FD6F0"
+  "band": "#FF3FD6F0",
+  "cast": "#E6E9FFFF",
+  "line": "#1A000000",
+  "mote": "#FF7DF0FF",
+  "ring": "#FF63E6F0",
+  "rule": "#F282E4F5",
+  "sheetFoot": "#5C3FD6F0",
+  "sheetTop": "#3C3FD6F0"
 }

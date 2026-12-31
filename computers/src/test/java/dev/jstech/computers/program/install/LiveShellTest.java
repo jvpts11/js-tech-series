@@ -182,10 +182,10 @@ class LiveShellTest {
         final LiveInstallState back = LiveInstallState.deserialize(st.serialize());
         final String missing = back.run("reboot", this.everyStep()).text();
         assertFalse(missing.contains("no base system") || missing.contains("were not bound"), missing);
-        assertEquals(1, back.targetIndex(), "the disk it is on is still the one it is on");
+        assertEquals("sdb", back.targetDisk(), "the disk it is on is still the one it is on");
         final LiveTurn other = this.type(back, "mkfs.ext4 /dev/sda && mount /dev/sda /mnt/gentoo");
         assertTrue(other.ok() && this.seen().contains("the new system is on /dev/sdb, not on /dev/sda"), this.seen());
-        assertEquals(1, back.targetIndex());
+        assertEquals("sdb", back.targetDisk());
         assertTrue(this.type(back, "mount /dev/sdb /mnt/gentoo && chroot /mnt/gentoo /bin/bash").ok(),
                 "and mounted again it is there to go on with");
     }
@@ -258,7 +258,7 @@ class LiveShellTest {
         assertTrue(this.type(st, "mkfs.ext4 /dev/sda", FRAMES_DISK).ok());
         assertFalse(this.type(st, "lsblk", FRAMES_DISK).text().contains("sda1"));
         assertNull(this.type(st, "mount /dev/sda /mnt", FRAMES_DISK).tool());
-        assertEquals(0, st.targetIndex());
+        assertEquals("sda", st.targetDisk());
     }
 
     private LiveInstallState archWithABase() {

@@ -138,6 +138,12 @@ public final class WorkstationDevicesApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.whole("device", () -> this.selected, told -> this.selected = told)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         ClientDeviceMaps.forget(this.listener);
     }
@@ -245,9 +251,11 @@ public final class WorkstationDevicesApp implements IDesktopApp {
     private void drawButton(final GuiGraphics g, final Font font, final Rect r, final TextKey key,
                             final boolean live, final int mouseX, final int mouseY, final boolean isDefault) {
         final String words = GameText.resolve(key);
-        this.skin.button(g, font, this.left + r.x(), this.top + r.y(), r.w(), r.h(), live ? words : "",
-                live && r.holds(mouseX - this.left, mouseY - this.top), false, isDefault);
-        if (!live) {
+        if (live) {
+            this.skin.button(g, font, this.left + r.x(), this.top + r.y(), r.w(), r.h(), words,
+                    r.holds(mouseX - this.left, mouseY - this.top), false, isDefault);
+        } else {
+            this.skin.deadButton(g, this.left + r.x(), this.top + r.y(), r.w(), r.h());
             Texts.small(g, font, words, this.left + r.x() + (r.w() - Texts.smallWidth(font, words)) / 2,
                     this.top + r.y() + (r.h() - 7) / 2, PALETTE.get().labelInk());
         }

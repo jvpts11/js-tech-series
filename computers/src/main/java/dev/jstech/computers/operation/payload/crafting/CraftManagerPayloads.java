@@ -144,8 +144,11 @@ public final class CraftManagerPayloads {
         }
     }
 
-    /** What loading recipe files came to: how many went in, how many were recipes, and whether one found no room. */
-    public record Loaded(int loaded, int parsed, boolean full) {
+    /**
+     * What loading recipe files came to: how many went in, how many were recipes, whether one found no room, and the
+     * first file that held no recipe of the game, or empty.
+     */
+    public record Loaded(int loaded, int parsed, boolean full, String refused) {
 
         /** The line the Manager says it in. */
         Text status() {
@@ -154,6 +157,9 @@ public final class CraftManagerPayloads {
             }
             if (loaded > 0) {
                 return (loaded == 1 ? CraftTexts.LOADED_ONE : CraftTexts.LOADED_MANY).with(loaded);
+            }
+            if (parsed == 0 && !refused.isEmpty()) {
+                return CraftTexts.NO_RECIPE.with(refused);
             }
             return (parsed > 0 ? CraftTexts.ALREADY_LOADED : CraftTexts.NOTHING_TO_LOAD).text();
         }
@@ -197,6 +203,7 @@ public final class CraftManagerPayloads {
         int loaded = 0;
         int parsed = 0;
         boolean full = false;
+        String refused = "";
         // The places are live views of the card and the interfaces, so one built here stays right as recipes go in.
         final CraftPlaces places = CraftPlaces.of(cc, level);
         for (final String fileName : toLoad) {
@@ -206,6 +213,7 @@ public final class CraftManagerPayloads {
             }
             final NetworkRecipe recipe = parse(content.get(), level);
             if (recipe == null) {
+                refused = refused.isEmpty() ? FsPaths.fileName(fileName) : refused;
                 continue;
             }
             parsed++;
@@ -234,7 +242,7 @@ public final class CraftManagerPayloads {
         }
         cc.setChanged();
         cc.forgetFloor();
-        return new Loaded(loaded, parsed, full);
+        return new Loaded(loaded, parsed, full, refused);
     }
 
     /** Removes the chosen recipes, highest first so an earlier removal does not move a later one. */

@@ -70,7 +70,7 @@ final class LiveTables {
             parts.add(new LiveDisks.Partition(part.number(), (int) Math.min(Integer.MAX_VALUE, part.sizeMb()),
                     part.role() == PartitionRole.EFI, held.scheme() == PartitionScheme.GPT
                             ? PartitionNames.gpt(part) : PartitionNames.dos(part).substring(3),
-                    PartitionNames.lsblk(part), part.label()));
+                    PartitionNames.lsblk(part), part.label(), part.startMb()));
         }
         return parts;
     }
@@ -129,7 +129,8 @@ final class LiveTables {
             final List<String> parts = new ArrayList<>();
             for (final LiveDisks.Partition part : disk.getValue()) {
                 parts.add(String.join(":", Integer.toString(part.number()), Integer.toString(part.sizeMb()),
-                        part.esp() ? "1" : "0", clean(part.kind()), clean(part.fs()), clean(part.label())));
+                        part.esp() ? "1" : "0", clean(part.kind()), clean(part.fs()), clean(part.label()),
+                        Long.toString(part.startMb())));
             }
             out.put(TABLE + disk.getKey(), String.join(",", parts));
         }
@@ -150,13 +151,13 @@ final class LiveTables {
 
     /**
      * A partition table read back from the one line it was written as; a session saved before a partition remembered
-     * what was on it wrote its first three fields alone.
+     * what was on it wrote its first three fields alone, and one from before it remembered where it starts, six.
      */
     private static List<LiveDisks.Partition> partitions(final String written) {
         final List<LiveDisks.Partition> table = new ArrayList<>();
         for (final String one : written.split(",")) {
             final String[] field = one.split(":", -1);
-            if (field.length != 3 && field.length != 6) {
+            if (field.length != 3 && field.length != 6 && field.length != 7) {
                 continue;
             }
             try {
@@ -164,7 +165,8 @@ final class LiveTables {
                 final int sizeMb = Integer.parseInt(field[1]);
                 final boolean esp = field[2].equals("1");
                 table.add(field.length == 3 ? new LiveDisks.Partition(number, sizeMb, esp)
-                        : new LiveDisks.Partition(number, sizeMb, esp, field[3], field[4], field[5]));
+                        : new LiveDisks.Partition(number, sizeMb, esp, field[3], field[4], field[5],
+                                field.length == 6 ? LiveDisks.Partition.AFTER_THE_LAST : Long.parseLong(field[6])));
             } catch (final NumberFormatException wrong) {
                 return List.copyOf(table);
             }

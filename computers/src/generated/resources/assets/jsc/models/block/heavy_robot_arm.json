@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "jsc:block/chain/machine/heavy_robot_arm_front",
+    "side": "jsc:block/chain/machine/heavy_robot_arm_side",
+    "top": "jsc:block/chain/machine/heavy_robot_arm_top"
+  }
+}

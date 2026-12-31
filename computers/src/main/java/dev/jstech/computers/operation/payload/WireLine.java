@@ -13,8 +13,12 @@ import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
+import dev.jstech.core.text.TextTags;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -33,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * sent as it is: a string past its cap does not arrive truncated, it fails the whole packet, and a line too long to
  * send is a line that should have been wrapped long before it got here.
  */
-public record WireLine(List<Span> spans, boolean over) {
+public record WireLine(List<Span> spans, int fromLast) {
 
     /** The most one line carries, in characters of its words that are data, across all of its runs. */
     public static final int MAX_TEXT = 512;
@@ -43,17 +47,24 @@ public record WireLine(List<Span> spans, boolean over) {
 
     /** A run with no dots in it. */
     private static final int NO_FILL = -1;
+    private static final String SPANS = "Spans";
+    private static final String FROM_LAST = "FromLast";
+    private static final String WORDS = "Words";
+    private static final String STYLE = "Style";
+    private static final String FILL = "Fill";
+    private static final String CLOSING = "Closing";
+    private static final String BLANK = "Blank";
 
     public static final StreamCodec<RegistryFriendlyByteBuf, WireLine> STREAM_CODEC =
             StreamCodec.composite(
                     Span.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_SPANS)), WireLine::spans,
-                    ByteBufCodecs.BOOL, WireLine::over,
+                    ByteBufCodecs.VAR_INT, WireLine::fromLast,
                     WireLine::new);
 
     /**
-     * @param over whether the line is drawn over the one before it rather than under it, which is how a bar
-     *             grows where it stands; said of each line, since a tool can print a line, redraw a bar and
-     *             print another line all in one tick
+     * @param fromLast which line before it this one is drawn over, 1 for the last, which is how a bar grows where it
+     *                 stands; 0 for a line that goes under them all. Said of each line, since a tool can print a line,
+     *                 redraw a bar and print another line all in one tick
      */
     public WireLine {
         spans = fitted(spans);
@@ -61,7 +72,7 @@ public record WireLine(List<Span> spans, boolean over) {
 
     /** A line under everything before it. */
     public WireLine(final List<Span> spans) {
-        this(spans, false);
+        this(spans, 0);
     }
 
     /** A line of words that are data, in one colour. */
@@ -71,17 +82,62 @@ public record WireLine(List<Span> spans, boolean over) {
 
     /** A line of text in one colour, read in its player's language where it is a sentence. */
     public WireLine(final Text text, final int style) {
-        this(List.of(new Span(text, style, NO_FILL, false, false)), false);
+        this(List.of(new Span(text, style, NO_FILL, false, false)), 0);
     }
 
     /** The line a command wrote, as it goes on the wire. */
     public static WireLine of(final CliLine line) {
-        return new WireLine(spansOf(line), false);
+        return new WireLine(spansOf(line), 0);
     }
 
     /** The same line drawn again, changed, over the one before it. */
     public static WireLine over(final CliLine line) {
-        return new WireLine(spansOf(line), true);
+        return new WireLine(spansOf(line), 1);
+    }
+
+    /** The same, over the line that many from the last. */
+    public static WireLine over(final CliLine line, final int fromLast) {
+        return new WireLine(spansOf(line), Math.max(1, fromLast));
+    }
+
+    /** The line read back from a tag {@link #save} made. */
+    public static WireLine load(final CompoundTag tag) {
+        final List<Span> spans = new ArrayList<>();
+        for (final Tag each : tag.getList(SPANS, Tag.TAG_COMPOUND)) {
+            final CompoundTag span = (CompoundTag) each;
+            spans.add(new Span(TextTags.read(span.getCompound(WORDS)), span.getInt(STYLE), span.getInt(FILL) - 1,
+                    span.getBoolean(CLOSING), span.getBoolean(BLANK)));
+        }
+        return new WireLine(spans, Math.max(0, tag.getInt(FROM_LAST)));
+    }
+
+    /** The line as a tag, for a glass that is saved with its machine. */
+    public CompoundTag save() {
+        final ListTag runs = new ListTag();
+        for (final Span span : this.spans) {
+            final CompoundTag run = new CompoundTag();
+            run.put(WORDS, TextTags.write(span.text()));
+            run.putInt(STYLE, span.style());
+            // One more than the column, so a run of words, which has none, reads back from a tag that says nothing.
+            run.putInt(FILL, span.fillColumn() + 1);
+            run.putBoolean(CLOSING, span.closing());
+            run.putBoolean(BLANK, span.blank());
+            runs.add(run);
+        }
+        final CompoundTag tag = new CompoundTag();
+        tag.put(SPANS, runs);
+        tag.putInt(FROM_LAST, this.fromLast);
+        return tag;
+    }
+
+    /** Whether the line is drawn over one before it rather than under them all. */
+    public boolean over() {
+        return this.fromLast > 0;
+    }
+
+    /** The line as it stands once printed: drawn over nothing any more, whatever it was drawn over. */
+    public WireLine standing() {
+        return this.over() ? new WireLine(this.spans, 0) : this;
     }
 
     /** The line as a terminal keeps it, its styles looked up again from their ids. */

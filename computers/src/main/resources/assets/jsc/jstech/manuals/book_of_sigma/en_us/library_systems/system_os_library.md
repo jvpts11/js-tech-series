@@ -49,8 +49,11 @@ Table: Era and Isa members
 
 | Member | What it is |
 | --- | --- |
-| `Era.Vintage, Era.Legacy, Era.Transition, Era.Standard, Era.Advanced` | The eras of hardware. |
-| `Isa.IA16, Isa.IA32, Isa.X86_64, Isa.M68K, Isa.PowerPC, Isa.ARM64` | The instruction sets. |
+| `Era.Vintage, Era.Legacy, Era.Transition, Era.Standard, Era.Advanced, Era.Exa` | The eras of hardware. |
+| `Isa.IA16, Isa.IA32, Isa.X86_64` | The instruction sets of the PC, from the oldest. |
+| `Isa.M68K, Isa.PowerPC, Isa.ARM64` | Those of the Macintosh, the 68k first. |
+| `Isa.SPARCv7, Isa.SPARCv8, Isa.SPARCv9, Isa.IA64` | Those of the workstations and the big servers. |
+| `Isa.ARM32, Isa.ARMv9` | The older and the newer ARM. |
 | `Era.Name, Isa.Name` | The era or the instruction set, as text. |
 
 A system takes one of the mod's kernels, or builds its own, with these members:

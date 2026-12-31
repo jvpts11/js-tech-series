@@ -358,6 +358,25 @@ public final class ExceedApp implements IDesktopApp, CodeFileReplies.IReader {
         return dirty;
     }
 
+    /** The sheet as it stands, saved or not, the cell under the cursor and what is being typed in the bar. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.text("path", () -> this.path, told -> this.path = told)
+                .text("sheet", this.sheet::toCsv, this.sheet::fromCsv)
+                .on("changed", () -> this.dirty, told -> this.dirty = told)
+                .number("row", () -> this.cursorRow, told -> {
+                    this.cursorRow = Math.clamp(told, 0, Spreadsheet.ROWS - 1);
+                    this.fillBar();
+                })
+                .number("column", () -> this.cursorColumn, told -> {
+                    this.cursorColumn = Math.clamp(told, 0, Spreadsheet.COLUMNS - 1);
+                    this.fillBar();
+                })
+                .number("top", () -> this.scrollRow, told -> this.scrollRow = Math.max(0, told))
+                .number("left", () -> this.scrollColumn, told -> this.scrollColumn = Math.max(0, told))
+                .component("bar", this.formula);
+    }
+
     @Override
     public void onRestored() {
         ask();

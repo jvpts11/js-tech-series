@@ -144,7 +144,7 @@ public final class CommandPagesGameTests {
         final RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                 helper.getLevel().registryAccess());
         ConsoleInitPayload.STREAM_CODEC.encode(wire, new ConsoleInitPayload(IHostAddress.NOWHERE, List.of(), commands,
-                1));
+                1, List.of()));
         helper.assertTrue(ConsoleInitPayload.STREAM_CODEC.decode(wire).commands().equals(commands),
                 "all " + MANY + " of them arrive");
         helper.succeed();

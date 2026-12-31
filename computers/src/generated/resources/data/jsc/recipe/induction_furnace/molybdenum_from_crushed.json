@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:molybdenum_crushed"
+      "tag": "c:crushed_raw_materials/molybdenum"
     }
   ],
   "outputs": [

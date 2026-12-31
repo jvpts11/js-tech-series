@@ -24,7 +24,7 @@ The disk page lists each disk with its partitions under it, and says below them 
 
 The name page has the heading "Configure the network", which is the installer's own text. The field on that page is the computer's name, and the name becomes the host name.
 
-The software page lists the desktops the network's Mirror has. With no Mirror, its one choice is "None, the terminal only".
+The software page lists the desktops on the disc, so it asks for no network. "None, the terminal only" is among them.
 
 The line at the bottom reads "<Tab> moves; <Space> selects; <Enter> activates buttons". On Debian, Tab and Space do nothing. Use UP and DOWN to move, and ENTER to choose.
 
@@ -44,7 +44,7 @@ It worked when the computer starts from its own disk ([](jsc:first_boot)).
 ## If something goes wrong
 
 > [!PROBLEM] The software page has no desktop on it.
-> No Mirror answers. Connect the computer to a network with a Mirror, then add a desktop after the first boot with apt install gnome ([](jsc:apt)).
+> The computer is older than every desktop, or the installer came over the network, from a Mirror that holds none. Install from the disc, or add one after the first boot with apt install gnome ([](jsc:apt)).
 
 > [!PROBLEM] The disk page says "There is not room for Debian here."
 > The disk has less than 4,096 MB free. Choose another disk, or press E to erase this one.

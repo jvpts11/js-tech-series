@@ -16,6 +16,7 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.client.AbstractComputerScreen;
 import dev.jstech.computers.client.FirmwareScreen;
 import dev.jstech.computers.client.firmware.SetupPage;
+import dev.jstech.computers.client.firmware.StartupSecurityFace;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSize;
@@ -26,6 +27,7 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
+import dev.jstech.computers.os.FirmwareHouse;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.InstallMode;
 import dev.jstech.computers.os.media.MediaDriveType;
@@ -48,6 +50,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The firmware's setup as a manual pictures it: the very screen a computer shows, in the face its board's age gives it,
@@ -56,7 +59,8 @@ import net.minecraft.world.level.ItemLike;
  *
  * <p>An entry names the age in its data, {@code {"look": "vintage"}} to {@code "exa"}, and may name the page the setup
  * is on, {@code {"look": "exa", "page": "tuning"}}; without one it is the page the setup opens on. The names of the
- * three kinds of firmware ({@code "cli_bios"}, {@code "blue_bios"}, {@code "uefi"}) stand for the first age of each.
+ * three kinds of firmware ({@code "cli_bios"}, {@code "blue_bios"}, {@code "uefi"}) stand for the first age of each. A
+ * maker's own firmware is named instead of an age, {@code {"house": "openboot"}} say.
  */
 public final class FirmwarePictures implements IGuideBlockRenderer {
 
@@ -76,7 +80,10 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
                      final int height, final CompoundTag data, final int mouseX, final int mouseY) {
         final String look = data.getString("look");
         final String page = data.getString("page");
-        final AbstractComputerScreen<?> screen = this.pictures.kept(look + "/" + page, () -> build(eraOf(look), page));
+        final FirmwareHouse house = HouseFirmwareExamples.named(data.getString("house"));
+        final AbstractComputerScreen<?> screen = house == null
+                ? this.pictures.kept(look + "/" + page, () -> build(eraOf(look), page))
+                : this.pictures.kept("house/" + house.id(), () -> build(house));
         if (screen != null) {
             FacePictures.drawScreen(graphics, x, y, width, height, FacePictures.zoomOf(data), screen);
         }
@@ -94,7 +101,7 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
                 cpu == null ? 0 : cpu.isa().bits(), "", text(example.board()), example.ramMb(), 2, 4,
                 text(example.ram()), text(example.gpu()), 1, 4, era.text(), gpu == null ? 0 : gpu.vramMb());
         final FirmwareStatePayload.Tuning tuning = new FirmwareStatePayload.Tuning(0, 0, true, mhz, watts, -1, false,
-                false, Text.EMPTY, COOLED, Overclock.STOCK, EraCodecs.placeOf(era));
+                false, Text.EMPTY, COOLED, Overclock.STOCK, EraCodecs.placeOf(era), 0);
         return new FirmwareStatePayload(IHostAddress.NOWHERE, EraCodecs.placeOf(era), machine, 0, -1,
                 example.entries(), FirmwareStatePayload.RaidInfo.ABSENT, null,
                 new FirmwareStatePayload.Thermal(42, 2, 3, 0), null, tuning);
@@ -107,6 +114,26 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
             }
         }
         return BY_KIND.getOrDefault(look, HardwareEra.STANDARD);
+    }
+
+    /* A maker's own firmware on an example machine of its own, with something typed at it when it is a prompt. */
+    private static AbstractComputerScreen<?> build(final FirmwareHouse house) {
+        final Minecraft minecraft = Minecraft.getInstance();
+        final Era era = HouseFirmwareExamples.eraOf(house);
+        StartupSecurityFace.openNextOn(house == FirmwareHouse.QUINCE_CHIP);
+        FirmwareScreen.faceWith(FirmwareKind.forEra(era), HouseFirmwareExamples.stateOf(house));
+        final MonitorSessionMenu menu = new MonitorSessionMenu(0, minecraft.player.getInventory(),
+                IHostAddress.NOWHERE, IHostAddress.NOWHERE, era, MonitorSessionMenu.Phase.FIRMWARE);
+        final AbstractComputerScreen<?> face = AbstractComputerScreen.face(() -> {
+            final FirmwareScreen screen = new FirmwareScreen(menu, minecraft.player.getInventory(), Component.empty());
+            for (final String line : HouseFirmwareExamples.typedAt(house)) {
+                line.chars().forEach(letter -> screen.setup().face().typed((char) letter, screen.setup()));
+                screen.setup().key(GLFW.GLFW_KEY_ENTER);
+            }
+            return screen;
+        }, MonitorGlass.BESIDE, MonitorGlass.ABOVE_AND_BELOW);
+        StartupSecurityFace.openNextOn(false);
+        return face;
     }
 
     /* The setup of an example machine of the age, on that page, as its monitor would show it. */

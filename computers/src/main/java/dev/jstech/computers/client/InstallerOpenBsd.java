@@ -7,7 +7,10 @@
  */
 package dev.jstech.computers.client;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.gui.layout.CrashLayout;
 import dev.jstech.computers.gui.layout.InstallerLayout;
 import dev.jstech.computers.host.IHostAddress;
@@ -17,11 +20,13 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.OpenBsdInstall;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextCodecs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -49,7 +54,7 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
     private final List<OpenBsdInstall.Line> echoes = new ArrayList<>();
     private InstallerFlow flow;
     private OpenBsdInstall.Answers answers;
-    private String typing = "";
+    private final TypedText typing = new TypedText(MOST_TYPED);
 
     /** The terminal's ground, its text and the bright it prints answers and its one loud line in. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "installer/openbsd",
@@ -64,6 +69,11 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
     /** The longest answer the terminal takes, longer than a machine's name may be. */
     private static final int MOST_TYPED = InstallerFlow.MOST_NAME_LETTERS;
     private static final int CARET_TICKS = 10;
+    /* The lines of a page that are no question of the installer's: the words, and what was typed after them. */
+    private static final Codec<List<OpenBsdInstall.Line>> ECHOES = RecordCodecBuilder.<OpenBsdInstall.Line>create(
+            line -> line.group(TextCodecs.CODEC.listOf().fieldOf("words").forGetter(OpenBsdInstall.Line::parts),
+                    Codec.STRING.fieldOf("typed").forGetter(OpenBsdInstall.Line::typed)).apply(line,
+                    (words, typed) -> new OpenBsdInstall.Line(words, typed, false, false))).listOf();
 
     InstallerOpenBsd(final InstallerFlow flow, final IHostAddress host, final IHostAddress monitor,
                      final Consumer<InstallerActionPayload> send, final IntSupplier memoryMb,
@@ -83,8 +93,20 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
             this.answers = OpenBsdInstall.Answers.fresh(given);
             this.echoes.clear();
             // The machine's name is offered where it is asked, as the field the player types it in.
-            this.typing = given.page() == InstallerPage.NAME ? given.computerName() : "";
+            this.typing.set(given.page() == InstallerPage.NAME ? given.computerName() : "");
         }
+    }
+
+    /** The whole page: what was answered on it, what was refused and said back, and the answer being typed. */
+    @Override
+    public void shares(final String page, final SharedFields fields) {
+        fields.text(page + "typing", this.typing::text, this.typing::follow)
+                .words(page + "answers", () -> this.answers.written(),
+                        to -> this.answers = OpenBsdInstall.Answers.read(to, this.answers))
+                .coded(page + "echoes", ECHOES, () -> this.echoes, to -> {
+                    this.echoes.clear();
+                    this.echoes.addAll(to);
+                });
     }
 
     @Override
@@ -104,11 +126,13 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
             } else {
                 final String said = GameText.resolve(line.parts().getFirst());
                 TextWall.draw(g, font, said, left, top, line.loud() ? c.bright() : c.text());
-                final String typed = line.open() ? this.typing + ((blink / CARET_TICKS) % 2 == 0 ? "_" : "")
-                        : line.typed();
-                if (!typed.isEmpty()) {
-                    final int after = said.isEmpty() ? 0 : TextWall.width(font, said + " ");
-                    TextWall.draw(g, font, typed, left + after, top, c.bright());
+                final int after = said.isEmpty() ? 0 : TextWall.width(font, said + " ");
+                if (line.open()) {
+                    this.typing.draw(g, font, left + after, top,
+                            InstallerLayout.WIDTH - 2 * CrashLayout.CONSOLE_MARGIN - after, TextWall.SCALE, c.bright(),
+                            blink / CARET_TICKS % 2 == 0);
+                } else if (!line.typed().isEmpty()) {
+                    TextWall.draw(g, font, line.typed(), left + after, top, c.bright());
                 }
             }
             top += TextWall.ROW;
@@ -116,20 +140,15 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
     }
 
     @Override
-    public boolean key(final int key) {
-        if (key == GLFW.GLFW_KEY_BACKSPACE) {
-            if (!this.typing.isEmpty()) {
-                this.typing = this.typing.substring(0, this.typing.length() - 1);
-            }
-            return true;
-        }
-        if (key != GLFW.GLFW_KEY_ENTER && key != GLFW.GLFW_KEY_KP_ENTER) {
+    public boolean key(final int key, final int modifiers) {
+        if (this.typing.press(key, modifiers) || key != GLFW.GLFW_KEY_ENTER && key != GLFW.GLFW_KEY_KP_ENTER) {
             // Every other key is the terminal's, so none of them reaches the game's own bindings.
             return true;
         }
-        final OpenBsdInstall.Step step = OpenBsdInstall.enter(this.flow, this.answers, this.typing);
+        final String typed = this.typing.text();
+        final OpenBsdInstall.Step step = OpenBsdInstall.enter(this.flow, this.answers, typed);
         if (step.refused()) {
-            this.echoes.add(OpenBsdInstall.refused(this.flow, this.answers, this.typing));
+            this.echoes.add(OpenBsdInstall.refused(this.flow, this.answers, typed));
             if (!step.said().isEmpty()) {
                 this.echoes.add(OpenBsdInstall.said(step.said()));
             }
@@ -139,7 +158,7 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
             }
         }
         this.answers = step.answers();
-        this.typing = "";
+        this.typing.clear();
         for (final OpenBsdInstall.Action action : step.actions()) {
             this.send.accept(payloadOf(action));
         }
@@ -148,9 +167,7 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
 
     @Override
     public boolean typed(final char letter) {
-        if (letter >= ' ' && letter != 127 && this.typing.length() < MOST_TYPED) {
-            this.typing += letter;
-        }
+        this.typing.type(letter);
         return true;
     }
 

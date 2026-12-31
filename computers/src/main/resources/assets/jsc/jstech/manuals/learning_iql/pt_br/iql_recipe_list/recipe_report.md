@@ -43,7 +43,7 @@ Table: As tabelas que você pode ler
 | --- | --- |
 | `items` | `item, qty, server, tag, enchant` |
 | `servers` | `name, used, free, era` |
-| `disks` | `disk, server, tier, size, used` |
+| `disks` | `disk, server, tier, size, used, free` |
 | `operations` | `id, verb, state, item, moved, requested, priority, by, day, query` |
 | `recipes` | `recipe, where, machine, chance` |
 | `computers` | `name, kind, era, state, os` |
@@ -60,7 +60,7 @@ Um job também consegue rodar uma consulta, mas joga as linhas fora, então ele 
 > A view não foi salva, ou tem outro nome. Digite iql QUERY views para ver as que existem, ou digite a linha CREATE VIEW de novo.
 
 > [!PROBLEM] A resposta é "o motor da rede não guarda views nem procedimentos".
-> A rede usa o NextgreIQL, ou um YourIQL antigo. Digite a própria consulta toda vez, guarde ela em um arquivo do estúdio, ou troque de motor ([](jsc:engine_services)).
+> A rede usa um YourIQL anterior ao 5.0. Digite a própria consulta toda vez, guarde ela em um arquivo do estúdio, ou troque de motor ([](jsc:engine_services)).
 
 > [!PROBLEM] A resposta é "recursão do IQL funda demais (um procedimento, uma view ou um gatilho que roda a si mesmo?)".
 > A view está chamando a si mesma. Tire o nome dela de dentro dela.

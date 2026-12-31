@@ -11,6 +11,7 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.SigmaBuildRun;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,11 +48,14 @@ public final class TestShell {
         return lines.stream().anyMatch(line -> line.contains(text));
     }
 
-    /** A response's lines joined into one string, each ended by a newline. */
+    /**
+     * A response's lines joined into one string, each ended by a newline. A build the line began is ended here and now,
+     * whatever time it had left, and what it says comes after: a test of what is built waits for no compiler.
+     */
     public static String text(final CliShell.Response response) {
         final StringBuilder out = new StringBuilder();
-        for (final CliLine line : response.lines()) {
-            out.append(line.text()).append('\n');
+        for (final String line : texts(response)) {
+            out.append(line).append('\n');
         }
         return out.toString();
     }
@@ -60,6 +64,11 @@ public final class TestShell {
         final List<String> out = new ArrayList<>();
         for (final CliLine line : response.lines()) {
             out.add(line.text());
+        }
+        if (response.started() instanceof SigmaBuildRun<?> build) {
+            for (final CliLine line : build.doneNow()) {
+                out.add(line.text());
+            }
         }
         return out;
     }

@@ -16,11 +16,11 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:lead_ingot"
+      "tag": "c:ingots/lead"
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   ],
   "outputs": [

@@ -27,7 +27,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:algainp_wafer"
+      "tag": "c:wafers/algainp"
     }
   ],
   "matter_inputs": [

@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:silver_ingot"
+      "tag": "c:ingots/silver"
     }
   ],
   "outputs": [

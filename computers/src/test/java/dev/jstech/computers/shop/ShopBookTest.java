@@ -69,13 +69,13 @@ class ShopBookTest {
 
     @Test
     void saved_restoresTheBook() {
-        book.setName("Ores Supply");
+        book.setName("Overworld Supply");
         book.setPayout("trc1qshop", "shop");
         book.setBuyWallet("trc1qtill", "key", "till");
 
         final ShopBook copy = ShopBook.restore(book.saved());
 
-        assertEquals("Ores Supply", copy.name());
+        assertEquals("Overworld Supply", copy.name());
         assertEquals("trc1qshop", copy.payout());
         assertEquals("key", copy.buyKey());
         assertEquals(2, copy.sells().size());

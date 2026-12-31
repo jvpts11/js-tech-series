@@ -10,18 +10,30 @@ package dev.jstech.computers.machine;
 import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.DiskReport;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.os.install.PartSetup;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.install.SetupTiming;
+import dev.jstech.computers.os.nix.NixDisc;
+import dev.jstech.computers.os.nix.NixGenerations;
+import dev.jstech.computers.os.nix.NixInstall;
+import dev.jstech.computers.os.parts.ProgramParts;
+import dev.jstech.computers.os.parts.SetupChoice;
+import dev.jstech.computers.os.parts.SetupSwitches;
+import dev.jstech.computers.menu.DesktopMenu;
+import dev.jstech.computers.operation.payload.desktop.SetupOffers;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
@@ -50,8 +62,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -75,6 +90,18 @@ public final class InstallService {
     private static final TextKey NEEDS_DISC =
             TextKey.of("jsc.service.install.needs_disc", "%s needs its install disc in a linked drive");
     private static final TextKey SETTING_UP = TextKey.of("jsc.service.install.setting_up", "Setting up %s from %s ...");
+    private static final TextKey ASKING = TextKey.of("jsc.service.install.asking",
+            "The setup of %s is asking what to install, in its window on the desktop.");
+    private static final TextKey SWITCHES = TextKey.of("jsc.service.install.switches",
+            "%s comes in these parts: %s. Say /S for the usual ones, /ALL for every one, /ADD:part or /REMOVE:part.");
+    private static final TextKey UNKNOWN_SWITCH = TextKey.of("jsc.service.install.unknown_switch",
+            "Setup does not know the switch %s. It takes /S, /ALL, /ADD:part, /REMOVE:part and /?.");
+    private static final TextKey NOTHING_TO_CHANGE = TextKey.of("jsc.service.install.nothing_to_change",
+            "Nothing to change: %s is installed with %s.");
+    private static final TextKey PARTS_ADDED = TextKey.of("jsc.service.install.parts_added", "%s: added %s.");
+    private static final TextKey PARTS_TAKEN = TextKey.of("jsc.service.install.parts_taken", "%s: removed %s.");
+    private static final TextKey PARTS_CHANGED = TextKey.of("jsc.service.install.parts_changed",
+            "%s: added %s and removed %s.");
     private static final TextKey FLOPPY = TextKey.of("jsc.service.install.floppy", "the floppy");
     private static final TextKey CD = TextKey.of("jsc.service.install.cd", "the CD");
     private static final TextKey DVD = TextKey.of("jsc.service.install.dvd", "the DVD");
@@ -166,7 +193,63 @@ public final class InstallService {
         final Optional<Text> refusal = SetupRunner.begin(machine, this.level, machine.hostAddress(), program, medium,
                 false);
         return refusal.map(ICliComputer.OpResult::fail)
-                .orElseGet(() -> ICliComputer.OpResult.ok(SETTING_UP.with(program.commandName(), driveName(medium))));
+                .orElseGet(() -> ICliComputer.OpResult.ok(SETTING_UP.with(program.name(), driveName(medium))));
+    }
+
+    /**
+     * Runs the setup on that program's disc with the words typed after its name ({@link SetupSwitches}). A program that
+     * comes in parts asks for them in its window when nothing was said and {@code typist} is at the machine's desktop;
+     * anywhere else it goes in with the usual ones, as any other does.
+     */
+    public ICliComputer.OpResult setup(final String programId, final List<String> words,
+                                       @Nullable final ServerPlayer typist) {
+        final ProgramSpec program = Programs.named(programId);
+        final IOsHost machine = this.osHost();
+        final SetupSwitches said = SetupSwitches.read(words);
+        if (program == null || machine == null || machine.console() == null || !PartSetup.asks(machine, program)) {
+            return said.unknown().isEmpty() ? this.install(programId)
+                    : ICliComputer.OpResult.fail(UNKNOWN_SWITCH.with(said.unknown()));
+        }
+        final String id = program.id().toString();
+        final IMediaDrive drive = this.driveWith(program.id());
+        if (drive == null) {
+            return ICliComputer.OpResult.fail(NEEDS_DISC.with(program.commandName()));
+        }
+        final String stranger = said.stranger(id);
+        if (said.list() || !stranger.isEmpty() || !said.unknown().isEmpty()) {
+            final Text parts = SWITCHES.with(program.displayName(), String.join(", ", ProgramParts.whole(id)));
+            return said.list() ? ICliComputer.OpResult.ok(parts)
+                    : ICliComputer.OpResult.fail(stranger.isEmpty() ? UNKNOWN_SWITCH.with(said.unknown()) : parts);
+        }
+        if (said.asks() && typist != null && typist.containerMenu instanceof DesktopMenu
+                && machine.console().setup() == null) {
+            SetupOffers.offer(machine, this.level, typist, machine.hostAddress(), drive.volume(), program,
+                    drive.format());
+            return ICliComputer.OpResult.ok(ASKING.with(program.displayName()));
+        }
+        final Set<String> there = PartSetup.present(machine.console(), id);
+        final Set<String> parts = said.parts(id, there);
+        if (!said.asks() && parts.equals(there)) {
+            // Asked for what is there already, or to take out what is not: nothing is copied to say so.
+            return ICliComputer.OpResult.ok(NOTHING_TO_CHANGE.with(program.displayName(), String.join(", ", there)));
+        }
+        final SetupChoice choice = new SetupChoice(parts, machine.console().copyOf(id).folder());
+        // Run again with nothing said, a program that is there is refused as one already installed.
+        final Optional<Text> refusal = SetupRunner.begin(machine, this.level, machine.hostAddress(), program,
+                drive.format(), choice, !there.isEmpty() && !said.asks(), said.quiet(),
+                there.isEmpty() ? null : changed(program.displayName(), there, parts));
+        return refusal.map(ICliComputer.OpResult::fail).orElseGet(() -> ICliComputer.OpResult.ok(
+                SETTING_UP.with(program.name(), driveName(drive.format()))));
+    }
+
+    /* What a setup run again did to the parts of a program, by the names its switches give them. */
+    private static Text changed(final String program, final Set<String> had, final Set<String> has) {
+        final String added = has.stream().filter(part -> !had.contains(part)).sorted()
+                .collect(Collectors.joining(", "));
+        final String taken = had.stream().filter(part -> !has.contains(part)).sorted()
+                .collect(Collectors.joining(", "));
+        return taken.isEmpty() ? PARTS_ADDED.with(program, added)
+                : added.isEmpty() ? PARTS_TAKEN.with(program, taken) : PARTS_CHANGED.with(program, added, taken);
     }
 
     /** The machine as the thing that installs programs, whichever of the two the prompt is held by. */
@@ -220,13 +303,16 @@ public final class InstallService {
             return result;
         }
         // The sequence completed: the hand-installed system lands on the chosen disk and boots first.
-        final ResourceLocation osId = ResourceLocation.fromNamespaceAndPath("jsc",
-                state.distro() == LiveInstallState.Distro.ARCH ? "arch" : "gentoo");
-        final int target = state.targetIndex();
+        final ResourceLocation osId = ResourceLocation.fromNamespaceAndPath("jsc", state.distro().serializedName());
+        final int target = slotOf(DiskTools.report(computer, null), state.targetDisk());
         /*
          * The session's own last word is that it reboots; whether it does is decided here, so the line the player
          * reads is this service's: the error when the system could not be written, the one reboot line when it was.
          */
+        final int slot = target >= 0 ? target : computer.defaultInstallSlot();
+        if (slot >= 0) {
+            Installers.layOut(computer, slot, state.layout(DiskPartitions.layout(computer.diskInSlot(slot)).diskMb()));
+        }
         if (!computer.installOs(osId, target)) {
             return new LiveTurn(false, List.of(new CliLine(NOT_WRITTEN.text(), CliStyle.ERROR)), null, false);
         }
@@ -257,11 +343,32 @@ public final class InstallService {
                 ? ComputersServerConfig.archEveryStep() : ComputersServerConfig.gentooEveryStep();
         return new LiveInstallState.Env(devicesOf(computer), this.packages.mirror().reachable(),
                 this.level.getGameTime(), computer.cpuCores(), computer.maxCpuMhz(), SetupTiming.eraFactor(era),
-                uefi, this.level.getDayTime(), everyStep, this.packages::whileInstalling);
+                uefi, this.level.getDayTime(), everyStep, this.packages::whileInstalling,
+                KernelNames.architecture(Platform.LINUX, computer.processorBits(), computer.processorIsa()),
+                distro == LiveInstallState.Distro.NIXOS ? new NixDisc(computer, this.packages) : null);
+    }
+
+    /* What the live system calls the disk in that slot. */
+    private static String nameIn(final DiskReport report, final int slot) {
+        return report.disks().stream().filter(disk -> disk.slot() == slot).map(DiskReport.Disk::linux).findFirst()
+                .orElseGet(() -> LinuxDisks.cabled(slot));
+    }
+
+    /*
+     * The slot of the disk of that name, or -1. An installation begun before a disk was named by its kind has each
+     * by the letter of its slot, so a letter no disk answers to is read as that.
+     */
+    private static int slotOf(final DiskReport report, final String name) {
+        for (final DiskReport.Disk disk : report.disks()) {
+            if (disk.linux().equals(name)) {
+                return disk.slot();
+            }
+        }
+        return name.length() == 3 && name.startsWith("sd") ? name.charAt(2) - 'a' : -1;
     }
 
     /**
-     * The devices the live system sees: every installed disk, in slot order (sda, sdb, ...), with the size that is
+     * The devices the live system sees: every installed disk, in slot order (sda, sdb, nvme0n1), with the size that is
      * really written on it, so the tools print the disk the player put in rather than a made-up one, and with what is
      * on it already, so nobody writes over a system they did not know was there.
      */
@@ -273,7 +380,7 @@ public final class InstallService {
             if (HardwareRegistry.disk(stack) instanceof DiskSpec disk) {
                 final long sizeMb = disk.capacityItems() * EraStorage.mbPerItem(disk.era());
                 /* How fast the disk is goes with it, since making a filesystem and unpacking onto it are its work. */
-                devices.add(new LiveInstallState.Device("sd" + (char) ('a' + i),
+                devices.add(new LiveInstallState.Device(nameIn(report, i),
                         (int) Math.min(Integer.MAX_VALUE, sizeMb), disk.tier().speedMultiplier(),
                         heldOn(stack, i, report)));
             }
@@ -315,6 +422,9 @@ public final class InstallService {
             // the machine is described by it too until it is given another description.
             computer.setCustomName(state.chosenName());
             console.setChosenHostname(Hostnames.normalize(state.chosenName()));
+        }
+        if (state.distro() == LiveInstallState.Distro.NIXOS) {
+            NixInstall.byHand(computer, this.level, state.filesOf("/" + NixGenerations.FOLDER), state.generation());
         }
         for (final String pkg : state.askedFor()) {
             final ProgramSpec program = Programs.get(ResourceLocation.tryParse(
@@ -392,12 +502,19 @@ public final class InstallService {
     /** The format of the disc a program's installer sits on in a linked drive, or null when none does. */
     @Nullable
     private MediaFormat installMediumFor(final ResourceLocation programId) {
+        final IMediaDrive drive = this.driveWith(programId);
+        return drive == null ? null : drive.format();
+    }
+
+    /* The linked drive a program's installer is in, or null when none holds it. */
+    @Nullable
+    private IMediaDrive driveWith(final ResourceLocation programId) {
         if (!(this.terminal instanceof IOsHost computer)) {
             return null;
         }
         for (final IMediaDrive drive : MachineMedia.of(computer, this.level).drives()) {
             if (drive.kind() == MediaKind.PROGRAM_INSTALL && programId.equals(drive.payload())) {
-                return drive.format();
+                return drive;
             }
         }
         return null;

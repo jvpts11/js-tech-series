@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
+import dev.jstech.computers.operation.payload.MessengerFoundPayload;
 import dev.jstech.computers.operation.payload.MessengerStatePayload;
 import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
 import dev.jstech.computers.operation.payload.portable.PortableMapPayload;
@@ -41,12 +42,15 @@ public final class PortableApps {
     private static final Map<UUID, PortableWifiPayload> WIFI = new HashMap<>();
     private static final Map<UUID, PortableWeatherPayload> WEATHER = new HashMap<>();
     private static final Map<UUID, PortableNotesPayload> NOTES = new HashMap<>();
+    private static final Map<UUID, PortableNotesPayload.Fresh> FRESH = new HashMap<>();
     private static final Map<UUID, PortableMusicPayload> MUSIC = new HashMap<>();
     private static final Map<UUID, Long> MUSIC_AT = new HashMap<>();
     private static final Map<UUID, PortableTunerPayload> TUNER = new HashMap<>();
     private static final Map<UUID, Long> TUNER_AT = new HashMap<>();
     @Nullable
     private static MessengerStatePayload messenger;
+    @Nullable
+    private static MessengerFoundPayload messengerFound;
     @Nullable
     private static CraftPlanPayload plan;
 
@@ -84,6 +88,11 @@ public final class PortableApps {
     /** The Messenger came, for whichever window or app of it is open. */
     public static void take(final MessengerStatePayload view) {
         messenger = view;
+    }
+
+    /** Who and what was found on the Messenger, for a telephone that looked. */
+    public static void take(final MessengerFoundPayload view) {
+        messengerFound = view;
     }
 
     /** A craft's plan came, for whichever dialog or app asked. */
@@ -139,6 +148,16 @@ public final class PortableApps {
     /** A device's notes came. */
     public static void take(final PortableNotesPayload view) {
         NOTES.put(view.device(), view);
+        if (view.fresh().asked() != 0) {
+            // Kept apart: another answer may take this one's place before the app has read the number.
+            FRESH.put(view.device(), view.fresh());
+        }
+    }
+
+    /** The number the device last gave a new note, once; null when it gave none since. */
+    @Nullable
+    static PortableNotesPayload.Fresh freshNote(final UUID device) {
+        return FRESH.remove(device);
     }
 
     /** A device's music player came. */
@@ -190,6 +209,11 @@ public final class PortableApps {
     }
 
     @Nullable
+    public static MessengerFoundPayload messengerFound() {
+        return messengerFound;
+    }
+
+    @Nullable
     public static CraftPlanPayload plan() {
         return plan;
     }
@@ -209,12 +233,14 @@ public final class PortableApps {
         WIFI.clear();
         WEATHER.clear();
         NOTES.clear();
+        FRESH.clear();
         MUSIC.clear();
         MUSIC_AT.clear();
         TUNER.clear();
         TUNER_AT.clear();
         PhoneClipboard.clear();
         messenger = null;
+        messengerFound = null;
         plan = null;
         OwnAppViews.clear();
         GalleryTextures.clear();

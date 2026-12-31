@@ -56,12 +56,22 @@ id: jsc:command/linux/iql
 
 O ssh abre um shell em outro computador da rede: daí em diante, o que você digita roda lá. Sozinho, ele lista os computadores que consegue alcançar. Enquanto você está dentro, o prompt começa pelo nome do outro computador entre colchetes, e o exit fecha esse shell e traz você de volta ([](jsc:remote_access)).
 
+Para um comando só, escreva ele depois do nome: ssh srv-web df -h roda o comando lá, mostra a resposta aqui e deixa você onde está. Com aspas em volta do comando, um > ou um | fica para o outro computador ler.
+
 ```command
 id: jsc:command/linux/ssh
 ```
 
 ```command
 id: jsc:command/linux/exit
+```
+
+## Arquivos de um computador para outro, com o scp
+
+O scp copia arquivos pelo mesmo caminho do ssh. O arquivo do outro computador se escreve com o nome dele, dois-pontos e o caminho lá: scp shop.asm srv-web: coloca o arquivo na pasta pessoal do srv-web, e scp srv-web:/var/log/syslog . traz um de lá para cá. O -r leva uma pasta inteira. Se já existir um arquivo com o mesmo nome, ele escreve por cima. Ele também alcança um computador de uma rede federada, pelo nome completo, quando aquela rede deixa a sua entrar.
+
+```command
+id: jsc:command/linux/scp
 ```
 
 ## Se algo der errado

@@ -27,11 +27,10 @@ import net.minecraft.world.level.block.Block;
 public class WanGatewayBlockItem extends CabinetBlockItem {
 
     /**
-     * How a gateway's cabinet sits in an item slot: 4 blocks wide is its longest side, and its model spans x -1.5..2.5,
-     * y 0..2, z -0.5..1.5 blocks around the origin, which is the second block of the bottom front row, so its middle
-     * moves by this much.
+     * How a gateway's cabinet sits in an item slot: 4 blocks wide is its longest side, and its model spans x -2.5..1.5,
+     * y 0..2, z -0.5..1.5 blocks around the origin as it is drawn, so its middle moves by this much.
      */
-    private static final Fit GATEWAY_FIT = new Fit(64.0F, -0.5F, -1.0F, -0.5F);
+    private static final Fit GATEWAY_FIT = new Fit(64.0F, 0.5F, -1.0F, -0.5F);
     /*
      * The parts shown only when fitted or lit: the disks' lamps, the run, network and fault lamps, the light bars, and
      * a line module with its lamps where a card is in; the slot shows each port's blank.

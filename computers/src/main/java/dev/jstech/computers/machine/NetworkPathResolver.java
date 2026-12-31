@@ -78,8 +78,12 @@ public final class NetworkPathResolver {
 
     private static final TextKey SHARE_UNNAMED =
             TextKey.of("jsc.service.share.unnamed", "%s: a share has to be named (\\\\host\\share)");
+    /*
+     * Said of the whole path, as it stands on the drives: a Unix shell puts back the path as it was typed, so its
+     * player reads /net/host/share and not the form another family writes it in.
+     */
     private static final TextKey HOST_NOT_FOUND =
-            TextKey.of("jsc.service.share.host_not_found", "\\\\%s: host not found on this network");
+            TextKey.of("jsc.service.share.no_such_host", "%s: host not found on this network");
     private static final TextKey HOST_AMBIGUOUS = TextKey.of("jsc.service.share.host_ambiguous",
             "\\\\%s matches %s machines (%s) - use the host name or node id");
     private static final TextKey HOST_OFF = TextKey.of("jsc.service.share.host_off", "\\\\%s: machine is powered off");
@@ -112,7 +116,7 @@ public final class NetworkPathResolver {
         }
         final Map<String, NetworkHosts.Host> matches = this.computersNamed.apply(net.host());
         if (matches.isEmpty()) {
-            return Reached.failed(HOST_NOT_FOUND.with(net.host()));
+            return Reached.failed(HOST_NOT_FOUND.with(net.display()));
         }
         if (matches.size() > 1) {
             return Reached.failed(HOST_AMBIGUOUS.with(net.host(), String.valueOf(matches.size()),
@@ -161,7 +165,7 @@ public final class NetworkPathResolver {
                 }
             }
             if (!found && this.computersNamed.apply(net.host()).isEmpty()) {
-                return ICliComputer.FsResult.fail(HOST_NOT_FOUND.with(net.host()));
+                return ICliComputer.FsResult.fail(HOST_NOT_FOUND.with(net.display()));
             }
             return ICliComputer.FsResult.listing(entries);
         }

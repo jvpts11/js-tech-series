@@ -18,11 +18,11 @@ class ServiceFilesTest {
 
     private static final String UNIT = """
             [Unit]
-            Description=Blazar site: ores-status
+            Description=Blazar site: mine-status
             After=network.target
 
             [Service]
-            ExecStart=/usr/local/bin/ores-status --port 80
+            ExecStart=/usr/local/bin/mine-status --port 80
             Restart=on-failure
             RestartSec=5
 
@@ -32,12 +32,12 @@ class ServiceFilesTest {
 
     private static final String RC_SCRIPT = """
             #!/bin/sh
-            # PROVIDE: ores_board
+            # PROVIDE: mine_board
             . /etc/rc.subr
-            name="ores_board"
+            name="mine_board"
             rcvar="${name}_enable"
-            desc="Ores board"
-            command="/usr/local/bin/ores_board"
+            desc="Mine board"
+            command="/usr/local/bin/mine_board"
             command_args="--port 80"
             load_rc_config $name
             run_rc_command "$1"
@@ -45,13 +45,13 @@ class ServiceFilesTest {
 
     @Test
     void systemd_readsTheDescriptionProgramRestartAndInstallSection() {
-        final ServiceFiles.Read read = ServiceFiles.systemd("ores-status", UNIT);
+        final ServiceFiles.Read read = ServiceFiles.systemd("mine-status", UNIT);
 
         assertTrue(read.ok());
         assertTrue(read.installable());
         final ServiceUnit unit = read.unit();
-        assertEquals("Blazar site: ores-status", unit.description());
-        assertEquals("/usr/local/bin/ores-status", unit.path());
+        assertEquals("Blazar site: mine-status", unit.description());
+        assertEquals("/usr/local/bin/mine-status", unit.path());
         assertEquals(List.of("--port", "80"), unit.args());
         assertEquals(ServiceUnit.Restart.ON_FAILURE, unit.restart());
         assertEquals(100, unit.restartTicks());
@@ -88,23 +88,23 @@ class ServiceFilesTest {
 
     @Test
     void rcScript_readsTheCommandItsWordsAndDescription() {
-        final ServiceUnit unit = ServiceFiles.rcScript("ores_board", RC_SCRIPT).unit();
+        final ServiceUnit unit = ServiceFiles.rcScript("mine_board", RC_SCRIPT).unit();
 
-        assertEquals("Ores board", unit.description());
-        assertEquals("/usr/local/bin/ores_board", unit.path());
+        assertEquals("Mine board", unit.description());
+        assertEquals("/usr/local/bin/mine_board", unit.path());
         assertEquals(List.of("--port", "80"), unit.args());
         assertEquals(ServiceUnit.Restart.NO, unit.restart());
     }
 
     @Test
     void rcScript_throughDaemonWithR_startsTheProgramAgainAfterASecond() {
-        final String script = RC_SCRIPT.replace("command=\"/usr/local/bin/ores_board\"", "command=\"/usr/sbin/daemon\"")
+        final String script = RC_SCRIPT.replace("command=\"/usr/local/bin/mine_board\"", "command=\"/usr/sbin/daemon\"")
                 .replace("command_args=\"--port 80\"",
-                        "command_args=\"-r -P /var/run/${name}.pid /usr/local/bin/ores_board --port 80\"");
+                        "command_args=\"-r -P /var/run/${name}.pid /usr/local/bin/mine_board --port 80\"");
 
-        final ServiceUnit unit = ServiceFiles.rcScript("ores_board", script).unit();
+        final ServiceUnit unit = ServiceFiles.rcScript("mine_board", script).unit();
 
-        assertEquals("/usr/local/bin/ores_board", unit.path());
+        assertEquals("/usr/local/bin/mine_board", unit.path());
         assertEquals(List.of("--port", "80"), unit.args());
         assertEquals(ServiceUnit.Restart.ON_FAILURE, unit.restart());
         assertEquals(ServiceFiles.DAEMON_RESTART_TICKS, unit.restartTicks());
@@ -121,16 +121,16 @@ class ServiceFilesTest {
 
     @Test
     void openRcScript_readsTheCommandAndStartsAgainOnlyWhatItsSupervisorWatches() {
-        final String script = "#!/sbin/openrc-run\ndescription=\"Ores board\"\n"
-                + "command=\"/usr/local/bin/ores_board\"\ncommand_args=\"--port 80\"\n";
+        final String script = "#!/sbin/openrc-run\ndescription=\"Mine board\"\n"
+                + "command=\"/usr/local/bin/mine_board\"\ncommand_args=\"--port 80\"\n";
 
-        final ServiceUnit once = ServiceFiles.openRcScript("ores-board", script, 1_024).unit();
-        assertEquals("Ores board", once.description());
-        assertEquals("/usr/local/bin/ores_board", once.path());
+        final ServiceUnit once = ServiceFiles.openRcScript("mine-board", script, 1_024).unit();
+        assertEquals("Mine board", once.description());
+        assertEquals("/usr/local/bin/mine_board", once.path());
         assertEquals(List.of("--port", "80"), once.args());
         assertEquals(ServiceUnit.Restart.NO, once.restart());
 
-        final ServiceUnit watched = ServiceFiles.openRcScript("ores-board", script
+        final ServiceUnit watched = ServiceFiles.openRcScript("mine-board", script
                 + "supervisor=\"supervise-daemon\"\nrespawn_delay=5\nrc_cgroup_settings=\"memory.max 25%\"\n", 1_024)
                 .unit();
         assertEquals(ServiceUnit.Restart.ALWAYS, watched.restart());
@@ -158,8 +158,8 @@ class ServiceFilesTest {
 
     @Test
     void rcEnabled_readsEachBsdsLineAndTheLastOneWins() {
-        assertTrue(ServiceFiles.rcEnabled("ores_board_enable=\"YES\"\n", "ores_board", ServiceFiles.RcStyle.FREEBSD));
-        assertFalse(ServiceFiles.rcEnabled("ores_board_enable=\"YES\"\nores_board_enable=\"NO\"\n", "ores_board",
+        assertTrue(ServiceFiles.rcEnabled("mine_board_enable=\"YES\"\n", "mine_board", ServiceFiles.RcStyle.FREEBSD));
+        assertFalse(ServiceFiles.rcEnabled("mine_board_enable=\"YES\"\nmine_board_enable=\"NO\"\n", "mine_board",
                 ServiceFiles.RcStyle.FREEBSD));
         assertTrue(ServiceFiles.rcEnabled("board=YES\n", "board", ServiceFiles.RcStyle.NETBSD));
         assertTrue(ServiceFiles.rcEnabled("pkg_scripts=postgresql board\n", "board", ServiceFiles.RcStyle.OPENBSD));
@@ -168,10 +168,10 @@ class ServiceFilesTest {
 
     @Test
     void withRcLine_putsTheLineInPlaceOfTheOldOneOrAtTheEnd() {
-        final String conf = "hostname=\"board\"\nores_board_enable=\"NO\"\npf_enable=\"YES\"\n";
+        final String conf = "hostname=\"board\"\nmine_board_enable=\"NO\"\npf_enable=\"YES\"\n";
 
-        assertEquals("hostname=\"board\"\nores_board_enable=\"YES\"\npf_enable=\"YES\"\n",
-                ServiceFiles.withRcLine(conf, "ores_board", ServiceFiles.RcStyle.FREEBSD, true));
+        assertEquals("hostname=\"board\"\nmine_board_enable=\"YES\"\npf_enable=\"YES\"\n",
+                ServiceFiles.withRcLine(conf, "mine_board", ServiceFiles.RcStyle.FREEBSD, true));
         assertEquals("hostname=\"board\"\nboard=YES\n",
                 ServiceFiles.withRcLine("hostname=\"board\"\n", "board", ServiceFiles.RcStyle.NETBSD, true));
     }

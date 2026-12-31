@@ -1,0 +1,125 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Network.*;
+using System.Operations.*;
+using System.Utils.*;
+using Blazar.*;
+
+namespace FactoryStatus;
+
+// What the dashboard reads of the network, shared by every visitor.
+class Status {
+    // What the network's Operations moved, a bar for each time the page was looked at half a minute apart or more.
+    static List<long> bars = new List<long>();
+    static long last = -1;
+    static long read = -10000;
+    static bool filled = false;
+
+    public static List<RemoteComputer> Machines() {
+        return Network.Online ? Network.Computers() : new List<RemoteComputer>();
+    }
+
+    public static int On() {
+        int on = 0;
+        foreach (RemoteComputer machine in Machines()) {
+            if (machine.Online) { on++; }
+        }
+        return on;
+    }
+
+    public static List<OperationInfo> Running() {
+        return Mainframe.Online ? Operations.List() : new List<OperationInfo>();
+    }
+
+    // What every Operation of the last hour moved, all together.
+    public static long Moved() {
+        long moved = 0;
+        if (!Mainframe.Online) { return moved; }
+        foreach (WorkStat work in Mainframe.Work()) { moved += work.Moved; }
+        return moved;
+    }
+
+    public static int Settled() {
+        int settled = 0;
+        if (!Mainframe.Online) { return settled; }
+        foreach (WorkStat work in Mainframe.Work()) { settled += work.Count; }
+        return settled;
+    }
+
+    // The bars of the chart, each a height of a hundred.
+    public static List<int> Chart() {
+        if (Time.Tick - read >= 600) {
+            read = Time.Tick;
+            last = Moved();
+            bars.Add(last);
+            if (bars.Count > 48) { bars.RemoveAt(0); }
+        }
+        long most = 1;
+        foreach (long bar in bars) {
+            if (bar > most) { most = bar; }
+        }
+        List<int> heights = new List<int>();
+        for (int i = bars.Count; i < 24; i++) { heights.Add(0); }
+        foreach (long bar in bars) { heights.Add(Math.Max(2, (int) (bar * 100 / most))); }
+        return heights;
+    }
+
+    // How full the network's storage is, of a hundred.
+    public static int Full() {
+        if (!Network.Online || Network.Capacity <= 0) { return 0; }
+        return (int) (Network.Used * 100 / Network.Capacity);
+    }
+
+    // What there is most of, as many as asked for.
+    public static List<StockInfo> Stock(int most) {
+        List<StockInfo> found = new List<StockInfo>();
+        if (!Network.Online) { return found; }
+        foreach (StockInfo row in Network.Stock()) {
+            int at = 0;
+            while (at < found.Count && found.Get(at).Amount >= row.Amount) { at++; }
+            if (at < most) { found.Insert(at, row); }
+            if (found.Count > most) { found.RemoveAt(most); }
+        }
+        return found;
+    }
+
+    // What needs looking at, a line each.
+    public static List<string> Alerts() {
+        List<string> alerts = new List<string>();
+        if (!Network.Online) {
+            alerts.Add("This server is on no network");
+            return alerts;
+        }
+        if (!Mainframe.Online) { alerts.Add("No Mainframe answers"); }
+        foreach (RemoteComputer machine in Machines()) {
+            if (!machine.Online) { alerts.Add(machine.Name + " is off"); }
+        }
+        foreach (OperationInfo work in Running()) {
+            if (work.Status == "locked" || work.Cause != "") { alerts.Add(work.Item + ": " + work.Status); }
+        }
+        if (Full() >= 90) { alerts.Add("The storage is almost full"); }
+        return alerts;
+    }
+
+    public static int Done(OperationInfo work) {
+        return work.Requested <= 0 ? 0 : (int) Math.Min(100, work.Moved * 100 / work.Requested);
+    }
+
+    // The colour of an Operation's state.
+    public static string Tone(string state) {
+        if (state == "running") { return "blue"; }
+        if (state == "done") { return "green"; }
+        if (state == "failed" || state == "discarded") { return "red"; }
+        return "amber";
+    }
+
+    public static string Bar(string state) {
+        return state == "running" ? "going" : state == "done" ? "" : "held";
+    }
+
+    public static void Fill(bool sample) {
+        if (filled) { return; }
+        filled = true;
+    }
+}

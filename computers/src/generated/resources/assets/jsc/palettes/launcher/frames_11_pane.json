@@ -1,0 +1,13 @@
+{
+  "dim": "#FF767C8E",
+  "edge": "#FFC4C6D4",
+  "field": "#FFFFFFFF",
+  "fieldEdge": "#FFC4C6D4",
+  "foot": "#FFF0F1F6",
+  "ground": "#FFFAFAFE",
+  "ink": "#FF1C2030",
+  "link": "#FF3A6AE0",
+  "pale": "#FFE6EEFC",
+  "shadow": "#40000000",
+  "thumb": "#FFB4BCD0"
+}

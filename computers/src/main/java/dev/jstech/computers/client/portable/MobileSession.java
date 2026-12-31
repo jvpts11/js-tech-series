@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.api.client.PhoneApp;
+import dev.jstech.computers.operation.payload.MessengerAct;
 import dev.jstech.computers.operation.payload.UiEventPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
@@ -39,6 +40,7 @@ public final class MobileSession {
     private final MobileBrowser browser;
     private final SettingsState settings;
     private final ClockState clock = new ClockState();
+    private final MessengerState messenger = new MessengerState();
     private final Calculator calculator = new Calculator();
     private final CameraState camera = new CameraState();
     private final GalleryState gallery;
@@ -130,6 +132,11 @@ public final class MobileSession {
     /** Where its Clock is. */
     public ClockState clock() {
         return clock;
+    }
+
+    /** Where its Messenger is. */
+    public MessengerState messenger() {
+        return messenger;
     }
 
     /** Its Calculator. */
@@ -248,6 +255,7 @@ public final class MobileSession {
             case BROWSER -> browser;
             case SETTINGS -> settings;
             case CLOCK -> clock;
+            case MESSENGER -> messenger;
             case CALCULATOR -> calculator;
             case GALLERY -> gallery;
             // On Droidix the music player is Soundfoundry, and goes back as it does; the others' has no pages.
@@ -386,11 +394,6 @@ public final class MobileSession {
             case PROGRAMS -> pullOver(MobilePage.PROGRAMS, send);
             case CONTROL -> pullOver(MobilePage.CONTROL, send);
             case SWITCHER -> leaveTo(MobilePage.SWITCHER, send);
-            case INSTALL -> {
-                if (tap.app() != null) {
-                    send.accept(action(PortableActionPayload.Action.INSTALL, tap.app().serializedName()));
-                }
-            }
             case TAB -> {
                 tab = Math.floorMod(tap.tab(), TABS);
                 scroll.top();
@@ -496,6 +499,11 @@ public final class MobileSession {
             apps.askSoon();
             return;
         }
+        // The Wi-Fi page is one of the settings, which it was opened out of.
+        if (page == MobilePage.APP && app() == MobileApp.WIFI) {
+            open(MobileTap.SETTINGS, send);
+            return;
+        }
         closing();
         leaveApp(send);
         go(MobilePage.HOME);
@@ -590,7 +598,7 @@ public final class MobileSession {
     private void leaveApp(final Consumer<PortableActionPayload> send) {
         restApps();
         if (page == MobilePage.APP && app() == MobileApp.MESSENGER) {
-            send.accept(action(PortableActionPayload.Action.LEAVE, ""));
+            send.accept(MessengerAppView.action(device, MessengerAct.CLOSE, "", List.of()));
         }
         apps.typeInto(MobileAppState.Field.NONE);
         browser.engine().escaped();

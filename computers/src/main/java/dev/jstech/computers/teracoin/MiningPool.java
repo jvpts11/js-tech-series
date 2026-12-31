@@ -86,6 +86,11 @@ public final class MiningPool {
         return feePermille;
     }
 
+    /** What it takes of a block, in thousandths: its fee, or nothing while it has no address to pay it to. */
+    public int feeTaken() {
+        return owner.isEmpty() ? 0 : feePermille;
+    }
+
     public void setFee(final int permille) {
         feePermille = Math.max(0, Math.min(MOST_FEE, permille));
     }
@@ -225,7 +230,7 @@ public final class MiningPool {
      */
     public List<TeracoinChain.PoolShare> split(final FoundBlock block) {
         final List<TeracoinChain.PoolShare> out = new ArrayList<>();
-        final long fee = owner.isEmpty() ? 0L : block.reward() * feePermille / 1000L;
+        final long fee = block.reward() * feeTaken() / 1000L;
         if (fee > 0L) {
             out.add(new TeracoinChain.PoolShare(owner, fee, true));
         }

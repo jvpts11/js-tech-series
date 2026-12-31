@@ -42,7 +42,7 @@ public final class BrowserClientTests {
     private static final int SCREEN_WAIT = 80;
     private static final int BOOT_WAIT = 400;
     private static final int PAGE_WAIT = 160;
-    private static final String TITLE = "Ores Supply";
+    private static final String TITLE = "Overworld Supply";
     private static final String PRELUDE = "using System.*; using System.IO.*; using System.Collections.*; "
             + "using System.Network.*; namespace Tests; ";
     private static final String SITE = """
@@ -55,7 +55,7 @@ public final class BrowserClientTests {
                 }
                 static void Home(HttpRequest request) {
                     request.SetHeader("Content-Type", "text/html");
-                    request.Respond(200, "<title>Ores Supply</title><h1>Stock</h1><p>Straight from the network."
+                    request.Respond(200, "<title>Overworld Supply</title><h1>Stock</h1><p>Straight from the network."
                         + "</p><ul><li><img src='item:minecraft:iron_ingot' alt='Iron'> Iron Ingot, 640</li>"
                         + "<li><img src='item:minecraft:copper_ingot' alt='Copper'> Copper Ingot, 1280</li>"
                         + "</ul><form action='/order'><input name='item' value='iron'>"
@@ -132,10 +132,10 @@ public final class BrowserClientTests {
 
     @ClientTest(timeoutTicks = 2400)
     public static void siteSetup_onFramesXp_putsThePortalUpAndSaysWhere(final ClientTestContext ctx) {
-        final String key = JsComputers.MODID + ":ores_portal";
+        final String key = JsComputers.MODID + ":overworld_portal";
         ctx.thenBuild(0, world -> {
                     final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-                    TestWorldBuilder.installDesktop(net.cc(), rl("frames_xp"), rl("ores_portal"));
+                    TestWorldBuilder.installDesktop(net.cc(), rl("frames_xp"), rl("overworld_portal"));
                     net.cc().togglePower();
                     net.cc().togglePower();
                     world.placeMonitor(MONITOR, Direction.EAST);
@@ -197,7 +197,8 @@ public final class BrowserClientTests {
                 .thenAssert(SETTLE, () -> TITLE.equals(browser(ctx, key).engine().page().title()),
                         "the page read is the one served")
                 .thenScreenshot(2, label + "-page")
-                .then(SETTLE, () -> go(ctx, key, "nobody-here"))
+                // With a domain, or a word alone would be looked for with the search.
+                .then(SETTLE, () -> go(ctx, key, "nobody-here.com"))
                 .thenWaitUntil(() -> refusal(ctx, key) == HttpRefusal.NO_HOST, PAGE_WAIT,
                         "the browser's page for a name nobody answers to", () -> "refusal " + refusal(ctx, key))
                 .thenScreenshot(2, label + "-no-host")

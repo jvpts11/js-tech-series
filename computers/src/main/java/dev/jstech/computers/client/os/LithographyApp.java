@@ -116,6 +116,7 @@ public final class LithographyApp implements IDesktopApp {
         this.tabs = root.add(new TabStrip(this::tabLabels).fitToLabels(PAD * 2).setOnSelect(index -> {
             tab = index;
             picked = null;
+            lookOver();
         }));
         this.list = root.add(new ListView<>(this::shownPicks, ROW_H, this::renderPick)
                 .setOnClick((index, button, mx, my) -> pick(index)));
@@ -146,6 +147,15 @@ public final class LithographyApp implements IDesktopApp {
     @Override
     public void onRestored() {
         request(LithographyRequestPayload.LOOK, null);
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("station", () -> this.station, told -> this.station = told)
+                .component("tab", this.tabs)
+                .text("mask", () -> this.picked == null ? "" : this.picked.toString(),
+                        told -> this.picked = told.isEmpty() ? null : ResourceLocation.tryParse(told))
+                .panel("page", this.root);
     }
 
     @Override
@@ -311,6 +321,15 @@ public final class LithographyApp implements IDesktopApp {
             tab = at;
             tabs.setSelected(at);
             picked = null;
+            lookOver();
+        }
+    }
+
+    /* As the Models tab opens, its network's disks are looked over: a model copied there by hand is on no list yet. */
+    private void lookOver() {
+        // Only for the player at its screen: a monitor's face in the world shows what the network knows already.
+        if (modelsShown() && !OffscreenDesktop.drawingFace()) {
+            request(LithographyRequestPayload.LOOK_OVER, null);
         }
     }
 
@@ -389,11 +408,14 @@ public final class LithographyApp implements IDesktopApp {
 
     /* Under the Models tab's list: what casting does, and the picked model's die and its mask set. */
     private void renderModelNotes(final GuiGraphics g, final Font font, final int x, final int y, final int w) {
+        int line = y;
         if (models.isEmpty()) {
-            Draw.text(g, font, Texts.clip(font, GameText.resolve(LithographyTexts.NO_MODELS), w), x, y, skin.dim());
+            for (final String part : TextTable.wrap(GameText.resolve(LithographyTexts.NO_MODELS), w, font::width)) {
+                Draw.text(g, font, part, x, line, skin.dim());
+                line += NOTE_PITCH;
+            }
             return;
         }
-        int line = y;
         for (final String part : TextTable.wrap(GameText.resolve(LithographyTexts.CAST_NOTE), w, font::width)) {
             Draw.text(g, font, part, x, line, skin.dim());
             line += NOTE_PITCH;

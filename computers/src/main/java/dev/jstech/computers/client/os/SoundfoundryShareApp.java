@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.SoundfoundryShareStatePayload;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SongDownload;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TextKeys;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.logic.TextEditState;
 import dev.jstech.core.jstechseries.network.DataLink;
@@ -30,7 +31,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -150,13 +150,29 @@ public final class SoundfoundryShareApp implements IDesktopApp {
         }
     }
 
+    /** The page, what is picked on each, and the search as it is typed, made here too once it is made. */
     @Override
-    public String saveState() {
-        return tab + (addWhenDone ? "1" : "0") + (shaded ? "1" : "0") + (searched ? "1" : "0") + ":" + query.value();
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> tab, told -> tab = Math.clamp(told, TAB_SEARCH, TAB_SHARED))
+                .on("add", () -> addWhenDone, told -> addWhenDone = told)
+                .on("shaded", () -> shaded, told -> shaded = told)
+                .text("typed", query::edit, query::follow)
+                .text("sought", () -> searched ? query.value() : "", told -> {
+                    query.sync(told);
+                    if (!told.isEmpty()) {
+                        search();
+                    }
+                })
+                .number("found", () -> pickedFound, told -> pickedFound = told)
+                .number("download", () -> pickedDownload, told -> pickedDownload = told)
+                .number("found_from", () -> foundScroll, told -> foundScroll = Math.max(0, told))
+                .number("downloads_from", () -> downloadScroll, told -> downloadScroll = Math.max(0, told))
+                .number("shared_from", () -> sharedScroll, told -> sharedScroll = Math.max(0, told));
     }
 
+    /** The page and the search were kept in words of their own before the machine kept the rest with them. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         if (state.length() < 5 || state.charAt(4) != ':') {
             return;
         }
@@ -398,34 +414,12 @@ public final class SoundfoundryShareApp implements IDesktopApp {
 
     /* The keys of the search while it takes what is typed: the ones every field on every desktop answers to. */
     private boolean edit(final int key, final int modifiers) {
-        final boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            switch (key) {
-                case GLFW.GLFW_KEY_A -> query.selectAll();
-                case GLFW.GLFW_KEY_C -> Minecraft.getInstance().keyboardHandler.setClipboard(
-                        query.hasSelection() ? query.selectedText() : query.edit());
-                case GLFW.GLFW_KEY_V -> {
-                    for (final char c : Minecraft.getInstance().keyboardHandler.getClipboard().toCharArray()) {
-                        if (c >= ' ' && c != 127) {
-                            query.type(c);
-                        }
-                    }
-                }
-                default -> {
-                    // Nothing else is bound with Control here.
-                }
-            }
+        if (TextKeys.pressed(query, key, modifiers, true)) {
             return true;
         }
         switch (key) {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> search();
             case GLFW.GLFW_KEY_ESCAPE -> typing = false;
-            case GLFW.GLFW_KEY_BACKSPACE -> query.backspace();
-            case GLFW.GLFW_KEY_DELETE -> query.delete();
-            case GLFW.GLFW_KEY_LEFT -> query.left(shift);
-            case GLFW.GLFW_KEY_RIGHT -> query.right(shift);
-            case GLFW.GLFW_KEY_HOME -> query.home(shift);
-            case GLFW.GLFW_KEY_END -> query.end(shift);
             default -> {
                 // The search eats every other key while it takes what is typed.
             }

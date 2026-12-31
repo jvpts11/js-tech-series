@@ -43,6 +43,7 @@ Table: The texts of the Craft Planner
 | machine x3, bench x2 | How many times a step runs on a machine, and how many times it runs on a bench. |
 | Craft, then a number | The button that starts the craft, with how many it asks for. |
 | Print | Prints the plan on the computer's printer. |
+| Diagram | Opens the craft as a plan of production in Visual Paradox ([](jsc:production_plans)), on a computer that has it. |
 
 "max" is the most the network can make at this moment. The planner works out plans of up to 64 steps deep, far deeper than any item of the game needs, and it cuts a recipe that depends on itself, so a plan never goes round in circles. The tree draws the first levels of that depth.
 

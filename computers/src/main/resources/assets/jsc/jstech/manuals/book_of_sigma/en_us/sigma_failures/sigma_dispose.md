@@ -4,7 +4,7 @@ order: 426
 ---
 # Freeing objects with dispose
 
-A program makes objects with new, and each object takes some of the memory the program may use: 1 MB, unless you start it with more ([](jsc:sigma_run)). This language has no garbage collector. Here, an object stays until your program disposes of it, or until the program ends.
+A program makes objects with new, and each object takes some of the memory the program may use: from 1 MB on a Vintage computer to 32 MB on an Exa, unless you start it with more ([](jsc:sigma_run)). This language has no garbage collector. Here, an object stays until your program disposes of it, or until the program ends.
 
 > [!DEFINE] Garbage collector
 > A part of a machine that finds objects nothing uses any more, and frees them. This language has none.

@@ -6,10 +6,10 @@
       "item": "minecraft:paper"
     },
     "R": {
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     },
     "V": {
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   },
   "pattern": [

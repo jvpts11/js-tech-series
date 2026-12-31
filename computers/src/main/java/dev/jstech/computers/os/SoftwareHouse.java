@@ -106,6 +106,10 @@ public record SoftwareHouse(String name, String legalName) {
     /** Fireferret's house, the foundation that carried Navigator's code on. */
     public static final SoftwareHouse FIREFERRET_FOUNDATION = new SoftwareHouse("Fireferret Foundation",
             "Fireferret Foundation");
+    /** Nerdbench's house, and those of 3DMarc and Morton SysInfo before it. */
+    public static final SoftwareHouse GIBBON_LABS = new SoftwareHouse("Gibbon Labs", "Gibbon Labs");
+    public static final SoftwareHouse FUTUREMARC = new SoftwareHouse("Futuremarc", "Futuremarc Corporation");
+    public static final SoftwareHouse MORTON = new SoftwareHouse("Pete Morton Computing", "Pete Morton Computing");
     /** PyLantern's house. */
     public static final SoftwareHouse METTA = new SoftwareHouse("Metta", "");
     /** A university lab, the house of the AI frameworks of the Vintage to the Standard: NeuroSim to Espresso. */

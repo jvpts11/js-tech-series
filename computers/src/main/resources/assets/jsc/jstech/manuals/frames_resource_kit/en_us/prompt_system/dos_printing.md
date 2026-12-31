@@ -11,7 +11,7 @@ print puts text files on paper, in the background, so the prompt is free while t
 3. Type print alone to see the queue again. When everything is on paper, it says "PRINT queue is empty".
 4. Take the sheets out of the printer.
 
-With more than one printer joined, print uses the first. To choose the printer, the copies or the paper, print from a program instead, such as the Editor ([](jsc:printers)).
+With more than one printer joined, print uses the first. To choose the printer, the copies or the paper, print from a program instead, such as Notepad ([](jsc:printers)).
 
 ```command
 id: jsc:command/mc_dos/print

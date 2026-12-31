@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -90,6 +91,8 @@ public final class Pollution {
                 }
             }
         });
+        // The next world's dimensions go by the same names, and its chunks are looked at from the first.
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> CURSORS.clear());
     }
 
     /** Puts {@code amount} of {@code kind}, in its unit, on the chunk {@code pos} is in: what a block gives off. */

@@ -5,27 +5,32 @@ icon: jsc:monitor
 ---
 # Notices and the Action Center
 
-A notice is a message that the desktop or a program sends you. Frames has three kinds of notice, and each one asks something different of you. A dialog waits for your answer. A balloon says one thing and goes away by itself. A toast is the Frames 10 form of the balloon.
+A notice is a message that the desktop or a program sends you. There are two kinds. A dialog waits for your answer: an error, a question, or the Open with chooser, in the middle of the screen, over everything else. The other says one thing and goes away by itself after 9 seconds, and each edition shows it in its own way.
 
-{{table}} shows the kinds of notice.
+{{table}} shows how each edition gives you a notice.
 
-Table: The kinds of notice
+Table: The notices of each edition
 
-| Kind | What it does | Where it appears |
+| Edition | What you see | Where |
 | --- | --- | --- |
-| Dialog | Waits until you answer it: an error, a question, or the Open with chooser. | In the middle of the screen, over everything else. |
-| Balloon | Says one thing, then goes away by itself after 9 seconds. | Over the status area of the taskbar, on every edition but Frames 10. |
-| Toast | The Frames 10 form of the balloon. | In a corner of the screen, on Frames 10 only. |
+| Frames 95 | A small window with "OK". It does not go away by itself: it waits for you. | In the middle of the screen. |
+| Frames XP | A pale yellow balloon with a wedge. | Over the status area of the taskbar. |
+| Frames 7 | A white balloon with the picture of the program. | Over the status area of the taskbar. |
+| Frames 10 | A toast: a dark card with the buttons "Open" and "Dismiss". | At the right edge, over the taskbar. |
+| Frames 11 | A card with the program's name along its head, dark in the dark mode. | At the right, clear of the corner. |
+| Frames 12 | A pane in the colours of Autopilot. | At the right, over the taskbar. |
+
+Frames Server 2003 gives you the balloon of Frames XP, and Server 2008 that of Frames 7.
 
 ## Dialogs
 
 An error dialog has the title "Error". A question offers the buttons "Yes" and "No", and a plain message only "OK". A click beside a dialog makes the computer beep, and the dialog stays on the screen. [[Esc]] closes a dialog without saying yes, and [[Enter]] answers it.
 
-## Balloons
+## What a notice tells you
 
-A balloon plays the notify sound when it appears, unless Quiet hours is on. Some offer something: click one of those, and the program it is about opens. {{table}} shows some you may see.
+A notice plays the notify sound when it appears, unless Quiet hours is on. Some offer something: click one of those, or its "Open", and the program it is about opens. {{table}} shows some you may see.
 
-Table: Some balloons
+Table: Some notices
 
 | Title | What it tells you |
 | --- | --- |
@@ -70,10 +75,10 @@ Quiet hours keeps notices from popping up. While it is on, a notice goes to the 
 > A box in the middle of the screen that waits until you answer it.
 
 > [!DEFINE] balloon
-> A small box over the status area of the taskbar, which goes away by itself after 9 seconds.
+> A small box over the status area of the taskbar of Frames XP and Frames 7, which goes away by itself after 9 seconds.
 
 > [!DEFINE] toast
-> The Frames 10 form of the balloon, shown in a corner of the screen.
+> The notice of Frames 10: a dark card at the right edge of the screen.
 
 > [!DEFINE] Quiet hours
 > A switch that keeps notices from popping up. The notices still go to the list.

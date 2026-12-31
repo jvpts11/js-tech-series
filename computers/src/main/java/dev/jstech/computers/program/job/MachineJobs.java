@@ -34,18 +34,35 @@ public final class MachineJobs {
     /** How many ticks a game hour is, which is the shortest a schedule may repeat. */
     public static final int HOUR_TICKS = 1000;
 
-    /** One job: what to run, when, and when it last ran. */
-    public record Job(int id, String line, JobWhen when, long lastRun) {
+    /**
+     * One job: what to run, when, when it last ran, and the folder it runs in, as a path from its drive's root; empty
+     * for the one the system starts a session in, where a schedule's lines run.
+     */
+    public record Job(int id, String line, JobWhen when, long lastRun, String folder) {
+
+        public Job {
+            folder = folder == null ? "" : folder;
+        }
+
+        /** A job run where a session starts. */
+        public Job(final int id, final String line, final JobWhen when, final long lastRun) {
+            this(id, line, when, lastRun, "");
+        }
 
         /** The same job, having just been run. */
         public Job ran(final long at) {
-            return new Job(this.id, this.line, this.when, at);
+            return new Job(this.id, this.line, this.when, at, this.folder);
         }
     }
 
     /** Puts a line in the list. */
     public Job add(final String line, final JobWhen when) {
-        final Job job = new Job(this.nextId++, line, when, -1L);
+        return this.add(line, when, "");
+    }
+
+    /** Puts a line in the list, to be run in {@code folder}. */
+    public Job add(final String line, final JobWhen when, final String folder) {
+        final Job job = new Job(this.nextId++, line, when, -1L, folder);
         this.jobs.add(job);
         return job;
     }

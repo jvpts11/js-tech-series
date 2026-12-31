@@ -10,15 +10,15 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:iron_dust"
+      "tag": "c:dusts/iron"
     },
     {
       "count": 1,
-      "item": "jscore:manganese_dust"
+      "tag": "c:dusts/manganese"
     },
     {
       "count": 1,
-      "item": "jscore:zinc_dust"
+      "tag": "c:dusts/zinc"
     }
   ],
   "outputs": [

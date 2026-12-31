@@ -18,6 +18,7 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.MutableComponent;
 
 /**
  * The bars the Frames systems put their open windows on.
@@ -42,7 +43,9 @@ final class FramesPanels {
     private final DesktopState desktop;
 
     private static final Palette<Classic> CLASSIC = Palettes.declare(JsComputers.MODID, "panel/frames_95",
-            new Classic(0xFFFFFFFF, 0xFFFFFFFF, 0xFF808080, 0xFF000000, 0x30FFFFFF, 0xFF606060));
+            new Classic(0xFFFFFFFF, 0xFFFFFFFF, 0xFF808080, 0xFF000000, 0x30FFFFFF, 0xFF606060, 0xFFC0C0C0));
+    private static final Palette<Classic> SERVER = Palettes.declare(JsComputers.MODID, "panel/frames_server_2003",
+            new Classic(0xFFFFFFFF, 0xFFFFFFFF, 0xFF808080, 0xFF000000, 0x30FFFFFF, 0xFF606060, 0xFFE8E6E0));
     private static final Palette<Luna> LUNA = Palettes.declare(JsComputers.MODID, "panel/frames_xp",
             new Luna(0xFF4A86D4, 0xFF1C4D9C, 0xFF8FBCEC, 0x38FFFFFF, 0xFFD0DCF0,
                     0xFF1A53C4, 0xFF0D3590, 0xFF4A83E6, 0xFF0A2C7A, 0xFFFFFFFF,
@@ -52,7 +55,7 @@ final class FramesPanels {
                     0xFF8FDD72, 0xFF57C04B, 0xFF4CB745, 0xFF2E9A33, 0xFF2E9A33, 0xFF24802A));
     private static final Palette<Modern> MODERN = Palettes.declare(JsComputers.MODID, "panel/frames_11",
             new Modern(0xF01E1F23, 0x18FFFFFF, 0x18FFFFFF, 0x26FFFFFF, 0x901E1F23, 0xFFE6E8EC, 0xFFE3E5EE,
-                    0xFF4C84F0, 0xFF8A93A4, 0xFF5E6570));
+                    0xFF4C84F0, 0xFF8A93A4, 0xFF5E6570, 0x10FFFFFF, 0x40FFFFFF));
 
     FramesPanels(final DesktopState desktop) {
         this.desktop = desktop;
@@ -60,16 +63,17 @@ final class FramesPanels {
 
     /**
      * The Frames 95 and XP taskbar, and the plain one a Legacy-era Frames desktop wears: background, Start
-     * button, the row of named window buttons, and the notification area, each in the edition's own dress.
+     * button, the row of named window buttons, and the notification area, each in the edition's own dress. Frames
+     * Server 2003 keeps XP's quick launch on a bar of grey.
      */
     void renderClassic(final GuiGraphics g, final int tbY, final int sw, final int sh,
                        final int lmx, final int lmy) {
-        final boolean xp = desktop.isPanel(PanelStyle.FRAMES_XP);
+        final boolean xp = desktop.lunaPanel();
         drawBand(g, tbY, sw, sh, xp);
         drawStart(g, tbY, sh, xp);
 
         final TaskStrip strip = desktop.taskbar().strip(sw);
-        if (xp) {
+        if (desktop.isPanel(PanelStyle.FRAMES_XP)) {
             drawQuickLaunch(g, strip, tbY, sh, lmx, lmy);
         }
         drawTasks(g, strip, tbY, sh, xp);
@@ -97,7 +101,17 @@ final class FramesPanels {
         if (lmx >= startX && lmx < startX + DesktopScreen.WIN11_SLOT && lmy >= tbY) {
             g.fill(startX, tbY + 2, startX + DesktopScreen.WIN11_SLOT, bottom - 2, c.hover());
         }
-        drawModernStart(g, startX + (DesktopScreen.WIN11_SLOT - 11) / 2, iconY + 2);
+        final OsSkin skin = desktop.prefs().skin();
+        final AutopilotPen pen = skin.twelve() ? new AutopilotPen(g, desktop.textFont(), skin.isDark(), null, lmx, lmy)
+                : null;
+        if (pen != null) {
+            if (desktop.start().isOpen()) {
+                g.fill(startX, tbY + 2, startX + DesktopScreen.WIN11_SLOT, bottom - 2, c.active());
+            }
+            pen.mark(startX + (DesktopScreen.WIN11_SLOT - 11.33F) / 2, tbY + 6.33F, 5.33F, ShellPen.THIN);
+        } else {
+            drawModernStart(g, startX + (DesktopScreen.WIN11_SLOT - 11) / 2, iconY + 2);
+        }
         // Frames 12 asks Autopilot from a box right of Start, its neural processor marked beside the tray.
         FramesAutopilot.drawBox(g, desktop.textFont(), desktop, startX + DesktopScreen.WIN11_SLOT, tbY,
                 desktop.tray().taskStripRight(sw), lmx, lmy);
@@ -106,8 +120,8 @@ final class FramesPanels {
          * One icon per program, CENTERED: the pinned ones first, then the open ones, each with a hover or
          * active background and an indicator underneath that says how it stands. A pinned program with
          * nothing open is the icon alone; an open one carries a dot; the one in front a wide pill; a
-         * program with several windows has its mark split in two; and a program whose windows are all
-         * put away sits dimmed.
+         * program with several windows has the edge of a second button behind its own, on Frames 12 its mark split
+         * in two; and a program whose windows are all put away sits dimmed.
          */
         final TaskStrip strip = desktop.taskbar().strip(sw);
         for (int i = 0; i < strip.entries().size(); i++) {
@@ -120,18 +134,27 @@ final class FramesPanels {
             final boolean hover = lmx >= ix && lmx < ix + DesktopScreen.WIN11_SLOT && lmy >= tbY;
             final boolean active = entry.state() == TaskbarGroups.State.ACTIVE;
             final boolean shown = entry.key().equals(desktop.openTaskPopup());
+            if (pen == null && entry.windows() > 1) {
+                final int edge = ix + DesktopScreen.WIN11_SLOT;
+                g.fill(ix + 3, tbY + 2, edge, bottom - 4, c.behind());
+                g.fill(edge, tbY + 3, edge + 1, bottom - 4, c.behindEdge());
+            }
             if (hover || active || shown) {
                 g.fill(ix + 1, tbY + 2, ix + DesktopScreen.WIN11_SLOT - 1, bottom - 2,
                         active ? c.active() : c.hover());
             }
             final int iconX = ix + (DesktopScreen.WIN11_SLOT - DesktopScreen.WIN11_ICON) / 2;
             ProgramIcons.draw(g, iconX, iconY, DesktopScreen.WIN11_ICON, DesktopScreen.WIN11_ICON - 2,
-                    desktop.programIdFor(entry.key()), "frames_11");
+                    desktop.programIdFor(entry.key()), pen == null ? "frames_11" : desktop.icons());
             if (entry.state() == TaskbarGroups.State.MINIMIZED) {
                 g.fill(iconX, iconY, iconX + DesktopScreen.WIN11_ICON,
                         iconY + DesktopScreen.WIN11_ICON - 2, c.minimizedShade());
             }
-            drawModernIndicator(g, ix + DesktopScreen.WIN11_SLOT / 2, bottom, entry);
+            if (pen == null) {
+                drawModernIndicator(g, ix + DesktopScreen.WIN11_SLOT / 2, bottom, entry);
+            } else {
+                drawFade(pen, ix + DesktopScreen.WIN11_SLOT / 2, bottom, entry);
+            }
         }
 
         desktop.tray().draw(g, tbY, sw, c.trayInk());
@@ -139,10 +162,15 @@ final class FramesPanels {
 
     /** Whether a desktop-local point is on the bottom panel's Start button. */
     boolean startButtonHit(final double mx, final double my, final int tbY) {
-        if (desktop.isPanel(PanelStyle.FRAMES_XP)) {
+        if (desktop.lunaPanel()) {
             return my >= tbY && mx >= 0 && mx <= DesktopScreen.XP_START_W;
         }
         return my >= tbY + 3 && mx >= 4 && mx <= 58;
+    }
+
+    /* The grey bar's own colours: Frames 95's, or those of the server that kept it. */
+    private Classic classic() {
+        return desktop.serverLook() == null ? CLASSIC.get() : SERVER.get();
     }
 
     /** The bar itself: Frames 95 in flat grey with a light top edge, Frames XP in the blue gradient. */
@@ -153,7 +181,7 @@ final class FramesPanels {
             g.fill(0, tbY, sw, tbY + 1, c.bandTop());
         } else {
             g.fill(0, tbY, sw, sh, desktop.themeColours().taskbar());
-            g.fill(0, tbY, sw, tbY + 1, CLASSIC.get().bandTop());
+            g.fill(0, tbY, sw, tbY + 1, classic().bandTop());
         }
     }
 
@@ -163,14 +191,15 @@ final class FramesPanels {
             drawXpStart(g, tbY, sh);
             return;
         }
-        final Classic c = CLASSIC.get();
+        final Classic c = classic();
         final int sbW = 54;
         g.fill(4, tbY + 3, 4 + sbW, sh - 3, desktop.themeColours().startButton());
         bevel(g, 4, tbY + 3, sbW, DesktopScreen.TASKBAR_H - 6, c.bevelLight(), c.bevelDark());
         // The edition's own mark, the same one its setup and its boot screen wear.
         FramesEmblem.draw(g, 8, tbY + 7, desktop.panelStyle());
-        Draw.text(g, desktop.textFont(), GameText.resolve(PanelTexts.START), 8 + FramesEmblem.SIZE + 3, tbY + 8,
-                c.startInk());
+        final MutableComponent start = GameText.component(PanelTexts.START);
+        Draw.text(g, desktop.textFont(), desktop.serverLook() == null ? start : start.withStyle(ChatFormatting.BOLD),
+                8 + FramesEmblem.SIZE + 3, tbY + 8, c.startInk());
     }
 
     /**
@@ -180,7 +209,7 @@ final class FramesPanels {
      */
     private void drawTasks(final GuiGraphics g, final TaskStrip strip, final int tbY,
                            final int sh, final boolean xp) {
-        final Classic classic = CLASSIC.get();
+        final Classic classic = classic();
         final Luna luna = LUNA.get();
         for (int i = 0; i < strip.entries().size(); i++) {
             final TaskbarGroups.Entry entry = strip.entries().get(i);
@@ -228,8 +257,8 @@ final class FramesPanels {
             desktop.tray().draw(g, tbY, sw, c.trayInk());
             return;
         }
-        if (desktop.isPanel(PanelStyle.FRAMES_95)) {
-            final Classic c = CLASSIC.get();
+        if (desktop.isPanel(PanelStyle.FRAMES_95) || desktop.serverLook() != null) {
+            final Classic c = classic();
             g.fill(trayX, tbY + 3, sw - 2, sh - 3, desktop.themeColours().taskbar());
             bevel(g, trayX, tbY + 3, sw - 2 - trayX, DesktopScreen.TASKBAR_H - 6, c.bevelDark(), c.bevelLight());
         }
@@ -246,6 +275,7 @@ final class FramesPanels {
             return;
         }
         final Luna c = LUNA.get();
+        final boolean grey = !desktop.lunaPanel();
         int j = 0;
         for (final TaskbarGroups.Entry entry : strip.entries()) {
             if (!entry.pinned()) {
@@ -253,20 +283,21 @@ final class FramesPanels {
             }
             final int qx = strip.quickX() + j * TaskStrip.QL_W;
             if (lmx >= qx && lmx < qx + TaskStrip.QL_W && lmy >= tbY) {
-                g.fill(qx, tbY + 3, qx + TaskStrip.QL_W, sh - 3, c.quickHover());
+                g.fill(qx, tbY + 3, qx + TaskStrip.QL_W, sh - 3, grey ? classic().minimizedWash() : c.quickHover());
             }
             ProgramIcons.draw(g, qx + 2, tbY + 6, 12, 12, desktop.programIdFor(entry.key()), desktop.icons());
             j++;
         }
         final int rule = strip.quickX() + strip.quickCount() * TaskStrip.QL_W + 2;
-        g.fill(rule, tbY + 5, rule + 1, sh - 5, c.ruleDark());
-        g.fill(rule + 1, tbY + 5, rule + 2, sh - 5, c.ruleLight());
+        g.fill(rule, tbY + 5, rule + 1, sh - 5, grey ? classic().bevelDark() : c.ruleDark());
+        g.fill(rule + 1, tbY + 5, rule + 2, sh - 5, grey ? classic().bevelLight() : c.ruleLight());
     }
 
     /** Draws a taskbar window button in the system's style (95 bevelled, XP gradient, 11 flat). */
     private void taskButton(final GuiGraphics g, final int x, final int y, final int w, final int h,
                             final boolean active) {
-        switch (desktop.panelStyle()) {
+        // The server on XP's desktop has Frames 95's buttons, the one in front lighter for being pushed in.
+        switch (desktop.serverLook() == null ? desktop.panelStyle() : PanelStyle.FRAMES_95) {
             case FRAMES_XP -> {
                 final Luna c = LUNA.get();
                 if (active) {
@@ -281,8 +312,8 @@ final class FramesPanels {
             }
             case FRAMES_11 -> g.fill(x, y, x + w, y + h, MODERN.get().classicButton());
             default -> {
-                final Classic c = CLASSIC.get();
-                g.fill(x, y, x + w, y + h, desktop.themeColours().taskButton());
+                final Classic c = classic();
+                g.fill(x, y, x + w, y + h, active ? c.pressed() : desktop.themeColours().taskButton());
                 // The classic bevel inverts when the button is pressed: dark on top, light underneath.
                 bevel(g, x, y, w, h, active ? c.bevelDark() : c.bevelLight(), active ? c.bevelLight() : c.bevelDark());
             }
@@ -338,27 +369,30 @@ final class FramesPanels {
     private static void drawModernIndicator(final GuiGraphics g, final int cx, final int bottom,
                                             final TaskbarGroups.Entry entry) {
         final Modern c = MODERN.get();
-        final boolean several = entry.windows() > 1;
         switch (entry.state()) {
-            case ACTIVE -> {
-                if (several) {
-                    g.fill(cx - 6, bottom - 2, cx - 1, bottom - 1, c.activeMark());
-                    g.fill(cx + 1, bottom - 2, cx + 6, bottom - 1, c.activeMark());
-                } else {
-                    g.fill(cx - 6, bottom - 2, cx + 6, bottom - 1, c.activeMark());
-                }
-            }
-            case OPEN, MINIMIZED -> {
-                final int color = entry.state() == TaskbarGroups.State.OPEN ? c.openMark() : c.minimizedMark();
-                if (several) {
-                    g.fill(cx - 4, bottom - 2, cx - 1, bottom - 1, color);
-                    g.fill(cx + 1, bottom - 2, cx + 4, bottom - 1, color);
-                } else {
-                    g.fill(cx - 2, bottom - 2, cx + 2, bottom - 1, color);
-                }
-            }
+            case ACTIVE -> g.fill(cx - 6, bottom - 2, cx + 6, bottom - 1, c.activeMark());
+            case OPEN, MINIMIZED -> g.fill(cx - 2, bottom - 2, cx + 2, bottom - 1,
+                    entry.state() == TaskbarGroups.State.OPEN ? c.openMark() : c.minimizedMark());
             default -> {
             }
+        }
+    }
+
+    /** The same mark on Frames 12, in Autopilot's line: in two where the program has several windows. */
+    private static void drawFade(final AutopilotPen pen, final int cx, final int bottom,
+                                 final TaskbarGroups.Entry entry) {
+        final float wide = switch (entry.state()) {
+            case ACTIVE -> 14;
+            case OPEN, MINIMIZED -> 5;
+            default -> 0;
+        };
+        final float y = bottom - 2.67F;
+        if (wide > 0 && entry.windows() > 1) {
+            final float each = Math.max(3, wide / 2 - 1);
+            pen.line(cx - 1 - each, y, each, ShellPen.EDGE);
+            pen.line(cx + 1, y, each, ShellPen.EDGE);
+        } else if (wide > 0) {
+            pen.line(cx - wide / 2, y, wide, ShellPen.EDGE);
         }
     }
 
@@ -373,10 +407,11 @@ final class FramesPanels {
 
     /**
      * What the grey bar adds to its theme: the light along its top, the two edges of its bevels, the Start
-     * button's word, and the wash and ink of a program whose windows are all put away.
+     * button's word, the wash and ink of a program whose windows are all put away, and the face of the button of the
+     * one in front.
      */
     private record Classic(int bandTop, int bevelLight, int bevelDark, int startInk, int minimizedWash,
-                           int minimizedInk) {
+                           int minimizedInk, int pressed) {
     }
 
     /**
@@ -394,9 +429,11 @@ final class FramesPanels {
 
     /**
      * The dark centred bar: the bar and its hairline, an icon hovered and in front, a put-away icon's shade, the
-     * tray's ink, a flat window button, and the marks under an icon in front, open and put away.
+     * tray's ink, a flat window button, the marks under an icon in front, open and put away, and the button behind
+     * that of a program with several windows, with its edge.
      */
     private record Modern(int bar, int hairline, int hover, int active, int minimizedShade, int trayInk,
-                          int classicButton, int activeMark, int openMark, int minimizedMark) {
+                          int classicButton, int activeMark, int openMark, int minimizedMark, int behind,
+                          int behindEdge) {
     }
 }

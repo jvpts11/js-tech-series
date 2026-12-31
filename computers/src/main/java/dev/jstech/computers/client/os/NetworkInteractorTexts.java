@@ -34,7 +34,12 @@ final class NetworkInteractorTexts {
     static final TextKey ANY_MOD = TextKey.of("jsc.interactor.any_mod", "Any mod");
     static final TextKey ANY_CATEGORY = TextKey.of("jsc.interactor.any_category", "Any category");
     static final TextKey HINT = TextKey.of("jsc.interactor.hint",
-            "Arrows move  ·  Enter request  ·  C craft  ·  F favourite  ·  / search");
+            "Type to search  ·  Arrows move  ·  Enter or Ctrl+Shift+R request  ·  Ctrl+Shift+C craft  ·  "
+                    + "Ctrl+Shift+F favourite");
+    // What stands by the details' buttons: the keys that do the same from anywhere in the window.
+    static final TextKey REQUEST_KEYS = TextKey.of("jsc.interactor.request_keys", "Request it (Enter, Ctrl+Shift+R)");
+    static final TextKey CRAFT_KEYS = TextKey.of("jsc.interactor.craft_keys", "Craft it (Ctrl+Shift+C)");
+    static final TextKey STAR_KEYS = TextKey.of("jsc.interactor.star_keys", "Among the favourites (Ctrl+Shift+F)");
     static final TextKey MINECRAFT = TextKey.of("jsc.interactor.minecraft", "Minecraft");
 
     // What an empty well says.
@@ -93,12 +98,16 @@ final class NetworkInteractorTexts {
     static final TextKey INVENTORY = TextKey.of("jsc.interactor.inventory", "INVENTORY");
 
     // The details panel.
+    /* The amount says its own unit, items or millibuckets, so these only say where it is. */
+    static final TextKey IN_ONE_DATABASE = TextKey.of("jsc.interactor.in_one_database",
+            "%s in the network, in one database");
     static final TextKey IN_DATABASES = TextKey.of("jsc.interactor.in_databases",
-            "%s items in the network, in %s databases");
+            "%s in the network, in %s databases");
     static final TextKey WHERE_IT_IS = TextKey.of("jsc.interactor.where_it_is", "WHERE IT IS");
     static final TextKey WHERE_TABLE = TextKey.of("jsc.interactor.where_table", "database.table");
     static final TextKey WHERE_SERVER = TextKey.of("jsc.interactor.where_server", "server");
     static final TextKey WHERE_ITEMS = TextKey.of("jsc.interactor.where_items", "items");
+    static final TextKey WHERE_AMOUNT = TextKey.of("jsc.interactor.where_amount", "amount");
     static final TextKey AWAY_WAITS = TextKey.of("jsc.interactor.away_waits",
             "%s is away (Recovery Pending): its %s wait for %s to come back.");
     static final TextKey MADE_BY = TextKey.of("jsc.interactor.made_by", "MADE BY");
@@ -144,21 +153,6 @@ final class NetworkInteractorTexts {
     static final TextKey THIS_COMPUTER = TextKey.of("jsc.interactor.this_computer", "This computer");
     static final TextKey THIS_COMPUTER_NAMED = TextKey.of("jsc.interactor.this_computer_named",
             "%s  (this computer)");
-    static final TextKey REQUEST_ITEMS = TextKey.of("jsc.interactor.request_items", "Request %s items");
-    static final TextKey AVAILABLE = TextKey.of("jsc.interactor.available", "%s available");
-    static final TextKey ADVANCED = TextKey.of("jsc.interactor.advanced", "Adv");
-    static final TextKey QUANTITY = TextKey.of("jsc.interactor.quantity", "x%s");
-    static final TextKey QUANTITY_EACH = TextKey.of("jsc.interactor.quantity_each", "x%s each");
-    static final TextKey MAX = TextKey.of("jsc.interactor.max", "Max");
-    static final TextKey PRIORITY = TextKey.of("jsc.interactor.priority", "PRIORITY");
-    static final TextKey PULL_FROM = TextKey.of("jsc.interactor.pull_from", "PULL FROM (database.table · server)");
-    static final TextKey WHERE_SOURCE = TextKey.of("jsc.interactor.where_source", "%s · %s   %s");
-    static final TextKey PICKED_SHORT = TextKey.of("jsc.interactor.picked_short",
-            "Only %s in the tables picked: %s can come.");
-    static final TextKey PICKED_ENOUGH = TextKey.of("jsc.interactor.picked_enough",
-            "%s come from the tables picked.");
-    static final TextKey ALL_SOURCES = TextKey.of("jsc.interactor.all_sources", "all sources");
-    static final TextKey SEND_TO = TextKey.of("jsc.interactor.send_to", "SEND TO");
     static final TextKey SEND = TextKey.of("jsc.interactor.send", "Send");
     static final TextKey TO_INVENTORY = TextKey.of("jsc.interactor.to_inventory", "To Inventory");
     static final TextKey TO_NETWORK = TextKey.of("jsc.interactor.to_network", "To Network");
@@ -219,6 +213,17 @@ final class NetworkInteractorTexts {
     static final TextKey PAUSED_NOTE = TextKey.of("jsc.interactor.ops.paused_note", "Nothing new starts: no step"
             + " begins and no machine is fed. What the machines already hold is finished and counted, and what the"
             + " order reserved stays reserved.");
+    /* The same for what has no machine steps: what of it stops, and what of it stays as it is. */
+    static final TextKey PAUSED_SCRUB = TextKey.of("jsc.interactor.ops.paused_note.scrub", "No more of the disks is"
+            + " read. What was checked already counts, and it goes on from there.");
+    static final TextKey PAUSED_LOCK = TextKey.of("jsc.interactor.ops.paused_note.lock", "No more is copied to"
+            + " memory. What was copied stays there, and the items stay locked.");
+    static final TextKey PAUSED_TRAIN = TextKey.of("jsc.interactor.ops.paused_note.train", "The model learns no more"
+            + " for now. What it learned so far is kept, and it goes on from there.");
+    static final TextKey PAUSED_COMPOSED = TextKey.of("jsc.interactor.ops.paused_note.composed", "No further"
+            + " statement of it begins. What the statements before did stays done.");
+    static final TextKey PAUSED_MOVE = TextKey.of("jsc.interactor.ops.paused_note.move", "No more items are moved."
+            + " Those that arrived stay where they are, and the rest stay reserved for it.");
     static final TextKey RESUMING = TextKey.of("jsc.interactor.ops.resuming", "Waiting to resume");
     /* How many of its machine steps were running when the game was restarted. */
     static final TextKey RESUMING_NOTE = TextKey.of("jsc.interactor.ops.resuming_note", "The game was restarted"

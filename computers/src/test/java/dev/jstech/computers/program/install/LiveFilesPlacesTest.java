@@ -66,4 +66,20 @@ class LiveFilesPlacesTest {
         assertTrue(type("echo 'a | b' > /root/notes").ok());
         assertEquals("a | b", this.live.fileAt("/root/notes"));
     }
+
+    @Test
+    void fdisk_withListPrintsTheTablesAndOpensNoEditor() {
+        final LiveTurn turn = type("fdisk -l");
+
+        assertTrue(turn.ok(), turn.text());
+        assertTrue(turn.text().contains("Disk /dev/sda: 20 GiB"), turn.text());
+        assertTrue(type("fdisk -l /dev/sda").text().contains("Disk /dev/sda: 20 GiB"));
+        assertFalse(type("fdisk -l /dev/sdx").ok(), "a disk that is not there is said not to be");
+    }
+
+    @Test
+    void hostname_aloneSaysWhatTheMediumIsCalledAndNamesNothing() {
+        assertEquals("archiso", type("hostname").text().strip());
+        assertFalse(type("hostname works").ok(), "the medium takes no name");
+    }
 }

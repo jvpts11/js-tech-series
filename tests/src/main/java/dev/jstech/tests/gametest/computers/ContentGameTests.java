@@ -20,6 +20,7 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.registry.OwnHardware;
 import dev.jstech.computers.os.OsBootstrap;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.core.JsCore;
 import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.content.Drops;
 import dev.jstech.core.content.GeoLook;
@@ -89,7 +90,8 @@ public final class ContentGameTests {
             JsComputers.MODID + ":rotational_interface", JsComputers.MODID + ":rotational_scanner",
             JsComputers.MODID + ":station_monitor", JsComputers.MODID + ":portable_computational_interface",
             JsComputers.MODID + ":logistics_uplink", JsComputers.MODID + ":me_computational_interface",
-            JsComputers.MODID + ":refined_computational_interface");
+            JsComputers.MODID + ":refined_computational_interface", JsCore.MODID + ":portable_je_interface",
+            JsCore.MODID + ":portable_fe_interface");
 
     private ContentGameTests() {
     }

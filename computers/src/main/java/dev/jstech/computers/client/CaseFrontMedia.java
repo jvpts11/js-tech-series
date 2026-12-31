@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.CaseFront;
+import dev.jstech.computers.item.ColdkeyItem;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.core.client.model.kit.KitInstance;
 import dev.jstech.core.client.model.kit.KitRenderer;
@@ -29,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * Draws what a small computer's front holds as the very items the player put in: the disc on the tray of the drive in
  * a bay, at the anchor the drive's model marks on its tray (so it rides out and in with it), and the USB flash drive in
  * a port, at the port's anchor. A disc lies flat at half its size; a stick is its own model at half size, turned so its
- * plug goes into the port, as an external drive draws them.
+ * plug goes into the port, as an external drive draws them; a Vaultis Coldkey lies in a port as a stick does.
  */
 final class CaseFrontMedia {
 
@@ -79,11 +80,20 @@ final class CaseFrontMedia {
     private static void drawAt(final KitInstance instance, final String bone, final boolean port,
                                final ItemStack drawn, @Nullable final Level level, final PoseStack poses,
                                final MultiBufferSource buffers, final int light, final int overlay) {
-        if (!(drawn.getItem() instanceof FormattedMediaItem)) {
+        final boolean coldkey = port && drawn.getItem() instanceof ColdkeyItem;
+        if (!coldkey && !(drawn.getItem() instanceof FormattedMediaItem)) {
             return;
         }
         poses.pushPose();
         if (KitRenderer.toBone(instance, bone, poses)) {
+            if (coldkey) {
+                // Turned as a stick is, its plug into the case and its screen up.
+                poses.mulPose(Axis.YP.rotationDegrees(-90));
+                poses.mulPose(Axis.XP.rotationDegrees(90));
+                ColdkeyItemRenderer.plugged(poses, buffers, light, overlay);
+                poses.popPose();
+                return;
+            }
             poses.scale(HALF, HALF, HALF);
             if (port) {
                 /*

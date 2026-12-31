@@ -59,7 +59,7 @@ Table: Os membros do Network
 | `Network.Used` | Quantos itens há no armazenamento da rede, em um número inteiro long. |
 | `Network.Total(item)` | Quantos desse item a rede inteira tem. |
 | `Network.Types()` | Os nomes dos itens que a rede tem, em uma lista: em inglês, como o jogo mostra, por exemplo Iron Ingot. |
-| `Network.Stock()` | Tudo o que a rede tem, em uma lista de StockInfo: cada um com o `StockInfo.Item`, com o mesmo nome que o Types dá, e o `StockInfo.Amount`. No Sigma, o `bus_items` escreve isso em um array de um struct seu. |
+| `Network.Stock()` | Tudo o que a rede tem, em uma lista de StockInfo: cada um com o `StockInfo.Item`, com o mesmo nome que o Types dá, o `StockInfo.Amount`, e o `StockInfo.Id`, como minecraft:oak_log, que é o que uma imagem do item pede. No Sigma, o `bus_items` escreve isso em um array de um struct seu. |
 | `Network.Find(item)` | Uma lista de HoldingInfo, um para cada servidor que tem o item. |
 | `Network.Servers()` | Uma lista de ServerInfo, um para cada servidor. |
 | `Network.Watch(item, handler)` | Chama o manipulador quando o total desse item na rede muda. Devolve uma Subscription. |

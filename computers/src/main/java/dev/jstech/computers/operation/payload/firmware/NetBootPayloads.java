@@ -13,6 +13,7 @@ import dev.jstech.computers.client.FirmwareScreen;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.host.Hosts;
@@ -78,7 +79,17 @@ public final class NetBootPayloads {
             handleBoot(new Boot(payload.host(), payload.monitor(), JumpStart.OFFER_PREFIX), player, level);
             return;
         }
-        PacketDistributor.sendToPlayer(player, menuOf(payload.host(), level, machine, Text.EMPTY));
+        tell(level, payload.host(), menuOf(payload.host(), level, machine, Text.EMPTY));
+    }
+
+    /* The menu comes up on the machine's screen, so on that of everybody at its setup. */
+    private static void tell(final ServerLevel level, final IHostAddress host, final Menu menu) {
+        ScreenSessions.eachWatcher(level, host, (watcher, monitor) -> {
+            if (watcher.containerMenu instanceof MonitorSessionMenu at
+                    && at.phase() == MonitorSessionMenu.Phase.FIRMWARE) {
+                PacketDistributor.sendToPlayer(watcher, menu);
+            }
+        });
     }
 
     private static void handleBoot(final Boot payload, final ServerPlayer player, final ServerLevel level) {
@@ -87,7 +98,7 @@ public final class NetBootPayloads {
         }
         final Text failure = NetworkBoot.boot(level, machine, payload.system());
         if (failure != null) {
-            PacketDistributor.sendToPlayer(player, menuOf(payload.host(), level, machine, failure));
+            tell(level, payload.host(), menuOf(payload.host(), level, machine, failure));
             return;
         }
         JscEvents.award(player, JscEvents.NETWORK_BOOT);

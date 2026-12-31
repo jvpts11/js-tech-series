@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.os;
 
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+
 /**
  * Solarix's systems as a family (computers/docs/design/operating-systems.md): where each sits in its order, and what
  * changed along it. Solarix 2 had OpenWindows and then CDE, 8 and 9 CDE, 10 brought ZFS, DTrace, Zones and the GNOME 2
@@ -45,5 +48,23 @@ public final class SolarixFamily {
     /** Whether a Solarix at that place is Prophet's, as every one from Solarix 11 is. */
     public static boolean prophets(final int familyRank) {
         return familyRank >= SOLARIX_11;
+    }
+
+    /** Whether a Solarix at that place has Sun's Java Desktop, the GNOME 2 with one panel that Solarix 10 shipped. */
+    public static boolean javaDesktop(final int familyRank) {
+        return familyRank == SOLARIX_10;
+    }
+
+    /**
+     * The era of the GNOME that a Solarix at that place comes with, which it has on any machine: GNOME 2 on 10 and on
+     * 11, GNOME 3 on 11.4, whose newer faces a newer machine still gives it.
+     *
+     * @param machine the machine's own era
+     */
+    public static Era deskEra(final int familyRank, final Era machine) {
+        if (familyRank == SOLARIX_10 || familyRank == SOLARIX_11) {
+            return HardwareEra.TRANSITION;
+        }
+        return familyRank == SOLARIX_11_4 && !machine.isAtLeast(HardwareEra.STANDARD) ? HardwareEra.STANDARD : machine;
     }
 }

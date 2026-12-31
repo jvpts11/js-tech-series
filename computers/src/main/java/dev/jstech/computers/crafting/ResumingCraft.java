@@ -110,7 +110,7 @@ public final class ResumingCraft implements IPersistentOperation {
                 return; // cancelled meanwhile
             }
             final INetworkOperation craft = embedded == null
-                    ? mainframe.resumeCraft(result, remaining, label, priority)
+                    ? mainframe.resumeCraft(operationId, result, remaining, label, priority)
                     : NetworkCraftOperation.replan(mainframe, result, remaining, label, embedded, priority);
             became = craft;
             replanned = craft != null;

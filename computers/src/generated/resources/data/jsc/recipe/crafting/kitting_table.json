@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "jsc:machine_casing"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    },
+    "Y": {
+      "item": "jsc:prebuilder_parts_tray"
+    }
+  },
+  "pattern": [
+    "YYY",
+    "PCP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:kitting_table"
+  }
+}

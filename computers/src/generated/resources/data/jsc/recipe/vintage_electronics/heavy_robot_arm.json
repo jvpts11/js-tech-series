@@ -1,0 +1,31 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "tag": "c:plates/steel"
+    },
+    {
+      "count": 4,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "count": 4,
+      "tag": "c:rods/steel"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_vintage"
+    },
+    {
+      "count": 2,
+      "item": "jsc:arm_cover_prebuilder_robot_arm"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:heavy_robot_arm"
+    }
+  ]
+}

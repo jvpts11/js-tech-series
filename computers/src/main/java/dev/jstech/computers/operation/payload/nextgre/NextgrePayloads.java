@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.nextgre;
 
 import dev.jstech.computers.advancement.Acting;
+import dev.jstech.computers.backup.BackupHolders;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.NextgreStudioApp;
 import dev.jstech.computers.engine.EngineRequirements;
@@ -28,6 +29,9 @@ import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,8 +53,10 @@ import static dev.jstech.computers.operation.payload.network.NetworkLookup.resol
  * shown back. Every answer carries the number of the window that asked, so two studios open at once each hear their
  * own.
  */
+@TextHolder
 public final class NextgrePayloads {
 
+    private static final TextKey BACKUP = TextKey.of("jsc.nextgre.backup", "%s, Day %s");
     private static final String EXPLAIN = "EXPLAIN ";
     private static final String ANALYZE = "ANALYZE ";
 
@@ -129,7 +135,8 @@ public final class NextgrePayloads {
         final String engineName = engineSpec == null ? nextgre.def().dialect() : engineSpec.displayName();
         return new NextgreStudioPayload(payload.window(), ok, Text.literal(engineName + " " + version), network,
                 message, Optional.ofNullable(plan), table, rows, nextgre.rules(mainframe),
-                nextgre.statistics(mainframe));
+                nextgre.statistics(mainframe), BackupHolders.of(level, net).stream()
+                .map(held -> BACKUP.with(held.job(), GameCalendar.day(held.clock()))).toList());
     }
 
     private static void handleAction(final NextgreActionPayload payload, final ServerPlayer player,

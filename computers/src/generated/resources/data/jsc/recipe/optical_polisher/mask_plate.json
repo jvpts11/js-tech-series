@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:cultured_quartz_crystal"
+      "tag": "c:crystals/cultured_quartz"
     }
   ],
   "outputs": [

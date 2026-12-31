@@ -7,7 +7,7 @@
       "item": "jsc:qrusset_g3_bondi"
     },
     {
-      "item": "minecraft:red_dye"
+      "tag": "c:dyes/red"
     }
   ],
   "result": {

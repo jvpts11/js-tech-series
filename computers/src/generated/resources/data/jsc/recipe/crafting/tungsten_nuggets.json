@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:tungsten_ingot"
+      "tag": "c:ingots/tungsten"
     }
   ],
   "result": {

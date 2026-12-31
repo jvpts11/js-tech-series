@@ -1,0 +1,7 @@
+{
+  "parent": "jscore:block/portable_interface/south",
+  "textures": {
+    "mouth": "jscore:block/portable_interface/je_mouth",
+    "back": "jscore:block/portable_interface/je_back_hv"
+  }
+}

@@ -226,6 +226,13 @@ public final class FramerConfigApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.one("tab", () -> this.tab, told -> this.tab = told, Tab.values())
+                .number("chosen", () -> this.chosen, told -> this.chosen = told)
+                .on("adding", () -> this.adding, told -> this.adding = told);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

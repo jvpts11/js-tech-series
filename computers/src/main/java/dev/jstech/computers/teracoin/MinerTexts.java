@@ -115,6 +115,8 @@ public final class MinerTexts {
     public static final TextKey BAD_COIN = TextKey.of("jsc.miner.bad_coin", "%s is not a coin: trc or eta");
     public static final TextKey BAD_ANY_ADDRESS = TextKey.of("jsc.miner.bad_any_address",
             "%s is not a Teracoin or an Ethera address");
+    public static final TextKey MISTYPED_ADDRESS = TextKey.of("jsc.miner.mistyped_address",
+            "a letter of %s is wrong: its last six check the others");
     public static final TextKey COIN_SET = TextKey.of("jsc.miner.coin_set", "Mining %s from now on.");
     public static final TextKey ETA_BANNER = TextKey.of("jsc.miner.eta_banner",
             "Blockwright miner %s, Ethera (proof of work until block %s)");

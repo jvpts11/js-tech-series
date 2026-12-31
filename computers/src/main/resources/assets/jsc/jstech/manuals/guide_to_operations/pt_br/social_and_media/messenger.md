@@ -5,51 +5,118 @@ icon: jsc:personal_computer
 ---
 # Messenger
 
-O Messenger é o bate-papo da rede: quem está nela conversa em uma sala com todo mundo, ou só com uma pessoa. Para funcionar ele precisa de dois programas, os dois da Midsoft e da era Standard. O Midsoft Messenger é a janela em que você conversa, na área de trabalho. O Serviço de Mensagens é quem guarda as conversas, e ele roda em um servidor de rack.
+O Messenger é o bate-papo da rede: você conversa com um amigo de cada vez, ou em salas com quanta gente quiser. Nele você tem uma conta, com nome e foto, e é a mesma conta em qualquer computador da rede e no seu telefone. Para funcionar ele precisa de dois programas, os dois da Midsoft e da era Standard. O Midsoft Messenger é o programa em que você conversa. O Serviço de Mensagens guarda as contas e tudo o que foi dito, e roda em um servidor de rack.
 
 > [!DEFINE] Midsoft Messenger
-> A janela do Messenger, onde você lê e escreve as mensagens.
+> O programa do Messenger na área de trabalho, onde você vê os amigos e fala com eles.
 
 > [!DEFINE] Serviço de Mensagens
-> O serviço de um servidor de rack que guarda as conversas da rede, para todos os Midsoft Messenger dela.
+> O serviço de um servidor de rack que guarda as contas, as salas e as conversas da rede.
 
 ## Como preparar
 
 1. Instale o Serviço de Mensagens em um servidor de um rack da rede, e deixe o servidor ligado ([](jsc:server_racks)). Um Computador Pessoal ou um Mainframe não aceitam ele.
-2. Instale o Midsoft Messenger em cada computador que vai conversar. No Frames, precisa ser o XP ou mais novo. O ChromoOS já vem com ele.
-3. Abra o programa. Se ele achou o serviço, as pessoas da rede aparecem na lista da esquerda.
+2. Instale o Midsoft Messenger em cada computador que vai conversar. Ele roda em qualquer área de trabalho, até no Frames 95. O ChromoOS já vem com ele.
+3. Abra o programa e escolha Criar uma conta.
 
 O serviço vem em um pen drive, e o programa em um DVD. Procure nas construções abandonadas da era Standard, principalmente em um escritório da Midsoft ([](jsc:abandoned_buildings)), ou compre de um Programador ([](jsc:computer_villagers)). Se o Mirror da sua rede já tem eles, instale `msgsvc` no servidor e `messenger` nos computadores ([](jsc:programs)). Cada um ocupa 48 megabytes (MB) de disco.
 
-## A janela
+## A sua conta
 
-Table: Partes do Messenger
+Para criar a conta, o programa pergunta quatro coisas, uma página de cada vez:
 
-| Parte | O que faz |
+- **O seu nome**, que os outros veem, e embaixo dele o seu endereço. O nome dá para mudar depois. O endereço fica: `dev`, na rede do domínio iron-works.com, é `dev@iron-works.com`.
+- **A sua foto**: a sua skin, um item, ou qualquer imagem que esteja no computador.
+- **A sua senha**. Se deixar em branco, só você abre a conta, em qualquer computador.
+- **Amigos** para convidar, pelo endereço.
+
+Depois disso é só entrar com o endereço e a senha, e escolher como você quer aparecer: Disponível, Ocupado, Ausente ou Fora. Lembrar de mim neste computador deixa o seu endereço preenchido na próxima vez. Entrar sozinho leva você direto para os amigos. Os dois valem só para você: se outro jogador sentar no mesmo computador, o programa pergunta quem ele é.
+
+Clique na sua foto para trocar o nome, a foto ou a senha. Clique no seu estado para mudar ele, para escrever umas palavras que aparecem do lado do seu nome, ou para sair.
+
+Se esqueceu a senha, escolha Esqueci a minha senha. Quem cuida do servidor fica sabendo, e coloca uma nova para você.
+
+## Amigos
+
+Adicionar um amigo acha as pessoas desta rede pelo nome ou pelo endereço. Se quiser, escreva umas palavras para ir junto. A pessoa recebe o pedido e responde Ser amigos, Agora não ou Bloquear. O pedido mostra os amigos que vocês têm em comum.
+
+Quem está ali tem uma marca do lado da foto: verde para disponível, vermelha para ocupado, amarela para ausente. Quem não está fica em um grupo à parte, com a última vez em que foi visto. Dá para escrever para eles do mesmo jeito. O que você escreve espera no servidor, e está lá quando a pessoa entrar.
+
+Clique em um amigo com o botão direito para tirar da lista ou bloquear. Bloquear é silencioso: a outra pessoa não fica sabendo, e só vê que você não está.
+
+## Conversar
+
+A cara do Messenger muda com o sistema, como era nos mensageiros da época de cada um. No Frames 95, no XP, no 7 e nos Quince, cada conversa tem a janela dela. Nas áreas de trabalho Linux, elas são abas de uma janela só. Do Frames 10 em diante, a lista de conversas fica do lado da que está aberta.
+
+Escreva e aperte [[Enter]] para enviar. Cabem no máximo 200 caracteres em cada linha, e `:)` vira um sorriso. Enquanto alguém escreve para você, a janela avisa. Chamar a atenção faz a conversa da outra pessoa tremer. E, quando dizem alguma coisa onde você não está olhando, aparece um aviso no canto.
+
+[[Ctrl]]+[[F]] vai para a busca de pessoas. Nos sistemas em que uma janela só tem todas as conversas, [[Ctrl]]+[[Tab]] passa para a próxima, e com o [[Shift]], para a anterior. Naqueles em que cada conversa tem a sua janela, as setas andam pela lista de amigos e [[Enter]] abre a conversa.
+
+## Arquivos e imagens
+
+Enviar um arquivo manda qualquer arquivo do computador. Ele vai até o servidor na velocidade da rede, então um arquivo grande por um cabo lento demora, e dá para desistir enquanto ninguém pegou. A outra pessoa escolhe Pegar, e o arquivo vai para a pasta Downloads do computador em que ela está, ou Não. Até lá ele ocupa o disco do servidor. Se o disco está cheio, o arquivo não vai.
+
+Imagem manda uma figura, do Paint ou de um telefone, e ela aparece na própria conversa. Clique nela para salvar. As imagens, e os arquivos enviados para uma sala, ficam no servidor enquanto a conversa existir.
+
+## Salas
+
+Em Criar uma sala você dá um nome a ela, diz para que serve e escolhe quem pode encontrar:
+
+Table: Quem encontra uma sala
+
+| Opção | Quem entra |
 | --- | --- |
-| Lista | As pessoas da rede, embaixo de Na rede. Todos é a sala que todo mundo lê, e mostra o nome da rede e quantas pessoas estão nela. Clique em um nome para falar só com aquela pessoa. A marca do lado do nome fica verde enquanto ela está ali. |
-| Conversa | O que já foi dito, à direita, com o nome de quem falou em cima de cada linha. |
-| Campo de texto | Onde você escreve a mensagem. |
-| Enviar | Envia a mensagem. |
-| Chamar a atenção | Dá um cutucão nos outros. |
+| Privada | Só quem for convidado. |
+| Aberta | Qualquer um desta rede. |
+| Aberta a todos | Também as pessoas das redes federadas com esta. |
 
-[[Enter]] também envia a mensagem, e cabem no máximo 200 caracteres em cada uma. A janela pergunta ao servidor se tem novidade a cada 2 segundos. Quando você chama a atenção de alguém, aparece nos outros computadores uma linha avisando, com o seu nome.
+Quem cria a sala é o dono dela, e tem uma coroa do lado do nome. O dono deixa os outros convidarem ou só falarem, tira pessoas e apaga a sala, tudo em Configurar a sala. Se o dono sair, a sala passa para quem está nela há mais tempo. Achar uma pessoa ou sala procura entre as salas em que você pode entrar.
+
+Todo serviço começa com uma sala aberta, Todos, e cada conta nova já entra nela.
+
+## Amigos de outras redes
+
+Quando duas redes são federadas ([](jsc:wan_gateways)) e as duas têm o Serviço de Mensagens, as pessoas delas podem ser amigas. Adicione pelo endereço inteiro, como `rosa@old-iron.com`. Na sua lista elas aparecem embaixo do nome da rede delas. Cada lado guarda a conversa no próprio servidor. Se a ligação entre as redes cair, elas aparecem como fora até ela voltar.
 
 ## O Messenger em um portátil
 
-Um smartphone ou um tablet da era Standard em diante também pode instalar o Messenger ([](jsc:portables)). Ele usa o mesmo Serviço de Mensagens, então também precisa daquele servidor na rede, e mostra as mesmas pessoas. A primeira tela lista as salas e as pessoas com quem dá para falar em particular. Abra uma sala para ler o que foi dito, com as suas mensagens à direita, e escreva no campo de baixo. Em uma sala com muita gente, o nome de quem falou aparece em cima da mensagem. Se você guardar o aparelho com o app aberto, a sala fica sabendo que você saiu. E, enquanto você não está lendo, uma mensagem para você chega como um alerta do portátil.
+Um smartphone ou um tablet da era Standard em diante também pode instalar o Messenger ([](jsc:portables)). Entre com a mesma conta, ou crie uma ali. Ele tem quatro páginas: Conversas, Pessoas, Salas e Você. As imagens aparecem na conversa, e os arquivos você pega em um computador. Enquanto você não está lendo, o que dizem para você chega como um alerta do portátil.
+
+## Cuidar do serviço
+
+Na área de trabalho do próprio servidor, abra o programa Serviço de Mensagens. Ele tem quatro páginas:
+
+- **Contas**: quem tem uma, como está, e onde esteve pela última vez. Nova senha coloca uma para quem perdeu a sua. Desconectar tira a pessoa de todas as máquinas. Apagar acaba com a conta.
+- **Salas**: todas as salas, de quem são e quanto pesam. Apagar acaba com uma.
+- **O que ele guarda**: todas as conversas, pelo tamanho e pela última fala. As que são entre duas pessoas têm um cadeado. Você pode apagar, mas não ler.
+- **Regras**: se o serviço pede conta ou não, e se pessoas de outras redes podem ser amigas aqui.
+
+Com Pedir uma conta desligado, ninguém precisa entrar. Quem abre o Messenger já está nele com o próprio nome, e a lista mostra todo mundo da rede.
+
+No prompt do servidor, o msgsvc faz a mesma coisa:
+
+Table: O que o msgsvc faz
+
+| Comando | O que faz |
+| --- | --- |
+| `msgsvc accounts` | Lista quem tem conta e quem está ali. |
+| `msgsvc rooms` | Lista as salas e de quem elas são. |
+| `msgsvc passwd kai torches` | Dá à conta kai a senha torches. |
+| `msgsvc list` | Numera as conversas, com o tamanho de cada uma. |
+| `msgsvc delete 2` | Apaga a segunda. Com `--all`, apaga todas. |
+| `msgsvc status` | Diz o que o serviço guarda e quanto pesa. |
+
+Uma conversa apagada some na hora de todos os Messengers, e ninguém é avisado.
 
 ## Limites e custo
 
-O serviço guarda as últimas 500 mensagens, e joga fora as mais antigas quando passa disso. Como o histórico fica no servidor, e não no seu computador, você encontra a conversa em qualquer computador da rede em que se sentar. Por outro lado, se tirarem o servidor de lá, ela vai junto.
+O serviço guarda as últimas 300 linhas de cada conversa, e joga fora as mais antigas quando passa disso. Tudo fica no servidor. Se tirarem o servidor de lá, vai junto.
 
-O serviço ocupa 8 MB de memória sem ninguém conectado, e mais 2 MB para cada pessoa conectada. No disco, cada mensagem pesa o próprio texto e mais um pouquinho. A barra no pé da lista mostra quanto o serviço está pesando.
+O serviço ocupa 8 MB de memória sem ninguém conectado, e mais 2 MB para cada Messenger aberto. No disco, cada linha pesa o próprio texto e mais um pouquinho, e cada arquivo pesa o tamanho dele enquanto espera.
 
-## Apagar conversas
+## Vindo de um mundo antigo
 
-Quem apaga as conversas guardadas é quem está usando o servidor do Serviço de Mensagens. Ali a lista ganha o botão Conversas guardadas, que abre uma janela com todas elas: quem participou, quantas linhas tem, o tamanho e quando foi a última fala. Dá para apagar uma ou todas. Uma conversa apagada some na hora de todos os Messengers, e ninguém é avisado.
-
-No prompt do servidor, o msgsvc faz a mesma coisa: msgsvc list mostra as conversas com um número, msgsvc delete 2 apaga a segunda, msgsvc delete --all apaga todas, e msgsvc status diz o que o serviço guarda e quanto pesa ([](jsc:prompt_mainframe_verbs)).
+Um Serviço de Mensagens de antes das contas continua com tudo o que tinha. Cada jogador encontra uma conta com o próprio nome na primeira vez que abre o Messenger, sem senha. As conversas estão todas lá, e quem já falava em particular é amigo.
 
 ## Se algo der errado
 
@@ -59,7 +126,10 @@ No prompt do servidor, o msgsvc faz a mesma coisa: msgsvc list mostra as convers
 > [!PROBLEM] O Serviço de Mensagens não instala.
 > Ele só instala em um servidor de rack. Um computador de mesa recusa.
 
-> [!PROBLEM] Um amigo não aparece na lista.
-> A lista mostra quem está com o Messenger aberto agora, nesta mesma rede, e as pessoas com quem você já falou em particular. Peça para ele abrir o programa.
+> [!PROBLEM] Não consigo adicionar um amigo de outra rede.
+> As duas redes precisam ser federadas, as duas precisam do Serviço de Mensagens, e as duas precisam deixar ligado Amigos de outras redes nas Regras dele. Escreva o endereço inteiro, com o domínio.
 
-> [!SEE] jsc:server_racks, jsc:server_router, jsc:mainframes
+> [!PROBLEM] Um arquivo não vai.
+> O disco do servidor está cheio, ou o arquivo não está mais lá. A linha no pé da conversa diz qual dos dois.
+
+> [!SEE] jsc:server_racks, jsc:server_router, jsc:wan_gateways

@@ -21,10 +21,12 @@ public final class ClusterSectionsLayout {
     /** The window's content size it is drawn for, and opens at, inside its frame. */
     public static final int WIDTH = 501;
     public static final int HEIGHT = 297;
+    /** The least it is ever given: the room every desktop has for a window, its frame taken off. */
+    public static final int LEAST_WIDTH = 472;
+    public static final int LEAST_HEIGHT = 208;
     public static final int STRIP_H = y(110);
     public static final int TAB_X = Math.max(0, x(101));
     public static final int TAB_PAD = len(10);
-    public static final int TAB_TEXT_Y = y(96);
     public static final int TAB_GAP = len(2);
     public static final int LEFT = x(106);
     public static final int TITLE_Y = y(118);
@@ -35,8 +37,11 @@ public final class ClusterSectionsLayout {
     public static final int ROW_PITCH = 22;
     public static final int STATUS_H = len(22);
     public static final int STATUS_TEXT = len(5);
-    public static final int BUTTON_H = len(22);
-    public static final int BUTTON_TEXT = len(5);
+    /** A button's height; it is as wide as its words with the pad at either side, and never less than the least. */
+    public static final int BUTTON_H = 14;
+    public static final int BUTTON_PAD = 7;
+    public static final int BUTTON_LEAST = 40;
+    public static final int BUTTON_GAP = 4;
     public static final int FIELD_H = len(20);
     public static final int BAR_H = len(8);
     /** The bottom buttons' top, up from the window's bottom edge. */
@@ -47,11 +52,10 @@ public final class ClusterSectionsLayout {
     public static final int JOBS_ROW0 = 166;
     public static final int[] JOBS_COLUMNS = {x(110), x(160), x(260), x(520), x(590), x(690), x(760)};
     public static final int JOBS_BAR_W = len(88);
-    public static final int JOBS_ROWS = 6;
     public static final int FACT_VALUE_X = x(200);
     public static final int FACTS = 4;
-    public static final int BUTTON_W = len(110);
-    public static final int BUTTON_STEP = len(120);
+    /* What stands under the jobs: the chosen one's title and facts, in screen px. */
+    private static final int FACTS_ROOM = 14 + 30 + FACTS * 20;
     // Inventory
     public static final int GROUPS_W = x(268);
     public static final int GROUP_BAND_X = Math.max(0, x(101));
@@ -60,38 +64,43 @@ public final class ClusterSectionsLayout {
     public static final int GROUP_PITCH = 24;
     public static final int GROUP_NAME_X = x(108);
     public static final int GROUP_COUNT_RIGHT = x(262);
-    public static final int GROUP_BUTTON_W = len(154);
-    public static final int GROUPS_SHOWN = 10;
+    /** The hint under "New group...": from the button's top, its line pitch and the lines it may break into. */
+    public static final int GROUP_HINT_DY = len(32);
+    public static final int GROUP_HINT_PITCH = len(16);
+    public static final int GROUP_HINT_LINES = 3;
     public static final int SERVERS_X = x(278);
     public static final int SERVERS_HINT_X = x(500);
     public static final int SERVERS_BAND_X = x(276);
     public static final int SERVERS_HEADER = 144;
     public static final int SERVERS_ROW0 = 168;
     public static final int[] SERVERS_COLUMNS = {x(282), x(400), x(520), x(650), x(760)};
-    public static final int SERVERS_ROWS = 6;
     public static final int FORM_FIELD_X = x(450);
-    public static final int ADD_W = len(120);
+    public static final int FORM_FIELDS = 3;
+    /** The notes' line pitch under the form. */
+    public static final int NOTE_PITCH = len(18);
+    /* From under the servers' rows to the form's foot, and to the notes under it, in screen px. */
+    private static final int FORM_ROOM = 46 + (FORM_FIELDS - 1) * 28 + 24;
+    private static final int NOTES_AT = 134;
+    /* The lines the two notes break into at the least width, for the check. */
+    private static final int NOTES_SHOWN = 3;
     // Images
     public static final int IMAGES_HINT_X = x(380);
     public static final int IMAGES_PITCH = 21;
     public static final int[] IMAGES_COLUMNS = {x(110), x(350), x(430), x(520), x(700)};
-    public static final int IMAGES_ROWS = 6;
-    public static final int INSTALL_W = len(190);
-    public static final int UPDATE_X = x(304);
-    public static final int REMOVE_X = x(432);
-    public static final int SMALL_BUTTON_W = len(120);
     public static final int MACHINE_STEP = len(252);
     public static final int MACHINE_BAR_X = len(70);
     public static final int MACHINE_BAR_W = len(150);
     public static final int MACHINES = 6;
+    private static final int MACHINES_ACROSS = 3;
+    /* Under the packages: the buttons and the line; and, with a run under way, its words and its machines. */
+    private static final int IMAGES_ROOM = 44;
+    private static final int RUN_ROOM = IMAGES_ROOM + 80 + 24 + 14;
     // Monitoring
     public static final int CARD_W = len(184);
     public static final int CARD_H = len(150);
     public static final int CARD_STEP_X = len(188);
     public static final int CARD_STEP_Y = len(158);
     public static final int CARD_TOP = y(144);
-    public static final int CARD_COLUMNS = 4;
-    public static final int CARDS = 8;
     public static final int CARD_PAD = len(8);
     public static final int CARD_NAME_Y = len(6);
     public static final int CARD_BAR_X = len(70);
@@ -100,12 +109,14 @@ public final class ClusterSectionsLayout {
     public static final int CARD_HOT_Y = len(128);
     // Alerts
     public static final int[] ALERTS_COLUMNS = {x(110), x(190), x(300), x(780)};
-    public static final int ALERTS_ROWS = 10;
-    public static final int ALERT_ON_X = x(234);
-    public static final int ALERT_ON_W = len(160);
+    /* Under the alerts: the two buttons and what the network alerts on. */
+    private static final int ALERTS_ROOM = 46 + 14;
     // Research
     public static final int[] RESEARCH_COLUMNS = {x(110), x(230), x(440), x(530), x(680), x(760)};
-    public static final int RESEARCH_ROWS = 8;
+    private static final int RESEARCH_ROOM = 16 + 8 * 18;
+    /* A list never shows fewer than this, and has no most: a taller window shows more of it. */
+    private static final int LEAST_ROWS = 2;
+    private static final int GAP = len(2);
 
     private ClusterSectionsLayout() {
     }
@@ -165,43 +176,130 @@ public final class ClusterSectionsLayout {
         return under(SERVERS_ROW0, ROW_PITCH, rows, 46 + index * 28);
     }
 
-    /** Machine {@code index} of an install's grid, under {@code rows} package rows: its x and y. */
-    public static int[] machine(final int rows, final int index) {
-        return new int[] {LEFT + (index % 3) * MACHINE_STEP,
-            under(SERVERS_ROW0, IMAGES_PITCH, rows, 44 + 80 + (index / 3) * 24)};
+    /**
+     * A table's columns in a window {@code width} wide, the table starting at {@code left}: as drawn, or, in one
+     * narrower than the drawing, each as much closer to the next, so the last keeps its room.
+     */
+    public static int[] columns(final int[] drawn, final int left, final int width) {
+        if (width >= WIDTH) {
+            return drawn;
+        }
+        final int[] closer = new int[drawn.length];
+        for (int i = 0; i < drawn.length; i++) {
+            closer[i] = left + (drawn[i] - left) * (width - left) / (WIDTH - left);
+        }
+        return closer;
     }
 
-    /** Monitoring card {@code index}: its x and y. */
-    public static int[] card(final int index) {
-        return new int[] {LEFT + (index % CARD_COLUMNS) * CARD_STEP_X, CARD_TOP + (index / CARD_COLUMNS) * CARD_STEP_Y};
+    /** How many jobs show at once over the chosen one's facts and the buttons. */
+    public static int jobsRows(final int height) {
+        return rowsOver(JOBS_ROW0, ROW_PITCH, FACTS_ROOM, bottomButtons(height));
+    }
+
+    /** How many groups show at once over "New group..." and its hint. */
+    public static int groupsShown(final int height) {
+        int groups = LEAST_ROWS;
+        while (newGroupButton(groups + 1) + GROUP_HINT_DY + GROUP_HINT_LINES * GROUP_HINT_PITCH
+                <= statusTop(height)) {
+            groups++;
+        }
+        return groups;
+    }
+
+    /**
+     * How many servers show at once over the form that adds one, {@code notes} lines of notes under it, and the
+     * buttons; pass none for a window with no room for the notes ({@link #notesFit}).
+     */
+    public static int serversRows(final int height, final int notes) {
+        return rowsOver(SERVERS_ROW0, ROW_PITCH, notes <= 0 ? FORM_ROOM : NOTES_AT + notes * 18,
+                bottomButtons(height));
+    }
+
+    /** Whether {@code notes} lines fit between the form and the buttons with the fewest servers over it. */
+    public static boolean notesFit(final int height, final int notes) {
+        return notesY(LEAST_ROWS) + notes * NOTE_PITCH + GAP <= bottomButtons(height);
+    }
+
+    /** Where the notes start, under the form under {@code rows} servers. */
+    public static int notesY(final int rows) {
+        return under(SERVERS_ROW0, ROW_PITCH, rows, NOTES_AT);
+    }
+
+    /** How many packages show at once over the buttons and, with one under way, a run. */
+    public static int imagesRows(final int height, final boolean running) {
+        return rowsOver(SERVERS_ROW0, IMAGES_PITCH, running ? RUN_ROOM : IMAGES_ROOM, statusTop(height));
+    }
+
+    /** How many alerts show at once over the buttons and what the network alerts on. */
+    public static int alertsRows(final int height) {
+        return rowsOver(SERVERS_ROW0, ROW_PITCH, ALERTS_ROOM, statusTop(height));
+    }
+
+    /** How many research groups show at once over the two paragraphs. */
+    public static int researchRows(final int height) {
+        return rowsOver(JOBS_ROW0, ROW_PITCH, RESEARCH_ROOM, statusTop(height));
+    }
+
+    /** Machine {@code index} of an install's grid, under {@code rows} package rows: its x and y. */
+    public static int[] machine(final int rows, final int index, final int width) {
+        final int step = Math.min(MACHINE_STEP, (right(width) - LEFT - MACHINE_BAR_X - MACHINE_BAR_W)
+                / (MACHINES_ACROSS - 1));
+        return new int[] {LEFT + (index % MACHINES_ACROSS) * step,
+            under(SERVERS_ROW0, IMAGES_PITCH, rows, IMAGES_ROOM + 80 + (index / MACHINES_ACROSS) * 24)};
+    }
+
+    /** How many of Monitoring's cards stand side by side. */
+    public static int cardColumns(final int width) {
+        return Math.max(1, (right(width) - LEFT - CARD_W) / CARD_STEP_X + 1);
+    }
+
+    /** How many rows of Monitoring's cards show at once. */
+    public static int cardRows(final int height) {
+        return Math.max(1, (statusTop(height) - GAP - CARD_TOP - CARD_H) / CARD_STEP_Y + 1);
+    }
+
+    /** Monitoring card {@code index} of the ones shown, {@code across} side by side: its x and y. */
+    public static int[] card(final int index, final int across) {
+        return new int[] {LEFT + (index % across) * CARD_STEP_X, CARD_TOP + (index / across) * CARD_STEP_Y};
     }
 
     /** The Jobs tab at its fullest: every row it shows, the chosen job's facts and the bottom buttons. */
     public static GuiLayout jobs(final int width, final int height) {
         final GuiLayout l = frame(width, height);
         final int r = right(width);
-        l.box("table", LEFT, y(JOBS_HEADER), r - LEFT, under(JOBS_ROW0, ROW_PITCH, JOBS_ROWS, 0) - y(JOBS_HEADER));
-        final int facts = under(JOBS_ROW0, ROW_PITCH, JOBS_ROWS, 14);
-        l.textBox("facts", LEFT, facts, r - LEFT, under(JOBS_ROW0, ROW_PITCH, JOBS_ROWS, 14 + 30 + FACTS * 20)
-                - facts);
-        for (int i = 0; i < 3; i++) {
-            l.box("button_" + i, LEFT + i * BUTTON_STEP, bottomButtons(height), BUTTON_W, BUTTON_H);
-        }
+        final int rows = jobsRows(height);
+        l.box("table", LEFT, y(JOBS_HEADER), r - LEFT, under(JOBS_ROW0, ROW_PITCH, rows, 0) - y(JOBS_HEADER));
+        final int facts = under(JOBS_ROW0, ROW_PITCH, rows, 14);
+        l.box("facts", LEFT, facts, r - LEFT, under(JOBS_ROW0, ROW_PITCH, rows, FACTS_ROOM) - facts);
+        l.box("buttons", LEFT, bottomButtons(height), r - LEFT, BUTTON_H);
         return l;
     }
 
-    /** The Inventory tab at its fullest: the groups, every server row it shows, the form and the Add button. */
+    /**
+     * The Inventory tab at its fullest: the groups with "New group..." and its hint, every server row it shows, the
+     * form, its notes where they fit, and the buttons at the foot.
+     */
     public static GuiLayout inventory(final int width, final int height) {
-        final GuiLayout l = frame(width, height);
+        final GuiLayout l = new GuiLayout(width, height);
         final int r = right(width);
-        l.box("groups", 0, STRIP_H, GROUPS_W, statusTop(height) - STRIP_H);
+        l.box("strip", 0, 0, width, STRIP_H);
+        l.box("status", 0, statusTop(height), width, STATUS_H);
+        final int groups = groupsShown(height);
+        l.box("groups", 0, groupRow(0), GROUPS_W, newGroupButton(groups) - groupRow(0));
+        l.box("new_group", LEFT, newGroupButton(groups), GROUPS_W - LEFT, BUTTON_H);
+        l.box("group_hint", LEFT, newGroupButton(groups) + GROUP_HINT_DY, GROUPS_W - LEFT,
+                GROUP_HINT_LINES * GROUP_HINT_PITCH);
+        final int notes = notesFit(height, NOTES_SHOWN) ? NOTES_SHOWN : 0;
+        final int rows = serversRows(height, notes);
         l.box("servers", SERVERS_BAND_X, y(SERVERS_HEADER), r - SERVERS_BAND_X,
-                under(SERVERS_ROW0, ROW_PITCH, SERVERS_ROWS, 0) - y(SERVERS_HEADER));
-        for (int i = 0; i < 3; i++) {
-            l.box("field_" + i, FORM_FIELD_X, formField(SERVERS_ROWS, i), r - FORM_FIELD_X, FIELD_H);
+                under(SERVERS_ROW0, ROW_PITCH, rows, 0) - y(SERVERS_HEADER));
+        for (int i = 0; i < FORM_FIELDS; i++) {
+            l.box("field_" + i, FORM_FIELD_X, formField(rows, i), r - FORM_FIELD_X, FIELD_H);
         }
-        l.textBox("notes", SERVERS_X, under(SERVERS_ROW0, ROW_PITCH, SERVERS_ROWS, 134), r - SERVERS_X, len(32));
-        l.box("add", r - ADD_W, bottomButtons(height), ADD_W, BUTTON_H);
+        if (notes > 0) {
+            l.box("notes", SERVERS_X, notesY(rows), r - SERVERS_X, notes * NOTE_PITCH);
+        }
+        l.box("buttons", SERVERS_X, bottomButtons(height), r - SERVERS_X, BUTTON_H);
         return l;
     }
 
@@ -209,27 +307,52 @@ public final class ClusterSectionsLayout {
     public static GuiLayout images(final int width, final int height) {
         final GuiLayout l = frame(width, height);
         final int r = right(width);
+        final int rows = imagesRows(height, true);
         l.box("table", LEFT, y(SERVERS_HEADER), r - LEFT,
-                under(SERVERS_ROW0, IMAGES_PITCH, IMAGES_ROWS, 0) - y(SERVERS_HEADER));
-        final int buttons = under(SERVERS_ROW0, IMAGES_PITCH, IMAGES_ROWS, 6);
-        l.box("install", LEFT, buttons, INSTALL_W, BUTTON_H);
-        l.box("update", UPDATE_X, buttons, SMALL_BUTTON_W, BUTTON_H);
-        l.box("remove", REMOVE_X, buttons, SMALL_BUTTON_W, BUTTON_H);
+                under(SERVERS_ROW0, IMAGES_PITCH, rows, 0) - y(SERVERS_HEADER));
+        final int buttons = under(SERVERS_ROW0, IMAGES_PITCH, rows, 6);
+        l.box("buttons", LEFT, buttons, r - LEFT, BUTTON_H);
         for (int i = 0; i < MACHINES; i++) {
-            final int[] at = machine(IMAGES_ROWS, i);
-            l.box("machine_" + i, at[0], at[1], MACHINE_BAR_X + MACHINE_BAR_W, len(16));
+            final int[] at = machine(rows, i, width);
+            l.box("machine_" + i, at[0], at[1], MACHINE_BAR_X + MACHINE_BAR_W, len(12));
         }
         return l;
     }
 
-    /** The Monitoring tab at its fullest: both rows of cards. */
+    /** The Alerts tab at its fullest: every alert it shows, the buttons and what the network alerts on. */
+    public static GuiLayout alerts(final int width, final int height) {
+        final GuiLayout l = frame(width, height);
+        final int r = right(width);
+        final int rows = alertsRows(height);
+        l.box("table", LEFT, y(SERVERS_HEADER), r - LEFT,
+                under(SERVERS_ROW0, ROW_PITCH, rows, 0) - y(SERVERS_HEADER));
+        final int buttons = under(SERVERS_ROW0, ROW_PITCH, rows, 10);
+        l.box("buttons", LEFT, buttons, r - LEFT, BUTTON_H);
+        l.box("line", LEFT, under(SERVERS_ROW0, ROW_PITCH, rows, 46), r - LEFT, len(14));
+        return l;
+    }
+
+    /** The Monitoring tab at its fullest: every row of cards. */
     public static GuiLayout monitoring(final int width, final int height) {
         final GuiLayout l = frame(width, height);
-        for (int i = 0; i < CARDS; i++) {
-            final int[] at = card(i);
+        final int across = cardColumns(width);
+        for (int i = 0; i < across * cardRows(height); i++) {
+            final int[] at = card(i, across);
             l.box("card_" + i, at[0], at[1], CARD_W, CARD_H);
         }
         return l;
+    }
+
+    /*
+     * As many rows as leave {@code after} screen px under them, and a little more, over {@code bottom}; the least a
+     * list shows however little there is.
+     */
+    private static int rowsOver(final int row0, final int pitch, final int after, final int bottom) {
+        int rows = LEAST_ROWS;
+        while (under(row0, pitch, rows + 1, after) + GAP <= bottom) {
+            rows++;
+        }
+        return rows;
     }
 
     /* The strip and the status line every tab has. */

@@ -88,6 +88,13 @@ public final class PixWallpaper {
         }
     }
 
+    /** The picture {@code choice} names on {@code host}'s desktop, or null while it is not here or names none. */
+    @Nullable
+    static PixImage held(@Nullable final IHostAddress host, final String choice) {
+        final String path = pathOf(choice);
+        return path.isEmpty() || host == null ? null : PICTURES.get(keyOf(host, path));
+    }
+
     /** Forgets what is held, for a desktop being left. */
     public static void clear() {
         ASKED.clear();

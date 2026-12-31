@@ -187,7 +187,9 @@ public final class TeamPeekerFilesApp implements IDesktopApp {
         final TextKey[][] buttons = {{SEND, SEND_GLYPH}, {RECEIVE, RECEIVE_GLYPH}};
         for (int n = 0; n < buttons.length; n++) {
             final int by = y + TeamPeekerLayout.transferButtonY(n);
-            g.fill(bx, by, bx + TeamPeekerLayout.FILES_BUTTON_W, by + TeamPeekerLayout.FILES_BUTTON_H, c.light());
+            g.fill(bx, by, bx + TeamPeekerLayout.FILES_BUTTON_W, by + TeamPeekerLayout.FILES_BUTTON_H,
+                    ButtonPointer.over(bx, by, TeamPeekerLayout.FILES_BUTTON_W, TeamPeekerLayout.FILES_BUTTON_H)
+                            ? c.pick() : c.light());
             Draw.outline(g, bx, by, TeamPeekerLayout.FILES_BUTTON_W, TeamPeekerLayout.FILES_BUTTON_H, c.blue());
             final String glyph = GameText.resolve(buttons[n][1]);
             Draw.text(g, font, glyph, bx + (TeamPeekerLayout.FILES_BUTTON_W - font.width(glyph)) / 2, by + 3,

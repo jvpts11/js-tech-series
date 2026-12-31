@@ -1,0 +1,10 @@
+{
+  "behind": "#FFF4F6FC",
+  "closeGlyph": "#FFFFFFFF",
+  "closeHover": "#FFE5413A",
+  "closePressed": "#FFC5341A",
+  "hover": "#FFDFEAFD",
+  "pressed": "#FFC9DCFB",
+  "status": "#FFF0F4FF",
+  "thumb": "#FFB9C4DE"
+}

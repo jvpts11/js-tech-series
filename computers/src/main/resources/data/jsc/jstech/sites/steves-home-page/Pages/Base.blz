@@ -1,0 +1,16 @@
+@page "/base"
+<title>My Base</title>
+<body bgcolor="#000018" background="stars.pix" text="#ffffff" link="#50c0ff">
+<center><font size="5" color="#50e060">My Base</font>
+<hr src="rainbow.pix" size="2" width="90%">
+<table cellpadding="6"><tr>
+<td align="center"><img src="block:minecraft:bricks" width="40" height="40" alt="Bricks"><br>the walls</td>
+<td align="center"><img src="block:minecraft:oak_planks" width="40" height="40" alt="Planks"><br>the floor</td>
+<td align="center"><img src="block:minecraft:furnace" width="40" height="40" alt="A furnace"><br>the kitchen</td>
+<td align="center"><img src="block:minecraft:bookshelf" width="40" height="40" alt="Books"><br>the library</td>
+</tr></table></center>
+<p>I dug it into the side of the hill so the wind stays out. The mine starts behind the kitchen and goes down
+to where the lava is.</p>
+<p>The computer sits by the window. It took all winter to save for it.</p>
+<center><a href="/">Back to my page</a></center>
+</body>

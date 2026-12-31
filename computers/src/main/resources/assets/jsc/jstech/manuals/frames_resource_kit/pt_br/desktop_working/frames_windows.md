@@ -28,7 +28,7 @@ As janelas são do computador, não suas. Se você sair do monitor e voltar, ou 
 
 No Frames 11 e no Frames 12, dá para encaixar uma janela soltando ela numa beirada da tela. Solte com o mouse na beirada de cima da área útil e ela maximiza. Solte na beirada esquerda e ela ocupa a metade esquerda. Na direita, a metade direita. Assim duas janelas ficam lado a lado, sem sobrar espaço.
 
-No Frames 95, no XP, no 7 e no 10 as janelas não encaixam.
+No Frames 95, no XP, no 7 e no 10 as janelas não encaixam com o mouse. Já pelo teclado, funciona em todas as edições: segure [[Ctrl]] e [[Alt]] e aperte [[Esquerda]], [[Direita]] ou [[Cima]]. Há outras teclas para as janelas, como a que passa de uma para a outra: veja em [](jsc:desktop_keys).
 
 ## A Visão de Tarefas, no Frames 10
 

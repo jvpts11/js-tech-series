@@ -32,7 +32,7 @@ Uma fila não tira velocidade da outra. Uma segunda placa de vídeo abre mais um
 
 O ritmo do Mainframe inteiro também é o menor entre dois números. Um é a capacidade de orquestração, que é quantos itens por tick o Mainframe consegue mover junto com os Subframes dele. O outro é o buffer da memória RAM, que é quanto ele consegue ter em mãos ao mesmo tempo, também em itens por tick ([](jsc:memory)).
 
-Na aba Hardware do Gerenciador de Rede, você vê as filas em uso, em Filas paralelas, e a Capacidade de orquestração, em itens por tick ([](jsc:network_manager)). Alguns trabalhos não ocupam fila nenhuma, porque o Mainframe só espera por eles: o passo de uma máquina no autocrafting ([](jsc:how_autocrafting_works)), e o treino e o uso de um modelo de IA ([](jsc:ai_statements)).
+Na página Operations do Gerenciador de Rede, você vê cada fila e o que ela está fazendo, e na página Hardware, a capacidade de orquestração, em itens por tick ([](jsc:network_manager)). Alguns trabalhos não ocupam fila nenhuma, porque o Mainframe só espera por eles: o passo de uma máquina no autocrafting ([](jsc:how_autocrafting_works)), e o treino e o uso de um modelo de IA ([](jsc:ai_statements)).
 
 Dá para trocar uma placa de vídeo com o Mainframe ligado, sem perder trabalho nenhum. O número de filas muda na hora, e as Operações continuam rodando.
 

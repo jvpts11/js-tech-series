@@ -26,13 +26,15 @@ O net mostra as linhas rede, mainframe, servidores, computadores, subframes e ti
 
 O net name mostra o nome da rede. No Mainframe, net name "Casa" dá um nome para ela, que as outras redes veem quando as duas são ligadas.
 
+O net view lista os computadores da rede que estão ligados, cada um com duas barras invertidas antes do nome. Coloque um desses nomes depois, como em net view \\srv-web, e ele lista as pastas que aquele computador compartilha.
+
 ```command
 id: jsc:command/mc_dos/net
 ```
 
 ## iql
 
-O IQL é a linguagem da rede: uma frase diz o que você quer, e a rede faz. O iql roda uma instrução. Digite iql, um espaço e a instrução, como iql SELECT 64 Cobblestone. Um SELECT mostra cada item que achou numa linha com a quantidade, até 64 linhas. Se nada combina, ele diz nenhuma linha. Uma mudança, como um INSERT, mostra em verde a resposta do motor.
+O IQL é a linguagem da rede: uma frase diz o que você quer, e a rede faz. O iql roda uma instrução. Digite iql, um espaço e a instrução, como iql QUERY items ORDER BY qty DESC. Um QUERY mostra cada coisa que achou numa linha, até 64 linhas, e não muda nada. Se nada combina, ele diz nenhuma linha. Um SELECT tira os itens da rede e traz para você, então o iql SELECT 64 Cobblestone é para quando você quer o pedregulho. Uma mudança, como um INSERT, mostra em verde a resposta do motor.
 
 Uma instrução que define uma visão, um procedimento ou um job é respondida como no IQL Server Management Studio ([](jsc:studio_overview)). Existe um livro inteiro que ensina a linguagem, e ele começa em [](jsc:iql).
 
@@ -82,8 +84,18 @@ O ssh, o shell seguro, abre um shell em outro computador desta rede, para você 
 
 O outro computador pode ter outro sistema, e aí valem os comandos do sistema dele. Ele deixa você entrar, a não ser que a configuração remote dele esteja desligada ([](jsc:machine_verbs)).
 
+Para um comando só, você nem precisa entrar. Escreva ele depois do nome, como em ssh srv-web dir: ele roda lá, a resposta aparece aqui, e você continua onde está. Se o comando tiver um > ou um | que é para o outro computador ler, coloque ele entre aspas.
+
 ```command
 id: jsc:command/mc_dos/ssh
+```
+
+## scp
+
+O scp copia arquivos de e para um computador que o ssh alcança. O arquivo do outro computador se escreve com o nome dele, dois-pontos e o caminho lá. scp SHOP.ASM srv-web: coloca o arquivo na pasta pessoal do srv-web, e scp srv-web:day.log . traz um de lá para cá. O -r leva uma pasta inteira. Se já existir um arquivo com o mesmo nome, ele escreve por cima.
+
+```command
+id: jsc:command/mc_dos/scp
 ```
 
 ## Se algo der errado

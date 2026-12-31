@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.SlotWidth;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -15,10 +19,13 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Why a part stays out of a machine's slot, said to the player holding it over the slot: a slot that only refuses
@@ -124,6 +131,15 @@ public final class PartRefusals {
     public static final TextKey DOCK_TAKES = TextKey.of("jsc.part_refusal.dock_takes",
             "a %s dock takes disks of its era or older");
 
+    /* What the seat takes instead: the memory's kinds, the processor's socket or the board's sizes, and their era. */
+    private static final TextKey TAKES_MEMORY = TextKey.of("jsc.part_refusal.takes_memory",
+            "This board takes %s modules of the %s");
+    private static final TextKey TAKES_SOCKET = TextKey.of("jsc.part_refusal.takes_socket",
+            "This board takes %s processors of the %s");
+    private static final TextKey TAKES_BOARD = TextKey.of("jsc.part_refusal.takes_board",
+            "This case takes %s boards of the %s");
+    private static final TextKey OR = TextKey.of("jsc.part_refusal.or", "%s or %s");
+
     private PartRefusals() {
     }
 
@@ -140,6 +156,27 @@ public final class PartRefusals {
         return List.of(GameText.component(why));
     }
 
+    /**
+     * The same over a machine's own seat, for a part held there: its name, the reason in red, and what goes in its
+     * place, read off {@code board}, the board seated, and {@code computer}, what the case is; either may be null.
+     */
+    public static List<Component> seatLines(final TextKey why, final ItemStack stack, final boolean server,
+                                            @Nullable final MotherboardSpec board,
+                                            @Nullable final ComputerDef computer) {
+        final List<Component> lines = lines(why, stack, server);
+        if (lines.size() > 1) {
+            return lines;
+        }
+        final List<Component> out = new ArrayList<>();
+        out.add(stack.getHoverName().copy().withStyle(ChatFormatting.WHITE));
+        out.add(GameText.component(why).withStyle(ChatFormatting.RED));
+        final Text takes = takes(why, board, computer);
+        if (!takes.isEmpty()) {
+            out.add(GameText.component(takes).withStyle(ChatFormatting.GRAY));
+        }
+        return List.copyOf(out);
+    }
+
     /** Why a card of {@code width} stays out of a slot too short for it. */
     public static TextKey tooWide(final SlotWidth width) {
         return switch (width) {
@@ -152,6 +189,35 @@ public final class PartRefusals {
     /** What a Dock Station of {@code dockEra} says of {@code disk}, a disk newer than itself held over a tray. */
     public static List<Component> dockTooNew(final ItemStack disk, final Era dockEra) {
         return tooNew(disk, TOO_NEW_FOR_DOCK, DOCK_TAKES.with(dockEra.text()));
+    }
+
+    /* What the seat does take, in the words the parts themselves are sold by; empty for a rule that says it already. */
+    private static Text takes(final TextKey why, @Nullable final MotherboardSpec board,
+                              @Nullable final ComputerDef computer) {
+        if (why == RAM && board != null) {
+            final List<Text> kinds = new ArrayList<>();
+            board.acceptedRam().stream().sorted(Comparator.comparing(RamGeneration::id))
+                    .forEach(generation -> kinds.add(generation.label()));
+            return TAKES_MEMORY.with(listed(kinds), board.era().text());
+        }
+        if (why == CPU && board != null) {
+            return TAKES_SOCKET.with(board.socket().display(), board.era().text());
+        }
+        if (why == BOARD && computer != null) {
+            final List<Text> forms = new ArrayList<>();
+            computer.formFactors().stream().map(FormFactor::label).sorted()
+                    .forEach(label -> forms.add(Text.literal(label)));
+            return TAKES_BOARD.with(listed(forms), computer.era().text());
+        }
+        return Text.EMPTY;
+    }
+
+    private static Text listed(final List<Text> names) {
+        Text out = names.isEmpty() ? Text.EMPTY : names.getFirst();
+        for (int i = 1; i < names.size(); i++) {
+            out = OR.with(out, names.get(i));
+        }
+        return out;
     }
 
     private static List<Component> tooNew(final ItemStack disk, final TextKey title, final Text reason) {

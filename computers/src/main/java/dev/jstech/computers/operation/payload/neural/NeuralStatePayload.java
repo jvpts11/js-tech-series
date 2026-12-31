@@ -45,13 +45,17 @@ import net.minecraft.resources.ResourceLocation;
  * @param machines   the machines a model can be loaded on and trained on, by name
  * @param stores     the servers items can be generated into and sampled from, by name
  * @param log        the network's last AI Operations, the newest last
+ * @param trained    the network's last trainings that ended, the newest first
+ * @param samples    the items on the AI's list the network holds, which a SAMPLE can read
+ * @param refused    whether the last action was refused, which {@code note} then says why
  * @param note       what came of the last action, or empty
  */
 public record NeuralStatePayload(IHostAddress hostPos, String network, String framework, long tokensNow,
                                  List<Long> tokensHour, List<ModelRow> models, List<DatasetRow> datasets,
                                  List<TrainingRow> trainings, List<ServerRow> servers, List<SyntheticRow> synthetic,
                                  long outside, String outsideItem, List<Text> needs, PcRow pc, List<String> machines,
-                                 List<String> stores, List<LogRow> log, Text note) implements CustomPacketPayload {
+                                 List<String> stores, List<LogRow> log, List<LogRow> trained, List<SampleRow> samples,
+                                 boolean refused, Text note) implements CustomPacketPayload {
 
     public static final int MOST_MODELS = 64;
     public static final int MOST_DATASETS = 64;
@@ -85,6 +89,9 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
         machines = capped(machines, MOST_NAMES).stream().map(name -> TextBounds.clip(name, NAME)).toList();
         stores = capped(stores, MOST_NAMES).stream().map(name -> TextBounds.clip(name, NAME)).toList();
         log = capped(log, MOST_LINES);
+        trained = capped(trained, MOST_LINES);
+        // Every item the server's list has and the network holds: as many as the server lists.
+        samples = List.copyOf(samples);
     }
 
     /** The state as it stands, an answer to nobody yet. */
@@ -94,21 +101,24 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
                               final List<ServerRow> servers, final List<SyntheticRow> synthetic, final long outside,
                               final String outsideItem, final List<Text> needs, final PcRow pc,
                               final List<String> machines, final List<String> stores, final List<LogRow> log,
+                              final List<LogRow> trained, final List<SampleRow> samples, final boolean refused,
                               final Text note) {
         this(IHostAddress.NOWHERE, network, framework, tokensNow, tokensHour, models, datasets, trainings, servers,
-                synthetic, outside, outsideItem, needs, pc, machines, stores, log, note);
+                synthetic, outside, outsideItem, needs, pc, machines, stores, log, trained, samples, refused, note);
     }
 
     /** The same state, as the answer to the computer at {@code host}. */
     public NeuralStatePayload answering(final IHostAddress host) {
         return new NeuralStatePayload(host, network, framework, tokensNow, tokensHour, models, datasets, trainings,
-                servers, synthetic, outside, outsideItem, needs, pc, machines, stores, log, note);
+                servers, synthetic, outside, outsideItem, needs, pc, machines, stores, log, trained, samples, refused,
+                note);
     }
 
     /** A state with nothing in it, for a computer that is not on a network. */
     public static NeuralStatePayload empty(final String network, final Text note) {
         return new NeuralStatePayload(network, "", 0L, List.of(), List.of(), List.of(), List.of(), List.of(),
-                List.of(), 0L, "", List.of(), PcRow.NONE, List.of(), List.of(), List.of(), note);
+                List.of(), 0L, "", List.of(), PcRow.NONE, List.of(), List.of(), List.of(), List.of(), List.of(),
+                true, note);
     }
 
     @Override
@@ -134,6 +144,9 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
         list(buf, state.machines, (out, name) -> out.writeUtf(name, NAME));
         list(buf, state.stores, (out, name) -> out.writeUtf(name, NAME));
         list(buf, state.log, LogRow::write);
+        list(buf, state.trained, LogRow::write);
+        list(buf, state.samples, SampleRow::write);
+        buf.writeBoolean(state.refused);
         TextCodecs.STREAM_CODEC.encode(buf, state.note);
     }
 
@@ -145,7 +158,8 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
                 buf.readVarLong(), buf.readUtf(ITEM), list(buf, MOST_LINES, TextCodecs.STREAM_CODEC::decode),
                 PcRow.read(buf), list(buf, MOST_NAMES, in -> in.readUtf(NAME)),
                 list(buf, MOST_NAMES, in -> in.readUtf(NAME)), list(buf, MOST_LINES, LogRow::read),
-                TextCodecs.STREAM_CODEC.decode(buf));
+                list(buf, MOST_LINES, LogRow::read), list(buf, Integer.MAX_VALUE, SampleRow::read),
+                buf.readBoolean(), TextCodecs.STREAM_CODEC.decode(buf));
     }
 
     private static <T> List<T> capped(final List<T> list, final int most) {
@@ -166,7 +180,7 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
         if (count < 0 || count > most) {
             throw new IllegalArgumentException("a list of " + count + " is longer than the " + most + " it may be");
         }
-        final List<T> out = new ArrayList<>(count);
+        final List<T> out = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             out.add(one.apply(buf));
         }
@@ -227,11 +241,14 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
      * @param lineage      its generations, the first first, itself last
      * @param forecasts    whether it forecasts rather than generates
      * @param speaks       whether it is a language model, which comes trained and is taught nothing more
+     * @param loadingOn    the machine it is being loaded on, or empty while no LOAD of it is under way
+     * @param loadingPercent how much of it that LOAD has read, in whole percent
+     * @param on           the machine whose disk its file is on, by name, or empty for one not known now
      */
     public record ModelRow(String id, String name, String file, String path, String icon, String tile,
                            String architecture, long parameters, long bytes, int syntheticBp, boolean collapsed,
                            int writtenPermille, List<KnownRow> known, String loadedOn, List<LineageRow> lineage,
-                           boolean forecasts, boolean speaks) {
+                           boolean forecasts, boolean speaks, String loadingOn, int loadingPercent, String on) {
 
         public ModelRow {
             id = TextBounds.clip(id, NAME);
@@ -244,6 +261,8 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
             known = capped(known, MOST_ITEMS);
             loadedOn = TextBounds.clip(loadedOn, PATH);
             lineage = capped(lineage, MOST_LINES);
+            loadingOn = TextBounds.clip(loadingOn, NAME);
+            on = TextBounds.clip(on, NAME);
         }
 
         static void write(final FriendlyByteBuf buf, final ModelRow row) {
@@ -264,13 +283,17 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
             list(buf, row.lineage, LineageRow::write);
             buf.writeBoolean(row.forecasts);
             buf.writeBoolean(row.speaks);
+            buf.writeUtf(row.loadingOn, NAME);
+            buf.writeVarInt(row.loadingPercent);
+            buf.writeUtf(row.on, NAME);
         }
 
         static ModelRow read(final FriendlyByteBuf buf) {
             return new ModelRow(buf.readUtf(NAME), buf.readUtf(NAME), buf.readUtf(NAME), buf.readUtf(PATH),
                     buf.readUtf(ITEM), buf.readUtf(NAME), buf.readUtf(NAME), buf.readVarLong(), buf.readVarLong(),
                     buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), list(buf, MOST_ITEMS, KnownRow::read),
-                    buf.readUtf(PATH), list(buf, MOST_LINES, LineageRow::read), buf.readBoolean(), buf.readBoolean());
+                    buf.readUtf(PATH), list(buf, MOST_LINES, LineageRow::read), buf.readBoolean(), buf.readBoolean(),
+                    buf.readUtf(NAME), buf.readVarInt(), buf.readUtf(NAME));
         }
 
         /** Whether its weights are all written. */
@@ -415,10 +438,12 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
      *                        the rack holds no Rack CDU
      * @param shelf           the supply units of that rack's Power Shelf; 0 for no shelf
      * @param joined          the cards that rack's GPU Interconnect Switch joins into one; 0 for no switch
+     * @param wafers          the Cerebrum CS-3s that rack holds, whose wafers its AI Servers share; 0 for none
+     * @param machine         what its cards hold and how hard they work
      */
     public record ServerRow(String name, int celsius, int clockPercent, long tokensPerSecond, boolean aiServer,
                             boolean running, List<CardRow> cards, long vramBytes, long memoryBytes, int rack,
-                            int cooled, int shelf, int joined) {
+                            int cooled, int shelf, int joined, int wafers, MachineRow machine) {
 
         public ServerRow {
             name = TextBounds.clip(name, NAME);
@@ -439,12 +464,32 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
             buf.writeVarInt(row.cooled + 1);
             buf.writeVarInt(row.shelf);
             buf.writeVarInt(row.joined);
+            buf.writeVarInt(row.wafers);
+            MachineRow.STREAM_CODEC.encode(buf, row.machine);
         }
 
         static ServerRow read(final FriendlyByteBuf buf) {
             return new ServerRow(buf.readUtf(NAME), buf.readVarInt() - 1_000, buf.readVarInt(), buf.readVarLong(),
                     buf.readBoolean(), buf.readBoolean(), list(buf, MOST_CARDS, CardRow::read), buf.readVarLong(),
-                    buf.readVarLong(), buf.readVarInt(), buf.readVarInt() - 1, buf.readVarInt(), buf.readVarInt());
+                    buf.readVarLong(), buf.readVarInt(), buf.readVarInt() - 1, buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt(), MachineRow.STREAM_CODEC.decode(buf));
+        }
+    }
+
+    /** One item a SAMPLE can read: one on the AI's list, and how many of it the network holds. */
+    public record SampleRow(String item, long held) {
+
+        public SampleRow {
+            item = TextBounds.clip(item, ITEM);
+        }
+
+        static void write(final FriendlyByteBuf buf, final SampleRow row) {
+            buf.writeUtf(row.item, ITEM);
+            buf.writeVarLong(row.held);
+        }
+
+        static SampleRow read(final FriendlyByteBuf buf) {
+            return new SampleRow(buf.readUtf(ITEM), buf.readVarLong());
         }
     }
 
@@ -496,79 +541,44 @@ public record NeuralStatePayload(IHostAddress hostPos, String network, String fr
         }
     }
 
-    /**
-     * One model running on the computer itself: its name, its icon, what it runs on ({@link #ON_NPU} in system memory
-     * for the neural processor, {@link #ON_VRAM} in video memory, {@link #ON_HX1} cast in a Tallas HX1), the memory it
-     * takes there, and its tokens a second.
-     */
-    public record RunRow(String model, String icon, byte on, long bytes, long tokensPerSecond) {
-
-        public static final byte ON_NPU = 0;
-        public static final byte ON_VRAM = 1;
-        public static final byte ON_HX1 = 2;
-
-        public RunRow {
-            model = TextBounds.clip(model, NAME);
-            icon = TextBounds.clip(icon, ITEM);
-        }
-
-        static void write(final FriendlyByteBuf buf, final RunRow row) {
-            buf.writeUtf(row.model, NAME);
-            buf.writeUtf(row.icon, ITEM);
-            buf.writeByte(row.on);
-            buf.writeVarLong(row.bytes);
-            buf.writeVarLong(row.tokensPerSecond);
-        }
-
-        static RunRow read(final FriendlyByteBuf buf) {
-            return new RunRow(buf.readUtf(NAME), buf.readUtf(ITEM), buf.readByte(), buf.readVarLong(),
-                    buf.readVarLong());
-        }
-    }
 
     /**
-     * The computer's own page, where it runs models itself: its neural processor, the Tallas HX1 in it and the model
-     * cast into it, its system memory and what runs on it.
+     * The computer's own page, where it runs models itself.
      *
-     * @param npuTops       its neural processors' TOPS: the processor's own and its neural processor cards'
-     * @param npuCards      how many neural processor cards it holds
-     * @param hx1           the model cast into its Tallas HX1, or empty for none
-     * @param memoryUsedMb  the system memory its models take
-     * @param memoryTotalMb its system memory
-     * @param running       the models running on it
-     * @param tokensHour    its tokens each minute of the last hour
+     * @param serves   whether it loads and serves models, or runs them on its own neural processor or cast in a card
+     * @param npuTops  its neural processors' TOPS: the processor's own and its neural processor cards'
+     * @param npuCards how many neural processor cards it holds
+     * @param hx1      the model cast into its Tallas HX1, or empty for none
+     * @param name     what the network calls it, which a LOAD names it by
+     * @param machine  what its memory holds and how hard it works
      */
-    public record PcRow(int npuTops, int npuCards, String hx1, long memoryUsedMb, long memoryTotalMb,
-                        List<RunRow> running, List<Long> tokensHour) {
+    public record PcRow(boolean serves, int npuTops, int npuCards, String hx1, String name, MachineRow machine) {
 
         /** A computer that runs no models itself. */
-        public static final PcRow NONE = new PcRow(0, 0, "", 0L, 0L, List.of(), List.of());
+        public static final PcRow NONE = new PcRow(false, 0, 0, "", "", MachineRow.NONE);
 
         public PcRow {
             hx1 = TextBounds.clip(hx1, NAME);
-            running = capped(running, MOST_LINES);
-            tokensHour = capped(tokensHour, MINUTES);
+            name = TextBounds.clip(name, NAME);
         }
 
-        /** Whether the computer runs models itself: it has a neural processor or a Tallas HX1. */
+        /** Whether the computer runs models itself. */
         public boolean present() {
-            return npuTops > 0 || !hx1.isEmpty();
+            return serves;
         }
 
         static void write(final FriendlyByteBuf buf, final PcRow row) {
+            buf.writeBoolean(row.serves);
             buf.writeVarInt(row.npuTops);
             buf.writeVarInt(row.npuCards);
             buf.writeUtf(row.hx1, NAME);
-            buf.writeVarLong(row.memoryUsedMb);
-            buf.writeVarLong(row.memoryTotalMb);
-            list(buf, row.running, RunRow::write);
-            list(buf, row.tokensHour, FriendlyByteBuf::writeVarLong);
+            buf.writeUtf(row.name, NAME);
+            MachineRow.STREAM_CODEC.encode(buf, row.machine);
         }
 
         static PcRow read(final FriendlyByteBuf buf) {
-            return new PcRow(buf.readVarInt(), buf.readVarInt(), buf.readUtf(NAME), buf.readVarLong(),
-                    buf.readVarLong(), list(buf, MOST_LINES, RunRow::read),
-                    list(buf, MINUTES, FriendlyByteBuf::readVarLong));
+            return new PcRow(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(NAME),
+                    buf.readUtf(NAME), MachineRow.STREAM_CODEC.decode(buf));
         }
     }
 }

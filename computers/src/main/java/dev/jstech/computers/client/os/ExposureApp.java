@@ -598,7 +598,7 @@ public final class ExposureApp implements IDesktopApp {
         this.askAction = action;
         this.askField.set(initial);
         final int dot = initial.lastIndexOf('.');
-        this.askField.setCaret(dot > 0 ? dot : initial.length());
+        this.askField.selectFirst(dot > 0 ? dot : initial.length());
         this.ask.open();
         this.ask.focus(this.askField);
     }
@@ -918,17 +918,29 @@ public final class ExposureApp implements IDesktopApp {
         this.workspace.surveyFolder();
     }
 
+    /** The folder, the files open with what is written on them, the views, and the console below. */
     @Override
-    public String saveState() {
-        return this.workspace.describeOpen();
+    public void shares(final SharedFields fields) {
+        fields.text("folder", this.workspace::folder, this::showFolder)
+                .number("term", this.console::session, this.console::attach);
+        this.workspace.shares(fields, files -> {
+            this.workspace.openOnly(files);
+            applyScale();
+        });
+        fields.panel("parts", this.root);
     }
 
+    private void showFolder(final String folder) {
+        this.workspace.setFolder(folder);
+        this.workspace.surveyFolder();
+    }
+
+    /** The folder and the tabs were kept in words of their own before the machine kept what is written with them. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         final String folder = CodeWorkspace.folderOf(state);
         if (!folder.isEmpty()) {
-            this.workspace.setFolder(folder);
-            this.workspace.surveyFolder();
+            showFolder(folder);
         }
         this.workspace.reopen(state);
         applyScale();

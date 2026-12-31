@@ -312,6 +312,7 @@ public final class WalletPayloads {
             case SENT -> WalletStatePayload.NOTE_SENT;
             case NOT_YOURS -> WalletStatePayload.NOTE_NOT_YOURS;
             case BAD_ADDRESS -> WalletStatePayload.NOTE_BAD_ADDRESS;
+            case MISTYPED -> WalletStatePayload.NOTE_MISTYPED;
             case NOTHING -> WalletStatePayload.NOTE_NOTHING;
             case TOO_MUCH -> WalletStatePayload.NOTE_TOO_MUCH;
         };

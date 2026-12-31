@@ -15,14 +15,18 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.internet.web.WebLook;
 import dev.jstech.computers.machine.BlazarLanguage;
 import dev.jstech.computers.machine.BlazarSites;
+import dev.jstech.computers.machine.IHttpRequester;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.ReadySiteSetup;
 import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.machine.SiteInstaller;
 import dev.jstech.computers.operation.payload.network.BrowsePayload;
 import dev.jstech.computers.operation.payload.network.BrowsePayloads;
+import dev.jstech.computers.operation.payload.network.BrowsePicturePayload;
+import dev.jstech.computers.os.fs.ColourPicture;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.sigma.blazar.BlazarRuntime;
 import dev.jstech.computers.sigma.blazar.ReadySite;
@@ -31,8 +35,11 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -212,13 +219,13 @@ public final class BlazarGameTests {
                     helper.assertTrue(shell.writeMade("/home/shop/shop.blzapp", built.binary()).ok(),
                             "the built site is on the studio's disk");
                     final SiteInstaller.Installed done = SiteInstaller.install(helper.getLevel(), server,
-                            new SiteInstaller.Request("home/shop/shop.blzapp", server.hostname(), "ores-shop",
-                                    "Ores Shop", 8080, false, 256, true, true));
+                            new SiteInstaller.Request("home/shop/shop.blzapp", server.hostname(), "mine-shop",
+                                    "Mine Shop", 8080, false, 256, true, true));
                     helper.assertTrue(done.ok(), "the site is installed and started; said " + done.lines());
-                    final String unit = shell.readFile("/etc/systemd/system/ores-shop.service").message().english();
+                    final String unit = shell.readFile("/etc/systemd/system/mine-shop.service").message().english();
                     helper.assertTrue(unit.contains("MemoryMax=256M") && unit.contains("--port 8080"),
                             "the unit holds the site to its limit and its port; got " + unit);
-                    helper.assertTrue(ServiceRunner.report(server, "ores-shop").run().active(),
+                    helper.assertTrue(ServiceRunner.report(server, "mine-shop").run().active(),
                             "the service runs");
                 })
                 .thenExecuteAfter(SETTLE, () -> visit(helper, mainframe, 1, "GET",
@@ -249,16 +256,16 @@ public final class BlazarGameTests {
                     helper.assertTrue(shell.writeMade("/home/shop/shop.blzapp", built.binary()).ok(),
                             "the built site is on the disk");
                     final SiteInstaller.Installed done = SiteInstaller.install(helper.getLevel(), server,
-                            new SiteInstaller.Request("home/shop/shop.blzapp", server.hostname(), "ores-shop",
-                                    "Ores Shop", 8080, false, 256, true, true));
+                            new SiteInstaller.Request("home/shop/shop.blzapp", server.hostname(), "mine-shop",
+                                    "Mine Shop", 8080, false, 256, true, true));
                     helper.assertTrue(done.ok(), "the site is installed and started; said " + done.lines());
-                    final String script = shell.readFile("/etc/init.d/ores-shop").message().english();
+                    final String script = shell.readFile("/etc/init.d/mine-shop").message().english();
                     helper.assertTrue(script.contains("openrc-run") && script.contains("memory.max 256M")
                                     && script.contains("--port 8080"),
                             "the script holds the site to its limit and its port; got " + script);
-                    helper.assertFalse(shell.readFile("/etc/systemd/system/ores-shop.service").ok(),
+                    helper.assertFalse(shell.readFile("/etc/systemd/system/mine-shop.service").ok(),
                             "and no unit of an init it does not run is written");
-                    helper.assertTrue(ServiceRunner.report(server, "ores-shop").run().active(), "the service runs");
+                    helper.assertTrue(ServiceRunner.report(server, "mine-shop").run().active(), "the service runs");
                 })
                 .thenSucceed();
     }
@@ -275,20 +282,20 @@ public final class BlazarGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ReadySiteSetup.Done portal = ReadySiteSetup.install(helper.getLevel(), hostOf(helper, server),
-                            new ReadySiteSetup.Request(ReadySite.PORTAL, "Ores Portal", 80, "/srv/ores-portal",
-                                    true, true));
+                            new ReadySiteSetup.Request(ReadySite.PORTAL, "Overworld Portal", 80,
+                                    "/srv/overworld-portal", true, true));
                     helper.assertTrue(portal.ok(), "the portal is set up and started; said " + portal.lines());
                     helper.assertTrue(portal.address().equals(server.hostname().toLowerCase(Locale.ROOT)),
                             "with no name of the network's DNS the site answers at the server's name; got "
                                     + portal.address());
                     final ServerCliComputer shell = new ServerCliComputer(server, helper.getLevel());
-                    helper.assertTrue(shell.readFile("/srv/ores-portal/Pages/Index.blz").ok()
-                                    && shell.readFile("/srv/ores-portal/ores-portal.blzapp").ok(),
+                    helper.assertTrue(shell.readFile("/srv/overworld-portal/Pages/Index.blz").ok()
+                                    && shell.readFile("/srv/overworld-portal/overworld-portal.blzapp").ok(),
                             "the pages are there to edit, beside the built site");
-                    helper.assertTrue(ServiceRunner.report(server, "ores-portal").run().active(),
+                    helper.assertTrue(ServiceRunner.report(server, "overworld-portal").run().active(),
                             "the portal runs as a service");
                     final ReadySiteSetup.Done board = ReadySiteSetup.install(helper.getLevel(), hostOf(helper, server),
-                            new ReadySiteSetup.Request(ReadySite.BOARD, "Miners Board", 8081, "/srv/ores-board",
+                            new ReadySiteSetup.Request(ReadySite.BOARD, "Miners Board", 8081, "/srv/miners-board",
                                     false, true));
                     helper.assertTrue(board.ok(), "the board is set up and started once; said " + board.lines());
                 })
@@ -300,16 +307,79 @@ public final class BlazarGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(pages.size() == 2, "both sites answer"))
                 .thenExecute(() -> {
                     final BrowsePayload portal = byWindow(pages, 1);
-                    helper.assertTrue(portal.status() == 200 && portal.body().contains("Ores Portal")
-                                    && portal.body().contains("The east mine opened its third level."),
+                    helper.assertTrue(portal.status() == 200 && portal.body().contains("Overworld Portal")
+                                    && portal.body().contains("The east mine opened its third level"),
                             "the portal shows its sample news; got " + portal.status() + " " + portal.body());
                     final BrowsePayload thread = byWindow(pages, 2);
                     helper.assertTrue(thread.status() == 200
-                                    && thread.body().contains("Who reached level three first?")
-                                    && thread.body().contains("steve: I did, on Tuesday."),
+                                    && thread.body().contains("Who else digs at y -54?")
+                                    && thread.body().contains("Bring a bucket and a door."),
                             "the board reads the thread its address names; got " + thread.body());
                 })
                 .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void aPagesSheetAndPictures_comeToTheBrowserThatKnowsThem(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final MainframeBlockEntity mainframe = world.placeRunningMainframe(new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        final PersonalComputerBlockEntity server = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2), UBUNTU);
+        final Seen today = new Seen();
+        final Seen early = new Seen();
+        final Seen reader = new Seen();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ReadySiteSetup.Done blog = ReadySiteSetup.install(helper.getLevel(), hostOf(helper, server),
+                            new ReadySiteSetup.Request(ReadySite.BLOG, "Mining Log", 80, "/srv/mining-log", true,
+                                    true));
+                    helper.assertTrue(blog.ok(), "the blog is set up and started; said " + blog.lines());
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    final String url = "http://" + server.hostname() + "/";
+                    final IHttpRequester http = mainframe.services().http();
+                    BrowsePayloads.visit(http, helper.getLevel().getServer(), new BrowsePayload.Fetch(
+                            Hosts.addressOf(mainframe), 1, "GET", url, "", List.of(), true, WebLook.STYLES), today);
+                    BrowsePayloads.visit(http, helper.getLevel().getServer(), new BrowsePayload.Fetch(
+                            Hosts.addressOf(mainframe), 2, "GET", url, "", List.of(), true, WebLook.COLOURS), early);
+                    BrowsePayloads.visit(http, helper.getLevel().getServer(), new BrowsePayload.Fetch(
+                            Hosts.addressOf(mainframe), 3, "GET", url, "", List.of(), true), reader);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(today.pictures.size() == 3 && early.pictures.size() == 2
+                        && reader.pages.size() == 1, "the pages and their pictures come; got " + today.pictures.keySet()
+                        + ", " + early.pictures.keySet()))
+                .thenExecute(() -> {
+                    helper.assertTrue(today.pages.getFirst().sheets().contains(".sheet {"),
+                            "a browser of today gets the sheet with the page; got " + today.pages.getFirst().sheets());
+                    helper.assertTrue(today.pictures.keySet().equals(Set.of("/dusk.pix", "/mine.pix", "/me.pix"))
+                                    && today.pictures.values().stream().allMatch(ColourPicture::is),
+                            "and every picture, the sheet's among them; got " + today.pictures.keySet());
+                    helper.assertTrue(early.pages.getFirst().sheets().isEmpty()
+                                    && early.pictures.keySet().equals(Set.of("/mine.pix", "/me.pix")),
+                            "one that knows no sheet asks for none, nor for its pictures; got " + early.pictures.keySet());
+                    helper.assertTrue(reader.pictures.isEmpty() && reader.pages.getFirst().sheets().isEmpty(),
+                            "and what only reads the page asks for the page");
+                })
+                .thenSucceed();
+    }
+
+    /** A window that keeps what comes for it. */
+    private static final class Seen implements BrowsePayloads.IWindow {
+
+        private final List<BrowsePayload> pages = new ArrayList<>();
+        private final Map<String, String> pictures = new HashMap<>();
+
+        @Override
+        public void page(final BrowsePayload page) {
+            pages.add(page);
+        }
+
+        @Override
+        public void picture(final BrowsePicturePayload picture) {
+            pictures.put(picture.src(), picture.picture());
+        }
     }
 
     private static IProgrammingLanguage.CompileResult start(final GameTestHelper helper,

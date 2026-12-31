@@ -5,7 +5,8 @@
 
 // The Core's models drawn many at once: the faces of one model, each with the bone it belongs to, drawn once for
 // every thing drawn with it. Each thing's numbers are in Instances, KitStride texels apiece: first its light and its
-// overlay, then four texels a bone, the three rows of its place and its colour, which its faces' textures are
+// overlay, then a colour for each of the six sides (forth and back along x, y and z), what the lamps around leave of
+// that light there; then four texels a bone, the three rows of its place and its colour, which its faces' textures are
 // multiplied by as a thing drawn alone multiplies them by its corners' colour. A hidden bone's texels are all zero.
 
 in vec3 Position;
@@ -32,10 +33,12 @@ out vec4 lightMapColor;
 out vec4 overlayColor;
 out vec2 texCoord0;
 
+const int SIDES = 6;
+
 void main() {
     int base = gl_InstanceID * KitStride;
     vec4 lit = texelFetch(Instances, base);
-    int bone = base + 1 + int(Part.x + 0.5) * 4;
+    int bone = base + 1 + SIDES + int(Part.x + 0.5) * 4;
     vec4 row0 = texelFetch(Instances, bone);
     vec4 row1 = texelFetch(Instances, bone + 1);
     vec4 row2 = texelFetch(Instances, bone + 2);
@@ -55,7 +58,12 @@ void main() {
     } else if (Part.y > 0.5) {
         lightMapColor = texelFetch(Sampler2, ivec2(15, 15), 0);
     } else {
-        lightMapColor = texelFetch(Sampler2, ivec2(lit.xy) / 16, 0);
+        // Each side's colour by how much the face looks to it.
+        vec3 looks = normal * normal;
+        vec3 around = looks.x * texelFetch(Instances, base + (normal.x >= 0.0 ? 1 : 2)).rgb
+                + looks.y * texelFetch(Instances, base + (normal.y >= 0.0 ? 3 : 4)).rgb
+                + looks.z * texelFetch(Instances, base + (normal.z >= 0.0 ? 5 : 6)).rgb;
+        lightMapColor = texelFetch(Sampler2, ivec2(lit.xy) / 16, 0) * vec4(around, 1.0);
     }
     overlayColor = texelFetch(Sampler1, ivec2(lit.zw), 0);
     texCoord0 = vec2(UV0.x, UV0.y * KitFrame.x + KitFrame.y);

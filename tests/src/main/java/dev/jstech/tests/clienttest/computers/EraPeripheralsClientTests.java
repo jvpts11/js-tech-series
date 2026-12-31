@@ -147,28 +147,28 @@ public final class EraPeripheralsClientTests {
     /* Printing a page and a picture, then the speaker named and a song heard. */
     private static void peripherals(final ClientTestContext ctx, final EraKit kit) {
         bench(ctx, kit);
-        EraJourney.launch(ctx, kit, "Editor")
-                .thenWaitUntil(() -> app(ctx, "Editor", EditorApp.class) != null, WAIT, "the Editor to open")
+        EraJourney.launch(ctx, kit, "Notepad")
+                .thenWaitUntil(() -> app(ctx, "Notepad", EditorApp.class) != null, WAIT, "the Editor to open")
                 .then(SETTLE, () -> ctx.type("A page for the printer"))
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_P, GLFW.GLFW_MOD_CONTROL))
-                .thenWaitUntil(() -> app(ctx, "Editor", EditorApp.class).printDialog().isOpen()
-                                && !app(ctx, "Editor", EditorApp.class).printDialog().printerNames().isEmpty(), WAIT,
+                .thenWaitUntil(() -> app(ctx, "Notepad", EditorApp.class).printDialog().isOpen()
+                                && !app(ctx, "Notepad", EditorApp.class).printDialog().printerNames().isEmpty(), WAIT,
                         "Ctrl+P to open the Print window listing the printer")
                 .thenScreenshot(SETTLE, shot(kit, "print-window"))
-                .then(SETTLE, () -> app(ctx, "Editor", EditorApp.class).printDialog().confirm())
+                .then(SETTLE, () -> app(ctx, "Notepad", EditorApp.class).printDialog().confirm())
                 .thenWaitUntilServer(level -> printed(ctx, level) >= 1, PRINT_WAIT,
                         "the page to come out of the printer", level -> "jobs=" + printer(ctx, level).jobs().size())
                 // The page was printed and never saved: the close box asks before it throws it away.
-                .then(SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).windowFor("Editor")
+                .then(SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).windowFor("Notepad")
                         .buttonCentre(DesktopWindow.BUTTON_CLOSE)))
                 .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).question() != null
                                 && ctx.screen(DesktopScreen.class).question().asks(), WAIT,
                         "the desktop to ask about the page not saved")
-                .thenAssert(0, () -> ctx.screen(DesktopScreen.class).windowFor("Editor") != null,
+                .thenAssert(0, () -> ctx.screen(DesktopScreen.class).windowFor("Notepad") != null,
                         "the Editor stays open until the question is answered")
                 .then(SETTLE, () -> ctx.clickDesktop(
                         ctx.screen(DesktopScreen.class).question().firstButtonCentre()));
-        ctx.thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor("Editor") == null, WAIT,
+        ctx.thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor("Notepad") == null, WAIT,
                 "the Editor to close once the answer is Yes");
         EraJourney.launch(ctx, kit, "Paint")
                 .thenWaitUntil(() -> app(ctx, "Paint", PaintApp.class) != null, WAIT, "Paint to open")

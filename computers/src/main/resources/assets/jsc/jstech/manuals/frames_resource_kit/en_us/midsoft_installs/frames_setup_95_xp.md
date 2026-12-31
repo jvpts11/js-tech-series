@@ -52,8 +52,9 @@ Table: The keys of the Frames XP setup
 | --- | --- |
 | `UP, DOWN` | Choose a row of the list. |
 | `ENTER` | Goes on with the chosen row. |
-| `D` | On the list of partitions: deletes the chosen partition, after you answer Y. Every file and item on it is lost. |
-| `ESC` | On the format page: goes back to the list. |
+| `C` | On unpartitioned space: makes a partition there, of the size you give it. |
+| `D` | On a partition: asks whether to delete it, on a page of its own. Press L there to delete it. Every file and item on it is lost. |
+| `ESC` | Goes back to the list from any of the other pages. |
 | `F3` | Leaves the setup, as long as the copy has not begun. |
 
 These are its pages, in order:
@@ -62,7 +63,9 @@ Table: The pages of Frames XP
 
 | Page | What it shows |
 | --- | --- |
-| Partitions | "The following list shows the existing partitions and unpartitioned space on this computer." |
+| Partitions | "The following list shows the existing partitions and unpartitioned space on this computer." A grey band marks the chosen row. |
+| Create | "You asked Setup to create a new partition", with the size in MB, which starts at the largest there is room for. Type another and press ENTER. |
+| Delete | "You asked Setup to delete the partition", and the partition's name and size. Only L deletes it: ENTER does nothing here. |
 | Format | The file systems you can format the partition with: NTFS or FAT, each quick or not. On a partition that Frames can use as it is, there is a last row, "Leave the current file system intact (no changes)". |
 | Copy | "Please wait while Setup copies files to the disk." |
 | Name | "Computer Name", in the window. |
@@ -73,7 +76,11 @@ Table: The pages of Frames XP
 {"system":"jsc:frames_xp","page":"disk"}
 ```
 
-NTFS is the file system to take. FAT is the older one: above 2 GB it is FAT32, which keeps no file over 4 GB. There is no key to erase a whole disk here. Delete its partitions one by one with [[D]], and they become free space.
+NTFS is the file system to take. FAT is the older one: above 2 GB it is FAT32, which keeps no file over 4 GB. There is no key to erase a whole disk here. Delete its partitions one by one with [[D]] and [[L]], and they become free space.
+
+You need [[C]] only to split a disk, such as one partition for Frames and another for your items. With the space left whole, [[Enter]] on it makes the partition by itself.
+
+Frames Server 2003 has the same blue pages ([](jsc:frames_servers)). After them it goes on in a dress of its own: the five steps of the setup stand at the left with the seconds it still takes, and the right tells what a server can do.
 
 > [!DEFINE] Setup
 > The installer program that copies a system onto a disk.
@@ -87,7 +94,7 @@ NTFS is the file system to take. FAT is the older one: above 2 GB it is FAT32, w
 > Choose another disk from the list, or press [[E]] to erase this one if you do not need what is on it.
 
 > [!PROBLEM] Frames XP says: "There is not room for Frames XP here."
-> Choose a bigger partition or free space, or delete a partition you no longer need with [[D]].
+> Choose a bigger partition or free space, or delete a partition you no longer need with [[D]] and [[L]].
 
 > [!PROBLEM] Frames XP says: "The disk's partition table has no room for another partition."
 > A disk of this era holds four partitions at most. Delete one, or install on a partition that is already there.

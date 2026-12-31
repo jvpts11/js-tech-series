@@ -8,8 +8,8 @@ A page that only talks is a poster. This one listens:
 
 ```listing
 @page "/"
-@using Ores
-<h1>Ores and More</h1>
+@using Coal
+<h1>Coal and More</h1>
 <p>Your name: <input @bind="name"></p>
 <p>Bags of coal: <input @bind="bags"></p>
 <button @onclick="Order">

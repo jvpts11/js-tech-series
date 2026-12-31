@@ -75,6 +75,7 @@ final class LockPadView {
         final String said = waits > 0 ? MobileTexts.say(SettingsTexts.WAIT.with(
                 (waits + TICKS_A_SECOND - 1) / TICKS_A_SECOND))
                 : pad.entry().shake(MotionClock.now()) != 0.0F ? say(SettingsTexts.WRONG)
+                : pad.entry().tooShort() ? say(SettingsTexts.MORE_DOTS)
                 : say(titleOf(f.model().system(), pad.asks()));
         final Asking asking = new Asking(said, pad.entry(), k.white(), k.soft(), waits <= 0 && !pad.waiting(),
                 digit -> pad.digit(session.device(), digit, send), () -> pad.lift(session.device(), send));
@@ -97,7 +98,7 @@ final class LockPadView {
         final float top = kit.bar(c, MobileApp.SETTINGS, page.top(), say(system.family() == MobileFamily.QOS
                 ? SettingsTexts.PASSCODE : SettingsTexts.LOCK_SCREEN), null, true);
         final boolean wrong = at.entry().shake(MotionClock.now()) != 0.0F;
-        final TextKey title = switch (at.asked()) {
+        final TextKey title = at.entry().tooShort() ? SettingsTexts.MORE_DOTS : switch (at.asked()) {
             case KNOWN -> wrong ? SettingsTexts.WRONG : titleOf(system, at.entry().kind());
             case FRESH -> at.differed() ? SettingsTexts.DID_NOT_MATCH : SettingsTexts.ENTER_NEW;
             case AGAIN -> SettingsTexts.ENTER_AGAIN;

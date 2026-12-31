@@ -16,11 +16,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:lithium_crushed"
+      "tag": "c:crushed_raw_materials/lithium"
     },
     {
       "count": 1,
-      "item": "jscore:caustic_soda_dust"
+      "tag": "c:dusts/caustic_soda"
     }
   ],
   "outputs": [

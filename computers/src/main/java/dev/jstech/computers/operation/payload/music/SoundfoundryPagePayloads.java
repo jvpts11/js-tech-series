@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.music;
 import dev.jstech.computers.audio.MusicDownloads;
 import dev.jstech.computers.audio.MusicImports;
 import dev.jstech.computers.audio.SongFiles;
+import dev.jstech.computers.audio.SongName;
 import dev.jstech.computers.audio.SongSearch;
 import dev.jstech.computers.audio.SongSources;
 import dev.jstech.computers.audio.SoundfoundryCovers;
@@ -206,8 +207,7 @@ public final class SoundfoundryPagePayloads {
                     return;
                 }
                 final RecordingFile song = SoundfoundryServers.song(look.level, look.server, path);
-                if (song != null && search.matches(SongSources.titleOf(song, path), song.info().tags().artist(),
-                        song.info().tags().album())) {
+                if (song != null && matches(search, song, path)) {
                     look.network(path, SoundfoundryPagePayload.TRACKS, rows);
                 }
             }
@@ -217,14 +217,19 @@ public final class SoundfoundryPagePayloads {
                 return;
             }
             final RecordingFile song = SongFiles.read(look.level, look.computer, path);
-            if (song != null && search.matches(SongSources.titleOf(song, path), song.info().tags().artist(),
-                    song.info().tags().album())) {
+            if (song != null && matches(search, song, path)) {
                 look.own(path, SoundfoundryPagePayload.LOCAL, SoundfoundryPagePayload.TRACKS, rows);
             }
         }
     }
 
     /* The page's songs of that section take the list, and the one picked plays. */
+    /* Whether {@code search} finds {@code song}, by the title and the artist its row shows and by its album. */
+    private static boolean matches(final SongSearch search, final RecordingFile song, final String path) {
+        final SongName name = SongSources.nameOf(song, path);
+        return search.matches(name.title(), name.artist(), song.info().tags().album());
+    }
+
     private static Text playPage(final ServerLevel level, final AbstractComputerBlockEntity computer,
                                  final SoundfoundryActionPayload payload, final String arg) {
         final int section = payload.indexes().isEmpty() ? SoundfoundryPagePayload.TRACKS
@@ -401,17 +406,19 @@ public final class SoundfoundryPagePayloads {
             final RecordingFile song = server == null ? null : SoundfoundryServers.song(level, server, path);
             if (song != null) {
                 final String ref = SongRefs.network(path);
-                rows.add(new Row(ref, SongSources.titleOf(song, path), song.info().tags().artist(),
-                        song.info().tags().album(), song.info().millis(), SoundfoundryServers.fromOf(server, path),
-                        stateOf(song.media()), section, liked(ref), SoundfoundryCovers.mediaKey(song.media())));
+                final SongName name = SongSources.nameOf(song, path);
+                rows.add(new Row(ref, name.title(), name.artist(), song.info().tags().album(),
+                        song.info().millis(), SoundfoundryServers.fromOf(server, path), stateOf(song.media()),
+                        section, liked(ref), SoundfoundryCovers.mediaKey(song.media())));
             }
         }
 
         void own(final String path, final int state, final int section, final List<Row> rows) {
             final RecordingFile song = SongFiles.read(level, computer, path);
             if (song != null) {
-                rows.add(new Row(path, SongSources.titleOf(song, path), song.info().tags().artist(),
-                        song.info().tags().album(), song.info().millis(), "", state, section, liked(path),
+                final SongName name = SongSources.nameOf(song, path);
+                rows.add(new Row(path, name.title(), name.artist(), song.info().tags().album(),
+                        song.info().millis(), "", state, section, liked(path),
                         SoundfoundryCovers.mediaKey(song.media())));
             }
         }

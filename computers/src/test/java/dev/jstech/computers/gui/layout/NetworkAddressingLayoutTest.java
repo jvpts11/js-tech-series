@@ -14,31 +14,14 @@ import org.junit.jupiter.api.Test;
 
 class NetworkAddressingLayoutTest {
 
-    /* Fix address, Release and Rename at the widths a longer translation takes. */
-    private static final int[] BUTTONS = {66, 50, 58};
-    /* The most computers the tab is sent, and the most names a domain shows. */
-    private static final int MOST_ROWS = 128;
+    /* What the window leaves to a part's right and left. */
+    private static final int MARGINS = 16;
+    /* The most names a domain shows. */
     private static final int MOST_NAMES = 64;
     /* The most forwarding rules a gateway holds. */
     private static final int MOST_RULES = 32;
     /* The most certificates a network's book holds, and so the page lists. */
     private static final int MOST_CERTIFICATES = 64;
-
-    @Test
-    void addresses_isCleanAtTheDefaultWidthWithEveryComputerItCanSend() {
-        final GuiLayout layout = NetworkAddressingLayout.addresses(page(NetworkServicesLayout.DEFAULT_CONTENT_W),
-                MOST_ROWS, BUTTONS);
-
-        assertTrue(layout.isClean(), "overlaps " + layout.overlaps() + ", out of bounds " + layout.outOfBounds());
-    }
-
-    @Test
-    void addresses_isCleanAtTheNarrowestWindow() {
-        final GuiLayout layout = NetworkAddressingLayout.addresses(page(NetworkServicesLayout.MIN_CONTENT_W), 2,
-                BUTTONS);
-
-        assertTrue(layout.isClean(), "overlaps " + layout.overlaps() + ", out of bounds " + layout.outOfBounds());
-    }
 
     @Test
     void dns_isCleanWithTheFormTheBannerAndEveryName() {
@@ -107,6 +90,6 @@ class NetworkAddressingLayoutTest {
     }
 
     private static int page(final int contentW) {
-        return contentW - NetworkAddressingLayout.PAGE_X;
+        return contentW - MARGINS;
     }
 }

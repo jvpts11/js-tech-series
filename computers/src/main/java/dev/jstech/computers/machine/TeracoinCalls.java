@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.MinerConsole;
 import dev.jstech.computers.teracoin.MinerSettings;
 import dev.jstech.computers.teracoin.MiningPool;
@@ -23,6 +24,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Teracoin as a program reaches it through its {@link TeracoinService}: a wallet's balance, address and sends, the
@@ -73,8 +75,8 @@ final class TeracoinCalls {
 
     private static void wallet(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
         teracoin(bindings, WALLET, "Balance",
-                (teracoin, call, target, arguments, line) -> teracoin.chain().balance(address(arguments[0], line)),
-                STRING);
+                (teracoin, call, target, arguments, line) -> teracoin.chain().balance(
+                        address(teracoin.chain()::pays, arguments[0], line)), STRING);
         teracoin(bindings, WALLET, "Address", (teracoin, call, target, arguments, line) ->
                 teracoin.wallet(String.valueOf(arguments[0])).map(WalletFiles.Wallet::address).orElse(""), STRING);
         teracoin(bindings, WALLET, "Send", (teracoin, call, target, arguments, line) -> {
@@ -83,7 +85,7 @@ final class TeracoinCalls {
             if (wallet.isEmpty()) {
                 throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NO_WALLET.with(path), Halt.Thrown.ARGUMENT);
             }
-            final String to = address(arguments[1], line);
+            final String to = address(teracoin.chain()::pays, arguments[1], line);
             final long amount = ((Number) arguments[2]).longValue();
             if (amount <= 0) {
                 throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NOT_AN_AMOUNT.with(amount),
@@ -107,7 +109,7 @@ final class TeracoinCalls {
         miner(bindings, "Address", (miner, call, target, arguments, line) -> miner.settings().address());
         miner(bindings, "Background", (miner, call, target, arguments, line) -> miner.settings().background());
         miner(bindings, "SetAddress", (miner, call, target, arguments, line) -> {
-            miner.settings().setAddress(address(arguments[0], line));
+            miner.settings().setAddress(address(typed -> miner.pays(Coin.TRC, typed), arguments[0], line));
             miner.changed();
             return null;
         }, STRING);
@@ -154,9 +156,9 @@ final class TeracoinCalls {
     }
 
     /* An address as a program writes it, in any letters, or the program stopped when it is not one. */
-    private static String address(final Object written, final int line) {
+    private static String address(final Predicate<String> pays, final Object written, final int line) {
         final String address = String.valueOf(written).trim().toLowerCase(Locale.ROOT);
-        if (!TeracoinAddress.valid(address)) {
+        if (!pays.test(address)) {
             throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NOT_AN_ADDRESS.with(written), Halt.Thrown.ARGUMENT);
         }
         return address;

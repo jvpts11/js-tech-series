@@ -52,12 +52,13 @@ public final class MonitorButtonOutline {
         }
         final double[] at = MonitorBlock.frontPoint(state, pos, hit);
         final MonitorKind kind = monitor.kind();
-        if (at == null || !kind.onButton(at[0], at[1])) {
+        final boolean low = state.getValue(MonitorBlock.LOW);
+        if (at == null || !kind.onButton(at[0], at[1], low)) {
             return;
         }
         final Vec3 camera = event.getCamera().getPosition();
         ButtonOutline.draw(event.getPoseStack(), event.getMultiBufferSource().getBuffer(RenderType.lines()),
-                button(kind, state.getValue(HorizontalDirectionalBlock.FACING)).move(pos.getX() - camera.x,
+                button(kind, low, state.getValue(HorizontalDirectionalBlock.FACING)).move(pos.getX() - camera.x,
                         pos.getY() - camera.y, pos.getZ() - camera.z));
         event.setCanceled(true);
     }
@@ -66,11 +67,11 @@ public final class MonitorButtonOutline {
      * The button's box in the block, from its edges on the front in sixty-fourths from the top left as seen: the
      * same reading of the front a click is measured by, so the outline stands exactly where a click presses.
      */
-    private static AABB button(final MonitorKind kind, final Direction facing) {
-        final double left = kind.button(0) / (double) MonitorKind.FRONT;
-        final double right = kind.button(2) / (double) MonitorKind.FRONT;
-        final double bottom = 1.0 - kind.button(3) / (double) MonitorKind.FRONT;
-        final double top = 1.0 - kind.button(1) / (double) MonitorKind.FRONT;
+    private static AABB button(final MonitorKind kind, final boolean low, final Direction facing) {
+        final double left = kind.button(0, low) / (double) MonitorKind.FRONT;
+        final double right = kind.button(2, low) / (double) MonitorKind.FRONT;
+        final double bottom = 1.0 - kind.button(3, low) / (double) MonitorKind.FRONT;
+        final double top = 1.0 - kind.button(1, low) / (double) MonitorKind.FRONT;
         // Across the front runs toward the monitor's right, as the player facing it sees it.
         final double[] across = switch (facing.getClockWise()) {
             case EAST, SOUTH -> new double[] {left, right};

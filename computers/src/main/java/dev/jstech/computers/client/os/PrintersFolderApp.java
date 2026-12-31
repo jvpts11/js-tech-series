@@ -27,7 +27,6 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -41,10 +40,15 @@ import org.jetbrains.annotations.Nullable;
  */
 @PaletteHolder
 @TextHolder
-public final class PrintersFolderApp implements IDesktopApp {
+public final class PrintersFolderApp implements IMenuedApp {
 
     private final IHostAddress host;
+    /* A printer's own menu, on a right click; the bar's File menu holds the same for the one chosen. */
     private final ContextMenu context = new ContextMenu(110, 11);
+    private final ProgramMenus menus = ProgramMenus.of(this, "printers", List.of(FILE, EDIT, VIEW), this::menuItems)
+            .help(HELP);
+    private final DrawnDialog toldBox = new DrawnDialog(this::toldTitle, () -> this.told != null, this::drawTold,
+            () -> this.told = null);
     private List<PrintersPayload.Row> printers = List.of();
     /* The chosen icon: -1 none, 0 Add Printer, then the printers; and when it was last clicked, for a double click. */
     private int chosen = -1;
@@ -57,7 +61,9 @@ public final class PrintersFolderApp implements IDesktopApp {
     private int lastW;
     private int lastH;
 
-    private static final int MENU_H = 11;
+    private static final int MENU_H = ProgramMenus.HEIGHT;
+    /* The least a printer's window is wide, which its name in the bar needs. */
+    private static final int TOLD_LEAST = 130;
     private static final int STATUS_H = 11;
     private static final int CELL_W = 62;
     private static final int CELL_H = 50;
@@ -83,7 +89,6 @@ public final class PrintersFolderApp implements IDesktopApp {
     private static final TextKey CLOSE = TextKey.of("jsc.printers_folder.close", "Close");
     private static final TextKey SELECT_ALL = TextKey.of("jsc.printers_folder.select_all", "Select All");
     private static final TextKey REFRESH = TextKey.of("jsc.printers_folder.refresh", "Refresh");
-    private static final TextKey HELP_TOPICS = TextKey.of("jsc.printers_folder.help_topics", "Help Topics");
     private static final TextKey SELECTED = TextKey.of("jsc.printers_folder.selected", "%s object(s) selected");
     private static final TextKey READY = TextKey.of("jsc.printers_folder.ready", "Ready, %s documents waiting");
     private static final TextKey PAUSED = TextKey.of("jsc.printers_folder.paused", "Paused, %s documents waiting");
@@ -146,12 +151,6 @@ public final class PrintersFolderApp implements IDesktopApp {
         lastH = height;
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, EDIT, VIEW, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
-        }
         final int top = y + MENU_H;
         final int bottom = y + height - STATUS_H;
         skin.field(g, x + 1, top, width - 2, bottom - top, false);
@@ -167,12 +166,26 @@ public final class PrintersFolderApp implements IDesktopApp {
         skin.field(g, x + 103, bottom + 1, width - 105, STATUS_H - 2, false);
         Draw.text(g, font, left, x + 3, bottom + 2, skin.text());
         Draw.text(g, font, right, x + 105, bottom + 2, skin.text());
-        if (told != null) {
-            drawTold(g, font, c, x, top, width);
-        }
+        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
+        menus.render(g, ctx, x, y, width, height);
         if (context.isOpen()) {
-            context.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
+            context.render(g, ctx);
         }
+        if (told != null) {
+            final List<String> lines = toldLines(told);
+            final int wide = Math.max(TOLD_LEAST, lines.stream().mapToInt(font::width).max().orElse(0) + 12);
+            toldBox.show(g, ctx, wide, lines.size() * 10 + 8, x, y, width, height);
+        }
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return context.isOpen() || menus.isOpen();
     }
 
     @Override
@@ -186,8 +199,7 @@ public final class PrintersFolderApp implements IDesktopApp {
             told = null;
             return;
         }
-        if (mouseY < lastY + MENU_H) {
-            openMenuBar(mouseX);
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
         final int columns = Math.max(1, (lastW - 8) / CELL_W);
@@ -211,7 +223,25 @@ public final class PrintersFolderApp implements IDesktopApp {
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        return context.isOpen() && context.keyPressed(key, scanCode, modifiers);
+        if (told != null) {
+            told = null;
+            return true;
+        }
+        return context.isOpen() ? context.keyPressed(key, scanCode, modifiers)
+                : menus.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("chosen", () -> this.chosen, told -> this.chosen = told)
+                .text("open", () -> this.told == null ? "" : Long.toString(this.told.pos()), of -> {
+                    this.told = null;
+                    for (final PrintersPayload.Row each : this.printers) {
+                        if (Long.toString(each.pos()).equals(of)) {
+                            this.told = each;
+                        }
+                    }
+                });
     }
 
     @Override
@@ -235,21 +265,7 @@ public final class PrintersFolderApp implements IDesktopApp {
         return out;
     }
 
-    /* The menu bar: File is the chosen printer's menu; Edit chooses; View asks again; Help opens the help. */
-    private void openMenuBar(final double mouseX) {
-        final Font font = Minecraft.getInstance().font;
-        int mx = lastX + 4;
-        final List<TextKey> menus = List.of(FILE, EDIT, VIEW, HELP);
-        for (final TextKey menu : menus) {
-            final int w = font.width(GameText.resolve(menu));
-            if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                context.open(menuItems(menu), mx - 2, lastY + MENU_H, lastX, lastY, lastW, lastH);
-                return;
-            }
-            mx += w + 10;
-        }
-    }
-
+    /* The menu bar: File is the chosen printer's menu; Edit chooses; View asks again. */
     private List<ContextMenu.Item> menuItems(final TextKey menu) {
         if (menu == FILE) {
             final PrintersPayload.Row row = chosen > 0 && chosen <= printers.size() ? printers.get(chosen - 1)
@@ -261,12 +277,8 @@ public final class PrintersFolderApp implements IDesktopApp {
         if (menu == EDIT) {
             return List.of(new ContextMenu.Item(GameText.resolve(SELECT_ALL), !printers.isEmpty(), () -> chosen = 1));
         }
-        if (menu == VIEW) {
-            return List.of(new ContextMenu.Item(GameText.resolve(REFRESH), true,
-                    () -> PacketDistributor.sendToServer(new RequestPrintersPayload(host))));
-        }
-        return List.of(new ContextMenu.Item(GameText.resolve(HELP_TOPICS), true,
-                () -> ActiveDesktop.openProgramById("help_viewer")));
+        return List.of(new ContextMenu.Item(GameText.resolve(REFRESH), true,
+                () -> PacketDistributor.sendToServer(new RequestPrintersPayload(host))));
     }
 
     private void act(final PrintersPayload.Row row, final int action) {
@@ -306,33 +318,32 @@ public final class PrintersFolderApp implements IDesktopApp {
     }
 
     /* What a printer opened or asked about tells: its status, its queue, its model, its paper and port. */
-    private void drawTold(final GuiGraphics g, final Font font, final Colours c, final int x, final int top,
-                          final int width) {
+    /* What a printer's window is called: its name, or Add Printer's own. */
+    private String toldTitle() {
         final PrintersPayload.Row row = told;
-        if (row == null) {
-            return;
+        return row == null || row.pos() == 0L ? title() : GameText.resolve(nameOf(row));
+    }
+
+    private void drawTold(final GuiGraphics g, final UiContext ctx, final int x, final int y, final int width,
+                          final int height) {
+        final List<String> lines = told == null ? List.of() : toldLines(told);
+        for (int i = 0; i < lines.size(); i++) {
+            Draw.text(g, ctx.font(), lines.get(i), x + 6, y + 5 + i * 10, skin.text());
         }
+    }
+
+    private List<String> toldLines(final PrintersPayload.Row row) {
         final List<String> lines = new ArrayList<>();
         if (row.pos() == 0L) {
             lines.add(GameText.resolve(row.status()));
         } else {
-            lines.add(GameText.resolve(nameOf(row)));
             lines.add(GameText.resolve(row.status()));
             lines.add(GameText.resolve((row.paused() ? PAUSED : READY).with(row.waiting())));
             lines.add(GameText.resolve(MODEL_LINE.with(nameOf(row))));
             lines.add(GameText.resolve(PAPER_LINE.with(row.paper())));
             lines.add(GameText.resolve(PORT_LINE));
         }
-        final int w = Math.min(width - 20, 220);
-        final int h = lines.size() * 10 + 8;
-        final int bx = x + (width - w) / 2;
-        final int by = top + 10;
-        skin.windowShadow(g, bx, by, w, h);
-        skin.windowFrame(g, bx, by, w, h);
-        for (int i = 0; i < lines.size(); i++) {
-            Draw.text(g, font, lines.get(i), bx + 6, by + 5 + i * 10, i == 0 && row.pos() != 0L ? c.ink()
-                    : skin.text());
-        }
+        return lines;
     }
 
     @Nullable

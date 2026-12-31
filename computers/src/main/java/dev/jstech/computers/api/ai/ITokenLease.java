@@ -28,6 +28,12 @@ public interface ITokenLease {
     /** Holds on for ten seconds more. */
     void renew();
 
+    /**
+     * Its conversation is {@code tokens} long now, everything the model reads of it counted: what it takes on the
+     * machine's cards grows to that. Nothing for a hold that was taken for no conversation.
+     */
+    void reaches(long tokens);
+
     /** Lets the tokens go. */
     void release();
 }

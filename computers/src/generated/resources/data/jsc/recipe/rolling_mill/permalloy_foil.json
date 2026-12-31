@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:permalloy_ingot"
+      "tag": "c:ingots/permalloy"
     }
   ],
   "outputs": [

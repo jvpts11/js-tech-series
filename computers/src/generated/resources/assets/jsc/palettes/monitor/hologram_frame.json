@@ -1,0 +1,14 @@
+{
+  "body": "#FF62666E",
+  "bodyEdge": "#FF787C84",
+  "bodyLight": "#FFA8ACB4",
+  "emitter": "#FF12282E",
+  "glint": "#FFE4FBFF",
+  "lamp": "#FF7FE2F5",
+  "light": "#FF3FD6F0",
+  "name": "#FFCED2D8",
+  "plate": "#FF969AA2",
+  "plateLight": "#FFC4C8CE",
+  "rule": "#FF82E4F5",
+  "stripe": "#FF2FA0B4"
+}

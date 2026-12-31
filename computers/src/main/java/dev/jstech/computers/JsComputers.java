@@ -32,13 +32,16 @@ import dev.jstech.computers.chain.machine.WaferTooltip;
 import dev.jstech.computers.audio.MusicImports;
 import dev.jstech.computers.audio.VinylUploads;
 import dev.jstech.computers.backup.BackupSchedule;
+import dev.jstech.computers.benchmark.BenchBoard;
 import dev.jstech.computers.block.BroughtDevices;
 import dev.jstech.computers.block.SmallComputerBlock;
 import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.audio.catalog.SoundfoundryCommand;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.contraption.ContraptionBook;
 import dev.jstech.computers.crafting.BenchRecipes;
+import dev.jstech.computers.crafting.MachineTimes;
 import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.database.VectorIndexes;
 import dev.jstech.computers.datagen.JscDataGenerators;
@@ -55,14 +58,17 @@ import dev.jstech.computers.integration.refined.RefinedComputers;
 import dev.jstech.computers.internet.Addresses;
 import dev.jstech.computers.internet.DomainConflicts;
 import dev.jstech.computers.internet.Domains;
+import dev.jstech.computers.internet.FormerDomains;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkCertificates;
 import dev.jstech.computers.internet.PortForwards;
 import dev.jstech.computers.internet.SharedNames;
 import dev.jstech.computers.item.PartTooltips;
+import dev.jstech.computers.knot.KnotService;
 import dev.jstech.computers.machine.BlazarLanguage;
 import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.mirror.MirrorJobs;
+import dev.jstech.computers.mirror.MirrorSite;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.supercomputer.SupercomputerNumbers;
 import dev.jstech.computers.supercomputer.SupercomputerUses;
@@ -70,6 +76,7 @@ import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.computers.neural.AiSlop;
 import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.remote.RemoteSessions;
+import dev.jstech.computers.remote.ShellSessions;
 import dev.jstech.computers.remote.TeamPeekerNags;
 import dev.jstech.computers.shop.ShopTerminals;
 import dev.jstech.computers.souk.SoukService;
@@ -79,6 +86,8 @@ import dev.jstech.computers.teracoin.EtheraMining;
 import dev.jstech.computers.teracoin.TeracoinCommand;
 import dev.jstech.computers.teracoin.TeracoinMining;
 import dev.jstech.computers.machine.FileCopyJobs;
+import dev.jstech.computers.machine.HarborSites;
+import dev.jstech.computers.machine.NetworkLenders;
 import dev.jstech.computers.machine.NetworkListening;
 import dev.jstech.computers.machine.HttpTraffic;
 import dev.jstech.computers.machine.PortTraffic;
@@ -96,6 +105,7 @@ import dev.jstech.computers.operation.payload.crafting.CraftingPayloads;
 import dev.jstech.computers.operation.payload.program.DebugPayloads;
 import dev.jstech.computers.operation.payload.update.UpdatePayloads;
 import dev.jstech.computers.operation.payload.workshop.WorkshopPayloads;
+import dev.jstech.computers.paradox.PlanLoaders;
 import dev.jstech.computers.plant.CoolingPlant;
 import dev.jstech.computers.plant.CoolingWater;
 import dev.jstech.computers.plant.ImmersionFluids;
@@ -104,12 +114,16 @@ import dev.jstech.computers.os.OsMotions;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ComponentKinds;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.os.SharedWindows;
 import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.app.AppRuns;
 import dev.jstech.computers.glasses.Glasses;
 import dev.jstech.computers.portable.app.AppShelf;
 import dev.jstech.computers.portable.PortableEvents;
+import dev.jstech.computers.portable.PortableMirrors;
 import dev.jstech.computers.program.iql.query.QueryEvaluator;
+import dev.jstech.computers.quantum.QuantumNetwork;
+import dev.jstech.computers.rack.NetworkCabinets;
 import dev.jstech.computers.storage.StorageVolumes;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.cli.man.CommandGuidePages;
@@ -137,6 +151,7 @@ import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.slf4j.Logger;
 
 /**
@@ -238,6 +253,7 @@ public class JsComputers {
         // Every network's addresses: the server is every network's ISP, each Mainframe its DHCP server.
         CoreStates.register(Addresses.BOOKS);
         CoreStates.register(Domains.DOMAINS);
+        CoreStates.register(FormerDomains.FORMER);
         CoreStates.register(PortForwards.RULES);
         CoreStates.register(NetworkCertificates.BOOKS);
         // The changes to timed backups the Automation Engines out of reach are still to be told.
@@ -246,6 +262,13 @@ public class JsComputers {
         CoreStates.register(TelephoneDirectory.DIRECTORY);
         // Where each network's interdimensional gateway stands, for gateways in other dimensions to dial.
         CoreStates.register(IciLinks.PLACES);
+        // What each network calls its contraptions, what their panels hold and the rules they keep.
+        CoreStates.register(ContraptionBook.STATE);
+        // How long the machines of each network take, and the plans that load the new ones by themselves.
+        MachineTimes.register();
+        PlanLoaders.register();
+        // The scores players sent the server from their benchmarks.
+        BenchBoard.listen();
         // Songs players bring from their own computers, kept on a computer's disk.
         MusicImports.register();
         // The sound of a disc a Vinyl RW Drive records, brought from the recording player's game.
@@ -283,12 +306,20 @@ public class JsComputers {
         BackupSchedule.listen();
         TeracoinMining.listen();
         EtheraMining.listen();
+        // A server's own sites are asked in this order: a mirror's repositories, its containers, OpenSouk, then the
+        // mirror's root.
+        MirrorSite.listen();
+        HarborSites.listen();
         SoukService.listen();
+        KnotService.listen();
+        MirrorSite.listenAtTheRoot();
         SoukTicks.listen();
         SoukTerminals.findWith(ShopTerminals::names);
         TeracoinCommand.listen();
         DebugPayloads.listen();
         NetworkListening.listen();
+        NetworkCabinets.listen();
+        NetworkLenders.listen();
         PortTraffic.listen();
         HttpTraffic.listen();
         DialUpCalls.listen();
@@ -296,6 +327,7 @@ public class JsComputers {
         // The supercomputers' job queue and the kinds of work it runs.
         Slurry.listen();
         SupercomputerUses.declare();
+        QuantumNetwork.listen();
         SupercomputerNumbers.listen();
         // The AI: the synthetic items followed through the stores, and the models being made and loaded.
         SyntheticFlow.listen();
@@ -305,6 +337,8 @@ public class JsComputers {
         // A query reads an item by the name the game shows it by too: WHERE item = 'Oak Planks'.
         QueryEvaluator.nameItemsBy(new StatementItemNames());
         RemoteSessions.listen();
+        ShellSessions.listen();
+        NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, event -> SharedWindows.clear());
         TeamPeekerNags.listen();
         CraftingPayloads.listen();
         BenchRecipes.listen();
@@ -321,6 +355,8 @@ public class JsComputers {
         NotebookCords.listen();
         // Who uses the portable standing in a dock.
         PortableDocking.listen();
+        // And who uses one from a computer's Your phone.
+        PortableMirrors.listen();
         // The apps made by players: those running on the portables, and what the stores last read.
         AppRuns.listen();
         AppShelf.listen();

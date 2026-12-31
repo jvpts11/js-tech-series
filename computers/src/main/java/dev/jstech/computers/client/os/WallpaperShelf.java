@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.os.PanelStyle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,11 +22,16 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class WallpaperShelf {
 
+    /* Where every wallpaper's picture is, in its mod's namespace. */
+    private static final String FOLDER = "textures/gui/wallpaper/";
     private static final Map<String, IWallpaper> BY_ID = new LinkedHashMap<>();
 
     static {
         for (final WallpaperStyle style : WallpaperStyle.values()) {
             BY_ID.put(style.id(), style);
+        }
+        for (final WallpaperPattern pattern : WallpaperPattern.values()) {
+            BY_ID.put(pattern.id(), pattern);
         }
     }
 
@@ -34,7 +40,8 @@ public final class WallpaperShelf {
 
     /**
      * Adds another mod's wallpaper: the picture at {@code textures/gui/wallpaper/<path>.png} of its namespace, and
-     * {@code <path>_dark.png} beside it for a desktop set to its dark theme, when there is one.
+     * {@code <path>_dark.png} beside it for a desktop set to its dark theme, when there is one; and the same names in
+     * {@code wide/} for monitors joined into a wide screen, when there are.
      */
     public static void register(final ResourceLocation id) {
         BY_ID.putIfAbsent(id.toString(), new Brought(id));
@@ -46,11 +53,14 @@ public final class WallpaperShelf {
         return id == null ? null : BY_ID.get(id);
     }
 
-    /** The wallpapers a player may pick, in the order they are offered. */
-    static List<IWallpaper> offered() {
+    /**
+     * The wallpapers a player may pick on that desktop, in the order they are offered: those its system comes with,
+     * those other mods brought, and the one that hangs there now, {@code chosen}, wherever it is from.
+     */
+    static List<IWallpaper> offered(final PanelStyle desktop, final String chosen) {
         final List<IWallpaper> out = new ArrayList<>();
         for (final IWallpaper each : BY_ID.values()) {
-            if (each.offered()) {
+            if (each.offered(desktop) || each.offered() && each.id().equals(chosen)) {
                 out.add(each);
             }
         }
@@ -79,8 +89,18 @@ public final class WallpaperShelf {
         return texture(namespace, name);
     }
 
+    /**
+     * The same picture painted on to both sides, for a wide screen: the file of its name in {@code wide/} beside it;
+     * null when nobody painted one.
+     */
+    @Nullable
+    static ResourceLocation wide(final ResourceLocation picture) {
+        final ResourceLocation wide = picture.withPath(path -> path.replace(FOLDER, FOLDER + "wide/"));
+        return SkinSprites.exists(wide) ? wide : null;
+    }
+
     private static ResourceLocation texture(final String namespace, final String name) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, "textures/gui/wallpaper/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(namespace, FOLDER + name + ".png");
     }
 
     /* One another mod brought. */

@@ -18,6 +18,7 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -86,5 +87,14 @@ public interface IMultiblockPortHost {
      */
     default Optional<FormedPort.Spot> portSpot(final BlockPos part, final Direction side) {
         return Optional.empty();
+    }
+
+    /**
+     * Whether the port at {@code part} meets what stands against its side {@code side}, a pipe, a cable of any line or
+     * another machine: on every side unless the structure says where its ports are, and always when asked of no side.
+     */
+    @ApiStatus.Experimental
+    default boolean portMeets(final BlockPos part, @Nullable final Direction side) {
+        return true;
     }
 }

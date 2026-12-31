@@ -49,7 +49,7 @@ A página do nome diz "Esse nome identifica o computador no prompt e na rede." �
 
 ## A área de trabalho
 
-A página lista as áreas de trabalho que o Mirror da rede tem e que este computador roda: KDE Plasma, GNOME e CDE da era Legacy em diante, e Cinnamon da Standard em diante. "Nenhuma, somente o terminal" deixa o sistema no prompt. Quando nenhum Mirror responde, essa é a única opção, e a página diz "Nenhum Mirror responde, então ele inicia no seu terminal."
+A página lista as áreas de trabalho que este computador roda: KDE Plasma, GNOME e CDE da era Legacy em diante, e Cinnamon da Standard em diante. Elas vêm no próprio disco do sistema, então você não precisa de rede para ter uma. "Nenhuma, somente o terminal" deixa o sistema no prompt. Já um sistema instalado pela rede só traz as que o Mirror da rede tiver.
 
 ## A cópia
 

@@ -29,6 +29,29 @@ class KubikiGameTest {
     }
 
     @Test
+    void read_goesOnFromWhereTheGameWasWritten() {
+        final KubikiGame game = new KubikiGame(42L);
+        game.slide(-1);
+        game.drop();
+        game.turn(true);
+        game.push();
+        final KubikiGame twin = KubikiGame.read(game.write()).orElseThrow();
+        assertEquals(game.write(), twin.write());
+        assertEquals(game.landingRow(), twin.landingRow());
+        assertEquals(game.score(), twin.score());
+        assertEquals(game.next(), twin.next());
+    }
+
+    @Test
+    void read_refusesWhatNoGameWrote() {
+        assertTrue(KubikiGame.read("").isEmpty());
+        assertTrue(KubikiGame.read("300").isEmpty());
+        final String written = new KubikiGame(1L).write();
+        assertTrue(KubikiGame.read(written.substring(1)).isEmpty());
+        assertTrue(KubikiGame.read(written + "I").isEmpty());
+    }
+
+    @Test
     void deal_givesEverySevenShapesBeforeAnyComesAgain() {
         final KubikiGame game = new KubikiGame(7L);
         final Set<Shape> seen = EnumSet.noneOf(Shape.class);

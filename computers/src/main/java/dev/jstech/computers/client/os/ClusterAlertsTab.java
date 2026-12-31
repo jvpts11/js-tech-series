@@ -8,27 +8,23 @@
 package dev.jstech.computers.client.os;
 
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.ALERTS_COLUMNS;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.ALERTS_ROWS;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.ALERT_ON_W;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.ALERT_ON_X;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.LEFT;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.ROW_PITCH;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.SERVERS_HEADER;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.SERVERS_ROW0;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.SMALL_BUTTON_W;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.TITLE_Y;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.alertsRows;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.columns;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.len;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.right;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.row;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.under;
 
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.operation.payload.SupercomputerAppReplyPayload;
+import dev.jstech.computers.operation.payload.supercomputer.AnswerText;
 import dev.jstech.computers.operation.payload.supercomputer.ClusterAnswers;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
@@ -87,12 +83,14 @@ final class ClusterAlertsTab implements IClusterTab {
         final ClusterKit.Colours c = kit.c();
         final int r = right(width);
         kit.title(GameText.resolve(ClusterSectionTexts.ALERTS), LEFT, TITLE_Y);
-        kit.header(LEFT, r, SERVERS_HEADER, ALERTS_COLUMNS, HEADERS);
+        final int[] col = columns(ALERTS_COLUMNS, LEFT, width);
+        kit.header(LEFT, r, SERVERS_HEADER, col, HEADERS);
         final List<String[]> alerts = ClusterRows.of(reply, "A");
-        scroll = Math.max(0, Math.min(scroll, alerts.size() - ALERTS_ROWS));
-        final int shown = Math.min(ALERTS_ROWS, alerts.size() - scroll);
+        final int fits = alertsRows(height);
+        scroll = Math.max(0, Math.min(scroll, alerts.size() - fits));
+        final int shown = Math.min(fits, alerts.size() - scroll);
         if (alerts.isEmpty()) {
-            kit.text(ClusterSectionTexts.NO_ALERTS, ALERTS_COLUMNS[0], row(SERVERS_ROW0, ROW_PITCH, 0), c.dim());
+            kit.text(ClusterSectionTexts.NO_ALERTS, col[0], row(SERVERS_ROW0, ROW_PITCH, 0), c.dim());
         }
         String[] picked = null;
         for (int i = 0; i < shown; i++) {
@@ -106,21 +104,22 @@ final class ClusterAlertsTab implements IClusterTab {
             kit.row(LEFT, r, y, () -> chosen = time);
             final boolean settled = ClusterRows.yes(a, 5);
             final int ink = settled ? c.dim() : c.ink();
-            final int[] col = ALERTS_COLUMNS;
+            final String machine = ClusterRows.word(a, 3);
             kit.text(clock(ClusterRows.longNumber(a, 2)), col[0], y, ink);
-            kit.text(kit.clip(ClusterRows.word(a, 3), col[2] - col[1] - len(6)), col[1], y, ink);
-            kit.text(kit.clip(words(ClusterRows.word(a, 6)), col[3] - col[2] - len(6)), col[2], y, ink);
+            kit.words(machine.isEmpty() ? GameText.resolve(ClusterSectionTexts.WHOLE_NETWORK) : machine, col[1], y,
+                    col[2] - col[1] - len(6), ink);
+            kit.words(GameText.resolve(AnswerText.read(ClusterRows.word(a, 6))), col[2], y, col[3] - col[2] - len(6),
+                    ink);
             final String level = ClusterRows.word(a, 4);
             kit.text(GameText.resolve(levelWord(level)), col[3], y, settled ? c.dim() : levelColor(c, level));
         }
         final int rows = Math.max(shown, 1);
         final int by = under(SERVERS_ROW0, ROW_PITCH, rows, 10);
         final String[] a = picked;
-        kit.button(LEFT, by, SMALL_BUTTON_W, GameText.resolve(ClusterSectionTexts.SETTLE), false,
+        final int next = kit.button(LEFT, by, GameText.resolve(ClusterSectionTexts.SETTLE), false,
                 a != null && !ClusterRows.yes(a, 5), () -> window.ask(ClusterAnswers.SETTLE, ClusterRows.word(a, 1)));
-        kit.button(ALERT_ON_X, by, ALERT_ON_W, GameText.resolve(ClusterSectionTexts.ALERT_ON), false, true,
-                this::openAlertOn);
-        kit.text(kit.clip(alertOnLine(), r - LEFT), LEFT, under(SERVERS_ROW0, ROW_PITCH, rows, 46), c.dim());
+        kit.button(next, by, GameText.resolve(ClusterSectionTexts.ALERT_ON), false, true, this::openAlertOn);
+        kit.words(alertOnLine(), LEFT, under(SERVERS_ROW0, ROW_PITCH, rows, 46), r - LEFT, c.dim());
     }
 
     @Override
@@ -174,16 +173,6 @@ final class ClusterAlertsTab implements IClusterTab {
         final long hour = (tick / 1000 + FIRST_HOUR) % 24;
         final long minute = tick % 1000 * 60 / 1000;
         return String.format(Locale.ROOT, "%02d:%02d", hour, minute);
-    }
-
-    /* An alert's words, from the text the computer wrote. */
-    private static String words(final String json) {
-        try {
-            return TextCodecs.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).result()
-                    .map(GameText::resolve).orElse("");
-        } catch (final RuntimeException e) {
-            return "";
-        }
     }
 
     private static TextKey levelWord(final String level) {

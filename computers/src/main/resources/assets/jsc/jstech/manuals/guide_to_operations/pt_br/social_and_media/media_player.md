@@ -28,6 +28,8 @@ Table: O nome dele em cada área de trabalho
 
 Ele fica no menu de programas, e não na área de trabalho. Para tocar alguma coisa, abra o reprodutor e escolha uma música, um vídeo ou uma sequência na lista dele, ou aperte Abrir... e escolha um arquivo.
 
+Pelo teclado, [[Espaço]] toca e pausa, e [[Esquerda]] e [[Direita]] voltam e avançam um décimo do que está tocando. Com o [[Ctrl]] junto, as setas vão para a música ou a sequência de antes, ou a de depois. [[Ctrl]]+[[O]] abre um arquivo.
+
 ## Músicas
 
 Ele toca as músicas da pasta Músicas, em Ogg Vorbis ou Wave. Quem toca mesmo é o computador, e o Soundfoundry usa esse mesmo tocador, então o que você começa em um aparece no outro. Aqui só tocam as músicas que estão no próprio computador: o catálogo e as músicas da rede são com o Soundfoundry ([](jsc:soundfoundry)).

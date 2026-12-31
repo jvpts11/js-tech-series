@@ -32,6 +32,7 @@ import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -68,7 +69,7 @@ public final class MirrorService {
     private OsDef reachedFor;
 
     /** What every way of installing from the Mirror says when there is none in reach, and what to do about it. */
-    static final TextKey NO_MIRROR_SERVICE = TextKey.of("jsc.service.mirror.no_mirror_service",
+    public static final TextKey NO_MIRROR_SERVICE = TextKey.of("jsc.service.mirror.no_mirror_service",
             "could not resolve mirror:// - connect this computer to a network with a Mirror");
 
     private static final TextKey NOT_INSTALLED = TextKey.of("jsc.service.mirror.not_installed", "not installed");
@@ -85,7 +86,6 @@ public final class MirrorService {
                     + " repository, or mirror new at its prompt");
     private static final String SIGMA_SECTION = "sigma";
     private static final int MB_SHIFT = 20;
-    private static final long DAY_TICKS = 24_000;
 
     public MirrorService(final IComputerTerminalHost terminal, final ServerLevel level, final FileService files,
                          final IqlService iql) {
@@ -262,6 +262,11 @@ public final class MirrorService {
         return !MirrorServers.on(level, network).isEmpty();
     }
 
+    /** Puts {@code packed} on {@code network}'s Mirror, as {@code sgpack publish} does; whether one took it. */
+    public static boolean keeps(final ServerLevel level, final NetworkUuid network, final Packed packed) {
+        return keepInRepository(level, network, packed.manifest(), packed.write()).isPresent();
+    }
+
     /**
      * Keeps the package {@code text}, whose manifest is {@code manifest}, in the first player's repository of
      * {@code network}'s Mirror Servers that admits its author.
@@ -297,8 +302,8 @@ public final class MirrorService {
             final boolean replacing = MirrorDisk.held(shell, player).containsKey(manifest.name());
             final MirrorIndex.Entry entry = new MirrorIndex.Entry(manifest.name(), manifest.version(),
                     Math.max(1, text.length() >> MB_SHIFT), SIGMA_SECTION);
-            if (MirrorDisk.publish(shell, player, entry, text, new MirrorChange(level.getDayTime() / DAY_TICKS + 1, 0,
-                    1, MirrorChange.How.PUBLISHED, manifest.house()))) {
+            if (MirrorDisk.publish(shell, player, entry, text, new MirrorChange(GameCalendar.day(level.getDayTime()),
+                    0, 1, MirrorChange.How.PUBLISHED, manifest.house()))) {
                 return Optional.of(new Kept(served.hostname() + player.path(), replacing));
             }
         }

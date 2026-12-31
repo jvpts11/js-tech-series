@@ -11,6 +11,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.SunRayAdminPayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -41,6 +42,8 @@ public final class SunRayAdminApp implements IDesktopApp {
     private String said = "";
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final SunWebBrowser browser = new SunWebBrowser(this, "sun_ray_admin", this::tabs, () -> this.tab,
+            at -> this.tab = at, () -> this.ask(""));
     private int lastX;
     private int lastY;
     private int lastW;
@@ -136,10 +139,17 @@ public final class SunRayAdminApp implements IDesktopApp {
         if (mc.level != null && mc.level.getGameTime() - askedAt >= ASK_EVERY_TICKS) {
             ask("");
         }
-        final SunWebConsole.Colours web = SunWebConsole.colours();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        final String server = view == null || view.server().isEmpty() ? "localhost" : view.server();
-        SunWebConsole.head(g, font, skin, x, y, width, server, "units", GameText.resolve(NAME), tabs(), tab);
+        final String server = view == null || view.server().isEmpty() ? SunWebConsole.hostOf(host) : view.server();
+        browser.head(g, font, skin, x, y, width, server, "units", GameText.resolve(NAME));
+        page(g, font, x, y, width, height, server);
+        browser.menus(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    /* The tab in front, on the console's page. */
+    private void page(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                      final int height, final String server) {
+        final SunWebConsole.Colours web = SunWebConsole.colours(skin);
         final int top = y + SunWebConsole.HEAD_H + 2;
         g.fill(x + 2, top, x + width - 2, y + height - 2, web.page());
         if (view == null) {
@@ -161,18 +171,10 @@ public final class SunRayAdminApp implements IDesktopApp {
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (browser.clicked(mouseX, mouseY, button) || view == null || tab != 0 || view.units().isEmpty()) {
+            return;
+        }
         final Font font = Minecraft.getInstance().font;
-        final int tabY = SunWebConsole.tabRowY(lastY);
-        if (mouseY >= tabY && mouseY < tabY + 13) {
-            final int at = SunWebConsole.tabAt(font, lastX, tabs(), mouseX);
-            if (at >= 0) {
-                tab = at;
-            }
-            return;
-        }
-        if (view == null || tab != 0 || view.units().isEmpty()) {
-            return;
-        }
         final int top = lastY + SunWebConsole.HEAD_H + 2;
         final int rowsTop = top + 16 + ROW_H;
         final int index = (int) ((mouseY - rowsTop) / ROW_H);
@@ -193,6 +195,22 @@ public final class SunRayAdminApp implements IDesktopApp {
                 bx += bw + 6;
             }
         }
+    }
+
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        return browser.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return browser.menuOpen();
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .number("chosen", () -> this.chosen, told -> this.chosen = told);
     }
 
     @Override

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 
 /**
@@ -63,6 +64,8 @@ public final class KubikiGame {
     /* Where a turned piece is tried when it would overlap: where it is, a cell to either side, a row up, two cells
      * to either side. The first place it fits is where it goes, so a piece against a wall still turns. */
     private static final int[][] KICKS = {{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {-2, 0}, {2, 0}};
+    /* How many words a game written down is, the last of them the well. */
+    private static final int WORDS = 9;
 
     /** A game whose pieces come in the order {@code seed} gives. */
     public KubikiGame(final long seed) {
@@ -255,9 +258,66 @@ public final class KubikiGame {
         return next;
     }
 
+    /**
+     * The game {@code written} is, as {@link #write} wrote it, or nothing for what nobody wrote. The pieces after the
+     * next one are dealt from a fresh bag.
+     */
+    public static Optional<KubikiGame> read(final String written) {
+        final String[] words = written.split(" ");
+        if (words.length != WORDS || words[WORDS - 1].length() != COLS * ROWS || words[0].length() != 1
+                || words[1].length() != 1) {
+            return Optional.empty();
+        }
+        final KubikiGame game = new KubikiGame(System.nanoTime());
+        final Shape falling = shapeOf(words[0].charAt(0));
+        final Shape coming = shapeOf(words[1].charAt(0));
+        if (falling == null || coming == null) {
+            return Optional.empty();
+        }
+        try {
+            game.piece = falling;
+            game.next = coming;
+            game.turned = Math.floorMod(Integer.parseInt(words[2]), 4);
+            game.column = Integer.parseInt(words[3]);
+            game.row = Integer.parseInt(words[4]);
+            game.state = State.OVER.name().equals(words[5]) ? State.OVER : State.PLAYING;
+            game.score = Math.max(0, Integer.parseInt(words[6]));
+            game.lines = Math.max(0, Integer.parseInt(words[7]));
+        } catch (final NumberFormatException unreadable) {
+            return Optional.empty();
+        }
+        game.level = game.lines / LINES_PER_LEVEL;
+        for (int i = 0; i < game.well.length; i++) {
+            game.well[i] = shapeOf(words[WORDS - 1].charAt(i));
+        }
+        return game.state == State.OVER || game.fits(game.piece, game.turned, game.column, game.row)
+                ? Optional.of(game) : Optional.empty();
+    }
+
+    /** The game as it stands, in one line: whoever else has the window sees it, and it is there later. */
+    public String write() {
+        final StringBuilder out = new StringBuilder(String.join(" ", piece.name(), next.name(),
+                Integer.toString(turned), Integer.toString(column), Integer.toString(row), state.name(),
+                Integer.toString(score), Integer.toString(lines))).append(' ');
+        for (final Shape settled : well) {
+            out.append(settled == null ? "." : settled.name());
+        }
+        return out.toString();
+    }
+
     /** A game that deals {@code shapes} in that order, round and round, for a test that needs to know what comes. */
     static KubikiGame dealing(final Shape... shapes) {
         return new KubikiGame(new Random(0L), List.of(shapes));
+    }
+
+    /* The shape of that letter, null for none. */
+    private static Shape shapeOf(final char letter) {
+        for (final Shape each : Shape.values()) {
+            if (each.name().charAt(0) == letter) {
+                return each;
+            }
+        }
+        return null;
     }
 
     /* The piece falls a row; one that cannot settles. Whether it fell. */

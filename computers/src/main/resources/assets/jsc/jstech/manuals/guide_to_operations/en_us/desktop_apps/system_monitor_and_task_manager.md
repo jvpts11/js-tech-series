@@ -34,13 +34,31 @@ Table: The Task Manager by desktop
 | Desktop | Its manager |
 | --- | --- |
 | Frames 95 and the Quince systems | A small box with the open programs. On Frames 95 it is called Close Program. |
-| Frames XP, Frames 7 and CDE | Five tabs, with a menu and a status bar. |
+| Frames XP and Frames 7 | Five tabs, with a menu and a status bar. |
 | Frames 10, 11 and 12 | A rail at the side, graphs and a wide table. |
-| Linux desktops | Each desktop's own system monitor, called System Monitor. |
+| CDE | The Process Manager: a list with a menu, which reads the machine every few seconds. |
+| Linux desktops | Each desktop's own system monitor, open on its processes. |
 
 On Frames XP the tabs are Applications, Processes, Performance, Networking and Power. The Performance tab shows the use of the processor and the memory, as numbers and as a history, and the graphics card when there is one. The Networking tab shows whether the machine is Connected or Not connected, and the link activity over the last minute. The Power tab shows the draw, the line and the temperature with their histories ([](jsc:task_manager)).
 
 The Performance tab of Frames XP also shows PF Usage, what the programs keep in the page file, and the status bar the Commit: what is promised, against the memory and the page file together. On Frames 10 and newer the Memory page shows the same, and each program with part of it in the page file, and how fast that part runs ([](jsc:swap)).
+
+## The monitors of GNOME, Plasma, CDE and Quince OS X
+
+These four systems each have a monitor of their own, which reads the machine and ends programs in one window. {{table}} says where things are in each.
+
+Table: Each system's monitor
+
+| System | What its window has |
+| --- | --- |
+| GNOME and Cinnamon: System Monitor | Processes, with a search box at the foot and End Process. Resources draws the processor, the memory with the swap, the network, and further down the graphics and the power. File Systems lists the disks and how full they are. |
+| KDE Plasma: System Monitor | Overview, with the processor, the memory and the disk as dials and who uses the most. Applications and Processes list what runs. History, Cards and Network draw the rest. |
+| CDE: Process Manager | One list, sorted by the column you click. Find keeps the rows with what you type, and Sampling sets every how many seconds it reads the machine. The menu Process ends the chosen one. |
+| Quince OS X and quinceOS: Activity Monitor | A list with Quit Process, Inspect and Sample over it. Under the list are the CPU, the System Memory, the Disk Activity, the Network and the Energy. |
+
+On CDE the Performance Meter reads the machine, and the Process Manager is beside it in the Applications of the Front Panel ([](jsc:cde_front_panel)).
+
+## The buttons of the Task Manager
 
 {{table}} shows the buttons of the Task Manager.
 

@@ -180,6 +180,12 @@ public final class CourierTowerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.one("page", () -> this.page, told -> this.page = told, Page.values())
+                .on("output", () -> this.showOutput, told -> this.showOutput = told);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

@@ -16,19 +16,19 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:lithium_cobalt_oxide_dust"
+      "tag": "c:dusts/lithium_cobalt_oxide"
     },
     {
       "count": 1,
-      "item": "jscore:coke_lump"
+      "tag": "c:lumps/coke"
     },
     {
       "count": 2,
-      "item": "jscore:aluminium_foil"
+      "tag": "c:foils/aluminium"
     },
     {
       "count": 1,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     }
   ],
   "outputs": [

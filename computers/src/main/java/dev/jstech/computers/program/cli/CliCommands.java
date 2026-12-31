@@ -91,6 +91,11 @@ public final class CliCommands {
         return new CliShell(commandsFor(family), width);
     }
 
+    /** Whether a command only stands in for one of its name the computer cannot run now, to say why it cannot. */
+    public static boolean standsIn(final ICliCommand command) {
+        return command instanceof DosOfflineCommand;
+    }
+
     /** The shell for a computer: the live installer's verbs while a live medium is booted, else its OS family's. */
     public static CliShell shellFor(final ICliComputer computer, final int width) {
         if (computer.liveInstall() != null) {

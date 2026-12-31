@@ -68,7 +68,8 @@ public final class VncViewerApp extends RemoteViewerApp {
 
     public VncViewerApp(final IHostAddress host) {
         super(host);
-        root.add(server.setOnEnter(this::connectTo));
+        // The window is this one field to fill, so it opens with the keyboard in it.
+        root.focus(root.add(server.setOnEnter(this::connectTo)));
         this.ok = root.add(new Button(() -> GameText.resolve(OK), () -> connectTo(server.edit())));
     }
 
@@ -124,6 +125,12 @@ public final class VncViewerApp extends RemoteViewerApp {
     @Override
     public boolean wantsToClose() {
         return quitting;
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        super.shares(fields);
+        fields.on("menu", () -> this.menuOpen, told -> this.menuOpen = told);
     }
 
     @Override

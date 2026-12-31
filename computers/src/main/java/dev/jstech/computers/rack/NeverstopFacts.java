@@ -37,12 +37,24 @@ public record NeverstopFacts(int selfU, int partnerU, State state, long failover
         /** Both run, every process a primary in one and its backup in the other. */
         IN_STEP(2),
         /** Its partner is down, and every process runs here as the primary, with no backup. */
-        RUNNING_ALONE(3);
+        RUNNING_ALONE(3),
+        /** It is down, and its partner runs every process. */
+        DOWN(4),
+        /** Neither runs. */
+        NEITHER_RUNS(5);
 
         private final int id;
 
         State(final int id) {
             this.id = id;
+        }
+
+        /** How a server with a partner stands, by whether its system is up and whether its partner's is. */
+        public static State of(final boolean self, final boolean partner) {
+            if (self) {
+                return partner ? IN_STEP : RUNNING_ALONE;
+            }
+            return partner ? DOWN : NEITHER_RUNS;
         }
 
         @Override

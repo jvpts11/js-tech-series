@@ -30,21 +30,21 @@ class FilePartsTest {
 
     @Test
     void of_splitsALongTextIntoFilesThatHoldItAll() {
-        final String text = "0123456789".repeat(StoredFile.MOST_CHARS / 4);
+        final String text = "0123456789".repeat(StoredFile.PART_CHARS / 4);
         final List<String> parts = FileParts.of(text);
         assertEquals(3, parts.size());
         assertEquals(text, String.join("", parts));
         for (int i = 0; i < parts.size(); i++) {
-            assertTrue(parts.get(i).length() <= StoredFile.MOST_CHARS);
+            assertTrue(parts.get(i).length() <= StoredFile.PART_CHARS);
             assertEquals(i < parts.size() - 1, FileParts.full(parts.get(i)));
         }
     }
 
     @Test
     void of_neverCutsACharacterInTwo() {
-        final String text = "x".repeat(StoredFile.MOST_CHARS - 1) + WIDE + "end";
+        final String text = "x".repeat(StoredFile.PART_CHARS - 1) + WIDE + "end";
         final List<String> parts = FileParts.of(text);
-        assertEquals(StoredFile.MOST_CHARS - 1, parts.getFirst().length());
+        assertEquals(StoredFile.PART_CHARS - 1, parts.getFirst().length());
         assertTrue(FileParts.full(parts.getFirst()));
         assertEquals(WIDE + "end", parts.getLast());
     }

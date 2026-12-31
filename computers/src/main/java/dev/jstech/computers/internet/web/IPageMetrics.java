@@ -13,15 +13,33 @@ package dev.jstech.computers.internet.web;
  */
 public interface IPageMetrics {
 
+    /** The size of a picture that has none of its own to give. */
+    Size UNKNOWN = new Size(32, 32);
+
     /** The width of {@code text} in the span's style, at a heading's size ({@code heading} 0 for body text). */
     int width(String text, WebInline.Span style, int heading);
 
     /** The height of a line of text, at a heading's size (0 for body text). */
     int lineHeight(int heading);
 
+    /** The width of {@code text} in the span's style, {@code size} times as big as body text. */
+    int widthAt(String text, WebInline.Span style, float size);
+
+    /** The height of a line of text {@code size} times as big as body text. */
+    int lineAt(float size);
+
     /** The width of a form's field as the browser draws it. */
     int fieldWidth(WebInline.Field field);
 
     /** The height of a form's field as the browser draws it. */
     int fieldHeight(WebInline.Field field);
+
+    /** The size the picture at {@code src} has of itself; {@link #UNKNOWN} while it has not come. */
+    default Size picture(final String src) {
+        return UNKNOWN;
+    }
+
+    /** How wide and how tall something is. */
+    record Size(int width, int height) {
+    }
 }

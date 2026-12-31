@@ -224,6 +224,15 @@ public final class BlazarRuntime {
                         server.Get(path, request => Serve(request));
                         server.Post(path, request => Serve(request));
                     }
+                    List<string> files = Served.Paths();
+                    foreach (string file in files) {
+                        server.Get(file, request => Send(request));
+                    }
+                }
+
+                void Send(HttpRequest request) {
+                    request.SetHeader("Content-Type", Served.Type(request.Path));
+                    request.Respond(200, Served.Text(request.Path));
                 }
 
                 public void Stop() {

@@ -49,9 +49,10 @@ final class ServerNodeStore implements INodeStore {
         return store.insert(key, amount);
     }
 
+    /** What it can hold: of a server that takes nothing new, only what is on it. */
     @Override
     public long capacity() {
-        return store.capacity();
+        return store.keeps() ? store.capacity() : store.used();
     }
 
     @Override
@@ -61,7 +62,7 @@ final class ServerNodeStore implements INodeStore {
 
     @Override
     public long capacityMb() {
-        return store.capacityMb();
+        return store.keeps() ? store.capacityMb() : store.usedMb();
     }
 
     @Override

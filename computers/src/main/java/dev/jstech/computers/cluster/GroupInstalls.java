@@ -49,12 +49,12 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class GroupInstalls {
 
-    private static final TextKey INSTALLED = TextKey.of("jsc.cluster.install.done", "%s installed on %s");
-    private static final TextKey UPDATED = TextKey.of("jsc.cluster.install.updated", "%s updated on %s");
-    private static final TextKey REMOVED = TextKey.of("jsc.cluster.install.removed", "%s removed from %s");
-    private static final TextKey FAILED = TextKey.of("jsc.cluster.install.failed", "Could not install %s on %s");
-    private static final TextKey PASSED_OVER = TextKey.of("jsc.cluster.install.passed_over",
-            "%s passed over on %s: %s");
+    /* What the network's log says of each machine: the Cluster Manager's alerts know an install by these. */
+    static final TextKey INSTALLED = TextKey.of("jsc.cluster.install.done", "%s installed on %s");
+    static final TextKey UPDATED = TextKey.of("jsc.cluster.install.updated", "%s updated on %s");
+    static final TextKey REMOVED = TextKey.of("jsc.cluster.install.removed", "%s removed from %s");
+    static final TextKey FAILED = TextKey.of("jsc.cluster.install.failed", "Could not install %s on %s");
+    static final TextKey PASSED_OVER = TextKey.of("jsc.cluster.install.passed_over", "%s passed over on %s: %s");
     private static final TextKey SWITCHED_OFF = TextKey.of("jsc.cluster.install.switched_off", "it is switched off");
     private static final TextKey NO_SYSTEM = TextKey.of("jsc.cluster.install.no_system", "it has no system");
     private static final TextKey OTHER_PROCESSOR = TextKey.of("jsc.cluster.install.other_processor",
@@ -231,7 +231,7 @@ public final class GroupInstalls {
                 final Text refused = refusal(host);
                 if (refused != null) {
                     done++;
-                    NetworkEvents.record(level, network, EventLevel.WARN, null, next.name(),
+                    record(level, network, EventLevel.WARN, host, next.name(),
                             PASSED_OVER.with(label, next.name(), refused));
                     continue;
                 }
@@ -254,10 +254,20 @@ public final class GroupInstalls {
                     case UPDATE -> UPDATED;
                     case REMOVE -> REMOVED;
                 };
-                NetworkEvents.record(level, network, ok ? EventLevel.INFO : EventLevel.WARN, null,
-                        lane.target.name(), said.with(label, lane.target.name()));
+                record(level, network, ok ? EventLevel.INFO : EventLevel.WARN, host, lane.target.name(),
+                        said.with(label, lane.target.name()));
             }
             return waiting.isEmpty() && lanes.isEmpty();
+        }
+
+        /*
+         * Told of the machine itself, by its own name: the log names no machine for a line of the whole network. A
+         * machine gone meanwhile has no node to name it by, and what is said names it.
+         */
+        private static void record(final ServerLevel level, final NetworkUuid network, final EventLevel what,
+                                   @Nullable final IOsHost host, final String name, final Text words) {
+            NetworkEvents.record(level, network, what, host == null ? null : host.nodeUuid(),
+                    ManagedServers.shortName(name), words);
         }
 
         /* Whether the machine has what the run works with: the system running, or the program installed. */
@@ -320,7 +330,7 @@ public final class GroupInstalls {
                 return false;
             }
             final boolean changed = switch (mode) {
-                case INSTALL -> console.install(what.toString());
+                case INSTALL -> console.installNew(what.toString());
                 case UPDATE -> console.uninstall(what.toString()) && console.install(what.toString());
                 case REMOVE -> console.uninstall(what.toString());
             };

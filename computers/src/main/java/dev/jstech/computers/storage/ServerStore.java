@@ -8,6 +8,7 @@
 package dev.jstech.computers.storage;
 
 import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.rack.RaidMode;
 import net.minecraft.world.item.Item;
@@ -55,7 +56,12 @@ public final class ServerStore implements IWeightedStore {
              */
             host.markStorageChanged(serverSlot);
             host.setChanged();
-        }, host.serviceUp(serverSlot, Programs.LOAD_BALANCER), DataCompression.roomPercent(host, serverSlot));
+        }, host.serviceUp(serverSlot, Programs.LOAD_BALANCER), DataCompression.roomPercent(host, serverSlot),
+                /*
+                 * The volume the server's own system runs from keeps a share of itself: the network never fills it
+                 * to where the server can write nothing more.
+                 */
+                true);
     }
 
     public long capacity() {
@@ -100,7 +106,10 @@ public final class ServerStore implements IWeightedStore {
      * redundancy and was never room to fill.
      */
     public long capacityMb() {
-        return drives().megabytesFor(capacity());
+        final LocalStore drives = drives();
+        // With no array it is the drives' own: what a system keeps of its volume is still on the drive's label.
+        return host.raidModeOf(serverSlot) == RaidMode.NONE ? drives.capacityMb()
+                : drives.megabytesFor(capacity(drives));
     }
 
     /** How many of those megabytes are spoken for. */
@@ -121,7 +130,7 @@ public final class ServerStore implements IWeightedStore {
     }
 
     public long free() {
-        return drives().free();
+        return keeps() ? drives().free() : 0L;
     }
 
     public Map<StorageKey, Long> view() {
@@ -146,9 +155,10 @@ public final class ServerStore implements IWeightedStore {
          * Counting by Item aggregates every stored variant of it (named, enchanted, ...), while
          * counting by StorageKey stays variant-exact, and callers rely on both behaviors.
          */
+        final Item kept = StorageKey.kept(item);
         long total = 0L;
         for (final Map.Entry<StorageKey, Long> entry : view().entrySet()) {
-            if (entry.getKey().item() == item) {
+            if (entry.getKey().item() == kept) {
                 total += entry.getValue();
             }
         }
@@ -180,7 +190,22 @@ public final class ServerStore implements IWeightedStore {
         return extract(StorageKey.of(item), amount);
     }
 
+    /**
+     * Whether this server takes anything new: one with no system has nothing to say where a thing goes, so what its
+     * drives hold already can be read and taken out, and nothing is put on them.
+     */
+    public boolean keeps() {
+        if (!isLive()) {
+            return false;
+        }
+        final IOsHost server = host.unitHost(serverSlot);
+        return server != null && server.hasOs();
+    }
+
     private long freeWeight(final LocalStore drives) {
+        if (!keeps()) {
+            return 0L;
+        }
         /*
          * Bounded by the logical volume, not by the raw drives: a mirror's spare members are
          * redundancy, never extra room.

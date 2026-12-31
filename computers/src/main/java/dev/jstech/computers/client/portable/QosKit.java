@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The qOS's apps, as the K0.11 apps page drew its network app, its camera and its maps: white pages under a bar with
+ * The qOS's apps, its network, its camera and its maps among them: white pages under a bar with
  * the app's name centred (a blue-grey band in 2007, a large title on the left from 2017), the segmented tabs, the
  * rows ruled from their name on, the blue buttons and the green switches; from 2017 the grouped grey with white cards
  * and the home bar at the foot of a device with no home button. The camera and the maps are dark, as their pictures
@@ -50,7 +50,7 @@ public final class QosKit implements IAppKit {
     private static final float ANSWERS_H = 21.0F;
     private static final float LINE_H = 8.0F;
     private static final String[] BACK = {"..X", ".X.", "X..", ".X.", "..X"};
-    /** Its colours, as the K0.11 apps page drew them. */
+    /** Its colours. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/qos_apps",
             new Colours(0xFFFFFFFF, 0xFF000000, 0xFF8E8E93, 0xFF2F7EF0, 0xFF007AFF, 0xFFFF3B30, 0xFFFF9500,
                     0xFF34C759, 0xFFE8E8EC, 0xFFE8E8ED, 0xFFE5E5EA, 0xFFF2F2F7, 0xFF6D6D72, 0xFFB4C2D4, 0xFF6D84A2,
@@ -104,6 +104,11 @@ public final class QosKit implements IAppKit {
     @Override
     public MobileStyle style() {
         return style;
+    }
+
+    @Override
+    public boolean plainBar() {
+        return system == MobileSystem.QOS_2017;
     }
 
     @Override
@@ -183,8 +188,7 @@ public final class QosKit implements IAppKit {
 
     @Override
     public float section(final MobileCanvas c, final float y, final String label) {
-        c.text(c.fit(label, c.width() - 12, MobileCanvas.SMALL), 6, y + 1, COLOURS.get().caps(),
-                MobileCanvas.SMALL);
+        c.text(label, 6, y + 1, COLOURS.get().caps(), MobileCanvas.SMALL, Align.LEFT, false, c.width() - 12);
         return y + 10;
     }
 
@@ -217,8 +221,8 @@ public final class QosKit implements IAppKit {
         final Colours k = COLOURS.get();
         final float r = system == MobileSystem.QOS_2017 ? 7 : 4;
         c.rounded(x, y, w, BUTTON_H, r, primary ? k.buttonBlue() : k.buttonGrey(), null);
-        c.text(c.fit(label, w - 4, MobileCanvas.SMALL), x + w / 2, y + 3.5F, primary ? k.white() : k.buttonBlue(),
-                MobileCanvas.SMALL, Align.CENTRE, false);
+        c.text(label, x + w / 2, y + 3.5F, primary ? k.white() : k.buttonBlue(), MobileCanvas.SMALL, Align.CENTRE,
+                false, w - 4);
         c.press(x, y, w, BUTTON_H, tap);
         return y + BUTTON_H;
     }
@@ -265,8 +269,7 @@ public final class QosKit implements IAppKit {
 
     @Override
     public void note(final MobileCanvas c, final float y, final String words, final Tone tone) {
-        c.text(c.fit(words, c.width() - 8, MobileCanvas.SMALL), c.width() / 2.0F, y, ink(tone), MobileCanvas.SMALL,
-                Align.CENTRE, false);
+        c.text(words, c.width() / 2.0F, y, ink(tone), MobileCanvas.SMALL, Align.CENTRE, false, c.width() - 8);
     }
 
     @Override
@@ -383,8 +386,8 @@ public final class QosKit implements IAppKit {
 
     private void answer(final MobileCanvas c, final Entry entry, final float x, final float y, final float w,
                         final boolean bold) {
-        c.text(c.fit(entry.label(), w - 4, MobileCanvas.SMALL), x + w / 2, y + 7, COLOURS.get().buttonBlue(),
-                MobileCanvas.SMALL, Align.CENTRE, bold);
+        c.text(entry.label(), x + w / 2, y + 7, COLOURS.get().buttonBlue(), MobileCanvas.SMALL, Align.CENTRE, bold,
+                w - 4);
         c.press(x, y, w, ANSWERS_H, entry.tap());
     }
 
@@ -455,8 +458,7 @@ public final class QosKit implements IAppKit {
     private float said(final MobileCanvas c, final String words, final float x, final float y, final float room,
                        final int argb) {
         final float size = style.small();
-        return c.text(c.fit(words, room, size), x, y - (size - MobileCanvas.SMALL) * 2, argb, size, Align.LEFT,
-                style.bold());
+        return c.text(words, x, y - (size - MobileCanvas.SMALL) * 2, argb, size, Align.LEFT, style.bold(), room);
     }
 
     /** The qOS apps' colours, as the palette above names them. */

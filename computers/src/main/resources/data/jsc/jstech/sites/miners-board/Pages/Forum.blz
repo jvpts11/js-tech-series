@@ -1,0 +1,47 @@
+@page "/forum"
+@using MinersBoard
+<title>Miners Board</title>
+<body bgcolor="#e5e5e5" text="#404040" link="#006699">
+<table width="100%" bgcolor="#ffffff" cellpadding="3"><tr><td>
+<Top Crumb="@Name()"/>
+<table width="100%" cellspacing="1" cellpadding="4">
+<tr background="row.pix"><td colspan="2"><font color="#ffa34f">Topics</font></td>
+<td width="44" align="center"><font color="#ffa34f">Replies</font></td>
+<td width="100"><font color="#ffa34f">Last Post</font></td></tr>
+@foreach (int t in Board.ThreadsOf(Number())) {
+<tr><td width="24" bgcolor="#efefef" align="center"><img src="folder_new.pix" width="20" height="16" alt="*"></td>
+<td bgcolor="#efefef"><a href="/thread?t=@t">@Board.Threads.Get(t)</a></td>
+<td bgcolor="#dee3e7" align="center">@Replies(t)</td>
+<td bgcolor="#dee3e7"><font size="2">@Last(t)</font></td></tr>
+}
+@if (Board.ThreadsOf(Number()).Count == 0) {<tr><td colspan="4" bgcolor="#efefef">Nobody has written here yet.</td></tr>}
+</table>
+<br>
+<table width="100%" cellspacing="1" cellpadding="4">
+<tr background="row.pix"><td colspan="2"><font color="#ffa34f">Post a new topic</font></td></tr>
+<tr bgcolor="#efefef"><td width="70">Your name</td><td><input size="16" @bind="who"></td></tr>
+<tr bgcolor="#efefef"><td>Subject</td><td><input size="40" @bind="title"></td></tr>
+<tr bgcolor="#efefef"><td>Message</td><td><input size="40" @bind="first"></td></tr>
+<tr bgcolor="#dee3e7"><td></td><td><button @onclick="Start">Submit</button></td></tr>
+</table>
+</td></tr></table>
+</body>
+@code {
+    string who = "";
+    string title = "";
+    string first = "";
+    int Number() { return Read.Place(Param("f"), Board.Forums.Count); }
+    string Name() { return Number() < 0 ? "Nothing here" : Board.Forums.Get(Number()).Name; }
+    int Replies(int thread) { return Math.Max(0, Board.PostsOf(thread).Count - 1); }
+    string Last(int thread) {
+        List<Post> posts = Board.PostsOf(thread);
+        return posts.Count == 0 ? "" : posts.Get(posts.Count - 1).Who + ", " + posts.Get(posts.Count - 1).When;
+    }
+    void Start() {
+        if (Number() >= 0 && title != "" && first != "") {
+            Board.Start(Number(), title, (who == "" ? "Guest" : Read.Short(who, 20)) + ": " + first);
+            title = "";
+            first = "";
+        }
+    }
+}

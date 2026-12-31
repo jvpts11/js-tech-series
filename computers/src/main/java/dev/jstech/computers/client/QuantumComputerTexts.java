@@ -43,6 +43,7 @@ final class QuantumComputerTexts {
             "ITS STRUCTURE IS NOT WHOLE");
     static final TextKey COOLING_DOWN = TextKey.of("jsc.quantum_computer.cooling_down", "COOLING DOWN %s%%");
     static final TextKey CALIBRATING_NOW = TextKey.of("jsc.quantum_computer.calibrating_now", "CALIBRATING %s%%");
+    static final TextKey LOST_TO = TextKey.of("jsc.quantum_computer.lost_to", "CALIBRATION LOST: %s");
     static final TextKey SET_A_MODULE = TextKey.of("jsc.quantum_computer.set_a_module",
             "SET A QPU IN ITS CHANDELIER");
     static final TextKey WANTS_POWER = TextKey.of("jsc.quantum_computer.wants_power", "WARMING: NO ENERGY");

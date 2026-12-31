@@ -74,7 +74,7 @@ Table: Parts of the Editor
 | Go to line | Jumps to the line you name. |
 | Bar at the foot | The line and the column you are on. |
 
-You can have up to 8 files open at once. [[Ctrl]]+[[S]] saves the one in front. Open and Save As use the system's own file window. The Editor is the default for text files, so a .txt file opens there. A file holds at most 32,767 characters.
+You can have up to 8 files open at once. [[Ctrl]]+[[S]] saves the one in front. Open and Save As use the system's own file window. The Editor is the default for text files, so a .txt file opens there. A file holds at most 1,048,576 characters.
 
 ## Settings
 

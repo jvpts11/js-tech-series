@@ -38,7 +38,7 @@ Uma instalação no Fedora escreve estas linhas, nesta ordem ({{table}}).
 
 ## Se algo der errado
 
-> [!PROBLEM] comando não encontrado: dnf
+> [!PROBLEM] bash: dnf: comando não encontrado
 > Esse sistema não é o Fedora. O Ubuntu, o Debian, o Linux Mint e o ChromoOS usam o apt, então digite apt no lugar ([](jsc:apt)).
 
 > [!PROBLEM] Erro: não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror

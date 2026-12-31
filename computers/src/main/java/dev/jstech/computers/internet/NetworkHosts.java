@@ -22,6 +22,7 @@ import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.rack.NetworkCabinets;
 import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
@@ -163,6 +164,23 @@ public final class NetworkHosts {
     }
 
     /**
+     * The server called {@code hostname} that stands switched off in a cabinet wired to {@code network}. A machine
+     * that is off is not among the network's computers, so {@link #on} and the index never list it; this is for what
+     * answers for one all the same, its management controller, and walks the network's cabinets to find it.
+     */
+    public static Optional<Host> switchedOff(final NetworkUuid network, final String hostname) {
+        for (final AbstractServerHostBlockEntity cabinet : NetworkCabinets.on(network)) {
+            for (final int slot : cabinet.computerSlots()) {
+                final NodeUuid node = nodeOf(cabinet, slot);
+                if (node != null && !cabinet.unitRunning(slot) && cabinet.hostnameOf(slot).equalsIgnoreCase(hostname)) {
+                    return Optional.of(server(cabinet, slot, node));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
      * Whether {@code host}, as an index keeps it, is still what its block says: in the world, the same node in the
      * same slot, with the same hostname, on or off as it was, and a guest still among those its machine runs. Asks the
      * one block, never the network.
@@ -207,15 +225,19 @@ public final class NetworkHosts {
             if (node == null || !registered.contains(node)) {
                 continue;
             }
-            final IOsHost unit = cabinet.unitHost(slot);
-            final OsDef os = unit.installedOs();
-            final boolean running = cabinet.unitRunning(slot);
-            out.add(new Host(cabinet, slot, new NodeUuid(node), cabinet.unitName(slot), cabinet.hostnameOf(slot),
-                    cabinet.consoleOf(slot), os == null ? null : os.id(), 0, running, null));
-            if (running) {
-                guests(out, cabinet, slot, unit, new NodeUuid(node), cabinet.hostnameOf(slot));
+            final Host server = server(cabinet, slot, new NodeUuid(node));
+            out.add(server);
+            if (server.running()) {
+                guests(out, cabinet, slot, cabinet.unitHost(slot), server.node(), server.hostname());
             }
         }
+    }
+
+    /* The server in the cabinet's {@code slot} as a computer of its own, on or off. */
+    private static Host server(final AbstractServerHostBlockEntity cabinet, final int slot, final NodeUuid node) {
+        final OsDef os = cabinet.unitHost(slot).installedOs();
+        return new Host(cabinet, slot, node, cabinet.unitName(slot), cabinet.hostnameOf(slot),
+                cabinet.consoleOf(slot), os == null ? null : os.id(), 0, cabinet.unitRunning(slot), null);
     }
 
     /* Whether a guest or zone still runs on its machine, which is still on, under the same name and node. */

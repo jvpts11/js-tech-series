@@ -18,8 +18,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Where the apps of one portable are on its player's game: the network app's tab, the item or the craft chosen, how
  * many, what the search says and whether the deposit is open; the item the alerts are choosing or setting a level
- * for; the Messenger's room and what is being typed in it; the picture chosen in the gallery; what the camera last
- * did; how near the map is. Kept while the player is in the world, so an app opens where it was left.
+ * for; the picture chosen in the gallery; what the camera last did; how near the map is. Kept while the player is in
+ * the world, so an app opens where it was left.
  */
 public final class MobileAppState implements IMobileTyping {
 
@@ -34,10 +34,9 @@ public final class MobileAppState implements IMobileTyping {
     private boolean pickingWatch;
     @Nullable
     private StorageKey watching;
-    private String room = "";
-    private String draft = "";
     private int picture = -1;
     private Text cameraNote = Text.EMPTY;
+    private long cameraNotedAt;
     private int zoom = 1;
     private Field typing = Field.NONE;
     private boolean menuOpen;
@@ -51,16 +50,23 @@ public final class MobileAppState implements IMobileTyping {
     /* The Wi-Fi network whose password is asked, by its id, and what has been typed of it. */
     private String wifiAsked = "";
     private String wifiPassword = "";
-    /* The note open in the notes app: its number (NEW_NOTE for one not saved yet, NO_NOTE for none), its words. */
+    /*
+     * The note open in the notes app: its number, NO_NOTE for none, and below that for one the device has not numbered
+     * yet, each new one its own; and its words.
+     */
     private int noteNumber = NO_NOTE;
+    private int lastNew = NO_NOTE;
+    /* The new note sent whose number has not come back, 0 for none. */
+    private int awaited;
+    private boolean noteLeft;
     private String noteText = "";
+    private int noteSeen;
     private boolean noteChanged;
     /* The line of the note picked, for the bubble that copies it; -1 for none, ALL_LINES for the whole note. */
     private int noteLine = -1;
     private boolean sharing;
-    /* A note closed with changes not yet sent to the device, which the app sends at its next tick. */
-    @Nullable
-    private NoteDraft unsaved;
+    /* The notes closed with changes not yet sent to the device, which the app sends in turn, one a tick. */
+    private final List<NoteDraft> unsaved = new ArrayList<>();
     /* The song row picked in the music player, which its soft key or a second tap plays. */
     private int song = -1;
 
@@ -83,8 +89,9 @@ public final class MobileAppState implements IMobileTyping {
     /** The longest a search or a message runs. */
     public static final int MOST_TYPED = 200;
     private static final int MOST_ZOOM = 4;
-    /** The notes app's note numbers for a note not saved yet and for none open, and the line pick of all of it. */
-    public static final int NEW_NOTE = -1;
+    /* How long what the camera last did is said. */
+    private static final long CAMERA_NOTE_MILLIS = 4_000L;
+    /** The notes app's note number for none open, and the line pick of all of it. */
     public static final int NO_NOTE = -2;
     public static final int ALL_LINES = -2;
 
@@ -129,20 +136,13 @@ public final class MobileAppState implements IMobileTyping {
         return watching;
     }
 
-    public String room() {
-        return room;
-    }
-
-    public String draft() {
-        return draft;
-    }
-
     public int picture() {
         return picture;
     }
 
+    /** What the camera last did, for a few seconds after it did it; empty once they are over. */
     public Text cameraNote() {
-        return cameraNote;
+        return System.currentTimeMillis() - cameraNotedAt > CAMERA_NOTE_MILLIS ? Text.EMPTY : cameraNote;
     }
 
     /** How many blocks each pixel of the map covers: 1, 2 or 4. */
@@ -205,21 +205,6 @@ public final class MobileAppState implements IMobileTyping {
         watching = key;
         pickingWatch = false;
         typing = Field.NONE;
-    }
-
-    /** Opens the Messenger's room {@code named}; empty for the list of rooms. */
-    public void room(final String named) {
-        // What was being written was for the room it was written in, never sent on to another.
-        if (!named.equals(room)) {
-            draft = "";
-        }
-        room = named;
-        typing = named.isEmpty() ? Field.NONE : Field.MESSAGE;
-    }
-
-    /** What was typed is sent: the draft starts again. */
-    public void sent() {
-        draft = "";
     }
 
     /** The Crypto Wallet's page shown. */
@@ -289,6 +274,7 @@ public final class MobileAppState implements IMobileTyping {
     /** What the camera last did, said under its shutter. */
     public void cameraNote(final Text note) {
         cameraNote = note;
+        cameraNotedAt = System.currentTimeMillis();
     }
 
     /** Brings the map nearer, with {@code nearer}, or takes it further. */
@@ -306,7 +292,6 @@ public final class MobileAppState implements IMobileTyping {
     public boolean type(final char letter) {
         switch (typing) {
             case SEARCH -> search = clip(search + letter);
-            case MESSAGE -> draft = clip(draft + letter);
             case WALLET_TO -> {
                 walletTo = walletTo.length() < ADDRESS_LETTERS && Character.isLetterOrDigit(letter)
                         ? walletTo + Character.toLowerCase(letter) : walletTo;
@@ -361,7 +346,6 @@ public final class MobileAppState implements IMobileTyping {
     public boolean erase() {
         switch (typing) {
             case SEARCH -> search = search.isEmpty() ? search : search.substring(0, search.length() - 1);
-            case MESSAGE -> draft = draft.isEmpty() ? draft : draft.substring(0, draft.length() - 1);
             case WALLET_TO -> {
                 walletTo = walletTo.isEmpty() ? walletTo : walletTo.substring(0, walletTo.length() - 1);
                 walletRefusal = 0;
@@ -387,7 +371,7 @@ public final class MobileAppState implements IMobileTyping {
 
     /**
      * Goes back a step inside an app, from an item to its list, from the deposit to the device, from a level to the
-     * watched items, from a room to the rooms; false when the app is at its first page and the system goes back.
+     * watched items; false when the app is at its first page and the system goes back.
      */
     @Override
     public boolean back() {
@@ -405,10 +389,6 @@ public final class MobileAppState implements IMobileTyping {
             pickingWatch = false;
             watching = null;
             typing = Field.NONE;
-            return true;
-        }
-        if (!room.isEmpty()) {
-            room("");
             return true;
         }
         if (walletPage != WALLET_MAIN) {
@@ -434,6 +414,7 @@ public final class MobileAppState implements IMobileTyping {
     public void openNote(final int number, final String title, final String text) {
         noteNumber = number;
         noteText = text.isEmpty() ? title : title + "\n" + text;
+        noteSeen = noteText.length();
         noteChanged = false;
         noteLine = -1;
         sharing = false;
@@ -442,7 +423,8 @@ public final class MobileAppState implements IMobileTyping {
 
     /** Starts a new note. */
     public void newNote() {
-        openNote(NEW_NOTE, "", "");
+        lastNew--;
+        openNote(lastNew, "", "");
     }
 
     /** Whether a note is open. */
@@ -450,7 +432,7 @@ public final class MobileAppState implements IMobileTyping {
         return noteNumber != NO_NOTE;
     }
 
-    /** The open note's number, NEW_NOTE for one not saved yet. */
+    /** The open note's number, below NO_NOTE for one the device has not numbered yet. */
     public int noteNumber() {
         return noteNumber;
     }
@@ -532,11 +514,12 @@ public final class MobileAppState implements IMobileTyping {
     public void closeNote() {
         if (noteOpen() && noteChanged && !noteText.isBlank()) {
             final int end = noteText.indexOf('\n');
-            unsaved = new NoteDraft(noteNumber, end < 0 ? noteText : noteText.substring(0, end),
-                    end < 0 ? "" : noteText.substring(end + 1));
-        } else if (noteChanged && noteNumber >= 0) {
-            unsaved = new NoteDraft(noteNumber, "", "");
+            unsaved.add(new NoteDraft(noteNumber, end < 0 ? noteText : noteText.substring(0, end),
+                    end < 0 ? "" : noteText.substring(end + 1)));
+        } else if (noteChanged && (noteNumber >= 0 || noteNumber == awaited)) {
+            unsaved.add(new NoteDraft(noteNumber, "", ""));
         }
+        noteLeft |= noteOpen();
         noteNumber = NO_NOTE;
         noteText = "";
         noteChanged = false;
@@ -545,18 +528,57 @@ public final class MobileAppState implements IMobileTyping {
         typing = Field.NONE;
     }
 
-    /** The note closed with changes, to be sent to the device, once; null for none. */
+    /**
+     * The note closed with changes, to be sent to the device, once; null for none, and for a new one whose first words
+     * are on their way: it goes once the device has given it its number, so it is never written twice.
+     */
     @Nullable
     public NoteDraft takeUnsaved() {
-        final NoteDraft taken = unsaved;
-        unsaved = null;
-        return taken;
+        return unsaved.isEmpty() || awaited != 0 && unsaved.getFirst().number() < NO_NOTE ? null
+                : unsaved.removeFirst();
     }
 
-    /** The open note as it would be saved now, or null when nothing changed, or while it has no words. */
+    /** Whether the open note grew since this was last asked, so its end is brought into sight. */
+    public boolean takeNoteTyped() {
+        final boolean grew = noteText.length() > noteSeen;
+        noteSeen = noteText.length();
+        return grew;
+    }
+
+    /** Whether a note was closed since this was last asked, which the device is told. */
+    public boolean takeNoteLeft() {
+        final boolean left = noteLeft;
+        noteLeft = false;
+        return left;
+    }
+
+    /**
+     * The device's answer to a new note sent as {@code asked}: it is the note {@code number} from now on, whether it
+     * is still open or was closed meanwhile; -1 when the device had no room for it, which it says itself.
+     */
+    public void numbered(final int asked, final int number) {
+        if (asked >= NO_NOTE || asked != awaited) {
+            return;
+        }
+        awaited = 0;
+        if (noteNumber == asked && number >= 0) {
+            noteNumber = number;
+        }
+        if (number < 0) {
+            unsaved.removeIf(draft -> draft.number() == asked);
+        } else {
+            unsaved.replaceAll(draft -> draft.number() == asked
+                    ? new NoteDraft(number, draft.title(), draft.text()) : draft);
+        }
+    }
+
+    /**
+     * The open note as it would be saved now, or null when nothing changed, while it has no words, or while a new one
+     * waits for its number.
+     */
     @Nullable
     public NoteDraft draftIfChanged() {
-        if (!noteOpen() || !noteChanged || noteText.isBlank()) {
+        if (!noteOpen() || !noteChanged || noteText.isBlank() || awaited != 0 && noteNumber < NO_NOTE) {
             return null;
         }
         final int end = noteText.indexOf('\n');
@@ -564,11 +586,13 @@ public final class MobileAppState implements IMobileTyping {
                 end < 0 ? "" : noteText.substring(end + 1));
     }
 
-    /** The open note was saved under {@code number}: it is that note now, with nothing left to send. */
-    public void saved(final int number) {
+    /** The open note was sent as it is, with nothing left to send; a new one waits for the number the device gives. */
+    public void noteSent() {
         if (noteOpen()) {
-            noteNumber = number;
             noteChanged = false;
+            if (noteNumber < NO_NOTE) {
+                awaited = noteNumber;
+            }
         }
     }
 
@@ -585,7 +609,7 @@ public final class MobileAppState implements IMobileTyping {
     /**
      * A note to be written on the device.
      *
-     * @param number its number, NEW_NOTE for a new one
+     * @param number its number, below NO_NOTE for a new one
      * @param title  its first line
      * @param text   the rest
      */
@@ -627,7 +651,6 @@ public final class MobileAppState implements IMobileTyping {
     public enum Field {
         NONE,
         SEARCH,
-        MESSAGE,
         WALLET_TO,
         WALLET_AMOUNT,
         WIFI_PASSWORD,

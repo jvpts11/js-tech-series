@@ -856,6 +856,17 @@ public final class NetworkIndex {
         return out;
     }
 
+    /**
+     * What a craft plans on: what is free, and what the holds the request {@code operation} may spend keep (those of
+     * the request being made now, when it is null or was let spend none). A plan made on what is free alone would
+     * read what was held for it as missing, and bring or make again what the network already has.
+     */
+    public Map<StorageKey, Long> planningStock(@Nullable final UUID operation) {
+        final Map<StorageKey, Long> out = snapshot();
+        handLocks.spendableBy(operation).forEach((key, held) -> out.merge(key, held, Long::sum));
+        return out;
+    }
+
     // Locking (reservations for in-flight Operations)
 
     public Allocation lock(final UUID operation, final StorageKey key, final long demand) {
@@ -1023,6 +1034,19 @@ public final class NetworkIndex {
             }
         }
         return weight;
+    }
+
+    /** Whether the network has servers and not one of them takes anything new, for want of a system. */
+    static boolean nothingKeeps(final ServerLevel level, final NetworkUuid network) {
+        boolean any = false;
+        for (final ServerNode server : NetworkSystem.get(level).serversOf(network)) {
+            final ServerStore store = storeOf(level, server.nodeUuid());
+            if (store != null && store.keeps()) {
+                return false;
+            }
+            any |= store != null;
+        }
+        return any;
     }
 
     // DROP (destruction, irreversible; only the Mainframe Maintenance tab calls this)

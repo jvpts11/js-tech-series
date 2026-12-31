@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 20,
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     },
     {
       "count": 4,
@@ -15,7 +15,7 @@
     },
     {
       "count": 8,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     },
     {
       "count": 4,
@@ -23,7 +23,7 @@
     },
     {
       "count": 2,
-      "item": "minecraft:glass_pane"
+      "tag": "c:glass_panes/colorless"
     },
     {
       "count": 1,

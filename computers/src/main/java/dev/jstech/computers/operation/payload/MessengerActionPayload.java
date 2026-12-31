@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
+import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -15,47 +17,46 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Client to server: everything one messenger window asks of the network's service.
+ * Client to server: what one Messenger window asks of the network's service.
  *
- * <p>One payload for all of it rather than four nearly identical ones: what differs between opening a
- * conversation, saying something, nudging and closing is a word and a line of text, and four types that
- * carry the same two fields is four places for them to drift apart.
+ * @param hostPos    the computer the window is on
+ * @param monitorPos the glass it is seen on
+ * @param act        what is asked, by {@link MessengerAct}'s id
+ * @param room       the conversation or the room it is about, empty for none
+ * @param words      what the act says its words are
  */
-public record MessengerActionPayload(IHostAddress hostPos, IHostAddress monitorPos, int action,
-                                     String room, String text) implements CustomPacketPayload {
+public record MessengerActionPayload(IHostAddress hostPos, IHostAddress monitorPos, String act, String room,
+                                     List<String> words) implements CustomPacketPayload {
 
-    /** Say nothing, only ask for the state of a room, and say this window is open. */
-    public static final int LOOK = 0;
+    /** The most words one act has, and the longest one runs: a picture somebody drew to be known by. */
+    public static final int MOST_WORDS = 256;
+    public static final int MOST_LETTERS = 8_192;
+    /** The longest conversation's name: two whole addresses. */
+    public static final int MOST_ROOM = 192;
+    private static final int MOST_ACT = 24;
 
-    /** Say something in a room. */
-    public static final int SAY = 1;
-
-    /** Nudge the room, which is a message with no words. */
-    public static final int NUDGE = 2;
-
-    /** Say this window is closed, so the service stops counting the memory it was holding for it. */
-    public static final int LEAVE = 3;
-
-    /** Ask for the conversations the service keeps, which only its own server is answered. */
-    public static final int KEPT = 4;
-
-    /** Delete the kept conversation in the room named, at the service's own server. */
-    public static final int DELETE = 5;
-
-    /** Delete every kept conversation, at the service's own server. */
-    public static final int DELETE_ALL = 6;
-
-    public static final CustomPacketPayload.Type<MessengerActionPayload> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "messenger_action"));
+    public static final CustomPacketPayload.Type<MessengerActionPayload> TYPE = new CustomPacketPayload.Type<>(
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "messenger_action"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MessengerActionPayload> STREAM_CODEC =
             StreamCodec.composite(
                     IHostAddress.STREAM_CODEC, MessengerActionPayload::hostPos,
                     IHostAddress.STREAM_CODEC, MessengerActionPayload::monitorPos,
-                    ByteBufCodecs.VAR_INT, MessengerActionPayload::action,
-                    ByteBufCodecs.stringUtf8(48), MessengerActionPayload::room,
-                    ByteBufCodecs.stringUtf8(256), MessengerActionPayload::text,
+                    ByteBufCodecs.stringUtf8(MOST_ACT), MessengerActionPayload::act,
+                    ByteBufCodecs.stringUtf8(MOST_ROOM), MessengerActionPayload::room,
+                    ByteBufCodecs.stringUtf8(MOST_LETTERS).apply(ByteBufCodecs.list(MOST_WORDS)),
+                    MessengerActionPayload::words,
                     MessengerActionPayload::new);
+
+    public MessengerActionPayload {
+        words = List.copyOf(words);
+    }
+
+    /** {@code act} about {@code room}, with its words. */
+    public static MessengerActionPayload of(final IHostAddress host, final IHostAddress monitor,
+                                            final MessengerAct act, final String room, final List<String> words) {
+        return new MessengerActionPayload(host, monitor, act.id(), room, words);
+    }
 
     @Override
     public CustomPacketPayload.Type<MessengerActionPayload> type() {

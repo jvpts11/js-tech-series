@@ -29,9 +29,13 @@ public final class StartTiles {
     /** The most tiles one Start menu keeps. */
     public static final int MAX = 24;
 
-    /** What a fresh machine's Start carries: the everyday programs, the System Monitor and the network wide. */
+    /**
+     * What a fresh machine's Start carries: the everyday programs, those of the network, and the System Monitor and the
+     * Network Manager wide. One the machine has not got yet takes its place once it is installed.
+     */
     private static final List<String> DEFAULTS = List.of("files:m", "calculator:m", "system_monitor:w",
-            "settings:m", "editor:s", "command_prompt:s", "paint:s", "minesweeper:s", "network_manager:w");
+            "settings:m", "media_player:w", "messenger:m", "remote_desktop_connection:w", "network:m", "paint:m",
+            "network_manager:w");
 
     private StartTiles() {
     }

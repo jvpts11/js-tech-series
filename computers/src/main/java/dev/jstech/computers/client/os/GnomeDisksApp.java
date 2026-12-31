@@ -166,6 +166,14 @@ public final class GnomeDisksApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("device", () -> this.device, told -> this.device = told)
+                .number("array", () -> this.array, told -> this.array = told)
+                .whole("part", () -> this.chosenStart, told -> this.chosenStart = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         this.disks.close();
         OPEN.remove(this);
@@ -300,10 +308,10 @@ public final class GnomeDisksApp implements IDesktopApp {
                 }
                 if (hit.value() == BUTTON_ADD && part == null && this.chosenStart >= 0L) {
                     this.create(disk, this.chosenStart);
-                } else if (hit.value() == BUTTON_REMOVE && part != null && !part.mounted()) {
+                } else if (hit.value() == BUTTON_REMOVE && part != null && !part.inUse()) {
                     this.deleteAsked(disk, part);
                 } else if (hit.value() == BUTTON_GEAR && part != null) {
-                    this.open(List.of(item(DiskToolTexts.GD_FORMAT_PARTITION, !part.mounted(),
+                    this.open(List.of(item(DiskToolTexts.GD_FORMAT_PARTITION, !part.inUse(),
                                     () -> this.format(disk, part)),
                             item(DiskToolTexts.GD_RESIZE, part.fileSystem() != null, () -> this.resize(disk, part))),
                             mouseX, mouseY);
@@ -528,9 +536,10 @@ public final class GnomeDisksApp implements IDesktopApp {
                 : part.fileSystem().displayName();
         final String[][] rows = {
                 {GameText.resolve(DiskToolTexts.GD_SIZE), tb(part.sizeMb())},
-                {GameText.resolve(DiskToolTexts.GD_CONTENTS), GameText.resolve((part.mounted()
-                        ? DiskToolTexts.GD_MOUNTED : DiskToolTexts.GD_NOT_MOUNTED).with(fs))},
-                {GameText.resolve(DiskToolTexts.GD_DEVICE), device(disk) + part.number()},
+                {GameText.resolve(DiskToolTexts.GD_CONTENTS), GameText.resolve(!part.folder().isEmpty()
+                        ? DiskToolTexts.GD_MOUNTED_AT.with(fs, "/" + part.folder())
+                        : (part.mounted() ? DiskToolTexts.GD_MOUNTED : DiskToolTexts.GD_NOT_MOUNTED).with(fs))},
+                {GameText.resolve(DiskToolTexts.GD_DEVICE), "/dev/" + disk.linux(part.number())},
         };
         int ry = y;
         for (final String[] row : rows) {
@@ -662,7 +671,7 @@ public final class GnomeDisksApp implements IDesktopApp {
     }
 
     private static String device(final DiskReport.Disk disk) {
-        return "/dev/sd" + (char) ('a' + disk.index());
+        return "/dev/" + disk.linux();
     }
 
     /* A serial number made from the model, the same every time the disk is shown. */

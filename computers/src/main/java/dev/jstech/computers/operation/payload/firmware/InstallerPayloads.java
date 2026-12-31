@@ -196,6 +196,7 @@ public final class InstallerPayloads {
                 resize(machine, flow);
             }
             case InstallerActionPayload.ACTION_FORMAT_AS -> flow.formatAs(payload.text());
+            case InstallerActionPayload.ACTION_MOUNT -> flow.mount(payload.text(), payload.amount());
             case InstallerActionPayload.ACTION_SHRINK -> flow.shrinkTo(payload.amount());
             case InstallerActionPayload.ACTION_MIRROR_DISK -> flow.mirrorOn(payload.value());
             case InstallerActionPayload.ACTION_DELETE_PARTITION ->
@@ -282,7 +283,7 @@ public final class InstallerPayloads {
         if (flow.page() != InstallerPage.DONE) {
             return;
         }
-        finishOn(machine, flow);
+        OsInstallRunner.leave(machine, flow);
         player.closeContainer();
         machine.setPowered(false);
     }
@@ -296,7 +297,7 @@ public final class InstallerPayloads {
         if (flow.page() != InstallerPage.DONE || !machine.liveSession()) {
             return;
         }
-        finishOn(machine, flow);
+        OsInstallRunner.leave(machine, flow);
         MonitorBlock.openSession(player, level, payload.monitorPos(), payload.hostPos());
     }
 
@@ -308,17 +309,6 @@ public final class InstallerPayloads {
         }
     }
 
-    /* What ending the installer leaves: no installer, the copy done, and the disk it wrote booted first. */
-    private static void finishOn(final IOsHost machine, final InstallerFlow flow) {
-        final int slot = flow.targetSlot();
-        machine.setInstaller(null);
-        machine.setInstalling(null);
-        machine.setPendingInstallSlot(IOsHost.NO_PENDING_INSTALL);
-        if (slot >= 0) {
-            machine.setBootDiskSlot(slot);
-        }
-    }
-
     /** The last page's one action: restart into the system that was just written. */
     private static void reboot(final IOsHost machine, final ServerPlayer player,
                                final ServerLevel level, final InstallerActionPayload payload,
@@ -327,7 +317,7 @@ public final class InstallerPayloads {
         if (flow.page() != InstallerPage.DONE) {
             return;
         }
-        finishOn(machine, flow);
+        OsInstallRunner.leave(machine, flow);
         machine.setNeedsPost(true);
         /*
          * A restart is a restart: the machine tests itself again and then brings the system up from the

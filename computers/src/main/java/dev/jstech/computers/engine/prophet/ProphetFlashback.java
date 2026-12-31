@@ -79,7 +79,9 @@ final class ProphetFlashback {
         }
         final long moment = now - ticksAgo;
         for (final OperationRecord record : core.recentOperations()) {
-            if (record.settledAt() <= moment || record.key() == null || record.moved() <= 0) {
+            if (record.settledAt() <= moment || record.key() == null || record.moved() <= 0
+                    // A SAMPLE of a stock reads days, and one of a database plans: neither took the item away.
+                    || record.type() == OperationRecord.TYPE_SAMPLE && !record.asked().isEmpty()) {
                 continue;
             }
             final long change = switch (record.type()) {

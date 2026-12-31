@@ -46,7 +46,22 @@ public final class FramesServicesLayout {
     /* Where each column of the table starts, in thousandths: name, status, startup type. */
     private static final int[] COLUMNS = {0, 515, 728};
 
+    /* The two panes on a glass too narrow for them whole: the table's words come first. */
+    private static final int NARROW_FROM = 440;
+    private static final int NARROW_TREE_W = 62;
+    private static final int NARROW_ACTIONS_W = 74;
+
     private FramesServicesLayout() {
+    }
+
+    /** How wide the tree is in a window {@code width} wide. */
+    public static int treeW(final int width) {
+        return width < NARROW_FROM ? NARROW_TREE_W : TREE_W;
+    }
+
+    /** How wide the Actions pane is in a window {@code width} wide. */
+    public static int actionsW(final int width) {
+        return width < NARROW_FROM ? NARROW_ACTIONS_W : ACTIONS_W;
     }
 
     /** Where column {@code column} of the table starts, inside a table {@code tableW} wide. */
@@ -66,7 +81,7 @@ public final class FramesServicesLayout {
 
     /** The window laid out {@code width} by {@code height}, with every line of the Actions pane; for its test. */
     public static GuiLayout layout(final int width, final int height) {
-        return MmcLayout.layout(width, height, TREE_W, ACTIONS_W, 1, MOST_LINES, 0);
+        return MmcLayout.layout(width, height, treeW(width), actionsW(width), 1, MOST_LINES, 0);
     }
 
     /**

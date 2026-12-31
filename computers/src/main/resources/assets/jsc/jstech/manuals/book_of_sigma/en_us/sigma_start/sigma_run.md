@@ -13,8 +13,10 @@ Table: The sigma command
 | Command | What it does |
 | --- | --- |
 | `sigma run <file> [--heap <n>M] [arguments]` | Starts a program. The word start does the same. |
+| `sigma run [folder] [--heap <n>M] [-- arguments]` | Builds every source of a folder as one program and starts it. With no name, the folder you are in. |
 | `sigma build <source> [--isa <isa>[,<isa>...]]` | Builds a program for one instruction set, or for several at once ([](jsc:sigma_compile)). |
 | `sigma stop <id>` | Stops a running program. The word kill does the same. |
+| `sigma log <id>` | Shows the last lines a running program printed, up to 200. |
 | `sigma ps` | Lists the running programs. The word list does the same, and so does sigma alone. |
 
 ## Running a program
@@ -35,6 +37,12 @@ Table: The files sigma run takes
 | Any other ending | Refused: "hello.txt is not a Σ# program". |
 
 When you run a source file, the runtime compiles it first, for this computer's own processor and with the newest language version. It writes no listing, and the settings of a project do not apply to that compile.
+
+## A program in several files
+
+A source file is compiled alone, so one that uses a class of another file does not build by itself, and the runtime says so. Go to the program's folder and type sigma run with nothing after it: every source there is built together, and the program starts. From somewhere else, give the folder's name, as sigma run game. How to split a program into files is in [](jsc:sigma_namespaces_using).
+
+To hand arguments to a program started this way, write them after two dashes: sigma run -- hard night.
 
 ## Running a program by its name
 
@@ -78,7 +86,7 @@ Table: What sigma ps shows
 | Column | What it shows |
 | --- | --- |
 | id | The number that sigma stop takes. |
-| name | The program's name, cut to 20 characters, with a ~ when it is cut. |
+| name | The name the program gave itself, or its file's, cut to 20 characters, with a ~ when it is cut. |
 | state | running, parked (it waits for something outside it), finished, halted (it stopped on a mistake), or input (it waits for the keyboard). |
 | memory | The memory the program holds, out of the heap it was given, in KB (or in bytes when it is under 1,024). |
 

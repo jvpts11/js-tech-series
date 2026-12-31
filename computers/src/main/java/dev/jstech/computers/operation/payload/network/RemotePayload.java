@@ -10,15 +10,20 @@ package dev.jstech.computers.operation.payload.network;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
+import dev.jstech.computers.os.boot.BootSequence;
+import dev.jstech.computers.remote.ControllerReadings;
 import dev.jstech.computers.remote.RemoteLine;
+import dev.jstech.computers.remote.ServerControllers;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
+import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -41,6 +46,9 @@ public final class RemotePayload {
     public static final int MOST_USERS = 32;
     /** The longest player name: the game's own limit. */
     public static final int MOST_NAME = 16;
+    /* The steps of a system coming up, as many as a sequence has. */
+    private static final StreamCodec<ByteBuf, List<Text>> STEPS =
+            TextCodecs.STREAM_CODEC.apply(ByteBufCodecs.list(BootSequence.MOST_LINES));
 
     private RemotePayload() {
     }
@@ -215,6 +223,7 @@ public final class RemotePayload {
                         buf.writeBoolean(target.federated());
                         buf.writeBoolean(target.recent());
                         buf.writeUtf(TextBounds.clip(target.number(), MOST_TEXT), MOST_TEXT);
+                        buf.writeBoolean(target.waits());
                     }
                 },
                 buf -> {
@@ -224,7 +233,7 @@ public final class RemotePayload {
                     final List<Target> targets = new ArrayList<>(count);
                     for (int i = 0; i < count; i++) {
                         targets.add(new Target(buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
-                                buf.readBoolean(), buf.readBoolean(), buf.readUtf(MOST_TEXT)));
+                                buf.readBoolean(), buf.readBoolean(), buf.readUtf(MOST_TEXT), buf.readBoolean()));
                     }
                     return new Targets(host, self, targets);
                 });
@@ -240,11 +249,12 @@ public final class RemotePayload {
     }
 
     /**
-     * A computer to connect to: its given name, full name, address, whether federated, whether recent, and the
-     * telephone number its network is reached at over the asking computer's call, empty for none.
+     * A computer to connect to: its given name, full name, address, whether federated, whether recent, the telephone
+     * number its network is reached at over the asking computer's call, empty for none, and whether PC Elsewhere waits
+     * for calls on it.
      */
     public record Target(String name, String fullName, String address, boolean federated, boolean recent,
-                         String number) {
+                         String number, boolean waits) {
     }
 
     /**
@@ -673,16 +683,20 @@ public final class RemotePayload {
      * @param mgmt     the controller's full name
      * @param address  the address it answers at
      * @param powered  whether its power is on
-     * @param running  whether its system is up
+     * @param running  whether it is on with parts that make a computer
      * @param os       its system's name, empty for none
      * @param cpus     how many processors it holds
      * @param cpuMhz   their clock
      * @param ramMb    its memory
      * @param disks    how many disks it holds
+     * @param screen   what is on its own screen
+     * @param started  the steps its system has reached while it comes up, empty at any other time
+     * @param readings what the controller reads of its parts, its power, its heat and its log
      */
     public record ControllerState(IHostAddress host, String name, boolean found, String server, String hostname,
                                   String mgmt, String address, boolean powered, boolean running, String os,
-                                  int cpus, int cpuMhz, int ramMb, int disks) implements CustomPacketPayload {
+                                  int cpus, int cpuMhz, int ramMb, int disks, ServerControllers.Screen screen,
+                                  List<Text> started, ControllerReadings readings) implements CustomPacketPayload {
 
         public static final CustomPacketPayload.Type<ControllerState> TYPE = typeOf("controller_state");
         public static final StreamCodec<RegistryFriendlyByteBuf, ControllerState> STREAM_CODEC = StreamCodec.of(
@@ -701,11 +715,16 @@ public final class RemotePayload {
                     buf.writeVarInt(p.cpuMhz());
                     buf.writeVarInt(p.ramMb());
                     buf.writeVarInt(p.disks());
+                    buf.writeVarInt(p.screen().id());
+                    STEPS.encode(buf, p.started());
+                    ControllerReadings.STREAM_CODEC.encode(buf, p.readings());
                 },
                 buf -> new ControllerState(IHostAddress.STREAM_CODEC.decode(buf), buf.readUtf(MOST_TEXT),
                         buf.readBoolean(), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT), buf.readUtf(MOST_TEXT),
                         buf.readUtf(MOST_TEXT), buf.readBoolean(), buf.readBoolean(), buf.readUtf(MOST_TEXT),
-                        buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+                        buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                        ServerControllers.Screen.byId(buf.readVarInt()), STEPS.decode(buf),
+                        ControllerReadings.STREAM_CODEC.decode(buf)));
 
         public ControllerState {
             name = TextBounds.clip(name, MOST_TEXT);
@@ -714,11 +733,14 @@ public final class RemotePayload {
             mgmt = TextBounds.clip(mgmt, MOST_TEXT);
             address = TextBounds.clip(address, MOST_TEXT);
             os = TextBounds.clip(os, MOST_TEXT);
+            started = List.copyOf(started.size() > BootSequence.MOST_LINES
+                    ? started.subList(0, BootSequence.MOST_LINES) : started);
         }
 
         /** No server answers to the name. */
         public static ControllerState none(final IHostAddress host, final String name) {
-            return new ControllerState(host, name, false, "", "", "", "", false, false, "", 0, 0, 0, 0);
+            return new ControllerState(host, name, false, "", "", "", "", false, false, "", 0, 0, 0, 0,
+                    ServerControllers.Screen.DARK, List.of(), ControllerReadings.NONE);
         }
 
         @Override

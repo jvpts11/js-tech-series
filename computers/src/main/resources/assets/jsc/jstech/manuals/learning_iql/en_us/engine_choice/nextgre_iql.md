@@ -35,7 +35,21 @@ Table: NextgreIQL versions by era
 | Advanced | 16 |
 | Exa | 18 |
 
-It keeps no views and no procedures. Your databases and your jobs work as on any engine ([](jsc:databases_master)).
+It keeps views and procedures ([](jsc:iql_views)), and your databases and your jobs work as on any engine ([](jsc:databases_master)).
+
+When a statement is done, NextgreIQL answers with a tag: the statement's own name, and how many rows it changed.
+
+Table: What NextgreIQL answers
+
+| You type | It answers |
+| --- | --- |
+| `CREATE TABLE orders (id INT)` | `CREATE TABLE` |
+| `INSERT INTO orders VALUES (1), (2)` | `INSERT 0 2` |
+| `DELETE FROM orders WHERE id = 1` | `DELETE 1` |
+| `CREATE VIEW low AS QUERY * FROM items WHERE qty < 64` | `CREATE VIEW` |
+| `USE shop` | `You are now connected to database "shop".` |
+
+The nought after an INSERT is always there, and means nothing. A refusal begins with ERROR.
 
 ## Showing a plan with EXPLAIN
 
@@ -87,7 +101,7 @@ The answer names the plan the engine chose, how many plans it weighed, and the f
 
 EXPLAIN SELECT shows where the items would come from, without moving anything. The answer gives the quantity, the item, how many servers would hand it over, and the cost in ticks.
 
-EXPLAIN also takes a QUERY with FROM, and tells you what the query read and where ([](jsc:near_data)).
+EXPLAIN also takes a QUERY, and tells you what the query read and where ([](jsc:near_data)).
 
 ## ANALYZE on its own
 
@@ -108,7 +122,7 @@ The Mainframe keeps the last 16 plans, and the Studio's History tab lists them. 
 > [!PROBLEM] The answer is "syntax: unknown verb: EXPLAIN".
 > You typed it after iql at a prompt, or the network runs another engine. Use the Nextgre Planner Studio, on a network that runs NextgreIQL.
 
-> [!PROBLEM] The answer is "EXPLAIN shows the plans of CRAFT, SELECT and a QUERY with FROM".
+> [!PROBLEM] The answer is "EXPLAIN shows the plans of CRAFT, SELECT and QUERY".
 > Put EXPLAIN only before one of those three.
 
 > [!PROBLEM] The answer is "EXPLAIN needs a statement to explain".

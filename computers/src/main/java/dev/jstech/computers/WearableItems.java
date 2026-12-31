@@ -48,9 +48,12 @@ public final class WearableItems {
     /** Lights the cables round the wearer by kind, and puts them out again; the player's game does it alone. */
     public static final KeyAction GLASSES_CABLES = KeyActions.declare(KeyAction.builder(id("glasses_cables"),
             CABLES_KEY).key(GLFW.GLFW_KEY_V));
-    /** Opens the desktop of the computer looked at, or of the one the glasses lead to, in the air. */
+    /**
+     * Opens the desktop of the computer looked at, or of the one the glasses lead to, in the air. Y, until the player
+     * changes it: B, beside the key that lights the cables, opens the body's screen in every mod of the series.
+     */
     public static final KeyAction GLASSES_DESKTOP = KeyActions.declare(KeyAction.builder(id("glasses_desktop"),
-            DESKTOP_KEY).key(GLFW.GLFW_KEY_B));
+            DESKTOP_KEY).key(GLFW.GLFW_KEY_Y));
 
     /* Glasses stop no blow: what they are made of only says how they are put on. */
     private static final DeferredRegister<ArmorMaterial> MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL,

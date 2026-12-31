@@ -22,11 +22,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:lithium_hydroxide_dust"
+      "tag": "c:dusts/lithium_hydroxide"
     },
     {
       "count": 1,
-      "item": "jscore:phosphorus_dust"
+      "tag": "c:dusts/phosphorus"
     }
   ]
 }

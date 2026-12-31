@@ -59,9 +59,21 @@ public final class ClusterBook {
     private ClusterBook() {
     }
 
-    /** Registers the book, once, from the mod's constructor. */
+    /** Registers the book, once, from the mod's constructor, and starts looking after what it manages. */
     public static void listen() {
         CoreStates.register(STATE);
+        ClusterAlerts.listen();
+    }
+
+    /** The networks whose managers have servers in a group. */
+    public static List<NetworkUuid> managing(final MinecraftServer server) {
+        final List<NetworkUuid> out = new ArrayList<>();
+        for (final Map.Entry<String, Network> entry : STATE.get(server).networks().entrySet()) {
+            if (entry.getValue().groups().values().stream().anyMatch(members -> !members.isEmpty())) {
+                NetworkUuid.parse(entry.getKey()).ifPresent(out::add);
+            }
+        }
+        return out;
     }
 
     /** Sets the admin password of the server {@code node}; empty takes it away. */

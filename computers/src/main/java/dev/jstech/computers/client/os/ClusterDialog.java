@@ -20,7 +20,7 @@ import java.util.function.IntPredicate;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A small dialog over the Cluster Manager's tab, in its window's look: a title, a list to choose from (one, or several
+ * What a dialog of the Cluster Manager holds, in the window every dialog has: a list to choose from (one, or several
  * ticked), fields with their labels, and OK and Cancel, or only Close.
  */
 final class ClusterDialog {
@@ -36,17 +36,23 @@ final class ClusterDialog {
     @Nullable
     private String okLabel;
     private Runnable onOk = () -> { };
+    private String refusal = "";
+    private int scroll;
 
-    private static final int W = len(360);
+    /** How wide it is inside. */
+    static final int WIDTH = len(360);
     private static final int PAD = len(9);
-    private static final int TOP = len(90);
     private static final int CHOICE_H = len(20);
     private static final int LABEL_W = len(130);
-    private static final int BUTTON_W = len(100);
+    private static final int NOTE_PITCH = len(16);
 
     ClusterDialog(final String title, final Runnable close) {
         this.title = title;
         this.close = close;
+    }
+
+    String title() {
+        return title;
     }
 
     /** A list to choose one from: {@code checked} says which, {@code onChoice} takes a click. */
@@ -77,48 +83,76 @@ final class ClusterDialog {
         return this;
     }
 
-    void render(final ClusterKit kit, final int width, final int height) {
+    /** Why what it asked for last was refused, said over its buttons; empty for nothing refused. */
+    ClusterDialog refused(final String why) {
+        this.refusal = why;
+        return this;
+    }
+
+    /** How tall it is inside with every choice shown, or as many as {@code most} has room for. */
+    int height(final ClusterKit kit, final int most) {
+        return Math.min(most, around(kit) + Math.max(1, choices.size()) * CHOICE_H);
+    }
+
+    void render(final ClusterKit kit, final int height) {
         final ClusterKit.Colours c = kit.c();
-        final int h = PAD + len(22) + choices.size() * CHOICE_H + fields.size() * (FIELD_H + len(6)) + PAD + BUTTON_H
-                + PAD;
-        final int x = (width - W) / 2;
-        final int y = Math.min(TOP, Math.max(0, (height - h) / 2));
-        kit.fill(x, y, W, h, c.white());
-        kit.outline(x, y, W, h, c.line());
-        kit.text(title, x + PAD, y + PAD, c.ink());
-        int at = y + PAD + len(22);
-        for (int i = 0; i < choices.size(); i++) {
+        // As many of the choices as it has room for; the wheel moves over the rest.
+        final int shown = Math.min(choices.size(), Math.max(1, (height - around(kit)) / CHOICE_H));
+        scroll = Math.max(0, Math.min(scroll, choices.size() - shown));
+        int at = PAD;
+        for (int i = scroll; i < scroll + shown; i++) {
             final int index = i;
             final boolean on = checked.test(i);
             final String mark = ticks ? (on ? "[x] " : "[ ] ") : (on ? "(o) " : "( ) ");
             if (on && !ticks) {
-                kit.chosen(x + 1, x + W - 1, at);
+                kit.chosen(1, WIDTH - 1, at);
             }
-            kit.text(mark + kit.clip(choices.get(i), W - 2 * PAD - kit.width(mark)), x + PAD, at, c.ink());
-            kit.row(x + 1, x + W - 1, at, () -> onChoice.accept(index));
+            final int marked = kit.width(mark);
+            kit.text(mark, PAD, at, c.ink());
+            kit.words(choices.get(i), PAD + marked, at, WIDTH - 2 * PAD - marked, c.ink());
+            kit.row(1, WIDTH - 1, at, () -> onChoice.accept(index));
             at += CHOICE_H;
         }
         for (int i = 0; i < fields.size(); i++) {
-            kit.text(labels.get(i), x + PAD, at + len(4), c.dim());
-            kit.field(fields.get(i), x + PAD + LABEL_W, at, W - 2 * PAD - LABEL_W);
+            kit.words(labels.get(i), PAD, at + len(4), LABEL_W - len(4), c.dim());
+            kit.field(fields.get(i), PAD + LABEL_W, at, WIDTH - 2 * PAD - LABEL_W);
             at += FIELD_H + len(6);
         }
-        final int by = y + h - PAD - BUTTON_H;
-        if (okLabel != null) {
-            kit.button(x + W - PAD - BUTTON_W, by, BUTTON_W, GameText.resolve(ClusterSectionTexts.CANCEL), false,
-                    true, close);
-            kit.button(x + W - PAD - 2 * BUTTON_W - len(8), by, BUTTON_W, okLabel, true, true, () -> {
-                onOk.run();
-                close.run();
-            });
-        } else {
-            kit.button(x + W - PAD - BUTTON_W, by, BUTTON_W, GameText.resolve(ClusterSectionTexts.CLOSE), false,
-                    true, close);
+        if (!refusal.isEmpty()) {
+            kit.paragraph(refusal, PAD, at + len(4), WIDTH - 2 * PAD, NOTE_PITCH, c.red());
         }
+        final int by = height - PAD - BUTTON_H;
+        if (okLabel != null) {
+            final int before = kit.buttonTo(WIDTH - PAD, by, GameText.resolve(ClusterSectionTexts.CANCEL), false, true,
+                    close);
+            kit.buttonTo(before, by, okLabel, true, true, this::accept);
+        } else {
+            kit.buttonTo(WIDTH - PAD, by, GameText.resolve(ClusterSectionTexts.CLOSE), false, true, close);
+        }
+    }
+
+    /** What OK does, by the button or by Enter; a dialog with only Close closes. */
+    void accept() {
+        // Closed first: what it does may open it again, to say why it was refused.
+        close.run();
+        if (okLabel != null) {
+            onOk.run();
+        }
+    }
+
+    /** Moves over the choices past the ones shown. */
+    void scroll(final int step) {
+        scroll = Math.max(0, scroll + step);
     }
 
     /** The fields it shows. */
     List<TextField> fields() {
         return fields;
+    }
+
+    /* What stands round the choices: the fields, the refusal and the buttons, each with its room. */
+    private int around(final ClusterKit kit) {
+        final int noteLines = refusal.isEmpty() ? 0 : kit.lines(refusal, WIDTH - 2 * PAD);
+        return PAD + fields.size() * (FIELD_H + len(6)) + noteLines * NOTE_PITCH + PAD + BUTTON_H + PAD;
     }
 }

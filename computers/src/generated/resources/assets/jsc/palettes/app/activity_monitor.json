@@ -1,0 +1,20 @@
+{
+  "fieldLine": "#FF8A8A8A",
+  "headFoot": "#FFDCDCDC",
+  "headLine": "#FFA0A0A0",
+  "headTop": "#FFFFFFFF",
+  "ink": "#FF141414",
+  "offFoot": "#FFD8D8D8",
+  "offTop": "#FFFFFFFF",
+  "panel": "#FFECECEC",
+  "picked": "#FF3A76D8",
+  "row": "#FFFFFFFF",
+  "sortedFoot": "#FF7AAAE4",
+  "sortedTop": "#FFB8D4F4",
+  "stripe": "#FFEDF3FE",
+  "tabFoot": "#FF3A78D0",
+  "tabTop": "#FF7AB0F0",
+  "toolsFoot": "#FFC0C0C0",
+  "toolsLine": "#FF7A7A7A",
+  "toolsTop": "#FFD8D8D8"
+}

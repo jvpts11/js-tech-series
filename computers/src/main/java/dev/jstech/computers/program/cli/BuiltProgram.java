@@ -8,7 +8,6 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.machine.MachineListing;
-import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.core.text.Text;
 
@@ -33,9 +32,11 @@ record BuiltProgram(String program, String listing, Text failure) {
      * @param release whether it goes to {@code bin\Release} rather than {@code bin\Debug}
      * @param withListing whether the listing goes to {@code obj} too
      * @param builtFor the instruction sets it was built for, as a person reads them
+     * @param heapMb the memory it asks for in the {@code .config} beside it, in megabytes; 0 for the machine's own
      */
     static BuiltProgram write(final ICliComputer computer, final String source, final String program,
-                              final boolean release, final boolean withListing, final String builtFor) {
+                              final boolean release, final boolean withListing, final String builtFor,
+                              final int heapMb) {
         final String separator = computer.shellFamily() == ShellFamily.DOS ? "\\" : "/";
         final int slash = Math.max(source.lastIndexOf('/'), source.lastIndexOf('\\'));
         final String folder = besideSources(slash < 0 ? "" : source.substring(0, slash + 1));
@@ -51,7 +52,7 @@ record BuiltProgram(String program, String listing, Text failure) {
             return new BuiltProgram("", "", written.message());
         }
         computer.writeMade(SigmaCommands.at(computer, built + MachineListing.CONFIG),
-                MachineListing.config(computer.platform(), builtFor, MachinePrograms.DEFAULT_HEAP_MB));
+                MachineListing.config(computer.platform(), builtFor, heapMb));
         String listing = "";
         if (withListing) {
             computer.makeDir(SigmaCommands.at(computer, folder + "obj"));

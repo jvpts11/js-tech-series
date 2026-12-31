@@ -16,7 +16,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:coke_lump"
+      "tag": "c:lumps/coke"
     }
   ],
   "matter_inputs": [

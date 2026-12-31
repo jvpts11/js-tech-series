@@ -60,12 +60,20 @@ public final class Branding {
             Map.entry("ChromoOS", 2023));
 
     /**
-     * The build a system gives for itself where its prompt names one, keyed by the name it prints of itself: the
-     * editions whose console opened on their version, as Frames 7 and 10 did.
+     * The version a system gives for itself where its prompt opens on one, keyed by the name it prints of itself: every
+     * Frames from XP on, whose two lines of servers and whose 64 bit XP have versions of their own.
      */
     private static final Map<String, String> BUILDS = Map.of(
-            "Frames 7", "7.0.7600",
-            "Frames 10", "10.0.10240");
+            "Frames XP", "5.1.2600",
+            "Frames XP 64-Bit Edition", "5.2.3790",
+            "Frames Server 2003", "5.2.3790",
+            "Frames Server 2008", "6.0.6003",
+            "Frames 7", "6.1.7601",
+            "Frames 10", "10.0.19045",
+            "Frames 11", "10.0.22631",
+            "Frames 12", "10.0.26100");
+    /* The one system whose prompt says its own name beside its house's, as it did in its day; the rest say the line. */
+    private static final String NAMED_WHOLE = "Frames XP";
     /*
      * The firmware version an era's machines carry: the Transition has the same blue BIOS as the Legacy boards, a
      * later version of it, and the boards from the Standard on carry the last.
@@ -89,7 +97,7 @@ public final class Branding {
      */
     public static String systemLine(final String osName) {
         final String name = osName == null ? "" : osName.trim();
-        final int space = name.lastIndexOf(' ');
+        final int space = name.equals(NAMED_WHOLE) ? -1 : name.indexOf(' ');
         return houseOf(name).name() + " " + (space > 0 ? name.substring(0, space) : name);
     }
 

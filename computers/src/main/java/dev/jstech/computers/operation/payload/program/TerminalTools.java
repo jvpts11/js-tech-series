@@ -11,6 +11,8 @@ import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.WireSink;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.TerminalForeground;
@@ -30,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * What a terminal does about a tool running in front of it, whichever terminal it is.
  *
- * <p>A machine has one console and two ways of looking at it, the prompt that is the whole glass and the
+ * <p>There are two kinds of terminal, the prompt that is the whole glass of a machine and the
  * window on a desktop, and each has a handler of its own for what is typed. What happens to a line typed while
  * a tool is in front is not theirs to decide separately: it goes to the tool if the tool asked, it stops the
  * tool if it is Ctrl+C, and otherwise it goes nowhere, exactly as at a real terminal. So that is decided here,
@@ -63,13 +65,16 @@ public final class TerminalTools {
     }
 
     /**
-     * Hands a typed line to the tool in front of that machine's terminal.
+     * Hands a typed line to the tool in front of the terminal being spoken for on that machine.
      *
-     * @return what came of it, or null when no tool is in front and the line is the shell's
+     * @return what came of it, for whoever took the line to write on the terminal's glass; null when no tool is in
+     *         front and the line is the shell's
      */
     @Nullable
     public static Turn typed(final IComputerTerminalHost host, final ServerLevel level, final String line) {
         final ComputerConsoleState console = host.console();
+        // A setup under way as the world loaded has the terminal it was asked for at as much as one typed now.
+        heldBySetup(host, level);
         if (console == null || !console.foreground().running()) {
             return null;
         }
@@ -82,7 +87,10 @@ public final class TerminalTools {
         }
         final WireSink out = new WireSink();
         boolean ended = false;
-        if (DesktopShellPayloads.INTERRUPT.equals(line)) {
+        final int key = DesktopShellPayloads.keyIn(line);
+        if (key >= 0) {
+            front.tool().pressed(key);
+        } else if (DesktopShellPayloads.INTERRUPT.equals(line)) {
             front.interrupt(now, out);
             ended = true;
         } else if (front.tool().asking() != null && !line.isEmpty()) {
@@ -96,23 +104,40 @@ public final class TerminalTools {
     }
 
     /**
-     * Puts the tool a command left running in front of that machine's terminal, and plays its opening.
+     * Puts the tool a command left running in front of the terminal being spoken for, and plays its opening.
      *
-     * @param line    what was typed to start it, which is how it is found again after a load
-     * @param session the shell window it was typed in, 0 for the machine's own prompt
+     * @param line what was typed to start it, which is how it is found again after a load
      */
     public static Turn started(final IComputerTerminalHost host, final ServerLevel level, final String line,
-                               final ITtyProcess tool, final int session) {
+                               final ITtyProcess tool) {
         final ComputerConsoleState console = host.console();
         if (console == null) {
             return new Turn(List.of(), TerminalKeyboard.PROMPT, true);
         }
         final long now = level.getGameTime();
         final WireSink out = new WireSink();
-        console.foreground().begin(tool, line, now, session);
+        console.foreground().begin(tool, line, now, AtTerminal.now());
         final boolean ended = console.foreground().advance(now, out);
         changed(host);
         return new Turn(out.lines(), keyboardOf(console), ended);
+    }
+
+    /**
+     * Has the setup that machine is doing stand in front of the terminal being spoken for, when it was asked for there
+     * and nothing else is in front: a package manager keeps the terminal until it is done, so what is typed meanwhile
+     * waits for the prompt instead of running in the middle of its bar. The machine's other terminals are free.
+     *
+     * @return what came of putting it there, or null when no setup of this terminal is under way or something is in
+     *         front already
+     */
+    @Nullable
+    public static Turn heldBySetup(final IComputerTerminalHost host, final ServerLevel level) {
+        final ComputerConsoleState console = host.console();
+        if (console == null || console.setup() == null || console.setupTerminal() != AtTerminal.now()
+                || console.foreground().running() || !(host instanceof IOsHost machine)) {
+            return null;
+        }
+        return started(host, level, "", new SetupHold(machine, level));
     }
 
     /**
@@ -128,7 +153,9 @@ public final class TerminalTools {
     /** Who has the keyboard at that console right now. */
     public static TerminalKeyboard keyboardOf(@Nullable final ComputerConsoleState console) {
         final ITtyProcess tool = console == null ? null : console.foreground().tool();
-        return tool == null ? TerminalKeyboard.PROMPT : TerminalKeyboard.heldBy(tool.asking());
+        return tool == null ? TerminalKeyboard.PROMPT
+                : ProgramKeyboard.keyByKey(tool.glass(), tool.asking() != null) ? TerminalKeyboard.keyByKey()
+                : TerminalKeyboard.heldBy(tool.asking());
     }
 
     /**

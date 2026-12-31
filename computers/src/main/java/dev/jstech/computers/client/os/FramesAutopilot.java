@@ -13,11 +13,13 @@ import dev.jstech.computers.api.client.IAutopilotAnswerer;
 import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.client.TextWall;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.desktop.AskAutopilotPayload;
 import dev.jstech.computers.operation.payload.desktop.AutopilotReplyPayload;
 import dev.jstech.computers.os.autopilot.Autopilot;
 import dev.jstech.computers.os.autopilot.AutopilotIntents;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -47,9 +49,12 @@ import org.lwjgl.glfw.GLFW;
 @TextHolder
 public final class FramesAutopilot {
 
-    /** The box in the taskbar, and the room it takes there with the gap after it. */
-    static final int BOX_W = 96;
-    static final int BOX_ROOM = BOX_W + 6;
+    /* The least and the most the box in the taskbar is wide, as its words are in the player's language; and its gap. */
+    private static final int BOX_LEAST = 96;
+    private static final int BOX_MOST = 150;
+    private static final int BOX_GAP = 6;
+    /* The room beside the tray the neural processor's mark stands in. */
+    private static final int MARK_ROOM = 26;
     private static final int BOX_H = 16;
     private static final int PANE_W = 168;
     private static final int PAD = 7;
@@ -84,6 +89,7 @@ public final class FramesAutopilot {
     private static final TextKey SHOW_FIRST = TextKey.of("jsc.autopilot.pane.show_first", "Show first");
     private static final TextKey ON_NPU = TextKey.of("jsc.autopilot.pane.on_npu", "On this PC's NPU, %s TOPS");
     private static final TextKey ANSWERS = TextKey.of("jsc.autopilot.pane.answers", "Also answering: %s");
+    private static final TextKey WHAT_IS = TextKey.of("jsc.autopilot.pane.what_is", "What is %s?");
     private static final TextKey NO_ANSWER = TextKey.of("jsc.autopilot.pane.no_answer",
             "Autopilot did not answer. Ask again.");
 
@@ -132,9 +138,32 @@ public final class FramesAutopilot {
         return pane.available;
     }
 
+    /** How strong the machine's neural processor is, as it last said, in TOPS; nothing before it did. */
+    static int tops(final DesktopState desktop) {
+        final Pane pane = PANES.get(desktop.host());
+        return pane == null ? 0 : pane.tops;
+    }
+
+    /** Switches it on or off on the machine, and asks it how it stands. */
+    static void turn(final DesktopState desktop, final boolean on) {
+        PacketDistributor.sendToServer(new SetSettingPayload(desktop.host(), "autopilot", on ? "on" : "off"));
+        PacketDistributor.sendToServer(new AskAutopilotPayload(desktop.host(), "", false));
+    }
+
     /** The room the box takes in the taskbar after Start: nothing where Autopilot is not. */
     static int room(final DesktopState desktop) {
-        return on(desktop) ? BOX_ROOM : 0;
+        return on(desktop) ? boxWidth() + BOX_GAP : 0;
+    }
+
+    /* How wide the box in the taskbar is: what it says, with the plane before it. */
+    private static int boxWidth() {
+        return Math.clamp(AutopilotArt.boxWidth(Minecraft.getInstance().font, GameText.resolve(ASK.text())),
+                BOX_LEAST, BOX_MOST);
+    }
+
+    /** The room the neural processor's mark takes beside the tray: nothing where Autopilot is not. */
+    static int markRoom(final DesktopState desktop) {
+        return on(desktop) ? MARK_ROOM : 0;
     }
 
     /** The box that asks Autopilot, at {@code x} in the taskbar, and the NPU's mark by the tray at {@code trayX}. */
@@ -145,9 +174,10 @@ public final class FramesAutopilot {
         }
         final AutopilotArt.Colours c = AutopilotArt.colours();
         final int y = tbY + (DesktopScreen.TASKBAR_H - BOX_H) / 2;
-        final boolean hot = open(desktop) || mx >= x && mx < x + BOX_W && my >= tbY;
-        AutopilotArt.box(g, font, GameText.resolve(ASK.text()), x, y, BOX_W, BOX_H, hot);
-        final int mark = trayX - 24;
+        final int wide = boxWidth();
+        final boolean hot = open(desktop) || mx >= x && mx < x + wide && my >= tbY;
+        AutopilotArt.box(g, font, GameText.resolve(ASK.text()), x, y, wide, BOX_H, hot);
+        final int mark = trayX - MARK_ROOM + 2;
         g.fill(mark, y + 2, mark + 20, y + BOX_H - 2, c.npuEdge());
         g.fill(mark + 1, y + 3, mark + 19, y + BOX_H - 3, c.npu());
         TextWall.centered(g, font, "NPU", mark + 10, y + 5, c.npuText());
@@ -156,7 +186,15 @@ public final class FramesAutopilot {
     /** A click on the taskbar box at {@code x}: the pane opens, or closes again. */
     static boolean clickBox(final DesktopState desktop, final double mx, final double my, final int x,
                             final int tbY) {
-        if (!on(desktop) || mx < x || mx >= x + BOX_W || my < tbY) {
+        if (mx < x || mx >= x + boxWidth() || my < tbY) {
+            return false;
+        }
+        return toggle(desktop);
+    }
+
+    /** Opens the pane, or closes it again; false on a desk Autopilot is not on. */
+    static boolean toggle(final DesktopState desktop) {
+        if (!on(desktop)) {
             return false;
         }
         final Pane pane = PANES.get(desktop.host());
@@ -186,7 +224,7 @@ public final class FramesAutopilot {
         }
         pane.expire();
         pane.hits.clear();
-        final AutopilotArt.Colours c = AutopilotArt.colours();
+        final AutopilotArt.Colours c = AutopilotArt.colours(desktop.prefs().darkMode());
         final int x0 = sw - PANE_W - 6;
         final int x1 = sw - 6;
         final int y0 = 6;
@@ -241,40 +279,64 @@ public final class FramesAutopilot {
             return false;
         }
         final Pane pane = PANES.get(desktop.host());
-        if (letter >= ' ' && letter != 127 && pane.typing.length() < AskAutopilotPayload.MOST_REQUEST) {
-            pane.typing += letter;
-        }
+        pane.typing.type(letter);
         return true;
     }
 
-    /** A key while the pane is open: Enter sends what is typed, Backspace takes a letter, Escape closes it. */
-    static boolean key(final DesktopState desktop, final int key) {
+    /** A key while the pane is open: Enter sends what is typed, Escape closes it, the rest are its line's own. */
+    static boolean key(final DesktopState desktop, final int key, final int modifiers) {
         if (!open(desktop)) {
             return false;
         }
         final Pane pane = PANES.get(desktop.host());
         switch (key) {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> send(desktop, pane);
-            case GLFW.GLFW_KEY_BACKSPACE -> {
-                if (!pane.typing.isEmpty()) {
-                    pane.typing = pane.typing.substring(0, pane.typing.length() - 1);
-                }
-            }
             case GLFW.GLFW_KEY_ESCAPE -> pane.open = false;
-            default -> {
-            }
+            default -> pane.typing.press(key, modifiers);
         }
         return true;
     }
 
+    /** Brings the pane out and asks {@code words} in it, as if they were typed there. */
+    static void ask(final DesktopState desktop, final String words) {
+        if (!on(desktop)) {
+            return;
+        }
+        final Pane pane = PANES.get(desktop.host());
+        pane.open = true;
+        pane.typing.set(words.length() > AskAutopilotPayload.MOST_REQUEST
+                ? words.substring(0, AskAutopilotPayload.MOST_REQUEST) : words);
+        send(desktop, pane);
+    }
+
+    /** Brings the pane out and asks what the file or folder at {@code path} is, by its {@code name}. */
+    static void askAbout(final DesktopState desktop, final String path, final String name) {
+        if (!on(desktop)) {
+            return;
+        }
+        final Pane pane = PANES.get(desktop.host());
+        pane.expire();
+        pane.open = true;
+        if (pane.waiting) {
+            return;
+        }
+        pane.add(new Message(true, WHAT_IS.with(name)));
+        pane.plan = List.of();
+        pane.asks = false;
+        pane.up = 0;
+        pane.waitFor(MACHINE_PATIENCE_MS);
+        final String where = path.isEmpty() ? "C:/" : path.indexOf('/') < 0 ? "C:/" + path : path;
+        PacketDistributor.sendToServer(new AskAutopilotPayload(desktop.host(), "what is \"" + where + "\"", false));
+    }
+
     private static void send(final DesktopState desktop, final Pane pane) {
-        final String request = pane.typing.trim();
+        final String request = pane.typing.text().trim();
         pane.expire();
         if (request.isEmpty() || pane.waiting) {
             return;
         }
         pane.add(new Message(true, Text.literal(request)));
-        pane.typing = "";
+        pane.typing.clear();
         pane.plan = List.of();
         pane.asks = false;
         pane.up = 0;
@@ -444,17 +506,11 @@ public final class FramesAutopilot {
         AutopilotArt.fade(g, x0 + PAD, top, PANE_W - 2 * PAD, INPUT_H);
         g.fill(x0 + PAD + 1, top + 1, x1 - PAD - 1, top + INPUT_H - 1, c.card());
         final int room = PANE_W - 2 * PAD - 30;
-        final String shown = tail(font, pane.typing, room);
-        if (shown.isEmpty()) {
+        if (pane.typing.isEmpty()) {
             Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(ASK.text()), room), x0 + PAD + 8, top + 5,
                     c.dim());
-        } else {
-            Draw.text(g, font, shown, x0 + PAD + 6, top + 5, c.ink());
         }
-        if (blink / CARET_TICKS % 2 == 0) {
-            final int caret = x0 + PAD + 6 + font.width(shown);
-            g.fill(caret, top + 4, caret + 1, top + 13, c.mineFrom());
-        }
+        pane.typing.draw(g, font, x0 + PAD + 6, top + 5, room, c.ink(), blink / CARET_TICKS % 2 == 0);
         final int sx = x1 - PAD - 16;
         AutopilotArt.across(g, sx, top + 3, 13, INPUT_H - 6, c.mineFrom(), c.mineTo());
         AutopilotArt.Glyph.UP.draw(g, sx + 3, top + 5, c.mineText());
@@ -480,11 +536,6 @@ public final class FramesAutopilot {
         return out;
     }
 
-    /* The end of what is typed that fits the box, so the caret stays in sight. */
-    private static String tail(final Font font, final String text, final int width) {
-        return font.plainSubstrByWidth(text, width, true);
-    }
-
     /** One machine's Autopilot as this client has it. */
     private static final class Pane {
 
@@ -501,7 +552,7 @@ public final class FramesAutopilot {
         private boolean asks;
         /** How far up from its end the conversation is turned, in pixels. */
         private int up;
-        private String typing = "";
+        private final TypedText typing = new TypedText(AskAutopilotPayload.MOST_REQUEST);
         private String request = "";
         private String pendingOpen = "";
         private List<Autopilot.Row> plan = List.of();

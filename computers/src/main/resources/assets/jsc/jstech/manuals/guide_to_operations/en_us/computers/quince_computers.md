@@ -38,7 +38,7 @@ The towers need a monitor, and Quince makes one for each era from the Legacy on:
 
 The all-in-ones and the Studio take their cables only from behind, and their power button is behind them too. A tower takes cables as a Personal Computer does, its power button is on its front, and sneaking as you use it takes its left side off.
 
-Switch a Quince machine on while you sneak, and it stops at its start-up choices before it starts: Open Firmware's prompt on the Legacy (type quince-boot to go on, or shut-down to switch it off), the Startup Manager on the Transition and the Standard, and the Startup Options on the Advanced. Pick a disk with the arrow keys and press Enter. The Russet 128K has no choices.
+Switch a Quince machine on while you sneak, and it stops at its start-up choices before it starts: Open Firmware's prompt on the Legacy (type q-boot to go on, or shut-down to switch it off), the Startup Manager on the Transition and the Standard, and the Startup Options on the Advanced. Pick a disk with the arrow keys and press Enter. The Russet 128K has no choices.
 
 ## Its other machines
 

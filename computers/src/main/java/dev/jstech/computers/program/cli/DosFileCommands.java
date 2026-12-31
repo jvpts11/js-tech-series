@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
-
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.tab.MachineNames;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
@@ -30,17 +30,6 @@ final class DosFileCommands {
     /** The DOS family's words for files, on a system that keeps files at all: MC-NET keeps none. */
     private static final CommandScope DOS_FILES =
             CommandScope.on(CommandScope.DOS_SYSTEMS).needing(CommandScope.Need.FILES);
-
-    /**
-     * How wide the column saying when a file was last written is, in a listing.
-     *
-     * <p>As narrow as the longest stamp and no narrower: every column these two take is a column the name
-     * does not have, and the name is the part a player has to be able to read and type back.
-     */
-    private static final int STAMP_W = 14;
-
-    /** And how wide the one saying how big it is, which {@code <DIR>} stands in for. */
-    private static final int SIZE_W = 10;
 
     private DosFileCommands() {
     }
@@ -102,107 +91,6 @@ final class DosFileCommands {
             }
             final ICliComputer.OpResult result = ctx.computer().formatDrive(drive);
             ctx.out().styled(result.message(), result.ok() ? CliStyle.OK : CliStyle.ERROR);
-        }
-    }
-
-    @TextHolder
-    static final class Dir implements ICliCommand {
-
-        private static final TextKey SUMMARY =
-                TextKey.of("jsc.cli.dos.dir.summary", "list the contents of a directory");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.dir.usage", "[directory]");
-        private static final TextKey DIRECTORY_OF = TextKey.of("jsc.cli.dos.dir.directory_of", " Directory of %s");
-        private static final TextKey NOT_FOUND = TextKey.of("jsc.cli.dos.dir.not_found", "File Not Found");
-        private static final TextKey TOTALS =
-                TextKey.of("jsc.cli.dos.dir.totals", "%s File(s), %s Dir(s), %s mB");
-
-        @Override public CommandScope scope() {
-            return DOS_FILES;
-        }
-
-        @Override public String name() { return "dir"; }
-
-        @Override public CommandGroup group() { return CommandGroup.FILES; }
-
-        @Override public Text summary() { return SUMMARY.text(); }
-
-        @Override public Text usage() { return USAGE.text(); }
-
-        @Override public void run(final CliContext ctx) {
-            final String asked = ctx.hasArgs() ? ctx.rest(0) : "";
-            /*
-             * What follows the last backslash may be a wildcard (dir *.txt) or the name of one file (dir C:\b.ark):
-             * either way the listing is of the folder it is in, of what matches it alone, as DIR has always done.
-             */
-            final int cut = Math.max(asked.lastIndexOf('\\'), asked.lastIndexOf('/'));
-            final String last = asked.substring(cut + 1);
-            String dir = asked;
-            String pattern = "";
-            if (last.contains("*") || last.contains("?")) {
-                dir = asked.substring(0, cut + 1);
-                pattern = last;
-            }
-            ICliComputer.FsResult result = ctx.computer().listDisk(dir);
-            if (pattern.isEmpty() && !last.isEmpty() && (!result.ok() || result.entries().isEmpty())
-                    && ctx.computer().readFile(asked).ok()) {
-                dir = asked.substring(0, cut + 1);
-                pattern = last;
-                result = ctx.computer().listDisk(dir);
-            }
-            if (!result.ok()) {
-                ctx.out().error(result.message());
-                return;
-            }
-            ctx.out().accent(DIRECTORY_OF.with(DosPath.resolve(ctx.computer().currentLocation(), dir).dosPath()));
-            ctx.out().blank();
-            final List<ICliComputer.FsEntry> entries = matching(result.entries(), pattern);
-            if (entries.isEmpty()) {
-                ctx.out().dim(NOT_FOUND);
-                return;
-            }
-            int dirs = 0;
-            int files = 0;
-            long bytes = 0L;
-            /*
-             * Columns, the way DIR has always printed them: when it was last written, how big it is, and
-             * then the name. The name goes last on purpose, because it is the one thing that has no width
-             * anybody can plan for, and a listing whose last column runs long is still a listing that lines
-             * up. Written as a settings row instead, every line ran the whole width of the glass and folded
-             * in half on any window narrower than a monitor.
-             *
-             * Every column is data, the marks included: <DIR>, a unit and [RO] are what the listing has always
-             * printed, in every language DOS was sold in.
-             */
-            for (final ICliComputer.FsEntry entry : entries) {
-                final String stamp = CliText.pad(formatStamp(entry.modified()), STAMP_W);
-                if (entry.isDir()) {
-                    dirs++;
-                    ctx.out().line(Text.literal(stamp + CliText.pad("<DIR>", SIZE_W) + entry.name()));
-                } else {
-                    files++;
-                    bytes += entry.weightMbEq();
-                    ctx.out().line(Text.literal(stamp + CliText.padLeft(CliText.group(entry.weightMbEq()) + " mB",
-                            SIZE_W - 2) + "  " + entry.name() + (entry.readOnly() ? "  [RO]" : "")));
-                }
-            }
-            ctx.out().blank();
-            ctx.out().dim(TOTALS.with(CliText.group(files), CliText.group(dirs), CliText.group(bytes)));
-        }
-
-        /* The entries whose names match {@code pattern}, * any letters and ? one, whatever their case; all for none. */
-        private static List<ICliComputer.FsEntry> matching(final List<ICliComputer.FsEntry> entries,
-                                                           final String pattern) {
-            if (pattern.isEmpty()) {
-                return entries;
-            }
-            // Never as a regular expression: enough stars typed in a row would keep one trying ways to split a name.
-            final List<ICliComputer.FsEntry> out = new ArrayList<>();
-            for (final ICliComputer.FsEntry entry : entries) {
-                if (Glob.matches(pattern, entry.name(), true)) {
-                    out.add(entry);
-                }
-            }
-            return out;
         }
     }
 
@@ -314,6 +202,9 @@ final class DosFileCommands {
         @Override public Text summary() { return SUMMARY.text(); }
 
         @Override public Text usage() { return USAGE.text(); }
+
+        /* Everything after the file's name is what goes in the file: an arrow or a bar in it is its own, not a mark. */
+        @Override public boolean takesLineAsStatement() { return true; }
 
         @Override public void run(final CliContext ctx) {
             if (ctx.argCount() < 1) {
@@ -508,7 +399,9 @@ final class DosFileCommands {
 
         private static final TextKey SUMMARY =
                 TextKey.of("jsc.cli.dos.copy.summary", "copy a file to another location");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.copy.usage", "<source> <destination>");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.copy.usage", "[/Y] <source> <destination>");
+        private static final TextKey OPTION_OVER = TextKey.of("jsc.cli.dos.copy.option.over",
+                "write over a file already of that name without asking");
 
         @Override public CommandScope scope() {
             return DOS_FILES;
@@ -522,17 +415,78 @@ final class DosFileCommands {
 
         @Override public Text usage() { return USAGE.text(); }
 
+        @Override public List<Option> options() { return List.of(new Option("/Y", OPTION_OVER)); }
+
         @Override public void run(final CliContext ctx) {
-            if (ctx.argCount() < 2) {
+            final Asked asked = Asked.of(ctx);
+            if (asked.names().size() < 2) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
                 return;
             }
-            final ICliComputer.FsResult result = ctx.computer().copyPath(ctx.arg(0), ctx.arg(1));
-            if (!result.ok()) {
-                ctx.out().error(result.message());
+            DosCarrying.carry(ctx, asked.names().get(0), asked.names().get(1), false, asked.has("/y"));
+        }
+    }
+
+    /**
+     * Copies a folder with what is in it, into a folder made for it when there is none: {@code xcopy}, and
+     * {@code robocopy} on the systems that brought it, which replaces what is there without being told to.
+     */
+    @TextHolder
+    static final class Xcopy implements ICliCommand {
+
+        private final String name;
+        private final int edition;
+
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.dos.xcopy.summary",
+                "copy a folder with everything in it");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.xcopy.usage", "<folder> <destination> [/S] [/Y]");
+        private static final TextKey ABOUT = TextKey.of("jsc.cli.dos.xcopy.about",
+                "Copies the files of a folder to another, which is made when it is not there. /S or /E takes the"
+                        + " folders inside it as well, and /Y writes over files already of the same name without"
+                        + " asking. A single file is copied as copy does.");
+        private static final TextKey OPTION_DEEP = TextKey.of("jsc.cli.dos.xcopy.option.deep",
+                "take the folders inside it as well");
+        private static final String REPLACES = "robocopy";
+
+        Xcopy(final String name, final int edition) {
+            this.name = name;
+            this.edition = edition;
+        }
+
+        @Override public CommandScope scope() {
+            return CommandScope.on(Platform.FRAMES).needing(CommandScope.Need.FILES).fromEdition(this.edition);
+        }
+
+        @Override public String name() { return this.name; }
+
+        @Override public CommandGroup group() { return CommandGroup.FILES; }
+
+        @Override public Text summary() { return SUMMARY.text(); }
+
+        @Override public Text usage() { return USAGE.text(); }
+
+        @Override public List<Text> description() { return List.of(ABOUT.text()); }
+
+        @Override public List<Option> options() {
+            return List.of(new Option("/S", OPTION_DEEP), new Option("/Y", Copy.OPTION_OVER));
+        }
+
+        @Override public List<String> seeAlso() { return List.of("copy"); }
+
+        @Override public void run(final CliContext ctx) {
+            final Asked asked = Asked.of(ctx);
+            if (asked.names().size() < 2) {
+                ctx.out().error(CliTexts.USAGE.with(name(), usage()));
                 return;
             }
-            ctx.out().styled(result.message(), CliStyle.OK);
+            final String from = asked.names().get(0);
+            final String to = asked.names().get(1);
+            final boolean over = asked.has("/y") || this.name.equals(REPLACES);
+            if (DosCarrying.isFolder(ctx.computer(), from)) {
+                DosCarrying.carryFolder(ctx, from, to, asked.has("/s") || asked.has("/e"), over);
+            } else {
+                DosCarrying.carry(ctx, from, to, false, over);
+            }
         }
     }
 
@@ -542,7 +496,7 @@ final class DosFileCommands {
 
         private static final TextKey SUMMARY =
                 TextKey.of("jsc.cli.dos.move.summary", "move a file into another directory");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.move.usage", "<source> <directory>");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.move.usage", "[/Y] <source> <destination>");
 
         @Override public CommandScope scope() {
             return DOS_FILES;
@@ -557,16 +511,39 @@ final class DosFileCommands {
         @Override public Text usage() { return USAGE.text(); }
 
         @Override public void run(final CliContext ctx) {
-            if (ctx.argCount() < 2) {
+            final Asked asked = Asked.of(ctx);
+            if (asked.names().size() < 2) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
                 return;
             }
-            final ICliComputer.FsResult result = ctx.computer().movePath(ctx.arg(0), ctx.arg(1));
-            if (!result.ok()) {
-                ctx.out().error(result.message());
-                return;
+            DosCarrying.carry(ctx, asked.names().get(0), asked.names().get(1), true, asked.has("/y"));
+        }
+    }
+
+    /** What a copy or a move was asked: the names on its line, and its switches in small letters. */
+    private record Asked(List<String> names, List<String> switches) {
+
+        private static final int LONGEST_SWITCH = 3;
+
+        /*
+         * A word that starts with a stroke is a switch when it is as short as one; a longer one is a path from the
+         * root, which this family reads with either stroke.
+         */
+        static Asked of(final CliContext ctx) {
+            final List<String> names = new ArrayList<>();
+            final List<String> switches = new ArrayList<>();
+            for (final String word : ctx.args()) {
+                if (word.startsWith("/") && word.length() <= LONGEST_SWITCH && word.length() > 1) {
+                    switches.add(word.toLowerCase(Locale.ROOT));
+                } else {
+                    names.add(word);
+                }
             }
-            ctx.out().styled(result.message(), CliStyle.OK);
+            return new Asked(names, switches);
+        }
+
+        boolean has(final String asked) {
+            return this.switches.contains(asked);
         }
     }
 
@@ -601,15 +578,5 @@ final class DosFileCommands {
                 ctx.out().error(result.message());
             }
         }
-    }
-
-    /**
-     * When a file was last written.
-     *
-     * <p>Answered by {@link Stamps}, which every family's listing asks, so the same file read at two
-     * prompts never gives two different hours.
-     */
-    private static String formatStamp(final long ticks) {
-        return Stamps.of(ticks);
     }
 }

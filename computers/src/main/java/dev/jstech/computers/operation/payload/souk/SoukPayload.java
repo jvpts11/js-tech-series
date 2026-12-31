@@ -177,12 +177,16 @@ public final class SoukPayload {
                 b.writeBoolean(order.released());
                 b.writeVarInt(order.stars());
                 text(b, order.fileName());
+                b.writeVarInt(order.arrived());
+                b.writeVarInt(order.count());
+                b.writeBoolean(order.noRoom());
             });
             writeList(buf, view.wallets, (b, wallet) -> {
                 text(b, wallet.address());
                 text(b, wallet.label());
                 text(b, wallet.where());
                 b.writeVarLong(wallet.balance());
+                b.writeVarLong(wallet.pending());
                 b.writeBoolean(wallet.receives());
                 b.writeBoolean(wallet.added());
                 text(b, wallet.path());
@@ -234,9 +238,9 @@ public final class SoukPayload {
                     b.readVarInt(), text(b), b.readVarInt(), text(b)));
             final List<OrderRow> orders = readList(buf, b -> new OrderRow(b.readVarInt(), b.readVarInt(), text(b),
                     text(b), text(b), b.readVarLong(), b.readVarInt(), text(b), b.readVarLong(), text(b),
-                    b.readBoolean(), b.readVarInt(), text(b)));
+                    b.readBoolean(), b.readVarInt(), text(b), b.readVarInt(), b.readVarInt(), b.readBoolean()));
             final List<WalletRow> wallets = readList(buf, b -> new WalletRow(text(b), text(b), text(b),
-                    b.readVarLong(), b.readBoolean(), b.readBoolean(), text(b)));
+                    b.readVarLong(), b.readVarLong(), b.readBoolean(), b.readBoolean(), text(b)));
             final List<Deliver> deliver = readList(buf, b -> new Deliver(b.readBoolean(), text(b), b.readBoolean()));
             final List<Stock> stock = readList(buf, b -> new Stock(StorageKey.STREAM_CODEC.decode(b),
                     b.readVarLong()));
@@ -330,18 +334,20 @@ public final class SoukPayload {
     /**
      * An order: its kind, what was bought from whom by whom, how it stands ({@code SoukSite.OrderState}'s ordinal),
      * where its items went, the ticks left before the site pays it alone, the dispute's reason, whether it is paid out,
-     * its rating and its file's name.
+     * its rating and its file's name; and, while its items are on their way, how many of how many are there and whether
+     * the network they go to has no room for more.
      */
     public record OrderRow(int id, int kind, String title, String buyer, String seller, long price, int state,
                            String deliveredTo, long ticksLeft, String reason, boolean released, int stars,
-                           String fileName) {
+                           String fileName, int arrived, int count, boolean noRoom) {
     }
 
     /**
-     * A wallet: its address, name and where it is, its balance, whether sales are paid into it, whether the account
-     * has it (else it is one of this computer's, to add), and its path on this computer, empty when it is not here.
+     * A wallet: its address, name and where it is, its balance and what was sent to it that waits for a block, whether
+     * sales are paid into it, whether the account has it (else it is one of this computer's, to add), and its path on
+     * this computer, empty when it is not here.
      */
-    public record WalletRow(String address, String label, String where, long balance, boolean receives,
+    public record WalletRow(String address, String label, String where, long balance, long pending, boolean receives,
                             boolean added, String path) {
     }
 

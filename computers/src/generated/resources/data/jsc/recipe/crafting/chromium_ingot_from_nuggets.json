@@ -10,7 +10,7 @@
   "category": "misc",
   "key": {
     "N": {
-      "item": "jscore:chromium_nugget"
+      "tag": "c:nuggets/chromium"
     }
   },
   "pattern": [

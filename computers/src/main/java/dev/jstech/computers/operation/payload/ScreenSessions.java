@@ -15,7 +15,6 @@ import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
-import dev.jstech.computers.os.SharedWindows;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -184,7 +183,6 @@ public final class ScreenSessions {
 
     public static void onLoggedOut(final PlayerEvent.PlayerLoggedOutEvent event) {
         CLOSED_DESKTOPS.remove(event.getEntity().getUUID());
-        SharedWindows.forget(event.getEntity().getUUID());
     }
 
     /* The glass a player's open menu shows that machine on, or null when it shows another or none. */

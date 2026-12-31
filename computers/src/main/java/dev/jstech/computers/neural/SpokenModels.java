@@ -9,12 +9,15 @@ package dev.jstech.computers.neural;
 
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.ModelFile;
+import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.WeightWriting;
 import dev.jstech.computers.api.ai.ITokenLease;
 import dev.jstech.computers.api.ai.LanguageModelDef;
 import dev.jstech.computers.api.ai.LanguageModels;
 import dev.jstech.computers.api.ai.LoadedLanguageModel;
+import dev.jstech.computers.api.ai.ModelConversation;
 import dev.jstech.computers.api.machine.IComputer;
+import dev.jstech.computers.api.network.FederatedNetwork;
 import dev.jstech.computers.api.network.INetwork;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.machine.OpenComputer;
@@ -138,8 +141,36 @@ public final class SpokenModels {
         return List.copyOf(out);
     }
 
+    /** The network's own, then those of the networks it reaches that let it call their servers. */
+    public static List<LoadedLanguageModel> reachable(final INetwork network) {
+        final List<LoadedLanguageModel> out = new ArrayList<>(loaded(network));
+        for (final FederatedNetwork far : network.federated()) {
+            if (far.calls() && !far.network().id().equals(network.id())) {
+                out.addAll(loaded(far.network()));
+            }
+        }
+        return List.copyOf(out);
+    }
+
     /** Holds the tokens of one conversation with it. */
     public static Optional<ITokenLease> hold(final LoadedLanguageModel wanted, final String holder) {
+        return hold(wanted, (level, network, node, loaded) -> TokenLeases.take(network, node, loaded.model().id(),
+                wanted.model().tokens(), holder, level.getGameTime()));
+    }
+
+    /** Holds the tokens of an answer to {@code talk}, and keeps it on the machine's cards. */
+    public static Optional<ITokenLease> hold(final LoadedLanguageModel wanted, final ModelConversation talk) {
+        return hold(wanted, (level, network, node, loaded) -> TokenLeases.take(level, network, node,
+                wanted.model().tokens(), new ModelTalks.Talk(talk.id(), loaded.model().id(), talk.title(),
+                        talk.holder(), talk.tokens(), level.getGameTime(), Offload.NONE)));
+    }
+
+    /** Gives back what that conversation takes, on whatever machine. */
+    public static void forget(final INetwork network, final UUID talk) {
+        NeuralState.of(network.level().getServer()).talks().forget(talk);
+    }
+
+    private static Optional<ITokenLease> hold(final LoadedLanguageModel wanted, final ITake take) {
         final ServerLevel level = wanted.computer().level();
         final NodeUuid node = OpenComputer.hostOf(wanted.computer()).nodeUuid();
         final NetworkUuid network = wanted.computer().network().orElse(null);
@@ -152,8 +183,7 @@ public final class SpokenModels {
             if (loaded.model().language().equals(wanted.model().id().toString())
                     && loaded.model().window() == wanted.window()
                     && as(wanted.model(), wanted.computer(), found, loaded).roomFor() > 0) {
-                return Optional.of(new Lease(TokenLeases.take(loaded.network(), node, loaded.model().id(),
-                        wanted.model().tokens(), holder, level.getGameTime()), level));
+                return Optional.of(new Lease(take.on(level, loaded.network(), node, loaded), level));
             }
         }
         return Optional.empty();
@@ -179,6 +209,12 @@ public final class SpokenModels {
     private static long bytes(final LanguageModelDef model, final long window) {
         return WeightWriting.bytes(model.parameters())
                 + Architecture.TRANSFORMER.windowBytes(window, model.parameters());
+    }
+
+    /* How a conversation takes its tokens of the machine it was found room on. */
+    @FunctionalInterface
+    private interface ITake {
+        TokenLeases.Held on(ServerLevel level, NetworkUuid network, NodeUuid machine, NeuralState.Loaded loaded);
     }
 
     /* A LOAD or an UNLOAD, asked of the network's Mainframe for the machine as the network calls it. */
@@ -218,6 +254,11 @@ public final class SpokenModels {
         @Override
         public void renew() {
             held.renew(level.getGameTime());
+        }
+
+        @Override
+        public void reaches(final long tokens) {
+            held.reaches(level, tokens);
         }
 
         @Override

@@ -9,12 +9,15 @@ package dev.jstech.computers.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.os.boot.BootManager;
 import dev.jstech.computers.os.boot.BootMenu;
+import dev.jstech.computers.os.nix.NixGenerations;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -50,17 +53,22 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
     /** Where OpenBSD's boot writes from the corner of the glass, and the longest line its prompt takes. */
     private static final int PROMPT_MARGIN = 4;
     private static final int PROMPT_MOST = 64;
+    private static final String BOOT_PROMPT = "boot> ";
 
     /** The one grey these managers drew everything in, and the ground they drew it on: {@code jsc:screen/boot_menu}. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "screen/boot_menu",
             new Colours(0xFFBDBDBD, 0xFFBDBDBD, 0xFF000000, 0xFF000000));
     /** systemd-boot's light grey on black, and the darker grey of what it says under its list. */
     private static final Palette<SystemdColours> SYSTEMD = Palettes.declare(JsComputers.MODID,
-            "screen/boot_menu/systemd", new SystemdColours(0xFFD0D0D0, 0xFFD0D0D0, 0xFF000000, 0xFF000000, 0xFF808080));
+            "screen/boot_menu/systemd", new SystemdColours(0xFFD0D0D0, 0xFFD0D0D0, 0xFF000000, 0xFF000000, 0xFF808080,
+                    0xFF7AB8E8, 0xFF9FDC72, 0xFFFFC66D, 0xFFFF6B6B));
     /* Where systemd-boot's list starts on the glass, as the approved picture places it, and where its foot sits. */
     private static final int SYSTEMD_LEFT = 32;
     private static final int SYSTEMD_TOP = 78;
-    private static final int SYSTEMD_FOOT = 36;
+    private static final int SYSTEMD_FOOT = 22;
+    /* How far in a sign stands, and the words after it. */
+    private static final int SIGN_IN = 12;
+    private static final int WORDS_IN = 24;
 
     /** The list the machine last sent, kept until the session that shows it is built. */
     @Nullable
@@ -75,10 +83,12 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
 
     private int remaining;
     private int at;
+    /** The entry the machine starts by itself, which a key at systemd-boot changes. */
+    private int kept;
     /** Whether a key has already told the machine to stop counting. */
     private boolean held;
     /** What is typed at OpenBSD's {@code boot>}. */
-    private String typed = "";
+    private final TypedText typed = new TypedText(PROMPT_MOST);
     /** Ticks since the screen opened, which blinks the cursor at {@code boot>}. */
     private int blink;
 
@@ -96,7 +106,9 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
         this.menu = standing.menu();
         this.remaining = Math.max(0, standing.remaining());
         this.at = this.menu.defaultIndex();
+        this.kept = this.at;
         this.held = standing.remaining() <= 0;
+        share(this.computerPos, MonitorSessionMenu.Phase.BOOT_MENU, this::shares);
     }
 
     /** The list the machine is standing at, said before the session that shows it is opened. */
@@ -146,6 +158,7 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
             this.onClose();
             return true;
         }
+        touched();
         // Any key at all stops the count, which is what a boot manager has always done.
         if (!this.held) {
             this.held = true;
@@ -157,7 +170,7 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
             return true;
         }
         if (this.menu.manager() == BootManager.BOOT_PROMPT) {
-            promptKey(keyCode);
+            promptKey(keyCode, modifiers);
             return true;
         }
         if (!this.menu.manager().listsSystems()) {
@@ -169,6 +182,7 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
             case InputConstants.KEY_UP -> this.at = Math.max(0, this.at - 1);
             case InputConstants.KEY_DOWN -> this.at = Math.min(this.menu.entries().size() - 1, this.at + 1);
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> choose();
+            case InputConstants.KEY_D -> keep();
             default -> { }
         }
         return true;
@@ -235,9 +249,8 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
 
     @Override
     public boolean charTyped(final char letter, final int modifiers) {
-        if (this.menu.manager() == BootManager.BOOT_PROMPT && letter >= ' ' && letter != 127
-                && this.typed.length() < PROMPT_MOST) {
-            this.typed += letter;
+        touched();
+        if (this.menu.manager() == BootManager.BOOT_PROMPT && this.typed.type(letter)) {
             return true;
         }
         return super.charTyped(letter, modifiers);
@@ -256,28 +269,28 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
          */
         final List<String> lines = new ArrayList<>(List.of("Using drive 0, partition 3.", "Loading....."));
         lines.addAll(List.of(GameText.resolve(this.menu.title()).split("\n")));
-        lines.add("boot> " + this.typed + ((this.blink / 10) % 2 == 0 ? "_" : ""));
         int ty = y + PROMPT_MARGIN;
         for (final String line : lines) {
             wall(g, line, x + PROMPT_MARGIN, ty, c.text());
             ty += WALL_ROW;
         }
+        final int after = x + PROMPT_MARGIN + wallWidth(BOOT_PROMPT);
+        wall(g, BOOT_PROMPT, x + PROMPT_MARGIN, ty, c.text());
+        this.typed.draw(g, this.font, after, ty, x + W - PROMPT_MARGIN - after, WALL_SCALE, c.text(),
+                this.blink / 10 % 2 == 0);
     }
 
     /*
      * A key at boot>: Enter with nothing typed or with boot starts the system, reboot starts the machine over, and
      * anything else is cleared for another go, as the real one answers what it does not know.
      */
-    private void promptKey(final int keyCode) {
-        if (keyCode == InputConstants.KEY_BACKSPACE && !this.typed.isEmpty()) {
-            this.typed = this.typed.substring(0, this.typed.length() - 1);
+    private void promptKey(final int keyCode, final int modifiers) {
+        if (this.typed.press(keyCode, modifiers)
+                || keyCode != InputConstants.KEY_RETURN && keyCode != InputConstants.KEY_NUMPADENTER) {
             return;
         }
-        if (keyCode != InputConstants.KEY_RETURN && keyCode != InputConstants.KEY_NUMPADENTER) {
-            return;
-        }
-        final String word = this.typed.strip();
-        this.typed = "";
+        final String word = this.typed.text().strip();
+        this.typed.clear();
         if (word.isEmpty() || word.equals("boot")) {
             this.at = this.menu.defaultIndex();
             choose();
@@ -295,8 +308,8 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
     }
 
     /*
-     * systemd-boot on a NixOS machine: the generations in a plain list on black, the chosen one on a light bar, its
-     * count under the list, and at the foot what a generation is for.
+     * systemd-boot on a NixOS machine: the generations in a plain list on black, the chosen one on a light bar, under
+     * them how the chosen one is not as the newest, and at the foot the count and the key that keeps it.
      */
     private void systemdBoot(final GuiGraphics g, final int x, final int y) {
         final SystemdColours c = SYSTEMD.get();
@@ -311,14 +324,57 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
                     x + SYSTEMD_LEFT, ty, on ? c.onText() : c.text());
             ty += WALL_ROW + 1;
         }
-        if (!this.held) {
-            wall(g, GameText.resolve(FirmwareScreenTexts.SYSTEMD_BOOT_IN.with(this.menu.secondsLeft(this.remaining))),
-                    x + SYSTEMD_LEFT, ty + WALL_ROW, c.hint());
+        against(g, x, ty + 2 * WALL_ROW, this.menu.entries().get(this.at));
+        final String keeps = GameText.resolve(this.at == this.kept ? FirmwareScreenTexts.SYSTEMD_KEPT
+                : FirmwareScreenTexts.SYSTEMD_KEEPS);
+        final String foot = this.held ? keeps : GameText.resolve(FirmwareScreenTexts.SYSTEMD_BOOT_IN.with(
+                this.menu.secondsLeft(this.remaining))) + "  " + keeps;
+        wall(g, foot, x + W / 2 - wallWidth(foot) / 2, y + H - SYSTEMD_FOOT, c.hint());
+    }
+
+    /* How the generation the bar is on is not as the newest, whose own line says nothing of it. */
+    private void against(final GuiGraphics g, final int x, final int top, final BootMenu.Entry entry) {
+        final SystemdColours c = SYSTEMD.get();
+        final int generation = NixGenerations.generationOf(entry.osId());
+        int ty = top;
+        if (generation > 0 && !entry.against().isEmpty()) {
+            wall(g, GameText.resolve(FirmwareScreenTexts.NIX_AGAINST.with(generation)), x + SYSTEMD_LEFT, ty,
+                    c.about());
+            for (final String line : entry.against()) {
+                ty += WALL_ROW;
+                final char sign = line.isEmpty() ? ' ' : line.charAt(0);
+                wall(g, String.valueOf(sign), x + SYSTEMD_LEFT + SIGN_IN, ty,
+                        sign == '+' ? c.more() : sign == '-' ? c.less() : c.other());
+                wall(g, wallClip(line.substring(Math.min(line.length(), 2)), W - 2 * SYSTEMD_LEFT - WORDS_IN),
+                        x + SYSTEMD_LEFT + WORDS_IN, ty, c.text());
+            }
+            ty += 2 * WALL_ROW;
         }
-        wall(g, GameText.resolve(FirmwareScreenTexts.NIX_GENERATIONS_FIRST), x + SYSTEMD_LEFT,
-                y + H - SYSTEMD_FOOT, c.hint());
-        wall(g, GameText.resolve(FirmwareScreenTexts.NIX_GENERATIONS_SECOND), x + SYSTEMD_LEFT,
-                y + H - SYSTEMD_FOOT + WALL_ROW, c.hint());
+        if (this.menu.entries().size() > 1) {
+            wall(g, GameText.resolve(FirmwareScreenTexts.NIX_YOUR_FILES), x + SYSTEMD_LEFT, ty, c.hint());
+        }
+    }
+
+    /* Has the generation the bar is on be the one the machine starts by itself, which the menu then says. */
+    private void keep() {
+        final BootMenu.Entry entry = this.menu.entries().get(this.at);
+        if (NixGenerations.generationOf(entry.osId()) > 0) {
+            send(new FirmwareActionPayload(this.computerPos, this.monitorPos,
+                    FirmwareActionPayload.ACTION_KEEP_GENERATION, entry.slot(), 0, entry.osId()));
+            this.kept = this.at;
+        }
+    }
+
+    /* The bar, the count somebody's key stopped and what is typed at the prompt, the same for everybody at the menu. */
+    private void shares(final SharedFields fields) {
+        fields.number("at", () -> this.at,
+                to -> this.at = Math.clamp(to, 0, Math.max(0, this.menu.entries().size() - 1)))
+                .number("kept", () -> this.kept, to -> this.kept = to)
+                .on("held", () -> this.held, to -> {
+                    this.held = to;
+                    this.remaining = to ? 0 : this.remaining;
+                })
+                .text("typed", this.typed::text, this.typed::follow);
     }
 
     /** The single rule around the list, which is the whole of that manager's furniture. */
@@ -378,7 +434,11 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
     private record Colours(int text, int frame, int ground, int onText) {
     }
 
-    /** systemd-boot's ink, the bar of the chosen row, its ground, the ink on that bar, and the grey of its count. */
-    private record SystemdColours(int text, int bar, int ground, int onText, int hint) {
+    /**
+     * systemd-boot's ink, the bar of the chosen row, its ground, the ink on that bar, and the grey of its count; then
+     * what a generation is told against another in: its heading, and what it has more, otherwise and no more.
+     */
+    private record SystemdColours(int text, int bar, int ground, int onText, int hint, int about, int more,
+                                  int other, int less) {
     }
 }

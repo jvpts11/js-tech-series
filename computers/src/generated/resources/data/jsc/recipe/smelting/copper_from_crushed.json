@@ -11,7 +11,7 @@
   "cookingtime": 200,
   "experience": 0.7,
   "ingredient": {
-    "item": "jscore:copper_crushed"
+    "tag": "c:crushed_raw_materials/copper"
   },
   "result": {
     "count": 1,

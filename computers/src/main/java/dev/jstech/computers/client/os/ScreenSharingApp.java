@@ -46,7 +46,8 @@ public final class ScreenSharingApp extends RemoteViewerApp {
 
     public ScreenSharingApp(final IHostAddress host) {
         super(host);
-        root.add(address.setOnEnter(this::connectTo));
+        // The window opens to be told where to connect, so the keyboard is in the address from the start.
+        root.focus(root.add(address.setOnEnter(this::connectTo)));
         this.connect = root.add(new Button(() -> GameText.resolve(CONNECT), () -> connectTo(address.edit()))
                 .setPrimary(true));
     }

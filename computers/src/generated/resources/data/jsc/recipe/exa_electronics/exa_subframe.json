@@ -1,0 +1,35 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 6,
+      "tag": "c:plates/steel"
+    },
+    {
+      "count": 2,
+      "tag": "c:plates/titanium"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_exa"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_exa"
+    },
+    {
+      "count": 4,
+      "tag": "c:wires/copper"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_exa_subframe"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exa_subframe"
+    }
+  ]
+}

@@ -98,6 +98,20 @@ public final class SeismicStationGameTests {
                 .thenSucceed();
     }
 
+    /** Until its player picks a square, the station is on the largest its network's supercomputer can image. */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void station_isOnTheLargestSquareTheNetworkCanImageUntilOneIsPicked(final GameTestHelper helper) {
+        placeSupercomputer(helper);
+        placeStation(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(station(helper).side() == SIDE, "four nodes image the smallest"
+                        + " square and no larger; the station is on " + station(helper).side()))
+                .thenExecute(() -> station(helper).chooseSide(2))
+                .thenExecuteAfter(60, () -> helper.assertTrue(station(helper).sideIndex() == 2,
+                        "a square its player picked stays"))
+                .thenSucceed();
+    }
+
     /* Puts the station where a recording leaves it with no supercomputer to image it: that survey in hand, waiting. */
     private static void waitingWith(final GameTestHelper helper, final int survey) {
         final HolderLookup.Provider registries = helper.getLevel().registryAccess();

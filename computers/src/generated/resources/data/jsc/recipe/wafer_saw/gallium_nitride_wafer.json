@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:gallium_nitride_boule"
+      "tag": "c:boules/gallium_nitride"
     }
   ],
   "outputs": [

@@ -179,14 +179,18 @@ final class SoukViews {
             where = SoukDelivery.networkOf(order.deliverTo()).map(network -> NetworkNames.of(c.level.getServer(),
                     network).orElse(ShortId.of(network.asString()))).orElse(SoukDelivery.terminalOf(order.deliverTo()));
         }
+        final boolean onItsWay = listing != null && order.kind() == SoukSite.Kind.ITEM
+                && order.state() == SoukSite.OrderState.PAID;
         return new SoukPayload.OrderRow(order.id(), order.kind().id(), order.title(), order.buyer(),
                 order.seller(), order.price(), order.state().id(), where, left, order.reason(),
-                order.released(), order.stars(), listing == null ? "" : listing.fileName());
+                order.released(), order.stars(), listing == null ? "" : listing.fileName(),
+                onItsWay ? SoukDelivery.arrived(c.state, order) : 0, onItsWay ? listing.count() : 0,
+                onItsWay && SoukDelivery.noRoom(c.level, c.state, order, listing));
     }
 
     /*
-     * The account's wallets, each with its balance and its path when it is on this computer, then this computer's
-     * wallets the account does not have, to add or to be paid into.
+     * The account's wallets, each with its balance, what is on its way to it and its path when it is on this computer,
+     * then this computer's wallets the account does not have, to add or to be paid into.
      */
     private static List<SoukPayload.WalletRow> wallets(final SoukPayloads.Asked c) {
         final TeracoinState chains = TeracoinState.of(c.level.getServer());
@@ -199,7 +203,8 @@ final class SoukViews {
                 final String path = here.stream().filter(one -> one.address().equals(wallet.address()))
                         .map(WalletFiles.Wallet::path).findFirst().orElse("");
                 out.add(new SoukPayload.WalletRow(wallet.address(), wallet.label(), wallet.where(),
-                        coin == null ? 0L : chains.chain(coin).balance(wallet.address()), wallet.receives(), true,
+                        coin == null ? 0L : chains.chain(coin).balance(wallet.address()),
+                        coin == null ? 0L : chains.chain(coin).pendingIn(wallet.address()), wallet.receives(), true,
                         path));
             }
         }
@@ -209,7 +214,8 @@ final class SoukViews {
             }
             final SoukSite.WalletRef ref = c.walletRef(wallet);
             out.add(new SoukPayload.WalletRow(wallet.address(), ref.label(), ref.where(),
-                    chains.chain().balance(wallet.address()), false, false, wallet.path()));
+                    chains.chain().balance(wallet.address()), chains.chain().pendingIn(wallet.address()), false, false,
+                    wallet.path()));
         }
         return out;
     }

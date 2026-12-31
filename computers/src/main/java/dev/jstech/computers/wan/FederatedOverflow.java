@@ -40,12 +40,21 @@ public final class FederatedOverflow {
         if (!(home.getLevel() instanceof ServerLevel level) || network == null) {
             return null;
         }
+        final RefusedOverflow refused = home.refusedOverflow();
         for (final FederationPath path : WanFederation.of(level).granting(network, WanRight.STORE,
                 level.getGameTime())) {
-            final MainframeBlockEntity far = DataWires.mainframeOf(level, path.target());
+            final NetworkUuid target = path.target();
+            if (refused.waits(target, key, level.getGameTime())) {
+                continue;
+            }
+            final MainframeBlockEntity far = DataWires.mainframeOf(level, target);
             if (far != null && FederatedOperation.roomFor(level, far, key) > 0L) {
-                return home.submitFederated(FederatedOperation.store(level, path, key, amount, back),
-                        OperationPriority.DEFAULT);
+                return home.submitFederated(FederatedOperation.store(level, path, key, amount, unplaced -> {
+                    if (unplaced >= amount) {
+                        refused.refused(target, key, level.getGameTime());
+                    }
+                    back.accept(unplaced);
+                }), OperationPriority.DEFAULT);
             }
         }
         return null;

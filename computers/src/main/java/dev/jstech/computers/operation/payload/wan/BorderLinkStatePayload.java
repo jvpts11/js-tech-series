@@ -101,9 +101,10 @@ public record BorderLinkStatePayload(IHostAddress hostPos, String name, String n
      * @param networkName the name the far network's players gave it; empty for none, in a federation or not
      * @param bits    the port's switches
      * @param ici     its link between dimensions, when its card is the Interdimensional Communication Interface
+     * @param gap     where its line stops when it reaches no gateway, empty for one that does
      */
     public record Port(byte state, byte mode, String line, String far, String network, String networkName,
-                       int bits, Ici ici) {
+                       int bits, Ici ici, Text gap) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Port> STREAM_CODEC = StreamCodec.of(
                 Port::write, Port::read);
@@ -112,6 +113,12 @@ public record BorderLinkStatePayload(IHostAddress hostPos, String name, String n
         public Port(final byte state, final byte mode, final String line, final String far, final String network,
                     final String networkName, final int bits) {
             this(state, mode, line, far, network, networkName, bits, Ici.NONE);
+        }
+
+        /** A port whose line, if it has one, reaches a gateway. */
+        public Port(final byte state, final byte mode, final String line, final String far, final String network,
+                    final String networkName, final int bits, final Ici ici) {
+            this(state, mode, line, far, network, networkName, bits, ici, Text.EMPTY);
         }
 
         public Port {
@@ -135,13 +142,14 @@ public record BorderLinkStatePayload(IHostAddress hostPos, String name, String n
             buf.writeUtf(port.ici().target(), WanGatewayBlockEntity.MOST_ICI_TARGET);
             TextCodecs.STREAM_CODEC.encode(buf, port.ici().first());
             TextCodecs.STREAM_CODEC.encode(buf, port.ici().second());
+            TextCodecs.STREAM_CODEC.encode(buf, port.gap());
         }
 
         private static Port read(final RegistryFriendlyByteBuf buf) {
             return new Port(buf.readByte(), buf.readByte(), buf.readUtf(SHORT), buf.readUtf(NAME), buf.readUtf(SHORT),
                     buf.readUtf(NetworkNames.MOST), buf.readVarInt(), new Ici(buf.readBoolean(),
                     buf.readUtf(WanGatewayBlockEntity.MOST_ICI_TARGET), TextCodecs.STREAM_CODEC.decode(buf),
-                    TextCodecs.STREAM_CODEC.decode(buf)));
+                    TextCodecs.STREAM_CODEC.decode(buf)), TextCodecs.STREAM_CODEC.decode(buf));
         }
 
         /** Whether its card is the Interdimensional Communication Interface. */

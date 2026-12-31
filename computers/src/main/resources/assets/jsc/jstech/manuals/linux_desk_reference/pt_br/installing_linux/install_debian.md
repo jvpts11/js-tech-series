@@ -24,7 +24,7 @@ A página dos discos lista cada disco com as partições dele embaixo, e logo de
 
 A página do nome se chama "Configurar a rede", porque é assim que o instalador escreve. O que ela pede é o nome do computador, que também vira o nome dele na rede.
 
-A página de programas lista as áreas de trabalho que o Mirror da rede tem. Sem Mirror, a única opção é "Nenhuma, somente o terminal".
+A página de programas lista as áreas de trabalho que vêm no disco, então não precisa de rede. "Nenhuma, somente o terminal" também está lá.
 
 A linha de baixo diz "<Tab> move; <Espaço> seleciona; <Enter> ativa os botões". Aqui, Tab e Espaço não fazem nada. Use CIMA e BAIXO para andar, e ENTER para escolher.
 
@@ -44,7 +44,7 @@ Deu certo quando o computador liga pelo próprio disco ([](jsc:first_boot)).
 ## Se algo der errado
 
 > [!PROBLEM] A página de programas não mostra nenhuma área de trabalho.
-> Nenhum Mirror responde. Ligue o computador a uma rede com um Mirror, e depois da primeira inicialização coloque uma com apt install gnome ([](jsc:apt)).
+> O computador é mais antigo do que todas elas, ou o instalador veio pela rede, de um Mirror que não tem nenhuma. Instale pelo disco, ou coloque uma depois da primeira inicialização com apt install gnome ([](jsc:apt)).
 
 > [!PROBLEM] A página dos discos diz "Não há espaço para o Debian aqui."
 > O disco não tem 4.096 MB livres. Escolha outro, ou aperte E para apagar este.

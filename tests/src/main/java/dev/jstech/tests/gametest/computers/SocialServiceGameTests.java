@@ -12,12 +12,18 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.knot.KnotCommit;
+import dev.jstech.computers.knot.KnotFolder;
+import dev.jstech.computers.knot.KnotHistory;
+import dev.jstech.computers.knot.KnotHub;
+import dev.jstech.computers.messenger.MessengerBook;
+import dev.jstech.computers.messenger.MessengerLine;
+import dev.jstech.computers.messenger.MessengerLog;
+import dev.jstech.computers.messenger.MessengerSessions;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.SetupGate;
-import dev.jstech.computers.program.KnotRepository;
-import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
@@ -41,6 +47,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static dev.jstech.tests.testkit.computers.TestShell.text;
 
@@ -50,7 +58,7 @@ import static dev.jstech.tests.testkit.computers.TestShell.text;
  * <p>Both belong to a server mounted in a rack, not to the network and not to the Mainframe: somebody
  * mounts the machine, installs the software and switches it on, and pulling the server takes the
  * conversations and the source history with it. The rules and the arithmetic are covered by plain JUnit
- * over {@code MessengerLog} and {@code KnotRepository}; what only a running world can answer is here.
+ * over {@code MessengerLog} and {@code KnotFolder}; what only a running world can answer is here.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -69,6 +77,24 @@ public final class SocialServiceGameTests {
         private ServerServices.Host serving(final GameTestHelper helper, final ResourceLocation program) {
             return ServerServices.find(helper.getLevel(), mainframe.networkUuid(), program);
         }
+    }
+
+    /* Something said in the service that keeps {@code book}, now. */
+    private static void say(final GameTestHelper helper, final MessengerBook book, final String room,
+                            final String from, final String text) {
+        book.log().add(room, from, text, helper.getLevel().getGameTime(), MessengerLine.Kind.SAID, 0, false, null);
+    }
+
+    /* Saves a file in the repository the files pushed by themselves go into; the commit's id, or null for no change. */
+    private static String keep(final GameTestHelper helper, final KnotHub hub, final String file, final String author,
+                               final String message, final String text) {
+        final long now = helper.getLevel().getDayTime();
+        if (hub.repo(KnotHub.NETWORK, KnotHub.FILES) == null) {
+            hub.create(KnotHub.NETWORK, KnotHub.FILES, new KnotHub.Start("", true, false, true, true), now);
+        }
+        hub.touched();
+        return KnotHub.commit(hub.repo(KnotHub.NETWORK, KnotHub.FILES).shelf(), KnotFolder.MAIN, Map.of(file, text),
+                author, now, message);
     }
 
     /* What the prompt of {@code cli} printed for {@code line}. */
@@ -141,17 +167,16 @@ public final class SocialServiceGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     base.rack().consoleOf(0).install(MESSENGER.toString());
-                    final MessengerLog log = base.rack().messengerAt(0);
-                    helper.assertTrue(log != null, "a mounted server holds a messenger log");
-                    final long before = log.historyBytes();
-                    log.say("lobby", "ada", "the smelter stalled",
-                            helper.getLevel().getGameTime(), false);
-                    helper.assertTrue(log.historyBytes() > before,
-                            "keeping a message should cost disk space");
-                    log.connect("ada", MessengerLog.LOBBY, helper.getLevel().getGameTime());
-                    log.connect("grace", MessengerLog.LOBBY, helper.getLevel().getGameTime());
-                    helper.assertTrue(log.ramMb() > MessengerLog.BASE_RAM_MB,
-                            "two people connected should cost more than the floor, got " + log.ramMb());
+                    final MessengerBook book = base.rack().messengerAt(0);
+                    helper.assertTrue(book != null, "a mounted server holds what a messenger keeps");
+                    final long before = book.bytes();
+                    say(helper, book, MessengerLog.LOBBY, "ada", "the smelter stalled");
+                    helper.assertTrue(book.bytes() > before, "keeping a message should cost disk space");
+                    final long now = helper.getLevel().getGameTime();
+                    book.sessions().sign(new MessengerSessions.Seat(new UUID(0L, 1L), "a"), "ada", "", now);
+                    book.sessions().sign(new MessengerSessions.Seat(new UUID(0L, 2L), "b"), "grace", "", now);
+                    helper.assertTrue(book.sessions().ramMb(now) > MessengerSessions.BASE_RAM_MB,
+                            "two people connected should cost more than the floor, got " + book.sessions().ramMb(now));
                 })
                 .thenSucceed();
     }
@@ -163,8 +188,7 @@ public final class SocialServiceGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerRackBlockEntity rack = base.rack();
                     rack.consoleOf(0).install(MESSENGER.toString());
-                    rack.messengerAt(0).say("smelter", "ada", "bay three again",
-                            helper.getLevel().getGameTime(), false);
+                    say(helper, rack.messengerAt(0), "ada|grace", "ada", "bay three again");
                     rack.flushServices(0);
                     /*
                      * Pulled out and put back: taking the machine out drops everything the rack was holding
@@ -174,12 +198,12 @@ public final class SocialServiceGameTests {
                     helper.assertFalse(server.isEmpty(), "the machine should have come out");
                     helper.assertTrue(rack.messengerAt(0) == null, "and that row should hold none");
                     rack.getServers().setStackInSlot(0, server);
-                    final MessengerLog back = rack.messengerAt(0);
-                    helper.assertTrue(back != null && back.size() == 1,
+                    final MessengerBook back = rack.messengerAt(0);
+                    helper.assertTrue(back != null && back.log().size() == 1,
                             "the conversation should have travelled with the machine, found "
-                                    + (back == null ? "no machine" : back.size()));
-                    helper.assertTrue(back.room("smelter", 10).size() == 1,
-                            "and come back in the room it was said in");
+                                    + (back == null ? "no machine" : back.log().size()));
+                    helper.assertTrue(back.log().room("ada|grace", "grace", 10).size() == 1,
+                            "and come back between the two it was said between");
                     helper.assertTrue(rack.hasService(0, MESSENGER),
                             "the service should have travelled with it too");
                 })
@@ -193,14 +217,14 @@ public final class SocialServiceGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerRackBlockEntity rack = base.rack();
                     rack.consoleOf(0).install(MESSENGER.toString());
-                    rack.messengerAt(0).say("lobby", "ada", "hello",
-                            helper.getLevel().getGameTime(), false);
+                    say(helper, rack.messengerAt(0), MessengerLog.LOBBY, "ada", "hello");
+                    rack.messengerAt(0).make("ada", "Ada", "", "", "Ada");
                     rack.consoleOf(0).uninstall(MESSENGER.toString());
                     rack.serviceUninstalled(0, MESSENGER);
-                    helper.assertTrue(rack.messengerAt(0).size() == 0,
-                            "a service nobody can reach keeps nothing");
-                    helper.assertTrue(rack.messengerAt(0).historyBytes() == 0L,
-                            "and it weighs nothing either");
+                    helper.assertTrue(rack.messengerAt(0).log().size() == 0
+                                    && rack.messengerAt(0).accounts().isEmpty(),
+                            "a service nobody can reach keeps nothing, not who had an account either");
+                    helper.assertTrue(rack.messengerAt(0).bytes() == 0L, "and it weighs nothing either");
                 })
                 .thenSucceed();
     }
@@ -227,43 +251,38 @@ public final class SocialServiceGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     base.rack().consoleOf(0).install(KNOTHUB.toString());
-                    final KnotRepository repository = base.rack().knotAt(0);
-                    helper.assertTrue(repository != null, "a mounted server holds a repository");
-                    final long before = repository.bytes();
-                    helper.assertTrue(repository.commit("plant.sgs", "ada", "first pass",
-                            "int floor = 8000;", helper.getLevel().getGameTime()) != null,
+                    final KnotHub hub = base.rack().knotAt(0);
+                    helper.assertTrue(hub != null, "a mounted server has a place for repositories");
+                    final long before = hub.bytes();
+                    helper.assertTrue(keep(helper, hub, "plant.sgs", "ada", "first pass", "int floor = 8000;") != null,
                             "it should have kept that");
-                    helper.assertTrue(repository.bytes() > before,
-                            "keeping a revision should cost disk space");
+                    helper.assertTrue(hub.bytes() > before, "keeping a revision should cost disk space");
                 })
                 .thenSucceed();
     }
 
     @GameTest(template = ARENA)
-    public static void knot_ridesOnTheServerItemAndKeepsItsNumbering(final GameTestHelper helper) {
+    public static void knot_ridesOnTheServerItemWithItsHistory(final GameTestHelper helper) {
         final Base base = base(helper);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerRackBlockEntity rack = base.rack();
                     rack.consoleOf(0).install(KNOTHUB.toString());
-                    rack.knotAt(0).commit("plant.sgs", "ada", "first pass",
-                            "int floor = 8000;", helper.getLevel().getGameTime());
-                    rack.knotAt(0).commit("plant.sgs", "grace", "raise it",
-                            "int floor = 10000;", helper.getLevel().getGameTime());
+                    keep(helper, rack.knotAt(0), "plant.sgs", "ada", "first pass", "int floor = 8000;");
+                    keep(helper, rack.knotAt(0), "plant.sgs", "grace", "raise it", "int floor = 10000;");
                     rack.flushServices(0);
                     final ItemStack server = rack.getServers().extractItem(0, 1, false);
                     rack.getServers().setStackInSlot(0, server);
-                    final KnotRepository back = rack.knotAt(0);
-                    helper.assertTrue(back != null && back.revisionsOf("plant.sgs").size() == 2,
-                            "both revisions should have travelled with the machine, found "
-                                    + (back == null ? "no machine" : back.revisionsOf("plant.sgs").size()));
-                    helper.assertTrue("int floor = 10000;".equals(back.head("plant.sgs")),
-                            "the newest text should have come back");
-                    final KnotRepository.Revision next = back.commit("plant.sgs", "grace",
-                            "three", "int floor = 12000;", helper.getLevel().getGameTime());
-                    helper.assertTrue(next != null && next.number() == 3,
-                            "numbering must carry on from what was read back, got "
-                                    + (next == null ? "nothing" : next.number()));
+                    final KnotHub.Repo back = rack.knotAt(0).repo(KnotHub.NETWORK, KnotHub.FILES);
+                    helper.assertTrue(back != null, "the repository should have travelled with the machine");
+                    final KnotHistory history = new KnotHistory(back.shelf());
+                    helper.assertValueEqual(history.log(back.at(KnotFolder.MAIN), 10).stream().map(KnotCommit::title)
+                            .toList(), List.of("raise it", "first pass"), "both commits, the newest first");
+                    helper.assertValueEqual(history.text(back.at(KnotFolder.MAIN), "plant.sgs"), "int floor = 10000;",
+                            "the newest text");
+                    keep(helper, rack.knotAt(0), "plant.sgs", "grace", "three", "int floor = 12000;");
+                    helper.assertValueEqual(history.log(back.at(KnotFolder.MAIN), 10).size(), 3,
+                            "what is kept next follows what was read back");
                 })
                 .thenSucceed();
     }
@@ -275,11 +294,10 @@ public final class SocialServiceGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerRackBlockEntity rack = base.rack();
                     rack.consoleOf(0).install(KNOTHUB.toString());
-                    rack.knotAt(0).commit("a.sgs", "ada", "one", "1",
-                            helper.getLevel().getGameTime());
+                    keep(helper, rack.knotAt(0), "a.sgs", "ada", "one", "1");
                     rack.consoleOf(0).uninstall(KNOTHUB.toString());
                     rack.serviceUninstalled(0, KNOTHUB);
-                    helper.assertTrue(rack.knotAt(0).files().isEmpty(),
+                    helper.assertTrue(rack.knotAt(0).isEmpty(),
                             "a service nobody can reach keeps nothing");
                     helper.assertTrue(rack.knotAt(0).bytes() == 0L,
                             "and it weighs nothing either");
@@ -296,9 +314,10 @@ public final class SocialServiceGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerRackBlockEntity rack = base.rack();
                     rack.consoleOf(0).install(MESSENGER.toString());
-                    final long now = helper.getLevel().getGameTime();
-                    rack.messengerAt(0).say(MessengerLog.LOBBY, "Ada", "the smelter stalled", now, false);
-                    rack.messengerAt(0).say(MessengerLog.privateRoom("Ada", "Grace"), "Grace", "on it", now, false);
+                    rack.messengerAt(0).make("ada", "Ada", "", "", "Ada");
+                    rack.messengerAt(0).make("grace", "Grace", "", "", "Grace");
+                    say(helper, rack.messengerAt(0), MessengerLog.LOBBY, "ada", "the smelter stalled");
+                    say(helper, rack.messengerAt(0), MessengerLog.privateRoom("ada", "grace"), "grace", "on it");
                     final ServerCliComputer cli = new ServerCliComputer(rack, helper.getLevel());
                     final String listed = text(CliCommands.shellFor(cli, 80).run("msgsvc list", cli));
                     helper.assertTrue(listed.contains("1  Everybody") && listed.contains("2  Ada, Grace"),
@@ -309,9 +328,9 @@ public final class SocialServiceGameTests {
                     // What comes back off the item is what the server kept: the deletion was written down at once.
                     final ItemStack server = rack.getServers().extractItem(0, 1, false);
                     rack.getServers().setStackInSlot(0, server);
-                    final MessengerLog back = rack.messengerAt(0);
-                    helper.assertTrue(back != null && back.conversations().size() == 1
-                                    && back.room(MessengerLog.privateRoom("Ada", "Grace"), 10).isEmpty(),
+                    final MessengerBook back = rack.messengerAt(0);
+                    helper.assertTrue(back != null && back.log().conversations().size() == 1
+                                    && back.log().room(MessengerLog.privateRoom("ada", "grace"), "ada", 10).isEmpty(),
                             "the deleted conversation is gone from the server item too");
                 })
                 .thenSucceed();
@@ -349,10 +368,9 @@ public final class SocialServiceGameTests {
                     final String log = said(cli, "knot log oplog.sgs");
                     helper.assertTrue(log.contains("second pass") && log.indexOf("second pass") < log.indexOf("first"),
                             "the log lists the newest first; got " + log);
-                    final int older = rack.knotAt(0).revisionsOf("oplog.sgs").getFirst().number();
                     cli.deleteFile("oplog.sgs");
-                    final String pulled = said(cli, "knot pull oplog.sgs " + older);
-                    helper.assertTrue(pulled.contains("oplog.sgs at revision " + older + " written to oplog.sgs"),
+                    final String pulled = said(cli, "knot pull oplog.sgs 1");
+                    helper.assertTrue(pulled.contains("oplog.sgs at revision 1 written to oplog.sgs"),
                             "a pull says what it wrote where; got " + pulled);
                     helper.assertValueEqual(cli.readFile("oplog.sgs").message().english(), "int kept = 1;",
                             "the revision asked for is on the disk again");
@@ -379,8 +397,7 @@ public final class SocialServiceGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     base.rack().consoleOf(0).install(KNOTHUB.toString());
-                    base.rack().knotAt(0).commit("oplog.sgs", "ada", "first", "int kept = 1;",
-                            helper.getLevel().getGameTime());
+                    keep(helper, base.rack().knotAt(0), "oplog.sgs", "ada", "first", "int kept = 1;");
                     computer.console().install(Programs.KNOT.toString());
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     federate(helper, base.mainframe(), far, PortSettings.NEW);

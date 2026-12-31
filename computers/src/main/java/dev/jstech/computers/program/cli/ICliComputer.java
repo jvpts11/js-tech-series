@@ -133,21 +133,34 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
      * <p>{@code community} marks one a player wrote and published, as against one that came with the
      * machines. Both install the same way; a player is entitled to know which is which.
      */
-    record PackageInfo(String name, String description, boolean installed, boolean community) {
+    record PackageInfo(String name, String description, boolean installed, boolean community, String about) {
+
+        public PackageInfo {
+            about = about == null ? "" : about;
+        }
+
+        /** One a search finds by its name and its description alone. */
+        public PackageInfo(final String name, final String description, final boolean installed,
+                           final boolean community) {
+            this(name, description, installed, community, "");
+        }
 
         /** One that came with the machines. */
         public PackageInfo(final String name, final String description, final boolean installed) {
-            this(name, description, installed, false);
+            this(name, description, installed, false, "");
         }
 
         /**
          * Whether a typed search term finds this package: the term, trimmed and without regard to case, is in
-         * the name or the description. An empty term finds everything. Every package manager searches this way.
+         * the name, the description, or what the package says it is and does ({@code about}), which a search reads
+         * as a real one reads the long description it does not print. An empty term finds everything. Every
+         * package manager searches this way.
          */
         public boolean matches(final String term) {
             final String needle = term == null ? "" : term.trim().toLowerCase(Locale.ROOT);
             return needle.isEmpty() || this.name.toLowerCase(Locale.ROOT).contains(needle)
-                    || this.description.toLowerCase(Locale.ROOT).contains(needle);
+                    || this.description.toLowerCase(Locale.ROOT).contains(needle)
+                    || this.about.toLowerCase(Locale.ROOT).contains(needle);
         }
     }
 

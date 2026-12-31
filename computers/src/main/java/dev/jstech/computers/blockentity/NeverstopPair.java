@@ -90,8 +90,8 @@ public final class NeverstopPair {
             backups[1] = null;
             return changed;
         }
-        final boolean first = rack.unitRunning(pair[0]);
-        final boolean second = rack.unitRunning(pair[1]);
+        final boolean first = rack.unitSystemUp(pair[0]);
+        final boolean second = rack.unitSystemUp(pair[1]);
         final boolean both = first && second;
         if (inStep && !both && (first || second)) {
             failoverTick = level.getDayTime();
@@ -125,12 +125,10 @@ public final class NeverstopPair {
             return Optional.of(new NeverstopFacts(row + 1, 0, NeverstopFacts.State.ALONE, -1L, 0, 0, 0L));
         }
         final int partner = pair[0] == row ? pair[1] : pair[0];
-        final boolean self = rack.unitRunning(row);
-        final boolean other = rack.unitRunning(partner);
-        final NeverstopFacts.State state = self && other ? NeverstopFacts.State.IN_STEP
-                : NeverstopFacts.State.RUNNING_ALONE;
+        final NeverstopFacts.State state = NeverstopFacts.State.of(rack.unitSystemUp(row),
+                rack.unitSystemUp(partner));
         return Optional.of(new NeverstopFacts(row + 1, partner + 1, state,
-                failoverTick < 0L ? -1L : failoverTick / TICKS_A_DAY + 1, minuteOf(failoverTick), downRow + 1,
+                failoverTick < 0L ? -1L : failoverTick / TICKS_A_DAY, minuteOf(failoverTick), downRow + 1,
                 state == NeverstopFacts.State.IN_STEP ? checkpoints : 0L));
     }
 

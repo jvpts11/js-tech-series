@@ -5,9 +5,9 @@ icon: jsc:mainframe
 ---
 # Cancelar e ver o log
 
-Pediu o craft do item errado, ou um SELECT de um milhão de pedregulhos? Dá para parar uma Operação enquanto ela trabalha ou espera. E, depois que ela termina, o log guarda o que ela fez, então você sempre consegue descobrir para onde foram os seus itens. A aba Processos do Gerenciador de Rede mostra as Operações em andamento ([](jsc:network_manager)). Clique em uma linha, e abre uma janelinha com o tipo, o item, a quantidade, o tempo, as partes do trabalho e o botão Cancelar.
+Pediu o craft do item errado, ou um SELECT de um milhão de pedregulhos? Dá para parar uma Operação enquanto ela trabalha ou espera. E, depois que ela termina, o log guarda o que ela fez, então você sempre consegue descobrir para onde foram os seus itens. A página Operations do Gerenciador de Rede mostra as que estão em andamento ([](jsc:network_manager)). Clique em uma linha, e abre uma janelinha com o tipo, o item, a quantidade, o tempo, as partes do trabalho e o botão Cancelar.
 
-1. Abra o Gerenciador de Rede, na aba Processos.
+1. Abra o Gerenciador de Rede, na página Operations.
 2. Clique na linha da Operação que você quer parar.
 3. Clique em Cancelar na janelinha.
 
@@ -23,7 +23,7 @@ O que mais dá para fazer com uma Operação em IQL, como pausar, está no livro
 
 ## O log
 
-O Mainframe guarda um log das últimas 256 Operações que terminaram, com a mais nova em cima. Ele fica na aba Log do Gerenciador de Rede, na visão chamada Operations, e três listas no alto filtram por tipo, por quem pediu e por quanto tempo atrás.
+O Mainframe guarda um log das últimas 256 Operações que terminaram, com a mais nova em cima. Elas ficam na página Log do Gerenciador de Rede, no meio do que aconteceu com as máquinas. Aperte Operations, em cima da lista, para ver só elas, e digite em Procurar no log para achar um item ou um jogador.
 
 Table: O que o log mostra
 
@@ -39,7 +39,7 @@ Clique em uma linha para ver quanto foi movido do que foi pedido, o motivo, quan
 
 O programa Rede mostra as mesmas Operações na aba Operations, em qualquer computador. Abra uma ali para ler, em QUERY, a instrução exata que começou tudo, se foi uma instrução. Copiar consulta coloca ela na sua área de transferência, e Abrir no estúdio abre ela em uma aba do ISMS, para você rodar de novo ou mudar. Em IQL, QUERY operations também lista todas, com quem pediu, o dia e a instrução.
 
-Já a aba Estatísticas do Gerenciador de Rede soma o log, tipo por tipo, na última hora, no último dia ou nos últimos 7 dias. Se nada terminou nesse tempo, ela diz "Nenhuma Operação concluída neste período."
+Já a página Estatísticas do Gerenciador de Rede soma o log, tipo por tipo, na última hora, no último dia ou nos últimos 7 dias. Se nada rodou nesse tempo, ela diz "Nenhuma Operation rodou nesse tempo."
 
 ## Quando o Mainframe para
 

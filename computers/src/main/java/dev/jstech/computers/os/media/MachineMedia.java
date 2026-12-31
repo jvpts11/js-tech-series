@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.os.media;
 
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.CaseFront;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.mainframe.IoModuleBlockEntity;
 import dev.jstech.computers.os.IOsHost;
@@ -51,8 +51,8 @@ public final class MachineMedia {
         if (machine instanceof AbstractSmallComputerBlockEntity computer) {
             front(computer, drives);
         }
-        if (machine instanceof MainframeBlockEntity mainframe) {
-            for (final IoModuleBlockEntity module : mainframe.modules().of(IoModuleBlockEntity.class)) {
+        if (machine instanceof AbstractModularCabinetBlockEntity cabinet) {
+            for (final IoModuleBlockEntity module : cabinet.modules().of(IoModuleBlockEntity.class)) {
                 modules(module, drives);
             }
         }

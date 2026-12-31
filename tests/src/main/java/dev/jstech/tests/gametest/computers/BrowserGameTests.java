@@ -65,7 +65,7 @@ public final class BrowserGameTests {
                 }
                 static void Home(HttpRequest request) {
                     request.SetHeader("Content-Type", "text/html");
-                    request.Respond(200, "<title>Ores Supply</title><h1>Stock</h1>");
+                    request.Respond(200, "<title>Overworld Supply</title><h1>Stock</h1>");
                 }
                 static void Moved(HttpRequest request) {
                     request.SetHeader("Location", "/");
@@ -153,7 +153,7 @@ public final class BrowserGameTests {
                         "every visit from the device comes back; got " + pages.size()))
                 .thenExecute(() -> {
                     final BrowsePayload home = byWindow(pages, 1);
-                    helper.assertTrue(home.status() == 200 && home.body().contains("<title>Ores Supply</title>"),
+                    helper.assertTrue(home.status() == 200 && home.body().contains("<title>Overworld Supply</title>"),
                             "the device's page comes through its network; got " + home);
                     helper.assertTrue(byWindow(pages, 2).refusal().startsWith("cert_"),
                             "the device trusts no certificate it cannot check; got " + byWindow(pages, 2));

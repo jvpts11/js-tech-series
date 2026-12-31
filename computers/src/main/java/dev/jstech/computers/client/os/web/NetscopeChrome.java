@@ -66,9 +66,6 @@ final class NetscopeChrome implements IBrowserChrome {
     private static final TextKey NETCENTER = TextKey.of("jsc.browser.netscope.netcenter", "Netscope Netcenter");
     private static final TextKey NETCENTER_ABOUT = TextKey.of("jsc.browser.netscope.netcenter_about",
             "Type a site's address in the Location bar, or start from one of these:");
-    private static final TextKey PORTAL = TextKey.of("jsc.browser.netscope.portal", "The Ores Portal");
-    private static final TextKey BOARD = TextKey.of("jsc.browser.netscope.board", "The Ores Miners Board");
-    private static final TextKey MIRROR = TextKey.of("jsc.browser.netscope.mirror", "The network's mirror");
     private static final int FALL_MS = 120;
     /* Navigator's N, as its mark draws it. */
     private static final String[] LETTER_N = {"#...#", "##..#", "#.#.#", "#..##", "#...#"};
@@ -96,24 +93,32 @@ final class NetscopeChrome implements IBrowserChrome {
     }
 
     @Override
+    public List<BrowserMenus.Title> menus() {
+        return List.of(BrowserMenus.Title.FILE, BrowserMenus.Title.EDIT, BrowserMenus.Title.VIEW,
+                BrowserMenus.Title.GO, BrowserMenus.Title.COMMUNICATOR, BrowserMenus.Title.HELP);
+    }
+
+    @Override
     public void drawChrome(final GuiGraphics g, final Font font, final int x, final int y,
                            final BrowserLayout.Parts parts, final BrowserView view) {
         final Colours c = PALETTE.get();
         final int w = parts.toolbar().width() + 2;
         g.fill(x, y, x + w, y + 65, c.face());
-        ChromeKit.menus(g, font, List.of(GameText.resolve(BrowserTexts.MENU_FILE),
-                GameText.resolve(BrowserTexts.MENU_EDIT), GameText.resolve(BrowserTexts.MENU_VIEW),
-                GameText.resolve(BrowserTexts.MENU_GO), GameText.resolve(BrowserTexts.MENU_COMMUNICATOR),
-                GameText.resolve(BrowserTexts.MENU_HELP)), x + 5, y + 2, c.ink());
+        ChromeKit.menus(g, font, menus(), x, y, view, c.ink());
         ChromeKit.bevel(g, parts.toolbar().moved(x, y), c.face(), c.white(), c.dark(), true);
+        final BrowserLayout.Button over = parts.buttonAt(view.mouseX(), view.mouseY());
+        if (over != null) {
+            // Navigator's buttons lay flat until the pointer came to one, which stood up under it.
+            ChromeKit.bevel(g, parts.buttons().get(over).moved(x, y), c.face(), c.white(), c.dark(), true);
+        }
         buttons(g, font, x, y, view, c);
         logo(g, font, x + w - 41, y + 15, view.phase() == BrowserView.Phase.LOADING, c);
         ChromeKit.bevel(g, new BrowserLayout.Box(x + 1, y + 46, w - 2, 18), c.face(), c.white(), c.dark(), true);
         Draw.text(g, font, GameText.resolve(BrowserTexts.LOCATION), x + 6, y + 51, c.ink());
         final BrowserLayout.Box address = parts.address().moved(x, y);
         ChromeKit.bevel(g, address, c.white(), c.dark(), c.white(), true);
-        ChromeKit.fitted(g, font, view.address(), address.x() + 3, address.y() + 2, address.width() - 6, c.ink());
-        caret(g, font, address, view, c);
+        ChromeKit.address(g, font, view, view.address(), address.x() + 3, address.y() + 2, address.width() - 6,
+                c.ink());
         if (parts.status() != null) {
             final BrowserLayout.Box status = parts.status().moved(x, y);
             ChromeKit.bevel(g, status, c.face(), c.white(), c.dark(), true);
@@ -161,19 +166,11 @@ final class NetscopeChrome implements IBrowserChrome {
         g.fill(page.x(), page.y(), page.x() + page.width(), page.y() + page.height(), c.white());
         g.fill(page.x(), page.y(), page.x() + page.width(), page.y() + 26, c.navy());
         Draw.textScaled(g, font, GameText.resolve(NETCENTER), page.x() + 10, page.y() + 7, c.white(), 1.5f);
-        int y = ChromeKit.wrapped(g, font, GameText.resolve(NETCENTER_ABOUT), page.x() + 10, page.y() + 36,
+        final int y = ChromeKit.wrapped(g, font, GameText.resolve(NETCENTER_ABOUT), page.x() + 10, page.y() + 36,
                 page.width() - 20, c.ink()) + 6;
         final List<PageButton> out = new ArrayList<>();
-        final String[] urls = {"http://portal/", "http://board/", "http://mirror/"};
-        final TextKey[] words = {PORTAL, BOARD, MIRROR};
-        for (int i = 0; i < words.length; i++) {
-            final String word = GameText.resolve(words[i]);
-            Draw.text(g, font, word, page.x() + 18, y, c.link());
-            g.fill(page.x() + 18, y + 9, page.x() + 18 + font.width(word), y + 10, c.link());
-            out.add(new PageButton(new BrowserLayout.Box(page.x() + 18, y, font.width(word), 10),
-                    PageButton.Action.OPEN, urls[i]));
-            y += 14;
-        }
+        Tiles.links(g, font, page.x() + 18, y, page.width() - 28, page.y() + page.height(), view.sites(), c.link(),
+                c.ink(), out);
         return out;
     }
 
@@ -223,15 +220,6 @@ final class NetscopeChrome implements IBrowserChrome {
             g.fill(x + sx, sy, x + sx + 1, sy + 1, c.white());
         }
         ChromeKit.glyph(g, LETTER_N, x + 11, y + 6, 3, c.white());
-    }
-
-    private static void caret(final GuiGraphics g, final Font font, final BrowserLayout.Box address,
-                              final BrowserView view, final Colours c) {
-        if (view.typing() && Util.getMillis() / 530 % 2 == 0) {
-            final int cx = address.x() + 3 + font.width(font.plainSubstrByWidth(view.address(), address.width() - 6,
-                    true));
-            g.fill(cx, address.y() + 2, cx + 1, address.y() + address.height() - 2, c.ink());
-        }
     }
 
     /* The grey face, its light and dark edges, ink, the navy of the N and the dialogs, the buttons' pictures (blue,

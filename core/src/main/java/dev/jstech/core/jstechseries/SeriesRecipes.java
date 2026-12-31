@@ -12,10 +12,14 @@ import dev.jstech.core.JsCore;
 import dev.jstech.core.cable.CableEntry;
 import dev.jstech.core.condition.SettingCondition;
 import dev.jstech.core.config.CoreConfigKeys;
+import dev.jstech.core.datagen.CommonIngredients;
+import dev.jstech.core.datagen.OtherModsPartsProvider;
+import dev.jstech.core.integration.create.CreateIntegration;
 import dev.jstech.core.item.SwitchedShapedRecipe;
 import dev.jstech.core.jstechseries.builder.MultiblockBuilder;
 import dev.jstech.core.jstechseries.cylinder.GasCylinders;
 import dev.jstech.core.jstechseries.energy.EnergyConverters;
+import dev.jstech.core.jstechseries.energy.PortableEnergyInterfaces;
 import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.jstechseries.lines.SharedPipes;
 import dev.jstech.core.jstechseries.projector.StructureProjector;
@@ -63,6 +67,8 @@ public final class SeriesRecipes extends RecipeProvider {
 
     /** The mod whose own recipes may replace those of the basic cable and battery. */
     public static final String INDUSTRIAL = "jsindustrial";
+    /* The mod that makes the portable energy interfaces of its own motors and wire. */
+    private static final String COMPUTERS = "jsc";
     /* J's Industrial's settings file, and its switch that hands the basic lines to its own recipes. */
     private static final String INDUSTRIAL_SETTINGS = "jsindustrial-server";
     private static final String INDUSTRIAL_BASIC_LINES = "recipes.industrial_basic_lines";
@@ -76,6 +82,11 @@ public final class SeriesRecipes extends RecipeProvider {
 
     public SeriesRecipes(final PackOutput output, final CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries);
+    }
+
+    @Override
+    protected void buildRecipes(final RecipeOutput output, final HolderLookup.Provider registries) {
+        super.buildRecipes(CommonIngredients.over(output, registries), registries);
     }
 
     @Override
@@ -164,6 +175,28 @@ public final class SeriesRecipes extends RecipeProvider {
                 .define('I', Items.IRON_INGOT)
                 .unlockedBy("has_copper_ingot", has(Items.COPPER_INGOT)).save(output, id("multiblock_builder"));
         converters(output);
+        portableInterfaces(output.withConditions(new ModLoadedCondition(CreateIntegration.MOD_ID),
+                new NotCondition(new ModLoadedCondition(COMPUTERS))));
+    }
+
+    /*
+     * The portable energy interfaces, beside Create: its andesite casing, the cable their back takes, and the copper
+     * bars of the one for J's Energy or the redstone round the socket of the one for FE. Where J's Computers is, which
+     * makes the motors and the wire their connectors run on, it has a recipe of its own for them.
+     */
+    private static void portableInterfaces(final RecipeOutput output) {
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, PortableEnergyInterfaces.JE)
+                .pattern("CIC").pattern("CAC").pattern(" W ")
+                .define('C', Items.COPPER_INGOT).define('I', Items.IRON_INGOT)
+                .define('A', OtherModsPartsProvider.ANDESITE_CASING).define('W', SharedEnergy.INSULATED_COPPER_CABLE)
+                .unlockedBy("has_andesite_casing", has(OtherModsPartsProvider.ANDESITE_CASING))
+                .save(output, id("portable_je_interface"));
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, PortableEnergyInterfaces.FE)
+                .pattern("RCR").pattern("IAI").pattern(" W ")
+                .define('R', Items.REDSTONE).define('C', Items.COPPER_INGOT).define('I', Items.IRON_INGOT)
+                .define('A', OtherModsPartsProvider.ANDESITE_CASING).define('W', SharedEnergy.INSULATED_COPPER_CABLE)
+                .unlockedBy("has_andesite_casing", has(OtherModsPartsProvider.ANDESITE_CASING))
+                .save(output, id("portable_fe_interface"));
     }
 
     /* Where a shaped recipe goes made one a setting turns on and off. */

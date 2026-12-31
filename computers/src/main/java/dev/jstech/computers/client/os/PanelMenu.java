@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
@@ -48,7 +50,7 @@ final class PanelMenu {
         open = true;
         x = Math.max(2, Math.min(view.width() - W - 2, atX));
         // Above a bottom panel, below a top one: the menu never covers the bar it came from.
-        y = view.panelOnTop() ? panelY + DesktopScreen.TASKBAR_H + 2 : panelY - h - 2;
+        y = view.panelOnTop() ? panelY + view.workAreaTop() + 2 : panelY - h - 2;
     }
 
     /** Draws the menu, lighting the entry under the pointer. */
@@ -75,7 +77,7 @@ final class PanelMenu {
                 if (k == hover) {
                     g.fill(x + 1, iy, x + W - 1, iy + DeskMenu.ITEM_H, skin.accent());
                 }
-                Draw.text(g, desktop.textFont(), ROWS.get(k).words(), x + 4, iy + 2,
+                Draw.text(g, desktop.textFont(), words(ROWS.get(k)), x + 4, iy + 2,
                         k == hover ? c.menuHoverInk() : fg);
             }
             iy += DeskMenu.ITEM_H;
@@ -105,7 +107,7 @@ final class PanelMenu {
             return null;
         }
         for (int i = 0; i < ROWS.size(); i++) {
-            if (ROWS.get(i) != Entry.SEPARATOR && ROWS.get(i).words().equals(label)) {
+            if (ROWS.get(i) != Entry.SEPARATOR && words(ROWS.get(i)).equals(label)) {
                 return new int[] {x + W / 2, y + 1 + i * DeskMenu.ITEM_H + DeskMenu.ITEM_H / 2};
             }
         }
@@ -126,6 +128,11 @@ final class PanelMenu {
             return -1;
         }
         return rel;
+    }
+
+    /* What a row reads as: the program of the processes by the name this desktop has for it, which is seldom Frames'. */
+    private String words(final Entry row) {
+        return row == Entry.TASK_MANAGER ? desktop.nameOf(WindowKeys.of(Programs.TASK_MANAGER)) : row.words();
     }
 
     private void run(final Entry row) {

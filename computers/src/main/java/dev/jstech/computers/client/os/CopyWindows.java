@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -47,8 +48,8 @@ final class CopyWindows {
     /** Opens the copy window when a run has outlasted a moment, and takes it away when the run has ended. */
     void sync() {
         // GNOME 2 still showed a copy in a window of its own, as GNOME 1 had; the popover came with the later shell.
-        final CopyProgressApp.Style style = CopyProgressApp.styleOf(desktop.panelStyle(),
-                desktop.periodPanel() || desktop.gnome2());
+        final CopyProgressApp.Style style = desktop.prefs().skin().twelve() ? CopyProgressApp.Style.FRAMES_12
+                : CopyProgressApp.styleOf(desktop.panelStyle(), desktop.periodPanel() || desktop.clearlooks());
         if (window != null && desktop.wm().all().stream().noneMatch(w -> w.app() == window)) {
             window = null;
         }
@@ -85,7 +86,8 @@ final class CopyWindows {
         }
         if (desktop.panelStyle() == PanelStyle.KDE && !desktop.periodPanel()) {
             plasma(g, run, tbY, sw);
-        } else if (desktop.panelStyle() == PanelStyle.GNOME && !desktop.periodPanel() && !desktop.gnome2()) {
+        } else if (desktop.panelStyle() == PanelStyle.GNOME && !desktop.periodPanel()
+                && !desktop.clearlooks()) {
             gnome(g, run, sw);
         }
     }
@@ -129,7 +131,7 @@ final class CopyWindows {
         CopyProgressApp.pauseMark(g, x + CARD_W - 25, y + 4, run.paused(), skin.text());
         pauseAt = new int[] {x + CARD_W - 25, y + 4, 9, 9};
         final String what = GameText.resolve(CopyTexts.FILE_TO.with(run.current().name(), run.current().to()));
-        Draw.text(g, font, font.plainSubstrByWidth(what, CARD_W - 12), x + 6, y + 16, skin.text());
+        Draw.text(g, font, Texts.clip(font, what, CARD_W - 12), x + 6, y + 16, skin.text());
         g.fill(x + 6, y + 27, x + CARD_W - 6, y + 29, skin.listHover());
         g.fill(x + 6, y + 27, x + 6 + (int) Math.floor((CARD_W - 12) * run.fraction()), y + 29, skin.progressFill());
         Draw.text(g, font, CopyProgressApp.percent(run) + "%", x + 6, y + 33, skin.dim());
@@ -146,16 +148,17 @@ final class CopyWindows {
     private void gnome(final GuiGraphics g, final CopyRun run, final int sw) {
         final OsSkin skin = desktop.prefs().skin();
         final Font font = desktop.textFont();
-        final int pieX = desktop.tray().speakerX(sw, true) - RING - 10;
-        final int pieY = (DesktopScreen.TASKBAR_H - RING) / 2;
+        final int bar = desktop.view().workAreaTop();
+        final int pieX = desktop.tray().left(sw) - RING - 4;
+        final int pieY = (bar - RING) / 2;
         pie(g, pieX, pieY, run.fraction(), skin.progressFill(), skin.dim());
         final int x = Math.max(4, pieX + RING / 2 - POPOVER_W + 20);
-        final int y = DesktopScreen.TASKBAR_H + 3;
+        final int y = bar + 3;
         skin.windowFrame(g, x, y, POPOVER_W, POPOVER_H);
         final String what = GameText.resolve(run.deleting()
                 ? CopyTexts.DELETING_QUOTED.with(run.current().name())
                 : CopyTexts.COPYING_QUOTED.with(run.current().name(), run.current().to()));
-        Draw.text(g, font, font.plainSubstrByWidth(what, POPOVER_W - 12), x + 6, y + 5, skin.text());
+        Draw.text(g, font, Texts.clip(font, what, POPOVER_W - 12), x + 6, y + 5, skin.text());
         g.fill(x + 6, y + 17, x + POPOVER_W - 6, y + 19, skin.listHover());
         g.fill(x + 6, y + 17, x + 6 + (int) Math.floor((POPOVER_W - 12) * run.fraction()), y + 19,
                 skin.progressFill());

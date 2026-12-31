@@ -89,7 +89,9 @@ estimates.
 **Making a model from scratch**, in the AI program ("New Model"): choose the **architecture**, the **size** (the number
 of parameters) and the **context window** (below). The file weighs the number of parameters times the bytes of each,
 fixed from the moment the model is made, trained or not: an MLP weighs a few KB; an empty Transformer of a few billion
-parameters takes GB of disk before it learns anything. Models are versioned like files (`diamond-v1`, `diamond-v2`).
+parameters takes GB of disk before it learns anything. Models are versioned like files (`diamond-v1`, `diamond-v2`), and
+a new model never writes over a file that is there. A model file copied onto a disk by hand is found when the program
+opens, wherever on the disk it is.
 
 **A model learns several items:** every TRAIN teaches it the item of a dataset. Each item's accuracy depends on the
 samples and on the model's **capacity**: a small model with many items is less accurate on each. **Fine-tuning** is
@@ -133,9 +135,35 @@ computer running the framework). It reads the dataset, trains, and writes the mo
 
 ## Loading and serving
 
-An AI Server's **inference service** **loads** a model: the weights and the context window go into video memory, in a
-time that is the file's size divided by the link's speed. The model stays resident until it is unloaded.
+An AI Server's **inference service** **loads** a model: the weights go into video memory, and for one of the network's
+own its context window beside them, in the time the weights take to read off the drive the file is on, one long read at
+the speed the drive's sheet says: 120 MB a second from a hard disk, 500 from a SATA SSD, and from an NVMe drive 3.5 GB/s
+in the Standard, 14 in the Advanced and 28 in the Exa. The cards are seen filling as it comes, with the speed and the
+time left. The model stays resident until it is unloaded. LOAD says how long it takes; the same LOAD given again while
+the first is under way is answered with how far that one is, and nothing is loaded twice.
 
+- **One account of the video memory.** A card's memory is shared, in this order, by the machine's monitors and graphics
+  windows, the weights of its models in the order they were loaded, and the conversations with them. Every screen says
+  the same figures: the Neural Manager, the task managers, the driver's command and the settings. A monitor linked or a
+  graphics window opened after a model takes its room, and what no longer fits moves to system memory; nothing on the
+  desk goes dark because of a model.
+- **A conversation takes room as it grows** (the real KV cache): none when it begins, more with every token the model
+  reads of it, as much as its architecture takes for each, and it gives it all back when it is cleared or ends. When the
+  card is full the one **left alone the longest waits** whole in system memory, and comes back when there is room or when
+  it is answered. When system memory is full too it is let go of, and read in again the next time it is answered: what
+  was said is kept by whoever talks, so nothing is ever lost. Unloading a model lets go of what it had read, not of the
+  conversations. One nobody goes on with for an hour gives its room back by itself, as servers of models do, and is
+  read in again when somebody does (`ai.idle_conversation_minutes`; 0 keeps every one).
+- **Where a model goes is chosen seeing it.** Load lists every machine that serves models with its memory as a bar: what
+  is there, what the model would take, whether it fits with all its conversations, fits with so many tokens to share,
+  spills, or does not fit; and the tokens a second it would answer with. A language model's conversations may be as long
+  as they need, or held to so many tokens.
+- **The work shows.** The load in a machine's graphs, its watts and its heat follow what it answers, and fall when nobody
+  asks anything. One conversation works a card harder than the share of its tokens it holds, and each one more adds
+  less, as real cards do, which answer several in one batch: a quarter of the tokens in use keeps it half busy.
+
+- **A model is served as it was loaded.** A training writes the file; a copy already in a machine's memory goes on
+  serving what it knew, as a real service does, until it is loaded again, and the program says so.
 - **A model loads with as much window as it needs.** It takes its whole window where the machine has the memory for it.
   Where it has not, it takes the tokens of the dearest item it makes that does fit, and says so: a longer window would
   give it nothing. `LOAD MODEL 'gold-v2' ON ai-1 WINDOW 600000` says how many tokens, which also leaves memory for other
@@ -164,8 +192,9 @@ INFER is the Operation that generates items: from the AI program, from IQL (`INF
 - **Where it goes:** the Mainframe only looks at servers with a loaded model that knows the item, picks the one that
   gives the most **good** items per tick (accuracy counts) and splits a big INFER across several, in proportion to each
   one's speed. A server's tokens per tick are shared between the INFERs it serves, by priority. With no loaded model
-  that knows the item, the INFER waits (WAITING) and the log says why. The work runs on the accelerators and takes none
-  of the Mainframe's queues.
+  that knows the item, the INFER waits (WAITING) and the log says why; one that names a model which can never make it
+  (it does not exist, only forecasts, or never learned the item) is refused at once. The work runs on the accelerators
+  and takes none of the Mainframe's queues.
 - **Accuracy:** each item comes out right at the model's accuracy for it; the ones that fail come out as AI Slop
   (below), and the time and energy are spent. It is worked out per batch (the expected number of hits, with the remainder carried from tick to
   tick), never a roll per item.
@@ -304,7 +333,8 @@ program of every era, by JSC Technologies. The Exa gets extrapolated frameworks.
   model's file), and the card then serves only that model, very fast and on little power, in Workstation Computers and
   strong computers; it never trains nor changes. The Models tab lists the network's model files with whether a die takes
   each (fits, too big, untrained) and the die and mask set it would make; writing the set needs an Exa station, and the
-  mask carries the model to the die and the card. An HX1 does not sit on an AI Server's baseboard.
+  mask carries the model to the die and the card. An HX1 does not sit on an AI Server's baseboard. Its computer needs an
+  inference service or an AI framework installed, the software that serves the card's model to the network.
 
 ## AI Slop
 
@@ -316,12 +346,19 @@ advancement. A server setting turns it off, and the failures then give nothing.
 ## The Neural Manager
 
 The AI management program, every era (JSC Technologies): a sidebar of pages (Overview, Models, Datasets, Trainings,
-Servers) and a command bar (Generate, Train, Sample, search). The Overview shows the tokens of the last hour, the
-synthetic share in storage item by item and the outside balance, the AI Servers' heat and what needs a look. Every model
-has the **name and icon the player gives it** (any item of the game or a symbol, on a coloured tile; the file keeps its
+Servers, and This PC on a computer that serves models itself) and a command bar (Generate, Train, Sample, search). The
+Overview shows the tokens of the last hour, the synthetic share in storage item by item and the outside balance, the AI
+Servers' heat and what needs a look. Every model has the **name and icon the player gives it** (any item of the game or a symbol, on a coloured tile; the file keeps its
 name) and shows what it knows, its synthetic share and its lineage generation by generation; Servers shows each card of
 each AI Server painted by the model in its memory, the machines rack by rack under each AI Rack's strip: the water its
-CDU carries away, its Power Shelf's supply units and the cards its GPU Interconnect Switch joins. Generate (an INFER) chooses where the items go.
+CDU carries away, its Power Shelf's supply units and the cards its GPU Interconnect Switch joins. A machine opens on a
+page of its own: its cards from above, each one's memory filling from the bottom with the weights and the conversations,
+the list of what is on them with whose each conversation is and how long it has grown, and its work, tokens a second,
+watts and heat. This PC shows the same of one's own computer, its video memory as one bar, with the conversations that
+wait. Generate (an INFER) chooses where the items go.
+
+`envya-smi`, the tool Envya's driver brings, says the same at a prompt of Frames, Linux, FreeBSD and Solarix on a machine
+with an Envya card: each card's heat, watts, memory and work, and what is on them; `-l 1` keeps saying it.
 
 ## J's Agents
 
@@ -332,10 +369,11 @@ an add-on may answer for when it is asked something it has no command for.
 
 **A language model of an add-on's** is a model as the network's own are: a file on a disk, with its parameters, its
 window and its weight; loaded by the Neural Manager into the memory of a machine that runs an inference service, onto
-its cards and past them into its system memory; and sharing that machine's tokens per tick with the INFERs it serves. It
-loads with as much of its context window as fits: what its weights leave of the video memory, or, where they spill out
-of it, half of the system memory left, and 4,096 tokens at least. So a model found in a chest with a window few machines
-hold still loads on a desk, and remembers less of a conversation there. A
+its cards and past them into its system memory; and sharing that machine's tokens per tick with the INFERs it serves.
+Loading it takes its weights alone. Its window is how long one conversation with it may grow there: its own at most, or
+what its weights leave of the video memory, or, where they spill out of it, half of the system memory left, and 4,096
+tokens at least. So a model found in a chest with a window few machines hold still loads on a desk, and remembers less of
+a conversation there. A
 conversation with it holds its part of them while it answers, an amount the model declares, and when a machine has none
 left the next conversation waits or goes to another machine. It can't be trained here (it comes trained), and what it
 says is the add-on's: J's Computers counts what running it takes, never the words.

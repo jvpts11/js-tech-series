@@ -15,7 +15,7 @@
     },
     {
       "count": 1,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     },
     {
       "type": "neoforge:components",

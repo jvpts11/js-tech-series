@@ -8,6 +8,10 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.install.Installers;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
@@ -21,10 +25,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The Sun Java Web Console as the Solarix administration tools showed it, in the browser of the day: the browser's
- * menus, Back, Forward and Reload and the address, then the console's purple banner with the tool's name, who is
- * signed in and Sun's diamond mark, and the tool's tabs. Shared by ZFS Administration, the Container Manager and the
- * Sun Ray administration.
+ * The Sun Java Web Console as the Solarix administration tools showed it, the page {@link SunWebBrowser} is open on:
+ * the console's purple banner with the tool's name, who is signed in and Sun's diamond mark, and the tool's tabs.
+ * Shared by ZFS Administration, the Container Manager and the Sun Ray administration.
  */
 @PaletteHolder
 @TextHolder
@@ -32,62 +35,46 @@ public final class SunWebConsole {
 
     /** How tall the browser's menus, its bar, the banner and the tabs stand together. */
     static final int HEAD_H = 11 + 15 + 26 + 13;
+    /** How tall the browser's bar with its address is. */
+    static final int BAR_H = 15;
+    /** How tall a tool's tabs are. */
+    static final int TAB_H = 13;
     private static final int MENU_H = 11;
-    private static final int BAR_H = 15;
     private static final int BANNER_H = 26;
-    private static final int TAB_H = 13;
     /** The console's colours: the banner, its words, the tab strip, the chosen tab, the page. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/sun_web_console",
             new Colours(0xFF3A3060, 0xFFFFFFFF, 0xFFC8C8DC, 0xFFDCDCEC, 0xFFFFFFFF, 0xFFF0F0F8, 0xFF8C8CB0,
                     0xFF2E9A3A, 0xFFE0A030));
 
-    private static final TextKey FILE = TextKey.of("jsc.sun_web_console.file", "File");
-    private static final TextKey EDIT = TextKey.of("jsc.sun_web_console.edit", "Edit");
-    private static final TextKey VIEW = TextKey.of("jsc.sun_web_console.view", "View");
-    private static final TextKey GO = TextKey.of("jsc.sun_web_console.go", "Go");
-    private static final TextKey BOOKMARKS = TextKey.of("jsc.sun_web_console.bookmarks", "Bookmarks");
-    private static final TextKey TOOLS = TextKey.of("jsc.sun_web_console.tools", "Tools");
-    private static final TextKey HELP = TextKey.of("jsc.sun_web_console.help", "Help");
-    private static final TextKey BACK = TextKey.of("jsc.sun_web_console.back", "Back");
-    private static final TextKey FORWARD = TextKey.of("jsc.sun_web_console.forward", "Forward");
-    private static final TextKey RELOAD = TextKey.of("jsc.sun_web_console.reload", "Reload");
     private static final TextKey CONSOLE = TextKey.of("jsc.sun_web_console.console", "Sun Java Web Console");
     private static final TextKey SIGNED_IN = TextKey.of("jsc.sun_web_console.signed_in", "root @ %s");
 
     private SunWebConsole() {
     }
 
-    /** The console's colours. */
-    static Colours colours() {
-        return PALETTE.get();
+    /**
+     * The console's colours on that system: its own, and in a dark one its page and its strips take the system's, since
+     * the words on them are in its ink.
+     */
+    static Colours colours(final OsSkin skin) {
+        final Colours own = PALETTE.get();
+        return !skin.isDark() ? own : new Colours(own.banner(), own.bannerInk(), skin.panelBg(), skin.fieldBg(),
+                skin.fieldBg(), skin.panelBg(), skin.edge(), own.good(), own.warn());
+    }
+
+    /** The name the machine at {@code host} goes by, which the console's address and its corner say. */
+    static String hostOf(final IHostAddress host) {
+        return ClientHosts.at(host) instanceof IOsHost machine ? Installers.hostName(machine) : "localhost";
     }
 
     /**
-     * Draws the browser and the console's head at {@code x}, {@code y}, {@code w} wide: the address {@code path}
-     * on {@code host}, the tool's {@code name}, its {@code tabs} with {@code tab} in front.
+     * Draws the console's head, under the browser's own bars, in a window whose content is at {@code x}, {@code y} and
+     * {@code w} wide: the machine {@code host}, the tool's {@code name}, its {@code tabs} with {@code tab} in front.
      */
     static void head(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y, final int w,
-                     final String host, final String path, final String name, final List<String> tabs,
-                     final int tab) {
-        final Colours c = PALETTE.get();
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, EDIT, VIEW, GO, BOOKMARKS, TOOLS, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 9;
-        }
-        final int barY = y + MENU_H;
-        int bx = x + 4;
-        for (final TextKey label : List.of(BACK, FORWARD, RELOAD)) {
-            final String words = GameText.resolve(label);
-            final int bw = font.width(words) + 10;
-            skin.button(g, font, bx, barY + 1, bw, BAR_H - 3, words, false, false, false);
-            bx += bw + 3;
-        }
-        skin.field(g, bx + 4, barY + 1, x + w - bx - 8, BAR_H - 3, false);
-        Draw.text(g, font, Texts.clip(font, "https://" + host + ":6789/" + path, x + w - bx - 14), bx + 7, barY + 3,
-                skin.text());
-        final int bannerY = barY + BAR_H;
+                     final String host, final String name, final List<String> tabs, final int tab) {
+        final Colours c = colours(skin);
+        final int bannerY = y + MENU_H + BAR_H;
         g.fill(x + 2, bannerY, x + w - 2, bannerY + BANNER_H, c.banner());
         Texts.small(g, font, GameText.resolve(CONSOLE), x + 7, bannerY + 3, c.bannerInk());
         g.pose().pushPose();
@@ -97,7 +84,7 @@ public final class SunWebConsole {
         g.pose().popPose();
         final String who = GameText.resolve(SIGNED_IN.with(host));
         Texts.small(g, font, who, x + w - 8 - Texts.smallWidth(font, who), bannerY + 4, c.bannerInk());
-        diamond(g, x + w - 16, bannerY + 13, c.bannerInk());
+        diamond(g, x + w - 16, bannerY + 19, c.bannerInk());
         final int tabY = bannerY + BANNER_H;
         g.fill(x + 2, tabY, x + w - 2, tabY + TAB_H, c.strip());
         int tx = x + 6;

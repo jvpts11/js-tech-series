@@ -44,7 +44,10 @@ for its own services. The Solaris Container Manager shows them, their use and th
 
 On Linux, Harborer runs programs from images in containers that share the machine's own system, so there is no
 second system to pay for. An image comes from the network registry (`webshop`, `itemindex`, `beacon`, `mirror`,
-`helmsman-agent`), and a container of it is given a memory limit (`-m`) and may publish a port (`-p 8080:80`):
+`helmsman-agent`), or is the player's own: `harborer build` reads a **Harborfile** (FROM, COPY, EXPOSE, CMD) and makes
+an image of a program or a site, `push` puts it on the network's Mirror and `pull` brings it to another machine. A
+container of one runs that program with a disk and ports of its own. A container is given a memory limit (`-m`) and may
+publish a port (`-p 8080:80`), where what it runs answers the rest of the network:
 
 - A running container holds what its program holds, up to its limit, and keeps its share of a core busy; the engine
   holds a little of its own while any runs.
@@ -53,8 +56,9 @@ second system to pay for. An image comes from the network registry (`webshop`, `
 - Two running containers cannot publish the same port.
 - Containers stop when the machine starts again.
 
-`harborer run`, `ps`, `stats`, `images`, `logs`, `stop`, `start` and `rm` work at the prompt; Harborer Desktop shows
-the containers, their status, ports and processors, and runs a new one of any image on the registry.
+`harborer run`, `ps`, `stats`, `images`, `logs`, `stop`, `start`, `rm`, `build`, `push`, `pull` and `rmi` work at the
+prompt; Harborer Desktop shows the containers, their status, ports and processors, the images and the builds, and runs
+a new one of any image. Helmsman runs the registry's images only.
 
 ## Clusters: Helmsman
 

@@ -288,6 +288,17 @@ class ComputerSettingsTest {
     }
 
     @Test
+    void startPins_isWhatTheDesktopCameWithUntilSomebodyChooses() {
+        assertFalse(settings.pinsChosen(), "nobody chose anything yet");
+        settings.startPins(List.of("fireferret", "files", "editor"));
+        assertTrue(settings.unpin("files"));
+        assertEquals(List.of("fireferret", "editor"), settings.pinned(), "the rest of the row it came with stays");
+        assertTrue(settings.pinsChosen());
+        settings.startPins(List.of("files"));
+        assertEquals(List.of("fireferret", "editor"), settings.pinned(), "what was chosen is never started again");
+    }
+
+    @Test
     void applySetting_pinAndUnpinRouteToTheList() {
         assertTrue(settings.applySetting("pin", "editor"));
         assertTrue(settings.applySetting("pin", "editor"), "asking for what is already so is fine");

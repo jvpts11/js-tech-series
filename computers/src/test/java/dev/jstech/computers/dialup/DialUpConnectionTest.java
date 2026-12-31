@@ -35,9 +35,9 @@ class DialUpConnectionTest {
     @Test
     void named_takesTheFarNetworksName() {
         final DialUpConnection named = new DialUpConnection(DialUpConnection.NEW_NAME, "555-0142", "steve", "")
-                .named("Ores Network");
+                .named("Iron Network");
 
-        assertEquals("Ores Network", named.name());
+        assertEquals("Iron Network", named.name());
         assertFalse(named.unnamed());
         assertEquals("555-0142", named.number());
     }

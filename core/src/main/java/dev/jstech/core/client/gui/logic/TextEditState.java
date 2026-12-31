@@ -7,6 +7,9 @@
  */
 package dev.jstech.core.client.gui.logic;
 
+import dev.jstech.core.text.TextPatch;
+import org.jetbrains.annotations.ApiStatus;
+
 /**
  * The text of one field being edited: the value that was committed, the edit in progress, where the
  * caret is in it, and what part of it is selected.
@@ -42,6 +45,19 @@ public final class TextEditState {
         committed = value == null ? "" : value;
         edit = capped(committed);
         caret = edit.length();
+        anchor = -1;
+    }
+
+    /**
+     * Follows a value somebody else is typing, as both the committed text and the edit, with the caret beside the
+     * letters it was beside; what was selected no longer is.
+     */
+    @ApiStatus.Experimental
+    public void follow(final String value) {
+        final TextPatch change = TextPatch.between(edit, value);
+        committed = value;
+        edit = capped(value);
+        caret = clamp(change.carry(caret));
         anchor = -1;
     }
 

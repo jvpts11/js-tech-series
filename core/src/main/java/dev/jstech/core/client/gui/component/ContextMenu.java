@@ -8,8 +8,11 @@
 package dev.jstech.core.client.gui.component;
 
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,11 +28,15 @@ public final class ContextMenu extends UiComponent {
     /**
      * One entry: a label with an action, greyed out when it cannot apply; {@link #separator()} is a line,
      * and one with {@code children} opens them beside itself instead of running anything. The keys that do
-     * the same from the keyboard, when it has any, stand at the right of its row.
+     * the same from the keyboard, when it has any, stand at the right of its row. Its picture, when it has one, is
+     * drawn before its words by the skins whose menus show pictures.
      */
     public record Item(String label, String keys, boolean enabled, Runnable action, List<Item> children) {
 
         private static final String SEPARATOR = "-";
+        /* The marks a ticked entry's label begins with, two letters no font has a shape for. */
+        private static final char TICKED = '\uE0A1';
+        private static final char UNTICKED = '\uE0A0';
 
         public Item(final String label, final boolean enabled, final Runnable action) {
             this(label, "", enabled, action, List.of());
@@ -59,6 +66,47 @@ public final class ContextMenu extends UiComponent {
             return new Item(label, !children.isEmpty(), () -> { }, children);
         }
 
+        /**
+         * An entry for something that is so or not: ticked while {@code on}, and with the tick's room before it either
+         * way. The other entries of a menu that has one keep the same room, so all their words begin in one column.
+         */
+        @ApiStatus.Experimental
+        public static Item ticked(final String label, final String keys, final boolean on, final boolean enabled,
+                                  final Runnable action) {
+            return new Item((on ? TICKED : UNTICKED) + label, keys, enabled, action, List.of());
+        }
+
+        /** The same entry with that picture before its words, or with none. */
+        @ApiStatus.Experimental
+        public Item with(@Nullable final IMenuPicture shown) {
+            final Runnable plain = action instanceof Pictured one ? one.action() : action;
+            return new Item(label, keys, enabled, shown == null ? plain : new Pictured(plain, shown), children);
+        }
+
+        /** The picture before its words, or null for an entry with none. */
+        @Nullable
+        @ApiStatus.Experimental
+        public IMenuPicture picture() {
+            return action instanceof Pictured one ? one.picture() : null;
+        }
+
+        /** Whether it is one of those a tick may stand before. */
+        @ApiStatus.Experimental
+        public boolean takesTick() {
+            return !label.isEmpty() && (label.charAt(0) == TICKED || label.charAt(0) == UNTICKED);
+        }
+
+        @ApiStatus.Experimental
+        public boolean isTicked() {
+            return !label.isEmpty() && label.charAt(0) == TICKED;
+        }
+
+        /** The label as it is read, without the mark {@link #ticked} keeps at its head. */
+        @ApiStatus.Experimental
+        public String words() {
+            return takesTick() ? label.substring(1) : label;
+        }
+
         public boolean isSeparator() {
             return SEPARATOR.equals(label);
         }
@@ -68,9 +116,39 @@ public final class ContextMenu extends UiComponent {
         }
     }
 
+    /* What an entry does with the picture it is shown by: kept here, an entry stays the five things it always was. */
+    private record Pictured(Runnable action, IMenuPicture picture) implements Runnable {
+
+        @Override
+        public void run() {
+            this.action.run();
+        }
+    }
+
+    /**
+     * A menu as it came down: opened anew since, it is another.
+     *
+     * @param opening which time it was opened
+     */
+    @ApiStatus.Experimental
+    public record Down(ContextMenu menu, int opening) {
+
+        /** Puts it away, unless the point is on it, or it went or was opened anew since. */
+        public void closeUnlessAt(final double mx, final double my) {
+            if (menu.open && menu.openings == opening && !menu.holds(mx, my)) {
+                menu.close();
+            }
+        }
+    }
+
     private static final int ARROW_W = 8;
     /** The room kept between an item's label and its keys. */
     private static final int KEYS_GAP = 14;
+    /** The room before the labels of a menu with a tick in it. */
+    private static final int TICK_W = 9;
+    private static final int[][] TICK = {{0, 3}, {1, 4}, {2, 5}, {3, 4}, {4, 3}, {5, 2}, {6, 1}};
+    /* The menus down now, in the order they came, the ones opened beside another left out. */
+    private static final List<ContextMenu> DOWN = new ArrayList<>();
 
     private final int itemWidth;
     private final int itemHeight;
@@ -82,10 +160,22 @@ public final class ContextMenu extends UiComponent {
     private int openChild = -1;
     /** The menu opened beside this one, made when first needed. */
     private ContextMenu child;
+    /* Whether this one is opened beside another, which answers for it. */
+    private boolean beside;
+    private int openings;
 
     public ContextMenu(final int itemWidth, final int itemHeight) {
         this.itemWidth = itemWidth;
         this.itemHeight = itemHeight;
+    }
+
+    /**
+     * The menus down now, wherever they are. A press that lands elsewhere may never reach whoever opened one, another
+     * window or the desktop behind it, so whoever takes the presses puts away what it finds still down after one.
+     */
+    @ApiStatus.Experimental
+    public static List<Down> down() {
+        return DOWN.stream().map(menu -> new Down(menu, menu.openings)).toList();
     }
 
     public boolean isOpen() {
@@ -109,9 +199,15 @@ public final class ContextMenu extends UiComponent {
         this.boundY = boundY;
         this.boundW = boundW;
         this.boundH = boundH;
+        strip = 0;
         place(itemWidth);
         measured = false;
         open = true;
+        openings++;
+        DOWN.remove(this);
+        if (!beside) {
+            DOWN.add(this);
+        }
         selected = next(-1, 1);
         closeChild();
     }
@@ -125,10 +221,62 @@ public final class ContextMenu extends UiComponent {
     private int boundH;
     /** Whether the labels have been measured with a font; a menu is drawn before it can be clicked. */
     private boolean measured = true;
+    /** How the skin it was drawn with last draws its menus, or null where it is drawn as the toolkit does. */
+    @Nullable
+    private IMenuLook look;
+    /** How many of the first items that look has beside one another in one row; none where it has none. */
+    private int strip;
+
+    /** The room over the first item and under the last. */
+    private int inset() {
+        return look == null ? 1 : look.inset();
+    }
+
+    private int rowHeight(final int index) {
+        return look == null ? itemHeight : look.rowHeight(items.get(index), pictured());
+    }
+
+    private boolean pictured() {
+        return look != null && look.pictured(items);
+    }
+
+    /** Where item {@code index} begins; past the last item, where they end. */
+    private int rowTop(final int index) {
+        if (look == null) {
+            return y() + 1 + index * itemHeight;
+        }
+        int top = y() + look.inset();
+        if (index < strip) {
+            return top;
+        }
+        // The entries beside one another at the head of the menu are one row.
+        top += strip > 0 ? rowHeight(0) : 0;
+        for (int i = strip; i < index; i++) {
+            top += rowHeight(i);
+        }
+        return top;
+    }
+
+    /* Where item {@code index} begins across, and how wide it is: a share of the row for those beside one another. */
+    private int cellX(final int index) {
+        return index < strip ? x() + width() * index / strip : x();
+    }
+
+    private int cellWidth(final int index) {
+        return index < strip ? x() + width() * (index + 1) / strip - cellX(index) : width();
+    }
+
+    /* Puts the items in the order the look has them, the keyboard staying on the one it was on. */
+    private void arrange() {
+        final Item on = selected >= 0 && selected < items.size() ? items.get(selected) : null;
+        items = look == null ? items : List.copyOf(look.arranged(items));
+        strip = look == null ? 0 : look.strip(items);
+        selected = on == null ? -1 : items.indexOf(on);
+    }
 
     /** Puts the menu at its anchor, {@code w} wide, moved as needed to stay inside its bounds. */
     private void place(final int w) {
-        final int h = items.size() * itemHeight + 2;
+        final int h = rowTop(items.size()) - y() + inset();
         final int mx = Math.max(boundX, Math.min(anchorX, boundX + boundW - w - 1));
         final int my = Math.max(boundY, Math.min(anchorY, boundY + boundH - h - 1));
         setBounds(mx, my, w, h);
@@ -136,8 +284,14 @@ public final class ContextMenu extends UiComponent {
 
     public void close() {
         open = false;
+        DOWN.remove(this);
         selected = -1;
         closeChild();
+    }
+
+    /* Whether the point is on it or on the menu open beside it. */
+    private boolean holds(final double mx, final double my) {
+        return contains(mx, my) || openChild >= 0 && child != null && child.open && child.holds(mx, my);
     }
 
     private void closeChild() {
@@ -155,9 +309,10 @@ public final class ContextMenu extends UiComponent {
         }
         if (child == null) {
             child = new ContextMenu(itemWidth, itemHeight);
+            child.beside = true;
         }
         openChild = index;
-        final int rowY = y() + 1 + index * itemHeight;
+        final int rowY = rowTop(index);
         final int atX = right() + itemWidth + 1 <= boundX + boundW ? right() + 1 : Math.max(boundX, x() - itemWidth - 1);
         child.open(item.children(), atX, rowY - 1, boundX, boundY, boundW, boundH);
         child.selected = -1;
@@ -200,13 +355,20 @@ public final class ContextMenu extends UiComponent {
         if (!contains(mx, my)) {
             return -1;
         }
-        final int index = (int) Math.floor((my - (y() + 1)) / (double) itemHeight);
-        return index >= 0 && index < items.size() ? index : -1;
+        for (int i = 0; i < items.size(); i++) {
+            final int top = rowTop(i);
+            final int left = cellX(i);
+            if (my >= top && my < top + rowHeight(i) && mx >= left && mx < left + cellWidth(i)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** The centre of item {@code index}, where a test clicks it. */
     public int[] itemCenter(final int index) {
-        return new int[] {x() + width() / 2, y() + 1 + index * itemHeight + itemHeight / 2};
+        return new int[] {cellX(index) + cellWidth(index) / 2,
+                rowTop(index) + (index < items.size() ? rowHeight(index) : 0) / 2};
     }
 
     /** The menu open beside this one, for a test to click into; null when none is. */
@@ -223,18 +385,30 @@ public final class ContextMenu extends UiComponent {
          * The menu is as wide as its widest label: a label that does not fit is a menu the player
          * cannot read. The font is only known here, so the measuring waits for the first drawing.
          */
+        final int ticks = items.stream().anyMatch(Item::takesTick) ? TICK_W : 0;
+        if (look != ctx.skin().menus()) {
+            look = ctx.skin().menus();
+            measured = false;
+        }
         if (!measured) {
+            arrange();
+        }
+        if (!measured && look != null) {
+            place(look.width(ctx.font(), items, itemWidth));
+            measured = true;
+        } else if (!measured) {
             int widest = itemWidth;
             for (final Item item : items) {
                 if (!item.isSeparator()) {
                     final int keys = item.keys().isEmpty() ? 0 : KEYS_GAP + ctx.font().width(item.keys());
-                    widest = Math.max(widest, ctx.font().width(item.label()) + 10 + keys
+                    widest = Math.max(widest, ticks + ctx.font().width(item.words()) + 10 + keys
                             + (item.hasChildren() ? ARROW_W : 0));
                 }
             }
             place(widest);
             measured = true;
         }
+        ScrollGrips.cover(g, x() - 1, y() - 1, width() + 2, height() + 2);
         /*
          * Resting on an item with a menu of its own opens it; resting on another item closes it. A
          * click is not needed, which is how every desktop's menus behave.
@@ -246,6 +420,10 @@ public final class ContextMenu extends UiComponent {
             } else {
                 closeChild();
             }
+        }
+        if (look != null) {
+            renderLook(g, ctx, look, hover, ticks > 0);
+            return;
         }
         g.fill(x() - 1, y() - 1, right() + 1, bottom() + 1, ComponentPalette.get().menuShade());
         Grounds.fill(g, x(), y(), right(), bottom(), ctx.skin().panelBg());
@@ -263,7 +441,12 @@ public final class ContextMenu extends UiComponent {
                 }
                 final int colour = lit ? ComponentPalette.get().litText()
                         : item.enabled() ? ctx.skin().text() : ctx.skin().dim();
-                Draw.text(g, ctx.font(), item.label(), x() + 4, iy + 2, colour, ground);
+                Draw.text(g, ctx.font(), item.words(), x() + 4 + ticks, iy + 2, colour, ground);
+                if (item.isTicked()) {
+                    for (final int[] dot : TICK) {
+                        g.fill(x() + 3 + dot[0], iy + 1 + dot[1], x() + 4 + dot[0], iy + 3 + dot[1], colour);
+                    }
+                }
                 if (!item.keys().isEmpty()) {
                     Draw.text(g, ctx.font(), item.keys(), right() - 4 - ctx.font().width(item.keys()), iy + 2,
                             lit ? colour : ctx.skin().dim(), ground);
@@ -273,6 +456,21 @@ public final class ContextMenu extends UiComponent {
                 }
             }
             iy += itemHeight;
+        }
+        if (openChild >= 0 && child != null && child.isOpen()) {
+            child.render(g, ctx);
+        }
+    }
+
+    /** The menu as its skin draws menus: the ground, each item where it stands, and the menu open beside it. */
+    private void renderLook(final GuiGraphics g, final UiContext ctx, final IMenuLook drawn, final int hover,
+                            final boolean ticks) {
+        drawn.ground(g, ctx.font(), x(), y(), width(), height());
+        final IMenuLook.Room room = new IMenuLook.Room(pictured(), ticks);
+        for (int i = 0; i < items.size(); i++) {
+            final Item item = items.get(i);
+            final boolean lit = usable(item) && (i == hover || i == openChild || hover < 0 && i == selected);
+            drawn.row(g, ctx.font(), item, cellX(i), rowTop(i), cellWidth(i), rowHeight(i), lit, room);
         }
         if (openChild >= 0 && child != null && child.isOpen()) {
             child.render(g, ctx);

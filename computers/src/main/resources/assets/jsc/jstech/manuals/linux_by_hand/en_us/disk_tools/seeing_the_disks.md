@@ -26,6 +26,8 @@ Sizes are written with M for megabytes, G for gigabytes and T for terabytes. A d
 
 A disk takes its name from the slot it sits in, not from how many disks you have. The first slot is sda, the second sdb, and so on. An empty slot still takes its letter, so a disk alone in the third slot is sdc. The computer's own slots come first, then the bay on the front of the case ([](jsc:case_front)).
 
+An NVMe disk has another kind of name. The first is nvme0n1, the second nvme1n1, and a partition is written with a p before its number: nvme0n1p1, nvme0n1p2. Wherever a page of this manual says sda1, type nvme0n1p1 if that is your disk.
+
 Read the name from lsblk and use that exact name in every later command. Your disk may not be sda. If you have several, tell them apart by their size.
 
 ## A disk with partitions

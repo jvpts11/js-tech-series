@@ -47,11 +47,11 @@ Table: As páginas do Frames 10
 | Nome | "Dê um nome ao seu PC": é o nome que o computador usa na rede. |
 | Fim | "O Setup terminou." |
 
-## Frames 11 e 12
+## Frames 11
 
-O Frames 11 usa cartões claros, numa janela com o título "Setup do Frames 11", e cada cartão tem os botões Avançar e Voltar. O Frames 12 usa os mesmos cartões, com o nome dele. Aqui o nome vem antes da cópia, então depois que ela começa você não precisa responder mais nada.
+O Frames 11 usa cartões claros, numa janela com o título "Setup do Frames 11", e cada cartão tem os botões Avançar e Voltar. Aqui o nome vem antes da cópia, então depois que ela começa você não precisa responder mais nada.
 
-Table: As páginas do Frames 11 e do 12
+Table: As páginas do Frames 11
 
 | Página | O que mostra |
 | --- | --- |
@@ -65,7 +65,27 @@ Table: As páginas do Frames 11 e do 12
 {"system":"jsc:frames_11","page":"copy","at":50}
 ```
 
-## A página do disco
+## Frames 12
+
+O Frames 12 tem um instalador só dele: um cartão numa tela escura, com os quatro passos escritos no alto, Idioma, Onde vai ficar, Colocando lá e Seu nome.
+
+Table: As páginas do Frames 12
+
+| Página | O que mostra |
+| --- | --- |
+| Olá | O idioma, que é o do seu jogo, quanto do disco o Frames ocupa, e se o processador neural (NPU) deste computador dá conta do Autopilot. |
+| Onde o Frames vai ficar? | Cada disco como uma barra, cortada onde ficam as partições. Clique num pedaço para escolher: a linha embaixo diz o que acontece com o que está ali. |
+| Colocando o Frames 12 lá | Quanto da cópia já foi. Dá para sair do monitor enquanto isso. |
+| Como se chama este PC? | O nome que os outros computadores da rede veem. |
+| O Frames 12 está pronto | O botão "Reiniciar agora" inicia ele. |
+
+Num disco novo, deixe o espaço livre escolhido e clique em Instalar. Para mexer nas partições antes, clique em Mudar: aparecem Excluir, Formatar, Nova e Estender para o pedaço escolhido, e as que perdem arquivos perguntam primeiro.
+
+```drawing jsc:installer 97 O Frames 12 pergunta onde vai ficar, com cada disco numa barra.
+{"system":"jsc:frames_12","page":"disk"}
+```
+
+## A página do disco do Frames 7, 10 e 11
 
 Num disco novo só existe uma linha, "Disco 0, espaço não alocado". Deixe ela escolhida e clique em Avançar: o Setup cria as partições de que precisa e instala ali. Na maioria dos computadores é só isso.
 

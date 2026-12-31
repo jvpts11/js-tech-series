@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "jsc:machine_casing"
+    },
+    "D": {
+      "item": "jsc:preinstaller_disk_dock"
+    },
+    "P": {
+      "tag": "c:plates/steel"
+    }
+  },
+  "pattern": [
+    "DDD",
+    "PCP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:media_library"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "jsc:block/disc_lift",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "jsc:block/disc_lift"
+    },
+    "facing=south": {
+      "model": "jsc:block/disc_lift",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/disc_lift",
+      "y": 270
+    }
+  }
+}

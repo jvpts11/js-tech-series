@@ -8,22 +8,32 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.gateway.GatewayManager;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.machine.CardComputing;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.FileService;
+import dev.jstech.computers.machine.NetworkMessagingService;
 import dev.jstech.computers.machine.NetworkReadService;
 import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.machine.ServerTickDeadline;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.Process;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -41,6 +51,7 @@ import java.util.function.ToLongFunction;
  * has installed. A computer keeps one; a rack keeps one for each server in it, and runs it with the rack
  * addressing that server, so every server runs its own programs as a computer does.
  */
+@TextHolder
 final class ProgramHost {
 
     private final IOsHost machine;
@@ -66,6 +77,7 @@ final class ProgramHost {
     /* Seven game days of a program never stopping, looked for once a minute rather than every tick. */
     private static final long FIVE_NINES_TICKS = 7L * 24_000L;
     private static final long UPTIME_CHECK_TICKS = 1_200L;
+    private static final TextKey FELL = TextKey.of("jsc.program_host.fell", "%s stopped: %s");
 
     <M extends BlockEntity & IOsHost> ProgramHost(final M machine) {
         this(machine, () -> 1.0);
@@ -172,6 +184,7 @@ final class ProgramHost {
                 ? ServerTickDeadline.shared().claim(server, this.block.getBlockPos())
                 : Long.MAX_VALUE;
         final int credits = credits();
+        this.programs.cardWorth(CardComputing.worth(this.machine.currentBuild(), this.machine.heatClock()));
         final int spent = this.programs.tick(credits, deadline, this.stockLookup, this.parentWaiting,
                 PlayerSystemBoot.policy(this.machine));
         if (credits > 0) {
@@ -182,6 +195,30 @@ final class ProgramHost {
             JscEvents.awardOperator(this.block, JscEvents.SIGMA_UPTIME);
         }
         return true;
+    }
+
+    /**
+     * What the machine's terminals say of the programs that fell with nobody watching them since this was last asked.
+     * One started at a terminal says it there and at no other, since the rest belong to whoever else types at them.
+     * Each is written to the network's event log too, where the Event Viewer keeps it.
+     */
+    List<WireLine> falls() {
+        final List<MachinePrograms.Fall> fallen = this.programs.takeFalls();
+        if (fallen.isEmpty()) {
+            return List.of();
+        }
+        final NetworkMessagingService messaging = this.services.messaging();
+        final List<WireLine> lines = new ArrayList<>(fallen.size());
+        for (final MachinePrograms.Fall fall : fallen) {
+            final Text said = FELL.with(fall.name(), fall.why());
+            if (!fall.atTerminal()) {
+                lines.add(WireLine.of(new CliLine(said, CliStyle.ERROR)));
+            }
+            if (messaging != null) {
+                messaging.log(EventLevel.ERROR, said.english());
+            }
+        }
+        return lines;
     }
 
     /**

@@ -9,10 +9,13 @@ package dev.jstech.core.client.connect;
 
 import com.mojang.logging.LogUtils;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
@@ -26,6 +29,8 @@ import org.slf4j.Logger;
 final class ModelFaces {
 
     private static final Logger LOGGER = LogUtils.getLogger();
+    /* The blocks whose model was said to be unreadable; models are read on the reload's own threads. */
+    private static final Set<Block> TOLD = ConcurrentHashMap.newKeySet();
 
     private ModelFaces() {
     }
@@ -36,8 +41,11 @@ final class ModelFaces {
         try {
             return model.getQuads(state, side, random, ModelData.EMPTY, null);
         } catch (final RuntimeException unreadable) {
-            LOGGER.debug("The model of {} draws nothing the Core can read outside a level: {}", state, unreadable
-                    .toString());
+            // Said once of a block: asked of every side of every state of it, a pack of mods wrote thousands of lines.
+            if (TOLD.add(state.getBlock())) {
+                LOGGER.debug("The model of {} draws nothing the Core can read outside a level: {}", state, unreadable
+                        .toString());
+            }
             return List.of();
         }
     }

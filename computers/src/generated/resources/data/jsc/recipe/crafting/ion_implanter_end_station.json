@@ -6,7 +6,7 @@
       "item": "jscore:electric_motor"
     },
     "S": {
-      "item": "jscore:stainless_steel_plate"
+      "tag": "c:plates/stainless_steel"
     },
     "V": {
       "item": "jsc:vacuum_casing"

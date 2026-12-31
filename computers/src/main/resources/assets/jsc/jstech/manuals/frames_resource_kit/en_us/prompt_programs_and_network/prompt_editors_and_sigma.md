@@ -6,7 +6,7 @@ order: 247
 
 Some programs work inside the Command Prompt instead of opening a window of their own. Two editors, vim and emacs, take over the prompt while you change a file, and the tools of Sigma compile and run the programs you write. Not one of them comes with MC-DOS or Frames, so install the ones you want first ([](jsc:software_verbs)): from their disc with install, or from the Mirror with pckmgr install.
 
-On a Frames desktop you need neither editor for a short note: notepad opens the Editor in a window ([](jsc:programs_by_name)).
+On a Frames desktop you need neither editor for a short note: notepad opens Notepad in a window ([](jsc:programs_by_name)).
 
 ## vim and emacs
 

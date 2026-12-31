@@ -50,11 +50,13 @@ public final class KubikiApp implements IDesktopApp {
     private int best;
     /* Set on the first key, so a fresh game waits for the player instead of falling alone. */
     private boolean started;
+    /* Whether somebody else at the machine has the game's keys, or had them last. */
+    private boolean watching;
     private boolean paused;
     private boolean shadow = true;
     private boolean music = true;
-    private long lastFallMs = System.currentTimeMillis();
-    private long lastFrameMs = System.currentTimeMillis();
+    private long lastFallMs = DrawingClock.millis();
+    private long lastFrameMs = DrawingClock.millis();
     private long lastAskMs;
     /* Whether the machine has been asked for the music and not yet told to stop it. */
     private boolean asking;
@@ -132,17 +134,24 @@ public final class KubikiApp implements IDesktopApp {
         this.skin = osSkin;
     }
 
-    /** The best score stays with the machine, kept by the computer along with the window. */
+    /** The best score and the game going on stay with the machine, kept by the computer along with the window. */
     @Override
-    public String saveState() {
-        return best > 0 ? String.valueOf(best) : "";
+    public void shares(final SharedFields fields) {
+        fields.number("best", () -> best, told -> best = Math.max(0, told))
+                .on("shadow", () -> shadow, told -> shadow = told)
+                .on("music", () -> music, told -> music = told)
+                .on("started", () -> started, told -> started = told)
+                .on("paused", () -> paused, told -> paused = told)
+                .text("game", () -> game.write(), told -> KubikiGame.read(told).ifPresent(theirs -> {
+                    game = theirs;
+                    // Whoever has the keys moves the pieces; here they are only seen, until a key is pressed.
+                    watching = true;
+                }));
     }
 
+    /** Only the best score was kept before the machine kept the game with it. */
     @Override
-    public void restoreState(final String state) {
-        if (state == null || state.isBlank()) {
-            return;
-        }
+    public void restoreWords(final String state) {
         try {
             this.best = Math.max(0, Integer.parseInt(state.trim()));
         } catch (final NumberFormatException notANumber) {
@@ -189,7 +198,7 @@ public final class KubikiApp implements IDesktopApp {
             case GLFW.GLFW_KEY_P -> {
                 if (started && !game.isOver()) {
                     paused = !paused;
-                    lastFallMs = System.currentTimeMillis();
+                    lastFallMs = DrawingClock.millis();
                 }
                 return true;
             }
@@ -242,13 +251,14 @@ public final class KubikiApp implements IDesktopApp {
         if (!ours) {
             return false;
         }
+        watching = false;
         if (game.isOver()) {
             newGame();
             return true;
         }
         if (!started) {
             started = true;
-            lastFallMs = System.currentTimeMillis();
+            lastFallMs = DrawingClock.millis();
         }
         if (paused) {
             return true;
@@ -260,11 +270,11 @@ public final class KubikiApp implements IDesktopApp {
             case GLFW.GLFW_KEY_Z -> game.turn(false);
             case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_S -> {
                 game.push();
-                lastFallMs = System.currentTimeMillis();
+                lastFallMs = DrawingClock.millis();
             }
             case GLFW.GLFW_KEY_SPACE -> {
                 game.drop();
-                lastFallMs = System.currentTimeMillis();
+                lastFallMs = DrawingClock.millis();
             }
             default -> {
                 // The keys above are the whole of the game.
@@ -277,9 +287,10 @@ public final class KubikiApp implements IDesktopApp {
     private void newGame() {
         game = new KubikiGame(System.nanoTime());
         started = false;
+        watching = false;
         paused = false;
         playedMs = 0L;
-        lastFallMs = System.currentTimeMillis();
+        lastFallMs = DrawingClock.millis();
     }
 
     private void toggleShadow() {
@@ -385,11 +396,11 @@ public final class KubikiApp implements IDesktopApp {
 
     /* Lets the piece fall as many rows as the clock says have come due since the last frame. */
     private void advance() {
-        final long now = System.currentTimeMillis();
+        final long now = DrawingClock.millis();
         final long since = now - lastFrameMs;
         lastFrameMs = now;
         // Out of sight the game waited where it was: the time it was not seen does not count.
-        if (!started || paused || game.isOver() || since > UNSEEN_MS) {
+        if (!started || paused || watching || game.isOver() || since > UNSEEN_MS) {
             lastFallMs = now;
             return;
         }
@@ -420,7 +431,8 @@ public final class KubikiApp implements IDesktopApp {
      */
     private void askForMusic() {
         final boolean near = FaceReach.near(host);
-        final boolean wanted = music && started && !paused && !game.isOver() && near;
+        // Whoever has the keys asks for it, at the place their game is in.
+        final boolean wanted = music && started && !paused && !watching && !game.isOver() && near;
         final long now = System.currentTimeMillis();
         if (wanted && (!asking || now - lastAskMs >= ASK_EVERY_MS)) {
             PacketDistributor.sendToServer(new GameMusicPayload(host, true, playedMs));

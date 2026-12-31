@@ -9,6 +9,8 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.gui.SettingsOutline;
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
@@ -76,11 +78,13 @@ final class ProgramOpener {
 
     /** What a program is called, for a menu that offers it by id. */
     static String openerName(final String programId) {
-        if (programId.equals(FileOpeners.EDITOR)) {
-            return GameText.resolve(DesktopTexts.EDITOR);
-        }
+        final DesktopState up = DesktopScreen.current();
         final ProgramSpec spec = Programs.get(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, programId));
-        return spec == null ? programId : GameText.resolve(spec.name());
+        if (spec == null) {
+            return programId.equals(FileOpeners.EDITOR) ? GameText.resolve(DesktopTexts.EDITOR) : programId;
+        }
+        // By the name it goes by on the desktop that is up: the editor is Notepad on one and Kate on the next.
+        return up != null ? up.nameOf(WindowKeys.of(spec.id())) : GameText.resolve(spec.name());
     }
 
     /** Takes the programs chosen with Always, as the machine's listing brings them. */
@@ -169,6 +173,7 @@ final class ProgramOpener {
     /** Starts a launcher: a program with a window opens it; a player's own program runs at the terminal. */
     void run(final Launcher launcher) {
         if (!launcher.runs().isEmpty()) {
+            StartHabits.started(host, launcher.key());
             DesktopRequests.open(new OpenRequest.RunAtTerminal(launcher.runs()));
             return;
         }
@@ -179,6 +184,7 @@ final class ProgramOpener {
             return;
         }
         if (desktop.memory().allowOpen(launcher.key())) {
+            StartHabits.started(host, launcher.key());
             // A program with no window of its own (the live medium's installer, which hands the machine over) is none.
             final IDesktopApp app = AddonDesktopApp.byHand(launcher.factory());
             if (app != null) {
@@ -232,6 +238,10 @@ final class ProgramOpener {
             welcome.applySkin(desktop.prefs().skin());
             return welcome;
         }
+        // One thing to set in a window of its own, as the oldest systems open each icon of their settings.
+        if (key.startsWith(SettingsSheetApp.KEY)) {
+            return new SettingsSheetApp(host, monitorPos, desktopId, key.substring(SettingsSheetApp.KEY.length()));
+        }
         if (desktop.panelStyle() == PanelStyle.CDE && ApplicationManagerApp.owns(key)) {
             return new ApplicationManagerApp(ApplicationManagerApp.groupOf(key));
         }
@@ -243,7 +253,12 @@ final class ProgramOpener {
             return launcher.factory().get();
         }
         final ResourceLocation id = ResourceLocation.tryParse(key);
-        final ProgramClient.IDesktopAppFactory factory = id == null ? null : ProgramClient.factory(id);
+        ProgramClient.IDesktopAppFactory factory = id == null ? null : ProgramClient.factory(id);
+        // One of several windows of a kind, as a Messenger's conversations are, goes by the kind and its own mark.
+        final int mark = id == null ? -1 : id.getPath().lastIndexOf('/');
+        if (factory == null && mark > 0) {
+            factory = ProgramClient.factory(id.withPath(path -> path.substring(0, mark)));
+        }
         return factory == null ? null : factory.create(host, monitorPos, desktopId);
     }
 
@@ -285,6 +300,24 @@ final class ProgramOpener {
     }
 
     /**
+     * Opens what a notice is about: a program's window, or a conversation of the Messenger, which on a desktop that
+     * keeps them in one window is shown in that one.
+     */
+    void openFromNotice(final String key) {
+        if (key.startsWith(MessengerApp.TALK_KEY)) {
+            openOrFocus(MessengerApp.KEY);
+            for (final DesktopWindow w : List.copyOf(desktop.wm().all())) {
+                if (w.app() instanceof MessengerApp messenger) {
+                    messenger.openTalkOf(key);
+                    return;
+                }
+            }
+            return;
+        }
+        openOrFocus(key);
+    }
+
+    /**
      * Opens the Task Manager, or brings it forward when it is already up. It is the panel menu's destination and has
      * no launcher of its own, exactly as on the desktops this imitates.
      */
@@ -307,10 +340,40 @@ final class ProgramOpener {
         desktop.wm().open(FILES_KEY, new FilesApp(host, desktopId.getPath(), dir, monitorPos));
     }
 
-    /** Opens the Settings window on one of its pages, the way a menu entry names a page rather than the program. */
-    void openSettingsPage(final int page) {
+    /** Opens a file manager with its search ready to be typed into, as a menu's Search does. */
+    void openSearch() {
+        openSearch("");
+    }
+
+    /** The same looking for {@code words} already. */
+    void openSearch(final String words) {
+        if (desktop.memory().allowOpen(FILES_KEY)) {
+            final FilesApp files = new FilesApp(host, desktopId.getPath(), "", monitorPos);
+            desktop.wm().open(FILES_KEY, files);
+            files.startSearching(words);
+        }
+    }
+
+    /**
+     * Opens the settings on a subject, the way a menu entry names what it changes rather than the program: the page of
+     * the window, or the sheet of tabs that subject is on where the system opens each thing apart.
+     */
+    void openSettingsPage(final SettingsSubject subject) {
+        final SettingsApp settings = new SettingsApp(host, monitorPos, desktopId);
+        final SettingsOutline.Entry entry = settings.outline().holding(subject);
+        if (settings.opensSheets() && entry != null) {
+            settings.onClosed();
+            final String key = SettingsSheetApp.keyOf(entry, settings.outline());
+            if (desktop.memory().allowOpen(key)) {
+                final IDesktopApp sheet = factoryFor(key);
+                if (sheet != null) {
+                    desktop.wm().open(key, sheet instanceof SettingsSheetApp tabs ? tabs.showTab(subject) : sheet);
+                }
+            }
+            return;
+        }
         if (desktop.memory().allowOpen(SETTINGS_KEY)) {
-            desktop.wm().open(SETTINGS_KEY, new SettingsApp(host, monitorPos).showPage(page));
+            desktop.wm().open(SETTINGS_KEY, settings.showPage(subject));
         }
     }
 
@@ -322,8 +385,8 @@ final class ProgramOpener {
     void renameComputer() {
         if (desktop.prefs().skin().frames() || desktop.panelStyle() == PanelStyle.CHROMO) {
             if (desktop.memory().allowOpen(SETTINGS_KEY)) {
-                desktop.wm().open(SETTINGS_KEY, new SettingsApp(host, monitorPos).showPage(SettingsApp.PAGE_SYSTEM)
-                        .renameWhenReady());
+                desktop.wm().open(SETTINGS_KEY, new SettingsApp(host, monitorPos, desktopId)
+                        .showPage(SettingsSubject.SYSTEM).renameWhenReady());
             }
             return;
         }
@@ -342,12 +405,21 @@ final class ProgramOpener {
      * asks the player which program to use.
      */
     void openFile(final String path) {
-        final String program = FileOpeners.defaultFor(path, desktop.catalogue().installed(), defaultApps);
+        final String program = openerOf(path);
+        // What was opened heads the recent documents, however it opens; a program is started, not opened.
+        if (!program.equals(FileOpeners.RUNTIME) && !runsAsProgram(path)) {
+            StartHabits.opened(host, path);
+        }
         if (program.isEmpty() && FileOpeners.isUnknownKind(path) && !runsAsProgram(path)) {
             chooseOpener(path);
             return;
         }
         openIn(program, path);
+    }
+
+    /** The program a file opens in: the one chosen with Always for its extension, else its kind's; empty for none. */
+    String openerOf(final String path) {
+        return FileOpeners.defaultFor(path, desktop.catalogue().installed(), defaultApps);
     }
 
     /**
@@ -391,7 +463,7 @@ final class ProgramOpener {
             return;
         }
         if (programId.equals(FileOpeners.EDITOR)) {
-            final EditorApp editor = new EditorApp(host);
+            final EditorApp editor = new EditorApp(host, desktopId);
             desktop.wm().open(EDITOR_KEY, editor);
             editor.openFile(path);
             return;
@@ -399,6 +471,10 @@ final class ProgramOpener {
         if (programId.equals(FileOpeners.RUNTIME)) {
             // A compiled program is run, not read: it gets this desktop's terminal and prints into it.
             runAtTerminal(path);
+            return;
+        }
+        if (FileOpeners.atTerminal(programId)) {
+            openAtTerminal(programId, path);
             return;
         }
         final ProgramSpec spec = Programs.get(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, programId));
@@ -452,6 +528,30 @@ final class ProgramOpener {
         final ShellApp shell = terminal();
         if (shell != null) {
             shell.runProgram(path);
+        }
+    }
+
+    /*
+     * Opens a file in an editor that takes a terminal: this desktop's own, or a new window of it while something has
+     * the glass of the one that is up.
+     */
+    private void openAtTerminal(final String editor, final String path) {
+        final ShellApp shell = terminal();
+        if (shell == null) {
+            cannotOpen(path);
+            return;
+        }
+        if (shell.openIn(editor, path)) {
+            return;
+        }
+        final Launcher launcher = desktop.catalogue().byProgram(Programs.COMMAND_PROMPT);
+        final List<DesktopWindow> before = List.copyOf(desktop.wm().all());
+        run(launcher);
+        for (final DesktopWindow w : desktop.wm().all()) {
+            if (!before.contains(w) && w.app() instanceof ShellApp made) {
+                made.openIn(editor, path);
+                return;
+            }
         }
     }
 

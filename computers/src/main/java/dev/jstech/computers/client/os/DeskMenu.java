@@ -18,6 +18,7 @@ import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -57,7 +58,7 @@ final class DeskMenu {
 
     /** One entry of a desktop menu, labelled in the player's language. */
     static ContextMenu.Item item(final TextKey label, final boolean enabled, final Runnable action) {
-        return new ContextMenu.Item(GameText.resolve(label), enabled, action);
+        return MenuPictures.put(new ContextMenu.Item(GameText.resolve(label), enabled, action), label);
     }
 
     boolean isOpen() {
@@ -76,9 +77,16 @@ final class DeskMenu {
         } else if (slot >= icons.size() && slot - icons.size() < files.size()) {
             addFileItems(entries, files.get(slot - icons.size()), slot - icons.size(), slot);
         } else {
-            entries.add(ContextMenu.Item.submenu(GameText.resolve(DesktopTexts.NEW), newItems()));
+            entries.add(MenuPictures.put(ContextMenu.Item.submenu(GameText.resolve(DesktopTexts.NEW), newItems()),
+                    DesktopTexts.NEW));
             entries.add(ContextMenu.Item.separator());
             entries.add(item(DesktopTexts.REFRESH, true, desktop::requestDesktop));
+            // The widgets of Droidix's desk that were taken off it, each a press away.
+            final List<ContextMenu.Item> widgets = desktop.panelStyle() == PanelStyle.DROIDIX
+                    ? desktop.droidixShell().desk().missing() : List.of();
+            if (!widgets.isEmpty()) {
+                entries.add(ContextMenu.Item.submenu(GameText.resolve(DesktopTexts.WIDGETS), widgets));
+            }
             entries.add(ContextMenu.Item.separator());
             entries.add(item(DesktopTexts.DISPLAY_SETTINGS, true,
                     () -> desktop.opener().openSettingsPage(SettingsApp.PAGE_DISPLAY)));
@@ -87,6 +95,11 @@ final class DeskMenu {
             entries.add(ContextMenu.Item.separator());
             entries.add(item(DesktopTexts.PROPERTIES, true, () -> desktop.opener().runKeyed(THIS_PC_KEY)));
         }
+        menu.open(entries, x, y, 0, 0, desktop.view().width(), desktop.view().height());
+    }
+
+    /** Opens the menu there with the entries of something on the desk that is no icon: a widget of Droidix's. */
+    void open(final List<ContextMenu.Item> entries, final int x, final int y) {
         menu.open(entries, x, y, 0, 0, desktop.view().width(), desktop.view().height());
     }
 
@@ -149,9 +162,16 @@ final class DeskMenu {
     private void addFileItems(final List<ContextMenu.Item> entries, final DiskFilesPayload.WireFile file,
                               final int index, final int slot) {
         final DeskFiles actions = desktop.fileActions();
+        if (FramesAutopilot.on(desktop)) {
+            entries.add(item(file.directory() ? FilesTexts.ASK_ABOUT_FOLDER : FilesTexts.ASK_ABOUT_FILE, true,
+                    () -> FramesAutopilot.askAbout(desktop, file.path(), Archive.leaf(file.path())))
+                    .with(AutopilotMenu.ASK));
+            entries.add(ContextMenu.Item.separator());
+        }
         entries.add(item(DesktopTexts.OPEN, true, () -> desktop.openSlot(slot)));
         if (!file.directory()) {
-            entries.add(ContextMenu.Item.submenu(GameText.resolve(DesktopTexts.OPEN_WITH), openWithItems(file.path())));
+            entries.add(MenuPictures.put(ContextMenu.Item.submenu(GameText.resolve(DesktopTexts.OPEN_WITH),
+                    openWithItems(file.path())), DesktopTexts.OPEN_WITH));
         }
         addArchiveItems(entries, file, index);
         entries.add(ContextMenu.Item.separator());
@@ -197,9 +217,11 @@ final class DeskMenu {
         final List<ContextMenu.Item> entries = new ArrayList<>();
         final List<String> installed = desktop.installedPrograms();
         for (final String programId : FileOpeners.available(path, installed)) {
-            final ProgramSpec spec = Programs.get(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, programId));
+            final ResourceLocation program = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, programId);
+            final ProgramSpec spec = Programs.get(program);
             final String label = spec == null ? programId : spec.displayName();
-            entries.add(new ContextMenu.Item(label, true, () -> desktop.opener().openIn(programId, path)));
+            entries.add(MenuPictures.put(new ContextMenu.Item(label, true,
+                    () -> desktop.opener().openIn(programId, path)), program));
         }
         if (!FileOpeners.choices(path, installed).isEmpty()) {
             if (!entries.isEmpty()) {

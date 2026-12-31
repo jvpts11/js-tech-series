@@ -8,9 +8,11 @@
 package dev.jstech.computers.teracoin;
 
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
-import dev.jstech.computers.blockentity.CaseFront;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.item.ColdkeyItem;
+import dev.jstech.computers.mainframe.IoModuleBlockEntity;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.media.IDriveFront;
 import dev.jstech.computers.registry.ComputingComponents;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +21,6 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * The Vaultis Coldkeys plugged into a computer (computers/docs/design/teracoin.md, "The cold wallet"): each one a
@@ -54,14 +55,10 @@ public final class Coldkeys {
     public static List<WalletFiles.Wallet> on(final IOsHost host, final TeracoinState state,
                                               final RandomGenerator random) {
         final List<WalletFiles.Wallet> out = new ArrayList<>();
-        if (!(host instanceof AbstractSmallComputerBlockEntity computer)) {
-            return out;
-        }
-        final CaseFront front = computer.front();
-        for (int port = 1; port <= front.ports(); port++) {
-            final ItemStack stack = front.held(CaseFront.BAYS + port - 1);
-            if (stack.getItem() instanceof ColdkeyItem) {
-                out.add(wallet(stack, port, state, random, computer));
+        final List<Port> ports = portsOf(host);
+        for (int port = 1; port <= ports.size(); port++) {
+            if (ports.get(port - 1).stack().getItem() instanceof ColdkeyItem) {
+                out.add(wallet(ports.get(port - 1), port, state, random));
             }
         }
         return out;
@@ -92,15 +89,22 @@ public final class Coldkeys {
 
     /** Notes the balance the Coldkey at {@code path} on {@code host} sees now, for its screen in the hand. */
     public static void saw(final IOsHost host, final String path, final long balance) {
-        final ItemStack stack = stackAt(host, portOf(path));
-        if (stack == null) {
-            return;
+        final int port = portOf(path);
+        final List<Port> ports = portsOf(host);
+        if (port >= 1 && port <= ports.size() && ports.get(port - 1).stack().getItem() instanceof ColdkeyItem
+                && saw(ports.get(port - 1).stack(), balance)) {
+            ports.get(port - 1).changed().run();
         }
+    }
+
+    /** Notes the balance a Coldkey sees now wherever it is plugged in, a shop's terminal too; whether it is news. */
+    public static boolean saw(final ItemStack stack, final long balance) {
         final ColdkeyData data = stack.get(ComputingComponents.COLDKEY.get());
-        if (data != null && data.lastSeen() != balance) {
-            stack.set(ComputingComponents.COLDKEY.get(), data.seeing(balance));
-            host.markChanged();
+        if (data == null || data.lastSeen() == balance) {
+            return false;
         }
+        stack.set(ComputingComponents.COLDKEY.get(), data.seeing(balance));
+        return true;
     }
 
     /**
@@ -118,24 +122,33 @@ public final class Coldkeys {
         return new WalletFiles.Wallet(path, name(stack), data.address(), data.key());
     }
 
-    @Nullable
-    private static ItemStack stackAt(final IOsHost host, final int port) {
-        if (!(host instanceof AbstractSmallComputerBlockEntity computer) || port < 1
-                || port > computer.front().ports()) {
-            return null;
+    /* The USB ports of a computer's case, or of a Mainframe's I/O Modules one after another, as they are numbered. */
+    private static List<Port> portsOf(final IOsHost host) {
+        final List<Port> out = new ArrayList<>();
+        if (host instanceof AbstractSmallComputerBlockEntity computer) {
+            addPorts(out, computer.front(), host::markChanged);
+        } else if (host instanceof AbstractModularCabinetBlockEntity cabinet) {
+            for (final IoModuleBlockEntity module : cabinet.modules().of(IoModuleBlockEntity.class)) {
+                addPorts(out, module, module::setChanged);
+            }
         }
-        final ItemStack stack = computer.front().held(CaseFront.BAYS + port - 1);
-        return stack.getItem() instanceof ColdkeyItem ? stack : null;
+        return out;
     }
 
-    private static WalletFiles.Wallet wallet(final ItemStack stack, final int port, final TeracoinState state,
-                                             final RandomGenerator random, final IOsHost host) {
-        final boolean fresh = !stack.has(ComputingComponents.COLDKEY.get());
-        final WalletFiles.Wallet wallet = walletOf(stack, pathOf(port), state.chain(), random);
+    private static void addPorts(final List<Port> out, final IDriveFront front, final Runnable changed) {
+        for (int port = 0; port < front.ports(); port++) {
+            out.add(new Port(front.stick(port), changed));
+        }
+    }
+
+    private static WalletFiles.Wallet wallet(final Port at, final int port, final TeracoinState state,
+                                             final RandomGenerator random) {
+        final boolean fresh = !at.stack().has(ComputingComponents.COLDKEY.get());
+        final WalletFiles.Wallet wallet = walletOf(at.stack(), pathOf(port), state.chain(), random);
         if (fresh) {
             // The chain keeps its key too: saved with the device alone, a wallet nobody could spend from would be left.
             state.setDirty();
-            host.markChanged();
+            at.changed().run();
         }
         return wallet;
     }
@@ -149,5 +162,14 @@ public final class Coldkeys {
             }
         }
         return DEFAULT_NAME;
+    }
+
+    /**
+     * One USB port.
+     *
+     * @param stack   what is in it
+     * @param changed tells the block the port is on that what is in it was written to
+     */
+    private record Port(ItemStack stack, Runnable changed) {
     }
 }

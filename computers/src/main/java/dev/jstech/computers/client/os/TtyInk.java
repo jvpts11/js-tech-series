@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.internet.web.css.CssTyping;
 import dev.jstech.computers.os.edit.CodeRuns;
+import dev.jstech.computers.os.nix.NixTyping;
 import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import java.util.ArrayList;
@@ -39,7 +41,11 @@ final class TtyInk {
             lines.add(doc.line(i));
         }
         final IProgrammingLanguage language = CodeWorkspace.languageOf(path);
-        if (CodeWorkspace.isListing(path)) {
+        if (NixTyping.is(path)) {
+            this.cached = CodeRuns.byLine(lines, NixTyping.colours(text));
+        } else if (CssTyping.is(path)) {
+            this.cached = CodeRuns.byLine(lines, CssTyping.colours(lines));
+        } else if (CodeWorkspace.isListing(path)) {
             this.cached = CodeWorkspace.colourListing(lines);
         } else if (language == null) {
             this.cached = List.of();

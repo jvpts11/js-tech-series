@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Glimpse, PK-UX's per-process performance monitor at the prompt (computers/docs/design/operating-systems.md): the
+ * GlancePlus, PK-UX's per-process performance monitor, at the prompt (computers/docs/design/operating-systems.md): the
  * processors, the disk, the memory and the swap as bars, then every process by its share of the processors, printed
- * once as this game's top does. gpm opens its window, GlancePlus.
+ * once as this game's top does. gpm opens its window.
  */
 @TextHolder
 final class GlanceCommands {
@@ -33,6 +33,9 @@ final class GlanceCommands {
                     + " window.");
     private static final int BAR_W = 50;
     private static final int PERMILLE = 1_000;
+    /* The name's column is as wide as the longest name, between these two; one longer still is cut. */
+    private static final int LEAST_NAME = 12;
+    private static final int MOST_NAME = 24;
 
     private GlanceCommands() {
     }
@@ -75,17 +78,23 @@ final class GlanceCommands {
             }
             final ICliComputer.MemoryUse memory = ctx.computer().memory();
             final int mem = (int) (memory.usedMb() * PERMILLE / Math.max(1L, memory.totalMb()));
-            ctx.out().line(String.format(Locale.ROOT, "Glimpse C.04.50   %s   PK-UX", ctx.computer().hostname()));
+            ctx.out().line(String.format(Locale.ROOT, "GlancePlus C.04.50   %s   PK-UX",
+                    ctx.computer().hostname()));
             ctx.out().line(bar("CPU  Util", Math.min(PERMILLE, cpu)));
             ctx.out().line(bar("Disk Util", Math.min(PERMILLE, disk / 20)));
             ctx.out().line(bar("Mem  Util", mem));
             ctx.out().line("");
-            ctx.out().line("Process Name     PID   PRI  NI   CPU %   RSS     Disk KB/s");
+            final int widest = all.stream().mapToInt(p -> p.command().length()).max().orElse(0);
+            final int name = Math.max(LEAST_NAME, Math.min(MOST_NAME, widest));
+            final String columns = "%-" + name + "s %6s %4s %3s %6s %9s %9s";
+            ctx.out().line(String.format(Locale.ROOT, columns, "Process Name", "PID", "PRI", "NI", "CPU %", "RSS",
+                    "Disk KB/s"));
             all.sort(Comparator.comparingInt(LiveProcess::cpuPermille).reversed());
             for (final LiveProcess p : all) {
-                ctx.out().line(String.format(Locale.ROOT, "%-16s %5d %4d %3d %6.1f %6dK %8d",
-                        ProcessToolCommands.command(p), p.pid(), 154 + p.nice(), 20 + p.nice(),
-                        p.cpuPermille() / 10.0, p.memKb(), p.diskKbps()));
+                final String command = p.command();
+                ctx.out().line(String.format(Locale.ROOT, columns, command.substring(0,
+                        Math.min(name, command.length())), p.pid(), 154 + p.nice(), 20 + p.nice(),
+                        String.format(Locale.ROOT, "%.1f", p.cpuPermille() / 10.0), p.memKb() + "K", p.diskKbps()));
             }
         }
 

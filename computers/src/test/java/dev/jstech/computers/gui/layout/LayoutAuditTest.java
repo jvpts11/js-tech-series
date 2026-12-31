@@ -16,7 +16,6 @@ import dev.jstech.computers.bus.BusAbilities;
 import dev.jstech.computers.gui.CdeBackdrop;
 import dev.jstech.computers.gui.CdeScheme;
 import dev.jstech.computers.gui.ChromoAge;
-import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.help.HelpForm;
 import dev.jstech.computers.hardware.CaseCooling;
@@ -24,6 +23,7 @@ import dev.jstech.computers.hardware.FloorServer;
 import dev.jstech.computers.hardware.FloorServers;
 import dev.jstech.computers.hardware.HouseWorkstation;
 import dev.jstech.computers.hardware.HouseWorkstations;
+import dev.jstech.computers.mainframe.MainframeModuleKind;
 import dev.jstech.computers.os.boot.BootMenu;
 import dev.jstech.computers.os.defrag.DefragLook;
 import dev.jstech.computers.printer.PrintLayout;
@@ -54,6 +54,11 @@ class LayoutAuditTest {
     private static final int SCREEN_W_BUDGET = 360;
     private static final int SCREEN_H_BUDGET = 256;
     private static final int WIDE_TOWER_H_BUDGET = 258;
+    /* A Mainframe module's window holds the whole row, five places each side of the Mainframe. */
+    private static final int MODULE_ROW_W_BUDGET = 368;
+    /* A Tape Library's shows its two sides of five shelves, over the player's things: it still stands whole on a
+     * screen of 1080 lines at the game's own scale. */
+    private static final int TAPE_LIBRARY_H_BUDGET = 266;
 
     /** Layout classes that produce a {@link GuiLayout} and are exercised by {@link #cases()}. */
     private static final Set<String> COVERED = Set.of(
@@ -68,7 +73,7 @@ class LayoutAuditTest {
             "RotationalInterfaceLayout", "RotationalScannerLayout", "StationMonitorLayout", "LogisticsUplinkLayout",
             "VolumePopupLayout", "SoundfoundryLayout", "SoundfoundryShareLayout", "SoundfoundryStandardLayout",
             "PersonalComputerLayout", "WorkstationComputerLayout", "HouseWorkstationLayout", "MainframeLayout",
-            "WanGatewayLayout",
+            "WanGatewayLayout", "ModuleWindowLayout",
             "ServerAssemblyLayout", "KvmChannelLayout", "FloorServerLayout",
             "SystemBootLayout", "CrashLayout", "DiskCheckLayout", "DefragLayout", "DiskToolLayout",
             "SectionDiagnosticsLayout",
@@ -76,25 +81,24 @@ class LayoutAuditTest {
             "CommandPromptLayout",
             "OsInstallLayout",
             "InstallerLayout",
-            "BootSequenceLayout", "QuinceStartLayout", "FirmwareLayout", "SettingsLayout", "StudioPropertiesLayout",
-            "NetworkServicesLayout", "NetworkWirelessLayout", "NetworkLinksLayout", "NetworkEventLogLayout",
-            "NetworkAddressingLayout", "RenameComputerLayout", "FramesFirewallLayout", "FramesServicesLayout",
-            "MmcLayout", "DialUpLayout", "CachyHelloLayout",
-            "WifiPopupLayout",
+            "BootSequenceLayout", "QuinceStartLayout", "FirmwareLayout", "StudioPropertiesLayout",
+            "NetworkServicesLayout", "NetworkAddressingLayout", "RenameComputerLayout", "FramesFirewallLayout",
+            "FramesServicesLayout", "MmcLayout", "EventViewerLayout", "QuinceConsoleLayout", "DialUpLayout",
+            "CachyHelloLayout", "WifiPopupLayout",
             "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
-            "WorkshopLayout", "UpdateWindowLayout", "NextgreStudioLayout", "ProphetConsoleLayout",
+            "WorkshopLayout", "UpdateWindowLayout", "ProphetConsoleLayout",
             "NeuralManagerLayout", "IsmsDatabaseLayout", "ProphetDeveloperLayout", "AutodeckLayout",
-            "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
+            "TransitionPanelLayout", "WorkbenchLayout",
             "SoftwareManagerLayout", "UpdateManagerLayout", "NetBootLayout", "PlayerPagesLayout",
-            "PlayerPanelLayout", "SettingsProgramsLayout", "MiningComputerLayout", "AsicLayout",
+            "PlayerPanelLayout", "MiningComputerLayout", "AsicLayout",
             "Printer3DLayout", "CryptoShopTerminalLayout",
             "BrowserLayout", "PostieLayout", "SiteSetupLayout", "StudioInstallLayout", "MirrorServerLayout",
-            "SoftwareSourcesLayout", "RemoteBarLayout", "RdcLayout", "RemoteLockLayout", "RemoteTabLayout",
-            "KrdcLayout", "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
+            "SoftwareSourcesLayout", "RemoteBarLayout", "RdcLayout", "RemoteLockLayout", "KrdcLayout",
+            "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
             "ClusterSectionsLayout", "WeatherLayout", "SeismicViewerLayout", "SeismicStationLayout",
             "RescueLayout", "StartScreenLayout", "UpsLayout", "ChromoPagesLayout", "ChromoShellLayout",
-            "ChromoAboutLayout");
+            "JavaDesktopLayout", "RunDialogLayout");
 
     /**
      * One layout worth auditing, with the budget it is measured against.
@@ -227,6 +231,14 @@ class LayoutAuditTest {
         }
         c.add(new AuditCase("MainframeLayout", MainframeLayout.layout(), true));
         c.add(new AuditCase("MainframeLayout.cooling", MainframeLayout.coolingLayout(), true));
+        // A Subframe's, with the seat of its second supply over the first's.
+        c.add(new AuditCase("MainframeLayout.subframe", MainframeLayout.subframe().layout("gpu"), true));
+        c.add(new AuditCase("MainframeLayout.subframe.cooling", MainframeLayout.subframe().coolingLayout(), true));
+        for (final MainframeModuleKind kind : MainframeModuleKind.values()) {
+            c.add(new AuditCase("ModuleWindowLayout(" + kind + ")", ModuleWindowLayout.layout(kind), true,
+                    MODULE_ROW_W_BUDGET, kind == MainframeModuleKind.TAPE_LIBRARY ? TAPE_LIBRARY_H_BUDGET
+                            : SCREEN_H_BUDGET));
+        }
         c.add(new AuditCase("WanGatewayLayout", WanGatewayLayout.layout(), true));
         c.add(new AuditCase("WanGatewayLayout.cooling", WanGatewayLayout.coolingLayout(), true));
         c.add(new AuditCase("ServerAssemblyLayout", ServerAssemblyLayout.layout(), true));
@@ -300,7 +312,6 @@ class LayoutAuditTest {
         c.add(AuditCase.onTheGlass("QuinceStartLayout.face", QuinceStartLayout.faceLayout()));
         c.add(AuditCase.onTheGlass("QuinceStartLayout.fruit", QuinceStartLayout.fruitLayout()));
         c.add(AuditCase.onTheGlass("QuinceStartLayout.chooser", QuinceStartLayout.chooserLayout()));
-        c.add(AuditCase.onTheGlass("QuinceStartLayout.openFirmware", QuinceStartLayout.openFirmwareLayout()));
         // The start screens the systems have of their own: each picture, and the boxes and strips drawn over them.
         c.add(AuditCase.onTheGlass("StartScreenLayout.welcome", StartScreenLayout.welcome()));
         c.add(AuditCase.onTheGlass("StartScreenLayout.platinum", StartScreenLayout.platinum()));
@@ -331,10 +342,6 @@ class LayoutAuditTest {
             c.add(AuditCase.onTheDesktop("ChromoShellLayout.panel(" + battery + ")", ChromoShellLayout.panel(battery),
                     100));
         }
-        for (final int w : new int[] {ChromoAboutLayout.LEAST_W, 165}) {
-            c.add(new AuditCase("ChromoAboutLayout.rows(" + w + ")", ChromoAboutLayout.rows(w), false));
-            c.add(new AuditCase("ChromoAboutLayout.question(" + w + ")", ChromoAboutLayout.question(w), false));
-        }
         // Each age's firmware setup, and the pages of it that are laid out apart.
         c.add(AuditCase.onTheGlass("FirmwareLayout(vintage)", FirmwareLayout.vintage()));
         c.add(AuditCase.onTheGlass("FirmwareLayout(legacyMenu)", FirmwareLayout.legacyMenu()));
@@ -353,9 +360,6 @@ class LayoutAuditTest {
         c.add(AuditCase.onTheGlass("PlayerPanelLayout(top)", PlayerPanelLayout.layout(320, 200, 24, true, 8, 16, 8)));
         c.add(AuditCase.onTheGlass("PlayerPanelLayout(foot)",
                 PlayerPanelLayout.layout(320, 200, 24, false, 8, 16, 8)));
-        // Settings > Programs in its narrowest window, every program with an update under it.
-        c.add(AuditCase.onTheGlass("SettingsProgramsLayout", SettingsProgramsLayout.layout(143, 48, 96,
-                new boolean[] {true, true, true, true, true, true, true, true, true}, 42, 34, 132)));
         c.add(AuditCase.onTheGlass("CachyHelloLayout", CachyHelloLayout.layout()));
         // The studio is a resizable window: its smallest, its default and a large size, then its dialogs.
         c.add(new AuditCase("IsmsLayout(min)", IsmsLayout.layout(IsmsLayout.MIN_W, IsmsLayout.MIN_H,
@@ -369,11 +373,6 @@ class LayoutAuditTest {
         c.add(new AuditCase("IsmsLayout.note", IsmsLayout.note(), true));
         c.add(new AuditCase("IsmsLayout.profiler", IsmsLayout.profiler(IsmsLayout.PROFILER_MIN_W,
                 IsmsLayout.PROFILER_MIN_H), false));
-        // The Nextgre Planner Studio is a resizable window: its smallest, its default and a large size.
-        c.add(new AuditCase("NextgreStudioLayout(min)", NextgreStudioLayout.layout(NextgreStudioLayout.MIN_W,
-                NextgreStudioLayout.MIN_H), false));
-        c.add(new AuditCase("NextgreStudioLayout", NextgreStudioLayout.layout(), false));
-        c.add(new AuditCase("NextgreStudioLayout(large)", NextgreStudioLayout.layout(640, 400), false));
         // The Prophet Reactive Console is a resizable window too.
         c.add(new AuditCase("ProphetConsoleLayout(min)", ProphetConsoleLayout.layout(ProphetConsoleLayout.MIN_W,
                 ProphetConsoleLayout.MIN_H), false));
@@ -476,26 +475,6 @@ class LayoutAuditTest {
         // A printed sheet being read, the widest: a fanfold page on its side, which the screen scales to fit.
         c.add(new AuditCase("PrintedPaperLayout", PrintedPaperLayout.layout(PrintedPaperLayout.landscape(true),
                 PrintLayout.LANDSCAPE_COLUMNS, PrintLayout.LANDSCAPE_LINES), false));
-        /*
-         * The Personalize page scrolls rather than being held to a budget, so it is audited for being clean
-         * (no overlaps, nothing spilling past its own content height) at the worst case: the flat skin (every
-         * row this page draws) at the narrowest window with every wallpaper offered, and the plain bevel skin
-         * (the fewest rows) with none of the extra wallpapers offered.
-         */
-        c.add(new AuditCase("SettingsLayout(flat, min width, most wallpapers)",
-                SettingsLayout.layout(135, 10, true, true), false));
-        c.add(new AuditCase("SettingsLayout(bevel, one wallpaper)",
-                SettingsLayout.layout(135, 1, false, false), false));
-        // Each system's effects page in the Settings window's page area, at its smallest and as it opens, every
-        // row's words wrapped onto the most lines they may take.
-        for (final EffectsPages.Page page : EffectsPages.ALL) {
-            for (final int[] area : new int[][] {{135, 126}, {161, 190}}) {
-                c.add(new AuditCase("EffectsPageLayout(" + page.title().key() + " " + area[0] + "x" + area[1] + ")",
-                        EffectsPageLayout.layout(page, area[0], area[1], row -> EffectsPageLayout.MOST_LINES,
-                                page.title().english().length()),
-                        false));
-            }
-        }
         // KDE 4's and GNOME 2's panels across the desktop as the glass draws it, at three quarters of its size.
         c.add(new AuditCase("TransitionPanelLayout.kde4", TransitionPanelLayout.kde4(512, 402), false));
         c.add(new AuditCase("TransitionPanelLayout.gnome2Foot", TransitionPanelLayout.gnome2Foot(512), false));
@@ -610,28 +589,18 @@ class LayoutAuditTest {
         }
         c.add(AuditCase.onTheDesktop("WifiPopupLayout(system menu)", WifiPopupLayout.systemMenu().toGuiLayout(),
                 ComputerSettings.DEFAULT_SCALE));
-        c.add(new AuditCase("NetworkWirelessLayout(default)", NetworkWirelessLayout.layout(
-                NetworkServicesLayout.DEFAULT_CONTENT_W, 64, 56, 130), false));
-        c.add(new AuditCase("NetworkWirelessLayout(narrowest)", NetworkWirelessLayout.layout(
-                NetworkServicesLayout.MIN_CONTENT_W, 3, 56, 130), false));
-        c.add(new AuditCase("NetworkAddressingLayout(addresses, default)", NetworkAddressingLayout.addresses(
-                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 128,
-                new int[] {66, 50, 58}), false));
-        c.add(new AuditCase("NetworkAddressingLayout(addresses, narrowest)", NetworkAddressingLayout.addresses(
-                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 2, new int[] {66, 50, 58}),
-                false));
         c.add(new AuditCase("NetworkAddressingLayout(dns, every name)", NetworkAddressingLayout.dns(
-                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 17, true, true, 64), false));
+                NetworkServicesLayout.DEFAULT_CONTENT_W, 17, true, true, 64), false));
         c.add(new AuditCase("NetworkAddressingLayout(dns, narrowest)", NetworkAddressingLayout.dns(
-                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 1, false, false, 0), false));
+                NetworkServicesLayout.MIN_CONTENT_W, 1, false, false, 0), false));
         c.add(new AuditCase("NetworkAddressingLayout(ports, every rule)", NetworkAddressingLayout.ports(
-                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 32, true), false));
+                NetworkServicesLayout.DEFAULT_CONTENT_W, 32, true), false));
         c.add(new AuditCase("NetworkAddressingLayout(ports, narrowest)", NetworkAddressingLayout.ports(
-                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 0, false), false));
+                NetworkServicesLayout.MIN_CONTENT_W, 0, false), false));
         c.add(new AuditCase("NetworkAddressingLayout(certificates, every one)", NetworkAddressingLayout.certificates(
-                NetworkServicesLayout.DEFAULT_CONTENT_W - NetworkAddressingLayout.PAGE_X, 64), false));
+                NetworkServicesLayout.DEFAULT_CONTENT_W, 64), false));
         c.add(new AuditCase("NetworkAddressingLayout(certificates, narrowest)", NetworkAddressingLayout.certificates(
-                NetworkServicesLayout.MIN_CONTENT_W - NetworkAddressingLayout.PAGE_X, 0), false));
+                NetworkServicesLayout.MIN_CONTENT_W, 0), false));
         c.add(new AuditCase("NetworkAddressingLayout(issue dialog)", NetworkAddressingLayout.issueDialog(), false));
         c.add(new AuditCase("NetworkAddressingLayout(setup dialog)", NetworkAddressingLayout.setupDialog(), false));
         c.add(new AuditCase("DialUpLayout(window, every connection)", DialUpLayout.window(DialUpLayout.DEFAULT_W,
@@ -656,16 +625,15 @@ class LayoutAuditTest {
         c.add(new AuditCase("MmcLayout(picked)", MmcLayout.layout(FramesFirewallLayout.DEFAULT_W,
                 FramesFirewallLayout.DEFAULT_H, FramesFirewallLayout.TREE_W, FramesFirewallLayout.ACTIONS_W, 4, 6, 3),
                 false));
-        c.add(new AuditCase("NetworkLinksLayout(default)", NetworkLinksLayout.devices(
-                NetworkServicesLayout.DEFAULT_W - NetworkServicesLayout.WINDOW_PAD, NetworkServicesLayout.DEFAULT_H - 38,
-                true), false));
-        c.add(new AuditCase("NetworkLinksLayout(narrowest)", NetworkLinksLayout.devices(
-                NetworkServicesLayout.MIN_W - NetworkServicesLayout.WINDOW_PAD, 150 - 38, true), false));
-        c.add(new AuditCase("NetworkEventLogLayout(default)", NetworkEventLogLayout.events(
-                NetworkServicesLayout.DEFAULT_W - NetworkServicesLayout.WINDOW_PAD,
-                NetworkServicesLayout.DEFAULT_H - 38), false));
-        c.add(new AuditCase("NetworkEventLogLayout(narrowest)", NetworkEventLogLayout.events(
-                NetworkServicesLayout.MIN_W - NetworkServicesLayout.WINDOW_PAD, 150 - 38), false));
+        // The two windows a system's journal is read in, at their first size and at their smallest.
+        c.add(new AuditCase("EventViewerLayout(default)", EventViewerLayout.layout(EventViewerLayout.DEFAULT_W,
+                EventViewerLayout.DEFAULT_H), false));
+        c.add(new AuditCase("EventViewerLayout(smallest)", EventViewerLayout.layout(EventViewerLayout.MIN_W,
+                EventViewerLayout.MIN_H), false));
+        c.add(new AuditCase("QuinceConsoleLayout(default)", QuinceConsoleLayout.layout(QuinceConsoleLayout.DEFAULT_W,
+                QuinceConsoleLayout.DEFAULT_H, 3), false));
+        c.add(new AuditCase("QuinceConsoleLayout(smallest)", QuinceConsoleLayout.layout(QuinceConsoleLayout.MIN_W,
+                QuinceConsoleLayout.MIN_H, 3), false));
         // The trash window in each of its three looks, at its smallest and at its first size.
         for (final int[] size : new int[][]{
                 {TrashLayout.MIN_W - TrashLayout.FRAME_W, TrashLayout.MIN_H - TrashLayout.FRAME_H},
@@ -680,13 +648,16 @@ class LayoutAuditTest {
         // The web: each browser's chrome, Postie, a ready-made site's Setup and Virtual Studio's Install.
         for (final BrowserLayout.Look look : BrowserLayout.Look.values()) {
             c.add(new AuditCase("BrowserLayout(" + look + ")", BrowserLayout.check(BrowserLayout.of(look, 512, 320,
-                    words -> words.length() * 6), 512, 320), false));
+                    words -> words.length() * 6), look, 512, 320), false));
         }
         c.add(new AuditCase("PostieLayout(smallest)", PostieLayout.layout(PostieLayout.MIN_WIDTH,
                 PostieLayout.MIN_HEIGHT), false));
         c.add(new AuditCase("SiteSetupLayout(first)", SiteSetupLayout.first(), false));
         c.add(new AuditCase("SiteSetupLayout(last)", SiteSetupLayout.last(), false));
         c.add(new AuditCase("StudioInstallLayout", StudioInstallLayout.layout(), false));
+        // The Frames' Run box, with a caption as long as a longer language's word for it.
+        c.add(new AuditCase("RunDialogLayout", RunDialogLayout.layout(RunDialogLayout.W, RunDialogLayout.H, 48),
+                false));
         // The Mirror: its server's window, every row and a popup open, and Software Sources.
         c.add(new AuditCase("MirrorServerLayout(open)", MirrorServerLayout.layout(MirrorServerLayout.LOW, 14, true),
                 false));
@@ -704,8 +675,6 @@ class LayoutAuditTest {
         c.add(new AuditCase("RescueLayout(tools)", RescueLayout.toolsLayout(), false));
         c.add(new AuditCase("RemoteLockLayout(smallest)", RemoteLockLayout.layout(RemoteLockLayout.MIN_WIDTH,
                 RemoteLockLayout.MIN_HEIGHT), false));
-        c.add(new AuditCase("RemoteTabLayout(smallest)", RemoteTabLayout.layout(RemoteTabLayout.MIN_WIDTH,
-                RemoteTabLayout.MIN_HEIGHT), false));
         c.add(new AuditCase("KrdcLayout(smallest)", KrdcLayout.layout(KrdcLayout.MIN_WIDTH, KrdcLayout.MIN_HEIGHT),
                 false));
         c.add(new AuditCase("ConnectionsLayout(list)", ConnectionsLayout.listLayout(ConnectionsLayout.MIN_WIDTH,
@@ -726,14 +695,21 @@ class LayoutAuditTest {
         c.add(new AuditCase("ClusterSectionsLayout(inventory)", ClusterSectionsLayout.inventory(cw, ch), false));
         c.add(new AuditCase("ClusterSectionsLayout(images)", ClusterSectionsLayout.images(cw, ch), false));
         c.add(new AuditCase("ClusterSectionsLayout(monitoring)", ClusterSectionsLayout.monitoring(cw, ch), false));
+        c.add(new AuditCase("ClusterSectionsLayout(alerts)", ClusterSectionsLayout.alerts(cw, ch), false));
         c.add(new AuditCase("WeatherLayout", WeatherLayout.forecast(WeatherLayout.WIDTH, WeatherLayout.HEIGHT),
                 false));
+        c.add(new AuditCase("WeatherLayout(settings)", WeatherLayout.settings(WeatherLayout.WIDTH,
+                WeatherLayout.HEIGHT), false));
         final int sw = SeismicViewerLayout.WIDTH;
         final int sh = SeismicViewerLayout.HEIGHT;
         c.add(new AuditCase("SeismicViewerLayout(volume)", SeismicViewerLayout.volume(sw, sh), false));
         c.add(new AuditCase("SeismicViewerLayout(slices)", SeismicViewerLayout.slices(sw, sh), false));
         c.add(new AuditCase("SeismicViewerLayout(open)", SeismicViewerLayout.open(sw, sh), false));
+        c.add(new AuditCase("SeismicViewerLayout(ores)", SeismicViewerLayout.ores(sw, sh), false));
+        c.add(new AuditCase("SeismicViewerLayout(survey)", SeismicViewerLayout.survey(sw, sh), false));
         c.add(new AuditCase("SeismicStationLayout", SeismicStationLayout.layout(), false));
+        // The Java Desktop's panel on the narrowest desktop, its Launch and its notification area at their widest.
+        c.add(new AuditCase("JavaDesktopLayout(narrowest)", JavaDesktopLayout.panel(384, 46, 4, 384 - 130), false));
         return c;
     }
 

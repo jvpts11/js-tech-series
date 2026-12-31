@@ -140,6 +140,10 @@ final class FieldAccess {
 
     /** Writes the value on top of the stack into a field a type keeps for itself. */
     void storeStatic(final Frame frame, final ProgramImage.ValueSite site, final int line) {
+        if (site.handled() != null && site.handled().write() != null) {
+            site.handled().write().write(this.process, null, frame.pop(), line);
+            return;
+        }
         final Values.Obj holder = this.statics(site.field().owner().value());
         final Object value = frame.pop();
         if (!holder.ignores(site.field().name())) {

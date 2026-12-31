@@ -18,6 +18,8 @@ import java.util.Map;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -37,6 +39,14 @@ public final class QuantumNetwork {
     private static final int LONGEST_QUEUE = 3;
 
     private QuantumNetwork() {
+    }
+
+    /**
+     * Lets every level's computers go as the server stops, once, from the mod's constructor: kept, they would hold the
+     * closed world's level and registries for as long as the game runs.
+     */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> LEVELS.clear());
     }
 
     /** The quantum computers of {@code level}. */

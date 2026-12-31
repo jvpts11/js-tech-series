@@ -131,7 +131,7 @@ public final class PortableItem extends Item {
         if (!Portables.isOn(stack)) {
             tooltip.add(GameText.component(PortableTexts.SWITCHED_OFF).copy().withStyle(ChatFormatting.RED));
         } else if (link == null) {
-            tooltip.add(GameText.component(PortableTexts.NO_ACCESS_POINT).copy().withStyle(ChatFormatting.RED));
+            tooltip.add(GameText.component(PortableTexts.NO_WIFI).copy().withStyle(ChatFormatting.RED));
         } else {
             tooltip.add(grey(PortableTexts.LINKED.with(link.speed().accessPointName(), link.speed().itemsPerTick())));
         }

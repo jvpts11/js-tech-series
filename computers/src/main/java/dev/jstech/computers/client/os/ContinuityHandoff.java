@@ -76,16 +76,18 @@ public final class ContinuityHandoff {
             return;
         }
         final String name = note.noteTitle() + TEXT;
+        // The phone shows a note under its title, which is its first line: the page has it whole, as the phone does.
+        final String text = note.noteText().isEmpty() ? note.noteTitle() : note.noteTitle() + "\n" + note.noteText();
         final DesktopWindow open = desktop.windowFor(EDITOR);
         if (open != null && open.app() instanceof EditorApp editor) {
             desktop.wm().focus(open);
-            if (!editor.pickUp(name, note.noteText(), note.phone())) {
+            if (!editor.pickUp(name, text, note.phone())) {
                 return;
             }
         } else {
             desktop.opener().openOnce(EDITOR, () -> {
-                final EditorApp editor = new EditorApp(desktop.host());
-                editor.pickUp(name, note.noteText(), note.phone());
+                final EditorApp editor = new EditorApp(desktop.host(), desktop.desktopId());
+                editor.pickUp(name, text, note.phone());
                 return editor;
             });
         }

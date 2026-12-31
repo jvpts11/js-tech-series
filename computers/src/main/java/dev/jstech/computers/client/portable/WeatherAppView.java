@@ -107,7 +107,7 @@ final class WeatherAppView implements IMobileAppView {
         final float w = c.width();
         final List<WeatherDays.Day> days = WeatherDays.of(view.spells(), view.dayTime(), view.reach(), MOST_DAYS);
         final int rows = (int) Math.max(1, (page.bottom() - top - 26) / ROW);
-        final int from = Math.min(page.frame().scroll(), Math.max(0, days.size() - rows));
+        final int from = page.firstRow(days.size(), rows);
         final long today = PortableClock.day(view.dayTime()) + 1;
         float y = top;
         for (int n = from; n < days.size() && n < from + rows; n++) {

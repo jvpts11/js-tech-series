@@ -9,6 +9,8 @@ package dev.jstech.computers.api.client;
 
 import dev.jstech.core.api.client.ISkin;
 import dev.jstech.core.api.client.SurfaceRenderer;
+import java.nio.file.Path;
+import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.ApiStatus;
@@ -113,6 +115,14 @@ public abstract class DesktopProgram {
     @ApiStatus.Experimental
     public boolean wantsEscape() {
         return false;
+    }
+
+    /**
+     * The player let files of their real machine go over the game while its window has the keyboard. They are the ones
+     * the player chose by their own hand: a program reads those, and no others.
+     */
+    @ApiStatus.Experimental
+    public void filesDropped(final List<Path> files) {
     }
 
     /** The narrowest its window's room may be made, so that what the player has to see is always seen; 0 for any. */

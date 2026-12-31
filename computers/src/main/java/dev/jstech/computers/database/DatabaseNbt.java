@@ -48,6 +48,8 @@ final class DatabaseNbt {
     private static final String NOT_NULL = "NotNull";
     private static final String UNIQUE = "Unique";
     private static final String DEFAULT = "Default";
+    private static final String REFERENCES = "References";
+    private static final String REFERENCES_COLUMN = "ReferencesColumn";
     private static final String TABLE = "Table";
     private static final String QTY = "Qty";
     private static final String EXTRA = "Extra";
@@ -160,6 +162,10 @@ final class DatabaseNbt {
             if (column.defaultValue() != null) {
                 one.put(DEFAULT, value(column.defaultValue()));
             }
+            if (column.references() != null) {
+                one.putString(REFERENCES, column.references().table());
+                one.putString(REFERENCES_COLUMN, column.references().column());
+            }
             columns.add(one);
         }
         tag.put(COLUMNS, columns);
@@ -187,7 +193,9 @@ final class DatabaseNbt {
             final CompoundTag one = (CompoundTag) entry;
             columns.add(new DbColumn(one.getString(NAME), IqlType.byId(one.getInt(TYPE), IqlType.TEXT),
                     one.getBoolean(NOT_NULL), one.getBoolean(UNIQUE),
-                    one.contains(DEFAULT) ? value(one.getCompound(DEFAULT)) : null));
+                    one.contains(DEFAULT) ? value(one.getCompound(DEFAULT)) : null,
+                    one.contains(REFERENCES) ? new DbColumn.Reference(one.getString(REFERENCES),
+                            one.getString(REFERENCES_COLUMN)) : null));
         }
         final DbTable table = new DbTable(tag.getString(NAME), tag.getBoolean(ITEMS), columns,
                 readStrings(tag.getList(KEY, Tag.TAG_STRING)));

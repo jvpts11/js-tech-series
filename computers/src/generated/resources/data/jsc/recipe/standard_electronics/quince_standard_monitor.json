@@ -15,7 +15,7 @@
     },
     {
       "count": 2,
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     }
   ],
   "outputs": [

@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 4,
-      "item": "jscore:stainless_steel_plate"
+      "tag": "c:plates/stainless_steel"
     },
     {
       "count": 6,

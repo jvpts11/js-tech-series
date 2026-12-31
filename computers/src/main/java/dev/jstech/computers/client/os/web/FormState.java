@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.client.os.web;
 
-import dev.jstech.computers.internet.web.WebBlock;
 import dev.jstech.computers.internet.web.WebInline;
 import dev.jstech.computers.internet.web.WebPage;
+import dev.jstech.core.client.gui.logic.TextEditState;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -29,9 +29,13 @@ public final class FormState {
     private final Map<WebInline.Field, Boolean> ticked = new IdentityHashMap<>();
     @Nullable
     private WebInline.Field typing;
+    /* What is in the field that has the typing, with its caret and what is selected of it. */
+    private TextEditState line = new TextEditState(MOST_TEXT);
 
     /** The longest text a field holds. */
     static final int MOST_TEXT = 200;
+    /** The longest text one of several lines holds. */
+    static final int MOST_LINES = 4000;
 
     /** A new page: its fields as it brings them. */
     void reset() {
@@ -41,7 +45,13 @@ public final class FormState {
     }
 
     public String value(final WebInline.Field field) {
-        return values.getOrDefault(field, field.value());
+        return field == typing ? line.edit() : values.getOrDefault(field, field.value());
+    }
+
+    /** What is in the field that has the typing, for whoever hands it the keys and draws it; null when none has it. */
+    @Nullable
+    public TextEditState line() {
+        return typing == null ? null : line;
     }
 
     public boolean ticked(final WebInline.Field field) {
@@ -53,14 +63,23 @@ public final class FormState {
         return typing;
     }
 
+    /** Gives the typing to {@code field}, with the caret at its end, or takes it from every one. */
     void type(@Nullable final WebInline.Field field) {
+        if (typing != null) {
+            values.put(typing, line.edit());
+        }
+        if (field != null) {
+            final String now = values.getOrDefault(field, field.value());
+            line = new TextEditState(field.kind() == WebInline.Field.Kind.TEXTAREA ? MOST_LINES : MOST_TEXT);
+            line.sync(now);
+        }
         typing = field;
     }
 
     /** A click on a field: a text field takes the typing, a box is ticked or not, a list goes to its next choice. */
     void clicked(final WebInline.Field field) {
         switch (field.kind()) {
-            case TEXT, PASSWORD, TEXTAREA -> typing = field;
+            case TEXT, PASSWORD, TEXTAREA -> type(field);
             case CHECKBOX -> ticked.put(field, !ticked(field));
             case SELECT -> {
                 final List<String> options = field.options();
@@ -77,18 +96,23 @@ public final class FormState {
     /** A character typed into the field that has the typing. */
     void typed(final char c) {
         if (typing != null && c >= ' ') {
-            final String now = value(typing);
-            if (now.length() < MOST_TEXT) {
-                values.put(typing, now + c);
-            }
+            line.type(c);
         }
     }
 
-    /** The last character of the field that has the typing taken away. */
+    /** Enter in the field that has the typing: a new line in one of several; false in one that holds a single line. */
+    boolean newLine() {
+        if (typing == null || typing.kind() != WebInline.Field.Kind.TEXTAREA) {
+            return false;
+        }
+        line.type('\n');
+        return true;
+    }
+
+    /** What is selected of the field that has the typing taken away, or the character before its caret. */
     void erase() {
         if (typing != null) {
-            final String now = value(typing);
-            values.put(typing, now.isEmpty() ? "" : now.substring(0, now.length() - 1));
+            line.backspace();
         }
     }
 
@@ -117,25 +141,12 @@ public final class FormState {
     /** The fields of the form {@code form}, in the page's order. */
     static List<WebInline.Field> fieldsOf(final WebPage page, final int form) {
         final List<WebInline.Field> out = new ArrayList<>();
-        for (final WebBlock block : page.blocks()) {
-            for (final WebInline inline : inlinesOf(block)) {
-                if (inline instanceof WebInline.Field field && field.form() == form) {
-                    out.add(field);
-                }
+        for (final WebInline inline : page.inlines()) {
+            if (inline instanceof WebInline.Field field && field.form() == form) {
+                out.add(field);
             }
         }
         return out;
-    }
-
-    private static List<WebInline> inlinesOf(final WebBlock block) {
-        return switch (block) {
-            case WebBlock.Heading heading -> heading.inlines();
-            case WebBlock.Paragraph paragraph -> paragraph.inlines();
-            case WebBlock.Item item -> item.inlines();
-            case WebBlock.Table table -> table.rows().stream().flatMap(r -> r.cells().stream())
-                    .flatMap(List::stream).toList();
-            default -> List.of();
-        };
     }
 
     private static String encode(final String text) {

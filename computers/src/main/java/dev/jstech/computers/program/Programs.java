@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -97,6 +98,18 @@ public final class Programs {
     /** Nextgre Planner Studio: NextgreIQL's own tool, where its plans are explained and its planner is tuned. */
     public static final ResourceLocation NEXTGRE_STUDIO =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "nextgre_studio");
+
+    /** The Contraption Manager: every moving thing the network reaches, what is aboard it, and what it does by itself. */
+    public static final ResourceLocation CONTRAPTION_MANAGER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "contraption_manager");
+
+    /** Visual Paradox: plans of production and the other diagrams, compared with what there is and sent to it. */
+    public static final ResourceLocation VISUAL_PARADOX =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "visual_paradox");
+
+    /** YourIQL Workbench: YourIQL's own tool, where its schemas are queried, changed and drawn as models. */
+    public static final ResourceLocation YOURIQL_WORKBENCH =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "youriql_workbench");
 
     /**
      * The Crafting Manager: the desktop app that moves {@code .craft} recipe files between removable
@@ -287,6 +300,9 @@ public final class Programs {
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "soundfoundry_server");
     /* What a system ships for its own prompt, which runs with no desktop: the Unix editors. */
     private static final Set<String> AT_THE_PROMPT = Set.of("vi", "ee");
+    /* The windows Sun's and Pakard's systems come with to run the machine itself, which no desktop brings. */
+    private static final Set<String> SYSTEM_TOOLS = Set.of("chime", "zfs_admin", "container_manager", "smc",
+            "sun_ray_admin", "integrity_vm_manager", "ignis_ux", "sam", "glanceplus");
 
     private Programs() {
     }
@@ -294,6 +310,22 @@ public final class Programs {
     /** The descriptor registered under {@code id}, or {@code null} when none is. */
     public static ProgramSpec get(final ResourceLocation id) {
         return id == null ? null : OsRegistry.getProgram(id);
+    }
+
+    /**
+     * Whether a program is a tool its system ships whatever desktop is on it, Sun's and Pakard's own: a desktop lists
+     * it in its menus beside what the desktop itself brings.
+     */
+    public static boolean isSystemTool(@Nullable final ResourceLocation id) {
+        return id != null && id.getNamespace().equals(JsComputers.MODID) && SYSTEM_TOOLS.contains(id.getPath());
+    }
+
+    /**
+     * Whether a desktop gives {@code program} a launcher: an app, a hybrid with its panel, and the Messenger Service,
+     * which is a service in everything else and has a window for whoever keeps its server.
+     */
+    public static boolean launchedFromDesktop(final ProgramSpec program) {
+        return program.kind().launchedFromDesktop() || MESSENGER_SERVICE.equals(program.id());
     }
 
     /** Every registered program descriptor. */
@@ -304,7 +336,8 @@ public final class Programs {
     /**
      * The program a player means by {@code typed}, in any case: its whole id ({@code jsc:minesweeper}), the name its
      * package goes by ({@code mines}), which is the one its disc's tooltip shows and its package manager installs it
-     * by, or the path of its id ({@code minesweeper}); {@code null} when none is.
+     * by, the path of its id ({@code minesweeper}), or the name its window shows, its words apart or joined by a hyphen
+     * ({@code automation-engine}); {@code null} when none is.
      */
     @Nullable
     public static ProgramSpec named(@Nullable final String typed) {
@@ -336,12 +369,24 @@ public final class Programs {
                 return program;
             }
         }
+        // Last what the rest of the mod calls it, so a message that names a program is enough to install it by.
+        final String shown = hyphened(wanted);
+        for (final ProgramSpec program : among) {
+            if (hyphened(program.id().getPath()).equals(shown) || hyphened(program.displayName()).equals(shown)) {
+                return program;
+            }
+        }
         return null;
+    }
+
+    /* A name in small letters, its words joined by one hyphen each, as packages are named. */
+    private static String hyphened(final String name) {
+        return name.toLowerCase(Locale.ROOT).replaceAll("[\\s_-]+", "-");
     }
 
     /**
      * The programs that came with the system {@code host} runs, with no install step: what its version of the system
-     * brought for a machine of its kind, and of that, on a machine with no desktop, only what runs at its prompt.
+     * brought for a machine of its kind, and of that what its desktop has a place for and what runs at its prompt.
      */
     public static List<ProgramSpec> shippedWith(final IOsHost host) {
         final List<ProgramSpec> out = new ArrayList<>();
@@ -349,10 +394,11 @@ public final class Programs {
         if (system == null) {
             return out;
         }
-        final boolean desktop = host.installedDesktopId() != null;
+        final DesktopEnvironmentDef desktop = OsRegistry.getDesktop(host.installedDesktopId());
         for (final ProgramSpec program : OsRegistry.programs()) {
             if (OsRegistry.comesWith(system, program) && program.hostScope().admits(host.machine())
-                    && (desktop || AT_THE_PROMPT.contains(program.id().getPath()))) {
+                    && (desktop != null && (desktop.bundles(program.id()) || isSystemTool(program.id()))
+                            || AT_THE_PROMPT.contains(program.id().getPath()))) {
                 out.add(program);
             }
         }

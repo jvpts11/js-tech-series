@@ -41,18 +41,33 @@ interface DesktopInspection {
         return desktop().start().isOpen();
     }
 
-    /** Whether Frames XP's All Programs list stands open beside its Start menu. */
+    /** Whether the folders of a Frames' programs stand open beside its Start: XP's All Programs, or 95's Programs. */
     default boolean isAllProgramsOpen() {
-        return desktop().start().xpAllOpen();
+        return desktop().start().programsOpen();
     }
 
-    /** The names Frames XP's All Programs list holds, in its order: every program, the system's places aside. */
+    /** The names Frames XP's All Programs holds, folder by folder: every program, the system's places aside. */
     default List<String> allProgramsLabels() {
         final List<String> out = new ArrayList<>();
-        for (final Launcher l : desktop().start().xpPrograms()) {
+        for (final Launcher l : desktop().start().luna().listed()) {
             out.add(l.label());
         }
         return out;
+    }
+
+    /** Screen position of Frames XP's All Programs row. */
+    default int[] allProgramsPoint() {
+        return screen(desktop().start().luna().allPoint());
+    }
+
+    /** Asks how to log off, as Frames XP's Log Off does. */
+    default void openLogOffDialog() {
+        desktop().power().openLogOff();
+    }
+
+    /** Screen position of the button for that power action on Frames XP's window that is up. */
+    default int[] powerButtonPoint(final int action) {
+        return screen(desktop().power().pointOf(action));
     }
 
     /** The programs the open launcher lists for what is typed in its search, or every one with nothing typed. */
@@ -112,6 +127,12 @@ interface DesktopInspection {
         final int index = TaskbarGroups.indexOf(strip.entries(), desktop.keyFor(key));
         if (index < 0) {
             return null;
+        }
+        if (desktop.unixShell().active()) {
+            final int[] at = desktop.unixShell().point("task." + strip.entries().get(index).key());
+            final int[] kept = at != null ? at
+                    : desktop.unixShell().point("launch." + strip.entries().get(index).key());
+            return kept == null ? null : screen(kept);
         }
         final int half = DesktopScreen.TASKBAR_H / 2;
         final int y = view.screenY(view.panelOnTop() ? half : view.height() - half);
@@ -579,12 +600,11 @@ interface DesktopInspection {
     }
 
     /**
-     * The desktop-local centre of the balloon's button {@code index}, 0 its action and 1 Later, where a test clicks it;
-     * zeros while no balloon offering an action is up.
+     * The desktop-local centre of the balloon's button {@code index}, 0 its action and 1 what only puts it away, where
+     * a test clicks it; zeros while no balloon offering an action is up.
      */
     default int[] balloonButtonCenter(final int index) {
-        final DesktopViewport view = desktop().view();
-        return desktop().notices().offerButtonCenter(index, view.height() - view.panelBand(), view.width());
+        return desktop().notices().offerButtonCenter(index);
     }
 
     /** The labels of the program windows this desktop has open (dialogs aside), back to front. */
@@ -619,10 +639,27 @@ interface DesktopInspection {
     /** Where the speaker on the panel is, on the screen. */
     default int[] speakerPoint() {
         final DesktopViewport view = desktop().view();
+        if (desktop().gnome2()) {
+            return new int[] {view.screenX(desktop().transitionPanels().gnome2SpeakerX(view.width()) + 4),
+                    view.screenY(DesktopScreen.TASKBAR_H / 2)};
+        }
         final boolean top = view.panelOnTop();
         final int panelY = top ? 0 : view.height() - view.panelBand();
         return new int[] {view.screenX(desktop().tray().speakerX(view.width(), top) + 4),
                 view.screenY(panelY + DesktopScreen.TASKBAR_H / 2)};
+    }
+
+    /** The screen point in the middle of a notebook's battery on the panel at the desktop's foot. */
+    default int[] batteryPoint() {
+        final DesktopViewport view = desktop().view();
+        return new int[] {view.screenX(desktop().tray().batteryX(view.width())),
+                view.screenY(view.height() - view.panelBand() + DesktopScreen.TASKBAR_H / 2)};
+    }
+
+    /** The desktop-local middle of what goes by {@code id} on the pane a notebook's battery opens, or null. */
+    @Nullable
+    default int[] batteryPanePoint(final String id) {
+        return desktop().battery().point(id);
     }
 
     /**
@@ -731,12 +768,19 @@ interface DesktopInspection {
     /** Screen coordinates of the Start button's centre. */
     default int startButtonX() {
         final PanelStyle style = desktop().panelStyle();
+        final int[] unix = desktop().unixShell().active() ? desktop().unixShell().point("menu") : null;
+        if (unix != null) {
+            return desktop().view().screenX(unix[0]);
+        }
         // KDE 4's orb, and GNOME 2's Applications menu along its top.
         if (desktop().kde4()) {
             return desktop().view().screenX(TransitionPanelLayout.ORB_X + TransitionPanelLayout.ORB / 2);
         }
         if (desktop().gnome2()) {
             return desktop().view().screenX(desktop().transitionPanels().menuPoint(0)[0]);
+        }
+        if (desktop().javaDesktop()) {
+            return desktop().view().screenX(desktop().transitionPanels().launchPoint()[0]);
         }
         if (style == PanelStyle.FRAMES_7) {
             return desktop().view().screenX(AeroSuperbar.START_W / 2);
@@ -829,6 +873,10 @@ interface DesktopInspection {
     default int startButtonY() {
         // GNOME's Activities corner and GNOME 2's menus live in the top bar; every other panel sits at the bottom.
         final DesktopViewport view = desktop().view();
+        final int[] unix = desktop().unixShell().active() ? desktop().unixShell().point("menu") : null;
+        if (unix != null) {
+            return view.screenY(unix[1]);
+        }
         final int half = DesktopScreen.TASKBAR_H / 2;
         return view.screenY(view.barOnTop() ? half : view.height() - half);
     }

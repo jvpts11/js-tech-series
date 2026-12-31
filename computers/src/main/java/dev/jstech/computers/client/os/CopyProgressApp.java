@@ -87,16 +87,32 @@ final class CopyProgressApp implements IDesktopApp {
                     : run != null && run.current().kind() == CopyProgressPayload.MOVE ? CopyTexts.MOVING
                     : CopyTexts.COPYING);
             case FRAMES_7, FRAMES_10, FRAMES_11 -> percentLine(run);
+            case FRAMES_12 -> AutopilotCopy.title(run, run != null
+                    && run.current().kind() == CopyProgressPayload.MOVE);
             case KDE2 -> GameText.resolve(CopyTexts.PROGRESS_DIALOG);
             case GNOME1 -> GameText.resolve(CopyTexts.COPYING_FILES);
             case CINNAMON -> GameText.resolve(CopyTexts.FILE_OPERATIONS);
         };
     }
 
+    /** Frames 12's wears the folder's icon; the others never had one. */
+    @Override
+    @Nullable
+    public ResourceLocation iconId() {
+        return style == Style.FRAMES_12 ? ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "files") : null;
+    }
+
+    /** On Frames 12 where from and where to, which the window writes under its name. */
+    @Override
+    public String titleAbout() {
+        return style == Style.FRAMES_12 ? AutopilotCopy.about(run()) : "";
+    }
+
     @Override
     public int defaultWidth() {
         return switch (style) {
             case FRAMES_95, FRAMES_XP -> 192;
+            case FRAMES_12 -> AutopilotCopy.W;
             case FRAMES_7 -> 214;
             case FRAMES_10, FRAMES_11 -> 238;
             case KDE2 -> 228;
@@ -109,6 +125,7 @@ final class CopyProgressApp implements IDesktopApp {
     public int defaultHeight() {
         return switch (style) {
             case FRAMES_95, FRAMES_XP -> 124;
+            case FRAMES_12 -> AutopilotCopy.H;
             case FRAMES_7 -> 96;
             case FRAMES_10, FRAMES_11 -> 136;
             case KDE2 -> 124;
@@ -125,8 +142,18 @@ final class CopyProgressApp implements IDesktopApp {
     @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                               final int h, final int mouseX, final int mouseY, final float partialTick) {
-        g.fill(x, y, x + w, y + h, skin.windowBg());
         final CopyRun run = run();
+        if (style == Style.FRAMES_12) {
+            // The window's own ground stays, falling as Autopilot's pane does.
+            if (run != null) {
+                final int[][] buttons = AutopilotCopy.draw(new AutopilotPen(g, font, skin.isDark(), null, mouseX,
+                        mouseY), run, x, y, w);
+                pauseAt = buttons[0];
+                cancelAt = buttons[1];
+            }
+            return;
+        }
+        g.fill(x, y, x + w, y + h, skin.windowBg());
         if (run == null) {
             return;
         }
@@ -138,6 +165,7 @@ final class CopyProgressApp implements IDesktopApp {
             case KDE2 -> kio(g, font, run, x, y, w, h, mouseX, mouseY);
             case GNOME1 -> gmc(g, font, run, x, y, w, h, mouseX, mouseY);
             case CINNAMON -> nemo(g, font, run, x, y, w);
+            case FRAMES_12 -> { }
         }
     }
 
@@ -218,6 +246,15 @@ final class CopyProgressApp implements IDesktopApp {
     /** A megabyte figure as the windows write it, with one decimal. */
     static String mb(final double value) {
         return String.format(Locale.ROOT, "%.1f", value);
+    }
+
+    /**
+     * The speed a disk kept at {@code along} of a copy, as a share of the most a graph of it shows: it rises at the
+     * start and then wavers a little round its rate, the same way each time for the same copy.
+     */
+    static double speedAt(final double along, final long seed) {
+        return Math.max(0.05, 0.62 + 0.08 * Math.sin(along * 23.0 + seed) + 0.05 * Math.sin(along * 57.0 + seed * 3)
+                - (along < 0.06 ? 0.4 * (1.0 - along / 0.06) : 0.0));
     }
 
     /* The run now, or the last one drawn when it is over and the window was kept open. */
@@ -353,10 +390,7 @@ final class CopyProgressApp implements IDesktopApp {
         final int area = skin.progressFill() & 0xFFFFFF | AREA_ALPHA << 24;
         int lastTop = y + h - 1;
         for (int i = 0; i < reached; i++) {
-            final double along = i / (double) Math.max(1, w - 2);
-            final double speed = 0.62 + 0.08 * Math.sin(along * 23.0 + seed)
-                    + 0.05 * Math.sin(along * 57.0 + seed * 3) - (along < 0.06 ? 0.4 * (1.0 - along / 0.06) : 0.0);
-            final int top = y + h - 1 - (int) Math.round(Math.max(0.05, speed) * (h - 2));
+            final int top = y + h - 1 - (int) Math.round(speedAt(i / (double) Math.max(1, w - 2), seed) * (h - 2));
             g.fill(x + 1 + i, top, x + 2 + i, y + h - 1, area);
             lastTop = top;
         }
@@ -483,6 +517,6 @@ final class CopyProgressApp implements IDesktopApp {
 
     /** The copy window shapes, by the systems that had a window for a copy. */
     enum Style {
-        FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, KDE2, GNOME1, CINNAMON
+        FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, FRAMES_12, KDE2, GNOME1, CINNAMON
     }
 }

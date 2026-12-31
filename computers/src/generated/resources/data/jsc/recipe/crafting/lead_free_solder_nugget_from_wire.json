@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:lead_free_solder_wire"
+      "tag": "c:wires/lead_free_solder"
     }
   ],
   "result": {

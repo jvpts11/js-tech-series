@@ -89,7 +89,9 @@ public class SunRayBlockEntity extends BlockEntity implements IScreen {
         }
         final Direction back = getBlockState().getValue(HorizontalDirectionalBlock.FACING).getOpposite();
         final IOsHost found = SunRayServers.serverFor(server, getBlockPos(), back).orElse(null);
-        final long pos = found instanceof BlockEntity be ? be.getBlockPos().asLong() : 0L;
+        // Remembered by the block its screens name it by: its own, or, for a server in a cabinet, the cabinet's.
+        final BlockEntity block = found == null ? null : found.block();
+        final long pos = block == null ? 0L : block.getBlockPos().asLong();
         if (pos != serverPos) {
             serverPos = pos;
             setChanged();

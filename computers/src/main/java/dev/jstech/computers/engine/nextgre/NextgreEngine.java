@@ -98,6 +98,8 @@ public final class NextgreEngine implements INetworkEngine {
     private static final Pattern EXTENSION = Pattern.compile(
             "(?i)(CREATE|DROP)\\s+EXTENSION\\s+(IF\\s+(?:NOT\\s+)?EXISTS\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*;?");
     private static final Pattern EXPLAIN_QUERY = Pattern.compile("(?is)EXPLAIN\\s+(?:ANALYZE\\s+)?(QUERY\\s.+)");
+    /* The word a short QUERY opens with, before the table it reads. */
+    private static final Pattern SHORT_QUERY = Pattern.compile("(?i)^QUERY\\s+");
 
     @Override
     public EngineDef def() {
@@ -113,10 +115,19 @@ public final class NextgreEngine implements INetworkEngine {
                     extension.group(3).toLowerCase(Locale.ROOT));
         }
         final Matcher explained = EXPLAIN_QUERY.matcher(statement.strip());
-        if (explained.matches() && QueryParser.isFull(explained.group(1))) {
-            // A QUERY's plan, with where each step ran: on the drives once the extension that does it is created.
-            return NearData.explain(core, new IqlEngine(core, caller, rowLimit, false), explained.group(1),
-                    state(core).extensions().contains(NEAR_SCAN), null);
+        if (explained.matches()) {
+            /*
+             * The short form, QUERY goods WHERE ..., reads the same table as QUERY * FROM goods WHERE ..., so its plan
+             * is that one's: refused, it told a player to write a FROM their query had no need of.
+             */
+            final String asked = explained.group(1);
+            final String full = QueryParser.isFull(asked) ? asked
+                    : SHORT_QUERY.matcher(asked).replaceFirst("QUERY * FROM ");
+            if (QueryParser.isFull(full)) {
+                // A QUERY's plan, with where each step ran: on the drives once the extension that does it is created.
+                return NearData.explain(core, new IqlEngine(core, caller, rowLimit, true), full,
+                        state(core).extensions().contains(NEAR_SCAN), null);
+            }
         }
         final NextgreStatement parsed;
         try {
@@ -125,7 +136,7 @@ public final class NextgreEngine implements INetworkEngine {
             return fail(NextgreTexts.EXPLAIN_NEEDS.text());
         }
         if (!parsed.explain() && parsed.hints().isEmpty()) {
-            final IqlEngine.Outcome outcome = new IqlEngine(core, caller, rowLimit, false).run(statement);
+            final IqlEngine.Outcome outcome = new IqlEngine(core, caller, rowLimit, true).run(statement);
             if (outcome.ok() && isAnalyze(statement)) {
                 return new IqlEngine.Outcome(true, analyze(core), outcome.rows(), outcome.table());
             }
@@ -133,7 +144,7 @@ public final class NextgreEngine implements INetworkEngine {
         }
         final IqlParseResult inner = IqlParser.tryParse(parsed.core());
         if (!inner.ok()) {
-            return new IqlEngine(core, caller, rowLimit, false).run(parsed.core());
+            return new IqlEngine(core, caller, rowLimit, true).run(parsed.core());
         }
         final IqlOperation operation = inner.isDefinition() || inner.isBus() || inner.isCrafting()
                 || inner.isRedstone() ? null : inner.operation();
@@ -147,7 +158,7 @@ public final class NextgreEngine implements INetworkEngine {
                 return plan;
             }
             final MainframeBlockEntity.Started<IqlEngine.Outcome> ran = core.capturingStarted(
-                    () -> new IqlEngine(core, caller, rowLimit, false).run(parsed.core()));
+                    () -> new IqlEngine(core, caller, rowLimit, true).run(parsed.core()));
             followSelect(core, ran);
             return ran.answer().ok() ? new IqlEngine.Outcome(true, ran.answer().said(), plan.rows(), plan.table())
                     : ran.answer();
@@ -498,7 +509,7 @@ public final class NextgreEngine implements INetworkEngine {
         final NextgreState state = state(core);
         final NextgrePlanner.Candidate best = weighed.best();
         final List<NextgrePlanView.Node> nodes = best == null ? List.of()
-                : NextgrePlanner.explain(best, in, NextgreExtensions.explainNodes());
+                : timed(state, best.plan(), NextgrePlanner.explain(best, in, NextgreExtensions.explainNodes()));
         final NextgrePlanView view = new NextgrePlanView(state.takeId(), statement, analyze, at,
                 weighed.alternatives(), nodes, weighed.nanos() / 1000L, NextgrePlanView.UNKNOWN,
                 craft == null ? NextgrePlanView.PLANNED : NextgrePlanView.RUNNING, outcome);
@@ -508,6 +519,20 @@ public final class NextgreEngine implements INetworkEngine {
             craft.observe(done -> settled(core, view.id(), done));
         }
         return view;
+    }
+
+    /* The plan's nodes, each step with how many times the network has timed its recipe. */
+    private static List<NextgrePlanView.Node> timed(final NextgreState state, final CraftPlanner.Plan plan,
+                                                    final List<NextgrePlanView.Node> nodes) {
+        final Map<String, NextgreState.Timing> known = state.timings();
+        final List<NextgrePlanView.Node> out = new ArrayList<>(nodes.size());
+        for (final NextgrePlanView.Node node : nodes) {
+            final CraftPlanner.Step step = node.step() < 0 ? null : plan.steps().get(node.step());
+            final NextgreState.Timing timing = step == null || step.resultKey() == null ? null
+                    : known.get(NextgreState.timingKey(step.resultKey().id(), step.isMachine()));
+            out.add(timing == null ? node : node.doing(node.work().timed(timing.samples())));
+        }
+        return out;
     }
 
     /* A watched craft settled: what it took goes into its plan and into the times the planner reckons with. */
@@ -653,7 +678,28 @@ public final class NextgreEngine implements INetworkEngine {
         final byte state = finished < 0 ? NextgrePlanView.RUNNING
                 : craft.craftStatus() == OperationRecord.STATUS_COMPLETED ? NextgrePlanView.DONE
                 : NextgrePlanView.FAILED;
+        for (int i = 0; i < nodes.size() && started >= 0 && !craft.sharedOut(); i++) {
+            final int step = nodes.get(i).step();
+            final long from = step < 0 ? -1L : craft.stepStartedAt(step);
+            if (from >= 0) {
+                final long to = craft.stepFinishedAt(step);
+                nodes.set(i, nodes.get(i).doing(nodes.get(i).work().ran((to >= 0 ? to : now) - from,
+                        Math.max(0L, from - readyAt(nodes, i, craft)))));
+            }
+        }
         return plan.with(nodes, finished >= 0 ? finished - submitted : NextgrePlanView.UNKNOWN, state);
+    }
+
+    /* When everything the node in place {@code at} needs was made: its craft's start, or its last step under it. */
+    private static long readyAt(final List<NextgrePlanView.Node> nodes, final int at,
+                                final NetworkCraftOperation craft) {
+        long ready = craft.startedAt();
+        for (final NextgrePlanView.Node one : nodes) {
+            if (one.parent() == at && one.step() >= 0) {
+                ready = Math.max(ready, craft.stepFinishedAt(one.step()));
+            }
+        }
+        return ready;
     }
 
     /* The weighing a window's preview asks for, with no hints and the patterns it hands over. */
@@ -681,7 +727,8 @@ public final class NextgreEngine implements INetworkEngine {
         if (!(core.getLevel() instanceof ServerLevel level) || core.networkUuid() == null) {
             return new Gathered(null, NextgreTexts.NOTHING_MAKES.with(GameText.of(key.displayName())));
         }
-        final Map<StorageKey, Long> stock = core.networkIndex().snapshot();
+        // What was held for the order being asked for is its own to use, and nobody else's: free stock leaves it out.
+        final Map<StorageKey, Long> stock = core.networkIndex().planningStock(null);
         final List<CraftingPattern> patterns = core.resolvedNetworkPatterns(stock);
         final List<ProcessingPattern> machines = core.networkProcessingPatterns();
         final Set<StorageKey> used = new HashSet<>();

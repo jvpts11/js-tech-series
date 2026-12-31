@@ -17,6 +17,7 @@ import dev.jstech.computers.sigma.ast.INode;
 import dev.jstech.computers.sigma.ast.IStmt;
 import dev.jstech.computers.sigma.ast.TypeRef;
 import dev.jstech.computers.sigma.lower.Lowerer;
+import dev.jstech.computers.vm.system.SystemApi;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * What the subset does not have, reported where it was written.
@@ -51,12 +53,13 @@ public final class SubsetRules {
      */
     private static final Map<String, Set<String>> LIBRARY = Map.ofEntries(
             Map.entry("Console", Set.of("Print", "PrintLine", "Clear", "ReadLine", "ReadInt", "ReadBool", "Read",
-                    "Scan")),
+                    "Scan", "ReadKey", "HasKey", "GotoXY", "TextColor", "TextBackground", "ResetColor")),
             Map.entry("File", Set.of("Exists", "Read", "Write", "Append", "Delete", "Open", "Move")),
             // A file opened as C's fopen opens one, which the smaller language's own stdio works on.
             Map.entry("FILE", Set.of("Close", "ReadLine", "Read", "Scan", "Write", "Seek", "Position", "AtEnd")),
             Map.entry("Program", Set.of("Name", "Args", "Exit")),
-            Map.entry("Math", Set.of("Abs", "Min", "Max", "Floor", "Sqrt", "Pow")),
+            Map.entry("Math", Set.of("Abs", "Min", "Max", "Floor", "Ceil", "Sqrt", "Pow", "Sin", "Cos", "Tan", "Asin",
+                    "Acos", "Atan", "Atan2", "Exp", "Log", "Log10")),
             Map.entry("Convert", Set.of("ToInt", "ToDouble", "ToBool", "ToString")),
             Map.entry("Time", Set.of("Tick", "Day")),
             Map.entry("Computer", Set.of("Name", "RamMb", "Online")),
@@ -84,6 +87,7 @@ public final class SubsetRules {
             Map.entry("Screen", Set.of("Write", "WriteLine", "Clear", "Cursor", "Colours", "Columns", "Rows")),
             Map.entry("Processes", Set.of("Stop", "SetPriority", "Yield")),
             Map.entry("Disk", Set.of("FreeMb", "SizeMb")),
+            Map.entry("Keys", SystemApi.KEYS.stream().map(SystemApi.KeyName::name).collect(Collectors.toSet())),
             Map.entry("Memory", Set.of("TotalMb", "FreeMb", "HeldBy", "Refuse", "GoDown")),
             Map.entry("Services", Set.of("Register", "Start", "Stop", "Status")),
             Map.entry("Drivers", Set.of("Has")),

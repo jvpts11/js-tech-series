@@ -8,6 +8,8 @@
 package dev.jstech.computers.api.client;
 
 import dev.jstech.core.gui.TextScreen;
+import java.nio.file.Path;
+import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -55,6 +57,13 @@ public abstract class TerminalProgram {
     /** The wheel turned over the terminal; above zero is up. */
     public boolean scrolled(final ITerminal terminal, final double delta) {
         return false;
+    }
+
+    /**
+     * The player let files of their real machine go over the game while the terminal has the keyboard. They are the
+     * ones the player chose by their own hand: a program reads those, and no others.
+     */
+    public void filesDropped(final ITerminal terminal, final List<Path> files) {
     }
 
     /** The program is over: it gave the terminal back, or the terminal was closed on it. */

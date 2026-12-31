@@ -23,6 +23,9 @@ public final class ComputingIngredients {
     public static final DeferredHolder<IngredientType<?>, IngredientType<EmptyComputerIngredient>> EMPTY_COMPUTER =
             TYPES.register("empty_computer", () -> new IngredientType<>(EmptyComputerIngredient.CODEC,
                     EmptyComputerIngredient.STREAM_CODEC));
+    public static final DeferredHolder<IngredientType<?>, IngredientType<FailedSupplyIngredient>> FAILED_SUPPLY =
+            TYPES.register("failed_supply", () -> new IngredientType<>(FailedSupplyIngredient.CODEC,
+                    FailedSupplyIngredient.STREAM_CODEC));
 
     private ComputingIngredients() {
     }

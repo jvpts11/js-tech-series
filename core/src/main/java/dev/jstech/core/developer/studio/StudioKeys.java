@@ -102,6 +102,10 @@ public final class StudioKeys {
     public static final String MACHINES = "machines";
     /* What unification does or would do: whether it is on, the tags, the item kept and those replaced. */
     public static final String TURN_ON = "turn_on";
+    /* Asked, the copies go on the list of those taken out of the game; how many could, and how many are on it. */
+    public static final String TAKE_OUT = "take_out";
+    public static final String REMOVABLE = "removable";
+    public static final String LISTED = "listed";
     public static final String ON = "on";
     public static final String ASIDE = "aside";
     public static final String DROPS = "drops";

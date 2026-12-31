@@ -6,7 +6,7 @@
       "item": "jscore:electric_motor"
     },
     "S": {
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     },
     "V": {
       "item": "jsc:vacuum_casing"

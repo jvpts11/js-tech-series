@@ -315,6 +315,8 @@ final class PeripheralRecipes {
                 1, memory(HardwareEra.STANDARD), 1);
         made(output, HardwareEra.ADVANCED, item("lto9_tape"), pvc(), 2, ChainParts.FERRITE.get(), 2, polycarbonate(),
                 1, memory(HardwareEra.ADVANCED), 1);
+        made(output, HardwareEra.EXA, item("lto10_tape"), pvc(), 2, ChainParts.FERRITE.get(), 3, polycarbonate(),
+                1, memory(HardwareEra.EXA), 1);
     }
 
     /* The monitor {@code monitor}'s bezel, moulded of two sheets of {@code plastic}. */

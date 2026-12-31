@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.monitor;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
@@ -17,8 +18,11 @@ import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.crash.OpenCrashPayload;
+import dev.jstech.computers.operation.payload.firmware.RescuePayloads;
 import dev.jstech.computers.operation.payload.OsInstallProgressPayload;
+import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.WireLine;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
@@ -72,9 +76,14 @@ public sealed interface IMonitorPicture
     byte OPENING_INSTALLED = 6;
     byte OPENING_FIRMWARE = 7;
     byte OPENING_CRASH = 8;
+    byte OPENING_RESCUE = 9;
 
+    /*
+     * A picture that cannot be written goes out as dark glass, with one line in the log: a failure to write one would
+     * otherwise close the connection of every player who can see the monitor, again each time they came back near it.
+     */
     StreamCodec<RegistryFriendlyByteBuf, IMonitorPicture> STREAM_CODEC =
-            StreamCodec.of(IMonitorPicture::write, IMonitorPicture::read);
+            StreamCodec.of(IMonitorPicture::writeOrDark, IMonitorPicture::read);
 
     /** Nothing on the glass: a machine that is off, or one with nothing to show yet. */
     record Dark() implements IMonitorPicture {
@@ -97,13 +106,43 @@ public sealed interface IMonitorPicture
     /**
      * A machine at its desktop: what the desktop is drawn from (the machine, its system and its desktop, its memory),
      * and the windows it has open, front-most last.
+     *
+     * @param terminals what is on the terminals those windows show
+     * @param programs  the windows the players' own programs have open on it, as they stand
      */
     record Desktop(IHostAddress host, ResourceLocation osId, ResourceLocation desktopId, int ramTotalMb,
-                   int ramReservedMb, List<DesktopWindowsPayload.WireWindow> windows, int workspace)
+                   int ramReservedMb, List<DesktopWindowsPayload.WireWindow> windows, int workspace,
+                   List<Terminal> terminals, List<UiWindowPayload> programs)
             implements IMonitorPicture {
 
         public Desktop {
             windows = List.copyOf(windows);
+            terminals = List.copyOf(terminals);
+            programs = List.copyOf(programs);
+        }
+    }
+
+    /**
+     * What is on one of a machine's terminals: the last of its lines, whether anything is gone from above them, and the
+     * prompt under them, empty while something holds it.
+     */
+    record Terminal(int number, boolean wiped, List<WireLine> lines, String prompt) {
+
+        /** The most lines of a terminal a picture carries: what the tallest window shows, and no more. */
+        public static final int MOST_LINES = 48;
+
+        static final StreamCodec<RegistryFriendlyByteBuf, Terminal> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Terminal::number,
+                ByteBufCodecs.BOOL, Terminal::wiped,
+                WireLine.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_LINES)), Terminal::lines,
+                ByteBufCodecs.stringUtf8(PROMPT_MAX), Terminal::prompt,
+                Terminal::new);
+
+        public Terminal {
+            wiped |= lines.size() > MOST_LINES;
+            lines = List.copyOf(lines.size() > MOST_LINES
+                    ? lines.subList(lines.size() - MOST_LINES, lines.size()) : lines);
+            prompt = clip(prompt);
         }
     }
 
@@ -121,13 +160,42 @@ public sealed interface IMonitorPicture
      * @param opening what the session is sent: one of the openings {@link SessionOpenings} makes
      * @param state   the machine's parts as its firmware reads them, for the screens that list them; null otherwise
      * @param endsAt  the game time the opening's counter runs out at, 0 where it has none or a key stopped it
+     * @param shown   what somebody typed and chose on that screen, as {@code SharedGlass} writes it; empty for nothing
      */
     record Session(@Nullable Era era, CustomPacketPayload opening, @Nullable FirmwareStatePayload state,
-                   long endsAt) implements IMonitorPicture {
+                   long endsAt, String shown) implements IMonitorPicture {
+
+        public Session(@Nullable final Era era, final CustomPacketPayload opening,
+                       @Nullable final FirmwareStatePayload state, final long endsAt) {
+            this(era, opening, state, endsAt, "");
+        }
+
+        /** The same session with {@code shown} typed and chosen on its screen. */
+        public Session showing(final String shown) {
+            return new Session(era, opening, state, endsAt, shown);
+        }
+
+        /** Whether {@code other} is this very session, whatever is typed and chosen on its screen by then. */
+        public boolean sameAs(final Session other) {
+            return equals(other.showing(shown));
+        }
 
         /** What is left of the opening's counter at the game time {@code now}, at least one tick while it runs. */
         public int remaining(final long now) {
             return endsAt == 0L ? 0 : (int) Math.max(1L, Math.min(Integer.MAX_VALUE, endsAt - now));
+        }
+    }
+
+    private static void writeOrDark(final RegistryFriendlyByteBuf buf, final IMonitorPicture picture) {
+        final int start = buf.writerIndex();
+        try {
+            write(buf, picture);
+        } catch (final RuntimeException failure) {
+            // What was written of it is taken back, so the reader finds a whole picture where this one began.
+            buf.writerIndex(start);
+            buf.writeByte(PICTURE_DARK);
+            JsComputers.LOGGER.warn("A monitor's picture could not be written and is sent dark: {}",
+                    failure.toString());
         }
     }
 
@@ -153,6 +221,8 @@ public sealed interface IMonitorPicture
                 DesktopWindowsPayload.WireWindow.STREAM_CODEC.apply(ByteBufCodecs.list(WINDOWS_MAX))
                         .encode(buf, windows.size() > WINDOWS_MAX ? windows.subList(0, WINDOWS_MAX) : windows);
                 buf.writeVarInt(desktop.workspace());
+                Terminal.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, desktop.terminals());
+                UiWindowPayload.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, desktop.programs());
             }
             case Session session -> {
                 buf.writeByte(PICTURE_SESSION);
@@ -163,6 +233,7 @@ public sealed interface IMonitorPicture
                     FirmwareStatePayload.STREAM_CODEC.encode(buf, session.state());
                 }
                 buf.writeVarLong(session.endsAt());
+                buf.writeUtf(session.shown(), OpenWindow.STATE_MAX);
             }
         }
     }
@@ -202,6 +273,10 @@ public sealed interface IMonitorPicture
                 buf.writeByte(OPENING_CRASH);
                 OpenCrashPayload.STREAM_CODEC.encode(buf, crash);
             }
+            case RescuePayloads.State rescue -> {
+                buf.writeByte(OPENING_RESCUE);
+                RescuePayloads.State.STREAM_CODEC.encode(buf, rescue);
+            }
             default -> throw new IllegalArgumentException("no session opens with " + opening.type().id());
         }
     }
@@ -216,6 +291,7 @@ public sealed interface IMonitorPicture
             case OPENING_INSTALLED -> OpenInstallDonePayload.STREAM_CODEC.decode(buf);
             case OPENING_FIRMWARE -> OpenComputerUiPayload.STREAM_CODEC.decode(buf);
             case OPENING_CRASH -> OpenCrashPayload.STREAM_CODEC.decode(buf);
+            case OPENING_RESCUE -> RescuePayloads.State.STREAM_CODEC.decode(buf);
             default -> throw new IllegalArgumentException("unknown session opening");
         };
     }
@@ -229,9 +305,12 @@ public sealed interface IMonitorPicture
             case PICTURE_DESKTOP -> new Desktop(IHostAddress.read(buf), buf.readResourceLocation(),
                     buf.readResourceLocation(), buf.readVarInt(), buf.readVarInt(),
                     new ArrayList<>(DesktopWindowsPayload.WireWindow.STREAM_CODEC
-                            .apply(ByteBufCodecs.list(WINDOWS_MAX)).decode(buf)), buf.readVarInt());
+                            .apply(ByteBufCodecs.list(WINDOWS_MAX)).decode(buf)), buf.readVarInt(),
+                    Terminal.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
+                    UiWindowPayload.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf));
             case PICTURE_SESSION -> new Session(EraCodecs.orNone(buf.readVarInt()), readOpening(buf),
-                    buf.readBoolean() ? FirmwareStatePayload.STREAM_CODEC.decode(buf) : null, buf.readVarLong());
+                    buf.readBoolean() ? FirmwareStatePayload.STREAM_CODEC.decode(buf) : null, buf.readVarLong(),
+                    buf.readUtf(OpenWindow.STATE_MAX));
             default -> throw new IllegalArgumentException("unknown monitor picture");
         };
     }

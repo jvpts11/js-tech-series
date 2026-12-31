@@ -87,6 +87,32 @@ public final class IqlScriptGameTests {
                 .thenSucceed();
     }
 
+    /** NextgreIQL keeps views and procedures, and every engine says what it did in words of its own. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void engines_keepViewsAndAnswerInTheirOwnWords(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = stocked(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> indexed(helper, mainframe))
+                .thenExecute(() -> {
+                    runOn(helper, mainframe, NetworkEngines.NEXTGRE_IQL.program());
+                    says(helper, prompt(helper, mainframe, "iql CREATE VIEW stone AS QUERY items"), "CREATE VIEW");
+                    says(helper, prompt(helper, mainframe, "iql QUERY stone"), "obblestone");
+                    says(helper, prompt(helper, mainframe, "iql CREATE PROCEDURE look AS QUERY items"),
+                            "CREATE PROCEDURE");
+                    says(helper, prompt(helper, mainframe, "iql EXEC look"), "look ran 1 statement");
+                    says(helper, prompt(helper, mainframe, "iql DROP VIEW stone"), "DROP VIEW");
+                    says(helper, prompt(helper, mainframe, "iql CREATE DATABASE shop"), "CREATE DATABASE");
+                    says(helper, prompt(helper, mainframe, "iql CREATE TABLE shop.orders (id INT)"), "CREATE TABLE");
+                    says(helper, prompt(helper, mainframe, "iql INSERT INTO shop.orders VALUES (1), (2)"),
+                            "INSERT 0 2");
+                    runOn(helper, mainframe, NetworkEngines.PROPHET_DATABASE.program());
+                    says(helper, prompt(helper, mainframe, "iql DELETE FROM shop.orders WHERE id = 1"),
+                            "1 row deleted.");
+                    says(helper, prompt(helper, mainframe, "iql DROP TABLE shop.orders"), "Table dropped.");
+                })
+                .thenSucceed();
+    }
+
     /** Several statements typed at once are each answered, in order. */
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void prompt_answersEachStatementOfALine(final GameTestHelper helper) {

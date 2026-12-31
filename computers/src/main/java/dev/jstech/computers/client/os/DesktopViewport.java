@@ -34,6 +34,7 @@ final class DesktopViewport {
     private static final int CORNER_BUTTONS = 24;
     /* What is kept above the frame however high the glass rises. */
     private static final int TOP_EDGE = 2;
+    private static final double ROUNDING = 0.01;
 
     DesktopViewport(final DesktopState desktop) {
         this.desktop = desktop;
@@ -63,7 +64,8 @@ final class DesktopViewport {
      */
     int glassWidth() {
         final DesktopSurface surface = desktop.surface();
-        final int glass = surface.bareGlass() ? surface.surfaceWidth() : MonitorGlass.width(surface.surfaceWidth());
+        final int glass = surface.bareGlass() ? surface.surfaceWidth()
+                : MonitorGlass.width(surface.surfaceWidth(), surface.glassAsks());
         return surface.inTheAir() ? GlassesWindow.smaller(glass) : glass;
     }
 
@@ -76,14 +78,16 @@ final class DesktopViewport {
 
     /**
      * The desktop's width as the desktop sees it: the glass's, and more of it when the desktop is drawn smaller.
-     * Everything laid out on the desktop uses this pair and is drawn under the scale.
+     * Everything laid out on the desktop uses this pair and is drawn under the scale. A part of a pixel counts whole,
+     * its rest cut off with the glass: a desktop that ended short of it left a line at the glass's foot which no bar
+     * covered.
      */
     int width() {
-        return (int) Math.round(glassWidth() / scale());
+        return whole(glassWidth());
     }
 
     int height() {
-        return (int) Math.round(glassHeight() / scale());
+        return whole(glassHeight());
     }
 
     /** The screen x of the glass's left edge, where the desktop's own x begins. */
@@ -150,7 +154,8 @@ final class DesktopViewport {
 
     /**
      * Whether the panel sits at the top. Of the mod's desktops only the modern GNOME shell does that: the GNOME of the
-     * Legacy era put its panel at the bottom, and its top bar did not exist for another decade.
+     * Legacy era put its panel at the bottom, GNOME 2 lists its windows on the lower one of its two, and the lone top
+     * bar did not exist before the Standard.
      */
     boolean panelOnTop() {
         // A player's desktop puts its one panel where it said, along the top or the foot.
@@ -158,7 +163,7 @@ final class DesktopViewport {
         if (player != null) {
             return "top".equals(player.facts().panelAt());
         }
-        return desktop.panelStyle() == PanelStyle.GNOME && !desktop.periodPanel();
+        return desktop.panelStyle() == PanelStyle.GNOME && !desktop.periodPanel() && !desktop.clearlooks();
     }
 
     /**
@@ -171,11 +176,16 @@ final class DesktopViewport {
         if (desktop.lacks(SystemTree.Role.SHELL)) {
             return 0;
         }
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().band();
+        }
         return switch (desktop.panelStyle()) {
             case CDE -> CdeFrontPanelLayout.BAND_H;
             // Quince's classic systems keep nothing along the foot; the later ones keep the Dock there, while it is.
             case QUINCE_CLASSIC -> 0;
             case QUINCE_X -> desktop.lacks(SystemTree.Role.DOCK) ? 0 : QuinceBars.DOCK_H;
+            // Droidix's bar of tasks is a pane over the desk; one that hides leaves the windows the whole of it.
+            case DROIDIX -> desktop.prefs().droidixStyle().barHides() ? 0 : DroidixShell.BAND;
             default -> DesktopScreen.TASKBAR_H;
         };
     }
@@ -185,7 +195,7 @@ final class DesktopViewport {
      * and its notification area while its windows are listed along the foot.
      */
     boolean barOnTop() {
-        return panelOnTop() || desktop.gnome2() || desktop.quince();
+        return panelOnTop() || desktop.gnome2() || desktop.quince() || droidix();
     }
 
     /** The first desktop-local row of the work area: under Quince's menu bar, or under a top panel. */
@@ -197,16 +207,37 @@ final class DesktopViewport {
         if (desktop.quince()) {
             return QuinceBars.BAR_H;
         }
+        if (droidix()) {
+            return DroidixShell.BAR;
+        }
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().top();
+        }
         return barOnTop() ? DesktopScreen.TASKBAR_H : 0;
+    }
+
+    /** The first desktop-local column of the work area: past Ubuntu's dock, and the edge everywhere else. */
+    int workAreaLeft() {
+        return desktop.unixShell().active() && !desktop.lacks(SystemTree.Role.SHELL) ? desktop.unixShell().left() : 0;
     }
 
     /** One past the last desktop-local row of the work area: the bottom panel's top, or the screen's bottom. */
     int workAreaBottom() {
-        return panelOnTop() ? height() : height() - panelBand();
+        return height() - panelReserve();
     }
 
-    /** The pixels a bottom panel reserves, none under a top one. */
+    /** The pixels a bottom panel reserves; none under a top one, but for the dash GNOME keeps at the foot. */
     int panelReserve() {
-        return panelOnTop() ? 0 : panelBand();
+        return panelOnTop() && !desktop.unixShell().active() ? 0 : panelBand();
+    }
+
+    /* Droidix has its status along the top and its bar of tasks at the foot. */
+    private boolean droidix() {
+        return desktop.panelStyle() == PanelStyle.DROIDIX;
+    }
+
+    /* How many desktop pixels cover {@code glass}, but for one only a rounding of the division would add. */
+    private int whole(final int glass) {
+        return (int) Math.ceil(glass / scale() - ROUNDING);
     }
 }

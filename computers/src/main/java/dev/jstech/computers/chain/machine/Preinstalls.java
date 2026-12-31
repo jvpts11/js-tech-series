@@ -9,7 +9,7 @@ package dev.jstech.computers.chain.machine;
 
 import dev.jstech.computers.block.AbstractSmallComputerBlock;
 import dev.jstech.computers.block.NotebookBlock;
-import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.item.ServerItem;
@@ -21,10 +21,12 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.fs.DiskFiles;
+import dev.jstech.computers.os.install.PartSetup;
 import dev.jstech.computers.os.install.SetupGate;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.computers.os.parts.InstalledCopy;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -36,6 +38,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -44,6 +47,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -104,6 +109,11 @@ public final class Preinstalls {
                 && MediaItem.kind(stack) != MediaKind.DATA;
     }
 
+    /** Whether {@code stack} is something the large one writes onto: a cabinet's computer with its parts inside. */
+    public static boolean isLargeWork(final ItemStack stack) {
+        return LargeKit.isCabinet(stack) && stack.has(ComputingComponents.ASSEMBLED_HARDWARE.get());
+    }
+
     /** The job of writing onto {@code work} from {@code media}: what comes out and in how long, or why it will not. */
     public static Job prepare(final ItemStack work, final List<ItemStack> media) {
         final ItemStack one = work.copyWithCount(1);
@@ -115,7 +125,7 @@ public final class Preinstalls {
             return Job.refused(given.refusal());
         }
         if (HardwareRegistry.board(one) != null) {
-            return BoardFirmware.blank(one) ? new Job(BoardFirmware.written(one), Station.BOARD_FIXTURE, 0, true,
+            return BoardFirmware.blank(one) ? new Job(BoardFirmware.written(one), Station.BOARD_FIXTURE, 0, 0, true,
                     Text.EMPTY) : Job.refused(NOTHING_TO_WRITE.text());
         }
         if (HardwareRegistry.disk(one) != null) {
@@ -127,7 +137,7 @@ public final class Preinstalls {
                 return Job.refused(more ? SERVER_DRIVES.text() : NOTHING_TO_WRITE.text());
             }
             ServerItem.replaceBoard(one, BoardFirmware.written(ServerItem.board(one)));
-            return new Job(one, Station.CRADLE, 0, true, more ? SERVER_DRIVES.text() : Text.EMPTY);
+            return new Job(one, Station.CRADLE, 0, 0, true, more ? SERVER_DRIVES.text() : Text.EMPTY);
         }
         return computer(one, given);
     }
@@ -178,7 +188,8 @@ public final class Preinstalls {
     /* A loose disk: the system of its media and their programs, written as an installer writes them. */
     private static Job disk(final ItemStack disk, final Given given) {
         final ItemStack[] held = {disk};
-        int megabytes = 0;
+        int systemMb = 0;
+        int programsMb = 0;
         boolean wrote = false;
         if (given.os() != null && !OsDisks.systemsOn(disk).has(given.os().id())) {
             if (!OsDisks.installOs(1, slot -> held[0], (stack, slot) -> held[0] = stack, given.os().id(), 0)) {
@@ -187,7 +198,7 @@ public final class Preinstalls {
             final ComputerConsoleState console = consoleOf(held[0]);
             OsDisks.installBundledSpace(given.os(), console);
             keep(held[0], console);
-            megabytes += given.os().footprintMb();
+            systemMb = given.os().footprintMb();
             wrote = true;
         }
         final ResourceLocation systemId = OsDisks.systemOn(held[0]);
@@ -214,12 +225,14 @@ public final class Preinstalls {
             if (freeMb(held[0]) < program.minDiskMb()) {
                 return Job.refused(NO_ROOM.with(program.displayName()));
             }
-            install(console, program);
-            megabytes += program.minDiskMb();
+            install(console, program, true);
+            // The next program finds the room this one leaves.
+            OsDisks.keepPrograms(held[0], systemId, console.programsMb());
+            programsMb += program.minDiskMb();
             wrote = true;
         }
         keep(held[0], console);
-        return wrote ? new Job(held[0], Station.DISK_DOCK, megabytes, false, Text.EMPTY)
+        return wrote ? new Job(held[0], Station.DISK_DOCK, systemMb, programsMb, false, Text.EMPTY)
                 : Job.refused(NOTHING_TO_WRITE.text());
     }
 
@@ -228,19 +241,16 @@ public final class Preinstalls {
      * programs, by the rules the computer's own installer keeps; a computer that stands nowhere is asked.
      */
     private static Job computer(final ItemStack item, final Given given) {
-        if (!(item.getItem() instanceof BlockItem blockItem)
-                || !(blockItem.getBlock() instanceof AbstractSmallComputerBlock<?> block)
-                || !(block.newBlockEntity(BlockPos.ZERO, block.defaultBlockState())
-                instanceof AbstractSmallComputerBlockEntity computer)) {
+        final Block block = Block.byItem(item.getItem());
+        if (!(block instanceof EntityBlock made) || !(made.newBlockEntity(BlockPos.ZERO, block.defaultBlockState())
+                instanceof AbstractComputerBlockEntity computer)) {
             return Job.refused(NOTHING_TO_WRITE.text());
         }
-        final ItemContainerContents parts = item.getOrDefault(ComputingComponents.ASSEMBLED_HARDWARE.get(),
-                ItemContainerContents.EMPTY);
+        // Its parts go in as they do when it is placed, a Subframe's second supply among them.
+        computer.applyComponentsFromItemStack(item);
         final ItemStackHandler seats = computer.getHardware();
-        for (int slot = 0; slot < parts.getSlots() && slot < seats.getSlots(); slot++) {
-            seats.setStackInSlot(slot, parts.getStackInSlot(slot).copy());
-        }
-        int megabytes = 0;
+        int systemMb = 0;
+        int programsMb = 0;
         boolean wrote = false;
         boolean firmware = false;
         final int boardSlot = computer.hardwareLayout().motherboardSlot();
@@ -255,7 +265,7 @@ public final class Preinstalls {
             if (refused.isPresent()) {
                 return Job.refused(refused.get());
             }
-            megabytes += os.footprintMb();
+            systemMb = os.footprintMb();
             wrote = true;
         }
         for (final ProgramSpec program : given.programs()) {
@@ -266,8 +276,9 @@ public final class Preinstalls {
             if (refused.isPresent()) {
                 return Job.refused(refused.get());
             }
-            install(computer.console(), program);
-            megabytes += program.minDiskMb();
+            install(computer.console(), program, false);
+            PartSetup.weigh(computer);
+            programsMb += program.minDiskMb();
             wrote = true;
         }
         // What was written goes back onto the system disk, as every change to the software does.
@@ -278,11 +289,11 @@ public final class Preinstalls {
         final ItemStack done = item.copy();
         done.set(ComputingComponents.ASSEMBLED_HARDWARE.get(), computer.collectComponents()
                 .getOrDefault(ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.EMPTY));
-        return new Job(done, Station.CRADLE, megabytes, firmware, Text.EMPTY);
+        return new Job(done, Station.CRADLE, systemMb, programsMb, firmware, Text.EMPTY);
     }
 
     /* Writes {@code os} onto the computer's system disk; why not, when its era, its processor or its disk refuse. */
-    private static Optional<Text> systemRefusal(final AbstractSmallComputerBlockEntity computer, final OsDef os) {
+    private static Optional<Text> systemRefusal(final AbstractComputerBlockEntity computer, final OsDef os) {
         boolean disk = false;
         for (int slot = 0; slot < computer.diskSlots() && !disk; slot++) {
             disk = !computer.diskInSlot(slot).isEmpty();
@@ -320,9 +331,11 @@ public final class Preinstalls {
                 && stack.has(ComputingComponents.ASSEMBLED_HARDWARE.get());
     }
 
-    private static void install(final ComputerConsoleState console, final ProgramSpec program) {
+    /* Whole, as an unattended setup leaves it; {@code loose} onto a disk no computer was asked about. */
+    private static void install(final ComputerConsoleState console, final ProgramSpec program, final boolean loose) {
         final String id = program.id().toString();
         console.install(id);
+        console.keepCopy(id, new InstalledCopy(Set.of(), "", program.minDiskMb(), loose));
         console.setInstalledVersion(id, ProgramVersions.of(id));
     }
 
@@ -364,13 +377,15 @@ public final class Preinstalls {
      * One job: what comes out, at which station, how much it writes, whether it writes the firmware; or why it will
      * not do it.
      *
-     * @param result    what comes out; empty when it was refused
-     * @param station   the station that does it
-     * @param megabytes how much of a system and programs it writes
-     * @param firmware  whether it writes a board's firmware first
-     * @param refusal   why it will not, or what it will leave undone; empty when it does everything asked
+     * @param result     what comes out; empty when it was refused
+     * @param station    the station that does it
+     * @param systemMb   how much of a system it writes, in megabytes
+     * @param programsMb how much of programs it writes after it
+     * @param firmware   whether it writes a board's firmware first
+     * @param refusal    why it will not, or what it will leave undone; empty when it does everything asked
      */
-    public record Job(ItemStack result, Station station, int megabytes, boolean firmware, Text refusal) {
+    public record Job(ItemStack result, Station station, int systemMb, int programsMb, boolean firmware,
+                      Text refusal) {
 
         /** Whether it does the job. */
         public boolean done() {
@@ -379,11 +394,20 @@ public final class Preinstalls {
 
         /** How long it takes, in seconds: the machine's step, and a second more for every hundred megabytes. */
         public int seconds(final int step) {
-            return step + (megabytes + MEGABYTES_A_SECOND - 1) / MEGABYTES_A_SECOND;
+            return step + (systemMb + programsMb + MEGABYTES_A_SECOND - 1) / MEGABYTES_A_SECOND;
+        }
+
+        /**
+         * How much of what it writes the system is, from 0 to 1, the firmware counted as {@code step} seconds of it;
+         * what neither is, is the programs.
+         */
+        public float systemShare(final int step) {
+            final float written = (firmware ? step * MEGABYTES_A_SECOND : 0) + systemMb + programsMb;
+            return written <= 0 ? 0 : systemMb / written;
         }
 
         static Job refused(final Text why) {
-            return new Job(ItemStack.EMPTY, Station.CRADLE, 0, false, why);
+            return new Job(ItemStack.EMPTY, Station.CRADLE, 0, 0, false, why);
         }
     }
 
@@ -417,9 +441,11 @@ public final class Preinstalls {
                 parts.add(MediaItem.part(medium));
             }
             if (os != null) {
+                // The disks it is read from are what it needs; one more than those in the machine is only not read.
                 final int needed = Math.max(1, os.installerStyle().disks().size());
-                if (parts.size() < needed || parts.first() != 1 || parts.last() != needed) {
-                    return new Given(null, List.of(), MISSING_DISKS.with(os.displayName(), needed, parts.size()));
+                final int read = parts.subSet(1, true, needed, true).size();
+                if (read < needed) {
+                    return new Given(null, List.of(), MISSING_DISKS.with(os.displayName(), needed, read));
                 }
             }
             return new Given(os, List.copyOf(programs), Text.EMPTY);

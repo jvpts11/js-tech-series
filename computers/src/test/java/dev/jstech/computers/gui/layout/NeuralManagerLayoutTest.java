@@ -7,10 +7,12 @@
  */
 package dev.jstech.computers.gui.layout;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.core.gui.layout.GuiLayout;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class NeuralManagerLayoutTest {
@@ -34,6 +36,22 @@ class NeuralManagerLayoutTest {
     void dialog_isCleanWithEveryField() {
         assertClean(NeuralManagerLayout.dialog(NeuralManagerLayout.DEFAULT_W, NeuralManagerLayout.DEFAULT_H, 7));
         assertClean(NeuralManagerLayout.dialog(NeuralManagerLayout.MIN_W, NeuralManagerLayout.MIN_H, 7));
+    }
+
+    @Test
+    void rowsOf_goesOnToTheNextRowWhereOneHasNoRoomLeft() {
+        final List<int[]> placed = NeuralManagerLayout.rowsOf(new int[] {60, 60, 60}, 130, 6);
+        assertArrayEquals(new int[] {0, 0}, placed.get(0));
+        assertArrayEquals(new int[] {66, 0}, placed.get(1));
+        assertArrayEquals(new int[] {0, 1}, placed.get(2), "the third runs past the room, so it starts a row");
+    }
+
+    @Test
+    void datasetsList_endsOverItsButtonsAtEverySize() {
+        for (final int h : new int[] {NeuralManagerLayout.MIN_H, NeuralManagerLayout.DEFAULT_H}) {
+            final int[] list = NeuralManagerLayout.datasetsList(NeuralManagerLayout.MIN_W, h);
+            assertTrue(list[1] + list[3] <= NeuralManagerLayout.datasetButtonsY(h), "at " + h);
+        }
     }
 
     @Test

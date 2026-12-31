@@ -322,6 +322,10 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
          */
         if (progressed) {
             fedAt = now;
+            final BlockPos machine = floor.machineFed(site);
+            if (machine != null) {
+                MachineTimes.fed(level.getServer(), machine, now);
+            }
         }
         if (progressed || worked && work < weight() || part.workedAt() >= now - 1 || machineWorking()
                 || !fullyDelivered() && stillComing.getAsBoolean()) {
@@ -465,8 +469,17 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     public void credit(final int index, final long amount) {
         credited[index] += amount;
         restTicks = 0;
-        if (pattern.outputs().get(index).key().equals(resultKey)) {
+        final ProcessingPattern.ProcessingOutput output = pattern.outputs().get(index);
+        if (output.key().equals(resultKey)) {
             produced += amount;
+        }
+        final BlockPos machine = floor == null || site == null ? null : floor.machineFed(site);
+        if (machine != null && output.equals(pattern.primaryOutput())) {
+            MachineTimes.back(level.getServer(), network, pattern, machine,
+                    amount / (double) Math.max(1L, output.amount()), level.getGameTime());
+            if (credited[index] >= cap(index)) {
+                MachineTimes.idle(level.getServer(), machine);
+            }
         }
     }
 

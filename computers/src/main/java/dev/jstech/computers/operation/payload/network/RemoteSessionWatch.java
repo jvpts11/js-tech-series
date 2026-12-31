@@ -9,7 +9,6 @@ package dev.jstech.computers.operation.payload.network;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.MonitorBlock;
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.NetworkDns;
@@ -92,8 +91,7 @@ public final class RemoteSessionWatch {
             return false;
         }
         final boolean letIn = switch (session.protocol()) {
-            case TEAMPEEKER -> far.block() instanceof AbstractComputerBlockEntity machine
-                    && TeamPeeker.installedOn(machine);
+            case TEAMPEEKER -> TeamPeeker.installedOn(far);
             case PC_ELSEWHERE -> console.settings().remoteAllowed() && console.isInstalled(PC_ELSEWHERE);
             case RDP, VNC -> console.settings().remoteAllowed()
                     && RemoteConnect.accessTo(level, far).admits(session.playerName(), session.protocol());

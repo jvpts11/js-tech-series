@@ -197,7 +197,7 @@ public final class ReceivingBusPart extends ImportBusPart {
             final StorageKey key = SavedValue.readOr(StorageKey.CODEC.parse(ops, row.get("Key")), JsComputers.LOGGER,
                     "what a Receiving Bus saw when its interfaces went to work", null);
             if (key != null) {
-                baseline.put(key, row.getLong("Amount"));
+                baseline.merge(key, row.getLong("Amount"), Long::sum);
             }
         }
         final List<CraftingLog.Entry> lines = new ArrayList<>();

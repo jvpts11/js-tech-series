@@ -31,7 +31,7 @@ Table: As versões do Prophet Database por era
 | Advanced | 23ai |
 | Exa | 26ai |
 
-Os programas dele são o Prophet Reactive Console ([](jsc:prophet_console)) e o Prophet IQL Developer ([](jsc:prophet_developer)). Ele também guarda views e procedimentos. Os outros recursos, com a versão em que cada um chegou, estão em [](jsc:prophet_features).
+Os programas dele são o Prophet Reactive Console ([](jsc:prophet_console)) e o Prophet IQL Developer ([](jsc:prophet_developer)). Ele também guarda views e procedimentos. Ele conta o que fez numa frase, como "Tabela criada." ou "3 linhas atualizadas.", e numera as recusas com ORA. Os outros recursos, com a versão em que cada um chegou, estão em [](jsc:prophet_features).
 
 ## As instruções
 

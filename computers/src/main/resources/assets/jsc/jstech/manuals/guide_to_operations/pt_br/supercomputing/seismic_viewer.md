@@ -7,7 +7,7 @@ icon: jsc:seismic_survey_station
 
 O Seismic Viewer mostra o que um levantamento achou: todos os corpos de minério embaixo de uma Estação de Levantamento Sísmico, em 3D, em cortes e em uma lista com as coordenadas ([](jsc:seismic_survey_station)). Você abre uma estação da rede pelo nome dela, e ele mostra o último levantamento. A de uma rede federada também abre, se aquela rede deixar a sua chamar.
 
-Ele é um programa à parte, que nenhum sistema traz. Procure o DVD dele nas construções abandonadas da era Standard ([](jsc:abandoned_buildings)), compre de um Programador ([](jsc:computer_villagers)) ou instale pelo Mirror da rede, onde o nome dele é seisview ([](jsc:programs)). Ele roda no Frames 7 em diante e nas áreas de trabalho dos outros sistemas. Ao abrir, aperte Abrir e escolha uma estação da lista.
+Ele é um programa à parte, que nenhum sistema traz. Procure o DVD dele nas construções abandonadas da era Standard ([](jsc:abandoned_buildings)), compre de um Programador ([](jsc:computer_villagers)) ou instale pelo Mirror da rede, onde o nome dele é seisview ([](jsc:programs)). Ele roda no Frames 7 em diante e nas áreas de trabalho dos outros sistemas. Ele já abre na lista das estações: escolha uma e aperte Abrir. Para trocar de estação depois, use o botão "Abrir estação...", embaixo na janela.
 
 Table: As abas
 
@@ -32,8 +32,11 @@ Tenha em mente que o levantamento mostra o chão do dia em que foi gravado, ent�
 > [!PROBLEM] Ele diz "Ainda nenhuma estação de levantamento na rede."
 > Nenhuma estação da sua rede está carregada. Confira o cabo de dados dela, e se o chunk dela está carregado.
 
-> [!PROBLEM] Ele diz "Esta estação ainda não gravou um levantamento."
+> [!PROBLEM] Abrir não abre a estação, e diz que ela "ainda não tem levantamento".
 > Vá até a estação, escolha um quadrado e aperte INICIAR ([](jsc:seismic_survey_station)).
+
+> [!PROBLEM] Abrir diz que a estação "está gravando o primeiro levantamento".
+> Espere os quatro minutos dos golpes. A própria lista mostra quando ele estiver gravado.
 
 > [!PROBLEM] Metade do chão está tracejada.
 > O supercomputador ainda não chegou lá, porque ele trabalha de cima para baixo. A janela diz quanto tempo falta.

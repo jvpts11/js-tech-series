@@ -8,8 +8,8 @@
 package dev.jstech.computers.operation.payload.portable;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.operation.payload.MessengerActionPayload;
 import dev.jstech.computers.portable.PortableNotebook;
-import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
@@ -39,10 +39,12 @@ import net.minecraft.resources.ResourceLocation;
 public record PortableActionPayload(UUID device, Action action, String named, String text, Optional<StorageKey> key,
                                     long amount) implements CustomPacketPayload {
 
-    /** The longest a name runs on the wire. */
-    public static final int MOST_NAMED = 64;
-    /** The longest a text runs on the wire: a note's whole text, the longest thing a device sends. */
-    public static final int MOST_TEXT = Math.max(MessengerLog.MAX_TEXT, PortableNotebook.MOST_TEXT);
+    /** The longest a name runs on the wire: a conversation of the Messenger, named by the two whole addresses in it. */
+    public static final int MOST_NAMED = MessengerActionPayload.MOST_ROOM;
+    /** The longest a text runs on the wire: a note's whole text, or a picture to be known by on the Messenger. */
+    public static final int MOST_TEXT = Math.max(MessengerActionPayload.MOST_LETTERS, PortableNotebook.MOST_TEXT);
+    /** What an app asked for says when it is to go on the device's memory card. */
+    public static final String CARD = "card";
     private static final int MOST_ACTION_NAME = 16;
 
     public static final CustomPacketPayload.Type<PortableActionPayload> TYPE =
@@ -94,8 +96,13 @@ public record PortableActionPayload(UUID device, Action action, String named, St
 
     /** What a player can do on a portable that the server keeps or answers. */
     public enum Action implements IStableName {
-        /** Installs the app named from the store, served by the network's Mirror. */
+        /**
+         * Asks for the app named from the store, served by the network's Mirror, or for its newer version; on the
+         * memory card when the text says {@link #CARD}.
+         */
         INSTALL("install"),
+        /** Gives up the app named while it is on its way from the store. */
+        INSTALL_CANCEL("install_cancel"),
         /** Marks every alert seen, as opening where they are listed does. */
         SEE_ALERTS("see_alerts"),
         /** Says the player unlocked the device: slid, swiped or tapped its lock open. */
@@ -134,12 +141,8 @@ public record PortableActionPayload(UUID device, Action action, String named, St
         LIKE_PICTURE("like_picture"),
         /** Cuts the video numbered {@code amount} into a new one, from and to the milliseconds {@code text} says. */
         CUT_VIDEO("cut_video"),
-        /** Looks at the Messenger's room named, or the lobby. */
+        /** Asks something of the Messenger about the room named: an act and its words, as the text has them. */
         MESSENGER("messenger"),
-        /** Says {@code text} in the Messenger's room named. */
-        SAY("say"),
-        /** Leaves the Messenger. */
-        LEAVE("leave"),
         /** Asks what the maps show round the device. */
         MAP("map"),
         /** Asks what the prospecting finds round the device. */

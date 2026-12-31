@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus;
@@ -49,12 +50,22 @@ public final class ViewportScene {
 
     /** Puts a block in a cell, shown as {@code look} says; air empties the cell. */
     public void put(final int x, final int y, final int z, final BlockState state, final CellLook look) {
+        this.put(x, y, z, state, look, null);
+    }
+
+    /**
+     * Puts a block in a cell with what it holds: {@code data} is its block entity's, as the block keeps it or as a
+     * server tells a client of it, so a monitor shows what is on its glass and a case the parts in it; null for a
+     * block with nothing to say.
+     */
+    public void put(final int x, final int y, final int z, final BlockState state, final CellLook look,
+                    @Nullable final CompoundTag data) {
         if (state.isAir() && look != CellLook.MUST_BE_EMPTY) {
             this.remove(x, y, z);
             return;
         }
-        final Cell was = this.cells.put(BlockPos.asLong(x, y, z), new Cell(state, look));
-        if (!new Cell(state, look).equals(was)) {
+        final Cell now = new Cell(state, look, data);
+        if (!now.equals(this.cells.put(BlockPos.asLong(x, y, z), now))) {
             this.cellsChanged();
         }
     }
@@ -232,8 +243,14 @@ public final class ViewportScene {
      *
      * @param state the block
      * @param look  how it shows
+     * @param data  what its block entity holds, or null for nothing said
      */
-    public record Cell(BlockState state, CellLook look) {
+    public record Cell(BlockState state, CellLook look, @Nullable CompoundTag data) {
+
+        /** A block with nothing said of what it holds. */
+        public Cell(final BlockState state, final CellLook look) {
+            this(state, look, null);
+        }
     }
 
     /**

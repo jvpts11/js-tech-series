@@ -3,15 +3,15 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     },
     {
       "count": 2,
-      "item": "jscore:iron_dust"
+      "tag": "c:dusts/iron"
     },
     {
       "count": 1,
-      "item": "jscore:polycarbonate_sheet"
+      "tag": "c:sheets/polycarbonate"
     },
     {
       "count": 1,

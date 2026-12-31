@@ -19,6 +19,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The network tools every system has in its own words (computers/docs/design/internet.md): Frames' ipconfig and
@@ -45,6 +46,16 @@ final class InternetCommands {
             "the way to the Mainframe, one hop inside the network");
     private static final CommandScope ANY_NETWORKED = CommandScope.everywhere().needing(CommandScope.Need.NETWORK);
     private static final int PINGS = 4;
+    /*
+     * The most echoes one ping prints. They are all answered at once here, where a real one sends one a second, so a
+     * count in the millions would be a wall of lines rather than a long wait.
+     */
+    private static final int MOST_PINGS = 100;
+    /* The switches of ping that take a value after them, on a Unix and on Frames: the value is not the host. */
+    private static final Set<String> WITH_A_VALUE = Set.of("-i", "-s", "-t", "-W", "-w", "-I", "-l", "-M", "-Q",
+            "-S", "-m", "-p");
+    private static final Set<String> FRAMES_WITH_A_VALUE = Set.of("-l", "-i", "-v", "-r", "-s", "-j", "-k", "-w",
+            "-S");
     /* How the tools that ask after one computer are typed: its name, or its address. */
     private static final String TO_A_HOST = "<host>";
 
@@ -246,53 +257,85 @@ final class InternetCommands {
                         ? "Usage: ping target_name" : "ping: usage error: Destination address required");
                 return;
             }
-            final String asked = ctx.arg(ctx.argCount() - 1);
-            self(ctx).ifPresent(self -> ping(ctx, self, asked));
+            final boolean frames = ctx.computer().platform() == Platform.FRAMES;
+            /*
+             * The count is the one switch that changes what is printed: -c on a Unix, -n on Frames, each with its
+             * number after it. Any other switch is passed over with the value it takes, so the host is never mistaken
+             * for one.
+             */
+            int count = PINGS;
+            String asked = "";
+            for (int i = 0; i < ctx.argCount(); i++) {
+                final String word = ctx.arg(i);
+                final boolean counts = frames ? word.equalsIgnoreCase("-n") || word.equalsIgnoreCase("/n")
+                        : word.equals("-c");
+                if (counts) {
+                    final long typed = ctx.longArg(++i);
+                    if (typed < 1) {
+                        ctx.out().error(frames ? "Bad value for option " + word + ", valid range is from 1 to "
+                                + MOST_PINGS + "." : "ping: invalid argument: '" + ctx.arg(i) + "'");
+                        return;
+                    }
+                    count = (int) Math.min(typed, MOST_PINGS);
+                } else if (word.startsWith("-") && word.length() > 1) {
+                    i += (frames ? FRAMES_WITH_A_VALUE : WITH_A_VALUE).contains(word) ? 1 : 0;
+                } else {
+                    asked = word;
+                }
+            }
+            if (asked.isEmpty()) {
+                ctx.out().error(frames ? "Usage: ping target_name" : "ping: usage error: Destination address required");
+                return;
+            }
+            final String host = asked;
+            final int echoes = count;
+            self(ctx).ifPresent(self -> ping(ctx, self, host, echoes));
         }
 
-        private static void ping(final CliContext ctx, final NetTools.Self self, final String asked) {
+        private static void ping(final CliContext ctx, final NetTools.Self self, final String asked,
+                                 final int count) {
             final boolean frames = ctx.computer().platform() == Platform.FRAMES;
             final Optional<NetTools.Target> target = NetTools.reach(self, asked);
             if (target.isEmpty()) {
                 ctx.out().error(frames ? "Ping request could not find host " + asked
                         + ". Please check the name and try again." : "ping: " + asked + ": Name or service not known");
             } else if (frames) {
-                framesPings(ctx, target.get());
+                framesPings(ctx, target.get(), count);
             } else {
-                unixPings(ctx, target.get());
+                unixPings(ctx, target.get(), count);
             }
         }
 
-        private static void framesPings(final CliContext ctx, final NetTools.Target t) {
+        private static void framesPings(final CliContext ctx, final NetTools.Target t, final int count) {
             final boolean named = !t.name().equals(t.ipv4());
             ctx.out().blank();
             ctx.out().line("Pinging " + (named ? t.name() + " [" + t.ipv4() + "]" : t.ipv4())
                     + " with 32 bytes of data:");
             final String time = t.roundTripMs() < 1 ? "time<1ms" : "time=" + Math.round(t.roundTripMs()) + "ms";
-            for (int i = 0; i < PINGS; i++) {
+            for (int i = 0; i < count; i++) {
                 ctx.out().line(t.up() ? "Reply from " + t.ipv4() + ": bytes=32 " + time + " TTL=" + (128 - t.borders())
                         : "Request timed out.");
             }
             ctx.out().blank();
-            final int got = t.up() ? PINGS : 0;
+            final int got = t.up() ? count : 0;
             ctx.out().line("Ping statistics for " + t.ipv4() + ":");
-            ctx.out().line("    Packets: Sent = " + PINGS + ", Received = " + got + ", Lost = " + (PINGS - got)
-                    + " (" + (PINGS - got) * 100 / PINGS + "% loss),");
+            ctx.out().line("    Packets: Sent = " + count + ", Received = " + got + ", Lost = " + (count - got)
+                    + " (" + (count - got) * 100 / count + "% loss),");
         }
 
-        private static void unixPings(final CliContext ctx, final NetTools.Target t) {
+        private static void unixPings(final CliContext ctx, final NetTools.Target t, final int count) {
             ctx.out().line("PING " + t.name() + " (" + t.ipv4() + ") 56(84) bytes of data.");
             if (t.up()) {
-                for (int i = 1; i <= PINGS; i++) {
+                for (int i = 1; i <= count; i++) {
                     ctx.out().line("64 bytes from " + t.name() + " (" + t.ipv4() + "): icmp_seq=" + i + " ttl="
                             + (64 - t.borders()) + " time=" + ms(t.roundTripMs()) + " ms");
                 }
             }
             ctx.out().blank();
             ctx.out().line("--- " + t.name() + " ping statistics ---");
-            final int got = t.up() ? PINGS : 0;
-            ctx.out().line(PINGS + " packets transmitted, " + got + " received, " + (PINGS - got) * 100 / PINGS
-                    + "% packet loss, time " + (PINGS - 1) * 1001 + "ms");
+            final int got = t.up() ? count : 0;
+            ctx.out().line(count + " packets transmitted, " + got + " received, " + (count - got) * 100 / count
+                    + "% packet loss, time " + (count - 1) * 1001 + "ms");
         }
     }
 
@@ -450,12 +493,10 @@ final class InternetCommands {
             final NetTools.Target t = target.get();
             ctx.out().line(only != null ? "Tracing route to " + t.name() + " [" + t.ipv4() + "]"
                     : name + " to " + t.name() + " (" + t.ipv4() + "), 30 hops max, 60 byte packets");
-            // Every border crossed answers from the gateway the way leaves by, as the network sees its way out.
-            final String gateway = AddressPlan.host(AddressPlan.privateBase(self.network().value()),
-                    AddressPlan.GATEWAY).toString();
+            // Every border crossed answers from its own gateway: this network's, then each network's on the way.
             int hop = 1;
-            for (int border = 0; border < t.borders(); border++) {
-                ctx.out().line(row(hop++, gateway, 1.0 + border * 18.0));
+            for (final NetTools.Hop crossed : t.way()) {
+                ctx.out().line(row(hop++, crossed.address(), crossed.millis()));
             }
             ctx.out().line(row(hop, t.ipv4(), t.roundTripMs()));
             if (only != null) {

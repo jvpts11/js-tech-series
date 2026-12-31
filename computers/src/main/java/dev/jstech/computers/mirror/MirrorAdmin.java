@@ -183,14 +183,13 @@ public final class MirrorAdmin {
         for (final TapeLibrary library : TapeLibrary.of(level, network)) {
             for (int n = 0; n < library.slots(); n++) {
                 final ItemStack tape = library.tape(n);
-                final String id = tape.get(ComputingComponents.MIRROR_TAPE.get());
-                final MirrorRepository repository = id == null ? null : MirrorRepositories.byId(id).orElse(null);
-                if (repository == null) {
+                final String mark = tape.get(ComputingComponents.MIRROR_TAPE.get());
+                final List<MirrorRepository> repositories = MirrorRepositories.onTape(mark);
+                if (repositories.isEmpty()) {
                     continue;
                 }
-                final TapeFind found = new TapeFind(tape.getHoverName().getString(), n + 1, repository);
-                if (!MirrorMedia.lacking(MirrorRepositories.catalogue(repository), served.held(level, repository))
-                        .isEmpty()) {
+                final TapeFind found = new TapeFind(tape.getHoverName().getString(), n + 1, mark, repositories);
+                if (repositories.stream().anyMatch(repository -> !lacked(level, served, repository).isEmpty())) {
                     return Optional.of(found);
                 }
                 first = first == null ? found : first;
@@ -199,15 +198,18 @@ public final class MirrorAdmin {
         return Optional.ofNullable(first);
     }
 
-    /** Restores from the tape {@link #tapeIn} finds every package its repository lacks, at the tape's pace. */
+    /** Restores from the tape {@link #tapeIn} finds every package its repositories lack, at the tape's pace. */
     public static boolean restore(final ServerLevel level, final MirrorServers.Served served) {
         final Optional<TapeFind> found = tapeIn(level, served);
         if (found.isEmpty()) {
             return false;
         }
-        final MirrorRepository repository = found.get().repository();
-        return MirrorJobs.start(served, repository, MirrorMedia.lacking(MirrorRepositories.catalogue(repository),
-                served.held(level, repository)), MirrorChange.How.RESTORED, found.get().label(), TAPE_TICKS);
+        boolean started = false;
+        for (final MirrorRepository repository : found.get().repositories()) {
+            started |= MirrorJobs.start(served, repository, lacked(level, served, repository),
+                    MirrorChange.How.RESTORED, found.get().label(), TAPE_TICKS);
+        }
+        return started;
     }
 
     /**
@@ -331,11 +333,22 @@ public final class MirrorAdmin {
     /**
      * A tape holding a complete mirror, in a tape library of the network.
      *
-     * @param label      the tape, as its item is called
-     * @param slot       its slot in the library, from 1
-     * @param repository the repository it holds complete
+     * @param label        the tape, as its item is called
+     * @param slot         its slot in the library, from 1
+     * @param mark         what it is marked with: the id of its one repository, or that it holds every one
+     * @param repositories the repositories it holds complete, one or every one there is
      */
-    public record TapeFind(String label, int slot, MirrorRepository repository) {
+    public record TapeFind(String label, int slot, String mark, List<MirrorRepository> repositories) {
+
+        /** The repository it holds, or the first of them. */
+        public MirrorRepository repository() {
+            return this.repositories.getFirst();
+        }
+
+        /** Whether it holds every repository there is. */
+        public boolean everything() {
+            return MirrorRepositories.EVERYTHING.equals(this.mark);
+        }
     }
 
     /**
@@ -363,6 +376,12 @@ public final class MirrorAdmin {
                                  final MirrorRepository repository) {
         return repository.kind() != MirrorRepository.Kind.PLAYER
                 || other.onIt(level, shell -> MirrorDisk.release(shell, repository)).syncable();
+    }
+
+    /* What {@code served}'s mirror lacks of {@code repository} to hold it complete. */
+    private static List<MirrorIndex.Entry> lacked(final ServerLevel level, final MirrorServers.Served served,
+                                                  final MirrorRepository repository) {
+        return MirrorMedia.lacking(MirrorRepositories.catalogue(repository), served.held(level, repository));
     }
 
     /*

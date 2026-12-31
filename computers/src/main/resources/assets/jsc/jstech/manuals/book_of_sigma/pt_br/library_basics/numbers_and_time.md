@@ -37,13 +37,20 @@ Table: Os membros do Math
 | `Math.Min(a, b)` | O menor dos dois números. |
 | `Math.Max(a, b)` | O maior dos dois números. |
 | `Math.Floor(number)` | Arredonda para baixo, para o número inteiro. |
-| `Math.Ceil(number)` | Arredonda para cima, para o número inteiro. Só no Sigma#. |
+| `Math.Ceil(number)` | Arredonda para cima, para o número inteiro. |
 | `Math.Round(number)` | O número inteiro mais próximo. Só no Sigma#. |
 | `Math.Sqrt(number)` | A raiz quadrada. |
 | `Math.Pow(number, power)` | O número elevado a uma potência. |
 | `Math.Clamp(value, low, high)` | O valor, sem passar de low para baixo nem de high para cima. Só no Sigma#. |
+| `Math.Sin(angle), Math.Cos(angle), Math.Tan(angle)` | O seno, o cosseno e a tangente de um ângulo. Versão 3. |
+| `Math.Asin(number), Math.Acos(number), Math.Atan(number)` | O ângulo que tem esse seno, cosseno ou tangente. Versão 3. |
+| `Math.Atan2(y, x)` | O ângulo do caminho de 0, 0 até esse ponto. Versão 3. |
+| `Math.Exp(number), Math.Log(number), Math.Log10(number)` | A potência de e, o logaritmo natural e o de base 10. Versão 3. |
+| `Math.PI, Math.E` | Os dois números. Só no Sigma#, versão 3. |
 
-O Sigma tem Abs, Min, Max, Floor, Sqrt e Pow. Os outros desta tabela são só do Sigma#.
+O Sigma tem todos os que não dizem "Só no Sigma#", e chama cada um pelo nome antigo: sqrt(x), sin(x), atan2(y, x).
+
+Os ângulos são em radianos: uma volta inteira é 2 * Math.PI, e para passar graus para radianos você multiplica por Math.PI / 180.
 
 Abs, Min, Max e Clamp devolvem um int se você passar ints, e um double se passar doubles. Os outros sempre devolvem um double, até mesmo Floor, Ceil e Round. Para guardar o resultado deles em um int, use um cast: int whole = (int) Math.Round(2.6); dá 3.
 

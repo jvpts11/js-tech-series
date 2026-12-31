@@ -18,7 +18,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,8 @@ class AssetRegistryTest {
 
     /** A picture a mod's resources carry beside its code, its logo and icon. */
     private static final Pattern ROOT_IMAGE = Pattern.compile("[^/]+\\.(png|jpg|jpeg|gif)");
+    /** Each entry's path as it is matched, worked out once: every file is held against every entry. */
+    private static final Map<String, Pattern> READ = new ConcurrentHashMap<>();
 
     @Test
     void everyAsset_isCoveredByExactlyOneEntry() {
@@ -208,7 +212,7 @@ class AssetRegistryTest {
     private record Entry(String path, String what, String use, String origin, String madeBy) {
 
         boolean covers(final String file) {
-            return pattern(this.path).matcher(file).matches();
+            return READ.computeIfAbsent(this.path, Entry::pattern).matcher(file).matches();
         }
 
         private static Pattern pattern(final String glob) {

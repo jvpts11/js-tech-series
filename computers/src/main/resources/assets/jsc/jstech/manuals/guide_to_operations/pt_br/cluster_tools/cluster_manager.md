@@ -29,7 +29,7 @@ Table: As partes da janela
 | Parte | O que faz |
 | --- | --- |
 | Abas de cima | Inventário, Trabalhos, Imagens, Monitoramento, Alertas e, quando a rede tem um grupo de pesquisa, Pesquisa ([](jsc:server_groups)). |
-| Inventário | Os GRUPOS ficam à esquerda: todas as máquinas, os supercomputadores, as seções de datacenter, os servidores avulsos, os clusters de IA e os grupos que você criar. Um cluster mostra as abas dele à direita, e um grupo de servidores mostra os servidores e o formulário para incluir mais um. |
+| Inventário | Os GRUPOS ficam à esquerda: todas as máquinas, os supercomputadores, as seções de datacenter, os servidores avulsos e os grupos que você criar. Uma seção que tem Racks de IA leva a marca IA. Um cluster mostra as abas dele à direita, e um grupo de servidores mostra os servidores e o formulário para incluir mais um. |
 | Abas de um supercomputador | NÓS, MAPA DO CLUSTER e FILA. |
 | Abas de um datacenter | SERVIDORES, INVENTÁRIO e DIAGNÓSTICO. |
 | Botões do rodapé | SISTEMA EM TODOS, PROGRAMA EM TODOS, LIGAR TUDO ou DESLIGAR TUDO, e CANCELAR JOB, explicados logo abaixo. |
@@ -55,7 +55,7 @@ Em INVENTÁRIO, você vê o que a seção guarda. Clique em um item para retirar
 
 ## Os nomes
 
-Para dar um nome, aperte RENOMEAR e digite. Um nome vazio volta para o padrão. Por padrão, os supercomputadores são SC-1, SC-2 e assim por diante, na ordem em que entraram na rede, e uma seção leva o nome do roteador e o da face dela, como Roteador · NORTE.
+Para dar um nome, aperte RENOMEAR e digite. Um nome vazio volta para o padrão. Por padrão, os supercomputadores são SC-1, SC-2 e assim por diante, na ordem em que entraram na rede, e uma seção leva o nome do roteador e o número da etiqueta da face dela, de DC1 a DC5, como Roteador · DC1.
 
 ## O estado de cada nó
 

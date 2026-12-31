@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:alumina_dust"
+      "tag": "c:dusts/alumina"
     },
     {
       "count": 1,
-      "item": "jscore:nickel_foil"
+      "tag": "c:foils/nickel"
     }
   ],
   "outputs": [

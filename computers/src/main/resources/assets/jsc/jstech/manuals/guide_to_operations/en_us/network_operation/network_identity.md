@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Network identity, conflicts and a network's end
 
-Every network has an identity, which tells it apart from every other network. You never type that identity; the network shows a short form of it, over the tabs of the Network Manager on its Mainframe ([](jsc:network_manager)). What you need to know of it is one rule: one network, one Mainframe that runs it.
+Every network has an identity, which tells it apart from every other network. You never type that identity, and you know the network by the name you give it. What you need to know of it is one rule: one network, one Mainframe that runs it.
 
 A Mainframe with no network yet lays down a new network of its own. A Mainframe that is wired into a segment already on a network adopts that network. A segment is the cables joined through a Mainframe, bridged into one.
 

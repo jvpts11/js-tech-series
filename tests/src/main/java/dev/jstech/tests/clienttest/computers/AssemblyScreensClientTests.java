@@ -195,7 +195,7 @@ public final class AssemblyScreensClientTests {
                     final PersonalComputerScreen screen = ctx.screen(PersonalComputerScreen.class);
                     final List<Component> why = screen.getMenu().refusal(screen.getMenu().slots.get(CPU_MENU_SLOT),
                             ctx.player().containerMenu.getCarried());
-                    return why.size() == 1 && why.getFirst().getString().equals(PartRefusals.CPU.english());
+                    return why.size() == 3 && why.get(1).getString().equals(PartRefusals.CPU.english());
                 }, "the processor slot says the processor needs a board of its socket and era")
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT);

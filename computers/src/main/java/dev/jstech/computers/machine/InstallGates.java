@@ -15,6 +15,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -32,6 +33,13 @@ final class InstallGates {
     private final IComputerTerminalHost terminal;
 
     private static final TextKey NEEDS_ERA = TextKey.of("jsc.service.gates.needs_era", "%s needs %s hardware or later");
+    /* What the machine has, then what the program asks for. */
+    private static final TextKey SLOW_PROCESSOR = TextKey.of("jsc.service.gates.slow_processor",
+            "the processor is too slow: %s MHz of %s MHz");
+    private static final TextKey LITTLE_VIDEO_MEMORY = TextKey.of("jsc.service.gates.little_video_memory",
+            "not enough video memory: %s MB of %s MB");
+    private static final TextKey NO_DISK_SPACE = TextKey.of("jsc.service.gates.no_disk_space",
+            "no free disk space: %s MB of %s MB");
 
     InstallGates(final IComputerTerminalHost terminal) {
         this.terminal = terminal;
@@ -82,5 +90,24 @@ final class InstallGates {
     static boolean fits(final IOsHost host, final ProgramSpec spec, final boolean fromSource) {
         return OsRegistry.canInstallProgram(host.installedOsId(), spec.id(), host.maxCpuMhz(), host.totalVramMb(),
                 host.systemDiskFreeMb(), fromSource);
+    }
+
+    /**
+     * What a machine a built package does not fit falls short of, with what it has and what the program asks for, the
+     * first of its processor, its video memory and its disk; null when it is something else, such as the system's own
+     * version.
+     */
+    @Nullable
+    static Text missing(final IOsHost host, final ProgramSpec spec) {
+        if (host.maxCpuMhz() < spec.minCpuMhz()) {
+            return SLOW_PROCESSOR.with(host.maxCpuMhz(), spec.minCpuMhz());
+        }
+        if (host.totalVramMb() < spec.minVramMb()) {
+            return LITTLE_VIDEO_MEMORY.with(host.totalVramMb(), spec.minVramMb());
+        }
+        if (host.systemDiskFreeMb() < spec.minDiskMb()) {
+            return NO_DISK_SPACE.with(host.systemDiskFreeMb(), spec.minDiskMb());
+        }
+        return null;
     }
 }

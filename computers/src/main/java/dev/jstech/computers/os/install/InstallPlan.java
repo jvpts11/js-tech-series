@@ -94,6 +94,15 @@ public final class InstallPlan {
     }
 
     /**
+     * Where the installer would put the system on {@code disk} with nothing of it erased: beside what the disk
+     * holds, in its free space, in the room a system beside it frees, or on a partition that holds nothing. Refused
+     * when the disk has no such room, which is what a page offering to keep the other system asks before it offers.
+     */
+    public static Plan keeping(final InstallerFlow flow, final InstallerFlow.Disk disk) {
+        return chosenForYou(flow, disk);
+    }
+
+    /**
      * The second disk of a ZFS mirror, erased and laid out as the first: none when no mirror is asked for, or when the
      * system is not going on ZFS.
      */
@@ -221,7 +230,28 @@ public final class InstallPlan {
                 return onPartition(flow, disk, spot, Placement.KEEP);
             }
         }
+        /*
+         * A partition that holds nothing is room as free space is: the largest one big enough is formatted and
+         * taken, whatever it was formatted with, since nothing is lost with it. Without it a disk whose room lay
+         * in an unused partition was refused, with terabytes nobody offered.
+         */
+        DiskSpot empty = null;
+        for (final DiskSpot spot : disk.spots()) {
+            if (holdsNothing(spot) && spot.sizeMb() >= flow.footprintMb()
+                    && (empty == null || spot.sizeMb() > empty.sizeMb())) {
+                empty = spot;
+            }
+        }
+        if (empty != null) {
+            return onPartition(flow, disk, empty, flow.facts().fileSystem().serializedName());
+        }
         return Plan.refused(disk.slot(), Problem.NO_ROOM);
+    }
+
+    /* Whether a partition is a data one with no system and no files on it: formatted and empty, or never formatted. */
+    private static boolean holdsNothing(final DiskSpot spot) {
+        return !spot.isFree() && spot.role() == PartitionRole.DATA && !spot.swap() && !spot.hasSystem()
+                && (spot.fileSystem() == null || spot.usedMb() == 0L);
     }
 
     /* Beside the system on the disk, its partition shrunk to {@code toMb} and the room it frees used. */
@@ -306,7 +336,9 @@ public final class InstallPlan {
      */
     private static Plan onPartition(final InstallerFlow flow, final InstallerFlow.Disk disk, final DiskSpot spot,
                                     final String fileSystem) {
-        if (!spot.holdsData()) {
+        // A data partition never formatted is taken as an empty one is: formatted first, with nothing to lose.
+        final boolean raw = !spot.isFree() && spot.role() == PartitionRole.DATA && spot.fileSystem() == null;
+        if (!spot.holdsData() && !raw) {
             return Plan.refused(disk.slot(), Problem.NOT_FOR_A_SYSTEM);
         }
         final boolean again = spot.holds().equals(flow.systemName());

@@ -57,6 +57,8 @@ public final class PortablePayloads {
                 ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
         registrar.playToClient(PortableShelfPayload.TYPE, PortableShelfPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
+        registrar.playToClient(PortableDownloadsPayload.TYPE, PortableDownloadsPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
         registrar.playToClient(PortableAppPicturePayload.TYPE, PortableAppPicturePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> OwnAppViews.take(payload)));
         registrar.playToClient(PortableFilesPayload.TYPE, PortableFilesPayload.STREAM_CODEC,

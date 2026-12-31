@@ -9,8 +9,12 @@ package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.client.os.web.BrowserEngine;
 import dev.jstech.computers.client.os.web.BrowserWindows;
+import dev.jstech.computers.client.os.web.PagePictures;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.web.WebLook;
 import dev.jstech.computers.operation.payload.network.BrowsePayload;
+import dev.jstech.computers.operation.payload.network.BrowsePayloads;
+import dev.jstech.computers.operation.payload.network.BrowsePicturePayload;
 import dev.jstech.computers.operation.payload.portable.PortableBrowsePayload;
 import java.util.List;
 import java.util.UUID;
@@ -21,10 +25,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * asking for its pages through the network the device joined, and the page's scroll in the view it was last drawn in.
  * Its number among the browsers is taken the first time it asks, so a device never opened in a browser holds none.
  */
-public final class MobileBrowser implements IMobileTyping {
+public final class MobileBrowser implements IMobileTyping, BrowsePayloads.IWindow {
 
     private final UUID device;
     private final BrowserEngine engine;
+    private final PagePictures pictures = new PagePictures();
     private int window;
     private int tall;
 
@@ -38,6 +43,11 @@ public final class MobileBrowser implements IMobileTyping {
 
     public BrowserEngine engine() {
         return engine;
+    }
+
+    /** The pictures of the page it shows. */
+    PagePictures pictures() {
+        return pictures;
     }
 
     @Override
@@ -73,8 +83,21 @@ public final class MobileBrowser implements IMobileTyping {
     private void fetch(final String method, final String url, final String body, final List<String> headers,
                        final boolean verify) {
         // Each page is asked for under a number of its own, so a slow one cannot come in over the one after it.
-        window = window == 0 ? BrowserWindows.open(engine::accept) : BrowserWindows.renew(window);
+        window = window == 0 ? BrowserWindows.open(this) : BrowserWindows.renew(window);
         PacketDistributor.sendToServer(new PortableBrowsePayload(device, new BrowsePayload.Fetch(IHostAddress.NOWHERE,
-                window, method, url, body, headers, verify)));
+                window, method, url, body, headers, verify, WebLook.STYLES)));
+    }
+
+    @Override
+    public void page(final BrowsePayload page) {
+        pictures.forget();
+        engine.accept(page);
+    }
+
+    @Override
+    public void picture(final BrowsePicturePayload picture) {
+        if (pictures.accept(picture)) {
+            engine.relay();
+        }
     }
 }

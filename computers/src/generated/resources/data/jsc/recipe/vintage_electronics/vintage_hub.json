@@ -3,15 +3,15 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 1,
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     },
     {
       "count": 2,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     },
     {
       "count": 1,

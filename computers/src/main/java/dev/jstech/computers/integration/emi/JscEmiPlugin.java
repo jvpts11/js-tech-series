@@ -21,6 +21,7 @@ import dev.emi.emi.api.widget.Bounds;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.PatternStudioApp;
+import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.ItemVariants;
 import dev.jstech.computers.os.OsDef;
@@ -28,6 +29,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.registry.ComputingMenus;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.villager.SoftwareSources;
 import dev.jstech.core.text.GameText;
@@ -38,6 +40,7 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -89,9 +92,14 @@ public final class JscEmiPlugin implements EmiPlugin {
             soldAt(registry, "system", system.id().toString(), InstallerStacks.forSystem(system),
                     SoftwareSources.of(system));
         }
+        // What to do with a power supply once it has failed.
+        for (final ItemStack supply : HardwareRegistry.supplies()) {
+            soldAt(registry, "supply", BuiltInRegistries.ITEM.getKey(supply.getItem()).toString(), supply,
+                    List.of(PsuTexts.ONCE_FAILED.text(), PsuTexts.ONCE_FAILED_SCRAP.text()));
+        }
     }
 
-    /* The page of {@code stack}, an installer, saying {@code lines}; its id is told by what it holds, kind and id. */
+    /* The page of {@code stack} saying {@code lines}; its id is told by what it is or holds, kind and id. */
     private static void soldAt(final EmiRegistry registry, final String kind, final String id, final ItemStack stack,
                                final List<Text> lines) {
         if (stack.isEmpty() || stack.is(Items.AIR) || lines.isEmpty()) {

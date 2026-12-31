@@ -317,14 +317,9 @@ public final class InteractorFederation {
         return allows(WanRight.CRAFT) && craftable.contains(key);
     }
 
-    /** Takes {@code amount} of {@code key} from the network shown into this computer. */
-    void take(final StorageKey key, final long amount) {
-        act(FederationRequestPayload.TAKE, key, amount);
-    }
-
-    /** Has the network shown craft {@code amount} of {@code key}, which stays there. */
-    void craft(final StorageKey key, final long amount) {
-        act(FederationRequestPayload.CRAFT, key, amount);
+    /** The network shown, by its id; {@link FederationStatePayload#ALL} for every one together. */
+    String shown() {
+        return shown;
     }
 
     /** Sends the stack on the cursor to the network shown. */
@@ -335,10 +330,11 @@ public final class InteractorFederation {
         }
     }
 
-    private void act(final byte action, final StorageKey key, final long amount) {
+    /** Has something done on the network shown: items taken from it, sent to it or crafted there. */
+    void act(final byte action, final StorageKey key, final long amount, final FederationRequestPayload.How how) {
         if ((peer() != null || all()) && amount > 0L) {
             WINDOWS.ask(host, this, new FederationRequestPayload(host, monitorPos, shown, action,
-                    Optional.of(key), amount));
+                    Optional.of(key), amount, how));
         }
     }
 }

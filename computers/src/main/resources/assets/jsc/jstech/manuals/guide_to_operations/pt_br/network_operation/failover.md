@@ -43,7 +43,7 @@ Quando o dono volta, a rede volta para ele, e o reserva retorna à espera. Isso 
 
 Quer ver funcionando? Desligue o dono pelo botão de energia. Em 3 segundos, a tela do reserva passa a mostrar ONLINE, e os seus computadores encontram a rede de novo.
 
-O Pakard Hyperdome não tem a chave FAILOVER, porque ele já vem com tudo no mesmo gabinete: um Mainframe e um reserva, em duas partições. Se o sistema dele cair, a segunda partição põe tudo de pé em 5 segundos.
+O Pakard Hyperdome não tem a chave FAILOVER, porque ele já vem com tudo no mesmo gabinete: um Mainframe e um reserva, em duas partições. Se o sistema dele cair, a segunda partição põe tudo de pé em 5 segundos. Para isso, ela precisa ter um processador e memória só dela.
 
 ## Se algo der errado
 

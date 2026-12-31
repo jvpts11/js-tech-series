@@ -16,7 +16,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:salt_dust"
+      "tag": "c:dusts/salt"
     }
   ],
   "matter_outputs": [

@@ -163,7 +163,7 @@ final class ClockAppView implements IMobileAppView {
             y += 24;
         }
         final int most = (int) Math.max(1, (bottom - top - 26) / ROW);
-        final int from = Math.min(page.frame().scroll(), Math.max(0, alarms.size() - most));
+        final int from = page.firstRow(alarms.size(), most);
         for (int n = from; n < alarms.size() && n < from + most; n++) {
             final PortableTimes.Alarm alarm = alarms.get(n);
             final int ink = alarm.on() ? ink(page) : k.soft();

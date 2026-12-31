@@ -73,7 +73,9 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.rescue.RescueStick;
 import dev.jstech.computers.program.iql.IqlTable;
+import dev.jstech.computers.remote.ControllerReadings;
 import dev.jstech.computers.remote.RemoteLine;
+import dev.jstech.computers.remote.ServerControllers;
 import dev.jstech.computers.storage.DiskHealth;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.trace.TraceEvent;
@@ -152,7 +154,8 @@ public final class PayloadRoundTripGameTests {
                 ThisPcPayload.PERSONAL_COMPUTER.text(), Text.literal("Standard"), "Frames 11", 2021, "on CORE",
                 Text.literal("MF ATX Standard"), ThisPcPayload.WITH_CLOCK.with("Integra Centro c7 4790K", "4.0 GHz"),
                 1, Text.literal("x86-64, 64-bit"), 16384, 3072, 1, Text.literal("PSU 650G"), true,
-                ThisPcPayload.COUNTED.with(2, ThisPcPayload.MONITOR), about);
+                ThisPcPayload.COUNTED.with(2, ThisPcPayload.MONITOR), about,
+                ThisPcPayload.WITH_MEMORY.with("GraForce GT 640", "2 GB"));
         final ThisPcPayload.WireDisk disk = new ThisPcPayload.WireDisk(0, Text.literal("Vaultis Swift SSD 500 GB"),
                 2000L, 120L, true, "C:\\", 80L, 20L, 20L, new DiskHealth(12_000L, 12L, 120, 30, false));
         final ThisPcPayload.WireMedia media = new ThisPcPayload.WireMedia(123L, "D:", Text.literal("Frames 11 USB"),
@@ -239,17 +242,17 @@ public final class PayloadRoundTripGameTests {
                 true));
         roundTrip(helper, RemotePayload.Targets.STREAM_CODEC, new RemotePayload.Targets(near, "pc-3ee932",
                 List.of(new RemotePayload.Target("Mesa Works' office", "depot.mesa.net", "", true, false,
-                        "555-0142"))));
+                        "555-0142", true))));
         roundTrip(helper, RemotePayload.Started.STREAM_CODEC, new RemotePayload.Started(far, "Web server",
-                "srv-web.ores.com", 0, RemoteLine.ETHERNET, near, true, "jsc:frames_10", "jsc:frames_10", 4096, 512,
+                "srv-web.iron.com", 0, RemoteLine.ETHERNET, near, true, "jsc:frames_10", "jsc:frames_10", 4096, 512,
                 HardwareEra.STANDARD));
-        roundTrip(helper, RemotePayload.Started.STREAM_CODEC, new RemotePayload.Started(far, "", "srv-web.ores.com",
+        roundTrip(helper, RemotePayload.Started.STREAM_CODEC, new RemotePayload.Started(far, "", "srv-web.iron.com",
                 1, RemoteLine.TELEPHONE, near, false, "", "", 0, 0, null));
         roundTrip(helper, RemotePayload.Lock.STREAM_CODEC, new RemotePayload.Lock(far, true, "steve",
-                "Steve's desk PC", "pc-3ee932.ores.com", 9_680L));
+                "Steve's desk PC", "pc-3ee932.iron.com", 9_680L));
         roundTrip(helper, RemotePayload.Lock.STREAM_CODEC, RemotePayload.Lock.free(far));
         roundTrip(helper, RemotePayload.Access.STREAM_CODEC, new RemotePayload.Access(far, true,
-                List.of("steve", "alex"), false, "Ores Network",
+                List.of("steve", "alex"), false, "Iron Network",
                 List.of(new RemotePayload.SessionLine("steve", "Steve's desk PC", 9_680L))));
         roundTrip(helper, RemotePayload.SetAccess.STREAM_CODEC, new RemotePayload.SetAccess(far, false, List.of(),
                 true));
@@ -263,7 +266,7 @@ public final class PayloadRoundTripGameTests {
         final IHostAddress near = IHostAddress.of(MONITOR);
         roundTrip(helper, RemotePayload.PeekCodeAsk.STREAM_CODEC, new RemotePayload.PeekCodeAsk(near, true));
         roundTrip(helper, RemotePayload.PeekCode.STREAM_CODEC, new RemotePayload.PeekCode(near, "Steve's desk PC",
-                "pc-3ee932.ores.com", "7 41 29", "", "Ores Network"));
+                "pc-3ee932.iron.com", "7 41 29", "", "Iron Network"));
         roundTrip(helper, RemotePayload.Peek.STREAM_CODEC, new RemotePayload.Peek(near, "Kai's rig", "741 29", true));
         roundTrip(helper, RemotePayload.PeekFiles.STREAM_CODEC, new RemotePayload.PeekFiles(far, near, "Kai's rig",
                 "kai-rig", "C"));
@@ -275,8 +278,11 @@ public final class PayloadRoundTripGameTests {
         roundTrip(helper, RemotePayload.ControllerAct.STREAM_CODEC, new RemotePayload.ControllerAct(near,
                 "srv-web-mgmt", 2));
         roundTrip(helper, RemotePayload.ControllerState.STREAM_CODEC, new RemotePayload.ControllerState(near,
-                "srv-web-mgmt", true, "Web server", "srv-web", "srv-web-mgmt.ores.com", "10.24.9.10", true, false,
-                "Frames Server", 2, 3200, 524_288, 10));
+                "srv-web-mgmt", true, "Web server", "srv-web", "srv-web-mgmt.iron.com", "10.24.9.10", true, false,
+                "Frames Server", 2, 3200, 524_288, 10, ServerControllers.Screen.STARTING,
+                List.of(Text.literal("Mounted /"), Text.literal("Started the network")),
+                new ControllerReadings(Text.literal("2x Xenon E5"), 340, 41, 22, 1_200, 5_000, 100,
+                        Text.literal("NVMe SSD"), List.of(Text.literal("Day 3 08:12  restarted")))));
         roundTrip(helper, RemotePayload.ControllerState.STREAM_CODEC, RemotePayload.ControllerState.none(near,
                 "nobody-mgmt"));
         roundTrip(helper, RescuePayloads.Act.STREAM_CODEC, new RescuePayloads.Act(near, far,
@@ -291,7 +297,7 @@ public final class PayloadRoundTripGameTests {
                 UUID.randomUUID().toString(), "Kai's rig", "Wi-Fi"));
         roundTrip(helper, PortableNotesPayload.STREAM_CODEC, new PortableNotesPayload(device, List.of(
                 new PortableNotesPayload.Note(3, "Quarry report", "Cobblestone 512\nRedstone 256", 41L)),
-                "Redstone 256", targets, Text.literal("Saved")));
+                "Redstone 256", targets, Text.literal("Saved"), new PortableNotesPayload.Fresh(-3, 7)));
         roundTrip(helper, PortableMusicPayload.STREAM_CODEC, new PortableMusicPayload(device, List.of(
                 new PortableMusicPayload.Song("Night Mobs", "Overworld Ensemble", 238_000L)), 0, true, 61_500L,
                 targets, Text.EMPTY, Optional.empty()));
@@ -315,7 +321,7 @@ public final class PayloadRoundTripGameTests {
         final NetworkServicesPayload.Engine engine = new NetworkServicesPayload.Engine("jstests:plain_engine",
                 longest, "16", "Nextgre", "MF-1a2b3c", NetworkServicesPayload.ENGINE_REPLACING, "IQL", 96,
                 List.of("procedures_and_views", "subscriptions"), 1_204, 3, 3_744_000L, 318, 3, (byte) 1,
-                "MF-c7c123", longest);
+                "MF-c7c123", longest, true);
         roundTrip(helper, NetworkServicesPayload.STREAM_CODEC, new NetworkServicesPayload(IHostAddress.of(HOST), engine,
                 List.of(new NetworkServicesPayload.EngineRow("jsc:iqlengine", "Midsoft IQL Server", "Midsoft", "2022",
                         NetworkServicesPayload.ROW_INSTALLED)),
@@ -408,7 +414,8 @@ public final class PayloadRoundTripGameTests {
                 List.of(new IsmsSchemaPayload.Db("shop", false, 64L, List.of(
                                 new IsmsSchemaPayload.DbTable("prices", false, List.of("item", "price"),
                                         List.of("ITEM", "REAL"), List.of("log_sales"), List.of("by_price"), 2,
-                                        List.of(IsmsSchemaPayload.DbTable.KEY, "")),
+                                        List.of(IsmsSchemaPayload.DbTable.KEY, ""), List.of("ores(item)", ""),
+                                        List.of("", "0.5")),
                                 new IsmsSchemaPayload.DbTable("ores", true, List.of("item", "qty"),
                                         List.of("ITEM", "INT"), List.of(), List.of(), 3, List.of("", ""))),
                         List.of("srv-3"), ""),
@@ -423,7 +430,7 @@ public final class PayloadRoundTripGameTests {
         roundTrip(helper, NiSelectPayload.STREAM_CODEC, new NiSelectPayload(IHostAddress.of(HOST),
                 IHostAddress.of(MONITOR), StorageKey.of(Items.IRON_ORE), 8L,
                 List.of("shop.ores" + NiSelectPayload.TABLE_MARK + "srv-3", "master.items" + NiSelectPayload.TABLE_MARK
-                        + "srv-1"), "", OperationPriority.MEDIUM));
+                        + "srv-1"), "", OperationPriority.MEDIUM, true));
         helper.succeed();
     }
 
@@ -500,7 +507,7 @@ public final class PayloadRoundTripGameTests {
         roundTrip(helper, SupercomputerAppReplyPayload.STREAM_CODEC, new SupercomputerAppReplyPayload(9,
                 SupercomputerAppPayload.WEATHER, 0, true, List.of("1|2|3", "S|0|100|RAIN|900"), List.of(7, 8)));
         roundTrip(helper, AutodeckReplyPayload.STREAM_CODEC, new AutodeckReplyPayload(6,
-                AutodeckActionPayload.STOCK, true, Text.literal("3 projectors"), "Ores Network",
+                AutodeckActionPayload.STOCK, true, Text.literal("3 projectors"), "Iron Network",
                 List.of("minecraft:stone_bricks", "minecraft:spruce_planks"), List.of(1280L, 0L)));
         roundTrip(helper, AutodeckReplyPayload.STREAM_CODEC, new AutodeckReplyPayload(7,
                 AutodeckActionPayload.PROJECTORS, false, Text.EMPTY, "", List.of(), List.of()));
@@ -573,7 +580,7 @@ public final class PayloadRoundTripGameTests {
     @GameTest(template = ARENA)
     public static void network_serversRoundTrip(final GameTestHelper helper) {
         roundTrip(helper, NetworkServersPayload.STREAM_CODEC, new NetworkServersPayload(IHostAddress.of(HOST), List.of(
-                new NetworkServersPayload.ServerEntry("n1", "Vault A", 8192L, "srv-1a2b3c.ores.com", "10.24.0.10"),
+                new NetworkServersPayload.ServerEntry("n1", "Vault A", 8192L, "srv-1a2b3c.iron.com", "10.24.0.10"),
                 new NetworkServersPayload.ServerEntry("n2", "Vault B", 0L))));
         helper.succeed();
     }
@@ -582,7 +589,7 @@ public final class PayloadRoundTripGameTests {
     public static void remote_hostsRoundTrip(final GameTestHelper helper) {
         roundTrip(helper, RemoteHostsPayload.STREAM_CODEC, new RemoteHostsPayload(IHostAddress.of(HOST), List.of(
                 new RemoteHostsPayload.Entry(123L, "pc-3ee932", Text.literal("Personal Computer"), "Frames 11", true,
-                        "Steve's desk PC", "pc-3ee932.ores.com", "10.24.1.17"),
+                        "Steve's desk PC", "pc-3ee932.iron.com", "10.24.1.17"),
                 new RemoteHostsPayload.Entry(456L, "srv-1a2b3c", Text.literal("Server"), "", false))));
         helper.succeed();
     }
@@ -611,7 +618,7 @@ public final class PayloadRoundTripGameTests {
                 FirmwareStatePayload.Machine.NONE, 0, -1, List.of(), FirmwareStatePayload.RaidInfo.ABSENT, null,
                 new FirmwareStatePayload.Thermal(-118, 2, 3, 0), null,
                 new FirmwareStatePayload.Tuning(42, 275, true, 4700, 120, 640, false, true,
-                        Text.literal("Nitrogen Pot"), 1500, new Overclock(-10, -50), 3)));
+                        Text.literal("Nitrogen Pot"), 1500, new Overclock(-10, -50), 3, 173)));
         helper.succeed();
     }
 
@@ -643,7 +650,7 @@ public final class PayloadRoundTripGameTests {
                 detail, job,
                 List.of(new NetworkItemEntry(logs(), 640L,
                         List.of(new NetworkItemEntry.StorageShare(Text.literal("rack-1"), 640L)))),
-                List.of(new ClusterManagerStatePayload.WireDest(456L, Text.literal("Vault A"), "srv-1a2b3c.ores.com",
+                List.of(new ClusterManagerStatePayload.WireDest(456L, Text.literal("Vault A"), "srv-1a2b3c.iron.com",
                         "10.24.0.10"))));
         helper.succeed();
     }

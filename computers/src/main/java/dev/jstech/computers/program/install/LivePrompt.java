@@ -32,6 +32,10 @@ final class LivePrompt {
      * @param where  where the session is standing, the way a prompt writes it
      */
     static CliLine of(final LiveInstallState.Distro distro, final boolean inside, final String where) {
+        if (distro == LiveInstallState.Distro.NIXOS) {
+            // NixOS gives its administrator the whole prompt in red, on its medium as on a system of its own.
+            return new CliLine(Text.literal("[root@nixos:" + where + "]#"), CliStyle.ERROR);
+        }
         if (distro == LiveInstallState.Distro.ARCH) {
             return inside
                     ? new CliLine(Text.literal("[root@archiso " + where + "]#"), CliStyle.PROMPT)

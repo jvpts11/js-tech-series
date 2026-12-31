@@ -42,6 +42,10 @@ final class ComputerCalls {
             made.set("Name", os.name());
             return made;
         });
+        card(bindings, "Available", (info, call, target, arguments, line) -> info.card().cores() > 0);
+        card(bindings, "Name", (info, call, target, arguments, line) -> info.card().name());
+        card(bindings, "Api", (info, call, target, arguments, line) -> info.card().api());
+        card(bindings, "Cores", (info, call, target, arguments, line) -> info.card().cores());
         computer(bindings, "RamMb", (info, call, target, arguments, line) -> info.ramMb());
         computer(bindings, "FreeRamMb", (info, call, target, arguments, line) -> info.freeRamMb());
         computer(bindings, "Online", (info, call, target, arguments, line) -> info.online());
@@ -73,6 +77,12 @@ final class ComputerCalls {
             }
             return all;
         });
+    }
+
+    /* What the graphics card programs compute on is, which the machine knows and the program itself does not. */
+    private static void card(final Map<MemberId, MachineCalls.Binding<?>> bindings, final String name,
+                             final MachineCalls.IServiceFunction<ComputerInfoService> function) {
+        MachineCalls.bind(bindings, MachineServices::computer, "Gpu", name, function);
     }
 
     private static void computer(final Map<MemberId, MachineCalls.Binding<?>> bindings, final String name,

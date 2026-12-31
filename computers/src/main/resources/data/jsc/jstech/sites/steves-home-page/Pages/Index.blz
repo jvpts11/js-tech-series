@@ -1,0 +1,36 @@
+@page "/"
+@using SteveHome
+<title>Steve's Home Page</title>
+<body bgcolor="#000018" background="stars.pix" text="#ffffff" link="#50c0ff">
+<center>
+<font size="5"><font color="#ff5050">Welcome</font> <font color="#ffa030">to</font>
+<font color="#ffe040">Steve's</font> <font color="#50e060">Home</font> <font color="#50c0ff">Page!</font></font>
+<hr src="rainbow.pix" size="2" width="90%">
+</center>
+<table width="100%" cellpadding="6"><tr valign="top">
+<td width="62" align="center"><img src="me.pix" width="46" height="46" border="1" bordercolor="#50c0ff"
+alt="A picture of me"><br><font color="#ffe040">This is me!</font></td>
+<td>I play on this server. This is my page about my base, my minecarts and my first computer. It runs MC-NET!
+<p><font color="#50e060">Things to see here:</font></p>
+<ul src="item:minecraft:redstone">
+<li><a href="/base">My base</a></li>
+<li><a href="/minecarts">My minecarts</a></li>
+<li><a href="/links">Cool links</a></li>
+<li><a href="/guestbook">Sign my guestbook</a></li>
+</ul></td>
+<td width="86" valign="middle"><table bgcolor="#1a1a4a" border="1" bordercolor="#c080ff" cellpadding="6"><tr>
+<td align="center"><img src="item:minecraft:minecart" width="54" height="54" alt="A minecart"><br><font
+color="#c080ff">my cart</font></td></tr></table></td>
+</tr></table>
+<center>
+<img src="construction.pix" width="150" height="9" alt=""><br>
+<font color="#ffcc00">UNDER CONSTRUCTION</font>
+<table cellpadding="2" cellspacing="2"><tr><td>You are visitor number</td>
+@foreach (string digit in Home.Digits()) {<td bgcolor="#202020"><font color="#00ff00">@digit</font></td>}
+</tr></table>
+<font size="2">Best seen in Mosaik at 640x480</font>
+</center>
+</body>
+@code {
+    public override void OnInitialized() { Home.Visit(); }
+}

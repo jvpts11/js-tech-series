@@ -12,8 +12,9 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
+import dev.jstech.computers.client.os.FramesTaskManagerApp;
+import dev.jstech.computers.client.os.ITaskManager;
 import dev.jstech.computers.client.os.ShellApp;
-import dev.jstech.computers.client.os.TaskManagerApp;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.machine.DiskTools;
@@ -43,6 +44,7 @@ public final class SwapClientTests {
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 2);
     private static final String TASK_MANAGER = "jsc:task_manager";
+    private static final String MEMORY_PART = "part:MEMORY:0";
     private static final String TERMINAL = "jsc:command_prompt";
     /* The swap partition made on the second disk, sixteen gigabytes. */
     private static final long SWAP_MB = 16_384L;
@@ -55,11 +57,17 @@ public final class SwapClientTests {
     public static void taskManager_frames11ShowsItsPageFileOnTheMemoryPage(final ClientTestContext ctx) {
         desktop(ctx, "frames_11", null, false)
                 .then(SETTLE, () -> DesktopScreen.requestOpen(TASK_MANAGER))
-                .thenWaitUntil(() -> taskManager(ctx) != null && taskManager(ctx).pageCentre(2) != null, SCREEN_WAIT,
+                .thenWaitUntil(() -> taskManager(ctx) != null && taskManager(ctx).pageCentre(1) != null, SCREEN_WAIT,
                         "the Task Manager to open")
-                .then(SETTLE, () -> ctx.clickDesktop(taskManager(ctx).pageCentre(2)))
-                .thenWaitUntil(() -> taskManager(ctx).page() == 2, SCREEN_WAIT, "the Memory page")
+                .then(SETTLE, () -> ctx.clickDesktop(taskManager(ctx).pageCentre(1)))
+                .thenWaitUntil(() -> memoryPart(ctx) != null, SCREEN_WAIT, "the Performance page")
+                .then(SETTLE, () -> ctx.clickDesktop(memoryPart(ctx)))
                 .thenScreenshot(30, "frames-11-memory");
+    }
+
+    /* Where the Performance page lists the machine's memory, or null while it does not. */
+    private static int @Nullable [] memoryPart(final ClientTestContext ctx) {
+        return taskManager(ctx) instanceof FramesTaskManagerApp manager ? manager.pointOf(MEMORY_PART) : null;
     }
 
     /* The System Monitor over a machine with a swap partition, for its picture: what it shows is read off that. */
@@ -115,9 +123,9 @@ public final class SwapClientTests {
     }
 
     @Nullable
-    private static TaskManagerApp taskManager(final ClientTestContext ctx) {
+    private static ITaskManager taskManager(final ClientTestContext ctx) {
         final DesktopWindow window = window(ctx, TASK_MANAGER);
-        return window != null && window.app() instanceof TaskManagerApp manager ? manager : null;
+        return window != null && window.app() instanceof ITaskManager manager ? manager : null;
     }
 
     @Nullable

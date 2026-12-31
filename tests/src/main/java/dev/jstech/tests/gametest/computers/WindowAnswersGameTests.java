@@ -65,9 +65,9 @@ public final class WindowAnswersGameTests {
     private WindowAnswersGameTests() {
     }
 
-    /** Knot's answer names the working copy it was asked about, though the network keeps no hub at all. */
+    /** Knot's answer names the folder it was asked about, though there is no repository in it. */
     @GameTest(template = ARENA, timeoutTicks = 200)
-    public static void knot_answersTheWorkingCopyItWasAskedAbout(final GameTestHelper helper) {
+    public static void knot_answersTheFolderItWasAskedAbout(final GameTestHelper helper) {
         final CraftingComputerBlockEntity computer = benchWithMonitor(helper);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(shows(helper, computer.hostAddress())
@@ -77,11 +77,10 @@ public final class WindowAnswersGameTests {
                     try {
                         for (final String folder : List.of("progs/farm", "progs/quarry")) {
                             send(player, new KnotActionPayload(computer.hostAddress(), monitor(helper),
-                                    KnotActionPayload.LOOK, new KnotActionPayload.Where("", folder), "", "", 0,
-                                    List.of()));
+                                    KnotActionPayload.LOOK, folder, "", "", List.of()));
                             final KnotStatePayload answer = sent(player, KnotStatePayload.class);
                             helper.assertTrue(answer != null, "Knot answers about " + folder);
-                            helper.assertValueEqual(answer.asked(), folder, "the working copy the answer is about");
+                            helper.assertValueEqual(answer.folder(), folder, "the folder the answer is about");
                             helper.assertValueEqual(answer.hostPos(), computer.hostAddress(),
                                     "the computer the answer is for");
                         }
@@ -122,7 +121,7 @@ public final class WindowAnswersGameTests {
      * somebody else meanwhile, the one edited is still the one that changes, and an edit of the one taken out is
      * refused rather than put over another or added as a new one.
      */
-    @GameTest(template = ARENA, timeoutTicks = 200)
+    @GameTest(template = ARENA, timeoutTicks = 200, batch = "jsc_monitors_on_cabinets")
     public static void portRules_areToldByTheirPortWhenTheListHasMoved(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = mainframeWithMonitor(helper);
         helper.startSequence()

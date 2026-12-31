@@ -7,15 +7,18 @@
  */
 package dev.jstech.computers.integration.create;
 
+import dev.jstech.computers.contraption.IContraptionBody;
 import dev.jstech.computers.integration.IntegrationPlaceholderBlock;
 import dev.jstech.core.integration.PinnedVersions;
 import dev.jstech.core.integration.create.CreateIntegration;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * J's Computers with Create (computers/docs/design/implementation.md, "Create"), behind its guard: computers ride
@@ -83,6 +86,12 @@ public final class CreateComputers {
     /** Create's trains as the Station Monitors read and steer them; nothing without Create. */
     public static IStations stations() {
         return stations;
+    }
+
+    /** The contraption of Create's that entity is, as the Contraption Manager sees one; null for any other entity. */
+    @Nullable
+    public static IContraptionBody contraption(final Entity mover) {
+        return on ? CreateDevices.contraption(mover) : null;
     }
 
     /** The Rotational Interface's block: Create's kinetic kind with Create, an inert one without. */

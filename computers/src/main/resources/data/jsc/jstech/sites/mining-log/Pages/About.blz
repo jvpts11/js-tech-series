@@ -1,0 +1,13 @@
+@page "/about"
+@using MiningLog
+<title>Steve's Mining Log</title>
+<div class="sheet">
+<Top Open="About"/>
+<div class="columns"><div class="posts">
+<div class="title"><div><h2>About this log</h2><span class="by">by steve</span></div></div>
+<div class="story"><img class="photo" src="/mine.pix" alt="The mine by lamp light">
+<div style="flex: 1">I write down what we find, so nobody digs the same hole twice. The mine is under the hill behind
+the spawn, and the kettle is always on.</div></div>
+</div>
+<Side/>
+</div></div>

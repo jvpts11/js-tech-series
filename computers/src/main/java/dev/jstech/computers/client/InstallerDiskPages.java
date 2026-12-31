@@ -12,6 +12,7 @@ import static dev.jstech.computers.client.FirmwareScreenTexts.of;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.disk.DiskLayout;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
@@ -61,63 +62,6 @@ final class InstallerDiskPages {
     private static final int SPIN_W = 7;
 
     private InstallerDiskPages() {
-    }
-
-    /** Frames XP's text phase: the partitions and the unpartitioned space of every disk, each disk under its line. */
-    static Drawn xpDisks(final GuiGraphics g, final IInstallerPen pen, final InstallerFrames.Frame f,
-                         final InstallerFlow flow, final int selection) {
-        final InstallerFrames.Paint p = f.paint();
-        final int step = pen.row();
-        int ty = f.y() + step;
-        pen.say(g, of(InstallerScreenTexts.XP_INTRO_KEYS), f.x(), ty, p.text());
-        ty += step * 2;
-        pen.say(g, of(InstallerScreenTexts.XP_INTRO_SET_UP.with(flow.systemName())), f.x() + 8, ty, p.text());
-        ty += step;
-        pen.say(g, of(InstallerScreenTexts.XP_INTRO_DELETE), f.x() + 8, ty, p.text());
-        ty += step * 2;
-        final List<DiskChoices.Pick> picks = DiskChoices.picks(flow);
-        final Map<Integer, String> letters = framesLetters(picks);
-        final InstallerFrames.Paint box = InstallerFrames.boxedList(flow.style());
-        final List<Integer> rowMap = new ArrayList<>();
-        int lines = 0;
-        int lastDisk = -1;
-        for (final DiskChoices.Pick pick : picks) {
-            if (pick.diskIndex() != lastDisk) {
-                lines++;
-                lastDisk = pick.diskIndex();
-            }
-            lines++;
-        }
-        final int bx = f.x() + 4;
-        final int bw = f.w() - 8;
-        g.fill(bx, ty - 2, bx + bw, ty + lines * step, InstallerFrames.listBox(flow.style()));
-        final int top = ty;
-        lastDisk = -1;
-        for (int i = 0; i < picks.size(); i++) {
-            final DiskChoices.Pick pick = picks.get(i);
-            if (pick.diskIndex() != lastDisk) {
-                lastDisk = pick.diskIndex();
-                pen.say(g, of(InstallerScreenTexts.XP_DISK_LINE.with(pick.disk().sizeMb(), pick.diskIndex(),
-                        schemeWord(pick.disk().scheme()))), bx + 4, ty, box.text());
-                rowMap.add(-1);
-                ty += step;
-            }
-            final boolean here = i == selection;
-            if (here) {
-                g.fill(bx, ty - 1, bx + bw, ty + step - 1, box.select());
-            }
-            final int ink = here ? box.selectText() : box.text();
-            xpRow(g, pen, bx, bw, ty, pick, letters.getOrDefault(i, ""), ink);
-            rowMap.add(i);
-            ty += step;
-        }
-        ty += step;
-        final InstallPlan.Plan plan = flow.plan();
-        final String note = plan.ok()
-                ? of(InstallerScreenTexts.XP_LEAVES_OTHERS.with(flow.systemName(), whereXp(flow, picks, letters)))
-                : of(InstallPlan.reason(plan.problem(), flow.systemName()));
-        paragraph(g, pen, note, f.x(), ty, f.w(), plan.ok() ? p.text() : p.accent());
-        return new Drawn(top, rowMap, List.of());
     }
 
     /** Frames XP's format page: the partition chosen, then how it is formatted, or left as it is. */
@@ -188,16 +132,23 @@ final class InstallerDiskPages {
          */
         final boolean megabytes = picks.stream().allMatch(pick -> pick.spot().sizeMb() < MB_PER_TB)
                 && columnsFit(pen, picks, letters, f.w(), true);
-        final int holdsW = holdsWidth(pen, picks);
         final int freeW = sizeWidth(pen, picks, true, megabytes, of(InstallerScreenTexts.COLUMN_FREE));
         final int sizeW = sizeWidth(pen, picks, false, megabytes, of(InstallerScreenTexts.COLUMN_SIZE));
+        /*
+         * A row is known by its name, the disk and the partition's number, so the names are given their room before
+         * what each row holds: a long system's name in the last column is the one cut, never the number. The column
+         * was as wide as its widest word, which cut "Partition 2" on every row for the sake of one of them.
+         */
+        final int holdsRoom = f.w() - namesWidth(pen, picks, letters) - 12 - sizeW - freeW - TABLE_GAP * 2;
+        final int holdsW = Math.max(pen.width(of(InstallerScreenTexts.COLUMN_HOLDS)),
+                Math.min(holdsWidth(pen, picks), holdsRoom));
         final int holdsAt = f.x() + f.w() - holdsW;
         final int freeAt = holdsAt - TABLE_GAP - freeW;
         final int sizeAt = freeAt - TABLE_GAP - sizeW;
         int ty = f.y();
         pen.say(g, of(InstallerScreenTexts.COLUMN_DISK), f.x() + 4, ty, p.dim());
-        pen.say(g, of(InstallerScreenTexts.COLUMN_SIZE), sizeAt, ty, p.dim());
-        pen.say(g, of(InstallerScreenTexts.COLUMN_FREE), freeAt, ty, p.dim());
+        figure(g, pen, of(InstallerScreenTexts.COLUMN_SIZE), sizeAt + sizeW, ty, p.dim());
+        figure(g, pen, of(InstallerScreenTexts.COLUMN_FREE), freeAt + freeW, ty, p.dim());
         pen.say(g, of(InstallerScreenTexts.COLUMN_HOLDS), holdsAt, ty, p.dim());
         g.fill(f.x(), ty + step - 2, f.x() + f.w(), ty + step - 1, columnRule);
         ty += step + 2;
@@ -216,13 +167,17 @@ final class InstallerDiskPages {
             final int ink = here ? p.selectText() : p.text();
             final DiskSpot spot = pick.spot();
             pen.say(g, pen.fit(tableName(pick, letters.getOrDefault(i, "")), sizeAt - f.x() - 8), f.x() + 4, ty, ink);
-            pen.say(g, tableCell(spot.sizeMb(), megabytes), sizeAt, ty, ink);
+            figure(g, pen, tableCell(spot.sizeMb(), megabytes), sizeAt + sizeW, ty, ink);
             if (showsFree(spot)) {
-                pen.say(g, tableCell(spot.freeMb(), megabytes), freeAt, ty, ink);
+                figure(g, pen, tableCell(spot.freeMb(), megabytes), freeAt + freeW, ty, ink);
             }
-            pen.say(g, tableHolds(spot), holdsAt, ty, ink);
+            pen.say(g, pen.fit(tableHolds(spot), holdsW), holdsAt, ty, ink);
             rowMap.add(i);
             ty += step;
+        }
+        // A line between one column and the next, from the headings to the last row.
+        for (final int column : new int[] {sizeAt, freeAt, holdsAt}) {
+            g.fill(column - TABLE_GAP / 2, f.y(), column - TABLE_GAP / 2 + 1, ty - 1, columnRule);
         }
         ty += step / 2;
         final DiskChoices.Pick chosen = picks.isEmpty() ? null : picks.get(Math.min(selection, picks.size() - 1));
@@ -464,6 +419,12 @@ final class InstallerDiskPages {
         return swap == null ? says : says + " " + of(InstallerScreenTexts.PLAN_SWAP.with(tableSize(swap.sizeMb())));
     }
 
+    /* A figure of the table, or the heading over it, its end at {@code right}. */
+    private static void figure(final GuiGraphics g, final IInstallerPen pen, final String words, final int right,
+                               final int y, final int ink) {
+        pen.say(g, words, right - pen.width(words), y, ink);
+    }
+
     /* A size in the table: whole megabytes as Setup gives them, or gigabytes when megabytes do not fit. */
     static String tableCell(final long mb, final boolean megabytes) {
         return megabytes ? mb + " MB" : tableSize(mb);
@@ -496,13 +457,20 @@ final class InstallerDiskPages {
         return widest;
     }
 
-    /* Whether every row's name fits beside the size columns when the sizes are given in megabytes. */
-    private static boolean columnsFit(final IInstallerPen pen, final List<DiskChoices.Pick> picks,
-                                      final Map<Integer, String> letters, final int width, final boolean megabytes) {
+    /* The width of the names: the widest row's, or the column's heading. */
+    private static int namesWidth(final IInstallerPen pen, final List<DiskChoices.Pick> picks,
+                                  final Map<Integer, String> letters) {
         int names = pen.width(of(InstallerScreenTexts.COLUMN_DISK));
         for (int i = 0; i < picks.size(); i++) {
             names = Math.max(names, pen.width(tableName(picks.get(i), letters.getOrDefault(i, ""))));
         }
+        return names;
+    }
+
+    /* Whether every row's name fits beside the size columns when the sizes are given in megabytes. */
+    private static boolean columnsFit(final IInstallerPen pen, final List<DiskChoices.Pick> picks,
+                                      final Map<Integer, String> letters, final int width, final boolean megabytes) {
+        final int names = namesWidth(pen, picks, letters);
         final int figures = sizeWidth(pen, picks, false, megabytes, of(InstallerScreenTexts.COLUMN_SIZE))
                 + sizeWidth(pen, picks, true, megabytes, of(InstallerScreenTexts.COLUMN_FREE))
                 + holdsWidth(pen, picks) + TABLE_GAP * 2;
@@ -530,7 +498,7 @@ final class InstallerDiskPages {
      * The letter Frames gives each partition it reads, C: first and on past the D: of the CD drive, in the order the
      * disks and their partitions lie; keyed by the pick's place.
      */
-    private static Map<Integer, String> framesLetters(final List<DiskChoices.Pick> picks) {
+    static Map<Integer, String> framesLetters(final List<DiskChoices.Pick> picks) {
         final Map<Integer, String> letters = new HashMap<>();
         char next = FIRST_LETTER;
         for (int i = 0; i < picks.size(); i++) {
@@ -545,8 +513,8 @@ final class InstallerDiskPages {
     }
 
     /* One row of Frames XP's list: a partition with its letter, its file system, its size and what is free in it. */
-    private static void xpRow(final GuiGraphics g, final IInstallerPen pen, final int x, final int w, final int y,
-                              final DiskChoices.Pick pick, final String letter, final int ink) {
+    static void xpRow(final GuiGraphics g, final IInstallerPen pen, final int x, final int w, final int y,
+                      final DiskChoices.Pick pick, final String letter, final int ink) {
         final DiskSpot spot = pick.spot();
         final int sizeEnds = x + w * XP_SIZE_ENDS / 100;
         if (spot.isFree()) {
@@ -557,9 +525,13 @@ final class InstallerDiskPages {
         if (!letter.isEmpty()) {
             pen.say(g, letter, x + w * XP_LETTER_AT / 100, y, ink);
         }
-        pen.say(g, of(InstallerScreenTexts.XP_PARTITION.with(spot.number(), xpFileSystem(spot))),
-                x + w * XP_NAME_AT / 100, y, ink);
-        pen.sayRight(g, spot.sizeMb() + " MB", sizeEnds, y, ink);
+        final String called = spot.label().isEmpty() ? spot.holds() : spot.label();
+        final String size = spot.sizeMb() + " MB";
+        final int nameX = x + w * XP_NAME_AT / 100;
+        pen.say(g, pen.fit(of(called.isEmpty() ? InstallerScreenTexts.XP_PARTITION.with(spot.number(),
+                xpFileSystem(spot)) : InstallerScreenTexts.XP_PARTITION_NAMED.with(spot.number(), called,
+                xpFileSystem(spot))), sizeEnds - pen.width(size) - 6 - nameX), nameX, y, ink);
+        pen.sayRight(g, size, sizeEnds, y, ink);
         if (!letter.isEmpty()) {
             pen.say(g, of(InstallerScreenTexts.XP_PARTITION_FREE.with(spot.freeMb())), sizeEnds + 8, y, ink);
         }
@@ -584,8 +556,8 @@ final class InstallerDiskPages {
     }
 
     /* Where Frames XP is going, as its note names it: the partition's letter, or the unpartitioned space. */
-    private static String whereXp(final InstallerFlow flow, final List<DiskChoices.Pick> picks,
-                                  final Map<Integer, String> letters) {
+    static String whereXp(final InstallerFlow flow, final List<DiskChoices.Pick> picks,
+                          final Map<Integer, String> letters) {
         if (picks.isEmpty()) {
             return "";
         }
@@ -595,7 +567,7 @@ final class InstallerDiskPages {
                 : letters.getOrDefault(chosen, "Partition" + spot.number());
     }
 
-    private static String schemeWord(final PartitionScheme scheme) {
+    static String schemeWord(final PartitionScheme scheme) {
         return scheme.serializedName().toUpperCase(Locale.ROOT);
     }
 
@@ -712,7 +684,7 @@ final class InstallerDiskPages {
         }
         final InstallerFlow.Disk target = flow.target();
         final int disk = target == null ? 0 : diskIndexOf(flow, target.slot());
-        return "/dev/sd" + (char) ('a' + disk) + spot.number();
+        return "/dev/" + LinuxDisks.partition(flow.linuxDisks().name(disk), spot.number());
     }
 
     /* Whether the system's partition was made in what was free space before. */
@@ -843,6 +815,19 @@ final class InstallerDiskPages {
                 return 0L;
             }
             return Math.max(1L, Math.min(this.mostMb, Long.parseLong(this.typed)));
+        }
+
+        /** It written down, as another player's screen at the machine reads it; {@link #read} reads it back. */
+        List<String> written() {
+            return List.of(Integer.toString(this.slot), Long.toString(this.startMb), Long.toString(this.mostMb),
+                    this.typed);
+        }
+
+        /** What {@link #written} wrote; null for nothing being sized. */
+        @Nullable
+        static Sizing read(final List<String> written) {
+            return written.size() < 4 ? null : new Sizing(Integer.parseInt(written.get(0)),
+                    Long.parseLong(written.get(1)), Long.parseLong(written.get(2)), written.get(3));
         }
 
         /** With another figure typed. */

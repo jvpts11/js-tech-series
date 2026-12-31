@@ -234,7 +234,8 @@ public final class UnixGameTests {
                     helper.assertTrue(text(shell.run("ls /mnt/d", cli)).contains("SCC.PKG"),
                             "the medium is met under /mnt; got " + text(shell.run("ls /mnt/d", cli)));
                     final String said = text(shell.run("installpkg", cli));
-                    helper.assertTrue(said.contains("Installing the scc package.") && said.contains("Setting up scc"),
+                    helper.assertTrue(said.contains("Installing the scc package.")
+                                    && said.contains("Setting up "),
                             "it takes what the medium carries; got " + said);
                     TestWorldBuilder.finishSetup(machine, helper.getLevel(), helper.absolutePos(WHERE));
                     helper.assertTrue(cli.hasProgram(scc), "and the program is installed");

@@ -21,7 +21,9 @@ CREATE VIEW low_iron AS QUERY items WHERE item = iron_ingot AND qty < 100
 
 As views ficam no Mainframe, então qualquer computador da rede pode usar. O nome é uma palavra só, com até 64 caracteres, e tanto faz maiúscula ou minúscula. Se já existir uma view com aquele nome, a nova entra no lugar dela. Já uma view, um procedimento e um job podem ter o mesmo nome sem problema. Só não dê a uma view o nome de uma tabela, como items: a partir daí, QUERY items passaria a rodar a sua view.
 
-O que você escreve depois do nome mexe nas linhas que a view devolve. QUERY low_iron WHERE qty < 20 ORDER BY qty LIMIT 5 roda a view, fica só com as linhas com menos de 20 barras, coloca em ordem e mostra as cinco primeiras. Você usa as colunas que a própria view mostra. E se a view já tiver um LIMIT dela, ele vem primeiro: o seu WHERE só olha as linhas que sobraram. O que não dá é colocar uma view depois do FROM de um QUERY ([](jsc:databases_tables)).
+O que você escreve depois do nome mexe nas linhas que a view devolve. QUERY low_iron WHERE qty < 20 ORDER BY qty LIMIT 5 roda a view, fica só com as linhas com menos de 20 barras, coloca em ordem e mostra as cinco primeiras. Você usa as colunas que a própria view mostra. E se a view já tiver um LIMIT dela, ele vem primeiro: o seu WHERE só olha as linhas que sobraram. Uma view também vai depois do FROM, como uma tabela: QUERY item, qty FROM low_iron WHERE qty < 20, ou junto com uma tabela sua num JOIN ([](jsc:databases_tables)). Só não dá com uma view que não lê nada, como a de um CRAFT.
+
+Para guardar a view dentro de um banco de dados, coloque o nome dele na frente, como em CREATE VIEW scores.best AS QUERY MAX(points) FROM plays. Aí a instrução acha as tabelas desse banco só pelo nome delas. Você lê a view como scores.best de qualquer lugar, ou só como best quando está usando aquele banco, e ela some junto quando o banco é apagado.
 
 Para ter views, você precisa de um motor que guarde elas: o Midsoft IQL Server, o Prophet Database, ou o Prophet YourIQL da versão 5.0 em diante. O NextgreIQL não aceita ([](jsc:iql_engines_overview)).
 
@@ -37,8 +39,8 @@ Table: As respostas para views
 
 ## Se algo der errado
 
-> [!PROBLEM] CREATE espera VIEW, PROCEDURE ou JOB
-> Depois de CREATE vai uma dessas três palavras.
+> [!PROBLEM] A resposta começa com "CREATE cria um DATABASE, uma TABLE, uma VIEW".
+> A palavra depois de CREATE não é nenhuma das que a mensagem lista. Para uma view, escreva VIEW.
 
 > [!PROBLEM] CREATE VIEW precisa de um nome e de um corpo AS
 > Escreva um nome depois de VIEW, e então AS e a instrução. Vale o mesmo para PROCEDURE e JOB.

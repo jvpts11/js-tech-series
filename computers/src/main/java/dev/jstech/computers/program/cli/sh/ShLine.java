@@ -37,11 +37,30 @@ public record ShLine(List<Stage> stages, String from, String into, boolean appen
     /** What a shell calls the end of the line when it is the thing that came too soon. */
     private static final String NEWLINE = "newline";
 
-    /** One command of a line: the word that names it and the words after it. */
-    public record Stage(String word, List<String> args) {
+    /** The name after an arrow that means where the output goes already, as the {@code &1} of {@code 2>&1} does. */
+    private static final String GLASS = "&";
+
+    /**
+     * One command of a line: the word that names it and the words after it.
+     *
+     * @param errors    where what it complains of goes: empty for the glass, {@code &1} for wherever its output goes,
+     *                  or the file {@code 2>} named
+     * @param addErrors whether that file is added to rather than replaced
+     */
+    public record Stage(String word, List<String> args, String errors, boolean addErrors) {
 
         public Stage {
             args = List.copyOf(args);
+        }
+
+        /** One whose complaints go to the glass, as every command's do unless its line says otherwise. */
+        public Stage(final String word, final List<String> args) {
+            this(word, args, "", false);
+        }
+
+        /** Whether what it complains of goes along with what it prints, into the pipe or the file. */
+        public boolean errorsWithOutput() {
+            return this.errors.startsWith(GLASS);
         }
     }
 
@@ -72,6 +91,8 @@ public record ShLine(List<Stage> stages, String from, String into, boolean appen
         String into = "";
         String intoArrow = "";
         boolean append = false;
+        String errors = "";
+        boolean addErrors = false;
         boolean afterPipe = false;
         for (int i = 0; i < tokens.size(); i++) {
             final ShWord token = tokens.get(i);
@@ -88,7 +109,9 @@ public record ShLine(List<Stage> stages, String from, String into, boolean appen
                     // Only the last command's output is caught in a file; one before a pipe has none to catch.
                     return malformed(stages, from, into, append, intoArrow);
                 }
-                addStage(stages, words);
+                addStage(stages, words, errors, addErrors);
+                errors = "";
+                addErrors = false;
                 afterPipe = true;
                 continue;
             }
@@ -120,7 +143,10 @@ public record ShLine(List<Stage> stages, String from, String into, boolean appen
                     return malformed(stages, from, into, append, redirection.mark());
                 }
                 from = named;
-            } else {
+            } else if (redirection.errors()) {
+                errors = named;
+                addErrors = redirection.append();
+            } else if (!named.startsWith(GLASS)) {
                 into = named;
                 intoArrow = redirection.mark();
                 append = redirection.append();
@@ -129,7 +155,7 @@ public record ShLine(List<Stage> stages, String from, String into, boolean appen
         if (afterPipe) {
             return malformed(stages, from, into, append, NEWLINE);
         }
-        addStage(stages, words);
+        addStage(stages, words, errors, addErrors);
         return new ShLine(stages, from, into, append, "");
     }
 
@@ -140,7 +166,8 @@ public record ShLine(List<Stage> stages, String from, String into, boolean appen
 
     /** Whether it is the plain one-command line a shell has always had. */
     public boolean isSimple() {
-        return this.stages.size() == 1 && this.from.isEmpty() && this.into.isEmpty();
+        return this.stages.size() == 1 && this.from.isEmpty() && this.into.isEmpty()
+                && this.stages.getFirst().errors().isEmpty();
     }
 
     /** Whether anything at all is to be written to a file. */
@@ -153,29 +180,32 @@ public record ShLine(List<Stage> stages, String from, String into, boolean appen
         return new ShLine(stages, from, into, append, badToken);
     }
 
-    private static void addStage(final List<Stage> stages, final List<String> words) {
+    private static void addStage(final List<Stage> stages, final List<String> words, final String errors,
+                                 final boolean addErrors) {
         if (!words.isEmpty()) {
-            stages.add(new Stage(words.get(0), new ArrayList<>(words.subList(1, words.size()))));
+            stages.add(new Stage(words.get(0), new ArrayList<>(words.subList(1, words.size())), errors, addErrors));
             words.clear();
         }
     }
 
     /**
-     * One arrow: which way it points, whether it adds, the arrow itself, and the name written against it when
-     * there was one.
+     * One arrow: which way it points, whether it adds, whether it is the complaints it catches, the arrow itself, and
+     * the name written against it when there was one.
      */
-    private record Redirection(boolean reading, boolean append, String mark, String name) {
+    private record Redirection(boolean reading, boolean append, boolean errors, String mark, String name) {
     }
 
     private static Redirection redirectionOf(final String token) {
-        if (token.startsWith(">>")) {
-            return new Redirection(false, true, ">>", token.substring(2));
+        final boolean errors = token.startsWith(ShWord.ERRORS);
+        final String arrow = errors ? token.substring(1) : token;
+        if (arrow.startsWith(">>")) {
+            return new Redirection(false, true, errors, ">>", arrow.substring(2));
         }
-        if (token.startsWith(">")) {
-            return new Redirection(false, false, ">", token.substring(1));
+        if (arrow.startsWith(">")) {
+            return new Redirection(false, false, errors, ">", arrow.substring(1));
         }
-        if (token.startsWith("<")) {
-            return new Redirection(true, false, "<", token.substring(1));
+        if (arrow.startsWith("<")) {
+            return new Redirection(true, false, false, "<", arrow.substring(1));
         }
         return null;
     }

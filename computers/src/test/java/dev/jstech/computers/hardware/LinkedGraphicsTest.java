@@ -80,6 +80,21 @@ class LinkedGraphicsTest {
     }
 
     @Test
+    void of_pascalOnAnOlderBridge_givesLessThanOnTheHighBandwidthOne() {
+        final GpuSpec pascal = new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_3_0, 2560, 8192, 180)
+                .on(Microarchitectures.PASCAL, "GP104", 1607).linking(GpuLink.SLX);
+        final List<IExpansionCardSpec> pair = List.of(pascal, pascal);
+        final LinkedGraphics older = LinkedGraphics.of(pair, lanes(2, SlotWidth.X8), SLX_2);
+        final LinkedGraphics wide = LinkedGraphics.of(pair, lanes(2, SlotWidth.X8),
+                new GpuBridgeSpec(GpuLink.SLX, 2, true));
+
+        assertNotNull(older);
+        assertNotNull(wide);
+        assertEquals(1.5, older.gain(), 1e-9);
+        assertEquals(1.8, wide.gain(), 1e-9);
+    }
+
+    @Test
     void of_evlink_poolsTheMemory() {
         final GpuSpec v100 = new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_3_0, 5120, 32768, 250)
                 .on(Microarchitectures.VOLTA, "GV100", 1380).linking(GpuLink.EVLINK);

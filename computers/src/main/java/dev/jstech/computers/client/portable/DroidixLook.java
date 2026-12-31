@@ -51,18 +51,17 @@ public final class DroidixLook implements IMobileLook {
     private static final double WAVE_STAYS = 2_400.0;
     private static final float CREST = 5;
     /**
-     * Its colours, as the K0.11 pages drew them: the inks of the light look, the shade's, the store's blue, the droid's
-     * green, the 2009 lock's slider and foot, the cards, the search bars, the drawer and the dock; and the quick
-     * settings' and the charging wave's, as the approved pictures drew them.
+     * Its colours: the inks of the light look, the shade's, the droid's green, the 2009 lock's slider and foot, the
+     * cards, the search bars, the drawer and the dock; and the quick settings' and the charging wave's.
      */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/droidix",
             new Colours(0xFFFFFFFF, 0xFF000000, 0xFF20242A, 0xFF7A8090, 0xFF7FD0FF, 0xFFA0A8B0, 0xFF1A73E8,
                     0xFF3DDC84, 0xFF06100A, 0xFF1F5A38, 0x28FFFFFF, 0xC8000000, 0xFF1A1A1A, 0xFF4A4A4A, 0xFF5A5A5A,
                     0xFF8A8A8A, 0xFF3A9A3A, 0xFFC0C0C0, 0xD7FFFFFF, 0xFF5A6070, 0xDCFFFFFF, 0xFF6A6A6A, 0xAA000000,
                     0xFF2A2C30, 0xFF6A6E76, 0x3CFFFFFF, 0xE6FFFFFF, 0xFF606060, 0xC8FFFFFF, 0xFF6A7080, 0xFF181A1E,
-                    0xFF2A3A44, 0xFF2C3036, 0xFFEEF0F4, 0xFFE8F0FE, 0xFF101010, 0x5A000000, 0xFF7FD04A, 0xFFF2F3F5,
+                    0xFF2A3A44, 0xFF2C3036, 0xFF101010, 0x5A000000, 0xFF7FD04A, 0xFFF2F3F5,
                     0xFFDCDDE1, 0xFF5A5A60, 0xFF4A94FF, 0xF01E2126, 0xFF1FA595, 0xC03DA0FF,
-                    0x803DA0FF, 0xFFF7F7F8, 0xFF121417));
+                    0x803DA0FF, 0xFFF7F7F8, 0xFF121417, 0x96080B10));
 
     DroidixLook(final MobileSystem system, final MobileStyle how) {
         this.system = system;
@@ -88,7 +87,7 @@ public final class DroidixLook implements IMobileLook {
                 drawer(c, f);
             }
             case SWITCHER -> {
-                MobileParts.wallpaper(c, f);
+                ground(c, f);
                 SwitcherView.paint(c, f, this, SwitcherView.Style.CLOSED_TOGETHER, this::icon);
             }
             case HOME, START -> home(c, f);
@@ -189,7 +188,7 @@ public final class DroidixLook implements IMobileLook {
             status(c, f, true);
             return;
         }
-        MobileParts.wallpaper(c, f);
+        ground(c, f);
         final boolean dark = darkHome();
         final float top = status(c, f, dark);
         final int ink = dark ? k.white() : k.darkInk();
@@ -234,7 +233,7 @@ public final class DroidixLook implements IMobileLook {
     /* The home: the clock, the apps on a grid, and the year's foot: the drawer, the dock or the search bar. */
     private void home(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
-        MobileParts.wallpaper(c, f);
+        ground(c, f);
         final boolean dark = darkHome();
         final float top = status(c, f, dark);
         final int ink = dark ? k.white() : k.darkInk();
@@ -382,6 +381,8 @@ public final class DroidixLook implements IMobileLook {
         if (system != MobileSystem.DROIDIX_2009) {
             y = quick(c, f, y, ink, soft, pale);
         }
+        // What the store is bringing stands first, as everything that goes on does in Droidix's shade.
+        y = DroidixStore2009.ongoing(c, f, y);
         final List<PortableAlert> alerts = f.alerts();
         final int rows = Math.max(1, (int) ((c.height() - y - 14) / 30));
         for (int n = f.scroll(); n < alerts.size() && n < f.scroll() + rows; n++) {
@@ -465,45 +466,20 @@ public final class DroidixLook implements IMobileLook {
     }
 
     /*
-     * The Droidix Store: what the Mirror serves for Droidix, the systems' own and those players made, each free, to
-     * install or to open. That of 2019 has its tabs.
+     * The Droidix Store: what the Mirror serves for Droidix, the systems' own and those players made, each with a page
+     * of its own, as the store of its year had it.
      */
     private void store(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
-        final float w = c.width();
-        final boolean night = how.night();
-        final int ink = night ? k.white() : k.darkInk();
-        c.rect(0, 0, w, c.height(), night ? k.shadeGround() : k.white());
-        final float top = status(c, f, night);
-        if (system == MobileSystem.DROIDIX_2019) {
-            StorePages.droidix(c, f, top, night, this::icon);
-            return;
-        }
-        c.rounded(5, 15, w - 10, 13, 6, night ? k.shadeRow() : k.storeSearch(), null);
-        c.text(MobileParts.say(MobileFamily.DROIDIX.store().text()), 12, 18, k.cardWords(), MobileCanvas.SMALL);
-        final String note = StoreShelf.note(f);
-        c.text(c.fit(!note.isEmpty() ? note : MobileTexts.say(f.mirror() ? MobileTexts.FROM_THE_MIRROR
-                : MobileTexts.MIRROR_OUT_OF_REACH), w - 12, MobileCanvas.NORMAL), 6, 34, f.mirror() ? ink : k.softInk(),
-                MobileCanvas.NORMAL, Align.LEFT, f.mirror());
-        final List<StoreShelf.Item> items = StoreShelf.all(f);
-        float y = 48;
-        for (int n = f.scroll(); n < items.size() && y + 29 <= c.height(); n++) {
-            final StoreShelf.Item item = items.get(n);
-            final boolean installed = item.does() == StoreShelf.Does.OPEN;
-            final String word = MobileTexts.say(StoreShelf.word(item.does()));
-            final float bw = c.width(word, MobileCanvas.SMALL) + 8;
-            icon(c, item.glyph(), 6, y, style.size());
-            c.text(c.fit(item.name(), w - bw - 40, MobileCanvas.SMALL), 32, y + 3, ink, MobileCanvas.SMALL, Align.LEFT,
-                    true);
-            c.text(c.fit(item.byPlayer() ? item.maker() : MobileTexts.say(MobileTexts.FREE), w - bw - 40,
-                    MobileCanvas.SMALL), 32, y + 12, k.softInk(), MobileCanvas.SMALL);
-            if (item.tap() != null) {
-                c.rounded(w - bw - 5, y + 6, bw, 11, 5, installed ? k.openFill() : k.storeBlue(), null);
-                c.text(word, w - bw / 2 - 5, y + 8.5F, installed ? k.storeBlue() : k.white(), MobileCanvas.SMALL,
-                        Align.CENTRE, false);
-                c.press(w - bw - 5, y + 6, bw, 11, item.tap());
+        switch (system) {
+            case DROIDIX_2009 -> DroidixStore2009.paint(c, f, status(c, f, true), kit, this::icon);
+            // Its page's cover goes up under the status bar, which is drawn over it again.
+            case DROIDIX_2014 -> DroidixStore2014.paint(c, f, 10, kit, this::icon, () -> status(c, f, true));
+            default -> {
+                final boolean night = how.night();
+                c.rect(0, 0, c.width(), c.height(), night ? k.shadeGround() : k.white());
+                DroidixStore2019.paint(c, f, status(c, f, night), kit, this::icon, night);
             }
-            y += 29;
         }
     }
 
@@ -579,6 +555,14 @@ public final class DroidixLook implements IMobileLook {
         return 10;
     }
 
+    /* The wallpaper; darkened with dark mode, as the words over it are light then whatever picture it is. */
+    private void ground(final MobileCanvas c, final MobileFrame f) {
+        MobileParts.wallpaper(c, f);
+        if (system == MobileSystem.DROIDIX_2019 && how.night()) {
+            c.rect(0, 0, c.width(), c.height(), COLOURS.get().nightOver());
+        }
+    }
+
     /* Whether the words over its wallpaper are light: on the dark ones of its first two looks, and with dark mode. */
     private boolean darkHome() {
         return system != MobileSystem.DROIDIX_2019 || how.night();
@@ -589,8 +573,7 @@ public final class DroidixLook implements IMobileLook {
         if (OwnIcons.draw(c, style, glyph, x, y, size)) {
             return;
         }
-        final int texels = style.size() * 2;
-        c.picture(MobileArt.icon(style, glyph), texels, texels, x, y, size, size);
+        style.draw(c, glyph, x, y, size);
     }
 
     private static String day(final MobileFrame f) {
@@ -603,9 +586,9 @@ public final class DroidixLook implements IMobileLook {
                            int track, int trackEdge, int endTab, int unlockWord, int unlockTab, int dayGrey, int card,
                            int cardWords, int searchBar, int searchWords, int drawerFoot, int drawerButton,
                            int drawerEdge, int dockLine, int drawerDisc, int drawerDots, int lightBar,
-                           int lightBarWords, int shadeGround, int toggle, int shadeRow, int storeSearch, int openFill,
+                           int lightBarWords, int shadeGround, int toggle, int shadeRow,
                            int statusInk, int statusBand, int batteryFill, int shadePale, int tileOff, int tileMark,
                            int tileOn, int nightCard, int teal, int wave, int waveBehind, int drawerLight,
-                           int drawerNight) {
+                           int drawerNight, int nightOver) {
     }
 }

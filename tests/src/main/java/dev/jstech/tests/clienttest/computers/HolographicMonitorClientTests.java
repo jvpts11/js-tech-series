@@ -120,6 +120,15 @@ public final class HolographicMonitorClientTests {
                 // Clear of the plinth's power button, low in the middle of its front.
                 .thenRightClickFront(SETTLE, FAR_PLINTH, 12, 20)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                // Framed as a projection, and the same picture over the plinth in the world.
+                .thenScreenshot(SETTLE * 4, "holographic-open")
+                .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .thenAwaitNoScreen(SCREEN_WAIT)
+                .thenTeleport(SETTLE, FAR_PLINTH.east(2), Direction.WEST)
+                .thenScreenshot(LIT, "holographic-desktop")
+                .thenTeleport(SETTLE, FAR_PLAYER, Direction.WEST)
+                .thenRightClickFront(SETTLE, FAR_PLINTH, 12, 20)
+                .thenAwaitScreen(DesktopScreen.class, SCREEN_WAIT)
                 .thenWaitUntilServer(level -> mainframe(ctx, level).networkUuid() != null, SCREEN_WAIT,
                         "the Mainframe to own its network", level -> "running " + mainframe(ctx, level).isRunning())
                 .thenServer(0, level -> mainframeId[0] = ShortId.of(mainframe(ctx, level).nodeUuid().asString()))

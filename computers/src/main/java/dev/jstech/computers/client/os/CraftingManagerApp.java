@@ -203,6 +203,8 @@ public final class CraftingManagerApp implements IDesktopApp {
     private static final int PICKER_TITLE_H = 14;
     /* The "into" button's edges, left clear of its label. */
     private static final int INTO_EDGES = 6;
+    /* What a button of the bar has round its words. */
+    private static final int BUTTON_EDGES = 10;
 
     private static final ProgramWindows<CraftingManagerApp> WINDOWS = new ProgramWindows<>();
 
@@ -283,6 +285,17 @@ public final class CraftingManagerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .number("into", () -> this.into, told -> this.into = told)
+                .numbers("picked", () -> this.selectedRefs, told -> {
+                    this.selectedRefs.clear();
+                    this.selectedRefs.addAll(told);
+                })
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         // A closed window must not stay reachable or keep absorbing late replies.
         WINDOWS.closed(host, this);
@@ -301,7 +314,7 @@ public final class CraftingManagerApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return 380;
+        return 470;
     }
 
     @Override
@@ -632,11 +645,18 @@ public final class CraftingManagerApp implements IDesktopApp {
                 hasCard && disk, hasCard && anySelected && disk,
                 hasCard && anySelected, hasCard && anySelected,
         };
-        // The "into" button takes twice a plain one: it names the place.
+        // Each button is as wide as its words, and "into", which names a place, takes all that is left of the bar.
         final int unit = (width - PAD * (bar.length + 1)) / (bar.length + 1);
+        int words = 0;
+        for (int i = 0; i < bar.length; i++) {
+            words += i == 1 || lastFont == null ? 0 : lastFont.width(bar[i].label()) + BUTTON_EDGES;
+        }
+        final int left = width - PAD * (bar.length + 1) - words;
+        final boolean fits = lastFont != null && left >= unit;
         int bx = x + PAD;
         for (int i = 0; i < bar.length; i++) {
-            final int w = i == 1 ? unit * 2 : unit;
+            final int w = i == 1 ? fits ? left : unit * 2
+                    : fits ? lastFont.width(bar[i].label()) + BUTTON_EDGES : unit;
             bar[i].setVisible(recipes);
             bar[i].setEnabled(loaded && enabled[i]);
             bar[i].setBounds(bx, barY + PAD, w, BTN_H);

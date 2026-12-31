@@ -3,10 +3,10 @@
   "category": "misc",
   "key": {
     "A": {
-      "item": "jscore:solder_wire"
+      "tag": "c:wires/solder"
     },
     "B": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     "P": {
       "tag": "minecraft:planks"

@@ -12,7 +12,6 @@ import dev.jstech.computers.api.machine.IComputer;
 import dev.jstech.computers.api.machine.IOwnMainframeModule;
 import dev.jstech.computers.api.machine.MainframeModuleBehaviour;
 import dev.jstech.computers.api.machine.OwnMainframeModule;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.machine.OpenComputer;
 import dev.jstech.computers.os.IOsHost;
 import java.util.Optional;
@@ -70,8 +69,8 @@ public final class BroughtModuleBlockEntity extends AbstractMainframeModuleBlock
 
     @Override
     public Optional<IComputer> computer() {
-        final MainframeBlockEntity mainframe = level == null || level.isClientSide() ? null : mainframe();
-        return mainframe == null ? Optional.empty() : OpenComputer.of((IOsHost) mainframe);
+        final IOsHost mainframe = level == null || level.isClientSide() ? null : mainframe();
+        return mainframe == null ? Optional.empty() : OpenComputer.of(mainframe);
     }
 
     @Override

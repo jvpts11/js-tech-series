@@ -10,7 +10,6 @@ package dev.jstech.computers.villager;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.os.BoardFirmware;
-import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
@@ -29,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -125,8 +125,7 @@ public final class ComputerTrades {
             final Era era = eraOf(level);
             final List<VillagerTrades.ItemListing> list = trades.get(level);
             list.add(sell(level, random -> pick(random, programs(era), InstallerStacks::forProgram), PROGRAM, USES));
-            list.add(sell(level, random -> pick(random, systems(era), InstallerStacks::forSystem), SYSTEM,
-                    SYSTEM_USES));
+            list.add(sell(level, random -> pick(random, systems(era), ItemStack::copy), SYSTEM, SYSTEM_USES));
             list.add(buy(level, InstallerStacks.blank(InstallMedia.forProgram(era, ProgramKind.APP)), MEDIA));
             if (level == 1) {
                 list.add(buy(level, Items.PAPER, PAPER));
@@ -193,10 +192,12 @@ public final class ComputerTrades {
                 .sorted(Comparator.comparing(program -> program.id().toString())).toList();
     }
 
-    /* The systems of {@code era}, by id. */
-    private static List<OsDef> systems(final Era era) {
+    /* The discs of the systems of {@code era}, by id: each one's installer, and the one by hand where there is one. */
+    private static List<ItemStack> systems(final Era era) {
         return OsRegistry.oses().stream().filter(os -> HardwareEra.withParts(os.minEra()) == era)
-                .sorted(Comparator.comparing(os -> os.id().toString())).toList();
+                .sorted(Comparator.comparing(os -> os.id().toString()))
+                .flatMap(os -> Stream.of(InstallerStacks.forSystem(os), InstallerStacks.byHand(os)))
+                .filter(disc -> !disc.isEmpty()).toList();
     }
 
     /* The parts of {@code era} a technician sells or buys, by id. */

@@ -1,0 +1,44 @@
+@using OverworldPortal
+<table width="100%" background="top.pix" cellpadding="4"><tr>
+<td width="30"><a href="/"><img src="item:minecraft:iron_pickaxe" width="24" height="24" alt="Overworld Portal"></a></td>
+<td nowrap><font size="5" color="#c00000">OVERWORLD</font><font size="4" color="#404040">PORTAL</font></td>
+<td align="right"><input size="20" @bind="query"> <button @onclick="Search">Search</button></td>
+</tr></table>
+<table cellspacing="1" cellpadding="3"><tr>
+<td width="4"></td>
+@foreach (string tab in Tabs()) {
+<td bgcolor="@Ground(tab)" align="center"><a href="@Address(tab)"><font color="@Ink(tab)">@tab</font></a></td>
+}
+</tr></table>
+<table width="100%" bgcolor="#c00000" height="2"><tr><td></td></tr></table>
+@if (searched != "") {
+<table width="100%" cellpadding="4"><tr><td><b>Found for @searched</b></td></tr>
+@foreach (Story story in Found()) {<tr><td>@story.Title</td></tr>}
+@if (Found().Count == 0) {<tr><td>Nothing in the news says that.</td></tr>}
+</table>
+}
+@code {
+    public string Open = "Home";
+    string query = "";
+    string searched = "";
+    List<string> Tabs() {
+        List<string> tabs = new List<string>();
+        foreach (string one in "Home Mail News Weather Stock Maps Chat".Split(' ')) { tabs.Add(one); }
+        return tabs;
+    }
+    string Ground(string tab) { return tab == Open ? "#c00000" : "#f0a020"; }
+    string Ink(string tab) { return tab == Open ? "#ffffff" : "#402000"; }
+    string Address(string tab) {
+        if (tab == "Home") { return "/"; }
+        if (tab == "News" || tab == "Weather" || tab == "Stock") { return "/" + tab.ToLower(); }
+        return "http://" + tab.ToLower() + "/";
+    }
+    void Search() { searched = query; }
+    List<Story> Found() {
+        List<Story> found = new List<Story>();
+        foreach (Story story in Portal.News) {
+            if (story.Title.ToLower().Contains(searched.ToLower())) { found.Add(story); }
+        }
+        return found;
+    }
+}

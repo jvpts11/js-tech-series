@@ -21,10 +21,12 @@ import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.client.os.TabbedWindowLook.FIELD_H;
@@ -46,6 +48,10 @@ final class CryptoWalletPay {
     @Nullable
     private SoukPayload.PayOpen asked;
     private long doneUntil;
+    /* Why the payment was not made, said in the window itself; empty while there is nothing to say. */
+    private String refusal = "";
+    /* How the payment ended, said in the window the moment it stays before it closes. */
+    private String ended = "";
 
     private static final int POPUP_W = 330;
     private static final int POPUP_H = 218;
@@ -56,6 +62,8 @@ final class CryptoWalletPay {
     /** The answer of a Coldkey's right button: sign; of its left: reject. */
     private static final int SIGNED = 1;
     private static final int REJECTED = 2;
+    /* The lines a refusal has between the PIN's field and the buttons. */
+    private static final int REFUSAL_LINES = 2;
 
     /** The window of the wallet at {@code host}, which asks the computer for what is pressed through {@code ask}. */
     CryptoWalletPay(final IHostAddress host, final Consumer<WalletRequestPayload> ask) {
@@ -85,20 +93,33 @@ final class CryptoWalletPay {
         doneUntil = 0L;
         pin.set("");
         final boolean coldkey = Coldkeys.names(payment.wallet());
+        // A wallet that holds less than is asked cannot pay: said at once, with nothing to press.
+        final boolean enough = coldkey || !shortOf(payment);
+        refusal = enough ? "" : GameText.resolve(CryptoWalletTexts.NOTE_TOO_MUCH);
         pin.setVisible(!coldkey);
-        pay.setEnabled(!coldkey);
+        pay.setEnabled(!coldkey && enough);
         popup.setPreferredSize(POPUP_W, coldkey ? COLDKEY_H : POPUP_H);
         popup.open();
     }
 
-    /** What the wallet answered: the window closes once paid or gone, and stays open on a wrong PIN. */
-    void answered(final int note) {
+    /**
+     * What the wallet answered, {@code words} being how the wallet says it: the window closes once paid or gone, and
+     * stays open on anything else, saying why in its own words rather than under the veil behind it.
+     */
+    void answered(final int note, final String words) {
         if (asked == null || !popup.isOpen()) {
             return;
         }
         if (note == WalletStatePayload.NOTE_PAID || note == WalletStatePayload.NOTE_PAY_GONE
                 || note == WalletStatePayload.NOTE_REJECTED) {
             doneUntil = Util.getMillis() + DONE_MILLIS;
+            refusal = "";
+            // Nothing more to fill in or press: the window says how it ended until it closes by itself.
+            ended = words;
+            pin.setVisible(false);
+            pay.setEnabled(false);
+        } else if (note != WalletStatePayload.NOTE_SIGN_ON_COLDKEY) {
+            refusal = words;
         }
         if (note == WalletStatePayload.NOTE_WRONG_PIN) {
             pin.set("");
@@ -124,7 +145,8 @@ final class CryptoWalletPay {
         final String vouched = p.certificate().isEmpty()
                 ? GameText.resolve(CryptoWalletPayTexts.NO_CERTIFICATE.with(p.site()))
                 : GameText.resolve(CryptoWalletPayTexts.CERTIFICATE.with(p.site(), p.certificate()));
-        Draw.text(g, font, Texts.clip(font, vouched, width - 22), left + 22, y + 15,
+        // Whether anybody vouches for the site is never cut off.
+        TextWrap.whole(g, font, vouched, left + 22, y + 15, width - 22,
                 p.certificate().isEmpty() ? SoukLook.amber() : SoukLook.green());
         y += 32;
         final boolean coldkey = Coldkeys.names(p.wallet());
@@ -166,9 +188,17 @@ final class CryptoWalletPay {
                     width - CryptoWalletColdkey.DEVICE_W - 16, TabbedWindowLook.LINE_H, skin.dim());
             CryptoWalletColdkey.drawDevice(g, font, skin, deviceX(), deviceY(), doneUntil > 0L,
                     CryptoWalletColdkey.amountOf(p.amount()), p.escrow());
+        } else if (doneUntil > 0L) {
+            TabbedWindowLook.paragraph(g, font, ended, left, y, width, ROW, SoukLook.green());
         } else {
             Draw.text(g, font, GameText.resolve(p.hasPin() ? CryptoWalletPayTexts.CONFIRM_PIN
                     : CryptoWalletPayTexts.CHOOSE_PIN), left, y, skin.text());
+            if (!refusal.isEmpty()) {
+                final List<FormattedCharSequence> lines = TabbedWindowLook.lines(font, refusal, width);
+                for (int i = 0; i < lines.size() && i < REFUSAL_LINES; i++) {
+                    Draw.text(g, font, lines.get(i), left, pin.y() + FIELD_H + 4 + i * ROW, SoukLook.red());
+                }
+            }
         }
     }
 
@@ -198,14 +228,20 @@ final class CryptoWalletPay {
     }
 
     private void confirm() {
-        if (asked == null || Coldkeys.names(asked.wallet())) {
+        // Enter in the PIN's field goes no further than the button would: a wallet short of the amount pays nothing.
+        if (asked == null || doneUntil > 0L || Coldkeys.names(asked.wallet()) || shortOf(asked)) {
             return;
         }
         send(0);
     }
 
+    /* Whether the wallet holds less than {@code payment} asks. */
+    private static boolean shortOf(final SoukPayload.PayOpen payment) {
+        return payment.balance() < payment.amount();
+    }
+
     private void refuse() {
-        if (asked != null && Coldkeys.names(asked.wallet())) {
+        if (asked != null && doneUntil <= 0L && Coldkeys.names(asked.wallet())) {
             send(REJECTED);
         }
         popup.close();
@@ -231,6 +267,9 @@ final class CryptoWalletPay {
     /* While a Coldkey is asked, its own left button rejects; the window's button only stops waiting for it. */
     private String rejectLabel() {
         final SoukPayload.PayOpen p = asked;
+        if (doneUntil > 0L) {
+            return GameText.resolve(CryptoWalletColdkeyTexts.CLOSE);
+        }
         return GameText.resolve(p != null && Coldkeys.names(p.wallet()) ? CryptoWalletTexts.CANCEL
                 : CryptoWalletPayTexts.REJECT);
     }

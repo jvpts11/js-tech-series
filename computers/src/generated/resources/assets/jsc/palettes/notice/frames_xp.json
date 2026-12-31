@@ -1,0 +1,11 @@
+{
+  "button": "#FFFFFFFF",
+  "buttonEdge": "#FF000000",
+  "card": "#FFFFFFE1",
+  "edge": "#FF000000",
+  "foot": "#FFFFFFE1",
+  "from": "#FF606060",
+  "mark": "#FF2A5AD0",
+  "title": "#FF000000",
+  "words": "#FF000000"
+}

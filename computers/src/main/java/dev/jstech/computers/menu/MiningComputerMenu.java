@@ -9,18 +9,25 @@ package dev.jstech.computers.menu;
 
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
 import dev.jstech.computers.gui.layout.MiningComputerLayout;
+import dev.jstech.computers.hardware.RigPower;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.menu.MenuOpening;
+import dev.jstech.core.text.TextKey;
+import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Menu for the Mining Computer (computers/docs/design/teracoin.md): its board, processor, memory, supply and disk, as
- * every computer's assembly is, and its risers, one for each of the board's x1 slots; its cards are seated in the
- * world, so none of them is a slot here. A riser a card stands on stays until its card is taken off.
+ * every computer's assembly is, its three more supplies, and its risers, one for each of the board's x1 slots; its
+ * cards are seated in the world, so none of them is a slot here. A riser a card stands on stays until its card is
+ * taken off.
  */
 public class MiningComputerMenu extends AbstractAssemblyComputerMenu {
 
@@ -37,6 +44,10 @@ public class MiningComputerMenu extends AbstractAssemblyComputerMenu {
                         final GuiLayout.SlotPosition at = layout.slotAt("riser_" + i);
                         into.add(new RiserSlot(rig.risers(), i, at.x(), at.y(), onBoard,
                                 index -> rig.cardPart(index) != null));
+                    }
+                    for (int place = 1; place < RigPower.PLACES; place++) {
+                        final GuiLayout.SlotPosition at = layout.slotAt("psu_" + place);
+                        into.add(new SupplySlot(rig.supplies(), place - 1, at.x(), at.y(), onBoard));
                     }
                 });
         this.rig = rig;
@@ -65,9 +76,53 @@ public class MiningComputerMenu extends AbstractAssemblyComputerMenu {
         return rig.cardPart(index);
     }
 
-    /** How many cards stand on the risers. */
-    public int seatedCards() {
-        return rig.seatedCards();
+    /** How the rig's supplies share its work. */
+    public RigPower power() {
+        return rig.sharing();
+    }
+
+    /** Whether a supply is in {@code place}, from 0. */
+    public boolean hasSupply(final int place) {
+        return !rig.supply(place).isEmpty();
+    }
+
+    /** How many of its supplies give the watts asked of them. */
+    public int suppliesGiving() {
+        int giving = 0;
+        for (int place = 0; place < RigPower.PLACES; place++) {
+            giving += hasSupply(place) && rig.sharing().works(place) ? 1 : 0;
+        }
+        return giving;
+    }
+
+    /** The place of the first supply that leaves a card without its watts, or -1 when every card has them. */
+    public int silentSupply() {
+        for (int riser = 0; riser < riserCount(); riser++) {
+            final int feeder = rig.sharing().feeder(riser);
+            if (cardOn(riser) != null && feeder >= 0 && !rig.sharing().works(feeder)) {
+                return feeder;
+            }
+        }
+        return -1;
+    }
+
+    /** How many cards stand on the risers with their watts. */
+    public int cardsFed() {
+        int fed = 0;
+        for (int riser = 0; riser < riserCount(); riser++) {
+            fed += cardOn(riser) != null && rig.sharing().feeds(riser) ? 1 : 0;
+        }
+        return fed;
+    }
+
+    /* A supply kept out of the places beside the first is told why as it is at the first. */
+    @Override
+    public List<Component> refusal(final Slot slot, final ItemStack stack) {
+        if (slot instanceof SupplySlot && !stack.isEmpty() && !slot.mayPlace(stack)) {
+            final TextKey why = rig.refusal(MiningComputerBlockEntity.PSU_SLOT, stack);
+            return why == null ? List.of() : rig.refusalLines(why, stack);
+        }
+        return super.refusal(slot, stack);
     }
 
     /** Whether riser {@code index} is in. */

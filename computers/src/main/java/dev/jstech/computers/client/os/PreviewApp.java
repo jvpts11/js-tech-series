@@ -80,6 +80,11 @@ final class PreviewApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.text("picture", () -> this.path, this::openFile);
+    }
+
+    @Override
     public void onContent(final String target, final String content, final boolean exists) {
         final PixImage loaded = exists ? PixImage.decode(content) : null;
         this.image = loaded;

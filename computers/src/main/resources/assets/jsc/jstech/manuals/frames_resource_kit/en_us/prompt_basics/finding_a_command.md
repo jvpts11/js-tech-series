@@ -31,8 +31,7 @@ Table: What the prompt says to a word it does not know
 
 | System | What it says |
 | --- | --- |
-| MC-DOS | "command not found: NAME", then "type 'help' to list commands" |
-| Frames 95 | "Bad command or file name" |
+| MC-DOS and Frames 95 | "Bad command or file name" |
 | Frames XP and later | "'NAME' is not recognized as an internal or external command, operable program or batch file." |
 
 ## listcmd

@@ -84,8 +84,9 @@ public final class AbandonedLoadouts {
     /** The system every Mainframe runs its network with. */
     private static final ResourceLocation NETWORK_SYSTEM = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "mc_net");
-    /* Where the disk comes in a computer's parts. */
+    /* Where the disk and the cooler come in a computer's parts. */
     private static final int DISK = 5;
+    private static final int COOLER = 6;
     /*
      * What a player seats on each board, picked once: a big building fills hundreds of machines as it is laid, and the
      * catalogue they are picked from does not change while the game runs.
@@ -163,11 +164,15 @@ public final class AbandonedLoadouts {
     }
 
     /**
-     * The parts of {@code era}'s Mainframe: its board first, then the processor, the memory, the supply and the
-     * graphics card.
+     * The parts of {@code era}'s Mainframe: its board first, then the processor, the memory, the supply, the
+     * graphics card and the cooler over the processor. A cabinet has no air of its own over its sockets as a rack
+     * has for its servers: with no cooler its processor heats until the machine stops, and the network with it. The
+     * cooler is the one the era's processors come with, as a desk's is: the cabinet takes away what is past it.
      */
     public static List<ItemStack> mainframeParts(final Era era) {
-        return withCard(item(loadout(era).mainframeBoard()), era);
+        final List<ItemStack> out = withCard(item(loadout(era).mainframeBoard()), era);
+        out.add(new ItemStack(item(loadout(era).parts().get(COOLER))));
+        return out;
     }
 
     /**
@@ -306,7 +311,7 @@ public final class AbandonedLoadouts {
         final List<ItemStack> seated = onBoard(board, era);
         final List<ItemStack> desk = parts(era);
         final List<ItemStack> out = new ArrayList<>(List.of(seated.get(0), seated.get(1), seated.get(2),
-                seated.get(2).copy(), seated.get(3), desk.get(DISK), desk.get(DISK + 1)));
+                seated.get(2).copy(), seated.get(3), desk.get(DISK), desk.get(COOLER)));
         final ExpansionSlotGroup video = Objects.requireNonNull(spec.slotAt(0));
         final Item gpu = best(item -> HardwareRegistry.gpu(new ItemStack(item)) instanceof GpuSpec spare
                 && spare.era() == spec.era() && video.takes(spare), item -> -gpu(item).tdpWatts());

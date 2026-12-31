@@ -1,0 +1,174 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Utils.*;
+using Blazar.*;
+
+namespace MinersBoard;
+
+// A forum of the board: what it is called and what it is for.
+class Forum {
+    public string Name;
+    public string About;
+    public Forum(string name, string about) {
+        Name = name;
+        About = about;
+    }
+}
+
+// What a visitor wrote: who they said they were, when, and what.
+class Post {
+    public string Who = "Guest";
+    public string When = "";
+    public string Text = "";
+
+    // Kept as "[Day 12 14:02] steve: words"; what an older board kept has no day, and may have no name.
+    public Post(string line) {
+        string left = line;
+        int close = left.IndexOf("] ");
+        if (left.StartsWith("[") && close > 0) {
+            When = left.Substring(1, close - 1);
+            left = left.Substring(close + 2);
+        }
+        int colon = left.IndexOf(": ");
+        if (colon > 0 && colon <= 20) {
+            Who = left.Substring(0, colon);
+            left = left.Substring(colon + 2);
+        }
+        Text = left;
+    }
+}
+
+// The board's forums, threads and posts, shared by every visitor.
+class Board {
+    public static List<Forum> Forums = new List<Forum>();
+    public static List<string> Members = new List<string>();
+    public static List<string> Threads = new List<string>();
+    public static List<int> ThreadForum = new List<int>();
+    public static List<string> Posts = new List<string>();
+    public static List<int> PostThread = new List<int>();
+    static bool filled = false;
+
+    // Opens a thread with its first post.
+    public static void Start(int forum, string title, string first) {
+        if (Threads.Count >= 200) { return; }
+        AddThread(forum, title);
+        Store.Add("threads", forum + " " + Read.Short(title, 80));
+        Reply(Threads.Count - 1, first);
+    }
+
+    // Answers in a thread.
+    public static void Reply(int thread, string text) {
+        string line = text;
+        if (!line.StartsWith("[")) { line = "[" + Now() + "] " + line; }
+        AddPost(thread, line);
+        Store.Add("posts", thread + " " + Read.Short(line, 500));
+    }
+
+    static void AddThread(int forum, string title) {
+        Threads.Add(Read.Short(title, 80));
+        ThreadForum.Add(forum);
+    }
+
+    static void AddPost(int thread, string text) {
+        Posts.Add(Read.Short(text, 500));
+        PostThread.Add(thread);
+        if (Posts.Count > 500) {
+            Posts.RemoveAt(0);
+            PostThread.RemoveAt(0);
+        }
+    }
+
+    static void Recall() {
+        foreach (string line in Store.Lines("threads")) {
+            AddThread(Read.Int(line), line.Substring(line.IndexOf(" ") + 1));
+        }
+        foreach (string line in Store.Lines("posts")) {
+            AddPost(Read.Int(line), line.Substring(line.IndexOf(" ") + 1));
+        }
+    }
+
+    // The day and the time, as the board writes them: a day begins at six in the morning.
+    public static string Now() {
+        int minutes = ((int) Time.DayTime * 60 / 1000 + 360) % 1440;
+        return "Day " + Time.Day + " " + Two(minutes / 60) + ":" + Two(minutes % 60);
+    }
+
+    static string Two(int number) {
+        if (number < 10) { return "0" + number; }
+        return "" + number;
+    }
+
+    public static List<int> ThreadsOf(int forum) {
+        List<int> found = new List<int>();
+        for (int i = 0; i < Threads.Count; i++) {
+            if (ThreadForum.Get(i) == forum) { found.Add(i); }
+        }
+        return found;
+    }
+
+    public static List<Post> PostsOf(int thread) {
+        List<Post> found = new List<Post>();
+        for (int i = 0; i < Posts.Count; i++) {
+            if (PostThread.Get(i) == thread) { found.Add(new Post(Posts.Get(i))); }
+        }
+        return found;
+    }
+
+    public static int PostsIn(int forum) {
+        int count = 0;
+        foreach (int thread in PostThread) {
+            if (ThreadForum.Get(thread) == forum) { count++; }
+        }
+        return count;
+    }
+
+    // The last post of a forum, or null in one nobody wrote in.
+    public static Post LastIn(int forum) {
+        for (int i = Posts.Count - 1; i >= 0; i--) {
+            if (ThreadForum.Get(PostThread.Get(i)) == forum) { return new Post(Posts.Get(i)); }
+        }
+        return null;
+    }
+
+    // How many posts somebody has here.
+    public static int PostsBy(string who) {
+        int count = 0;
+        foreach (string line in Posts) {
+            if (new Post(line).Who == who) { count++; }
+        }
+        return count;
+    }
+
+    public static string Rank(string who) {
+        int posts = PostsBy(who);
+        if (posts > 20) { return "Engineer"; }
+        if (posts > 1) { return "Miner"; }
+        return "Newcomer";
+    }
+
+    public static void Fill(bool sample, string folder) {
+        if (filled) { return; }
+        filled = true;
+        if (sample) {
+            Forums.Add(new Forum("Mining and ores", "Where the good veins are"));
+            Forums.Add(new Forum("Trading post", "Buy, sell, swap"));
+            Forums.Add(new Forum("Off topic", "Anything else"));
+            Forums.Add(new Forum("Announcements", "Server news and rules"));
+            Forums.Add(new Forum("Computers and networks", "MC-NET, Frames, the Mainframe"));
+            foreach (string name in "steve alex nova deepminer railfan".Split(' ')) { Members.Add(name); }
+        }
+        if (Store.Open(folder)) {
+            Recall();
+            return;
+        }
+        if (sample) {
+            Start(0, "Who else digs at y -54?", "steve: Found two veins this week. Lava is the only trouble. Any tips?");
+            Reply(0, "alex: Bring a bucket and a door. The Seismic Viewer shows the big ones before you dig.");
+            Reply(0, "nova: What is a supercomputer?");
+            Start(1, "Selling copper, 64 a stack", "alex: Ask at the harbour.");
+            Start(3, "Welcome to the board", "admin: Be kind, and say which day it was.");
+            Start(4, "My first Mainframe", "steve: It hums. Is it meant to hum?");
+        }
+    }
+}

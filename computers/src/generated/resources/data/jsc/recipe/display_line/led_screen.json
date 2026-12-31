@@ -16,11 +16,11 @@
   "inputs": [
     {
       "count": 2,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     {
       "count": 1,
-      "item": "jscore:indium_tin_oxide_foil"
+      "tag": "c:foils/indium_tin_oxide"
     },
     {
       "count": 8,

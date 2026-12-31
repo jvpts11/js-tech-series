@@ -61,6 +61,7 @@ public final class PortableCamera implements IMediaUploadHandler {
             "The device has no room for another picture");
     static final TextKey TAKEN = TextKey.of("jsc.portable.gallery.taken", "Picture taken");
     static final TextKey FILMED = TextKey.of("jsc.portable.gallery.filmed", "Video kept");
+    static final TextKey BROUGHT = TextKey.of("jsc.portable.gallery.brought", "It came from the computer");
 
     /* The largest picture read to make a small copy of: past the Advanced camera's. */
     private static final long MOST_PIXELS = 4_096L * 4_096L;
@@ -150,38 +151,73 @@ public final class PortableCamera implements IMediaUploadHandler {
             return;
         }
         final Path file = store.path(media);
-        CompletableFuture.supplyAsync(() -> thumbnail(file, take.video()), Util.backgroundExecutor())
-                .thenAcceptAsync(small -> {
-                    final PortableDevices devices = PortableDevices.get(level.getServer());
-                    final PortablePicture kept = devices.addPicture(device, media, take, small);
-                    if (kept != null) {
-                        // One no gallery keeps is left for the store to let go of in its time.
-                        store.used(media);
-                    }
-                    final PortableState now = devices.find(device);
-                    if (now != null && !player.hasDisconnected()) {
-                        PortableGallery.view(player, level, device, now, kept == null ? NO_ROOM.text()
-                                : (take.video() ? FILMED : TAKEN).text());
-                    }
-                }, level.getServer());
+        keep(player, level, device, media, take.video() ? FILMED : TAKEN,
+                CompletableFuture.supplyAsync(() -> new Developed(take, thumbnail(file, take.video())),
+                        Util.backgroundExecutor()));
+    }
+
+    /**
+     * Adds a picture, or a video when {@code video}, that a computer hands to the device {@code device} to its
+     * gallery, whatever camera took it: how large it is is read from the file itself, off the game's thread.
+     */
+    static void bring(final ServerPlayer player, final ServerLevel level, final UUID device, final MediaId media,
+                      final boolean video) {
+        final MediaStore store = MediaStore.current().orElse(null);
+        if (store == null) {
+            return;
+        }
+        final Path file = store.path(media);
+        final long now = level.getDayTime();
+        keep(player, level, device, media, BROUGHT, CompletableFuture.supplyAsync(() -> {
+            final PortablePicture.Take take = measured(file, video, now);
+            return take == null ? null : new Developed(take, thumbnail(file, video));
+        }, Util.backgroundExecutor()));
+    }
+
+    /* Adds what {@code developed} comes to, and shows the gallery with {@code said} under it. */
+    private static void keep(final ServerPlayer player, final ServerLevel level, final UUID device,
+                             final MediaId media, final TextKey said, final CompletableFuture<Developed> developed) {
+        developed.thenAcceptAsync(one -> {
+            final PortableDevices devices = PortableDevices.get(level.getServer());
+            final PortablePicture kept = one == null ? null
+                    : devices.addPicture(device, media, one.take(), one.thumbnail());
+            if (kept != null) {
+                // One no gallery keeps is left for the store to let go of in its time.
+                MediaStore.current().ifPresent(store -> store.used(media));
+            }
+            final PortableState now = devices.find(device);
+            if (now != null && !player.hasDisconnected()) {
+                PortableGallery.view(player, level, device, now, (kept == null ? NO_ROOM : said).text());
+            }
+        }, level.getServer());
     }
 
     /* What the file at {@code file} is a picture of, or null when the camera of {@code model} takes no such one. */
     @Nullable
     private PortablePicture.Take take(final Path file, final PortableModel model, final long taken) {
+        final PortablePicture.Take is = measured(file, video, taken);
+        if (is == null) {
+            return null;
+        }
+        final boolean its = video
+                ? Math.min(is.width(), is.height()) <= model.videoRows() && is.rate() <= model.videoRate()
+                : is.width() == model.cameraWidth() && is.height() == model.cameraHeight();
+        return its ? is : null;
+    }
+
+    /* What the file at {@code file} is a picture of, or a video when {@code video}, by the file itself; or null. */
+    @Nullable
+    private static PortablePicture.Take measured(final Path file, final boolean video, final long taken) {
         try {
             if (video) {
                 try (VideoFile read = VideoFile.open(file)) {
                     final VideoShape shape = read.index().shape();
-                    final boolean its = Math.min(shape.width(), shape.height()) <= model.videoRows()
-                            && shape.rate() <= model.videoRate();
-                    return its ? new PortablePicture.Take(shape.width(), shape.height(),
-                            Math.max(1, read.index().millis()), shape.rate(), taken) : null;
+                    return new PortablePicture.Take(shape.width(), shape.height(),
+                            Math.max(1, read.index().millis()), shape.rate(), taken);
                 }
             }
             try (InputStream in = Files.newInputStream(file)) {
                 return MediaProbe.pngSize(in.readNBytes(MediaProbe.PNG_HEAD))
-                        .filter(size -> size.width() == model.cameraWidth() && size.height() == model.cameraHeight())
                         .map(size -> PortablePicture.Take.picture(size.width(), size.height(), taken)).orElse(null);
             }
         } catch (final IOException unreadable) {
@@ -235,5 +271,9 @@ public final class PortableCamera implements IMediaUploadHandler {
         } catch (final NumberFormatException malformed) {
             return now;
         }
+    }
+
+    /* A picture ready for a gallery: what it is, and its small copy. */
+    private record Developed(PortablePicture.Take take, byte[] thumbnail) {
     }
 }

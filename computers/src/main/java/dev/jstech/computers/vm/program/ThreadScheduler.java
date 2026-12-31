@@ -41,6 +41,11 @@ final class ThreadScheduler {
 
         /** Whether a typed line is waiting to be read. */
         boolean typed();
+
+        /** Whether a key pressed is waiting to be read. */
+        default boolean pressed() {
+            return false;
+        }
     }
 
     private final List<ProgramThread> threads = new ArrayList<>();
@@ -160,6 +165,7 @@ final class ThreadScheduler {
             case IWait.Reply reply -> this.due = Math.min(this.due, reply.until());
             case IWait.Lock lock -> { }
             case IWait.Input typed -> { }
+            case IWait.Key key -> { }
             case IWait.None none -> { }
         }
     }
@@ -221,6 +227,11 @@ final class ThreadScheduler {
                         thread.wait = IWait.NONE;
                     }
                 }
+                case IWait.Key key -> {
+                    if (world.pressed()) {
+                        thread.wait = IWait.NONE;
+                    }
+                }
                 case IWait.Reply reply -> {
                     // An answer wakes its thread when it arrives (replied); here only its time runs out.
                     if (now >= reply.until()) {
@@ -262,6 +273,15 @@ final class ThreadScheduler {
     void wakeReaders() {
         for (final ProgramThread thread : this.threads) {
             if (thread.wait instanceof IWait.Input) {
+                thread.wait = IWait.NONE;
+            }
+        }
+    }
+
+    /** Lets every thread waiting for a key run again. */
+    void wakeKeyReaders() {
+        for (final ProgramThread thread : this.threads) {
+            if (thread.wait instanceof IWait.Key) {
                 thread.wait = IWait.NONE;
             }
         }

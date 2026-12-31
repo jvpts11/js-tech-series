@@ -20,6 +20,11 @@ From Quince OS X there is also the Dock along the bottom of the screen. It holds
 > [!DEFINE] Dock
 > The row of programs along the bottom of the screen, from Quince OS X.
 
+When you know the name of what you want, look for it with Limelight. Click the glass at the right of the menu bar, or press [[Ctrl]]+[[Space]], and type. It finds programs, documents and settings as you type, and works out a sum such as 12*64. The arrows walk the list, and [[Enter]] opens the one you are on.
+
+> [!DEFINE] Limelight
+> The search of Quince OS X and of quinceOS, behind the glass on the menu bar.
+
 ```drawing jsc:desktop 97 quinceOS: the menu bar, the desktop and the Dock.
 {"system":"jsc:quinceos"}
 ```
@@ -60,10 +65,17 @@ Table: What each program is called
 | Media Player | QuinceTime Player | QuinceTime Player |
 | The disk tool | Disk First Aid, on Quince OS 9 | Disk Utility |
 
+## The Console
+
+> [!DEFINE] Console
+> A program of Quince OS X and quinceOS that shows what the system wrote down about the computer: when it started, what was installed, and what went wrong.
+
+Open it when the computer went down and you want to know why. Each message is a line, the latest at the foot. The list on the left has All Messages, Errors and Faults, and Since This Startup. Type a word in Filter to keep only the messages that have it.
+
 ## If something goes wrong
 
 
 > [!PROBLEM] You look for a prompt on a classic system.
-> There is none. The Quince System and Quince OS 9 do everything with the mouse.
+> There is none. The Quince System and Quince OS 9 are worked with the mouse, and with the few keys every desktop has ([](jsc:desktop_keys)).
 
-> [!SEE] jsc:quince_systems, jsc:desktops
+> [!SEE] jsc:quince_systems, jsc:desktops, jsc:desktop_keys

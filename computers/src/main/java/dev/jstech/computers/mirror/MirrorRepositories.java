@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The repositories every Mirror Server knows (computers/docs/design/internet.md): one for each system's package
- * manager, Midsoft's for the Frames, the Quince Store, and the boot images; and what each would hold complete, its
+ * manager, Midsoft's for the Frames, the Quince and Droidix Stores, and the boot images; and what each would hold, its
  * catalogue, which its folder fills towards as packages are uploaded, synced or restored.
  */
 public final class MirrorRepositories {
@@ -48,17 +48,21 @@ public final class MirrorRepositories {
             MirrorRepository.Kind.UPDATES);
     public static final MirrorRepository QUINCE = new MirrorRepository("quince", "Quince Store",
             MirrorRepository.Kind.STORE);
+    public static final MirrorRepository DROIDIX = new MirrorRepository("droidix", "Droidix Store",
+            MirrorRepository.Kind.STORE);
     public static final MirrorRepository BOOT = new MirrorRepository("boot", "Boot images",
             MirrorRepository.Kind.BOOT_IMAGES);
     /* Those above, then the ones other mods' systems have, added while the game loads. */
     private static final List<MirrorRepository> KNOWN = new CopyOnWriteArrayList<>(List.of(DEBIAN, MINT, FEDORA,
-            ARCH, GENTOO, NIXOS, FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX, MIDSOFT, QUINCE, BOOT));
+            ARCH, GENTOO, NIXOS, FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX, MIDSOFT, QUINCE, DROIDIX, BOOT));
     /** Every one, in the order the lists show them. */
     public static final List<MirrorRepository> ALL = Collections.unmodifiableList(KNOWN);
     /* The repositories of other mods' systems, by the system each is of. */
     private static final Map<ResourceLocation, MirrorRepository> BROUGHT = new ConcurrentHashMap<>();
     /** The section the desktops are filed in, which come on a system's disc and on none of their own. */
     public static final String DESKTOPS = "x11";
+    /** What a tape is marked with that holds every repository there is, each complete. */
+    public static final String EVERYTHING = "everything";
     /* Words in a program's id that file it in a section. */
     private static final String[][] SECTIONS = {
         {"devel", "studio", "sigma", "compiler", "knot", "ide", "asm", "debug", "make", "build"},
@@ -87,6 +91,16 @@ public final class MirrorRepositories {
             throw new IllegalStateException("the repository " + id + " of " + system + " is there already");
         }
         KNOWN.add(repository);
+    }
+
+    /** The repositories a tape marked {@code mark} holds complete: one, every one, or none for a tape of no mirror. */
+    public static List<MirrorRepository> onTape(@Nullable final String mark) {
+        return mark == null ? List.of() : EVERYTHING.equals(mark) ? List.copyOf(ALL) : byId(mark).stream().toList();
+    }
+
+    /** How many packages a tape of {@code repositories} holds. */
+    public static int packagesOf(final List<MirrorRepository> repositories) {
+        return repositories.stream().mapToInt(repository -> catalogue(repository).size()).sum();
     }
 
     /** The repository named {@code id}, if it is one of these or a player's ({@code ppa/<name>}). */
@@ -138,6 +152,7 @@ public final class MirrorRepositories {
             case PKGADD, IPS -> SOLARIX;
             case SWINSTALL -> PK_UX;
             case KEG -> QUINCE;
+            case DROIDIX_STORE -> DROIDIX;
             case PCKMGR -> MIDSOFT;
             case NONE -> null;
         };
@@ -212,6 +227,7 @@ public final class MirrorRepositories {
             case "pkux" -> Platform.PK_UX;
             case "midsoft" -> Platform.FRAMES;
             case "quince" -> Platform.QUINCE;
+            case "droidix" -> Platform.DROIDIX;
             default -> BROUGHT.entrySet().stream().filter(each -> each.getValue().equals(repository))
                     .map(each -> OsRegistry.getOs(each.getKey())).filter(Objects::nonNull).map(OsDef::platform)
                     .findFirst().orElse(null);

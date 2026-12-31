@@ -16,6 +16,7 @@ import dev.jstech.computers.abandoned.AbandonedSoftware;
 import dev.jstech.computers.abandoned.HardwareBoxKind;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.os.ProgramKind;
@@ -28,7 +29,6 @@ import dev.jstech.computers.remote.TeamPeeker;
 import dev.jstech.computers.os.media.InstallMedia;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.rescue.RescueStick;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -217,8 +217,7 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
         for (final MirrorRepository repository : MIRROR_TAPES) {
             final ItemStack tape = AbandonedLoadouts.tape(era);
             if (!tape.isEmpty()) {
-                tape.set(ComputingComponents.MIRROR_TAPE.get(), repository.id());
-                things.add(stack(tape).setWeight(1));
+                things.add(stack(TapeItem.withMirror(tape, repository.id())).setWeight(1));
             }
         }
     }

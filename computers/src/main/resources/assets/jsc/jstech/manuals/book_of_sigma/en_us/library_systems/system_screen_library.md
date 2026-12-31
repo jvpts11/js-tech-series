@@ -52,7 +52,7 @@ Table: Input members
 | --- | --- |
 | `Input.Focus(process)` | Hands what is typed to that program, a line at a time. Hand it back with Processes.Current. |
 | `InputEvent.Kind` | key, char, move or click. |
-| `InputEvent.Key, InputEvent.Char` | The key pressed, as its code, for a key; and the letter typed, for a char. |
+| `InputEvent.Key, InputEvent.Char` | The key pressed, as its code, for a key; and the letter typed, for a char. Compare the code with the names in Keys. |
 | `InputEvent.X, InputEvent.Y, InputEvent.Button` | Where the mouse is, in columns and rows, and the button clicked: 0 for the left one, 1 for the right one. |
 
 The text screen is shown when the system's shell is its own and it starts no desktop. A system with no text driver has no screen, so what it writes goes nowhere.
@@ -63,6 +63,45 @@ These lines, in a system's OnInput, write what is typed on the screen:
 if (e.Kind == "char") {
     Screen.Colours("lightgreen", "black");
     Screen.Write(e.Char);
+}
+```
+
+A key that writes a letter sends two events: a key, with its code, and a char, with the letter. Enter, Backspace and the arrows write nothing, so they send only the key. Keys names their codes, from version 3 of Sigma#:
+
+Table: The keys and their codes
+
+| Name | Code |
+| --- | --- |
+| `Keys.Space, Keys.Escape` | 32 and 256. |
+| `Keys.Enter, Keys.Tab, Keys.Backspace` | 257, 258 and 259. |
+| `Keys.Insert, Keys.Delete` | 260 and 261. |
+| `Keys.Right, Keys.Left, Keys.Down, Keys.Up` | 262 to 265, in that order. |
+| `Keys.PageUp, Keys.PageDown, Keys.Home, Keys.End` | 266 to 269, in that order. |
+| `Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5, Keys.F6` | 290 to 295, in that order. |
+| `Keys.F7, Keys.F8, Keys.F9, Keys.F10, Keys.F11, Keys.F12` | 296 to 301, in that order. |
+
+With them a system reads a whole line. This one keeps what is typed on the last row of the screen, takes the last letter back at Backspace, and answers at Enter:
+
+```sgs Prompt.sgs
+string line = "";
+
+public void OnInput(InputEvent e) {
+    if (e.Kind == "char") {
+        line = line + e.Char;
+    } else if (e.Kind == "key" && e.Key == Keys.Backspace && line.Length > 0) {
+        line = line.Substring(0, line.Length - 1);
+    } else if (e.Kind == "key" && e.Key == Keys.Enter) {
+        Screen.Cursor(0, 0);
+        Screen.WriteLine("You wrote " + line + ".");
+        line = "";
+    }
+    Show();
+}
+
+void Show() {
+    Screen.Cursor(0, Screen.Rows - 1);
+    Screen.Write("> " + line + " ");
+    Screen.Cursor(line.Length + 2, Screen.Rows - 1);
 }
 ```
 

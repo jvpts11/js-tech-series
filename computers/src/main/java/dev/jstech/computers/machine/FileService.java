@@ -24,6 +24,8 @@ import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.disk.DeviceNames;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.DiskReport;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -33,11 +35,14 @@ import dev.jstech.computers.os.fs.InstallerLayout;
 import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.SettingsFiles;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.vm.listing.PackedListing;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.computers.os.work.MachineActivity;
+import dev.jstech.computers.os.work.MachineMeter;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.DosPath;
@@ -54,9 +59,11 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -104,6 +111,10 @@ public final class FileService {
     private static final EraTable<Integer> OPEN_FILES = EraTable.of(VINTAGE_OPEN_FILES)
             .from(HardwareEra.LEGACY, LEGACY_OPEN_FILES)
             .from(HardwareEra.TRANSITION, MOST_OPEN_FILES);
+    /* The kinds no editor opens that a player's program still leaves of its own: its log, its settings, a script. */
+    private static final Set<FileType> LEFT_BY_PROGRAMS = Set.of(FileType.LOG, FileType.INI, FileType.SH);
+    private static final TextKey PROGRAM_TOO_LARGE = TextKey.of("jsc.service.file.program_too_large",
+            "%s: a program of %s characters packed, and a program's file holds %s");
     private static final TextKey NOT_EDITABLE =
             TextKey.of("jsc.service.file.not_editable", "%s: .%s files cannot be edited");
     private static final TextKey WROTE = TextKey.of("jsc.service.file.wrote", "wrote %s");
@@ -191,10 +202,18 @@ public final class FileService {
 
     /*
      * Reading or writing a hard drive of this machine is heard: its heads seek. A floppy, a disc and a solid-state disk
-     * make no such sound, and a machine with no sound of its own is silent.
+     * make no such sound, and a machine with no sound of its own is silent. A disk in a drive with a lamp of its own
+     * lights it.
      */
     private void heard(final Resolved r) {
         final IOsHost host = this.osHost();
+        if (r.drive() != null) {
+            MachineActivity.did(host, MachineMeter.Work.DISK_READ,
+                    DiskFilesystem.weightOf(r.drive().disk(), r.path()));
+        }
+        if (r.drive() != null) {
+            r.drive().worked().run();
+        }
         if (host != null && r.drive() != null
                 && HardwareRegistry.disk(r.drive().disk()) instanceof DiskSpec disk && disk.tier() == StorageTier.HDD) {
             host.diskWorked(this.level);
@@ -421,9 +440,9 @@ public final class FileService {
             return refused != null ? refused : reached.there((remote, at) -> remote.writeFile(at, content));
         }
         // Any extension will do: a kind the machine does not know is kept as text under the name it was given.
-        final FileType type = FileType.of(extensionOf(path));
-        if (!type.userEditable()) {
-            return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, type.extension()));
+        final FileType type = this.writtenAs(path, content);
+        if (type == null) {
+            return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, extensionOf(path)));
         }
         return this.store(path, content, type);
     }
@@ -450,6 +469,30 @@ public final class FileService {
         return this.store(path, content, FileType.madeAs(path.replace('\\', '/'), content));
     }
 
+    /*
+     * The kind a file a player or a program of theirs writes at that path is kept as, or null when none is written
+     * there. A log, a settings file and a script are the commonest things a program leaves, so one of its own is let
+     * through; the system's own of those names, and those of the programs it was installed with, stay theirs.
+     */
+    @Nullable
+    private FileType writtenAs(final String path, final String content) {
+        final FileType type = FileType.of(extensionOf(path));
+        if (type.userEditable()) {
+            return type;
+        }
+        if (!LEFT_BY_PROGRAMS.contains(type)) {
+            return null;
+        }
+        final Resolved r = this.resolve(path);
+        final IOsHost host = this.osHost();
+        if (r.drive() == null || r.letter() == 'C' && host != null
+                && (ProgramFilesProjection.weightOf(host, r.path()) > 0
+                || ProgramFilesProjection.text(host, r.path()).isPresent())) {
+            return null;
+        }
+        return FileType.madeAs(r.path(), content);
+    }
+
     /* Writes the file at that path on this machine's own drives, in the kind its extension says. */
     private ICliComputer.FsResult store(final String path, final String content, final FileType type) {
         final Resolved r = this.resolve(path);
@@ -471,6 +514,12 @@ public final class FileService {
         final long oldWeight = DiskFilesystem.weightOf(drive.disk(), real);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(drive.disk(), real, type, content,
                 DriveTable.freeWeightOf(drive.disk()) + oldWeight, drive.kind(), this.level.getDayTime());
+        final String packed = result == DiskFilesystem.WriteResult.TOO_LARGE
+                ? PackedListing.fitted(content, StoredFile.PART_CHARS) : "";
+        if (packed.startsWith(PackedListing.HEAD)) {
+            return ICliComputer.FsResult.fail(PROGRAM_TOO_LARGE.with(path, packed.length(),
+                    StoredFile.MOST_PROGRAM_CHARS));
+        }
         return written(result, drive, path, type);
     }
 
@@ -492,9 +541,9 @@ public final class FileService {
         }
         this.heard(r);
         final DriveTable.Drive drive = r.drive();
-        final FileType type = FileType.of(extensionOf(path));
-        if (!type.userEditable()) {
-            return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, type.extension()));
+        final FileType type = this.writtenAs(path, content);
+        if (type == null) {
+            return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, extensionOf(path)));
         }
         final DiskFilesystem.WriteResult result = DiskFilesystem.append(drive.disk(), r.path(), type, content,
                 DriveTable.freeWeightOf(drive.disk()), drive.kind(), this.level.getDayTime());
@@ -506,6 +555,8 @@ public final class FileService {
                                           final String path, final FileType type) {
         return switch (result) {
             case OK -> {
+                MachineActivity.did(this.osHost(), MachineMeter.Work.DISK_WRITE,
+                        DiskFilesystem.weightOf(drive.disk(), this.resolve(path).path()));
                 drive.commit().run();
                 ComputerEvents.file(this.osHost(), path, false);
                 yield ICliComputer.FsResult.ok(WROTE.with(path));
@@ -664,6 +715,8 @@ public final class FileService {
         }
         this.heard(s);
         this.heard(d);
+        MachineActivity.did(this.osHost(), MachineMeter.Work.DISK_WRITE,
+                DiskFilesystem.weightOf(s.drive().disk(), s.path()));
         // A destination that is an existing directory means "copy into it", keeping the source name.
         String realDest = d.path();
         if (DriveTable.dirExists(this.osHost(), d.drive(), realDest)) {
@@ -945,6 +998,16 @@ public final class FileService {
         final Platform platform = this.platform();
         final IOsHost host = this.osHost();
         final Set<Character> opticals = host == null ? Set.of() : DriveTable.opticalLetters(host, this.level);
+        // Each volume of the machine's own disks as a Linux names it, and the letter its next disk would have.
+        final Map<Character, String> volumes = new HashMap<>();
+        int cabled = 0;
+        if (host != null && platform != null && DeviceNames.onLinux(platform)) {
+            cabled = DiskTools.linuxDisks(host).nextCabled();
+            for (final DiskReport.Disk disk : DiskTools.report(host, null).disks()) {
+                disk.parts().stream().filter(part -> !part.letter().isEmpty())
+                        .forEach(part -> volumes.put(part.letter().charAt(0), disk.linux(part.number())));
+            }
+        }
         int index = 0;
         int optical = 0;
         for (final DriveTable.Drive drive : DriveTable.of(this.machine, this.level).all()) {
@@ -968,15 +1031,20 @@ public final class FileService {
                 capacity = 0L;
             }
             /*
-             * As the system's other tools name them: the root partition by its number on the first disk, an optical
-             * drive by its own, with a disc in it or not, and any other by its place.
+             * As the system's other tools name them: a Linux's by the disk and the partition they are, the drives in
+             * its readers by the letters after its disks'; on the others the root partition by its number on the
+             * first disk, an optical drive by its own, with a disc in it or not, and any other by its place.
              */
             final String device;
-            if (drive.drive() == 'C') {
+            if (volumes.containsKey(drive.drive())) {
+                device = volumes.get(drive.drive());
+            } else if (drive.drive() == 'C') {
                 final PartitionEntry root = DiskPartitions.partitionOf(stack);
                 device = DeviceNames.partition(platform, 0, root == null ? 1 : Math.max(1, root.number()));
             } else if (opticals.contains(drive.drive())) {
                 device = DeviceNames.optical(platform, optical++);
+            } else if (!volumes.isEmpty()) {
+                device = LinuxDisks.cabled(cabled++);
             } else {
                 device = DeviceNames.whole(platform, index);
             }
@@ -1106,6 +1174,16 @@ public final class FileService {
             from++;
         }
         return "C:\\" + forward.substring(from).replace('/', '\\');
+    }
+
+    /**
+     * The file of this machine that the program numbered {@code program} means by {@code path}: the one in its
+     * container, for a program that runs in one.
+     */
+    String pathFor(final int program, final String path) {
+        final IOsHost host = this.osHost();
+        final MachinePrograms programs = host == null ? null : host.programs();
+        return programs == null ? path : programs.pathFor(program, path);
     }
 
     /** Whether there is a file to read at that path. */

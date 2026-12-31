@@ -31,10 +31,14 @@ import dev.jstech.computers.portable.PortableDevices;
 import dev.jstech.computers.portable.PortableDocking;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.PortableLink;
+import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.portable.PortableShown;
 import dev.jstech.computers.portable.PortableState;
+import dev.jstech.computers.portable.PortableStore;
 import dev.jstech.computers.portable.Portables;
+import dev.jstech.computers.portable.store.AppDownloads;
+import dev.jstech.computers.portable.store.StoreListing;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.wireless.AccessPointMount;
 import dev.jstech.computers.wireless.NetworkWifi;
@@ -320,10 +324,92 @@ public final class PortableGameTests {
                 .thenExecute(() -> {
                     install(helper, player, id, MobileApp.CRYPTO_WALLET);
                     install(helper, player, id, MobileApp.MESSENGER);
-                    helper.assertTrue(devices.find(id).installed().contains(MobileApp.CRYPTO_WALLET),
-                            "the Crypto Wallet installs from the Transition on");
-                    helper.assertFalse(devices.find(id).installed().contains(MobileApp.MESSENGER),
+                    helper.assertFalse(devices.find(id).installed().contains(MobileApp.CRYPTO_WALLET),
+                            "it comes over the Wi-Fi first");
+                    helper.assertTrue(devices.find(id).store().downloads().find("messenger") == null,
                             "the Messenger is the Standard's");
+                })
+                .thenWaitUntil(() -> {
+                    tick(player, phone);
+                    helper.assertTrue(devices.find(id).installed().contains(MobileApp.CRYPTO_WALLET),
+                            "the Crypto Wallet installs from the Transition on, once it is whole");
+                })
+                .thenExecute(() -> {
+                    final PortableState state = devices.find(id);
+                    final StoreListing wallet = StoreListing.of(MobileApp.CRYPTO_WALLET);
+                    helper.assertValueEqual(state.store().version(MobileApp.CRYPTO_WALLET),
+                            wallet.newest(PortableStore.day(helper.getLevel())).version(), "the version out today");
+                    helper.assertTrue(state.room().apps() > 0L, "and it takes its room");
+                    helper.assertTrue(state.store().downloads().isEmpty(), "nothing is left on its way");
+                })
+                .thenSucceed();
+    }
+
+    /** With the Mirror off, what has come of an app waits, and the rest comes once it serves again. */
+    @GameTest(template = ARENA, timeoutTicks = 900)
+    public static void store_waitsForTheMirrorHalfWay(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        final ServerPlayer player = player(helper, NEAR);
+        final ItemStack phone = carry(player, PortableItems.QPHONE.get());
+        final UUID id = Portables.id(phone);
+        player.setItemInHand(InteractionHand.MAIN_HAND, phone);
+        final PortableDevices devices = PortableDevices.get(helper.getLevel().getServer());
+        final int[] came = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null, "the network is up"))
+                .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tick(player, phone))
+                .thenExecute(() -> TestMirrors.whole(mainframe))
+                .thenWaitUntil(() -> helper.assertTrue(MirrorServers.serves(mainframe), "the Mirror serves"))
+                .thenExecute(() -> install(helper, player, id, MobileApp.SOUNDFOUNDRY))
+                .thenWaitUntil(() -> {
+                    tick(player, phone);
+                    final AppDownloads.Coming coming = devices.find(id).store().downloads().find("soundfoundry");
+                    helper.assertTrue(coming != null && coming.got() > 0, "part of it has come");
+                    came[0] = coming.got();
+                })
+                .thenExecute(() -> {
+                    // Off the network, as out of reach of every access point.
+                    phone.remove(ComputingComponents.PORTABLE_LINK.get());
+                    PortableLinks.left(helper.getLevel(), id);
+                    PortableStore.step(player, helper.getLevel(), id, devices.find(id));
+                    helper.assertValueEqual(devices.find(id).store().downloads().find("soundfoundry").got(), came[0],
+                            "what had come waits");
+                })
+                .thenWaitUntil(() -> {
+                    tick(player, phone);
+                    helper.assertTrue(devices.find(id).installed().contains(MobileApp.SOUNDFOUNDRY),
+                            "back in reach, the rest comes and it is installed");
+                })
+                .thenSucceed();
+    }
+
+    /** An app given up on its way leaves nothing behind. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void store_givesUpAnAppOnItsWay(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        final ServerPlayer player = player(helper, NEAR);
+        final ItemStack phone = carry(player, PortableItems.QPHONE.get());
+        final UUID id = Portables.id(phone);
+        player.setItemInHand(InteractionHand.MAIN_HAND, phone);
+        final PortableDevices devices = PortableDevices.get(helper.getLevel().getServer());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null, "the network is up"))
+                .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tick(player, phone))
+                .thenExecute(() -> TestMirrors.whole(mainframe))
+                .thenWaitUntil(() -> helper.assertTrue(MirrorServers.serves(mainframe), "the Mirror serves"))
+                .thenExecute(() -> {
+                    install(helper, player, id, MobileApp.SOUNDFOUNDRY);
+                    helper.assertTrue(devices.find(id).store().downloads().find("soundfoundry") != null,
+                            "it is on its way");
+                    Portables.act(PortableActionPayload.named(id, PortableActionPayload.Action.INSTALL_CANCEL,
+                            "soundfoundry"), player, helper.getLevel());
+                    helper.assertTrue(devices.find(id).store().downloads().isEmpty(), "and then it is not");
+                })
+                .thenExecuteFor(PortableStore.STEP_EVERY * 4, () -> tick(player, phone))
+                .thenExecute(() -> {
+                    helper.assertFalse(devices.find(id).installed().contains(MobileApp.SOUNDFOUNDRY),
+                            "nothing was installed");
+                    helper.assertValueEqual(devices.find(id).room().apps(), 0L, "nor takes any room");
                 })
                 .thenSucceed();
     }

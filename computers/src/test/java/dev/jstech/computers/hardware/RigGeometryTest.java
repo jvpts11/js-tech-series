@@ -33,12 +33,12 @@ class RigGeometryTest {
     void riserX_spreadsTheRisersEvenlyAboutTheMiddle() {
         for (final RigGeometry rig : new RigGeometry[] {RigGeometry.TRANSITION, RigGeometry.STANDARD,
                 RigGeometry.ADVANCED}) {
-            final double middle = (rig.left() + rig.right()) / 2.0;
-            assertEquals(middle, (rig.riserX(0) + rig.riserX(rig.risers() - 1)) / 2.0, EPSILON);
+            assertEquals(rig.width() / 2.0, (rig.riserX(0) + rig.riserX(rig.risers() - 1)) / 2.0, EPSILON);
             for (int i = 1; i < rig.risers(); i++) {
-                assertEquals(rig.pitch(), rig.riserX(i) - rig.riserX(i - 1), EPSILON);
+                // The first on the left of who faces the front, which looks north: the farthest east.
+                assertEquals(rig.pitch(), rig.riserX(i - 1) - rig.riserX(i), EPSILON);
             }
-            assertTrue(rig.riserX(0) > 0 && rig.riserX(rig.risers() - 1) < rig.width());
+            assertTrue(rig.riserX(rig.risers() - 1) > 0 && rig.riserX(0) < rig.width());
         }
     }
 
@@ -46,7 +46,7 @@ class RigGeometryTest {
     void place_neverTouchesItsNeighbour() {
         final RigGeometry rig = RigGeometry.ADVANCED;
         for (int i = 1; i < rig.risers(); i++) {
-            assertTrue(rig.place(i - 1)[3] < rig.place(i)[0]);
+            assertTrue(rig.place(i)[3] < rig.place(i - 1)[0]);
         }
     }
 
@@ -77,9 +77,9 @@ class RigGeometryTest {
     @Test
     void placeTurned_aWideRigReachesIntoItsSecondBlock() {
         final RigGeometry rig = RigGeometry.STANDARD;
-        // Facing north the second block is east of the origin: the last riser stands past x = 1.
-        assertTrue(rig.placeTurned(rig.risers() - 1, 0)[3] > 1.0);
+        // Facing north the second block is east of the origin: the first riser stands past x = 1.
+        assertTrue(rig.placeTurned(0, 0)[3] > 1.0);
         // Facing east it is south of the origin: past z = 1.
-        assertTrue(rig.placeTurned(rig.risers() - 1, 1)[5] > 1.0);
+        assertTrue(rig.placeTurned(0, 1)[5] > 1.0);
     }
 }

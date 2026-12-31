@@ -21,7 +21,6 @@ import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
-import dev.jstech.computers.teracoin.Trc;
 import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.persistence.NetworkNames;
@@ -150,8 +149,8 @@ public final class SoukService {
     }
 
     /*
-     * What the site answers on its web ports: its page as plain HTML for whatever reads it as text, curl or a
-     * program, with the header that has a browser draw it as OpenSouk.
+     * What the site answers on its web ports: its page as a phone has it, for whatever draws no site, curl or a program
+     * among them, with the header that has a computer's browser draw it as OpenSouk.
      */
     @Nullable
     private static HttpDelivery answer(final ServerLevel level, final NetworkHosts.Host host, final int port,
@@ -166,21 +165,8 @@ public final class SoukService {
         }
         final SoukSite state = state(level.getServer(), site.get());
         final SoukPath path = SoukPath.of(target);
-        final StringBuilder html = new StringBuilder("<html><head><title>")
-                .append(escape(SoukPages.title(path, state))).append("</title></head><body><h1>OpenSouk</h1><p>")
-                .append(state.accounts().size()).append(" sellers, ").append(state.openListings())
-                .append(" listings</p><ul>");
-        for (final SoukSite.Listing listing : state.browse(path.page().kind(), path.query())) {
-            html.append("<li>").append(escape(listing.title())).append(", ").append(Trc.format(listing.price()))
-                    .append(" TRC, ").append(escape(listing.seller())).append("</li>");
-        }
-        html.append("</ul></body></html>");
         return new HttpDelivery(path.page() == SoukPath.Page.MISSING ? 404 : 200,
-                List.of("Content-Type: text/html", HEADER + ": " + site.get().id()), html.toString());
-    }
-
-    private static String escape(final String text) {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+                List.of("Content-Type: text/html", HEADER + ": " + site.get().id()), SoukPages.html(path, state));
     }
 
     /**

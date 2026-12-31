@@ -8,11 +8,13 @@
 package dev.jstech.computers.os.sunray;
 
 import dev.jstech.computers.block.DataWires;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.cable.CableBlockEntity;
-import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Optional;
@@ -45,12 +47,34 @@ public final class SunRayServers {
         if (network == null) {
             return Optional.empty();
         }
-        for (final long member : NetworkSystem.get(level).connectivity().positionsOf(network)) {
-            if (Loaded.blockEntity(level, BlockPos.of(member)) instanceof IOsHost machine && serves(machine)) {
+        /*
+         * Asked of the network's own index of its computers, desk machines and the servers of its cabinets alike. The
+         * places a network's cable runs through hold cables and no computer, so a search of them found no server at
+         * all, and walked every cable of the world to find none.
+         */
+        for (final NetworkHosts.Host host : HostIndex.hostsOf(level, network)) {
+            if (host.guest() != null || !host.running() || !screenReaches(level, host)) {
+                continue;
+            }
+            // The block answers: a machine for itself, a cabinet for the server it shows, which is this one.
+            if (host.block() instanceof IOsHost machine && serves(machine)) {
                 return Optional.of(machine);
             }
         }
         return Optional.empty();
+    }
+
+    /*
+     * Whether a unit's glass in {@code level} can show {@code host}: one standing in the unit's own dimension, since
+     * a screen names a computer by where it stands; a machine that is its own block always, a server in a cabinet
+     * while it is the one its cabinet answers as, a cabinet's block answering for one server at a time.
+     */
+    private static boolean screenReaches(final ServerLevel level, final NetworkHosts.Host host) {
+        if (host.block().getLevel() != level) {
+            return false;
+        }
+        return host.slot() < 0 || (host.block() instanceof AbstractServerHostBlockEntity cabinet
+                && cabinet.shownRow() == host.slot());
     }
 
     /** Whether {@code machine} serves Sun Rays: a running Solarix with Sun Ray Server Software installed. */

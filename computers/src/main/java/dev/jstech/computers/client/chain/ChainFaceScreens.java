@@ -13,7 +13,9 @@ import dev.jstech.computers.chain.machine.ChainFaces;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachines;
+import dev.jstech.computers.chain.machine.PrebuilderBlockEntity;
 import dev.jstech.computers.client.PrinterQueueTab;
+import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.plant.CoolingPlant;
 import dev.jstech.computers.printer.LargeScalePrinterBlockEntity;
 import com.google.common.base.Suppliers;
@@ -31,6 +33,7 @@ import dev.jstech.core.text.GameText;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -56,6 +59,7 @@ public final class ChainFaceScreens {
     private static final String PRINTER = "large_scale_printer";
     private static final String MOULDER = "injection_moulder";
     private static final String VINTAGE_STATION = "lithography_vintage";
+    private static final String PREBUILDER = "prebuilder";
     private static final String CDU = "cdu";
     private static final String NO_CHANCE = " --%";
     private static final int PERCENT = 100;
@@ -103,7 +107,14 @@ public final class ChainFaceScreens {
             if (fibre.isPresent()) {
                 final PictureFace drawing = new PictureFace(frames(ChainFaces.POLISHER_FIBRE), fibre.get(),
                         ChainFaceScreens::say);
-                MachineFaces.register(ChainMachines.typeOf(machine), terminal -> new Polisher(own, drawing));
+                MachineFaces.register(ChainMachines.typeOf(machine), terminal -> new TwoFaces(own, drawing,
+                        ChainFaceScreens::drawsFibre));
+            } else if (machine.id().equals(PREBUILDER)) {
+                // A rack server lies on its lift, seen from above, where a computer's tower stands.
+                final PictureFace server = new PictureFace(frames(ChainFaces.PREBUILDER_SERVER),
+                        ChainFaces.of(ChainFaces.PREBUILDER_SERVER).orElseThrow(), ChainFaceScreens::say);
+                MachineFaces.register(ChainMachines.typeOf(machine), terminal -> new TwoFaces(own, server,
+                        ChainFaceScreens::buildsAServer));
             } else {
                 MachineFaces.register(ChainMachines.typeOf(machine), terminal -> own);
             }
@@ -128,23 +139,29 @@ public final class ChainFaceScreens {
     }
 
     /*
-     * Lays each kind the machine is the first machine of on its face in the recipe viewers, the polisher's fibres (the
-     * recipes that take two things) on its fibre drawing tower. A kind first worked elsewhere, as a bench's, keeps the
-     * page its own machine gives it.
+     * Lays each kind on the face of the first of its machines that has one, when that is {@code machine}: a bench's
+     * kind, the bench having none, on its era's Assembly Line's. The polisher's fibres (the recipes that take two
+     * things) are laid on its fibre drawing tower.
      */
     private static void recipeFaces(final ChainMachine machine, final FacePicture picture,
                                     final Optional<FacePicture> fibre) {
         final Item terminal = ChainMachines.terminalOf(machine).get().asItem();
         final Supplier<String> rating = rating(machine);
         for (final ChainMachines.Worked worked : ChainMachines.workedBy(machine)) {
-            final List<ItemLike> machines = worked.kind().machines();
-            if (machines.isEmpty() || machines.getFirst().asItem() != terminal) {
+            if (worked.kind().machines().stream().map(ItemLike::asItem).filter(ChainFaceScreens::hasFace).findFirst()
+                    .filter(first -> first == terminal).isEmpty()) {
                 continue;
             }
             fibre.ifPresent(drawing -> RecipeFaces.register(worked.kind().id(), recipeFace(ChainFaces.POLISHER_FIBRE,
                     drawing, machine, rating), recipe -> recipe.inputs().size() > 1));
             RecipeFaces.register(worked.kind().id(), recipeFace(machine.id(), picture, machine, rating));
         }
+    }
+
+    /* Whether {@code terminal} is the terminal of a chain machine drawn on a face. */
+    private static boolean hasFace(final Item terminal) {
+        return ChainMachines.all().stream().anyMatch(machine -> ChainFaces.of(machine).isPresent()
+                && ChainMachines.terminalOf(machine).get().asItem() == terminal);
     }
 
     private static RecipeFaces.RecipeFace recipeFace(final String face, final FacePicture picture,
@@ -213,13 +230,20 @@ public final class ChainFaceScreens {
         return String.format(Locale.ROOT, "%3d%%", Math.round(byproduct.chance() * PERCENT));
     }
 
-    /*
-     * The Optical Polisher's face: the lens polisher, or the fibre drawing tower while its second slot holds
-     * something (only the fibres' recipes take two things).
-     */
-    private record Polisher(PictureFace lens, PictureFace fibre) implements IMachineFace {
+    /* Whether an Optical Polisher holds something in its second slot, which only the fibres' recipes fill. */
+    private static boolean drawsFibre(final MachineBlockEntity machine) {
+        return machine instanceof ChainMachineBlockEntity chain && !chain.getInventory().getStackInSlot(1).isEmpty();
+    }
 
-        private static final int SECOND_SLOT = 1;
+    /* Whether what a Prebuilder is on is a rack server. */
+    private static boolean buildsAServer(final MachineBlockEntity machine) {
+        return machine instanceof PrebuilderBlockEntity prebuilder
+                && ServerItem.chassisOf(prebuilder.building()) != null;
+    }
+
+    /* A machine with two faces, the second while {@code other} says so of it. */
+    private record TwoFaces(PictureFace first, PictureFace second, Predicate<MachineBlockEntity> other)
+            implements IMachineFace {
 
         @Override
         public void draw(final MachineView v) {
@@ -242,8 +266,7 @@ public final class ChainFaceScreens {
         }
 
         private PictureFace shown(final MachineView v) {
-            return v.machine() instanceof ChainMachineBlockEntity chain
-                    && !chain.getInventory().getStackInSlot(SECOND_SLOT).isEmpty() ? this.fibre : this.lens;
+            return this.other.test(v.machine()) ? this.second : this.first;
         }
     }
 }

@@ -31,7 +31,7 @@ public final class PackedListing {
     /* The line every listing begins with, before its version. */
     private static final String LISTING = ".asm";
     /* The most a listing is once it is opened, in bytes: a packed one cannot fill the memory of whoever reads it. */
-    private static final int MOST = 1 << 20;
+    private static final int MOST = 1 << 23;
     /* How long the lines of letters are. */
     private static final int LINE = 76;
     /* What compressing may add to a listing too short to gain from it, in bytes. */

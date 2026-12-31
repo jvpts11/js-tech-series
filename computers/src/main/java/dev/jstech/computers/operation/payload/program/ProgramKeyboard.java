@@ -12,6 +12,7 @@ import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.vm.program.ProgramGlass;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -55,8 +56,19 @@ public final class ProgramKeyboard {
         return held != null && held.waitingForInput();
     }
 
+    /**
+     * Whether a program with that glass reads the keyboard key by key now: having asked for a key or drawing the glass
+     * itself, unless it has stopped to read a line at a terminal that shows its lines, where the line is typed as any.
+     */
+    public static boolean keyByKey(@Nullable final ProgramGlass glass, final boolean readingLine) {
+        return glass != null && glass.wantsKeys() && (glass.drawing() || !readingLine);
+    }
+
     @Nullable
     private static TerminalKeyboard asking(final IMachineRuntime held) {
+        if (keyByKey(held.glass(), held.waitingForInput())) {
+            return TerminalKeyboard.keyByKey();
+        }
         if (!held.waitingForInput()) {
             return null;
         }

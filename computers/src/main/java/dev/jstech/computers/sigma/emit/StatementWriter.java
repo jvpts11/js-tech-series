@@ -58,7 +58,7 @@ final class StatementWriter {
      */
     void fieldStarts(final List<IDecl.FieldDecl> fields) {
         for (final IDecl.FieldDecl field : fields) {
-            final ITypeSymbol type = this.emitter.declarations.resolve(field.type());
+            final ITypeSymbol type = this.emitter.declarations.resolve(field.type(), this.body.owner());
             final boolean fieldIsStatic = field.modifiers().contains(IDecl.Modifier.STATIC);
             if (!fieldIsStatic) {
                 this.body.emit(Opcode.LDTHIS);

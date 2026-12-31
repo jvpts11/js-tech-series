@@ -73,6 +73,15 @@ final class PlayerShell {
         this.open = false;
     }
 
+    /** Puts the menu down, or away when it is down. */
+    void toggleMenu() {
+        final PlayerDesktop player = this.desktop.player();
+        if (player != null && !this.open) {
+            this.rows = rowsOf(player);
+        }
+        this.open = player != null && !this.open;
+    }
+
     /** The panel, along the edge the desktop puts it on. */
     void render(final GuiGraphics g, final int sw, final int sh, final int lmx, final int lmy) {
         final PlayerDesktop player = this.desktop.player();

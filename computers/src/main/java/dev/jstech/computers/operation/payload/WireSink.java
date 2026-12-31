@@ -34,6 +34,11 @@ public final class WireSink implements ITtySink {
         this.lines.add(WireLine.over(line));
     }
 
+    @Override
+    public void redraw(final CliLine line, final int fromLast) {
+        this.lines.add(WireLine.over(line, fromLast));
+    }
+
     /** Everything printed since this was made, in order. */
     public List<WireLine> lines() {
         return Collections.unmodifiableList(this.lines);

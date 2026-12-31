@@ -108,6 +108,7 @@ public final class Dropdown extends UiComponent {
     @Override
     public void renderOverlay(final GuiGraphics g, final UiContext ctx) {
         final int top = listTop();
+        ScrollGrips.cover(g, x(), top, width(), listHeight());
         ctx.skin().listPopup(g, x(), top, width(), listHeight());
         final int now = chosen.getAsInt();
         hoveredRow = -1;
@@ -174,6 +175,10 @@ public final class Dropdown extends UiComponent {
 
     /* Chooses {@code index}, the open list scrolled to keep what is chosen in sight. */
     private boolean choose(final int index) {
+        // The key is the list's all the same, with nothing in it to move to.
+        if (options.isEmpty()) {
+            return true;
+        }
         onChoose.accept(index);
         final int now = chosen.getAsInt();
         if (now < scroll || now >= scroll + shownRows()) {

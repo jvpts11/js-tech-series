@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:calcium_fluoride_boule"
+      "tag": "c:boules/calcium_fluoride"
     }
   ],
   "outputs": [

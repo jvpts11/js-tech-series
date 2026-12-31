@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:chromium_ingot"
+      "tag": "c:ingots/chromium"
     }
   ],
   "result": {

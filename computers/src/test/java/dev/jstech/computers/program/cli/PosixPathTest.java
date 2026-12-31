@@ -121,8 +121,11 @@ class PosixPathTest {
         final Text refused = NOT_THERE.with("C:\\home\\player\\a.txt");
 
         assertEquals("~/a.txt: gone", PosixPath.said(unix, refused, "~/b.txt", "~/a.txt").english());
-        assertEquals("C:\\home\\player\\a.txt: gone", PosixPath.said(unix, refused, "~/b.txt").english(),
-                "a path nobody typed stays as it was said");
+        assertEquals("/home/player/a.txt: gone", PosixPath.said(unix, refused, "~/b.txt").english(),
+                "a path nobody typed is written as a Unix writes one");
+        assertEquals("/media/d/a.txt: gone", PosixPath.said(unix, NOT_THERE.with("D:\\a.txt"), "~/b.txt").english());
+        assertEquals("C:\\home\\player\\a.txt: gone",
+                PosixPath.said(new Machine(ShellFamily.DOS), refused, "b.txt").english());
         assertEquals("plain words", PosixPath.said(unix, Text.literal("plain words"), "~/a.txt").english());
     }
 

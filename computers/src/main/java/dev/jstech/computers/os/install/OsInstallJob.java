@@ -42,6 +42,8 @@ public final class OsInstallJob {
     private boolean found;
     /* Whether the disk it goes on has been marked as the one, so another put in its slot is told from it. */
     private boolean aimed;
+    /* How many ticks in a row its machine has been dark; never saved, a machine that loads starts counting anew. */
+    private int dark;
 
     /**
      * A copy read from the medium of the reader at {@code readerPos}, or from no drive.
@@ -135,6 +137,17 @@ public final class OsInstallJob {
     /** Says the disk the copy goes on carries its mark from now on. */
     public void aim() {
         this.aimed = true;
+    }
+
+    /** One more tick with its machine dark; true once that has lasted {@code ticks} in a row. */
+    public boolean darkFor(final int ticks) {
+        this.dark++;
+        return this.dark >= ticks;
+    }
+
+    /** Its machine is running: whatever dark ticks were counted are forgotten. */
+    public void lit() {
+        this.dark = 0;
     }
 
     /** The same copy as far along as it is, its reader now standing at {@code pos}, where a structure took it. */

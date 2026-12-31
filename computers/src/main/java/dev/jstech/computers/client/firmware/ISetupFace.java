@@ -7,8 +7,11 @@
  */
 package dev.jstech.computers.client.firmware;
 
+import dev.jstech.computers.client.os.SharedFields;
+import dev.jstech.computers.operation.payload.firmware.FirmwareListingPayload;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One age's firmware setup as it is seen: how each of its pages is painted, which pages it has, and the function keys
@@ -47,7 +50,38 @@ public interface ISetupFace {
         return false;
     }
 
+    /** How large a point of its own is on the glass: one, but on a face laid out on a finer glass than this. */
+    default float scale() {
+        return 1.0f;
+    }
+
+    /** Takes a letter typed at it; whether it had a use for it. Only a maker's prompt has. */
+    default boolean typed(final char letter, final Setup setup) {
+        return false;
+    }
+
+    /** Declares what is typed and chosen on it that {@link Setup} does not keep, which everybody at it sees alike. */
+    default void shares(final SharedFields fields) {
+    }
+
+    /** The machine has said again what it holds. */
+    default void told(final Setup setup) {
+    }
+
+    /** The folder of a disk that was asked for has come, on a firmware that lists them. */
+    default void listed(final List<FirmwareListingPayload.Line> files, final Setup setup) {
+    }
+
+    /**
+     * Paints the machine testing itself, {@code elapsed} of {@code total} ticks into it, on a maker's firmware, whose
+     * self-test is the setup's own screen still coming up.
+     */
+    default void paintStart(final SetupCanvas canvas, final Setup setup, final int elapsed, final int total) {
+        paint(canvas, setup);
+    }
+
     /** The colours the list of systems from the network is painted in, or null when the card's own agent paints it. */
+    @Nullable
     NetColours network();
 
     /** One line of a home menu. */

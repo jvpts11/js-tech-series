@@ -7,23 +7,26 @@
  */
 package dev.jstech.computers.operation.payload.network;
 
+import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.NetworkManagerApp;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.operation.payload.NetworkNodeInfo;
 import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.computers.wireless.WirelessLink;
-import dev.jstech.computers.host.Hosts;
-import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +43,9 @@ import org.jetbrains.annotations.Nullable;
  * player at that Mainframe's own screens asks or sets it.
  */
 public final class NetworkWirelessPayloads {
+
+    /* The battery of a computer, which has none. */
+    private static final int MAINS = -1;
 
     private NetworkWirelessPayloads() {
     }
@@ -64,14 +70,18 @@ public final class NetworkWirelessPayloads {
             return null;
         }
         final NetworkWifi.Wifi wifi = NetworkWifi.of(level.getServer(), network);
-        final Map<BlockPos, Integer> devices = devicesByPoint(level, network);
+        final List<NetworkWirelessPayload.Device> devices = devices(level, network);
+        final Map<String, Integer> onEach = new HashMap<>();
+        devices.forEach(device -> onEach.merge(device.point(), 1, Integer::sum));
         final List<NetworkWirelessPayload.Point> points = new ArrayList<>();
         for (final AccessPointBlockEntity point : AccessPoints.on(level, network)) {
-            points.add(new NetworkWirelessPayload.Point(AccessPointBlockEntity.hostname(point.nodeUuid()),
-                    point.getBlockPos(), EraCodecs.placeOf(point.standard().era()), point.standard().reachBlocks(),
-                    devices.getOrDefault(point.getBlockPos(), 0), point.isOn()));
+            final String name = AccessPointBlockEntity.hostname(point.nodeUuid());
+            points.add(new NetworkWirelessPayload.Point(name, point.getBlockPos(),
+                    EraCodecs.placeOf(point.standard().era()), point.standard().reachBlocks(),
+                    onEach.getOrDefault(name, 0), point.isOn()));
         }
-        return new NetworkWirelessPayload(mainframe.hostAddress(), wifi.name(), wifi.password(), wifi.asks(), points);
+        return new NetworkWirelessPayload(mainframe.hostAddress(), wifi.name(), wifi.password(), wifi.asks(), points,
+                devices);
     }
 
     private static void handleRequest(final NetworkWirelessPayload.Request payload, final ServerPlayer player,
@@ -98,20 +108,32 @@ public final class NetworkWirelessPayloads {
         }
     }
 
-    /* How many devices are on the network through each access point: phones, tablets and computers with a card. */
-    private static Map<BlockPos, Integer> devicesByPoint(final ServerLevel level, final NetworkUuid network) {
-        final Map<BlockPos, Integer> out = new HashMap<>();
+    /* What is on the network through its access points: phones, tablets and computers with a card, the nearest first. */
+    private static List<NetworkWirelessPayload.Device> devices(final ServerLevel level, final NetworkUuid network) {
+        final List<NetworkWirelessPayload.Device> out = new ArrayList<>();
         for (final PortableLinks.Joined joined : PortableLinks.on(level, network)) {
-            out.merge(joined.link().point(), 1, Integer::sum);
+            out.add(device(joined.holder() + " (" + PortableItems.item(joined.model()).getDescription().getString()
+                            + ")", NetworkPayloads.kindOf(joined.model()), joined.model().era().id(), joined.link(),
+                    joined.at(), joined.battery()));
         }
         for (final NetworkSystem.PersonalComputerNode pc : NetworkSystem.get(level).personalComputersOf(network)) {
             if (Loaded.blockEntity(level, BlockPos.of(pc.pos())) instanceof AbstractComputerBlockEntity computer) {
                 final WirelessLink link = computer.wirelessLink(level);
                 if (link != null) {
-                    out.merge(link.point(), 1, Integer::sum);
+                    out.add(device(NetworkLookup.nameOf(computer), NetworkNodeInfo.KIND_PC,
+                            computer.displayEra().id(), link, computer.getBlockPos(), MAINS));
                 }
             }
         }
+        out.sort(Comparator.comparing(NetworkWirelessPayload.Device::point)
+                .thenComparingInt(NetworkWirelessPayload.Device::blocks));
         return out;
+    }
+
+    private static NetworkWirelessPayload.Device device(final String name, final int kind, final String era,
+                                                        final WirelessLink link, final BlockPos at,
+                                                        final int battery) {
+        return new NetworkWirelessPayload.Device(name, kind, era, AccessPointBlockEntity.hostname(link.pointNode()),
+                (int) Math.round(Math.sqrt(at.distSqr(link.point()))), (int) link.speed().itemsPerTick(), battery);
     }
 }

@@ -9,467 +9,756 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.operation.payload.MessengerActionPayload;
+import dev.jstech.computers.messenger.MessengerAccount;
+import dev.jstech.computers.messenger.Tie;
+import dev.jstech.computers.operation.payload.MessengerAct;
+import dev.jstech.computers.operation.payload.MessengerFoundPayload;
 import dev.jstech.computers.operation.payload.MessengerStatePayload;
-import dev.jstech.computers.program.MessengerLog;
-import dev.jstech.core.client.gui.component.Button;
-import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.TextField;
-import dev.jstech.core.client.gui.component.UiContext;
-import dev.jstech.core.palette.Palette;
-import dev.jstech.core.palette.PaletteHolder;
-import dev.jstech.core.palette.Palettes;
-import dev.jstech.core.text.GameText;
-import net.minecraft.client.Minecraft;
+import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-
 /**
- * Midsoft Messenger: the first program here where the other end is another player.
+ * Midsoft Messenger (computers/docs/design/programs.md): the program where the other end is another player. Whoever has
+ * an account signs in, on any computer of the network or on their telephone, and finds their friends, their rooms and
+ * everything said while they were away, which the server that runs the service keeps for them.
  *
- * <p>Who is on the network down the left, the conversation on the right, and the nudge. The history lives
- * on the server running the service rather than on either computer, so a conversation is there when you
- * next sit down at any machine on that network, and it goes with the server if somebody pulls it.
- *
- * <p>The bar at the bottom of the roster carries what the service weighs. That is not decoration: the
- * service really grows on the disk as it keeps what people said and in memory as more of them connect, so
- * a busy chat on a small machine is something the player can watch getting expensive.
+ * <p>Each desktop has it as its own day's messengers were: a list of friends with a window to each conversation on the
+ * older ones, a tab to each on the free desktops, and everything side by side today.
  */
-@PaletteHolder
-public final class MessengerApp implements IDesktopApp {
+public final class MessengerApp extends AbstractMessengerWindow implements MessengerList.IPicked {
 
-    private static final int TOOLBAR_H = 14;
-    private static final int ROSTER_W = 96;
-    private static final int ROW_H = 10;
-    private static final int COMPOSE_H = 28;
-    private static final int STATUS_H = 11;
-    private static final int KEPT_H = 12;
-    private static final int MARGIN = 3;
-    /**
-     * The Messenger's own colours, {@code jsc:app/messenger}: a contact online and away, the names on my lines and
-     * on theirs, and a nudge's band and words.
-     */
-    private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/messenger",
-            new Colours(0xFF4FA05C, 0xFF9A9A9A, 0xFFB4231F, 0xFF1C4FA8, 0xFFFFF0CC, 0xFF8A4B00));
-    /** How often the window asks again, so a conversation somebody else is having still arrives. */
-    private static final long POLL_MS = 2000L;
+    private final MessengerDoor door;
+    private final MessengerList list;
+    private final MessengerTalk talk;
+    private final SearchBox search = new SearchBox("find", MessengerTexts.FIND_SOMEONE);
+    private final TextField words;
+    /* The conversations with a tab, on a desktop that has tabs. */
+    private final List<String> tabs = new ArrayList<>();
+    private boolean saying;
+    private boolean signedIn;
+    private String asked = "";
+    private long typedAt;
 
-    /** The one window the network's answers belong to. */
-    @Nullable
-    private static MessengerApp open;
+    /** The Messenger's id and the key its window goes by; then what starts the key of a conversation's own window. */
+    static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "messenger");
+    static final String KEY = JsComputers.MODID + ":messenger";
+    static final String TALK_KEY = KEY + "/talk";
 
-    private final IHostAddress host;
-    private final IHostAddress monitorPos;
-    private final Panel root = new Panel();
-    /*
-     * Held to what one message may hold. The payload's own cap throws when it is handed more than it
-     * takes, so the field has to refuse the letters rather than the network refusing the packet.
-     */
-    private final TextField compose = new TextField(MessengerLog.MAX_TEXT);
-    private final Button send;
-    private final Button nudge;
-    /* The way into what the service keeps, shown only at the service's own server. */
-    private final Button kept;
+    private static final int MENUS_H = 11;
+    private static final int BUDDY_HEAD = 42;
+    private static final int BUDDY_FOOT = 25;
+    private static final int TABS_LIST = 132;
+    private static final int PANES_LIST = 128;
+    private static final int TAB_H = 14;
+    private static final long SETTLED_MS = 250L;
 
-    private OsSkin skin = OsSkin.fallback();
-    private MessengerStatePayload state = new MessengerStatePayload(
-            new MessengerStatePayload.Service(false, "", 0L, 0, false),
-            List.of(), List.of("lobby"), "lobby", List.of());
-    private String room = "lobby";
-    private long lastAskMs;
-    private int scroll;
-
-    /* Where the roster was last drawn, so a click reads the same numbers. */
-    private int rosterLeft;
-    private int rosterTop;
-    private int rosterBottom;
-    private int rosterRows;
-
-    public MessengerApp(final IHostAddress host, final IHostAddress monitorPos) {
-        this.host = host;
-        this.monitorPos = monitorPos;
-        send = root.add(new Button(GameText.resolve(SocialTexts.SEND), this::say));
-        nudge = root.add(new Button(GameText.resolve(SocialTexts.NUDGE), this::sendNudge));
-        kept = root.add(new Button(GameText.resolve(SocialTexts.KEPT_CONVERSATIONS),
-                () -> MessengerKeptDialog.openFor(this, host, monitorPos)));
-        root.add(compose);
-        open = this;
-        look();
+    public MessengerApp(final IHostAddress host, final IHostAddress monitor, final ResourceLocation desktop) {
+        super(MessengerLink.of(host, monitor));
+        this.skin = OsSkin.forDesktop(desktop);
+        this.door = new MessengerDoor(this);
+        this.list = new MessengerList(this.link, this);
+        this.talk = new MessengerTalk(this);
+        this.words = this.field(MessengerAccount.MOST_WORDS).setOnEnter(this::sayOfMe).setOnBlur(() ->
+                this.saying = false).setRevertOnEscape(true);
+        this.words.setVisible(false);
+        this.link.attach(this, this::shown);
     }
 
-    /** Takes the network's answer, when this window is the one on the glass. */
-    public static void accept(final MessengerStatePayload payload) {
-        final MessengerApp showing = open;
-        if (showing == null) {
-            return;
-        }
-        showing.state = payload;
-        if (!payload.room().isBlank()) {
-            showing.room = payload.room();
-        }
+    /** What this window has open: the conversation beside its list, on a desktop that shows one there. */
+    private List<String> shown() {
+        return this.style().ownWindows() || this.talk.room().isEmpty() ? List.of() : List.of(this.talk.room());
     }
 
-    private void look() {
-        this.lastAskMs = System.currentTimeMillis();
-        PacketDistributor.sendToServer(new MessengerActionPayload(
-                host, monitorPos, MessengerActionPayload.LOOK, room, ""));
-    }
-
-    private void say() {
-        /*
-         * Nothing is sent to a service that is not there. The client alone let a message look sent while no
-         * server on the network was running the service, which is the one answer a chat window must never
-         * give: the words went nowhere and nobody was ever going to read them.
-         */
-        final String text = state.service().online() ? compose.edit().strip() : "";
-        if (text.isEmpty()) {
-            return;
-        }
-        compose.set("");
-        this.lastAskMs = System.currentTimeMillis();
-        PacketDistributor.sendToServer(new MessengerActionPayload(
-                host, monitorPos, MessengerActionPayload.SAY, room, text));
-    }
-
-    private void sendNudge() {
-        if (!state.service().online()) {
-            return;
-        }
-        this.lastAskMs = System.currentTimeMillis();
-        PacketDistributor.sendToServer(new MessengerActionPayload(
-                host, monitorPos, MessengerActionPayload.NUDGE, room, ""));
-    }
-
-    @Override
-    public void onClosed() {
-        if (open == this) {
-            open = null;
-        }
-        // The service stops counting the memory it was holding for this window the moment it goes.
-        PacketDistributor.sendToServer(new MessengerActionPayload(
-                host, monitorPos, MessengerActionPayload.LEAVE, room, ""));
-    }
-
-    @Override
-    public void onRestored() {
-        open = this;
-        look();
+    private MessengerLook.Style style() {
+        return MessengerLook.of(this.skin);
     }
 
     @Override
     public String title() {
-        // A conversation with one person is titled with their name, the way a messenger window is.
-        final String other = MessengerLog.otherIn(room, me());
+        if (this.signedIn && this.style() == MessengerLook.Style.GLASS) {
+            return PagePen.say(MessengerTexts.FRIENDS_WINDOW);
+        }
         final String name = ProgramClient.nameOf("messenger");
-        return other.isEmpty() ? name : name + " - " + other;
+        return this.style() == MessengerLook.Style.TABS && !this.talk.room().isEmpty()
+                ? this.link.nameOf(this.talk.room()) + " - " + name : name;
     }
 
     @Override
     public int defaultWidth() {
-        return 280;
+        return switch (this.style()) {
+            case BUDDY -> 192;
+            case TREE -> 164;
+            case GLASS -> 150;
+            case TABS -> 420;
+            case PANES -> 468;
+        };
     }
 
     @Override
     public int defaultHeight() {
-        return 180;
+        return this.style().ownWindows() ? 288 : 280;
     }
 
     @Override
     public int minWidth() {
-        return 220;
+        return this.style().ownWindows() ? 142 : 260;
     }
 
     @Override
     public int minHeight() {
-        return 130;
+        return 200;
     }
 
     @Override
-    public void applySkin(final OsSkin osSkin) {
-        this.skin = osSkin;
-    }
-
-    @Override
-    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
-                              final int width, final int height, final int mouseX, final int mouseY,
-                              final float partialTick) {
-        /*
-         * The window being drawn claims the network's answers. A program may be open more than once, and
-         * claiming only in the constructor left the first window of two deaf for the rest of its life;
-         * claiming here hands the answers to whichever is in front, which is the one being looked at. One drawn on a
-         * monitor's face in the world claims and asks nothing: the talk is the player's own, at their screen.
-         */
+    protected void paint(final PagePen pen, final int x, final int y, final int w, final int h) {
         if (!OffscreenDesktop.drawingFace()) {
-            open = this;
-            if (System.currentTimeMillis() - lastAskMs >= POLL_MS) {
-                look();
-            }
+            this.link.beat(this, this::shown);
+            this.lookFor();
         }
-        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
-        g.fill(x, y, x + width, y + height, skin.windowBg());
-        final int bottom = y + height - STATUS_H;
-        // At the service's own server the roster gives its foot to the way into what the service keeps.
-        final boolean keeper = state.service().keeper();
-        kept.setVisible(keeper);
-        kept.setBounds(x + 2, bottom - KEPT_H - 2, ROSTER_W - 4, KEPT_H);
-        drawRoster(g, font, x, y, bottom, keeper ? bottom - KEPT_H - 4 : bottom);
-        final int chatX = x + ROSTER_W + 1;
-        drawConversation(g, font, chatX, y, x + width, bottom - COMPOSE_H);
-        layoutCompose(font, chatX, bottom - COMPOSE_H, x + width - chatX);
-        root.render(g, ctx);
-        drawStatus(g, font, x, bottom, width);
+        final MessengerLook.Style style = this.style();
+        final MessengerStatePayload.Me me = this.link.me();
+        if (this.signedIn != (me != null)) {
+            this.signedIn = me != null;
+            this.door.reset();
+        }
+        if (me == null) {
+            this.talk.hide();
+            this.words.setVisible(false);
+            this.door.render(pen, style, x, y, w, h);
+            return;
+        }
+        this.door.hide();
+        if (style.ownWindows()) {
+            this.talk.hide();
+        }
+        switch (style) {
+            case BUDDY -> this.buddy(pen, me, x, y, w, h);
+            case TREE -> this.tree(pen, me, x, y, w, h);
+            case GLASS -> this.glass(pen, me, x, y, w, h);
+            case TABS -> this.tabs(pen, me, x, y, w, h);
+            case PANES -> this.panes(pen, me, x, y, w, h);
+        }
     }
 
-    /**
-     * Who is there: the room everybody shares, then everybody else on the network.
-     *
-     * <p>Clicking a name opens the conversation with that person, which is what a messenger is for. The
-     * names are what the list is made of rather than the rooms, because a player thinks in people.
-     */
-    private void drawRoster(final GuiGraphics g, final Font font, final int x, final int y,
-                            final int bottom, final int namesBottom) {
-        g.fill(x, y, x + ROSTER_W, bottom, skin.fieldBg());
-        g.fill(x + ROSTER_W, y, x + ROSTER_W + 1, bottom, skin.edge());
-        final boolean serving = state.service().online();
-        Draw.text(g, font, GameText.resolve(serving ? SocialTexts.ON_THE_NETWORK : SocialTexts.NO_SERVICE_HEADING),
-                x + MARGIN, y + 2, serving ? skin.text() : PALETTE.get().mine());
-        this.rosterLeft = x;
-        this.rosterTop = y + TOOLBAR_H;
-        this.rosterBottom = namesBottom;
-        this.rosterRows = Math.max(0, (namesBottom - rosterTop) / ROW_H);
-        final List<String> rows = rosterEntries();
-        for (int i = 0; i < rows.size() && i < rosterRows; i++) {
-            final String name = rows.get(i);
-            final int ry = rosterTop + i * ROW_H;
-            final boolean lobby = i == 0;
-            final boolean on = lobby ? MessengerLog.LOBBY.equals(room)
-                    : room.equals(MessengerLog.privateRoom(me(), name));
+    /* Frames XP's list: its menus, who one is on a shade of blue, the friends, and what can be added at the foot. */
+    private void buddy(final PagePen pen, final MessengerStatePayload.Me me, final int x, final int y0, final int w,
+                       final int h0) {
+        final MessengerList.Buddy c = MessengerList.buddy(pen.skin());
+        this.menus(pen, x, y0, w);
+        final int y = y0 + MENUS_H;
+        final int h = h0 - MENUS_H;
+        final int foot = y + h - BUDDY_FOOT;
+        final int asks = this.link.asks();
+        this.list.render(pen, MessengerLook.Style.BUDDY, x, y + BUDDY_HEAD + 21, w, foot - y - BUDDY_HEAD - 22,
+                this.groups(), "");
+        pen.graphics().fillGradient(x, y, x + w, y + BUDDY_HEAD, c.headTop(), c.headFoot());
+        pen.fill(x, y + BUDDY_HEAD - 1, w, 1, c.line());
+        pen.fill(x + 5, y + 7, 28, 28, pen.page());
+        MessengerPaint.face(pen, this.link, me.picture(), x + 7, y + 9, 24);
+        pen.spot("me", x + 5, y + 7, 28, 28, this::account);
+        final int named = pen.title(pen.cut(me.name(), w - 100), x + 39, y + 7, c.ink());
+        this.mood(pen, me, x + 45 + named, y + 9, c.dim(), PagePen.mix(c.headTop(), c.headFoot(), 0.25));
+        this.sayingAt(pen, me, x + 39, y + 20, w - 46, c.ink());
+        if (asks > 0) {
+            this.asksAt(pen, asks, x + 39, y + 30);
+        }
+        this.search.render(pen, x + 7, y + BUDDY_HEAD + 5, w - 14);
+        pen.fill(x, foot, w, BUDDY_FOOT, c.foot());
+        pen.fill(x, foot, w, 1, c.line());
+        final int next = this.linkAt(pen, "add", MessengerLook.PLUS, MessengerTexts.ADD_FRIEND, x + 9, foot + 8,
+                c.link(), this::add);
+        this.linkAt(pen, "make_room", MessengerLook.TALK, MessengerTexts.MAKE_ROOM, Math.max(next, x + w / 2),
+                foot + 8, c.link(), this::makeRoom);
+    }
+
+    /* Frames 95's: menus, who one is, the tree, three buttons, and how many are here. */
+    private void tree(final PagePen pen, final MessengerStatePayload.Me me, final int x, final int y0, final int w,
+                      final int h) {
+        pen.fill(x, y0, w, h, pen.soft());
+        this.menus(pen, x, y0, w);
+        final int y = y0 + MENUS_H + 1;
+        pen.skin().field(pen.graphics(), x + 3, y, w - 6, 22, false);
+        MessengerPaint.face(pen, this.link, me.picture(), x + 6, y + 3, 16);
+        pen.spot("me", x + 5, y + 2, 18, 18, this::account);
+        final int ink = pen.skin().listRowText(false);
+        pen.strong(pen.cut(me.name(), w - 80), x + 28, y + 3, ink);
+        this.mood(pen, me, x + 28, y + 12, ink, pen.page());
+        final int asks = this.link.asks();
+        if (asks > 0) {
+            this.asksAt(pen, asks, x + w - 6 - pen.smallW(PagePen.say(MessengerTexts.NEW_ASKS.of(asks))), y + 3);
+        }
+        this.search.render(pen, x + 3, y + 25, w - 6);
+        final int top = y + 41;
+        final int foot = y0 + h - 31;
+        pen.skin().field(pen.graphics(), x + 3, top, w - 6, foot - top - 3, false);
+        this.list.render(pen, MessengerLook.Style.TREE, x + 4, top + 4, w - 9, foot - top - 10, this.groups(), "");
+        final int each = (w - 12) / 3;
+        pen.button("talk", x + 4, foot, each, PagePen.say(MessengerTexts.TALK), true, this::talkToSelected);
+        pen.button("add", x + 6 + each, foot, each, PagePen.say(MessengerTexts.ADD), false, this::add);
+        pen.button("make_room", x + 8 + each * 2, foot, each, PagePen.say(MessengerTexts.ROOM), false, this::makeRoom);
+        final MessengerStatePayload.Service service = this.link.state().service();
+        final String note = PagePen.say(this.link.note());
+        pen.small(pen.cut(note.isEmpty() ? PagePen.say(MessengerTexts.HERE_OF.with(service.here(),
+                service.accounts())) : note, w - 10), x + 5, y0 + h - 12, pen.ink());
+        this.sayingAt(pen, me, x + 5, y0 + h - 13, w - 10, pen.ink());
+    }
+
+    /* Quince's: who one is over a slim list, and one mark at the foot to add somebody or something. */
+    private void glass(final PagePen pen, final MessengerStatePayload.Me me, final int x, final int y, final int w,
+                       final int h) {
+        final int foot = y + h - 13;
+        final int asks = this.link.asks();
+        final int head = asks > 0 ? 42 : 31;
+        this.list.render(pen, MessengerLook.Style.GLASS, x, y + head + 17, w, foot - y - head - 17, this.groups(), "");
+        pen.fill(x, y, w, head, pen.page());
+        MessengerPaint.face(pen, this.link, me.picture(), x + w - 28, y + 4, 22);
+        pen.spot("me", x + w - 28, y + 4, 22, 22, this::account);
+        pen.title(pen.cut(me.name(), w - 60), x + 18, y + 5, pen.ink());
+        MessengerPaint.mood(pen, x + 7, y + 6, me.mood(), pen.page());
+        this.sayingAt(pen, me, x + 18, y + 17, w - 50, pen.dim());
+        pen.spot("mood", x + 4, y + 3, w - 40, 12, () -> this.openMenu(this.moods(me), x + 6, y + 15));
+        if (asks > 0) {
+            this.asksAt(pen, asks, x + 18, y + 28);
+        }
+        pen.fill(x, y + head, w, 1, pen.line());
+        this.search.render(pen, x + 3, y + head + 2, w - 6);
+        final boolean pulp = pen.skin().form() == OsSkin.Form.PULP;
+        final MessengerList.Glass c = MessengerList.glass();
+        pen.graphics().fillGradient(x, foot, x + w, y + h, pulp ? c.headTop() : pen.soft(),
+                pulp ? c.headFoot() : pen.soft());
+        pen.glyph(MessengerLook.PLUS, x + 8, foot + 3, pen.ink());
+        pen.spot("plus", x + 4, foot, 16, 13, () -> this.openMenu(this.adding(), x + 6, foot - 24));
+        pen.small(pen.cut(PagePen.say(this.link.note()), w - 28), x + 22, foot + 3, pen.dim());
+    }
+
+    /* The free desktops': the people as a tree, and a tab to each conversation beside them. */
+    private void tabs(final PagePen pen, final MessengerStatePayload.Me me, final int x, final int y, final int w,
+                      final int h) {
+        final int lw = TABS_LIST;
+        this.list.render(pen, MessengerLook.Style.TABS, x, y + 48, lw, h - 49, this.groups(), this.talk.room());
+        pen.fill(x, y, lw, 28, pen.soft());
+        MessengerPaint.face(pen, this.link, me.picture(), x + 6, y + 6, 16);
+        pen.spot("me", x + 5, y + 5, 18, 18, this::account);
+        pen.small(pen.cut(me.name(), lw - 60), x + 27, y + 5, pen.ink());
+        this.mood(pen, me, x + 27, y + 15, pen.dim(), pen.soft());
+        this.sayingAt(pen, me, x + 27, y + 15, lw - 30, pen.dim());
+        pen.glyph(MessengerLook.PLUS, x + lw - 14, y + 7, pen.accent());
+        pen.spot("plus", x + lw - 18, y + 3, 15, 14, () -> this.openMenu(this.adding(), x + lw - 14, y + 16));
+        this.search.render(pen, x + 5, y + 32, lw - 10);
+        pen.fill(x + lw, y, 1, h, pen.line());
+        final int rx = x + lw + 1;
+        final int rw = w - lw - 1;
+        final int top = this.tabs.isEmpty() ? y : y + TAB_H;
+        pen.fill(rx, y, rw, h, pen.page());
+        this.talk.render(pen, MessengerLook.Style.TABS, rx, top, rw, y + h - top);
+        if (!this.tabs.isEmpty()) {
+            this.strip(pen, rx, y, rw);
+        }
+        final int asks = this.link.asks();
+        if (asks > 0) {
+            this.asksAt(pen, asks, x + 6, y + h - 11);
+        }
+    }
+
+    private void strip(final PagePen pen, final int x, final int y, final int w) {
+        pen.fill(x, y, w, TAB_H, pen.soft());
+        int at = x + 3;
+        for (final String room : List.copyOf(this.tabs)) {
+            final int unread = this.unread(room);
+            final String name = this.link.nameOf(room);
+            final String said = unread > 0 && !room.equals(this.talk.room()) ? name + " (" + unread + ")" : name;
+            final int wide = pen.smallW(said) + 22;
+            if (at + wide > x + w) {
+                break; // the rest are still in the list beside them
+            }
+            final boolean on = room.equals(this.talk.room());
+            pen.fill(at, y + 2, wide, 12, on ? pen.page() : PagePen.mix(pen.soft(), pen.line(), 0.4));
+            pen.outline(at, y + 2, wide, 13, pen.line());
             if (on) {
-                g.fill(x, ry, x + ROSTER_W, ry + ROW_H, skin.listSelect());
+                pen.fill(at, y + 2, wide, 1, pen.accent());
+                pen.fill(at + 1, y + 13, wide - 2, 2, pen.page());
             }
-            final boolean online = !lobby && isOnline(name);
-            if (!lobby) {
-                g.fill(x + MARGIN, ry + 3, x + MARGIN + 4, ry + 7,
-                        online ? PALETTE.get().online() : PALETTE.get().offline());
-            }
-            final int ink = on ? skin.listRowText(true) : (lobby || online ? skin.text() : skin.dim());
-            Draw.text(g, font, font.plainSubstrByWidth(lobby ? GameText.resolve(SocialTexts.EVERYBODY) : name,
-                            ROSTER_W - 14),
-                    x + MARGIN + (lobby ? 0 : 7), ry + 1, ink);
-        }
-        if (rows.size() == 1) {
-            final int ry = rosterTop + ROW_H;
-            Draw.text(g, font, GameText.resolve(SocialTexts.NOBODY_ELSE), x + MARGIN, ry + 1, skin.dim());
+            pen.small(said, at + 6, y + 4, pen.ink());
+            pen.spot("tab." + room, at, y + 2, wide - 12, 12, () -> this.talk.show(room));
+            pen.glyph(MessengerLook.CROSS, at + wide - 10, y + 5, pen.dim());
+            pen.spot("shut." + room, at + wide - 12, y + 2, 12, 12, () -> this.shut(room));
+            at += wide + 2;
         }
     }
 
-    /**
-     * The lobby, then everybody on the network, then anybody this player has talked to who is not.
-     *
-     * <p>Somebody who has gone offline stays on the list, greyed, because the conversation with them is
-     * still there and a messenger that forgot people the moment they left would be a strange one.
-     */
-    private List<String> rosterEntries() {
-        final List<String> out = new ArrayList<>();
-        out.add(MessengerLog.LOBBY);
-        for (final String person : state.people()) {
-            if (!person.equalsIgnoreCase(me())) {
-                out.add(person);
-            }
+    /* Today's: every conversation by its last line, and the one open beside them. */
+    private void panes(final PagePen pen, final MessengerStatePayload.Me me, final int x, final int y, final int w,
+                       final int h) {
+        final int lw = PANES_LIST;
+        final int rail = PagePen.mix(pen.page(), pen.accent(), pen.skin().isDark() ? 0.10 : 0.07);
+        pen.fill(x, y, lw, h, rail);
+        final int asks = this.link.asks();
+        final int top = y + (asks > 0 ? 56 : 45);
+        if (this.search.empty()) {
+            this.list.talks(pen, x, top, lw, y + h - top, this.talk.room());
+        } else {
+            this.list.found(pen, x, top, lw, y + h - top, this.foundGroup(), this.talk.room());
         }
-        for (final String each : state.rooms()) {
-            if (!MessengerLog.isPrivate(each)) {
-                continue;
-            }
-            final String other = MessengerLog.otherIn(each, me());
-            if (!other.isEmpty() && !other.equalsIgnoreCase(me())
-                    && out.stream().noneMatch(seen -> seen.equalsIgnoreCase(other))) {
-                out.add(other);
-            }
+        pen.fill(x, y, lw, top - y - 1, rail);
+        MessengerPaint.face(pen, this.link, me.picture(), x + 8, y + 5, 16);
+        pen.spot("me", x + 8, y + 5, 16, 16, this::account);
+        pen.strong(pen.cut(me.name(), lw - 60), x + 30, y + 5, pen.ink());
+        this.mood(pen, me, x + 30, y + 15, pen.dim(), rail);
+        this.sayingAt(pen, me, x + 30, y + 14, lw - 34, pen.dim());
+        pen.glyph(MessengerLook.PLUS, x + lw - 15, y + 9, pen.accent());
+        pen.spot("plus", x + lw - 19, y + 5, 15, 15, () -> this.openMenu(this.adding(), x + lw - 15, y + 20));
+        this.search.render(pen, x + 7, y + 27, lw - 14);
+        if (asks > 0) {
+            this.asksAt(pen, asks, x + 9, y + 44);
         }
+        pen.fill(x + lw, y, 1, h, pen.line());
+        this.talk.render(pen, MessengerLook.Style.PANES, x + lw + 1, y, w - lw - 1, h);
+    }
+
+    /* Parts */
+
+    /* The menus of the older desktops, small enough for a list of friends. */
+    private void menus(final PagePen pen, final int x, final int y, final int w) {
+        pen.fill(x, y, w, MENUS_H, pen.soft());
+        int at = x + 5;
+        if (this.style() == MessengerLook.Style.TREE) {
+            at = this.menuAt(pen, MessengerTexts.FILE, at, y, this::fileMenu);
+            at = this.menuAt(pen, MessengerTexts.PEOPLE, at, y, this::peopleMenu);
+            at = this.menuAt(pen, MessengerTexts.ROOMS, at, y, this::roomsMenu);
+        } else {
+            at = this.menuAt(pen, MessengerTexts.FILE, at, y, this::fileMenu);
+            at = this.menuAt(pen, MessengerTexts.CONTACTS, at, y, this::peopleMenu);
+            at = this.menuAt(pen, MessengerTexts.ACTIONS, at, y, this::roomsMenu);
+            at = this.menuAt(pen, MessengerTexts.TOOLS, at, y, () -> List.of(new ContextMenu.Item(
+                    PagePen.say(MessengerTexts.YOUR_ACCOUNT), true, this::account)));
+        }
+        this.menuAt(pen, MessengerTexts.HELP, at, y, () -> List.of(new ContextMenu.Item(
+                PagePen.say(MessengerTexts.MESSENGER_HELP), ActiveDesktop.launches("jsc:help_viewer"),
+                () -> ActiveDesktop.openProgramById("help_viewer"))));
+    }
+
+    private int menuAt(final PagePen pen, final TextKey title, final int x, final int y,
+                       final Supplier<List<ContextMenu.Item>> items) {
+        final String said = PagePen.say(title);
+        final int wide = pen.smallW(said);
+        if (pen.over(x - 2, y, wide + 4, MENUS_H)) {
+            pen.fill(x - 2, y, wide + 4, MENUS_H, pen.skin().listHover());
+        }
+        pen.small(said, x, y + 2, pen.ink());
+        pen.spot("menu." + title.key(), x - 2, y, wide + 4, MENUS_H, () -> this.openMenu(items.get(), x - 2,
+                y + MENUS_H));
+        return x + wide + 7;
+    }
+
+    private List<ContextMenu.Item> fileMenu() {
+        return List.of(new ContextMenu.Item(PagePen.say(MessengerTexts.SIGN_OUT),
+                        !this.link.state().service().open(), this::signOut),
+                new ContextMenu.Item(PagePen.say(MessengerTexts.CLOSE), true,
+                        () -> ActiveDesktop.closeWindowFor(this)));
+    }
+
+    private List<ContextMenu.Item> peopleMenu() {
+        return List.of(new ContextMenu.Item(PagePen.say(MessengerTexts.TALK), !this.list.selected().isEmpty(),
+                this::talkToSelected), new ContextMenu.Item(PagePen.say(MessengerTexts.ADD_FRIEND), true, this::add),
+                new ContextMenu.Item(PagePen.say(MessengerTexts.YOUR_ACCOUNT), true, this::account));
+    }
+
+    private List<ContextMenu.Item> roomsMenu() {
+        return List.of(new ContextMenu.Item(PagePen.say(MessengerTexts.MAKE_ROOM), true, this::makeRoom));
+    }
+
+    private List<ContextMenu.Item> adding() {
+        return List.of(new ContextMenu.Item(PagePen.say(MessengerTexts.ADD_FRIEND), true, this::add),
+                new ContextMenu.Item(PagePen.say(MessengerTexts.MAKE_ROOM), true, this::makeRoom));
+    }
+
+    private List<ContextMenu.Item> moods(final MessengerStatePayload.Me me) {
+        final List<ContextMenu.Item> out = new ArrayList<>(MessengerDoor.moods(mood ->
+                this.link.send(MessengerAct.MOOD, "", mood.id())));
+        out.add(ContextMenu.Item.separator());
+        out.add(new ContextMenu.Item(PagePen.say(MessengerTexts.SAY_SOMETHING_OF_YOU), true, () -> this.sayOf(me)));
+        out.add(new ContextMenu.Item(PagePen.say(MessengerTexts.YOUR_ACCOUNT), true, this::account));
+        out.add(new ContextMenu.Item(PagePen.say(MessengerTexts.SIGN_OUT), !this.link.state().service().open(),
+                this::signOut));
         return out;
     }
 
-    /** Whether somebody on the list has the messenger open right now. */
-    private boolean isOnline(final String name) {
-        return state.people().stream().anyMatch(person -> person.equalsIgnoreCase(name));
+    /* How one is, with what else can be said and done of oneself behind it. */
+    private void mood(final PagePen pen, final MessengerStatePayload.Me me, final int x, final int y, final int colour,
+                      final int ground) {
+        final String how = PagePen.say(me.mood().label());
+        MessengerPaint.mood(pen, x, y, me.mood(), ground);
+        pen.small(how, x + 10, y, colour);
+        final int wide = pen.smallW(how);
+        pen.glyph(MessengerLook.DOWN, x + 13 + wide, y + 3, colour);
+        pen.spot("mood", x - 2, y - 2, wide + 22, 12, () -> this.openMenu(this.moods(me), x, y + 10));
     }
 
-    /** What this player is called, which is how a conversation with somebody else is named. */
-    private static String me() {
-        return Minecraft.getInstance().getUser().getName();
+    /* The words beside one's name, or the field they are written in. */
+    private void sayingAt(final PagePen pen, final MessengerStatePayload.Me me, final int x, final int y,
+                          final int room, final int colour) {
+        final MessengerLook.Style style = this.style();
+        this.words.setVisible(this.saying);
+        if (this.saying) {
+            place(this.words, true, x - 2, y - 3, room);
+            return;
+        }
+        // Where a look has its mood on that line, the words stand elsewhere: beside one's name to the others.
+        if (style == MessengerLook.Style.BUDDY || style == MessengerLook.Style.GLASS) {
+            final boolean none = me.words().isEmpty();
+            pen.small(pen.cut(none ? PagePen.say(style == MessengerLook.Style.GLASS ? me.mood().label()
+                    : MessengerTexts.SAY_SOMETHING_OF_YOU) : me.words(), room), x, y, none ? pen.dim() : colour);
+            pen.spot("words", x, y - 1, room, 10, () -> this.sayOf(me));
+        }
     }
 
-    private void drawConversation(final GuiGraphics g, final Font font, final int x, final int y,
-                                  final int right, final int bottom) {
-        g.fill(x, y, right, bottom, skin.fieldBg());
-        final List<MessengerStatePayload.Line> lines = state.lines();
-        final int rows = Math.max(1, (bottom - y - 2) / ROW_H);
-        this.scroll = Math.max(0, Math.min(scroll, Math.max(0, lines.size() - rows)));
-        final int start = Math.max(0, lines.size() - rows - scroll);
-        int ry = y + 2;
-        for (int i = start; i < lines.size() && ry + ROW_H <= bottom; i++) {
-            final MessengerStatePayload.Line line = lines.get(i);
-            if (line.nudge()) {
-                g.fill(x + MARGIN, ry, right - MARGIN, ry + ROW_H - 1, PALETTE.get().nudge());
-                final String text = GameText.resolve(SocialTexts.SENT_A_NUDGE.with(line.from()));
-                Draw.text(g, font, text, x + (right - x - font.width(text)) / 2, ry + 1, PALETTE.get().nudgeInk());
-            } else {
-                final String who = line.from() + ":";
-                Draw.text(g, font, who, x + MARGIN, ry + 1,
-                        line.online() ? PALETTE.get().theirs() : PALETTE.get().offline());
-                Draw.text(g, font,
-                        font.plainSubstrByWidth(line.text(), right - x - MARGIN * 2 - font.width(who) - 3),
-                        x + MARGIN + font.width(who) + 3, ry + 1, skin.text());
+    private void asksAt(final PagePen pen, final int asks, final int x, final int y) {
+        final String said = PagePen.say(MessengerTexts.NEW_ASKS.of(asks));
+        pen.small(said, x, y, MessengerLook.colours().asks());
+        pen.spot("asks", x - 1, y - 1, pen.smallW(said) + 2, 11, this::seeAsk);
+    }
+
+    private int linkAt(final PagePen pen, final String id, final String[] glyph, final TextKey what, final int x,
+                       final int y, final int colour, final Runnable does) {
+        final String said = PagePen.say(what);
+        pen.glyph(glyph, x, y, colour);
+        pen.small(said, x + 11, y, colour);
+        final int wide = 11 + pen.smallW(said);
+        if (pen.over(x, y - 2, wide, 12)) {
+            pen.fill(x + 11, y + 8, wide - 11, 1, colour);
+        }
+        pen.spot(id, x - 2, y - 3, wide + 4, 14, does);
+        return x + wide + 8;
+    }
+
+    /* What the list shows: everybody, or who goes by what was typed. */
+    private List<MessengerGroup> groups() {
+        return this.search.empty() ? MessengerGroup.of(this.link.state()) : List.of(this.foundGroup());
+    }
+
+    private MessengerGroup foundGroup() {
+        final MessengerFoundPayload found = this.link.found();
+        return found.asked().equals(this.search.words()) ? MessengerGroup.found(found.people(), found.rooms())
+                : MessengerGroup.found(List.of(), List.of());
+    }
+
+    /* Asks the service who goes by what is typed, once the typing pauses. */
+    private void lookFor() {
+        final String wanted = this.search.words();
+        if (!wanted.equals(this.asked)) {
+            this.asked = wanted;
+            this.typedAt = System.currentTimeMillis();
+        } else if (this.typedAt > 0L && System.currentTimeMillis() - this.typedAt >= SETTLED_MS) {
+            this.typedAt = 0L;
+            if (!wanted.isBlank()) {
+                this.link.send(MessengerAct.FIND, "", wanted);
             }
-            ry += ROW_H;
-        }
-        if (lines.isEmpty()) {
-            final String empty = GameText.resolve(state.service().online()
-                    ? SocialTexts.NOTHING_SAID : SocialTexts.NO_MESSENGER);
-            Draw.text(g, font, font.plainSubstrByWidth(empty, right - x - MARGIN * 2),
-                    x + MARGIN, y + 3, skin.dim());
         }
     }
 
-    private void layoutCompose(final Font font, final int x, final int y, final int width) {
-        final int sendW = font.width(GameText.resolve(SocialTexts.SEND)) + 8;
-        final int nudgeW = font.width(GameText.resolve(SocialTexts.NUDGE)) + 8;
-        compose.setBounds(x + MARGIN, y + 2, Math.max(20, width - MARGIN * 2), 12);
-        nudge.setBounds(x + MARGIN, y + 16, nudgeW, 11);
-        send.setBounds(x + width - MARGIN - sendW, y + 16, sendW, 11);
-        // With no service on the network there is nothing to say anything to, and the bar says so.
-        final boolean serving = state.service().online();
-        compose.setEnabled(serving);
-        send.setEnabled(serving);
-        nudge.setEnabled(serving);
-    }
-
-    private void drawStatus(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        g.fill(x, y, x + width, y + STATUS_H, skin.windowBg());
-        final MessengerStatePayload.Service service = state.service();
-        final String left = GameText.resolve(service.online()
-                ? SocialTexts.ON_HOST.with(service.host().isBlank() ? SocialTexts.THE_NETWORK.text() : service.host())
-                : SocialTexts.NO_SERVICE.text());
-        /*
-         * What it weighs, which is the whole point of the program: the history on the disk and the memory
-         * it is holding for the people connected to it right now. Drawn first, because it is the number
-         * this program exists to show and the name on the left gives way to it rather than over it.
-         */
-        final String right = bytes(service.historyBytes()) + "   " + service.ramMb() + " MB";
-        Draw.text(g, font, right, x + width - MARGIN - font.width(right), y + 2, skin.text());
-        final int room = width - MARGIN * 3 - font.width(right);
-        Draw.text(g, font, font.plainSubstrByWidth(left, Math.max(0, room)), x + MARGIN, y + 2,
-                skin.dim());
-    }
-
-    private static String bytes(final long value) {
-        if (value < 1024) {
-            return value + " B";
+    private int unread(final String room) {
+        for (final MessengerStatePayload.Talk each : this.link.state().talks()) {
+            if (each.room().equals(room)) {
+                return each.unread();
+            }
         }
-        return String.format(Locale.ROOT, "%.1f KB", value / 1024.0);
+        return 0;
     }
+
+    /* What it does */
 
     @Override
-    public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY,
-                             final int button) {
-        if (root.mouseClicked(mouseX, mouseY, button)) {
+    public void open(final MessengerGroup.Row row) {
+        if (row.person() != null && row.person().tie() == Tie.ASKS) {
+            ActiveDesktop.openDialogFor(this, new MessengerAskApp(this.link, row.person().address()));
             return;
         }
-        /*
-         * Only inside the roster. Judged by the height alone, a click anywhere in the conversation itself
-         * landed on whichever name sat at that height and moved the player into somebody else's window.
-         */
-        if (button != 0 || mouseY < rosterTop || mouseY >= rosterBottom
-                || mouseX < rosterLeft || mouseX >= rosterLeft + ROSTER_W) {
+        if (row.room() != null && row.room().role().isEmpty()) {
+            this.link.send(MessengerAct.ENTER, row.room().key());
+            this.search.clear();
+        }
+        this.openTalk(row.talk(this.link));
+    }
+
+    /** Opens the conversation whose window would go by {@code key}, when there is one. */
+    void openTalkOf(final String key) {
+        for (final MessengerStatePayload.Talk talk : this.link.state().talks()) {
+            if (MessengerTalkApp.keyOf(talk.room()).equals(key)) {
+                this.openTalk(talk.room());
+                return;
+            }
+        }
+    }
+
+    /** Opens the conversation {@code room}: in a window of its own, or beside the list. */
+    void openTalk(final String room) {
+        if (this.style().ownWindows()) {
+            MessengerTalkApp.open(this.link, room, this.skin);
             return;
         }
-        final int row = (int) ((mouseY - rosterTop) / ROW_H);
-        final List<String> rows = rosterEntries();
-        if (row >= 0 && row < rows.size() && row < rosterRows) {
-            this.room = row == 0 ? MessengerLog.LOBBY
-                    : MessengerLog.privateRoom(me(), rows.get(row));
-            this.scroll = 0;
-            look();
+        if (this.style() == MessengerLook.Style.TABS && !this.tabs.contains(room)) {
+            this.tabs.add(room);
+        }
+        this.talk.show(room);
+    }
+
+    @Override
+    public void menu(final MessengerGroup.Row row, final int x, final int y) {
+        final List<ContextMenu.Item> items = new ArrayList<>();
+        items.add(new ContextMenu.Item(PagePen.say(row.room() != null && row.room().role().isEmpty()
+                ? MessengerTexts.COME_IN : MessengerTexts.TALK), true, () -> this.open(row)));
+        if (row.person() != null) {
+            this.personMenu(row.person(), items);
+        } else {
+            items.add(new ContextMenu.Item(PagePen.say(MessengerTexts.SETTINGS), row.room().owned(), () ->
+                    ActiveDesktop.openDialogFor(this, MessengerRoomApp.settling(this.link, row.room().key()))));
+            items.add(new ContextMenu.Item(PagePen.say(MessengerTexts.LEAVE), !row.room().role().isEmpty(), () -> {
+                this.link.send(MessengerAct.LEAVE, row.room().key());
+                this.shut(row.room().key());
+            }));
+        }
+        this.openMenu(items, x, y);
+    }
+
+    private void personMenu(final MessengerStatePayload.Person person, final List<ContextMenu.Item> items) {
+        final String who = person.address();
+        switch (person.tie()) {
+            case ASKS -> items.add(new ContextMenu.Item(PagePen.say(MessengerTexts.SEE_ASK), true, () ->
+                    ActiveDesktop.openDialogFor(this, new MessengerAskApp(this.link, who))));
+            case FRIENDS, ASKED -> items.add(new ContextMenu.Item(PagePen.say(MessengerTexts.REMOVE_FRIEND), true, () ->
+                    this.link.send(MessengerAct.DROP, "", who)));
+            case NONE -> items.add(new ContextMenu.Item(PagePen.say(MessengerTexts.ASK_FRIEND), true, () ->
+                    this.link.send(MessengerAct.ASK, "", who, "")));
+            default -> {
+                // Somebody kept out is only let in again.
+            }
+        }
+        final boolean out = person.tie() == Tie.BLOCKED;
+        items.add(new ContextMenu.Item(PagePen.say(out ? MessengerTexts.UNBLOCK : MessengerTexts.BLOCK), true, () ->
+                this.link.send(out ? MessengerAct.UNBLOCK : MessengerAct.BLOCK, "", who)));
+    }
+
+    private void shut(final String room) {
+        final int at = this.tabs.indexOf(room);
+        this.tabs.remove(room);
+        if (this.talk.room().equals(room)) {
+            this.talk.show(this.tabs.isEmpty() ? "" : this.tabs.get(Math.max(0, Math.min(at, this.tabs.size() - 1))));
         }
     }
 
+    private void talkToSelected() {
+        for (final MessengerGroup group : this.groups()) {
+            for (final MessengerGroup.Row row : group.rows()) {
+                if (row.id().equals(this.list.selected())) {
+                    this.open(row);
+                    return;
+                }
+            }
+        }
+    }
+
+    private void seeAsk() {
+        for (final MessengerStatePayload.Person person : this.link.state().people()) {
+            if (person.tie() == Tie.ASKS) {
+                ActiveDesktop.openDialogFor(this, new MessengerAskApp(this.link, person.address()));
+                return;
+            }
+        }
+    }
+
+    private void add() {
+        ActiveDesktop.openDialogFor(this, MessengerPickApp.adding(this.link));
+    }
+
+    private void makeRoom() {
+        ActiveDesktop.openDialogFor(this, MessengerRoomApp.making(this.link, List.of()));
+    }
+
+    private void account() {
+        ActiveDesktop.openDialogFor(this, MessengerAccountApp.changing(this.link));
+    }
+
+    private void signOut() {
+        this.link.send(MessengerAct.SIGN_OUT, "");
+        this.tabs.clear();
+        this.talk.show("");
+    }
+
+    private void sayOf(final MessengerStatePayload.Me me) {
+        this.words.set(me.words());
+        this.words.setVisible(true);
+        this.root.focus(this.words);
+        this.saying = true;
+    }
+
+    private void sayOfMe(final String said) {
+        this.saying = false;
+        this.link.send(MessengerAct.WORDS, "", said);
+    }
+
+    /* The window */
+
     @Override
-    public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY,
-                              final int button) {
-        root.mouseReleased(mouseX, mouseY, button);
+    public void onClosed() {
+        this.link.detach(this);
     }
 
     @Override
-    public boolean mouseScrolled(final double delta) {
-        this.scroll = Math.max(0, scroll + (int) Math.signum(delta));
-        return true;
+    public void onRestored() {
+        this.link.attach(this, this::shown);
+    }
+
+    /** The conversation shown, those with a tab, and what is typed; whose Messenger it is the machine says. */
+    @Override
+    public void shares(final SharedFields fields) {
+        super.shares(fields);
+        fields.words("tabs", () -> this.tabs, told -> {
+            this.tabs.clear();
+            this.tabs.addAll(told);
+        })
+                .text("room", this.talk::room, this.talk::show)
+                .text("search", this.search::words, this.search::show)
+                .on("saying", () -> this.saying, told -> {
+                    this.saying = told;
+                    this.words.setVisible(told);
+                });
     }
 
     @Override
-    public boolean takesTyping() {
-        return IDesktopApp.typingIn(root);
+    public void renderTooltip(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
+                              final int mouseX, final int mouseY) {
+        // Everything it has to say is on its face.
+    }
+
+    @Override
+    public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        this.search.leave();
+        super.mouseClicked(window, mouseX, mouseY, button);
     }
 
     @Override
     public boolean charTyped(final char c) {
-        return root.charTyped(c);
+        return this.search.charTyped(c) || super.charTyped(c);
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-            say();
-            return true;
-        }
-        return root.keyPressed(key, scanCode, modifiers);
+        return this.signedIn && !this.menuOpen() && this.goes(key, modifiers) || this.search.keyPressed(key, modifiers)
+                || super.keyPressed(key, scanCode, modifiers);
     }
 
-    /** Everything the conversation is showing, one line after another, for a test to read. */
+    /* The keys that find somebody and go from one conversation to the next; whether the key is one of them. */
+    private boolean goes(final int key, final int modifiers) {
+        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+            if (key == GLFW.GLFW_KEY_F) {
+                this.root.focus(null);
+                this.search.enter();
+                return true;
+            }
+            return key == GLFW.GLFW_KEY_TAB && this.nextTalk((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1);
+        }
+        // A list with the conversations in windows of their own is walked with the arrows, and Enter opens one.
+        if (!this.style().ownWindows() || this.takesTyping()) {
+            return false;
+        }
+        switch (key) {
+            case GLFW.GLFW_KEY_UP -> this.choose(-1);
+            case GLFW.GLFW_KEY_DOWN -> this.choose(1);
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> this.talkToSelected();
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* The conversation after the one shown, or before it, in the order the window has them. */
+    private boolean nextTalk(final int by) {
+        final List<String> rooms = switch (this.style()) {
+            case TABS -> this.tabs;
+            case PANES -> this.link.state().talks().stream().map(MessengerStatePayload.Talk::room).toList();
+            default -> List.of();
+        };
+        if (rooms.isEmpty()) {
+            return false;
+        }
+        final int at = rooms.indexOf(this.talk.room());
+        this.openTalk(rooms.get(at < 0 ? 0 : Math.floorMod(at + by, rooms.size())));
+        return true;
+    }
+
+    private void choose(final int by) {
+        final List<String> rows = this.groups().stream().flatMap(group -> group.rows().stream())
+                .map(MessengerGroup.Row::id).toList();
+        if (!rows.isEmpty()) {
+            final int at = rows.indexOf(this.list.selected());
+            this.list.select(rows.get(at < 0 ? 0 : Math.clamp(at + by, 0, rows.size() - 1)));
+        }
+    }
+
+    @Override
+    public boolean takesTyping() {
+        return this.search.typing() || super.takesTyping();
+    }
+
+    @Override
+    public boolean mouseScrolled(final double delta) {
+        final int notches = (int) Math.signum(delta);
+        final MessengerLook.Style style = this.style();
+        final int list = style == MessengerLook.Style.TABS ? TABS_LIST : PANES_LIST;
+        if (style.ownWindows() || this.pointerX < this.left + list) {
+            this.list.scrolled(notches);
+        } else {
+            this.talk.scrolled(notches);
+        }
+        return true;
+    }
+
+    /* For a test to read and to press */
+
+    /** The conversation the window shows, as its lines say it. */
     public String conversationText() {
-        final StringBuilder out = new StringBuilder();
-        for (final MessengerStatePayload.Line line : state.lines()) {
-            out.append(line.nudge() ? GameText.resolve(SocialTexts.SENT_A_NUDGE.with(line.from()))
-                            : line.from() + ": " + line.text())
-                    .append('\n');
-        }
-        return out.toString();
-    }
-
-    /** The rooms this window is offering, for a test to read. */
-    public List<String> rooms() {
-        return new ArrayList<>(state.rooms());
+        return this.talk.asText();
     }
 
     /** Whether the network's Messenger Service answered, which is what lets anything be said. */
     public boolean online() {
-        return state.service().online();
+        return this.link.state().service().online();
     }
 
-    /** The desktop point in the middle of the box a message is typed in, from the last frame drawn. */
+    /**
+     * Where what was drawn under the name {@code id} stands in a window of the Messenger's up over it, such as the one
+     * that makes an account; null when no such window shows it.
+     */
+    public static int @Nullable [] pointInDialog(final DesktopWindow over, final String id) {
+        return over != null && over.app() instanceof AbstractMessengerWindow window ? window.point(id) : null;
+    }
+
+    /** The address of whoever is signed in here, or null at the door. */
+    @Nullable
+    public String signedInAs() {
+        return this.link.me() == null ? null : this.link.me().address();
+    }
+
+    /** Where the conversation's words are typed, and the door's address and password. */
     public int[] composePoint() {
-        return compose.center();
+        return this.talk.wordsPoint();
     }
 
-    /** The desktop point in the middle of the Send button, from the last frame drawn. */
-    public int[] sendPoint() {
-        return send.center();
+    public int[] addressPoint() {
+        return this.door.addressPoint();
     }
 
-    /** The desktop point in the middle of the Kept conversations button, from the last frame drawn. */
-    public int[] keptPoint() {
-        return kept.center();
-    }
-
-    /** The Messenger's colours, as the palette above names them. */
-    private record Colours(int online, int offline, int mine, int theirs, int nudge, int nudgeInk) {
+    public int[] passwordPoint() {
+        return this.door.passwordPoint();
     }
 }

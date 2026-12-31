@@ -46,7 +46,7 @@ id: jsc:command/mc_dos/adk
 > [!PROBLEM] O Esc não sai, e a tela diz "O desenho tem alterações: salve com SAVE, ou aperte Esc de novo para sair".
 > Digite SAVE, ou aperte Esc de novo para sair sem salvar.
 
-> [!PROBLEM] O prompt diz "comando não encontrado: adk".
+> [!PROBLEM] O prompt responde "Comando ou nome de arquivo inválido" ao adk.
 > O AutodeckCAD não está instalado neste computador. Instale primeiro ([](jsc:programs)).
 
 > [!PROBLEM] Um comando que move, copia ou gira blocos responde "Nenhum bloco selecionado: use SELECT, ou clique neles com Shift".

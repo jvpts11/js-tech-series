@@ -75,7 +75,9 @@ public final class ShopManagerApp implements IDesktopApp {
     private final Dropdown payoutChoice;
     private final Dropdown buyChoice;
     private final Popup popup;
-    private final Dropdown itemChoice;
+    private final TextField itemField;
+    private final ListView<ShopItemSearch.Row> itemList;
+    private final ShopItemSearch items = new ShopItemSearch();
     private final TextField priceField;
     private final TextField terminalsField;
     private final Button popupDone;
@@ -84,7 +86,6 @@ public final class ShopManagerApp implements IDesktopApp {
     @Nullable
     private ShopManagerPayload.State state;
     private int tab;
-    private int chosenItem;
     private boolean changing;
     private long lastRequestMillis;
     private int lastMouseX;
@@ -105,7 +106,10 @@ public final class ShopManagerApp implements IDesktopApp {
     private static final int LABEL_W = 120;
     private static final int BUTTON_W = 93;
     private static final int POPUP_W = 300;
-    private static final int POPUP_H = 120;
+    private static final int POPUP_H = 76;
+    private static final int POPUP_ADD_H = 190;
+    private static final int ITEM_ROWS = 6;
+    private static final int ITEM_WORDS = 64;
     private static final long REFRESH_MILLIS = 2000L;
     private static final long HOUR_TICKS = 1000L;
     private static final long MINUTES = 60L;
@@ -150,8 +154,10 @@ public final class ShopManagerApp implements IDesktopApp {
                 index), words -> words));
         popup = new Popup(() -> GameText.resolve(changing ? ShopManagerTexts.POPUP_PRICE : ShopManagerTexts.POPUP_ADD),
                 POPUP_W, POPUP_H).setLayouter(this::layoutPopup);
-        itemChoice = popup.add(new Dropdown(stockNames(), () -> chosenItem, index -> chosenItem = index,
-                words -> words));
+        itemField = popup.add(new TextField(ITEM_WORDS)
+                .setPlaceholder(GameText.resolve(ShopManagerTexts.SEARCH_ITEMS)).setOnEdit(this::searchItems));
+        itemList = popup.add(new ListView<>(items::rows, ROW_H, this::renderItem)
+                .setOnClick((index, button, mx, my) -> itemPicked(index)));
         priceField = popup.add(new TextField(16));
         terminalsField = popup.add(new TextField(ShopBook.NAME_MOST * 4)
                 .setPlaceholder(GameText.resolve(ShopManagerTexts.TERMINALS_HINT)));
@@ -192,6 +198,22 @@ public final class ShopManagerApp implements IDesktopApp {
     @Override
     public void onRestored() {
         request(ShopManagerPayload.LOOK, List.of(), Optional.empty());
+    }
+
+    /** The page, the offer picked, and the offer being written or priced. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .component("offers", this.offerList)
+                .on("changing", () -> this.changing, told -> this.changing = told)
+                .dialog("offer", this.popup, () -> {
+                    if (this.changing) {
+                        this.openChange();
+                    } else {
+                        this.openAdd();
+                    }
+                })
+                .panel("page", this.root);
     }
 
     @Override
@@ -280,8 +302,8 @@ public final class ShopManagerApp implements IDesktopApp {
                     : GameText.resolve(ShopManagerTexts.STATUS_PAID.with(state.payoutLabel(),
                     TeracoinAddress.shortForm(state.payout())));
             TabbedWindowLook.statusBar(g, font, skin, x, y + height - STATUS_H, width, left,
-                    GameText.resolve(ShopManagerTexts.STATUS_TERMINALS.with(state.terminals().size(),
-                            state.network())));
+                    GameText.resolve(ShopManagerTexts.STATUS_TERMINALS.of(state.terminals().size(),
+                            state.terminals().size(), state.network())));
         } else {
             skin.statusBar(g, x, y + height - STATUS_H, width, STATUS_H);
         }
@@ -300,9 +322,13 @@ public final class ShopManagerApp implements IDesktopApp {
         }
         popup.renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
         final int lx = popup.x() + 8;
-        Draw.text(g, font, GameText.resolve(ShopManagerTexts.FIELD_ITEM), lx, itemChoice.y() + 4, skin.text());
         Draw.text(g, font, GameText.resolve(ShopManagerTexts.FIELD_PRICE), lx, priceField.y() + 4, skin.text());
         if (!changing) {
+            Draw.text(g, font, GameText.resolve(ShopManagerTexts.FIELD_ITEM), lx, itemField.y() + 4, skin.text());
+            if (items.rows().isEmpty()) {
+                Draw.text(g, font, GameText.resolve(ShopManagerTexts.NO_ITEM_FOUND), itemList.x() + 4,
+                        itemList.y() + 4, skin.dim());
+            }
             Draw.text(g, font, GameText.resolve(ShopManagerTexts.FIELD_TERMINALS), lx, terminalsField.y() + 4,
                     skin.text());
         }
@@ -329,7 +355,7 @@ public final class ShopManagerApp implements IDesktopApp {
 
     @Override
     public boolean mouseScrolled(final double delta) {
-        return root.mouseScrolled(lastMouseX, lastMouseY, delta);
+        return (popup.isOpen() ? popup : root).mouseScrolled(lastMouseX, lastMouseY, delta);
     }
 
     @Override
@@ -394,12 +420,19 @@ public final class ShopManagerApp implements IDesktopApp {
 
     private void openAdd() {
         changing = false;
-        chosenItem = 0;
+        // What a shop buys is mostly what its network has none of, so every item there is can be picked for it.
+        items.open(state == null ? List.of() : state.stock(), tab == WE_BUY);
+        itemField.set("");
+        itemList.setSelected(-1);
+        itemList.setScroll(0);
         priceField.set("");
         terminalsField.set("");
-        itemChoice.setVisible(true);
+        itemField.setVisible(true);
+        itemList.setVisible(true);
         terminalsField.setVisible(true);
+        popup.setPreferredSize(POPUP_W, POPUP_ADD_H);
         popup.open();
+        popup.focus(itemField);
     }
 
     private void openChange() {
@@ -409,9 +442,26 @@ public final class ShopManagerApp implements IDesktopApp {
         }
         changing = true;
         priceField.set(Trc.plain(offers().get(chosen).price()));
-        itemChoice.setVisible(false);
+        itemField.setVisible(false);
+        itemList.setVisible(false);
         terminalsField.setVisible(false);
+        popup.setPreferredSize(POPUP_W, POPUP_H);
         popup.open();
+    }
+
+    private void searchItems() {
+        if (!items.words().equals(itemField.edit())) {
+            items.find(itemField.edit());
+            itemList.setScroll(0);
+            // One left is the one meant.
+            itemList.setSelected(items.rows().size() == 1 ? 0 : -1);
+        }
+    }
+
+    private void itemPicked(final int index) {
+        if (index >= 0 && index < items.rows().size()) {
+            itemList.setSelected(index);
+        }
     }
 
     private void confirmPopup() {
@@ -420,9 +470,9 @@ public final class ShopManagerApp implements IDesktopApp {
                     List.of(Integer.toString(offerList.selected()), priceField.edit()), Optional.empty());
             return;
         }
-        final List<ShopManagerPayload.Stock> stock = state == null ? List.of() : state.stock();
-        final Optional<StorageKey> key = chosenItem < stock.size() ? Optional.of(stock.get(chosenItem).key())
-                : Optional.empty();
+        final int chosen = itemList.selected();
+        final Optional<StorageKey> key = chosen >= 0 && chosen < items.rows().size()
+                ? Optional.of(items.rows().get(chosen).key()) : Optional.empty();
         request(tab == WE_BUY ? ShopManagerPayload.ADD_BUY : ShopManagerPayload.ADD_SELL,
                 List.of(priceField.edit(), terminalsField.edit()), key);
     }
@@ -475,17 +525,6 @@ public final class ShopManagerApp implements IDesktopApp {
             out.add(() -> state == null || index >= state.wallets().size() ? ""
                     : GameText.resolve(ShopManagerTexts.WALLET_LINE.with(state.wallets().get(index).label(),
                     TeracoinAddress.shortForm(state.wallets().get(index).address()))));
-        }
-        return out;
-    }
-
-    private List<Supplier<String>> stockNames() {
-        final List<Supplier<String>> out = new ArrayList<>();
-        for (int i = 0; i < ShopManagerPayload.MOST_ROWS; i++) {
-            final int index = i;
-            out.add(() -> state == null || index >= state.stock().size() ? ""
-                    : state.stock().get(index).key().displayName().getString() + " ("
-                    + TabbedWindowLook.grouped(state.stock().get(index).count()) + ")");
         }
         return out;
     }
@@ -559,9 +598,10 @@ public final class ShopManagerApp implements IDesktopApp {
     private void layoutPopup(final Popup p) {
         final int fx = p.x() + 90;
         final int fw = p.right() - 8 - fx;
-        itemChoice.setBounds(fx, p.contentTop() + 8, fw, FIELD_H);
-        priceField.setBounds(fx, p.contentTop() + (changing ? 8 : 30), fw, FIELD_H);
-        terminalsField.setBounds(fx, p.contentTop() + 52, fw, FIELD_H);
+        itemField.setBounds(fx, p.contentTop() + 8, fw, FIELD_H);
+        itemList.setBounds(fx, itemField.bottom() + 2, fw, ITEM_ROWS * ROW_H + 2);
+        priceField.setBounds(fx, changing ? p.contentTop() + 8 : itemList.bottom() + 6, fw, FIELD_H);
+        terminalsField.setBounds(fx, priceField.bottom() + 6, fw, FIELD_H);
         popupCancel.setBounds(p.right() - 68, p.bottom() - FIELD_H - 8, 60, FIELD_H);
         popupDone.setBounds(popupCancel.x() - 8 - 70, p.bottom() - FIELD_H - 8, 70, FIELD_H);
     }
@@ -626,6 +666,17 @@ public final class ShopManagerApp implements IDesktopApp {
         Draw.text(g, ctx.font(), Texts.clip(ctx.font(), offer.terminals().isEmpty()
                 ? GameText.resolve(ShopManagerTexts.ALL) : offer.terminals(), x + w - at[4] - 4), at[4], y + 3,
                 ctx.skin().text());
+    }
+
+    /* An item that can be added: its name, and how many the network keeps, or a dash for none. */
+    private void renderItem(final GuiGraphics g, final UiContext ctx, final ShopItemSearch.Row row, final int index,
+                            final int x, final int y, final int w, final int h, final boolean hovered,
+                            final boolean selected) {
+        ctx.skin().listRow(g, x, y, w, h, hovered, selected);
+        final String count = row.count() > 0L ? TabbedWindowLook.grouped(row.count()) : "-";
+        final int cx = x + w - 4 - ctx.font().width(count);
+        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), row.name(), cx - x - 10), x + 4, y + 3, ctx.skin().text());
+        Draw.text(g, ctx.font(), count, cx, y + 3, ctx.skin().dim());
     }
 
     private void renderLogged(final GuiGraphics g, final UiContext ctx, final ShopManagerPayload.Logged logged,

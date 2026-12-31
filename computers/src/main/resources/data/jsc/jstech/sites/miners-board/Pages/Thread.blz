@@ -1,0 +1,48 @@
+@page "/thread"
+@using MinersBoard
+<title>Miners Board</title>
+<body bgcolor="#e5e5e5" text="#404040" link="#006699">
+<table width="100%" bgcolor="#ffffff" cellpadding="3"><tr><td>
+<Top Crumb="@Forum()"/>
+<font size="4" color="#006699">@Read.At(Board.Threads, Number())</font>
+<table width="100%" cellspacing="1" cellpadding="4">
+<tr background="row.pix"><td width="100" align="center"><font color="#ffa34f">Author</font></td>
+<td align="center"><font color="#ffa34f">Message</font></td></tr>
+@foreach (Post post in Board.PostsOf(Number())) {
+<tr bgcolor="#efefef" valign="top"><td><font color="#000000">@post.Who</font>
+<table cellpadding="2"><tr><td width="26"><img src="@Face(post.Who)" width="22" height="22" alt="*"></td>
+<td><font size="2" color="#606060">@Board.Rank(post.Who)<br>Posts: @Board.PostsBy(post.Who)</font></td></tr></table></td>
+<td><font size="2" color="#707070">Posted: @post.When</font><hr size="1" color="#c0c8ce">
+<font color="#202020">@post.Text</font></td></tr>
+}
+</table>
+<br>
+<table width="100%" cellspacing="1" cellpadding="4">
+<tr background="row.pix"><td colspan="2"><font color="#ffa34f">Post a reply</font></td></tr>
+<tr bgcolor="#efefef"><td width="70">Your name</td><td><input size="16" @bind="who"></td></tr>
+<tr bgcolor="#efefef"><td>Message</td><td><input size="44" @bind="reply"></td></tr>
+<tr bgcolor="#dee3e7"><td></td><td><button @onclick="Send">Submit</button></td></tr>
+</table>
+</td></tr></table>
+</body>
+@code {
+    string who = "";
+    string reply = "";
+    int Number() { return Read.Place(Param("t"), Board.Threads.Count); }
+    string Forum() {
+        int thread = Number();
+        if (thread < 0) { return "Nothing here"; }
+        int forum = Board.ThreadForum.Get(thread);
+        return forum < Board.Forums.Count ? Board.Forums.Get(forum).Name : "";
+    }
+    string Face(string name) {
+        if (name == "steve" || name == "alex" || name == "nova") { return "face_" + name + ".pix"; }
+        return "item:minecraft:player_head";
+    }
+    void Send() {
+        if (Number() >= 0 && reply != "") {
+            Board.Reply(Number(), (who == "" ? "Guest" : Read.Short(who, 20)) + ": " + reply);
+            reply = "";
+        }
+    }
+}

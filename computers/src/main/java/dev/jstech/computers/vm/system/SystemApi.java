@@ -48,9 +48,28 @@ public final class SystemApi {
     /** The namespace of the phone library an app is made with, and of what a telephone answers it. */
     public static final String PHONE = "Phone";
     /** The eras a system names, by the words a program writes them with. */
-    public static final List<String> ERAS = List.of("Vintage", "Legacy", "Transition", "Standard", "Advanced");
+    public static final List<String> ERAS = List.of("Vintage", "Legacy", "Transition", "Standard", "Advanced", "Exa");
     /** The instruction sets a system names, by the words a program writes them with. */
-    public static final List<String> ISAS = List.of("IA16", "IA32", "X86_64", "M68K", "PowerPC", "ARM64");
+    public static final List<String> ISAS = List.of("IA16", "IA32", "X86_64", "M68K", "PowerPC", "ARM64", "ARM32",
+            "ARMv9", "SPARCv7", "SPARCv8", "SPARCv9", "IA64");
+    /** The keys of a keyboard that write nothing, by the words a system names them with, and the code each sends. */
+    public static final List<KeyName> KEYS = List.of(new KeyName("Space", 32), new KeyName("Escape", 256),
+            new KeyName("Enter", 257), new KeyName("Tab", 258), new KeyName("Backspace", 259),
+            new KeyName("Insert", 260), new KeyName("Delete", 261), new KeyName("Right", 262),
+            new KeyName("Left", 263), new KeyName("Down", 264), new KeyName("Up", 265), new KeyName("PageUp", 266),
+            new KeyName("PageDown", 267), new KeyName("Home", 268), new KeyName("End", 269), new KeyName("F1", 290),
+            new KeyName("F2", 291), new KeyName("F3", 292), new KeyName("F4", 293), new KeyName("F5", 294),
+            new KeyName("F6", 295), new KeyName("F7", 296), new KeyName("F8", 297), new KeyName("F9", 298),
+            new KeyName("F10", 299), new KeyName("F11", 300), new KeyName("F12", 301));
+    /** The colours ConsoleColor names, in C#'s order, and what the glass calls each. */
+    public static final List<ColourName> COLOURS = List.of(new ColourName("Black", "black"),
+            new ColourName("DarkBlue", "blue"), new ColourName("DarkGreen", "green"), new ColourName("DarkCyan", "cyan"),
+            new ColourName("DarkRed", "red"), new ColourName("DarkMagenta", "magenta"),
+            new ColourName("DarkYellow", "brown"), new ColourName("Gray", "lightgray"),
+            new ColourName("DarkGray", "darkgray"), new ColourName("Blue", "lightblue"),
+            new ColourName("Green", "lightgreen"), new ColourName("Cyan", "lightcyan"),
+            new ColourName("Red", "lightred"), new ColourName("Magenta", "lightmagenta"),
+            new ColourName("Yellow", "yellow"), new ColourName("White", "white"));
     /** What a system's OnOutOfMemory answers to refuse the memory asked for, and to go down instead. */
     public static final int MEMORY_REFUSE = -1;
     public static final int MEMORY_GO_DOWN = 0;
@@ -75,6 +94,8 @@ public final class SystemApi {
     private static final String PARAMETERS = "Map<string, object>";
     private static final String IQL_CONNECTION = "IqlConnection";
     private static final String WIDGET = "Widget";
+    /** Whether a widget's words are in letters all as wide as each other, as a terminal's are. */
+    private static final String MONOSPACED = "Monospaced";
     /** A file a program opened, named as C names it. */
     private static final String OPEN_FILE = "FILE";
     private static final String STRING_BUILDER = "StringBuilder";
@@ -102,13 +123,13 @@ public final class SystemApi {
      */
     private static final Set<String> KNOWN = new HashSet<>();
 
-    private static final List<TypeSpec> TYPES = List.of(math(), convert(), console(), program(), process(),
-            processMessage(), thread(), time(), calendar(), stopwatch(), random(), openFile(), file(), fileEvent(),
-            path(), directory(), stringBuilder(), regex(), json(), jsonValue(), csv(), hash(), base64(), uri(),
-            cpuInfo(), diskInfo(), osInfo(), processInfo(), computer(), supplyInfo(), upsInfo(), power(), thermal(),
-            wireless(), diskHealth(), settings(), sensorReading(), sensors(), radioInfo(), heardSignal(), signals(), holdingInfo(),
-            serverInfo(), stockInfo(), network(),
-            stockEvent(), networkEvent(), eventLog(), channel(), channelMessage(), port(), connection(),
+    private static final List<TypeSpec> TYPES = List.of(math(), convert(), console(), consoleColor(), program(),
+            process(), processMessage(), thread(), gpu(), time(), calendar(), stopwatch(), random(), openFile(),
+            file(), fileEvent(), path(), directory(), stringBuilder(), regex(), json(), jsonValue(), csv(), hash(),
+            base64(), uri(), cpuInfo(), diskInfo(), osInfo(), processInfo(), computer(), supplyInfo(), upsInfo(),
+            power(), thermal(), wireless(), diskHealth(), settings(), sensorReading(), sensors(), radioInfo(),
+            heardSignal(), signals(), holdingInfo(), serverInfo(), stockInfo(), network(), stockEvent(),
+            networkEvent(), eventLog(), channel(), channelMessage(), port(), connection(),
             portMessage(), datagram(), http(), httpServer(), httpRequest(), httpResponse(), navigation(), wallet(),
             chain(),
             miner(), pool(), subscription(), remoteComputer(),
@@ -119,7 +140,7 @@ public final class SystemApi {
             button(), textBox(), checkBox(), progressBar(), listBox(), canvas(), messageBox(), textArea(),
             ranged("NumberBox"), ranged("Slider"), choices("RadioGroup"), choices("ComboBox"), tabView(),
             groupBox(), scrollView(), table(), treeView(), menuBar(), toolBar(), contextMenu(), statusBar(), image(),
-            chart(),
+            chart(), textGrid(),
             logView(), fileDialog("OpenFileDialog"), fileDialog("SaveFileDialog"), itemSlot(), itemPicker(),
             operationView(), componentAction(), genericComponent(), sound(), speaker(), bus(), busItem(), redstone(),
             rotation(), scanner(), train(), uplink(), present(EXTERNAL_CREATE, "Create"),
@@ -128,9 +149,9 @@ public final class SystemApi {
             storedStack(EXTERNAL_AE2, "MeStack"), meCpu(), craftJob(EXTERNAL_AE2, "CraftJob"),
             storageNetwork(EXTERNAL_RS, "RsNetwork", "RsStack", "RsCraftJob", false),
             storedStack(EXTERNAL_RS, "RsStack"), craftJob(EXTERNAL_RS, "RsCraftJob"),
-            craftInterface(), craftRouter(), era(), isa(), kernel(), inputEvent(), screen(), input(), processes(),
-            disk(), memory(), services(), device(), drivers(), boot(), panic(), desktop(), hardware(), handset(),
-            veinInfo(), photoInfo());
+            craftInterface(), craftRouter(), era(), isa(), kernel(), inputEvent(), keys(), screen(), input(),
+            processes(), disk(), memory(), services(), device(), drivers(), boot(), panic(), desktop(), hardware(),
+            handset(), veinInfo(), photoInfo());
 
     private static final Map<String, TypeSpec> BY_TYPE = new HashMap<>();
     /** Every way of writing a call, under its owner and name, so a lookup does not walk the whole system. */
@@ -197,6 +218,13 @@ public final class SystemApi {
         math.pure(DOUBLE, "Round", DOUBLE);
         math.pure(DOUBLE, "Sqrt", DOUBLE);
         math.pure(DOUBLE, "Pow", DOUBLE, DOUBLE);
+        // Angles are in radians, as every language of these has them.
+        for (final String one : List.of("Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Exp", "Log", "Log10")) {
+            math.pure(DOUBLE, one, DOUBLE);
+        }
+        math.pure(DOUBLE, "Atan2", DOUBLE, DOUBLE);
+        math.knownOnType(DOUBLE, "PI");
+        math.knownOnType(DOUBLE, "E");
         return new TypeSpec(UTILS, "Math", math.members);
     }
 
@@ -251,7 +279,40 @@ public final class SystemApi {
         console.onType(LONG, "ReadLong", MemberKind.PROCESS, CallCost.FREE);
         console.onType(DOUBLE, "ReadDouble", MemberKind.PROCESS, CallCost.FREE);
         console.onType(BOOL, "ReadBool", MemberKind.PROCESS, CallCost.FREE);
+        /*
+         * A key at a time, as it is pressed: a letter by its own code, any other by the number Keys has for it. Asking
+         * for one is what has the terminal send them instead of making up a line.
+         */
+        console.onType(INT, "ReadKey", MemberKind.PROCESS, CallCost.FREE);
+        console.onType(BOOL, "HasKey", MemberKind.PROCESS, CallCost.FREE);
+        console.valueOnType(BOOL, "KeyAvailable", MemberKind.PROCESS, CallCost.FREE);
+        /*
+         * The glass as a grid of letters the program writes where it likes: the first of these calls gives the program
+         * the glass whole until it ends. GotoXY, TextColor and TextBackground are the same as the old consoles had
+         * them, counted from one and coloured by number.
+         */
+        console.onType(VOID, "SetCursorPosition", MemberKind.PROCESS, CallCost.FREE, INT, INT);
+        console.valueOnType(INT, "CursorLeft", MemberKind.PROCESS, CallCost.FREE);
+        console.valueOnType(INT, "CursorTop", MemberKind.PROCESS, CallCost.FREE);
+        console.valueOnType(INT, "WindowWidth", MemberKind.PROCESS, CallCost.FREE);
+        console.valueOnType(INT, "WindowHeight", MemberKind.PROCESS, CallCost.FREE);
+        console.setOnType(BOOL, "CursorVisible");
+        console.setOnType(STRING, "ForegroundColor");
+        console.setOnType(STRING, "BackgroundColor");
+        console.onType(VOID, "ResetColor", MemberKind.PROCESS, CallCost.FREE);
+        console.onType(VOID, "GotoXY", MemberKind.PROCESS, CallCost.FREE, INT, INT);
+        console.onType(VOID, "TextColor", MemberKind.PROCESS, CallCost.FREE, INT);
+        console.onType(VOID, "TextBackground", MemberKind.PROCESS, CallCost.FREE, INT);
         return new TypeSpec(IO, "Console", console.members);
+    }
+
+    /** The sixteen colours of a console by the names C# has for them, each the text its two colours are set to. */
+    private static TypeSpec consoleColor() {
+        final Members colour = new Members("ConsoleColor");
+        for (final ColourName one : COLOURS) {
+            colour.knownOnType(STRING, one.name());
+        }
+        return new TypeSpec(IO, "ConsoleColor", colour.members);
     }
 
     /**
@@ -331,6 +392,22 @@ public final class SystemApi {
         thread.onObject(BOOL, "Join", MemberKind.PROCESS, CallCost.FREE, LONG);
         thread.onObject(VOID, "Stop", MemberKind.PROCESS, CallCost.FREE);
         return new TypeSpec(THREADING, "Thread", thread.members);
+    }
+
+    /**
+     * The same few lines over very many cells, on the machine's graphics card: a function handed the number of its
+     * cell, called for every one of them out of what the card can do and not the processor. What runs there only
+     * computes, over the program's own memory; what the machine, the network and the screen answer is asked outside.
+     */
+    private static TypeSpec gpu() {
+        final Members gpu = new Members("Gpu");
+        gpu.valueOnType(BOOL, "Available", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        gpu.valueOnType(STRING, "Name", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        gpu.valueOnType(STRING, "Api", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        gpu.valueOnType(INT, "Cores", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        gpu.onType(VOID, "Run", MemberKind.PROCESS, CallCost.of(SigmaCosts.THREAD_START), INT, "Action<int>");
+        gpu.onType("Thread", "Start", MemberKind.PROCESS, CallCost.of(SigmaCosts.THREAD_START), INT, "Action<int>");
+        return new TypeSpec(THREADING, "Gpu", gpu.members);
     }
 
     /**
@@ -770,6 +847,8 @@ public final class SystemApi {
         final Members stock = new Members("StockInfo");
         stock.recordValue(STRING, "Item");
         stock.recordValue(LONG, "Amount");
+        // The item's id, which a picture of it and a request for it name it by: two things can share a name.
+        stock.recordValue(STRING, "Id");
         return new TypeSpec(NETWORK, "StockInfo", stock.members);
     }
 
@@ -1384,6 +1463,16 @@ public final class SystemApi {
         // A widget put exactly where the program says, for one that lays itself out.
         window.drawn("Add", WIDGET, INT, INT, INT, INT);
         window.told("OnClose");
+        // The screen it opens on may have less room than it asked for, and whoever is at it may pull it to another size.
+        window.valueOnObject(INT, "RoomWidth", MemberKind.PROCESS, CallCost.FREE);
+        window.valueOnObject(INT, "RoomHeight", MemberKind.PROCESS, CallCost.FREE);
+        window.told("OnResize");
+        /*
+         * A key pressed while no box of the window has the keyboard, handed over as a letter's own code or as the
+         * number any other key has in Keys; IsDown says whether one is held down now.
+         */
+        window.onObject(VOID, "OnKey", MemberKind.PROCESS, CallCost.FREE, "Action<int>");
+        window.onObject(BOOL, "IsDown", MemberKind.PROCESS, CallCost.FREE, INT);
         return new TypeSpec(UI, "Window", window.members);
     }
 
@@ -1403,6 +1492,7 @@ public final class SystemApi {
         label.made();
         label.made(STRING);
         label.drawnValue(STRING, "Text");
+        label.drawnValue(BOOL, MONOSPACED);
         return new TypeSpec(UI, "Label", WIDGET, label.members);
     }
 
@@ -1422,6 +1512,7 @@ public final class SystemApi {
         textBox.drawnValue(STRING, "Text");
         textBox.told("OnChange");
         textBox.told("OnSubmit");
+        textBox.told("OnFocus");
         return new TypeSpec(UI, "TextBox", WIDGET, textBox.members);
     }
 
@@ -1467,6 +1558,9 @@ public final class SystemApi {
         canvas.drawn("DrawLine", INT, INT, INT, INT, INT);
         canvas.drawn("DrawText", STRING, INT, INT, INT);
         canvas.drawn("SetPixel", INT, INT, INT);
+        // What was drawn since the last one is shown whole, and the program goes on at the next tick.
+        canvas.onObject(VOID, "Present", MemberKind.PROCESS, CallCost.FREE);
+        canvas.drawnValue(BOOL, MONOSPACED);
         canvas.valueOnObject(INT, "ClickX", MemberKind.PROCESS, CallCost.FREE);
         canvas.valueOnObject(INT, "ClickY", MemberKind.PROCESS, CallCost.FREE);
         canvas.told("OnClick");
@@ -1492,7 +1586,9 @@ public final class SystemApi {
         area.made();
         area.made(STRING);
         area.drawnValue(STRING, "Text");
+        area.drawnValue(BOOL, MONOSPACED);
         area.told("OnChange");
+        area.told("OnFocus");
         return new TypeSpec(UI, "TextArea", WIDGET, area.members);
     }
 
@@ -1569,6 +1665,8 @@ public final class SystemApi {
         table.drawn("AddItemRow", STRING, STRING, STRING);
         table.drawn("AddItemRow", STRING, STRING, STRING, STRING);
         table.drawn("Clear");
+        // Its columns go and its rows with them, for a table that shows another answer than the last.
+        table.drawn("ClearColumns");
         table.onObject(STRING, "Cell", MemberKind.PROCESS, CallCost.FREE, INT, INT);
         table.valueOnObject(INT, "Count", MemberKind.PROCESS, CallCost.FREE);
         table.drawnValue(INT, "Selected");
@@ -1668,7 +1766,30 @@ public final class SystemApi {
         log.drawn("Add", STRING);
         log.drawn("Clear");
         log.valueOnObject(INT, "Count", MemberKind.PROCESS, CallCost.FREE);
+        log.drawnValue(BOOL, MONOSPACED);
         return new TypeSpec(UI, "LogView", WIDGET, log.members);
+    }
+
+    /**
+     * A sheet of letters all as wide as each other, each in one of a canvas's sixteen colours on another: a game, a
+     * map or a chart drawn in letters. A call writes a run of them at the price of a draw, however long it is, and only
+     * the rows that changed go to whoever is looking.
+     */
+    private static TypeSpec textGrid() {
+        final Members grid = new Members("TextGrid");
+        grid.made(INT, INT);
+        grid.drawn("Put", INT, INT, STRING, INT);
+        grid.drawn("Put", INT, INT, STRING, INT, INT);
+        grid.drawn("Fill", INT, INT, INT, INT, INT);
+        grid.drawn("Clear", INT);
+        grid.drawn("Scroll", INT);
+        grid.onObject(VOID, "Present", MemberKind.PROCESS, CallCost.FREE);
+        grid.valueOnObject(INT, "Columns", MemberKind.PROCESS, CallCost.FREE);
+        grid.valueOnObject(INT, "Rows", MemberKind.PROCESS, CallCost.FREE);
+        grid.valueOnObject(INT, "ClickX", MemberKind.PROCESS, CallCost.FREE);
+        grid.valueOnObject(INT, "ClickY", MemberKind.PROCESS, CallCost.FREE);
+        grid.told("OnClick");
+        return new TypeSpec(UI, "TextGrid", WIDGET, grid.members);
     }
 
     /** The system's own dialog for picking a file to open, or a place and a name to save one under. */
@@ -2065,6 +2186,15 @@ public final class SystemApi {
         return new TypeSpec(OS, "Kernel", kernel.members);
     }
 
+    /** The names of the keys that write nothing, each the code an event of the input carries. */
+    private static TypeSpec keys() {
+        final Members keys = new Members("Keys");
+        for (final KeyName key : KEYS) {
+            keys.knownOnType(INT, key.name());
+        }
+        return new TypeSpec(OS, "Keys", keys.members);
+    }
+
     /** A key, a character, the mouse moving or a click, as it comes from the monitor to the system. */
     private static TypeSpec inputEvent() {
         final Members event = new Members("InputEvent");
@@ -2337,6 +2467,12 @@ public final class SystemApi {
             this.members.add(new PropertySpec(this.id(name), type, true, false, kind, cost, CallCost.FREE));
         }
 
+        /** A value of the type a program both reads and sets, for nothing. */
+        void setOnType(final String type, final String name) {
+            this.members.add(new PropertySpec(this.id(name), type, true, true, MemberKind.PROCESS, CallCost.FREE,
+                    CallCost.FREE));
+        }
+
         /** A value read from the type that never changes, one the compiler knows: an era, an instruction set. */
         void knownOnType(final String type, final String name) {
             this.valueOnType(type, name, MemberKind.PROCESS, CallCost.FREE);
@@ -2392,5 +2528,13 @@ public final class SystemApi {
         private MemberId id(final String name, final String... parameters) {
             return new MemberId(this.owner, name, List.of(parameters));
         }
+    }
+
+    /** A key by the word a program names it with, and the code the keyboard sends for it. */
+    public record KeyName(String name, int code) {
+    }
+
+    /** A colour of a console by the word a program names it with, and the text the glass has for it. */
+    public record ColourName(String name, String colour) {
     }
 }

@@ -110,6 +110,20 @@ class CaseFrontLayoutTest {
     }
 
     @Test
+    void ejectButton_ofAWorkstationsLowBayLiesInIt() {
+        for (final HouseWorkstation machine : HouseWorkstations.ALL) {
+            final CaseFrontLayout front = machine.front();
+            for (int bay = 0; bay < front.bays().size(); bay++) {
+                final FrontArea at = front.bays().get(bay);
+                final EjectButton button = front.ejectButton(bay, BayDriveSpec.Kind.CD);
+                assertNotNull(button, machine.model());
+                assertTrue(button.left() > at.left() && button.right() < at.right() && button.top() > at.top()
+                        && button.bottom() < at.bottom(), machine.model() + " bay " + bay + ": " + button);
+            }
+        }
+    }
+
+    @Test
     void ejectButton_isNoneForTheHotSwapBayOrABayTheFrontLacks() {
         final CaseFrontLayout vintage = CaseFrontLayout.of(HardwareEra.VINTAGE, CaseStyle.SOLE);
         assertNull(vintage.ejectButton(0, BayDriveSpec.Kind.HOT_SWAP));

@@ -15,6 +15,8 @@ import dev.jstech.core.text.TextKey;
 final class CraftPlannerAppTexts {
 
     static final TextKey TITLE = TextKey.of("jsc.craft_planner_app.title", "Craft Planner");
+    /** Has the plan drawn in Visual Paradox. */
+    static final TextKey DIAGRAM = TextKey.of("jsc.craft_planner_app.diagram", "Diagram");
 
     private CraftPlannerAppTexts() {
     }

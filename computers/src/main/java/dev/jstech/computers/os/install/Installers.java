@@ -17,6 +17,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.disk.DiskLayout;
@@ -27,8 +28,11 @@ import dev.jstech.computers.os.disk.PartitionScheme;
 import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.MountedFolders;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
@@ -48,9 +52,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -136,7 +144,8 @@ public final class Installers {
      * Writes on the disk where the installer puts the system, as the copy starts (computers/docs/design/
      * storage-devices.md): the whole disk erased when it is taken whole, the table the plan leaves, every partition
      * made or formatted for it emptied, and the system's partition opened, so the copy writes there. A ZFS mirror's
-     * second disk is laid out the same way. Nothing is written when the plan refuses.
+     * second disk is laid out the same way, and the folders the player put on partitions of their own are kept there
+     * from the first file on. Nothing is written when the plan refuses.
      *
      * @return whether the disk was laid out for the system
      */
@@ -146,6 +155,7 @@ public final class Installers {
             return false;
         }
         write(machine, plan);
+        MountedFolders.set(machine.diskInSlot(plan.slot()), foldersOf(flow.placement(), plan, plan.layout()));
         final InstallPlan.Plan mirror = InstallPlan.mirror(flow);
         if (mirror != null && mirror.ok() && mirror.layout() != null) {
             write(machine, mirror);
@@ -322,6 +332,9 @@ public final class Installers {
         pages.putString("Fs", placement.fileSystem());
         pages.putLong("Shrink", placement.shrinkToMb());
         pages.putInt("MirrorSlot", placement.mirrorSlot());
+        final CompoundTag folders = new CompoundTag();
+        placement.folders().forEach(folders::putLong);
+        pages.put("Folders", folders);
         final MediaVolume source = flow.source();
         if (source != null) {
             pages.putLong("SourceReader", source.readerPos());
@@ -340,8 +353,10 @@ public final class Installers {
         if (!memo.contains("Place")) {
             return;
         }
+        final CompoundTag folders = memo.getCompound("Folders");
         flow.restorePlacement(new Placement(memo.getLong("Place"), memo.getString("Fs"), memo.getLong("Shrink"),
-                memo.getInt("MirrorSlot")));
+                memo.getInt("MirrorSlot"), folders.getAllKeys().stream()
+                .collect(Collectors.toMap(Function.identity(), folders::getLong))));
     }
 
     /**
@@ -376,6 +391,11 @@ public final class Installers {
                 continue;
             }
             if (!spec.platforms().contains(system.platform()) || era == null || era.level() < spec.minEra().level()) {
+                continue;
+            }
+            // The one the system lays down by itself is what choosing none of these gives already.
+            if (system.bundledDesktop().filter(spec.id()::equals).isPresent()
+                    || system.packages().contains(spec.id())) {
                 continue;
             }
             desktops.add(new InstallerFlow.Desktop(spec.id().toString(), spec.displayName(), spec.minDiskMb(),
@@ -451,12 +471,26 @@ public final class Installers {
      */
     public static InstallerFlow beginning(final IOsHost machine, final ServerLevel level, final OsDef system,
                                           final double baseRate) {
+        return beginning(machine, level, system, baseRate, false);
+    }
+
+    /**
+     * The same, read from the system's own medium when {@code fromMedium}: a Linux's carries every desktop of it, so
+     * its installer offers them with no Mirror on the network, as a real distribution's disc does.
+     */
+    public static InstallerFlow beginning(final IOsHost machine, final ServerLevel level, final OsDef system,
+                                          final double baseRate, final boolean fromMedium) {
         final String mirror = system.installerStyle().asksMirror() ? mirrorHost(machine, level) : "";
-        final List<InstallerFlow.Desktop> desktops = desktopsServed(machine, level, system, mirror);
+        final boolean carried = fromMedium && carriesDesktops(system);
+        final List<InstallerFlow.Desktop> desktops = carried ? desktopsCarried(machine, system)
+                : desktopsServed(machine, level, system, mirror);
         final InstallerFlow flow = InstallerFlow.beginning(system.installerStyle(), system.id().toString(),
                 system.displayName(), system.footprintMb(), baseRate, disksOf(machine, system.installerStyle()),
                 nameToInstallUnder(machine), desktops, mirror);
         flow.setFacts(factsFor(machine, system));
+        if (carried) {
+            flow.bringsItsDesktops();
+        }
         flow.suggestDisk();
         // OpenBSD asks where the sets come from, and offers the medium first, as its [cd0] does.
         if (system.installerStyle() == InstallerStyle.OPENBSD) {
@@ -481,7 +515,9 @@ public final class Installers {
                                          final CompoundTag memo) {
         final String answers = system.installerStyle().asksMirror() ? mirrorHost(machine, level) : "";
         final String mirror = answers.isEmpty() ? memo.getString("Mirror") : answers;
-        final List<InstallerFlow.Desktop> desktops = new ArrayList<>(desktopsServed(machine, level, system, answers));
+        final boolean carried = (memo.getInt("Options") & InstallerFlow.OWN_DESKTOPS) != 0;
+        final List<InstallerFlow.Desktop> desktops = new ArrayList<>(carried ? desktopsCarried(machine, system)
+                : desktopsServed(machine, level, system, answers));
         final String chosen = memo.getString("Desktop");
         if (memo.contains("DesktopName") && desktops.stream().noneMatch(one -> one.id().equals(chosen))) {
             desktops.add(new InstallerFlow.Desktop(chosen, memo.getString("DesktopName"), memo.getInt("DesktopMb"),
@@ -522,6 +558,23 @@ public final class Installers {
         return machine instanceof IComputerTerminalHost terminal ? terminal.hostname() : machineName(machine);
     }
 
+    /* Whether that system's medium brings desktops its installer asks about: a Linux's does. */
+    private static boolean carriesDesktops(final OsDef system) {
+        return system.platform() == Platform.LINUX && system.installerStyle().asksMirror();
+    }
+
+    /* The desktops on the system's own medium, which are all of that system's, read as fast as the disc is. */
+    private static List<InstallerFlow.Desktop> desktopsCarried(final IOsHost machine, final OsDef system) {
+        final Era era = machine.installedEra();
+        final Set<String> all = OsRegistry.programs().stream()
+                .filter(spec -> spec.kind() == ProgramKind.DESKTOP_ENVIRONMENT).map(ProgramSpec::commandName)
+                .collect(Collectors.toSet());
+        return desktopsFor(system, era, SetupTiming.eraFactor(era), all).stream()
+                .map(desktop -> new InstallerFlow.Desktop(desktop.id(), desktop.name(), desktop.sizeMb(),
+                        SetupTiming.ticks(desktop.sizeMb(), MediaFormat.DVD, false, SetupTiming.eraFactor(era))))
+                .toList();
+    }
+
     /* The desktops the machine's Mirror has for the system it is setting up; none with no Mirror to ask. */
     private static List<InstallerFlow.Desktop> desktopsServed(final IOsHost machine, final ServerLevel level,
                                                               final OsDef system, final String mirror) {
@@ -532,12 +585,18 @@ public final class Installers {
 
     /*
      * The name a new system is installed under: the one the computer itself was given, on its own screen, else the
-     * name its system went by, else the plain word. The computer's own comes first because the other is the disk's: a
-     * disk brought from another computer still carries that computer's name, which the computer was never called.
+     * name its system went by, else the one its network knows it by. The computer's own comes first because the other
+     * is the disk's: a disk brought from another computer still carries that computer's name, which the computer was
+     * never called. A plain word for every computer with no name would give two of them the same one, and whoever took
+     * what the installer offered twice had two computers of one name on a network.
      */
     private static String nameToInstallUnder(final IOsHost machine) {
         final String custom = machine.customName();
-        return custom != null && !custom.isBlank() ? custom : machineName(machine);
+        if (custom != null && !custom.isBlank()) {
+            return custom;
+        }
+        final String called = machine.console() == null ? "" : machine.console().computerName();
+        return called == null || called.isBlank() ? hostName(machine) : called;
     }
 
     /*
@@ -603,6 +662,9 @@ public final class Installers {
         if (!change.ok() || change.layout() == null) {
             return false;
         }
+        if (empties) {
+            forgetSoftwareOn(machine, disk, List.of(change.number()));
+        }
         DiskPartitions.relayout(disk, change.layout());
         if (empties) {
             DiskPartitions.wipe(disk, change.number());
@@ -612,17 +674,105 @@ public final class Installers {
         return true;
     }
 
+    /**
+     * Leaves the disk in {@code slot} as an installation by hand laid it out: its table, the filesystems made on it, and
+     * open at the partition the system goes on. Nothing is touched of a disk the system takes whole.
+     */
+    public static void layOut(final IOsHost machine, final int slot, final LiveInstallState.Layout by) {
+        final ItemStack disk = slot < 0 || slot >= machine.diskSlots() ? ItemStack.EMPTY : machine.diskInSlot(slot);
+        if (disk.isEmpty() || by.root() == 0) {
+            return;
+        }
+        final DiskLayout was = DiskPartitions.layout(disk);
+        final List<PartitionEntry> parts = new ArrayList<>();
+        final List<Integer> made = new ArrayList<>();
+        for (final LiveInstallState.Layout.Part part : by.parts()) {
+            final PartitionEntry before = was.find(part.number());
+            final boolean same = before != null && before.startMb() == part.startMb()
+                    && before.sizeMb() == part.sizeMb();
+            // One the session left as it found it keeps its filesystem, and all there is on it.
+            final FileSystemType fs = part.made() ? part.esp() ? FileSystemType.FAT32 : FileSystemType.EXT4
+                    : same ? before.fs() : null;
+            parts.add(new PartitionEntry(part.number(), part.startMb(), part.sizeMb(), fs,
+                    part.esp() ? PartitionRole.EFI : PartitionRole.DATA, !by.gpt() && part.number() == by.root()));
+            if (part.made() || !same) {
+                made.add(part.number());
+            }
+        }
+        final DiskLayout next = by.written() ? new DiskLayout(by.gpt() ? PartitionScheme.GPT : PartitionScheme.MBR,
+                was.diskMb(), parts) : new DiskLayout(was.scheme(), was.diskMb(), parts);
+        if (next.find(by.root()) == null) {
+            return;
+        }
+        forgetSoftwareOn(machine, disk, made);
+        DiskPartitions.relayout(disk, next);
+        for (final int number : made) {
+            DiskPartitions.wipe(disk, number);
+        }
+        DiskPartitions.open(disk, by.root());
+        for (final LiveInstallState.Layout.Part part : by.parts()) {
+            final ItemStack volume = part.label().isEmpty() ? ItemStack.EMPTY
+                    : DiskPartitions.view(disk, part.number());
+            if (!volume.isEmpty() && !part.esp()) {
+                volume.set(ComputingComponents.VOLUME_LABEL.get(), part.label());
+                DiskPartitions.commit(disk, volume);
+            }
+        }
+        MountedFolders.set(disk, by.folders());
+        machine.markChanged();
+    }
+
+    /*
+     * The folders on partitions of their own, by the partition each one starts at in the table the plan leaves. One whose
+     * partition is gone by then, or is the system's, its swap or the firmware's, stays where the system is.
+     */
+    private static Map<String, Integer> foldersOf(final Placement placement, final InstallPlan.Plan plan,
+                                                  final DiskLayout layout) {
+        final Map<String, Integer> folders = new HashMap<>();
+        if (plan.wholeDisk()) {
+            return folders;
+        }
+        placement.folders().forEach((folder, startMb) -> {
+            for (final PartitionEntry partition : layout.partitions()) {
+                if (partition.startMb() == startMb && partition.number() != plan.systemPartition()
+                        && partition.role() == PartitionRole.DATA && !partition.swap()) {
+                    folders.put(folder, partition.number());
+                }
+            }
+        });
+        return folders;
+    }
+
     /* Writes a plan on its disk: erased first when it takes the disk whole, then laid out, emptied and opened. */
     private static void write(final IOsHost machine, final InstallPlan.Plan plan) {
         if (plan.wholeDisk()) {
             machine.formatDisk(plan.slot());
         }
         final ItemStack disk = machine.diskInSlot(plan.slot());
+        if (!plan.wholeDisk()) {
+            forgetSoftwareOn(machine, disk, plan.made());
+        }
         DiskPartitions.relayout(disk, plan.layout());
         for (final int number : plan.made()) {
             DiskPartitions.wipe(disk, number);
         }
         DiskPartitions.open(disk, plan.systemPartition());
+    }
+
+    /*
+     * The programs a system had installed, its history and its settings are held by the machine while it runs and
+     * written back to the partition it starts from. When that very partition is about to be emptied they go with
+     * it: left in the machine they were written back after the format, and the system installed over the old one
+     * came up with the old one's programs on its desktop. Asked before the partition is touched, while the machine
+     * still answers with the console of the system that is going.
+     */
+    private static void forgetSoftwareOn(final IOsHost machine, final ItemStack disk, final List<Integer> emptied) {
+        if (disk.isEmpty() || disk != machine.systemDisk() || machine.console() == null) {
+            return;
+        }
+        if (emptied.contains(DiskPartitions.table(disk).open())) {
+            machine.console().wipeSoftware();
+        }
     }
 
     /**

@@ -66,6 +66,13 @@ class MachineJobsTest {
     }
 
     @Test
+    void ran_keepsTheFolderAJobWasLeftFrom() {
+        final MachineJobs.Job job = this.jobs.add("sigma run a.sgs", JobWhen.AT_ONCE, "C:\\work");
+        assertEquals("C:\\work", job.ran(40L).folder());
+        assertEquals("", this.jobs.add("b.sh", JobWhen.at(6)).folder(), "a schedule was left from no folder");
+    }
+
+    @Test
     void roomForOneMore_countsTheJobsAlreadyHeld() {
         assertTrue(MachineJobs.roomForOneMore(16, 10, 5), "ten used and five jobs leave a megabyte for a sixth");
         assertFalse(MachineJobs.roomForOneMore(16, 10, 6), "six jobs fill what the programs leave");

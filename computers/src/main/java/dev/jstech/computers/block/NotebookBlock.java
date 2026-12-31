@@ -225,6 +225,7 @@ public class NotebookBlock extends AbstractSmallComputerBlock<NotebookBlockEntit
                 // Open and sneaking, the lid closes; closed and not, it opens.
                 notebook.setLidOpen(!notebook.lidOpen());
             } else if (notebook.lidOpen()) {
+                notebook.wakeAtItsKeyboard();
                 MonitorBlock.sitDown(serverPlayer, level, notebook, notebook.hostAddress());
             } else {
                 serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, p) -> createMenu(id, inventory,
@@ -326,8 +327,8 @@ public class NotebookBlock extends AbstractSmallComputerBlock<NotebookBlockEntit
     }
 
     /*
-     * Its base and its open lid as one box raised by {@code dock}'s plate, with the plate under it, facing north as
-     * drawn and turned for the other faces.
+     * Its base and its open lid as one box raised by {@code dock}'s plate and as far forward as its ports have it, with
+     * the plate under it, facing north as drawn and turned for the other faces.
      */
     private static Map<Direction, VoxelShape> shapes(final NotebookShape shape, final NotebookDock dock) {
         final Map<Direction, VoxelShape> out = new EnumMap<>(Direction.class);
@@ -338,8 +339,11 @@ public class NotebookBlock extends AbstractSmallComputerBlock<NotebookBlockEntit
             final boolean across = facing.getAxis() == Direction.Axis.X;
             final double x = across ? halfDeep : halfWide;
             final double z = across ? halfWide : halfDeep;
-            final VoxelShape notebook = Block.box(8.0 - x, raised, 8.0 - z, 8.0 + x,
-                    Math.min(16.0, raised + shape.height()), 8.0 + z);
+            final double forward = dock.forward((float) halfDeep);
+            final double midX = 8.0 + facing.getStepX() * forward;
+            final double midZ = 8.0 + facing.getStepZ() * forward;
+            final VoxelShape notebook = Block.box(midX - x, raised, midZ - z, midX + x,
+                    Math.min(16.0, raised + shape.height()), midZ + z);
             out.put(facing, dock == NotebookDock.NONE ? notebook : Shapes.or(notebook,
                     Block.box(DOCK_MARGIN, 0.0, DOCK_MARGIN, 16.0 - DOCK_MARGIN, raised, 16.0 - DOCK_MARGIN)));
         }

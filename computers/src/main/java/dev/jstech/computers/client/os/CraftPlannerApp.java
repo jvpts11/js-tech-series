@@ -37,9 +37,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 import static dev.jstech.computers.client.os.CraftPlannerTexts.BENCH_RUNS;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.CRAFT;
@@ -153,6 +155,8 @@ public final class CraftPlannerApp implements IDesktopApp {
     private final ListView<CraftPlannerPayload.TreeNode> treeList;
     private final Button craft;
     private final Button print;
+    /* Has the plan drawn in Visual Paradox, on a computer that has it. */
+    private final Button diagram;
     private final PrintDialog printDialog;
     /* Where this frame drew each thing's icon, for a recipe viewer asked over one. */
     private final List<DrawnKey> drawnKeys = new ArrayList<>();
@@ -191,6 +195,7 @@ public final class CraftPlannerApp implements IDesktopApp {
                 this::renderTreeRow));
         craft = root.add(new Button(() -> GameText.resolve(CRAFT.with(qty)), this::craft));
         print = root.add(new Button(GameText.resolve(PrintTexts.PRINT), this::print));
+        diagram = root.add(new Button(GameText.resolve(CraftPlannerAppTexts.DIAGRAM), this::draw));
         printDialog = new PrintDialog(host, this);
 
         root.focus(search);
@@ -310,6 +315,18 @@ public final class CraftPlannerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.coded("item", StorageKey.CODEC, () -> this.selected, told -> {
+            if (told != null) {
+                this.select(told);
+            }
+        })
+                .whole("amount", () -> this.qty, this::setQty)
+                .on("tree", () -> this.treeMode, told -> this.treeMode = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }
@@ -414,6 +431,7 @@ public final class CraftPlannerApp implements IDesktopApp {
         for (final var c : List.of(pillLabel, summaryLabel, viewToggle, craft, print)) {
             c.setVisible(craftable);
         }
+        diagram.setVisible(craftable && ParadoxApp.installed());
         /*
          * Nothing to craft with while an ingredient is short: the button greys until the network has it all, and the
          * list on paper, what the plan still offers, takes the window's default button.
@@ -458,6 +476,8 @@ public final class CraftPlannerApp implements IDesktopApp {
         craft.setBounds(rx + rw - cw, y + h - 13, cw, 13);
         final int printW = font.width(print.label()) + 14;
         print.setBounds(rx + rw - cw - 4 - printW, y + h - 13, printW, 13);
+        final int diagramW = font.width(diagram.label()) + 14;
+        diagram.setBounds(print.x() - 4 - diagramW, y + h - 13, diagramW, 13);
         if (tree) {
             treeHeader.setBounds(rx + 2, row, rw / 2, 8);
             treeHint.setBounds(rx + rw / 2, row, rw / 2, 8);
@@ -592,6 +612,17 @@ public final class CraftPlannerApp implements IDesktopApp {
         final String first = missing.getFirst().name().getString();
         return GameText.resolve(missing.size() == 1 ? ONE_SHORT.with(first)
                 : MANY_SHORT.with(first, missing.size() - 1));
+    }
+
+    /* The same craft as a plan of production: what it makes, wanted once a minute, and each thing made on the way. */
+    private void draw() {
+        if (plan != null && selected != null) {
+            final Set<String> made = new LinkedHashSet<>();
+            made.add(selected.id());
+            plan.tree().stream().filter(CraftPlannerPayload.TreeNode::craftable).forEach(one ->
+                    made.add(one.item().id()));
+            ParadoxApp.hand(ParadoxPlanPage.planOf(selected.displayName().getString(), selected.id(), qty, made));
+        }
     }
 
     /*

@@ -15,7 +15,7 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.ApiStatus;
@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.UUID;
 
 /**
  * The link from a peripheral to the owner at the other end of its cable, declared as one of its block entity's
@@ -40,6 +41,8 @@ public final class PeripheralLink {
      * so on its glass; not saved, since a loaded peripheral searches at once.
      */
     private final BoolField noneInReach;
+    /* The player who placed it, who alone is told what it links to; null for one no player placed. */
+    private final ValueField<UUID> placer;
     private final PeripheralCableType type;
     private final ILinkWorld world;
     /* Ticks left before the next search; not saved, so a loaded peripheral checks its link at once. */
@@ -47,9 +50,11 @@ public final class PeripheralLink {
     /* What the cables were when the way to the owner was last walked, and the ticks left before it is walked again. */
     private long walkedAt = NEVER_WALKED;
     private int walkAgainIn;
+    /* Whether it has asked who placed it, which is known for a moment only. */
+    private boolean placerAsked;
 
-    /** How near a player stands to a peripheral to be told, over the hotbar, what it linked to. */
-    private static final int TELL_RANGE = 16;
+    /** How near its placer stands to a peripheral to be told, over the hotbar, what it linked to. */
+    private static final int TELL_RANGE = 32;
     private static final long NEVER_WALKED = Long.MIN_VALUE;
     /* How long a link is taken to hold while its cables stay as they are: a hub or a dock on the way tells nobody. */
     private static final int WALK_AGAIN_TICKS = 20;
@@ -58,6 +63,7 @@ public final class PeripheralLink {
     public PeripheralLink(final BlockEntityFields fields, final PeripheralCableType type, final ILinkWorld world) {
         this.owner = fields.nullable("LinkedOwner", Codec.LONG).save().toClient();
         this.noneInReach = fields.flag("NoneInReach", false).toClient();
+        this.placer = fields.nullable("LinkPlacer", UUIDUtil.CODEC).save();
         this.type = type;
         this.world = world;
         // A peripheral broken or replaced frees its place on its owner for another.
@@ -112,6 +118,7 @@ public final class PeripheralLink {
     public void tick(final ServerLevel level, final BlockPos self) {
         final long here = self.asLong();
         final Long at = owner.get();
+        askPlacer(level, self);
         if (at == null) {
             /*
              * Looking for an owner walks the whole reachable network, so an unlinked peripheral does not pay for it on
@@ -128,7 +135,7 @@ public final class PeripheralLink {
             noneInReach.set(found.isEmpty());
             if (found.isPresent() && world.validator(level).tryEstablishLink(found.getAsLong(), here)
                     instanceof ILinkResult.Established made) {
-                tellNear(level, self, made);
+                tellPlacer(level, self, made);
             }
             return;
         }
@@ -170,11 +177,28 @@ public final class PeripheralLink {
         return true;
     }
 
+    /* Learns who placed it, on its first tick here; whoever placed it before the world was loaded is still known. */
+    private void askPlacer(final ServerLevel level, final BlockPos self) {
+        if (!placerAsked) {
+            placerAsked = true;
+            final UUID by = PeripheralPlacers.of(level, self);
+            if (by != null) {
+                placer.set(by);
+            }
+        }
+    }
+
     /*
-     * Tells the players near a peripheral that just linked what it linked to, where that stands and over how many
-     * cables: a monitor placed only lit, or did not, and a player could not tell which computer it hung from.
+     * Tells whoever placed a peripheral that just linked what it linked to, where that stands and over how many
+     * cables: a monitor placed only lit, or did not, and a player could not tell which computer it hung from. Only its
+     * placer, while they are near it: to anybody else it says nothing they asked about.
      */
-    private static void tellNear(final ServerLevel level, final BlockPos self, final ILinkResult.Established made) {
+    private void tellPlacer(final ServerLevel level, final BlockPos self, final ILinkResult.Established made) {
+        final UUID by = placer.get();
+        if (by == null || !(level.getPlayerByUUID(by) instanceof ServerPlayer player)
+                || player.blockPosition().distSqr(self) > (double) TELL_RANGE * TELL_RANGE) {
+            return;
+        }
         final BlockPos at = BlockPos.of(made.ownerPos());
         final Text what = GameText.of(level.getBlockState(self).getBlock().getName());
         final Text to = GameText.of(level.getBlockState(at).getBlock().getName());
@@ -184,12 +208,7 @@ public final class PeripheralLink {
             case 1 -> LinkTexts.ONE_CABLE.with(what, to, where);
             default -> LinkTexts.CABLES.with(what, to, where, made.pathLength());
         };
-        final Component line = GameText.component(said);
-        for (final ServerPlayer player : level.players()) {
-            if (player.blockPosition().distSqr(self) <= (double) TELL_RANGE * TELL_RANGE) {
-                player.displayClientMessage(line, true);
-            }
-        }
+        player.displayClientMessage(GameText.component(said), true);
     }
 
     /** How the links of one kind of cable are found in a world; the mod that lays the cables says. */

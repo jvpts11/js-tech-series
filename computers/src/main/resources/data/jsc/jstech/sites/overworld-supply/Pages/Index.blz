@@ -1,0 +1,35 @@
+@page "/"
+@using OverworldSupply
+<title>Overworld Supply</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="bar"><img src="item:minecraft:iron_ingot" style="width: 32px; height: 32px" alt="Overworld Supply"><a class="name"
+href="/">Overworld Supply</a><a href="/">Shop</a><a href="/orders">Orders</a><a class="cart"
+href="/orders">Cart &nbsp; @Supply.Orders.Count</a></div>
+<div class="hero"><div class="shade"><h1>Straight from the mine.</h1>
+<p>The network's own stock, sent to this server as you order it.</p>
+<a class="button" href="/?show=low">See what is running out</a></div></div>
+<div class="filters">
+<a href="/" class='@Here("")'>All</a>
+<a href="/?show=low" class='@Here("low")'>Low stock</a>
+<a href="/?show=bought" class='@Here("bought")'>Bought here</a>
+<span>Sort: most in stock</span></div>
+@if (said != "") {<div class="said">@said</div>}
+<div class="shelf">
+@foreach (StockInfo row in Supply.Shelf(Param("show"))) {
+<div class="card"><div class="photo"><span class="tag">@if (row.Amount < 256) {<b>LOW STOCK</b>}</span><img src="item:@row.Id"
+style="width: 64px; height: 64px" alt="@row.Item"></div>
+<div class="about">@row.Item
+<div class="price">@Supply.Written(row.Amount)</div>
+<div class="stock"><div class="@Low(row.Amount)" style="width: @Supply.Share(row.Amount)%"></div></div>
+<div class="left">in stock</div>
+<button @onclick="() => Order(row.Item, Lot(row.Amount))">Order @Lot(row.Amount)</button></div></div>
+}
+@if (Supply.Shelf(Param("show")).Count == 0) {<p>There is nothing on this shelf.</p>}
+</div>
+@code {
+    string said = "";
+    string Here(string show) { return Param("show") == show ? "here" : ""; }
+    string Low(long amount) { return amount < 256 ? "low" : ""; }
+    long Lot(long held) { return held < 16 ? held : 16; }
+    void Order(string item, long count) { said = Supply.Order(item, count); }
+}

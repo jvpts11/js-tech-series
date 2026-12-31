@@ -8,12 +8,15 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.block.QuinceComputerBlock;
+import dev.jstech.computers.client.monitor.PanelWidths;
 import dev.jstech.computers.client.theme.AioFace;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
+import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.hardware.QuinceCase;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.notebook.NotebookModel;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.live.LiveGraphics;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.client.Minecraft;
@@ -49,6 +52,8 @@ public final class MonitorFrame {
      */
     private static final int AIO_ROW_DY = 4;
     private static final int CHIN_ROW_DY = 7;
+    /* The glass beside a screen narrower than it, with nothing on it. */
+    private static final int DARK_GLASS = 0xFF << 24;
 
     /**
      * Draws the era's monitor body around the glass rectangle {@code (sx, sy)} sized {@code sw x sh}, in absolute
@@ -81,9 +86,23 @@ public final class MonitorFrame {
      * The same, for a screen shown on the glass at {@code screen}: a notebook's, held up or on a desk, is framed in
      * its lid and deck; one of Quince's all-in-ones' is its face, its colours and its name
      * (computers/docs/design/quince.md); any other, or none, wears its era's monitor.
+     *
+     * <p>On monitors joined into a wide screen the frame goes round the whole of their glass: a screen of the usual
+     * width, a firmware's or an installer's, stands in the middle of it with black at its sides.
      */
     public static void renderBody(final GuiGraphics g, final int sx, final int sy, final int sw, final int sh,
                                   final Era era, final Font font, @Nullable final IHostAddress screen) {
+        // A monitor's face in the world is drawn at its full width, however little of it a game window would hold.
+        final int beside = beside(sw, screen, g instanceof LiveGraphics ? Integer.MAX_VALUE : g.guiWidth());
+        if (beside > 0) {
+            renderBody(g, sx - beside, sy, sw + 2 * beside, sh, era, font);
+            g.fill(sx - beside, sy, sx + sw + beside, sy + sh, DARK_GLASS);
+            return;
+        }
+        if (HoloFrame.at(screen == null ? null : screen.blockPos())) {
+            HoloFrame.renderBody(g, sx, sy, sw, sh, font);
+            return;
+        }
         final NotebookModel notebook = NotebookFrame.at(screen);
         if (notebook != null) {
             NotebookFrame.renderBody(g, sx, sy, sw, sh, notebook, font);
@@ -133,13 +152,24 @@ public final class MonitorFrame {
      */
     public static MonitorFrameStyle.Geometry boundsOf(final int sx, final int sy, final int sw, final int sh,
                                                       @Nullable final Era era, @Nullable final IHostAddress screen) {
+        if (HoloFrame.at(screen == null ? null : screen.blockPos())) {
+            return HoloFrame.bounds(sx, sy, sw, sh);
+        }
         final NotebookModel notebook = NotebookFrame.at(screen);
         if (notebook != null) {
             return NotebookFrame.bounds(sx, sy, sw, sh, notebook);
         }
         final MonitorFrameStyle style = faceAt(screen == null ? null : screen.blockPos()) != null
                 ? MonitorFrameStyle.LCD : MonitorFrameStyle.forEra(era == null ? HardwareEra.STANDARD : era);
-        return style.geometry(sx, sy, sw, sh);
+        final int beside = beside(sw, screen, Minecraft.getInstance().getWindow().getGuiScaledWidth());
+        return style.geometry(sx - beside, sy, sw + 2 * beside, sh);
+    }
+
+    /* How much glass is left at each side of a screen that wide on the monitors at {@code screen}, in that window. */
+    private static int beside(final int sw, @Nullable final IHostAddress screen, final int windowWidth) {
+        final int desktop = PanelWidths.desktopAt(screen);
+        return desktop <= MonitorGlass.WIDTH ? 0
+                : Math.max(0, (MonitorGlass.width(windowWidth, desktop) - sw) / 2);
     }
 
     /** The face of the all-in-one at {@code screen}, or null when no all-in-one stands there. */

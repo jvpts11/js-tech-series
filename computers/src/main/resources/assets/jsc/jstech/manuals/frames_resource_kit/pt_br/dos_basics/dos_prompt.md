@@ -17,8 +17,10 @@ Table: As letras de unidade
 | Letra | Qual unidade é |
 | --- | --- |
 | `C:` | O disco, ou a partição de um disco, por onde o MC-DOS ligou. |
-| D: em diante | Os outros discos dos slots e as partições deles, e depois os leitores, as baias da Dock Station e as unidades da frente do gabinete. Cada um pega a menor letra livre quando entra no computador pela primeira vez, e fica com ela. |
-| `A: e B:` | Nunca. A máquina não tem unidade A: nem unidade B:. |
+| `A: e B:` | As duas primeiras unidades de disquete. Uma terceira pega uma letra de D: em diante. |
+| D: em diante | Os outros discos dos slots e as partições deles, e depois as outras unidades: os leitores, as baias da Dock Station e as da frente do gabinete. |
+
+Cada unidade pega a menor letra livre do tipo dela quando entra no computador pela primeira vez, e fica com ela. Uma unidade de disquete que já tinha outra letra num mundo mais antigo continua com a que tinha.
 
 As unidades removíveis são as que você liga ao computador ([](jsc:drives)), e os discos de dados são os que ficam nos slots dele ([](jsc:disks)). Uma partição num sistema de arquivos que o MC-DOS não lê, como as que o Linux faz, fica sem letra.
 
@@ -64,7 +66,7 @@ Para ler a página de um comando ali mesmo no prompt, digite o nome dele, um esp
 
 ## Se algo der errado
 
-> [!PROBLEM] O prompt diz "comando não encontrado: HELLO".
+> [!PROBLEM] O prompt diz "Comando ou nome de arquivo inválido".
 > Não existe comando nem programa com esse nome na pasta em que você está, nem no caminho de pesquisa. Confira se escreveu certo, ou digite o caminho inteiro, como C:\\TOOLS\\HELLO. O resto está em [Encontrando um comando](jsc:finding_a_command).
 
 > [!PROBLEM] O prompt diz "E:\\ O sistema não pode encontrar a unidade especificada."

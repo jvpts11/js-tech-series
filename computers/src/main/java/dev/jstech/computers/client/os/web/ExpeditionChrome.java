@@ -19,9 +19,10 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.Util;
+import java.util.Locale;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 
 /**
  * Midsoft Internet Expedition, of the Legacy (computers/docs/design/internet.md), as IE 6 was on Frames XP: the menus,
@@ -75,9 +76,11 @@ final class ExpeditionChrome implements IBrowserChrome {
     private static final TextKey NEWS = TextKey.of("jsc.browser.expedition.news", "News");
     private static final TextKey SHOPPING = TextKey.of("jsc.browser.expedition.shopping", "Shopping");
     private static final TextKey COMMUNICATE = TextKey.of("jsc.browser.expedition.communicate", "Communicate");
-    private static final TextKey PORTAL = TextKey.of("jsc.browser.expedition.portal_link", "The Ores Portal");
-    private static final TextKey SHOP = TextKey.of("jsc.browser.expedition.shop_link", "The network's shop");
-    private static final TextKey BOARD = TextKey.of("jsc.browser.expedition.board_link", "Ores Miners Board");
+    private static final TextKey MORE = TextKey.of("jsc.browser.expedition.more", "More on this network");
+    /* The Security Alert's words: where they start, what its sides take, and what stands under the last of them. */
+    private static final int ALERT_TOP = 20;
+    private static final int ALERT_SIDES = 42;
+    private static final int ALERT_FOOT = 33;
     private static final String[] TICK = {".....#", "....#.", "#..#..", ".##...", "..#..."};
 
     @Override
@@ -103,28 +106,28 @@ final class ExpeditionChrome implements IBrowserChrome {
     }
 
     @Override
+    public List<BrowserMenus.Title> menus() {
+        return List.of(BrowserMenus.Title.FILE, BrowserMenus.Title.EDIT, BrowserMenus.Title.VIEW,
+                BrowserMenus.Title.FAVORITES, BrowserMenus.Title.TOOLS, BrowserMenus.Title.HELP);
+    }
+
+    @Override
     public void drawChrome(final GuiGraphics g, final Font font, final int x, final int y,
                            final BrowserLayout.Parts parts, final BrowserView view) {
         final Colours c = PALETTE.get();
         final int w = parts.toolbar().width();
         g.fill(x, y, x + w, y + 54, c.face());
-        ChromeKit.menus(g, font, List.of(GameText.resolve(BrowserTexts.MENU_FILE),
-                GameText.resolve(BrowserTexts.MENU_EDIT), GameText.resolve(BrowserTexts.MENU_VIEW),
-                GameText.resolve(BrowserTexts.MENU_FAVORITES), GameText.resolve(BrowserTexts.MENU_TOOLS),
-                GameText.resolve(BrowserTexts.MENU_HELP)), x + 5, y + 2, c.ink());
+        ChromeKit.menus(g, font, menus(), x, y, view, c.ink());
         g.fill(x, y + 12, x + w, y + 13, c.shade());
+        ChromeKit.hovered(g, parts, x, y, view, c.ink(), BrowserLayout.Button.GO);
         toolbar(g, font, x, y, view, c);
         g.fill(x, y + 34, x + w, y + 35, c.shade());
         Draw.text(g, font, GameText.resolve(BrowserTexts.ADDRESS), x + 4, y + 40, c.shade());
         final BrowserLayout.Box address = parts.address().moved(x, y);
         ChromeKit.field(g, address, c.white(), c.edge());
         ChromeKit.mark(g, BrowserKind.EXPEDITION, address.x() + 3, address.y() + 3, 1);
-        ChromeKit.fitted(g, font, view.address(), address.x() + 14, address.y() + 3, address.width() - 18, c.ink());
-        if (view.typing() && Util.getMillis() / 530 % 2 == 0) {
-            final int cx = address.x() + 14 + font.width(font.plainSubstrByWidth(view.address(),
-                    address.width() - 18, true));
-            g.fill(cx, address.y() + 2, cx + 1, address.y() + address.height() - 2, c.ink());
-        }
+        ChromeKit.address(g, font, view, view.address(), address.x() + 14, address.y() + 3, address.width() - 18,
+                c.ink());
         final BrowserLayout.Box go = parts.buttons().get(BrowserLayout.Button.GO).moved(x, y);
         g.fill(go.x(), go.y(), go.x() + go.width(), go.y() + go.height(), c.green());
         Draw.textCentered(g, font, GameText.resolve(BrowserTexts.GO), go.x() + go.width() / 2, go.y() + 3, c.white());
@@ -179,42 +182,55 @@ final class ExpeditionChrome implements IBrowserChrome {
         Draw.textScaled(g, font, GameText.resolve(NETWORK), page.x() + 8, page.y() + 7, c.white(), 1.5f);
         final List<PageButton> out = new ArrayList<>();
         int y = page.y() + 34;
-        final TextKey[] heads = {NEWS, SHOPPING, COMMUNICATE};
-        final TextKey[] links = {PORTAL, SHOP, BOARD};
-        final String[] urls = {"http://portal/", "http://shop/", "http://board/"};
-        for (int i = 0; i < heads.length; i++) {
-            Draw.textScaled(g, font, GameText.resolve(heads[i]), page.x() + 8, y, c.band(), 1.25f);
-            y += 15;
-            final String word = GameText.resolve(links[i]);
-            Draw.text(g, font, word, page.x() + 16, y, c.link());
-            g.fill(page.x() + 16, y + 9, page.x() + 16 + font.width(word), y + 10, c.link());
-            out.add(new PageButton(new BrowserLayout.Box(page.x() + 16, y, font.width(word), 10),
-                    PageButton.Action.OPEN, urls[i]));
-            y += 18;
+        final TextKey[] heads = {NEWS, SHOPPING, COMMUNICATE, MORE};
+        for (final TextKey head : heads) {
+            final List<BrowserEngine.Site> under = view.sites().stream().filter(site -> headOf(site) == head).toList();
+            if (!under.isEmpty() && y + 25 <= page.y() + page.height()) {
+                Draw.textScaled(g, font, GameText.resolve(head), page.x() + 8, y, c.band(), 1.25f);
+                y = Tiles.links(g, font, page.x() + 16, y + 15, page.width() - 24, page.y() + page.height(), under,
+                        c.link(), c.ink(), out) + 4;
+            }
+        }
+        if (view.sites().isEmpty()) {
+            Tiles.links(g, font, page.x() + 8, y, page.width() - 16, page.y() + page.height(), List.of(), c.link(),
+                    c.ink(), out);
         }
         return out;
+    }
+
+    /* Which of the page's headings a site goes under, by the name its machine has. */
+    private static TextKey headOf(final BrowserEngine.Site site) {
+        final String host = site.host().toLowerCase(Locale.ROOT);
+        return host.contains("portal") || host.contains("news") ? NEWS
+                : host.contains("shop") || host.contains("store") || host.contains("souk") ? SHOPPING
+                : host.contains("board") || host.contains("forum") || host.contains("chat") ? COMMUNICATE : MORE;
     }
 
     /* The Security Alert over the page: what is wrong with the certificate, each of its three checks, Yes and No. */
     private static List<PageButton> alert(final GuiGraphics g, final Font font, final BrowserLayout.Box page,
                                           final BrowserView view, final Colours c) {
         final int w = Math.min(page.width() - 8, 400);
-        final int h = 140;
-        final int x = page.x() + (page.width() - w) / 2;
-        final int y = page.y() + Math.max(4, (page.height() - h) / 2);
-        ChromeKit.bevel(g, new BrowserLayout.Box(x, y, w, h), c.face(), c.white(), c.shade(), true);
-        g.fill(x + 2, y + 2, x + w - 2, y + 13, c.title());
-        Draw.text(g, font, GameText.resolve(ALERT), x + 5, y + 4, c.white());
-        ChromeKit.glyph(g, ChromeKit.LOCK, x + 10, y + 22, 3, c.amberLock());
-        int ly = ChromeKit.wrapped(g, font, GameText.resolve(PRIVATE) + " " + GameText.resolve(PROBLEM), x + 34,
-                y + 20, w - 42, c.ink()) + 4;
         final boolean trusted = view.refusal() != HttpRefusal.CERT_UNTRUSTED
                 && view.refusal() != HttpRefusal.CERT_SELF_SIGNED;
         final boolean dated = view.refusal() != HttpRefusal.CERT_EXPIRED;
         final boolean named = view.refusal() != HttpRefusal.CERT_NAME;
-        ly = check(g, font, x + 34, ly, trusted, trusted ? TRUSTED : NOT_TRUSTED, c);
-        ly = check(g, font, x + 34, ly, dated, dated ? VALID : NOT_VALID, c);
-        ly = check(g, font, x + 34, ly, named, named ? NAME_OK : NAME_BAD, c);
+        final List<TextKey> checks = List.of(trusted ? TRUSTED : NOT_TRUSTED, dated ? VALID : NOT_VALID,
+                named ? NAME_OK : NAME_BAD);
+        // Its Yes and No stay on the page however small it is: the sentence that only reassures goes first.
+        final String both = GameText.resolve(PRIVATE) + " " + GameText.resolve(PROBLEM);
+        final boolean whole = alertHeight(font, both, checks, w) <= page.height() - 4;
+        final String problem = whole ? both : GameText.resolve(PROBLEM);
+        final int h = alertHeight(font, problem, checks, w);
+        final int x = page.x() + (page.width() - w) / 2;
+        final int y = page.y() + Math.max(2, (page.height() - h) / 2);
+        ChromeKit.bevel(g, new BrowserLayout.Box(x, y, w, h), c.face(), c.white(), c.shade(), true);
+        g.fill(x + 2, y + 2, x + w - 2, y + 13, c.title());
+        Draw.text(g, font, GameText.resolve(ALERT), x + 5, y + 4, c.white());
+        ChromeKit.glyph(g, ChromeKit.LOCK, x + 10, y + 22, 3, c.amberLock());
+        int ly = ChromeKit.wrapped(g, font, problem, x + 34, y + ALERT_TOP, w - ALERT_SIDES, c.ink()) + 4;
+        ly = check(g, font, x + 34, ly, trusted, checks.get(0), w, c);
+        ly = check(g, font, x + 34, ly, dated, checks.get(1), w, c);
+        ly = check(g, font, x + 34, ly, named, checks.get(2), w, c);
         Draw.text(g, font, GameText.resolve(PROCEED), x + 34, ly + 4, c.ink());
         final List<PageButton> out = new ArrayList<>();
         int bx = x + w / 2 - 50;
@@ -230,9 +246,18 @@ final class ExpeditionChrome implements IBrowserChrome {
     }
 
     private static int check(final GuiGraphics g, final Font font, final int x, final int y, final boolean good,
-                             final TextKey words, final Colours c) {
+                             final TextKey words, final int w, final Colours c) {
         ChromeKit.glyph(g, good ? TICK : ChromeKit.CROSS, x, y + 1, 1, good ? c.tick() : c.amberLock());
-        return ChromeKit.wrapped(g, font, GameText.resolve(words), x + 10, y, 300, c.ink()) + 1;
+        return ChromeKit.wrapped(g, font, GameText.resolve(words), x + 10, y, w - ALERT_SIDES - 10, c.ink()) + 1;
+    }
+
+    /* How tall the Security Alert is with that said in it, {@code w} wide: its words, its checks and its buttons. */
+    private static int alertHeight(final Font font, final String problem, final List<TextKey> checks, final int w) {
+        int rows = font.split(Component.literal(problem), w - ALERT_SIDES).size() + 1;
+        for (final TextKey check : checks) {
+            rows += font.split(Component.literal(GameText.resolve(check)), w - ALERT_SIDES - 10).size();
+        }
+        return ALERT_TOP + rows * 10 + ALERT_FOOT;
     }
 
     private static void toolbar(final GuiGraphics g, final Font font, final int x, final int y,

@@ -71,6 +71,14 @@ more waits only over a file that you name. At the end of a pipe it prints everyt
 id: jsc:command/mc_dos/more
 ```
 
+## findstr, on Frames
+
+findstr looks for several words at once, and in several files. findstr /I /N "iron gold" C:\\LOGS\\\*.txt prints every line that holds iron or gold, with the file it is in and its number there. /C: before the quotes looks for all of what they hold as one phrase, and /M prints only the names of the files.
+
+```command
+id: jsc:command/frames/findstr
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] find prints nothing.

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli.sh;
 
+import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.core.text.Glob;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +24,8 @@ import java.util.Map;
 public final class ShWords {
 
     /** The most letters a word comes out with once every name in it is filled in, as many as a file holds. */
-    public static final int MOST_LETTERS = 32_767;
+    public static final int MOST_LETTERS = StoredFile.MOST_CHARS;
+    private static final char LAST_STATUS = '?';
 
     private ShWords() {
     }
@@ -84,6 +86,10 @@ public final class ShWords {
             int from = i + (braced ? 2 : 1);
             int to = from;
             while (to < word.length() && (braced ? word.charAt(to) != '}' : nameLetter(word.charAt(to)))) {
+                to++;
+            }
+            if (to == from && !braced && word.charAt(from) == LAST_STATUS) {
+                // What the last command ended with, whose name is that one mark.
                 to++;
             }
             if (to == from) {

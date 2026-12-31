@@ -93,6 +93,16 @@ public final class BorderLinkLayout {
         return ici ? ICI_EXTRA : 0;
     }
 
+    /** Where column {@code index} of the list starts in a window {@code wider} than the least, its room shared out. */
+    public static int column(final int index, final int wider) {
+        return COLUMNS[index] + wider * COLUMNS[index] / LIST_W;
+    }
+
+    /** Where a switch in the first or the second column of them starts, in such a window. */
+    public static int checkX(final int column, final int wider) {
+        return CHECK_X[column] + (column == 0 ? 0 : wider / 2);
+    }
+
     /** The window as a layout, its solid parts and the longest of its words, for a test to check. */
     public static GuiLayout layout(final boolean statusBar) {
         return layout(statusBar, false);

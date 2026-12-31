@@ -44,8 +44,10 @@ import org.slf4j.Logger;
  * world's settings prefer, the Core's after the game's own by default, stands for the others. Each time the world's
  * data loads, the recipes' files are rewritten before the game reads them ({@link RecipeUnifier}), so every recipe
  * makes that item and asks for it; and what blocks, creatures and chests drop comes out as it too
- * ({@link UnifiedDrops}). Ores are never unified, since an ore differs by the rock it is in. It steps aside for Almost
- * Unified, which does the same.
+ * ({@link UnifiedDrops}). The copies themselves are left out of the creative inventory and the recipe viewers, and turn
+ * into that item wherever a player comes by one ({@link UnifiedCopies}); a modpack may take them out of the game
+ * altogether ({@link RemovedCopies}). Ores are never unified, since an ore differs by the rock it is in. It steps aside
+ * for Almost Unified, which does the same.
  */
 public final class Unification {
 
@@ -60,6 +62,10 @@ public final class Unification {
 
     /** Each item replaced in what drops, and the item that stands for it, as the world's data last loaded. */
     private static volatile Map<Item, Item> drops = Map.of();
+    /** Each item replaced, and the item it turns into where a player comes by it, as the world's data last loaded. */
+    private static volatile Map<Item, Item> turns = Map.of();
+    /** The items replaced that players are not shown, as the world's data last loaded. */
+    private static volatile Set<Item> hidden = Set.of();
     /** The plan the world's data last loaded with. */
     private static volatile UnifyPlan current = UnifyPlan.NONE;
     /** Each recipe changed as the world's data last loaded, by id, with the items replaced in it. */
@@ -76,12 +82,13 @@ public final class Unification {
     public static void unifyRecipes(final Map<ResourceLocation, JsonElement> recipes, final ICondition.IContext tags) {
         final IConfigValues settings = ConfigFiles.forData(UnificationSettings.FILE);
         if (!settings.get(UnificationSettings.ENABLED) || STEP_ASIDE.steps()) {
-            keep(UnifyPlan.NONE, false);
+            keep(UnifyPlan.NONE, false, false, false);
             return;
         }
         final UnifyPlan plan = UnifyPlan.of(tagsOf(tags, settings), settings.get(UnificationSettings.PREFER),
                 Set.copyOf(settings.get(UnificationSettings.KEPT_ITEMS)));
-        keep(plan, settings.get(UnificationSettings.DROPS));
+        keep(plan, settings.get(UnificationSettings.DROPS), settings.get(UnificationSettings.CONVERT_COPIES),
+                settings.get(UnificationSettings.HIDE_COPIES));
         if (plan.isEmpty()) {
             return;
         }
@@ -140,10 +147,33 @@ public final class Unification {
         return stands == null ? stack : stack.transmuteCopy(stands);
     }
 
+    /**
+     * {@code stack} as the item that stands for it where the world's settings turn copies into it, with all it holds;
+     * the stack itself when none does, or copies are left as they are. What keeps items of its own calls it as they
+     * come in, so what it keeps is of one kind.
+     */
+    @ApiStatus.Experimental
+    public static ItemStack converted(final ItemStack stack) {
+        final Item stands = turns.get(stack.getItem());
+        return stands == null ? stack : stack.transmuteCopy(stands);
+    }
+
+    /** Whether any item turns into another as {@link #converted} says: false is the whole answer for most worlds. */
+    @ApiStatus.Experimental
+    public static boolean converts() {
+        return !turns.isEmpty();
+    }
+
+    /** The items replaced that players are not shown, as the world's data last loaded. */
+    @ApiStatus.Internal
+    static Set<Item> hidden() {
+        return hidden;
+    }
+
     /** Forgets the plan, as a world stops. */
     @ApiStatus.Internal
     public static void forget() {
-        keep(UnifyPlan.NONE, false);
+        keep(UnifyPlan.NONE, false, false, false);
     }
 
     /* Each of the server's recipes, written as its file, with the items {@code plan} would replace in it. */
@@ -169,13 +199,10 @@ public final class Unification {
         return out;
     }
 
-    private static void keep(final UnifyPlan plan, final boolean unifyDrops) {
+    private static void keep(final UnifyPlan plan, final boolean unifyDrops, final boolean convert,
+                             final boolean hide) {
         current = plan;
         changes = Map.of();
-        if (!unifyDrops) {
-            drops = Map.of();
-            return;
-        }
         final Map<Item, Item> items = new HashMap<>();
         plan.replace().forEach((from, to) -> {
             final Item fromItem = itemOf(from);
@@ -184,7 +211,10 @@ public final class Unification {
                 items.put(fromItem, toItem);
             }
         });
-        drops = Map.copyOf(items);
+        final Map<Item, Item> all = Map.copyOf(items);
+        drops = unifyDrops ? all : Map.of();
+        turns = convert ? all : Map.of();
+        hidden = hide ? all.keySet() : Set.of();
     }
 
     /* The tags unified as the recipes load, from the tags loading with them. */

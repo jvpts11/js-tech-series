@@ -11,12 +11,14 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
+import dev.jstech.computers.chain.machine.ChainShapes;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.multiblock.MultiblockPatterns;
 import dev.jstech.core.multiblock.ShapeMatch;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,8 +40,11 @@ public final class ChainMachineSite {
     public static final BlockPos CORNER = new BlockPos(2, 1, 2);
     /* The machines that serve every era and came only with the Exa. */
     private static final Set<String> EXAS_OWN = Set.of("hybrid_bonder", "fibre_draw_tower");
-    /* The most any machine is long and deep, and tall, as the Fibre Draw Tower, which clearing the arena covers. */
-    private static final int LONGEST = 4;
+    /*
+     * The most any machine is long and deep, as the Large Prebuilder, and tall, as the Fibre Draw Tower, which clearing
+     * the arena covers.
+     */
+    private static final int LONGEST = 7;
     private static final int TALLEST = 6;
 
     private ChainMachineSite() {
@@ -89,6 +94,12 @@ public final class ChainMachineSite {
 
     /** The same, its front west corner at {@code corner}. */
     public static BlockPos build(final GameTestHelper helper, final ChainMachine machine, final BlockPos corner) {
+        return lay(machine, corner, helper::setBlock);
+    }
+
+    /** The same through {@code put}, as a client test's world lays blocks; the places left free are not touched. */
+    public static BlockPos lay(final ChainMachine machine, final BlockPos corner,
+                               final BiConsumer<BlockPos, BlockState> put) {
         BlockPos terminal = corner;
         final List<List<String>> layers = machine.layers();
         for (int y = 0; y < layers.size(); y++) {
@@ -97,16 +108,17 @@ public final class ChainMachineSite {
                 for (int x = 0; x < row.length(); x++) {
                     final BlockPos at = corner.offset(x, y, z);
                     final char letter = row.charAt(x);
+                    if (letter == ChainShapes.FREE) {
+                        continue;
+                    }
                     if (letter == '#') {
                         terminal = at;
-                        helper.setBlock(at, ChainMachines.terminalOf(machine).get().defaultBlockState()
-                                .setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
-                    } else {
-                        final Block block = ChainMachineBlocks.byId(machine.legend().get(letter)).get();
-                        final BlockState state = block.defaultBlockState();
-                        helper.setBlock(at, state.hasProperty(HorizontalDirectionalBlock.FACING)
-                                ? state.setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH) : state);
                     }
+                    final Block block = letter == '#' ? ChainMachines.terminalOf(machine).get()
+                            : ChainMachineBlocks.byId(machine.legend().get(letter)).get();
+                    final BlockState state = block.defaultBlockState();
+                    put.accept(at, state.hasProperty(HorizontalDirectionalBlock.FACING)
+                            ? state.setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH) : state);
                 }
             }
         }

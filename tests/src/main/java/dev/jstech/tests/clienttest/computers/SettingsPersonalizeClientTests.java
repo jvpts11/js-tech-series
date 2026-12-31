@@ -17,20 +17,23 @@ import dev.jstech.tests.clienttest.ClientTestContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Personalize page's content can grow past its window (every offered wallpaper, plus the flat skin's
- * taskbar and appearance rows): the wheel has to move that content, not just the scroll thumb drawn over it.
+ * Frames 11's Personalize: a wallpaper picked beside the preview, the page of every wallpaper opened from its row, and
+ * all of the system's own on it.
  */
 public final class SettingsPersonalizeClientTests {
 
     private static final int SETTLE = 4;
     private static final int SCREEN_WAIT = 80;
     private static final int BOOT_WAIT = 400;
-    /* More than the page ever needs: the scroll stops at its last row, however many wallpapers mods add above it. */
     private static final int SCROLL_NOTCHES = 40;
     private static final String SETTINGS = "Settings";
+    /* The first and the last of the wallpapers Frames offers, which are its own and none of another house's. */
+    private static final String FIRST = "wallpaper.0";
+    private static final String LAST = "wallpaper.9";
 
     private static final BlockPos COMPUTER = new BlockPos(5, 2, 2);
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
@@ -42,7 +45,7 @@ public final class SettingsPersonalizeClientTests {
     }
 
     @ClientTest(timeoutTicks = 2400)
-    public static void personalize_scrollingBringsTheDarkModeButtonIntoTheDefaultWindow(final ClientTestContext ctx) {
+    public static void personalize_hangsAWallpaperAndShowsThemAll(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final CraftingComputerBlockEntity computer = world.placeRunningCraftingComputer(COMPUTER);
                     computer.installOs(FRAMES_11);
@@ -52,27 +55,38 @@ public final class SettingsPersonalizeClientTests {
                 .thenRightClick(SETTLE, MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .then(SETTLE, () -> DesktopScreen.requestOpen(SETTINGS))
-                .thenWaitUntil(() -> settings(ctx) != null && settings(ctx).appearanceDarkCenter()[0] != 0,
-                        SCREEN_WAIT, "the Settings window with its Personalize page and Appearance row built")
-                .then(SETTLE, () -> pointAtDesktop(ctx, settings(ctx).personalizeScrollCenter()))
+                .thenWaitUntil(() -> settings(ctx) != null && settings(ctx).known() != null
+                        && settings(ctx).at("wallpaper.1")[0] > 0, SCREEN_WAIT, "Settings to open on Personalize")
+                .thenScreenshot(2, "personalize")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("wallpaper.1")))
+                .thenWaitUntilServer(level -> !wallpaper(ctx, level).isEmpty(), SCREEN_WAIT,
+                        "a wallpaper picked beside the preview to be kept by the machine", level -> "none is")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("part.background")))
+                .thenWaitUntil(() -> settings(ctx).at("wallpaper.6")[0] > 0, SCREEN_WAIT,
+                        "its row to open the page of every wallpaper")
+                .then(SETTLE, () -> pointAtDesktop(ctx, settings(ctx).at("wallpaper.6")))
                 .then(SETTLE, () -> {
                     for (int i = 0; i < SCROLL_NOTCHES; i++) {
                         settings(ctx).mouseScrolled(-1.0);
                     }
                 })
-                .thenAssert(1, () -> settings(ctx).appearanceDarkFullyShown(),
-                        "the dark-mode button lies whole inside the page's visible area once it has scrolled to its"
-                                + " last row, not clipped by the page or hidden under the title bar")
-                .thenScreenshot(2, "personalize-scrolled");
+                .thenAssert(2, () -> settings(ctx).at(FIRST)[0] > 0 && settings(ctx).at(LAST)[0] > 0,
+                        "the Frames' own fit the page whole, so the wheel leaves both its rows where they are")
+                .thenScreenshot(2, "personalize-all");
+    }
+
+    /** The wallpaper the machine keeps; a missing machine fails the step. */
+    private static String wallpaper(final ClientTestContext ctx, final ServerLevel level) {
+        if (level.getBlockEntity(ctx.abs(COMPUTER)) instanceof CraftingComputerBlockEntity computer) {
+            return computer.console().desktop().wallpaper();
+        }
+        throw new IllegalStateException("the computer is gone");
     }
 
     @Nullable
     private static SettingsApp settings(final ClientTestContext ctx) {
         final DesktopScreen desktop = ctx.screen(DesktopScreen.class);
-        if (desktop == null) {
-            return null;
-        }
-        final DesktopWindow window = desktop.windowFor(SETTINGS);
+        final DesktopWindow window = desktop == null ? null : desktop.windowFor(SETTINGS);
         return window != null && window.app() instanceof SettingsApp app ? app : null;
     }
 

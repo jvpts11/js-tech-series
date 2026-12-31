@@ -28,6 +28,7 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -56,6 +57,10 @@ final class GreeterOverlay {
 
     private static final int FIELD_H = 12;
     private static final int ROW = 11;
+    /* SDDM's power buttons: how far apart they stand at least, and the room kept between two of their words. */
+    private static final int POWER_STEP = 45;
+    private static final int POWER_GAP = 12;
+    private static final int DROIDIX_DOTS = 5;
     private static final String DOTS = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
     /* What each distribution's name reads as at the foot of GDM. */
     private static final Map<String, String> DISTRIBUTIONS = Map.of("jsc:fedora", "fedora", "jsc:ubuntu", "ubuntu",
@@ -83,6 +88,7 @@ final class GreeterOverlay {
         painters.put(GreeterSessions.Greeter.LIGHTDM, this::lightdm);
         painters.put(GreeterSessions.Greeter.GDM, this::gdm);
         painters.put(GreeterSessions.Greeter.SDDM, this::sddm);
+        painters.put(GreeterSessions.Greeter.DROIDIX, this::droidix);
     }
 
     /** Whether a greeter is up over the desktop. */
@@ -223,14 +229,19 @@ final class GreeterOverlay {
         final TextKey[] words = {SUSPEND, RESTART, SHUT_DOWN};
         final int[] actions = {MachinePowerPayload.ACTION_LOG_OFF, MachinePowerPayload.ACTION_RESTART,
                 MachinePowerPayload.ACTION_SHUTDOWN};
+        // As far apart as the longest of the words needs in the player's language, so no two of them run together.
+        int step = POWER_STEP;
+        for (final TextKey word : words) {
+            step = Math.max(step, font.width(GameText.resolve(word)) + POWER_GAP);
+        }
         for (int i = 0; i < words.length; i++) {
-            final int bx = cx - 45 + i * 45;
+            final int bx = cx + (i - 1) * step;
             g.fill(bx - 7, py, bx + 7, py + 14, c.sddmTile());
             Draw.text(g, font, "o", bx - 2, py + 3, c.ink());
             final String word = GameText.resolve(words[i]);
             Draw.text(g, font, word, bx - font.width(word) / 2, py + 18, c.ink());
             final int action = actions[i];
-            hits.add(new Hit(bx - 20, py, 40, 28, () -> desktop.cyclePower(action)));
+            hits.add(new Hit(bx - step / 2, py, step, 28, () -> desktop.cyclePower(action)));
         }
         final String session = GameText.resolve(SESSION.with(labelOf(chosen))) + " v";
         Draw.text(g, font, session, 8, h - 12, c.ink());
@@ -239,6 +250,45 @@ final class GreeterOverlay {
         if (menuOpen) {
             final List<String> sessions = sessions();
             sessionMenu(g, font, c, 8, h - 16 - sessions.size() * ROW - 4, c.breeze(), c.sddmTile());
+        }
+    }
+
+    /* Droidix: the status of the machine, the hour large, and a pane with who comes, their dots and Sign in. */
+    private void droidix(final GuiGraphics g, final Font font, final Colours c, final GreeterPayload up, final int w,
+                         final int h) {
+        final List<DroidixPen.Hit> pressed = new ArrayList<>();
+        final DroidixPen pen = new DroidixPen(g, font, pressed, -1, -1);
+        final DroidixInk.Colours ink = pen.colours();
+        pen.glyph(desktop.wifiSignal() >= 0 ? DroidixMarks.WIFI : DroidixMarks.CABLE, w - 28, 5, ink.bar());
+        pen.glyph(DroidixMarks.POWER, w - 14, 4.6F, ink.bar());
+        pen.hit("power", w - 18, 0, 18, 15, () -> powerOpen = !powerOpen);
+        final Minecraft game = Minecraft.getInstance();
+        final long now = game.level == null ? 0L : game.level.getDayTime();
+        pen.textMid(desktop.prefs().clockText(), w / 2.0F, 46, ink.bar(), 7.0F);
+        pen.textMid(DroidixPen.say(DroidixTexts.WEEKDAY.with(DroidixDesk.weekday(now).text(),
+                desktop.prefs().dayOfWorld())), w / 2.0F, 106, ink.bar(), DroidixPen.WORDS);
+        final int x = w / 2 - 78;
+        final int y = Math.min(150, h - 150);
+        pen.panel(x, y, 156, 118);
+        if (game.player != null) {
+            PlayerFaceRenderer.draw(g, game.player.getSkin(), x + 62, y + 12, 32);
+        }
+        pen.textMid(userName(), w / 2.0F, y + 50, ink.ink(), DroidixPen.WORDS);
+        pen.rect(x + 14, y + 65, 128, 17, ink.high());
+        pen.rect(x + 14, y + 81, 128, DroidixPen.LINE, ink.accent());
+        for (int i = 0; i < DROIDIX_DOTS; i++) {
+            pen.rect(x + 21 + i * 7, y + 71.6F, 4, 4, ink.ink());
+        }
+        pen.hit("password", x + 14, y + 65, 128, 17, this::login);
+        pen.button("sign_in", DroidixPen.say(DroidixTexts.SIGN_IN), x + 14, y + 92, 128, 17, true, this::login);
+        pen.textMid(DroidixPen.say(DroidixTexts.SOMEONE_ELSE), w / 2.0F, y + 132, ink.bar(), DroidixPen.SMALL);
+        // Whoever else comes is whoever is at the machine: its accounts are the players'.
+        pen.hit("someone_else", w / 2.0F - 40, y + 128, 80, 14, this::login);
+        for (final DroidixPen.Hit hit : pressed) {
+            hits.add(new Hit((int) hit.x(), (int) hit.y(), (int) hit.w(), (int) hit.h(), hit.pressed()));
+        }
+        if (powerOpen) {
+            power(g, font, c, w - 14, 2, w);
         }
     }
 

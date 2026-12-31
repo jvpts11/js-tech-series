@@ -83,6 +83,8 @@ public final class HardwareCodecs {
     ).apply(i, CpuSpec::new));
     public static final Codec<GpuLink> GPU_LINK = Codec.STRING.comapFlatMap(HardwareCodecs::gpuLink,
             link -> link.name().toLowerCase(Locale.ROOT));
+    public static final Codec<SlotWidth> SLOT_WIDTH = Codec.STRING.comapFlatMap(HardwareCodecs::slotWidth,
+            width -> width.name().toLowerCase(Locale.ROOT));
     public static final Codec<GpuSpec> GRAPHICS_CARD = RecordCodecBuilder.create(i -> i.group(
             ERA.fieldOf("era").forGetter(GpuSpec::era),
             SLOT_GENERATION.fieldOf("bus").forGetter(GpuSpec::bus),
@@ -94,7 +96,8 @@ public final class HardwareCodecs {
             Codec.STRING.optionalFieldOf("chip", "").forGetter(GpuSpec::chip),
             GPU_LINK.optionalFieldOf("link", GpuLink.NONE).forGetter(GpuSpec::link),
             Codec.INT.optionalFieldOf("matrix", GpuSpec.CHIPS_OWN).forGetter(GpuSpec::matrix),
-            Codec.BOOL.optionalFieldOf("outputs", true).forGetter(GpuSpec::outputs)
+            Codec.BOOL.optionalFieldOf("outputs", true).forGetter(GpuSpec::outputs),
+            SLOT_WIDTH.optionalFieldOf("width", SlotWidth.X16).forGetter(GpuSpec::width)
     ).apply(i, GpuSpec::new));
     public static final Codec<RamForm> RAM_FORM = Codec.STRING.comapFlatMap(HardwareCodecs::ramForm,
             form -> form.name().toLowerCase(Locale.ROOT));
@@ -111,8 +114,6 @@ public final class HardwareCodecs {
             Codec.LONG.fieldOf("capacity_items").forGetter(DiskSpec::capacityItems),
             Codec.INT.fieldOf("tdp_watts").forGetter(DiskSpec::tdpWatts)
     ).apply(i, DiskSpec::new));
-    public static final Codec<SlotWidth> SLOT_WIDTH = Codec.STRING.comapFlatMap(HardwareCodecs::slotWidth,
-            width -> width.name().toLowerCase(Locale.ROOT));
     public static final Codec<ExpansionSlotGroup> SLOT_GROUP = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("count").forGetter(ExpansionSlotGroup::count),
             SLOT_GENERATION.fieldOf("bus").forGetter(ExpansionSlotGroup::bus),

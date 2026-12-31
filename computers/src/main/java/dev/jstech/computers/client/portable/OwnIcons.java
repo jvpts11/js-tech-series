@@ -47,6 +47,12 @@ final class OwnIcons {
         return MARK + id;
     }
 
+    /** The colour of the icon of the app {@code id}, without its alpha; grey for one no longer known. */
+    static int colour(final String id) {
+        final AppCard card = OwnAppViews.card(id);
+        return card == null ? GREY : card.colour();
+    }
+
     /** Draws the icon {@code glyph} names in {@code style}; false when it is no player's. */
     static boolean draw(final MobileCanvas c, final IconStyle style, final String glyph, final float x, final float y,
                         final float size) {

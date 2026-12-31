@@ -9,6 +9,10 @@ package dev.jstech.computers.wan;
 
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.database.SystemTables;
+import dev.jstech.computers.internet.Addresses;
+import dev.jstech.computers.internet.Ipv4;
+import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.ManualLocking;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -21,6 +25,9 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -42,6 +49,9 @@ public final class FederatedRequests {
     private static final TextKey NO_CRAFTING = TextKey.of("jsc.wan.request.no_crafting",
             "Refused: %s crafts nothing for %s: its gateway's port %s does not let it. On %s's gateway: "
                     + "borderlink port %s craft on");
+    private static final TextKey NO_CALLING = TextKey.of("jsc.wan.request.no_calling",
+            "Refused: %s does not tell %s of its computers: its gateway's port %s does not let it. On %s's gateway: "
+                    + "borderlink port %s call on");
     private static final TextKey NO_SEEING = TextKey.of("jsc.wan.request.no_seeing",
             "Refused: %s shows %s none of its stock: its gateway's port %s does not let it. On %s's gateway: "
                     + "borderlink port %s see on");
@@ -55,6 +65,8 @@ public final class FederatedRequests {
             "receiving %s %s from the networks that hold it (%s of them)");
     private static final TextKey CRAFTING = TextKey.of("jsc.wan.request.crafting",
             "%s is crafting %s %s, which stay there");
+    private static final TextKey NOTHING_MAKES_THERE = TextKey.of("jsc.wan.request.nothing_makes_there",
+            "nothing on %s makes %s: it has no pattern or machine recipe for it");
     private static final TextKey LOCKED_THERE = TextKey.of("jsc.wan.request.locked_there", "LOCK held %s %s on %s");
 
     private FederatedRequests() {
@@ -139,6 +151,15 @@ public final class FederatedRequests {
         if (refused != null) {
             return ICliComputer.OpResult.fail(refused);
         }
+        /*
+         * A far network that is loaded is asked now whether anything there makes it: answered "is crafting", an order
+         * nothing could make failed there a moment later, where whoever asked was not looking.
+         */
+        final MainframeBlockEntity far = DataWires.mainframeOf(level, path.target());
+        if (far != null && !far.anythingMakes(key)) {
+            return ICliComputer.OpResult.fail(NOTHING_MAKES_THERE.with(FederatedSends.nameOf(level, path.target()),
+                    key.displayName().getString()));
+        }
         home.submitFederated(FederatedOperation.craft(level, path, key, Math.max(1L, amount)), priority);
         return ICliComputer.OpResult.ok(CRAFTING.with(FederatedSends.nameOf(level, path.target()), Math.max(1L, amount),
                 key.displayName().getString()));
@@ -160,6 +181,39 @@ public final class FederatedRequests {
         final Text refused = refusal(level, from, path, WanRight.SEE, NO_SEEING);
         return refused != null ? new Stock(Map.of(), refused)
                 : new Stock(NetworkStorage.of(level, path.target()).query(), null);
+    }
+
+    /**
+     * The computers of the federated network called {@code network}, as its right to call its computers lets this one
+     * know them: by their full names, which are what resolves from here, with the address each answers at from outside,
+     * its network's own for IPv4 and its own for IPv6; or why they cannot be read.
+     */
+    public static Hosts hostsThere(final MainframeBlockEntity home, final String network) {
+        final NetworkUuid from = home.networkUuid();
+        if (!(home.getLevel() instanceof ServerLevel level) || from == null || !home.isRunning()) {
+            return new Hosts(List.of(), NO_MAINFRAME.text());
+        }
+        final FederationPath path = FederatedSends.named(level, from, network);
+        if (path == null) {
+            return new Hosts(List.of(), FederatedSends.NOT_REACHED.with(network));
+        }
+        final Text refused = refusal(level, from, path, WanRight.CALL, NO_CALLING);
+        if (refused != null) {
+            return new Hosts(List.of(), refused);
+        }
+        final ServerLevel there = DataWires.homeOf(level, path.target());
+        final String zone = NetworkDns.zone(level.getServer(), path.target());
+        final Text outside = Text.literal(Addresses.publicOf(level.getServer(), path.target()).map(Ipv4::toString)
+                .orElse(""));
+        final List<Map<String, Text>> rows = new ArrayList<>();
+        for (final Map<String, Text> host : SystemTables.rows(there == null ? level : there, path.target(),
+                SystemTables.HOSTS_TABLE)) {
+            final Map<String, Text> seen = new LinkedHashMap<>(host);
+            seen.put("hostname", Text.literal(host.get("hostname").english() + "." + zone));
+            seen.put("ipv4", outside);
+            rows.add(seen);
+        }
+        return new Hosts(rows, null);
     }
 
     /**
@@ -235,5 +289,14 @@ public final class FederatedRequests {
      * @param refusal why it cannot be read, or null when it can
      */
     public record Stock(Map<StorageKey, Long> items, @Nullable Text refusal) {
+    }
+
+    /**
+     * The computers of a federated network, as this one may know them.
+     *
+     * @param rows    each computer, by the columns of the hosts table; empty when they cannot be read
+     * @param refusal why they cannot be read, or null when they can
+     */
+    public record Hosts(List<Map<String, Text>> rows, @Nullable Text refusal) {
     }
 }

@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     {
       "count": 1,
-      "item": "jscore:germanium_dust"
+      "tag": "c:dusts/germanium"
     }
   ],
   "outputs": [

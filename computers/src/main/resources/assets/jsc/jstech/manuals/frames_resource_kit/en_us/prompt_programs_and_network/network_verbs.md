@@ -26,13 +26,15 @@ net prints the rows network, mainframe, servers, computers, subframes and indexe
 
 net name shows the network's name. On the Mainframe, net name "Home" gives it one, which other networks see when the two are joined.
 
+net view lists the computers of the network that are on, each written with two backslashes before its name. Put one of those names after it, as in net view \\srv-web, and it lists the folders that computer shares.
+
 ```command
 id: jsc:command/mc_dos/net
 ```
 
 ## iql
 
-IQL is the language of the network: a sentence says what you want, and the network does it. iql runs one statement. Type iql, a space and the statement, such as iql SELECT 64 Cobblestone. A SELECT prints each item it finds as a row with its count, and it shows at most 64 rows. When nothing matches, it says no rows. A change, such as INSERT, prints the engine's words in green.
+IQL is the language of the network: a sentence says what you want, and the network does it. iql runs one statement. Type iql, a space and the statement, such as iql QUERY items ORDER BY qty DESC. A QUERY prints each thing it finds as a row, 64 rows at most, and changes nothing. When nothing matches, it says no rows. A SELECT takes the items out and brings them to you, so iql SELECT 64 Cobblestone is for when you want the cobblestone. A change, such as INSERT, prints the engine's words in green.
 
 A statement that defines a view, a procedure or a job is answered as in the IQL Server Management Studio ([](jsc:studio_overview)). A whole book teaches the language, starting at [](jsc:iql).
 
@@ -82,8 +84,18 @@ ssh, the secure shell, opens a shell on another computer of this network, so tha
 
 The other computer may run another system, and then it takes that system's commands. It lets you in unless its remote setting is off ([](jsc:machine_verbs)).
 
+For a single command you need not go in at all. Write it after the name, as in ssh srv-web dir: it runs there, its answer is printed here, and you stay where you are. Put the command in quotes when it has a > or a | that the other computer should read.
+
 ```command
 id: jsc:command/mc_dos/ssh
+```
+
+## scp
+
+scp copies files to and from a computer that ssh reaches. Write the other computer's file as its name, a colon and the path there. scp SHOP.ASM srv-web: puts the file in the home folder of srv-web, and scp srv-web:day.log . brings one here. -r takes a whole folder. A file already there is written over.
+
+```command
+id: jsc:command/mc_dos/scp
 ```
 
 ## If something goes wrong

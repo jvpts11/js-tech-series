@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.gui.layout;
 
+import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.gui.term.TermBuffer;
+import dev.jstech.computers.gui.term.TermGrid;
 import dev.jstech.core.gui.layout.GuiLayout;
 
 /**
@@ -63,6 +66,20 @@ public final class CommandPromptLayout {
     public static final int EDITOR_MARGIN = 8;
 
     private CommandPromptLayout() {
+    }
+
+    /**
+     * How many columns a terminal has on a screen whose desktop is that wide, at that display scale in percent (0 for
+     * the default): the usual ones on a monitor alone, whatever the scale, and on a wide one as many as fit beside each
+     * other. The machine lays its lines out to the same number, so what is lined up in one place is in the other.
+     */
+    public static int columns(final int desktop, final int scalePercent) {
+        if (desktop <= MonitorGlass.WIDTH) {
+            return TermBuffer.MONITOR_COLUMNS;
+        }
+        final float cell = TermGrid.CELL * TermGrid.scaleOf(scalePercent);
+        return Math.max(TermBuffer.MONITOR_COLUMNS,
+                (int) Math.floor((desktop - GLASS_LEFT - GLASS_RIGHT_MARGIN) / cell));
     }
 
     public static int consoleBottom(final int height) {

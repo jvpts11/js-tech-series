@@ -172,10 +172,12 @@ public final class ProcessListGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(mainframe.runningEngine() != null, "its engine runs");
                     final List<String> ps = TestShell.shell(helper, mainframe, "ps");
-                    // The engine is the service ps lists first; the system's own daemons follow it.
-                    final String line = ps.stream().filter(one -> one.contains("/usr/sbin/")).findFirst().orElse("");
+                    // The engine is listed among the system's own daemons, by the number its service runs under.
+                    final String line = ps.stream().filter(one -> one.contains("/usr/sbin/")
+                            && ProcessTable.serviceAt(mainframe, Integer.parseInt(one.strip().split("\\s+")[0]))
+                                    .isPresent()).findFirst().orElse("");
                     helper.assertTrue(!line.isEmpty(), "ps lists a service; got " + ps);
-                    final String[] columns = line.split("\\s+");
+                    final String[] columns = line.strip().split("\\s+");
                     engine[0] = columns[0];
                     final String image = columns[2];
                     final List<String> said = TestShell.shell(helper, mainframe, "kill " + engine[0]);

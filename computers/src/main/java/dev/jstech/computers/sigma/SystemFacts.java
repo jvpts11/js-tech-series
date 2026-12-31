@@ -67,6 +67,12 @@ public record SystemFacts(String name, String version, String author, String era
             case "M68K" -> "m68k";
             case "PowerPC" -> "powerpc";
             case "ARM64" -> "arm64";
+            case "ARM32" -> "arm32";
+            case "ARMv9" -> "armv9";
+            case "SPARCv7" -> "sparc_v7";
+            case "SPARCv8" -> "sparc_v8";
+            case "SPARCv9" -> "sparc_v9";
+            case "IA64" -> "ia_64";
             default -> "x86";
         };
     }
@@ -77,8 +83,11 @@ public record SystemFacts(String name, String version, String author, String era
             case "IA16" -> "IA-16";
             case "X86_64" -> "x86-64";
             case "M68K" -> "68k";
-            case "PowerPC" -> "PowerPC";
-            case "ARM64" -> "ARM64";
+            case "PowerPC", "ARM64", "ARM32", "ARMv9" -> this.isa;
+            case "SPARCv7" -> "SPARC V7";
+            case "SPARCv8" -> "SPARC V8";
+            case "SPARCv9" -> "SPARC V9";
+            case "IA64" -> "IA-64";
             default -> "IA-32";
         };
     }

@@ -7,10 +7,12 @@ covers_family: jsc:mainframe_modules
 ---
 # Módulos do Mainframe
 
-O Mainframe cresce para os lados. Quando não cabe mais disco, placa ou memória no gabinete, você encaixa um módulo do lado: um gabinete à parte, e tudo o que ele guarda passa a contar para o Mainframe ([](jsc:mainframes)). Cada lado do Mainframe tem uma porta de módulo atrás de uma tampa e aceita até quatro módulos, um encaixado no outro.
+O Mainframe cresce para os lados. Quando não cabe mais disco, placa ou memória no gabinete, você encaixa um módulo do lado: um gabinete à parte, e tudo o que ele guarda passa a contar para o Mainframe ([](jsc:mainframes)). Cada lado do Mainframe tem uma porta de módulo atrás de uma tampa e aceita até quatro módulos, um encaixado no outro. Os Subframes e os WAN Gateway Computers aceitam módulos do mesmo jeito ([](jsc:subframes), [](jsc:wan_gateways)), e tudo o que esta página diz do Mainframe vale para eles.
+
+É por dois desses módulos que você vê a máquina: um Módulo de E/S com um Módulo de Console do lado. Um gabinete que aceita módulos não tem lugar para um monitor novo. O que já estava ligado nele num mundo mais antigo continua funcionando até você tirar.
 
 > [!DEFINE] Porta de módulo
-> O conector na lateral do gabinete de um Mainframe, onde o módulo se encaixa. A tampa dela sai quando o primeiro módulo entra naquele lado.
+> O conector na lateral do gabinete de um Mainframe, onde o módulo se encaixa. A tampa dela sai quando o primeiro módulo entra naquele lado. Sem nada encostado, um clique na tampa com a mão vazia tira ela, e outro coloca de volta.
 
 A {{table}} mostra para que serve cada módulo.
 
@@ -33,24 +35,51 @@ Um módulo só encaixa num Mainframe do mesmo estilo: módulo Vintage em Mainfra
 
 1. Fique de frente para o Mainframe e coloque o módulo encostado na lateral dele, virado para o mesmo lado. Se já houver módulos naquele lado, coloque encostado no último.
 2. Olhe as tampas: se elas saíram, o módulo encaixou, e o Mainframe já usa o que você colocar nele.
-3. Coloque as peças com a mão ({{table}}).
+3. Coloque as peças com a mão ({{table}}), ou pela janela do módulo.
 
 Um módulo que não encaixou em nada, ou que está num Mainframe de outro estilo, fica com as tampas fechadas e não faz nada.
 
-Tudo é feito direto no módulo, no mundo. Só o Módulo de Refrigeração tem uma janela.
-
 Pela frente do módulo você já vê como ele está. A luz verde fica acesa enquanto o Mainframe está ligado. O Módulo de Energia mostra de onde vem a energia, quanto o Mainframe está puxando do que ele aguenta e quanto tem na bateria: na Vintage são dois ponteiros, na Legacy são fileiras de luzes, e depois disso é um visor. O Módulo de Refrigeração mostra quanto calor está levando embora, e a luz âmbar acende quando ele está parado com o Mainframe ligado. O Módulo de Biblioteca de Fitas mostra quantas fitas estão dentro e se o leitor está ocupado. Já a tela do Módulo de Console fica apagada enquanto o Mainframe estiver desligado, ou enquanto não houver um cabo de console ligando os dois.
+
+Três módulos se abrem pela frente, uma baia de cada vez: os discos do Módulo de Armazenamento saem em gavetinhas, a memória do Módulo de Expansão de Memória fica em quatro gavetas, e a tampa do Módulo de Expansão de Placas gira e mostra sete lugares numerados. Um contorno mostra em qual baia você vai mexer.
 
 Table: Como mexer nas peças de um módulo
 
 | Para | Faça isto |
 | --- | --- |
-| Colocar um disco, uma placa, uma memória ou uma fita | Use o módulo com a peça na mão. Ela vai para o primeiro lugar livre. |
-| Tirar a última peça | Agache e use o módulo com a mão vazia. |
-| Mexer nas placas de um Módulo de Expansão de Placas | Agache e use ele com a mão vazia para tirar a tampa, e de novo para colocar. Sem a tampa, a mão vazia tira a última placa. |
+| Abrir uma baia ou a tampa | Clique nela com a mão vazia. Para fechar, clique de novo. |
+| Colocar uma peça naquela baia | Com a baia aberta, clique nela com a peça na mão. Uma gaveta de memória leva quatro módulos, uma gavetinha de disco leva um, e um lugar de placa também. |
+| Tirar uma peça daquela baia | Com a baia aberta, agache e clique nela com a mão vazia. |
+| Colocar uma peça ou uma fita no primeiro lugar livre, seja qual for | Use o módulo com ela na mão, em qualquer lugar que não seja uma baia. As placas só entram com a tampa aberta. |
+| Tirar a última peça ou fita | Agache e use o módulo com a mão vazia, em qualquer lugar que não seja uma baia. No Módulo de Expansão de Placas, isso abre e fecha a tampa. |
 | Ligar um Módulo de Console ao Módulo de E/S do lado | Use um cabo periférico nele. O cabo é gasto e vira o cabo curto do console. |
 
+> [!PROBLEM] A gavetinha do disco não sai e a luz dela pisca.
+> O Mainframe está rodando a partir daquele disco. Desligue ele primeiro. Os outros discos saem com ele ligado mesmo.
+
 > [!NOTE] Quando você quebra um módulo, ele volta como item, e as peças que estavam nele caem do lado.
+
+## A janela do módulo
+
+Clique num módulo com a mão vazia e a janela dele abre. Só o Módulo de Console não tem uma: nele, a mão vazia faz você sentar na frente da tela. Se a frente do módulo tiver baias, clique embaixo delas ou na lateral, porque as baias e os botões já respondem à mão.
+
+A janela mostra o módulo por dentro, com cada peça no lugar dela. Clique numa peça para tirar, e coloque outra do mesmo jeito que num computador. Do lado da figura ficam os dados do módulo, e embaixo ele avisa o que precisa da sua atenção.
+
+No meio fica **a fila**: o Mainframe no centro e os módulos de cada lado, na ordem em que estão. Clique num deles e a janela dele abre, ou clique no M para abrir o Mainframe, sem precisar andar de um para o outro.
+
+Table: Para que serve cada janela
+
+| Módulo | O que a janela mostra |
+| --- | --- |
+| Armazenamento | Quanto cada disco está cheio, e de qual arranjo os discos fazem parte. |
+| Expansão de Placas | As placas, as filas que elas somam e quanto consomem. Um botão abre e fecha a tampa. |
+| Expansão de Memória | Quanta memória ele soma, e quanto do índice da rede cabe na memória. |
+| Energia | De onde vem a energia, quanto tem nas baterias e quanto tempo elas duram. |
+| Biblioteca de Fitas | O que tem em cada fita e quanto ela está cheia, e o que o leitor está fazendo agora. A fita que está no leitor só sai quando o trabalho acaba. |
+| Refrigeração | O calor que ele leva embora e as duas águas. Um botão abre o interruptor, o redstone, o fusível e a bateria dele. |
+| E/S | O disco na bandeja, os pen drives nas portas, um botão para a bandeja e o **Iniciar por ele**, que reinicia o Mainframe direto no instalador do sistema daquele disco ou pen drive. |
+
+Um módulo que não encaixou em nada também tem janela. Ela diz SOLTO, explica por que ele não encaixou e devolve as peças que estão nele.
 
 ## Como resfriar um Mainframe com água
 
@@ -69,7 +98,7 @@ Table: As ligações do Módulo de Refrigeração
 3. Passe um cano da porta HOT do módulo até a Entrada de Líquido do Dry Cooler, e outro da Saída de Líquido do Dry Cooler de volta até a porta COLD do módulo. As duas portas ficam lado a lado, então pinte os canos de cores diferentes onde eles se encostam.
 4. Use um balde de água em qualquer bloco do módulo. A linha que aparece em cima da hotbar diz quanto ele tem: no máximo 2.000 mB, que são dois baldes.
 
-Clique no módulo com a mão vazia para abrir a janela dele, com as duas águas, a energia e se ele está trabalhando. Ele trabalha enquanto o Mainframe roda, e fica parado quando ele está desligado. As portas, os canos e o Dry Cooler são iguais aos de um rack, e [](jsc:liquid_cooling) explica tudo isso com calma.
+A janela dele diz quanto tem de cada água, e o que está faltando quando ele fica parado. Ele trabalha enquanto o Mainframe roda, e fica parado quando ele está desligado. As portas, os canos e o Dry Cooler são iguais aos de um rack, e [](jsc:liquid_cooling) explica tudo isso com calma.
 
 ## Como fazer
 

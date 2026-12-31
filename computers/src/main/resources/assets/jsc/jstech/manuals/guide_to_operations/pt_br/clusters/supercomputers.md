@@ -137,6 +137,7 @@ Table: O que um slot mostra
 | SEM PLACA PHI | O nó não tem Phi. |
 | PHI FRACO | O Phi só serve para os slots antes deste. |
 | BAIA DESLIGADA | A baia do nó está desligada, ou o nó ainda não é um computador completo. |
+| EM TRABALHO | Um trabalho do Slurry está usando o nó. O slot volta a dar crafts quando o trabalho termina ([](jsc:slurry)). |
 | SEM NÓ | Não tem nó nesse slot. |
 
 Ali o supercomputador aparece ONLINE quando a interface dele está numa rede e pelo menos um slot dá crafts. Sem nenhum Phi ele aparece OFFLINE, mas faz os trabalhos do mesmo jeito.

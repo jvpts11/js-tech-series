@@ -12,9 +12,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.NotebookBlock;
+import dev.jstech.computers.block.NotebookDock;
 import dev.jstech.computers.blockentity.NotebookBlockEntity;
 import dev.jstech.computers.blockentity.NotebookChargerBlockEntity;
+import dev.jstech.computers.notebook.ChargerBrick;
 import dev.jstech.computers.notebook.NotebookCords;
+import dev.jstech.computers.notebook.NotebookShape;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
@@ -29,17 +32,16 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 /**
  * Draws a notebook charger (computers/docs/design/power.md): its brick as its own model, and its cord lying along the
- * desk from the brick's front to the side of the notebook it is plugged into, bowed a little as a cord lies.
+ * desk from the brick's front to the port in the side of the notebook it is plugged into.
  */
 @PaletteHolder
 public final class NotebookChargerRenderer implements BlockEntityRenderer<NotebookChargerBlockEntity> {
@@ -47,14 +49,18 @@ public final class NotebookChargerRenderer implements BlockEntityRenderer<Notebo
     /* The brick, drawn as its own model. */
     private final BlockEntityRenderer<NotebookChargerBlockEntity> brick;
 
-    /* A cord's half width, how high it lies over the desk, how far it bows aside, and the pieces it is drawn in. */
-    private static final double HALF = 0.03;
-    private static final double LIFT = 0.04;
-    private static final double BOW = 0.25;
-    private static final int PIECES = 10;
-    /* Where the cord leaves the brick, in front of its middle, and where it meets the notebook, short of its middle. */
-    private static final double FRONT = 0.3;
-    private static final double SIDE = 0.4;
+    /* A cord's half width, how high its middle is over the desk, and the pieces it is drawn in. */
+    private static final double HALF = 0.02;
+    private static final double LIFT = 0.021;
+    private static final int PIECES = 20;
+    /* How far it runs before it turns, at either end, and how far aside one that comes round its brick goes. */
+    private static final double STRAIGHT = 0.3;
+    private static final double ROUND = 0.45;
+    /* Its plug: how far it stands out of the port, and half as wide as it is. */
+    private static final double PLUG = 0.07;
+    private static final double PLUG_HALF = 0.026;
+    /* A port's middle over the desk the notebook stands on. */
+    private static final double PORT_UP = 0.028;
     private static final double SIXTEENTHS = 16.0;
     private static final ResourceLocation PLAIN = ResourceLocation.withDefaultNamespace("block/white_concrete");
     /* Its cord's colour by era, Vintage to Exa: as the brick's body. */
@@ -93,41 +99,100 @@ public final class NotebookChargerRenderer implements BlockEntityRenderer<Notebo
         return new AABB(charger.getBlockPos()).inflate(NotebookCords.REACH);
     }
 
-    /* The cord as flat pieces along the desk, from the brick's front to the notebook's nearer side, in block space. */
+    /*
+     * The cord along the desk, in block space: straight out of the brick's front, then round to the notebook's nearer
+     * side and straight into the port there, with its plug in it.
+     */
     private static void drawCord(final NotebookChargerBlockEntity charger, final NotebookBlockEntity notebook,
                                  final PoseStack poses, final MultiBufferSource buffers, final int light) {
-        final Direction facing = charger.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
-        final Vec3 start = new Vec3(0.5 + facing.getStepX() * FRONT, LIFT, 0.5 + facing.getStepZ() * FRONT);
-        final BlockPos to = notebook.getBlockPos().subtract(charger.getBlockPos());
-        final double raised = NotebookBlock.docked(notebook.getBlockState())
-                ? notebook.getBlockState().getValue(NotebookBlock.DOCK).height() / SIXTEENTHS : 0.0;
-        final Vec3 centre = new Vec3(to.getX() + 0.5, LIFT + raised, to.getZ() + 0.5);
-        final Vec3 toward = start.subtract(centre).multiply(1, 0, 1).normalize();
-        final Vec3 end = centre.add(toward.scale(SIDE));
-        final Vec3 bend = start.add(end).scale(0.5).add(new Vec3(-toward.z, 0, toward.x).scale(BOW));
+        final Vec3 ahead = Vec3.atLowerCornerOf(charger.getBlockState().getValue(HorizontalDirectionalBlock.FACING)
+                .getNormal());
+        final Vec3 start = new Vec3(0.5, LIFT, 0.5)
+                .add(ahead.scale(ChargerBrick.of(charger.era()).halfLong() / SIXTEENTHS));
+        final Port port = portOf(charger, notebook);
+        final Vec3 plug = port.at().add(port.out().scale(PLUG));
+        final Vec3 way = plug.subtract(start).multiply(1, 0, 1);
+        /*
+         * A brick that faces away from the notebook has its cord come round its side, and not back over it: it leaves
+         * the front leaning to the side the notebook is on.
+         */
+        final Vec3 aside = new Vec3(-ahead.z, 0, ahead.x);
+        final double turn = way.dot(ahead) < 0 ? way.dot(aside) < 0 ? -ROUND : ROUND : 0.0;
+        final Vec3 leaving = start.add(ahead.scale(STRAIGHT)).add(aside.scale(turn));
+        final Vec3 coming = plug.add(port.out().scale(STRAIGHT));
         final TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
                 .apply(PLAIN);
         final VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         final List<Integer> cords = CORDS.get().byEra();
         final int colour = cords.get(Math.min(HardwareEra.seriesLevel(charger.era()), cords.size() - 1));
-        final Matrix4f matrix = poses.last().pose();
+        final Strand strand = new Strand(out, poses, sprite, colour, light);
         Vec3 last = start;
         for (int k = 1; k <= PIECES; k++) {
-            final double t = k / (double) PIECES;
-            final Vec3 next = start.scale((1 - t) * (1 - t)).add(bend.scale(2 * t * (1 - t))).add(end.scale(t * t));
-            final Vec3 side = new Vec3(-(next.z - last.z), 0, next.x - last.x).normalize().scale(HALF);
-            vertex(out, matrix, poses, last.subtract(side), sprite.getU0(), sprite.getV0(), colour, light);
-            vertex(out, matrix, poses, last.add(side), sprite.getU1(), sprite.getV0(), colour, light);
-            vertex(out, matrix, poses, next.add(side), sprite.getU1(), sprite.getV1(), colour, light);
-            vertex(out, matrix, poses, next.subtract(side), sprite.getU0(), sprite.getV1(), colour, light);
+            final Vec3 next = along(start, leaving, coming, plug, k / (double) PIECES);
+            strand.piece(last, next, HALF);
             last = next;
         }
+        strand.piece(plug, port.at(), PLUG_HALF);
     }
 
-    private static void vertex(final VertexConsumer out, final Matrix4f matrix, final PoseStack poses, final Vec3 at,
-                               final float u, final float v, final int colour, final int light) {
-        out.addVertex(matrix, (float) at.x, (float) at.y, (float) at.z).setColor(colour).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(poses.last(), 0.0F, 1.0F, 0.0F);
+    /* A point of the curve from {@code a} to {@code d} that leaves toward {@code b} and comes in from {@code c}. */
+    private static Vec3 along(final Vec3 a, final Vec3 b, final Vec3 c, final Vec3 d, final double t) {
+        final double left = 1 - t;
+        return a.scale(left * left * left).add(b.scale(3 * left * left * t)).add(c.scale(3 * left * t * t))
+                .add(d.scale(t * t * t));
+    }
+
+    /*
+     * The port the cord goes into, from the charger's block: on the notebook's side nearer the charger, where its
+     * base draws its first port, which is a quarter of the way in from the left as each side is looked at.
+     */
+    private static Port portOf(final NotebookChargerBlockEntity charger, final NotebookBlockEntity notebook) {
+        final BlockState state = notebook.getBlockState();
+        final BlockPos to = notebook.getBlockPos().subtract(charger.getBlockPos());
+        final NotebookDock dock = state.getValue(NotebookBlock.DOCK);
+        final NotebookShape shape = notebook.model().shape();
+        final Vec3 front = Vec3.atLowerCornerOf(state.getValue(HorizontalDirectionalBlock.FACING).getNormal());
+        final Vec3 right = new Vec3(-front.z, 0, front.x);
+        final double forward = dock.forward((float) (shape.depth() / 2.0)) / SIXTEENTHS;
+        final Vec3 middle = new Vec3(to.getX() + 0.5, to.getY() + dock.height() / SIXTEENTHS + PORT_UP,
+                to.getZ() + 0.5).add(front.scale(forward));
+        final boolean onRight = new Vec3(0.5, 0, 0.5).subtract(middle).dot(right) >= 0;
+        final Vec3 outward = onRight ? right : right.scale(-1);
+        final double along = shape.depth() / 4.0 / SIXTEENTHS * (onRight ? -1 : 1);
+        return new Port(middle.add(outward.scale(shape.width() / 2.0 / SIXTEENTHS)).add(front.scale(along)), outward);
+    }
+
+    /* Where a cord's plug goes in, and which way is out of it. */
+    private record Port(Vec3 at, Vec3 out) {
+    }
+
+    /* A cord being drawn, piece by piece: its top and its two sides, which are what is ever seen of one on a desk. */
+    private record Strand(VertexConsumer out, PoseStack poses, TextureAtlasSprite sprite, int colour, int light) {
+
+        void piece(final Vec3 from, final Vec3 to, final double half) {
+            final Vec3 side = new Vec3(-(to.z - from.z), 0, to.x - from.x).normalize();
+            final Vec3 wide = side.scale(half);
+            final Vec3 up = new Vec3(0, half, 0);
+            quad(from.subtract(wide).add(up), from.add(wide).add(up), to.add(wide).add(up), to.subtract(wide).add(up),
+                    new Vec3(0, 1, 0));
+            quad(from.add(wide).add(up), from.add(wide).subtract(up), to.add(wide).subtract(up), to.add(wide).add(up),
+                    side);
+            quad(from.subtract(wide).subtract(up), from.subtract(wide).add(up), to.subtract(wide).add(up),
+                    to.subtract(wide).subtract(up), side.scale(-1));
+        }
+
+        private void quad(final Vec3 a, final Vec3 b, final Vec3 c, final Vec3 d, final Vec3 normal) {
+            vertex(a, sprite.getU0(), sprite.getV0(), normal);
+            vertex(b, sprite.getU1(), sprite.getV0(), normal);
+            vertex(c, sprite.getU1(), sprite.getV1(), normal);
+            vertex(d, sprite.getU0(), sprite.getV1(), normal);
+        }
+
+        private void vertex(final Vec3 at, final float u, final float v, final Vec3 normal) {
+            out.addVertex(poses.last().pose(), (float) at.x, (float) at.y, (float) at.z).setColor(colour).setUv(u, v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                    .setNormal(poses.last(), (float) normal.x, (float) normal.y, (float) normal.z);
+        }
     }
 
     /** The cords' colours, one an era, as each era's brick. */

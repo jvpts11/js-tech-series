@@ -16,6 +16,7 @@ import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobWork;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.slurry.SlurryTexts;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.core.jstechseries.tier.Eras;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -133,11 +134,16 @@ public final class SeismicSurveys {
     public static Slurry.Submission image(final ServerLevel level, final NetworkUuid network, final int id,
                                           final HbwInterfaceBlockEntity hub, @Nullable final UUID owner) {
         final Optional<SeismicSurvey> survey = get(level, network, id);
-        if (survey.isEmpty() || !enough(level, hub, survey.get().side())) {
-            return new Slurry.Submission(null, Slurry.Refusal.TOO_SMALL);
+        if (survey.isEmpty()) {
+            return Slurry.Submission.refused(Slurry.Refusal.NOTHING_TO_WORK_ON, SlurryTexts.NO_SURVEY.with(id));
         }
         final int side = survey.get().side();
         final int nodes = SeismicReach.nodesFor(side);
+        if (!enough(level, hub, side)) {
+            return SeismicReach.needsExa(side) && Supercomputers.figures(level, hub).readyNodes() >= nodes
+                    ? Slurry.Submission.refused(Slurry.Refusal.TOO_SMALL, SlurryTexts.SURVEY_NEEDS_EXA.text())
+                    : Slurry.tooSmall(level, hub, nodes);
+        }
         final Slurry.Submission sent = Slurry.submit(level, network, hub, JobKind.SEISMIC, survey.get().fileName(),
                 nodes, JobWork.of(SeismicReach.BASE_NODES, SeismicReach.BASE_SECONDS) * SeismicReach.areaShare(side),
                 Integer.toString(id), owner);

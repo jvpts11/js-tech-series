@@ -38,7 +38,7 @@ An install on Fedora prints its own lines, in this order ({{table}}).
 
 ## If something goes wrong
 
-> [!PROBLEM] command not found: dnf
+> [!PROBLEM] bash: dnf: command not found
 > This is not Fedora. Ubuntu, Debian, Linux Mint and ChromoOS use apt. Type apt in its place ([](jsc:apt)).
 
 > [!PROBLEM] Error: could not resolve mirror:// - connect this computer to a network with a Mirror

@@ -23,7 +23,7 @@ Os cinco mandam o que você escreveu para o motor do Mainframe, então precisa t
 
 ## O comando iql no prompt
 
-Digite iql, um espaço e uma instrução, e aperte [[Enter]]. O comando também atende por operation, op e sql, então op SELECT 64 iron_ingot dá no mesmo. Se quiser, coloque a instrução inteira entre aspas. Uma linha tem no máximo 256 caracteres num prompt de tela cheia, e 511 na janela de prompt de uma área de trabalho.
+Digite iql, um espaço e uma instrução, e aperte [[Enter]]. O comando também atende por operation, op e sql, então op SELECT 64 iron_ingot dá no mesmo. Se quiser, coloque a instrução inteira entre aspas, com -Q, -e ou -c na frente se você tem esse costume: iql -Q "SELECT 64 iron_ingot" é a mesma linha. Uma linha tem no máximo 256 caracteres num prompt de tela cheia, e 511 na janela de prompt de uma área de trabalho.
 
 Só um computador que está em uma rede tem esse comando. Em qualquer outro, o prompt responde que não conhece a palavra iql.
 

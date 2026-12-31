@@ -36,8 +36,11 @@ class BaseboardBuildTest {
 
     @Test
     void onBaseboard_stillRunsAtTheBusOfTheBoard() {
-        assertEquals(CARDS * CARD_MB / 2, exaServer(PcieGeneration.PCIE_7_0).onBaseboard().effectiveVramMb(),
-                "a board of the generation before holds newer cards to half");
+        final ComputerBuild older = exaServer(PcieGeneration.PCIE_7_0).onBaseboard();
+
+        assertEquals(0.5, older.graphics().getFirst().cut(),
+                "a board of the generation before runs newer cards at half their speed");
+        assertEquals(CARDS * CARD_MB, older.effectiveVramMb(), "and takes none of the memory they hold");
     }
 
     private static ComputerBuild exaServer(final PcieGeneration bus) {

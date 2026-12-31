@@ -12,10 +12,12 @@ import dev.jstech.computers.operation.payload.program.DebugRequestPayload;
 import dev.jstech.computers.operation.payload.program.DebugStatePayload;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Dropdown;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
@@ -43,10 +45,10 @@ final class VirtualStudioDebug {
 
     private final StudioDebug debug;
     private final CodeWorkspace workspace;
-    private final Supplier<OsSkin> skin;
+    private final Supplier<StudioSkin> skin;
     /** Where a file a listing names is on the disk, or null when the solution has no such file. */
     private final Function<String, String> pathOf;
-    private final Button config;
+    private final Dropdown config;
     private final Button proceed;
     private final List<Button> steps;
     private final TabStrip leftTabs;
@@ -62,9 +64,15 @@ final class VirtualStudioDebug {
     /** The stop the editor was last moved to, so a new stop moves it once and leaves the player to scroll after. */
     private String followed = "";
 
-    private static final int TAB_H = 10;
+    /** The room the configuration takes on the toolbar, and what stands between two of its things. */
+    static final int CONFIG_W = 50;
+    static final int TOOL_GAP = 5;
+    private static final int PROCEED_W = 50;
+    private static final int TAB_H = 12;
     private static final int CAPTION_H = 9;
     private static final int ROW_H = 9;
+    /* The least room between a figure and its name on one row. */
+    private static final int FIGURE_GAP = 6;
     private static final int BUTTON_W = 13;
     private static final int LOCALS_TAB = 0;
     private static final int WATCH_TAB = 1;
@@ -76,16 +84,18 @@ final class VirtualStudioDebug {
             new Colours(0xFFCA5100, 0xFFFFFFFF));
 
     VirtualStudioDebug(final Panel root, final StudioDebug debug, final CodeWorkspace workspace,
-                       final Supplier<OsSkin> skin, final Function<String, String> pathOf) {
+                       final Supplier<StudioSkin> skin, final Function<String, String> pathOf) {
         this.debug = debug;
         this.workspace = workspace;
         this.skin = skin;
         this.pathOf = pathOf;
-        // A click turns Debug to Release and back: a button with no arrow, as it is no list to open.
-        this.config = root.add(new Button(() -> GameText.resolve(this.release ? VirtualStudioTexts.RELEASE
-                : DebugTexts.DEBUG), () -> this.release = !this.release).setLabelScale(0.75f));
-        this.proceed = root.add(new Button(GameText.resolve(DebugTexts.CONTINUE), debug::resume).setPrimary(true)
-                .setLabelScale(0.75f));
+        this.config = root.add(new Dropdown(List.of(() -> GameText.resolve(DebugTexts.DEBUG),
+                () -> GameText.resolve(VirtualStudioTexts.RELEASE)), () -> this.release ? 1 : 0,
+                index -> this.release = index == 1, shown -> shown));
+        // Continue is the button that starts: the same triangle, going on from where the program stopped.
+        this.proceed = root.add(new Button(GameText.resolve(DebugTexts.CONTINUE), debug::resume)
+                .setFace((g, ctx, x, y, width, height, lit, pressed, enabled) -> StudioSkin.start(g, ctx.font(),
+                        skin.get(), x, y, width, height, GameText.resolve(DebugTexts.CONTINUE), lit, pressed)));
         this.steps = List.of(root.add(new Button("||", debug::pause)), root.add(new Button("■", debug::stop)),
                 root.add(new Button("↺", debug::restart)), root.add(new Button("↓", debug::stepInto)),
                 root.add(new Button("↷", debug::stepOver)), root.add(new Button("↑", debug::stepOut)));
@@ -139,13 +149,13 @@ final class VirtualStudioDebug {
     }
 
     /**
-     * Lays the toolbar out from {@code x}: Continue, where the studio's Start stands while debugging, then the
-     * configuration, then while debugging the buttons of the steps.
+     * Lays the toolbar out from {@code x}: the configuration, then Continue, where the studio's Start stands while
+     * debugging, then the buttons of the steps.
      */
     void layoutToolbar(final int x, final int y, final int height) {
-        this.proceed.setBounds(x, y, 34, height);
-        this.config.setBounds(x + 39, y, 40, height);
-        int at = x + 83;
+        this.config.setBounds(x, y, CONFIG_W, height);
+        this.proceed.setBounds(x + CONFIG_W + TOOL_GAP, y, PROCEED_W, height);
+        int at = x + CONFIG_W + PROCEED_W + 2 * TOOL_GAP;
         for (final Button step : this.steps) {
             step.setBounds(at, y, BUTTON_W, height);
             at += BUTTON_W + 1;
@@ -170,7 +180,7 @@ final class VirtualStudioDebug {
 
     /** Draws the dock's column headings, under the tabs: a list of values has three, the stack two. */
     void drawDockHeadings(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        final OsSkin look = this.skin.get();
+        final StudioSkin look = this.skin.get();
         final int half = width / 2;
         final int top = y + TAB_H;
         look.panel(g, x, top, half, CAPTION_H);
@@ -190,11 +200,11 @@ final class VirtualStudioDebug {
      */
     void drawDiagnostics(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                          final int height) {
-        final OsSkin look = this.skin.get();
+        final StudioSkin look = this.skin.get();
         final DebugStatePayload state = this.debug.state();
-        look.panel(g, x, y, width, height);
+        g.fill(x, y, x + width, y + height, look.colours().side());
         Draw.pushScissor(g, x, y, x + width, y + height);
-        int row = y + 1;
+        int row = y + 3;
         Draw.text(g, font, GameText.resolve(DebugTexts.DIAGNOSTIC_TOOLS), x + 3, row, look.dim());
         row += ROW_H + 3;
         row = this.figure(g, font, x + 3, row, width - 6, GameText.resolve(DebugTexts.CREDITS_SPENT),
@@ -232,15 +242,19 @@ final class VirtualStudioDebug {
         g.fill(x, y, x + width, y + height, PALETTE.get().status());
         final String said = GameText.resolve(state.status() != DebugStatePayload.PAUSED ? DebugTexts.STATUS_RUNNING
                 : "breakpoint".equals(state.reason()) ? DebugTexts.STATUS_BREAKPOINT : DebugTexts.STATUS_PAUSED);
-        Draw.text(g, font, said, x + 3, y + 1, ink);
-        int right = x + width - 3 - font.width(solution);
-        Draw.text(g, font, solution, right, y + 1, ink);
-        right -= 10 + font.width(where);
-        Draw.text(g, font, where, right, y + 1, ink);
-        final String credits = GameText.resolve(DebugTexts.STATUS_CREDITS.with(state.spent()));
-        right -= 10 + font.width(credits);
-        if (right > x + 8 + font.width(said)) {
-            Draw.text(g, font, credits, right, y + 1, ink);
+        final ShellPen pen = new ShellPen(g, font, null, -1, -1);
+        final float line = y + (height - 8 * ShellPen.SMALL) / 2.0F;
+        pen.text(said, x + 7, line, ink, ShellPen.SMALL);
+        float right = x + width - 7;
+        for (final String each : List.of(solution, where,
+                GameText.resolve(DebugTexts.STATUS_CREDITS.with(state.spent())))) {
+            final float wide = pen.wide(each, ShellPen.SMALL);
+            // What there is no room for beside why the program stopped is left out.
+            if (right - wide < x + 15 + pen.wide(said, ShellPen.SMALL)) {
+                break;
+            }
+            pen.textTo(each, right, line, ink, ShellPen.SMALL);
+            right -= wide + (each.isEmpty() ? 0 : 10);
         }
     }
 
@@ -331,11 +345,14 @@ final class VirtualStudioDebug {
         this.workspace.openAt(all.get(index).getKey(), all.get(index).getValue() - 1, 0);
     }
 
+    /* One figure and its name, on one row where both fit whole and with the figure under its name where they do not. */
     private int figure(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                        final String label, final String value, final int ink) {
-        Draw.text(g, font, font.plainSubstrByWidth(label, width - font.width(value) - 6), x, y, ink);
-        Draw.text(g, font, value, x + width - font.width(value), y, this.skin.get().text());
-        return y + ROW_H;
+        final int valueW = font.width(value);
+        final int valueY = font.width(label) + FIGURE_GAP + valueW <= width ? y : y + ROW_H;
+        Draw.text(g, font, Texts.clip(font, label, width), x, y, ink);
+        Draw.text(g, font, value, x + width - valueW, valueY, this.skin.get().text());
+        return valueY + ROW_H;
     }
 
     private void drawVariable(final GuiGraphics g, final UiContext ctx, final DebugStatePayload.Variable variable,

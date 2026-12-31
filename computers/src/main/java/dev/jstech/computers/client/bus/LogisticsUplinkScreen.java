@@ -417,7 +417,8 @@ public final class LogisticsUplinkScreen extends AbstractComputerScreen<Logistic
             }
         }
         BusDraw.scrollbar(g, x + SCROLL_X, y + GRID_Y, GRID_ROWS * CELL_PITCH, scroll * CELL_PITCH,
-                (stock.size() + GRID_COLUMNS - 1) / GRID_COLUMNS * CELL_PITCH);
+                (stock.size() + GRID_COLUMNS - 1) / GRID_COLUMNS * CELL_PITCH,
+                to -> scroll = Math.round((float) to / CELL_PITCH));
         BusDraw.small(g, font, GameText.resolve(UplinkTexts.ORDER), x + LABEL_X, y + ORDER_Y + 6, JsTechTheme.dim());
         BusDraw.cell(g, x + ORDER_CELL_X, y + ORDER_Y, ordering, false);
         BusDraw.button(g, font, "-", x + ORDER_MINUS_X, y + ORDER_STEP_Y, STEP_W, CONTROL_H,

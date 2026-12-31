@@ -35,7 +35,21 @@ Table: As versões do NextgreIQL por era
 | Advanced | 16 |
 | Exa | 18 |
 
-Ele não guarda views nem procedimentos. Já os seus bancos de dados e os seus jobs funcionam como em qualquer motor ([](jsc:databases_master)).
+Ele guarda views e procedimentos ([](jsc:iql_views)), e os seus bancos de dados e os seus jobs funcionam como em qualquer motor ([](jsc:databases_master)).
+
+Quando termina uma instrução, o NextgreIQL responde com uma etiqueta: o nome da própria instrução e quantas linhas ela mudou.
+
+Table: O que o NextgreIQL responde
+
+| Você digita | Ele responde |
+| --- | --- |
+| `CREATE TABLE orders (id INT)` | `CREATE TABLE` |
+| `INSERT INTO orders VALUES (1), (2)` | `INSERT 0 2` |
+| `DELETE FROM orders WHERE id = 1` | `DELETE 1` |
+| `CREATE VIEW low AS QUERY * FROM items WHERE qty < 64` | `CREATE VIEW` |
+| `USE shop` | `Você agora está conectado ao banco de dados "shop".` |
+
+O zero depois do INSERT está sempre lá, e não quer dizer nada. Já uma recusa começa com ERRO.
 
 ## Mostrando um plano com EXPLAIN
 
@@ -87,7 +101,7 @@ A resposta diz qual plano o motor escolheu, quantos ele comparou, e os oito prim
 
 O EXPLAIN SELECT mostra de onde os itens sairiam, sem mexer em nada. A resposta traz a quantidade, o item, quantos servidores entregariam ele e o custo em ticks.
 
-O EXPLAIN também aceita uma QUERY com FROM, e conta o que a consulta leu e onde ([](jsc:near_data)).
+O EXPLAIN também aceita uma QUERY, e conta o que a consulta leu e onde ([](jsc:near_data)).
 
 ## ANALYZE sozinho
 
@@ -108,7 +122,7 @@ O Mainframe guarda os últimos 16 planos, e a aba Histórico do Studio mostra el
 > [!PROBLEM] A resposta é "sintaxe: verbo desconhecido: EXPLAIN".
 > Você digitou depois de iql num prompt, ou a rede usa outro motor. Use o Nextgre Planner Studio, numa rede que rode o NextgreIQL.
 
-> [!PROBLEM] A resposta é "O EXPLAIN mostra os planos de CRAFT, SELECT e de uma QUERY com FROM".
+> [!PROBLEM] A resposta é "O EXPLAIN mostra os planos de CRAFT, SELECT e QUERY".
 > Use EXPLAIN só com uma dessas três.
 
 > [!PROBLEM] A resposta é "EXPLAIN precisa de uma instrução para explicar".

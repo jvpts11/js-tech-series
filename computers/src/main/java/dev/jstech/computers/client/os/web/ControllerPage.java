@@ -8,22 +8,28 @@
 package dev.jstech.computers.client.os.web;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.gui.layout.BrowserLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
+import dev.jstech.computers.remote.ControllerReadings;
 import dev.jstech.computers.remote.ServerControllers;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.gui.Font;
@@ -46,7 +52,7 @@ public final class ControllerPage {
     private final String name;
     @Nullable
     private RemotePayload.ControllerState state;
-    private boolean console;
+    private Page shown = Page.OVERVIEW;
     private long nextAsk;
     private final List<Hit> hits = new ArrayList<>();
 
@@ -64,12 +70,47 @@ public final class ControllerPage {
     static final TextKey HEALTH = TextKey.of("jsc.controller.health", "Health");
     static final TextKey ON = TextKey.of("jsc.controller.on", "On: %s is running");
     static final TextKey ON_BARE = TextKey.of("jsc.controller.on_bare", "On: no system is installed");
+    static final TextKey ON_SETUP = TextKey.of("jsc.controller.on_setup", "On: a setup is open on its screen");
     static final TextKey STARTING = TextKey.of("jsc.controller.starting", "Starting: the power-on self-test");
+    static final TextKey STARTING_SYSTEM = TextKey.of("jsc.controller.starting_system", "Starting: %s");
+    static final TextKey AT_MENU = TextKey.of("jsc.controller.at_menu",
+            "Starting: its boot manager waits for a choice");
+    static final TextKey CLOSING = TextKey.of("jsc.controller.closing", "Closing down: %s");
     static final TextKey OFF = TextKey.of("jsc.controller.off", "Off: its processors are idle, its controller is not");
     static final TextKey POWER_ON_LINE = TextKey.of("jsc.controller.power_on_line", "On, from the rack's power");
     static final TextKey STANDBY = TextKey.of("jsc.controller.standby", "6 W standby, from the rack's power");
-    static final TextKey PARTS = TextKey.of("jsc.controller.parts", "%s x %s MHz, %s MB, %s disks");
-    static final TextKey FANS = TextKey.of("jsc.controller.fans", "fans OK");
+    static final TextKey PARTS = TextKey.of("jsc.controller.hardware_line", "%s, %s MB, %s");
+    static final TextKey NO_PROCESSOR = TextKey.of("jsc.controller.no_processor", "no processor");
+    private static final CountText DISKS = new CountText(TextKey.of("jsc.controller.one_disk", "%s disk"),
+            TextKey.of("jsc.controller.some_disks", "%s disks"));
+    static final TextKey HEALTH_GOOD = TextKey.of("jsc.controller.health_good", "good, %s °C in its cabinet");
+    static final TextKey HEALTH_HOT = TextKey.of("jsc.controller.health_hot",
+            "too hot: its clock is cut to %s%% at %s °C");
+    /* The Power page's facts. */
+    static final TextKey SWITCH = TextKey.of("jsc.controller.switch", "Switch");
+    static final TextKey SWITCH_ON = TextKey.of("jsc.controller.switch_on", "on");
+    static final TextKey SWITCH_OFF = TextKey.of("jsc.controller.switch_off", "off");
+    static final TextKey DRAWS = TextKey.of("jsc.controller.draws", "Draws now");
+    static final TextKey WATTS = TextKey.of("jsc.controller.watts", "%s W");
+    static final TextKey IN_AN_HOUR = TextKey.of("jsc.controller.in_an_hour", "In an hour");
+    static final TextKey WATT_HOURS = TextKey.of("jsc.controller.watt_hours", "%s kWh at this rate");
+    /* The Sensors page's. */
+    static final TextKey TEMPERATURE = TextKey.of("jsc.controller.temperature", "Cabinet");
+    static final TextKey DEGREES = TextKey.of("jsc.controller.degrees", "%s °C");
+    static final TextKey ROOM = TextKey.of("jsc.controller.room", "Room");
+    static final TextKey HEAT = TextKey.of("jsc.controller.heat", "Heat");
+    static final TextKey HEAT_OF = TextKey.of("jsc.controller.heat_of", "%s W made, %s W taken away");
+    static final TextKey CLOCK = TextKey.of("jsc.controller.clock", "Clock");
+    static final TextKey CLOCK_SHARE = TextKey.of("jsc.controller.clock_share", "%s%% of %s MHz");
+    /* The Logs page's and the Firmware page's. */
+    static final TextKey NO_LOGS = TextKey.of("jsc.controller.no_logs",
+            "Nothing of this server is in the network's event log.");
+    static final TextKey VERSION = TextKey.of("jsc.controller.version", "Version");
+    static final TextKey STARTS_FROM = TextKey.of("jsc.controller.starts_from", "Starts from");
+    static final TextKey NOTHING_TO_START = TextKey.of("jsc.controller.nothing_to_start", "no disk with a system");
+    static final TextKey INTERFACE = TextKey.of("jsc.controller.interface", "Controller");
+    static final TextKey SETUP_NOTE = TextKey.of("jsc.controller.setup_note",
+            "Its setup opens with F2 at its own screen, in the seconds after Power on.");
     static final TextKey POWER_ON = TextKey.of("jsc.controller.power_on", "Power on");
     static final TextKey POWER_OFF = TextKey.of("jsc.controller.power_off", "Power off");
     static final TextKey RESET = TextKey.of("jsc.controller.reset", "Reset");
@@ -80,19 +121,26 @@ public final class ControllerPage {
             "No server answers to %s on this network.");
     static final TextKey CONSOLE_TITLE = TextKey.of("jsc.controller.console_title", "Virtual Console - %s");
     static final TextKey BIOS = TextKey.of("jsc.controller.bios", "Dwell Server BIOS 2.19.1");
-    static final TextKey POST_CPU = TextKey.of("jsc.controller.post_cpu", "Processor: %s x %s MHz");
+    static final TextKey POST_CPU = TextKey.of("jsc.controller.post_processor", "Processor: %s, %s MHz");
     static final TextKey POST_RAM = TextKey.of("jsc.controller.post_ram", "Memory: %s MB, OK");
     static final TextKey POST_DISKS = TextKey.of("jsc.controller.post_disks", "Disks: %s, OK");
     static final TextKey POST_NET = TextKey.of("jsc.controller.post_net", "Network: MGMT 1G");
     static final TextKey POST_KEYS = TextKey.of("jsc.controller.post_keys", "F2 Setup   F11 Boot Menu   F12 PXE");
     static final TextKey BOOTING = TextKey.of("jsc.controller.booting", "Booting %s ...");
     static final TextKey RUNNING = TextKey.of("jsc.controller.running", "%s is running on the server's screen.");
+    static final TextKey SHUTTING_DOWN = TextKey.of("jsc.controller.shutting_down", "%s is closing down.");
+    static final TextKey MENU_WAITS = TextKey.of("jsc.controller.menu_waits",
+            "The boot manager waits for a choice on the server's screen.");
+    static final TextKey IN_SETUP = TextKey.of("jsc.controller.in_setup", "A setup is open on the server's screen.");
+    static final TextKey NO_BOOT_DEVICE = TextKey.of("jsc.controller.no_boot_device", "No boot device found.");
     static final TextKey NO_SIGNAL = TextKey.of("jsc.controller.no_signal", "No signal: the server is off.");
 
     /* The pages of the browsers open now, each told how its server stands. */
     private static final Set<ControllerPage> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
-    private static final TextKey[] NAV = {OVERVIEW, CONSOLE, POWER, SENSORS, LOGS, FIRMWARE};
     private static final long ASK_MS = 2000L;
+    /* The console of a server starting or closing down is asked for sooner, or it would skip most of its steps. */
+    private static final long WATCH_MS = 500L;
+    private static final int CONSOLE_LINE = 10;
     private static final int HEADER_H = 27;
     private static final int NAV_W = 100;
     private static final int NAV_ROW = 15;
@@ -138,8 +186,9 @@ public final class ControllerPage {
 
     /** Draws the page into {@code page}, asking its server again every few seconds. */
     void draw(final GuiGraphics g, final Font font, final BrowserLayout.Box page) {
-        if (System.currentTimeMillis() >= nextAsk) {
-            nextAsk = System.currentTimeMillis() + ASK_MS;
+        // On a monitor's face in the world it asks nothing: a controller answers only the player at the browser.
+        if (System.currentTimeMillis() >= nextAsk && !OffscreenDesktop.drawingFace()) {
+            nextAsk = System.currentTimeMillis() + (consoleShown() && changing(state) ? WATCH_MS : ASK_MS);
             PacketDistributor.sendToServer(new RemotePayload.ControllerAsk(host, name));
         }
         hits.clear();
@@ -155,17 +204,14 @@ public final class ControllerPage {
                     c.headerDim(), 0.85f);
         }
         g.fill(x, y + HEADER_H, x + NAV_W, y + page.height(), c.nav());
-        for (int n = 0; n < NAV.length; n++) {
-            final int ny = y + HEADER_H + 6 + n * NAV_ROW;
-            final boolean open = n == 0 && !console || n == 1 && console;
-            if (open) {
+        int ny = y + HEADER_H + 6;
+        for (final Page one : Page.values()) {
+            if (one == shown) {
                 g.fill(x, ny - 3, x + NAV_W, ny + NAV_ROW - 4, c.navOpen());
             }
-            // Overview and the Virtual Console are this controller's; its other pages are kept by the real one.
-            Draw.text(g, font, GameText.resolve(NAV[n]), x + 9, ny, n < 2 ? c.ink() : c.dim());
-            if (n < 2) {
-                hits.add(new Hit(x, ny - 3, NAV_W, NAV_ROW, n == 1 ? Hit.Kind.CONSOLE : Hit.Kind.OVERVIEW));
-            }
+            Draw.text(g, font, GameText.resolve(one.title), x + 9, ny, c.ink());
+            hits.add(new Hit(x, ny - 3, NAV_W, NAV_ROW, () -> shown = one));
+            ny += NAV_ROW;
         }
         final int tx = x + NAV_W + 12;
         final int room = x + page.width() - tx - 12;
@@ -177,44 +223,23 @@ public final class ControllerPage {
                     c.ink());
             return;
         }
-        if (console) {
+        if (consoleShown()) {
             drawConsole(g, font, c, now, tx, y + HEADER_H + 10, room, page.height() - HEADER_H - 20);
             return;
         }
-        Draw.textScaled(g, font, GameText.resolve(HEADING.with(now.server(), now.hostname())), tx, y + HEADER_H + 9,
-                c.ink(), BIG);
-        final String system = now.running() ? (now.os().isEmpty() ? GameText.resolve(ON_BARE)
-                : GameText.resolve(ON.with(now.os()))) : GameText.resolve(now.powered() ? STARTING : OFF);
-        final String[][] facts = {
-            {GameText.resolve(SYSTEM), system},
-            {GameText.resolve(POWER), GameText.resolve(now.powered() ? POWER_ON_LINE : STANDBY)},
-            {GameText.resolve(HARDWARE), GameText.resolve(PARTS.with(now.cpus(), now.cpuMhz(), now.ramMb(),
-                    now.disks()))},
-            {GameText.resolve(HEALTH), GameText.resolve(FANS)}};
-        int fy = y + HEADER_H + 29;
-        for (int n = 0; n < facts.length; n++) {
-            Draw.text(g, font, facts[n][0], tx, fy, c.dim());
-            final int ink = n != 0 ? c.ink() : now.running() ? c.ink() : now.powered() ? c.amber() : c.red();
-            Draw.text(g, font, Texts.clip(font, facts[n][1], room - KEY_W), tx + KEY_W, fy, ink);
-            fy += ROW;
-        }
-        final int by = fy + 8;
-        int bx = tx;
-        final TextKey[] labels = {POWER_ON, POWER_OFF, RESET, CONSOLE};
-        final Hit.Kind[] kinds = {Hit.Kind.POWER_ON, Hit.Kind.POWER_OFF, Hit.Kind.RESET, Hit.Kind.CONSOLE};
-        for (int n = 0; n < labels.length; n++) {
-            final String label = GameText.resolve(labels[n]);
-            final int bw = font.width(label) + 16;
-            final boolean primary = n == 0;
-            g.fill(bx, by, bx + bw, by + BUTTON_H, primary ? c.blue() : c.headerInk());
-            Draw.outline(g, bx, by, bw, BUTTON_H, c.blue());
-            Draw.text(g, font, label, bx + 8, by + 4, primary ? c.headerInk() : c.blue());
-            hits.add(new Hit(bx, by, bw, BUTTON_H, kinds[n]));
-            bx += bw + 6;
-        }
-        final List<FormattedCharSequence> note = font.split(GameText.component(NOTE), room);
-        for (int line = 0; line < note.size() && line < 3; line++) {
-            Draw.text(g, font, note.get(line), tx, by + BUTTON_H + 10 + line * 9, c.dim());
+        Draw.textScaled(g, font, Texts.clip(font, shown == Page.OVERVIEW
+                ? GameText.resolve(HEADING.with(now.server(), now.hostname())) : GameText.resolve(shown.title),
+                (int) (room / BIG)), tx, y + HEADER_H + 9, c.ink(), BIG);
+        final int top = y + HEADER_H + 29;
+        final int bottom = y + page.height() - 6;
+        switch (shown) {
+            case LOGS -> logs(g, font, c, now.readings(), tx, top, room, bottom);
+            case FIRMWARE -> note(g, font, c, SETUP_NOTE, tx, facts(g, font, c, firmware(now), tx, top, room) + 8,
+                    room);
+            case SENSORS -> facts(g, font, c, sensors(now), tx, top, room);
+            case POWER -> buttons(g, font, c, tx, facts(g, font, c, power(now), tx, top, room) + 8);
+            default -> note(g, font, c, NOTE, tx,
+                    buttons(g, font, c, tx, facts(g, font, c, overview(now, c), tx, top, room) + 8) + 10, room);
         }
     }
 
@@ -222,13 +247,7 @@ public final class ControllerPage {
     boolean click(final double mouseX, final double mouseY) {
         for (final Hit hit : hits) {
             if (mouseX >= hit.x() && mouseX < hit.x() + hit.w() && mouseY >= hit.y() && mouseY < hit.y() + hit.h()) {
-                switch (hit.kind()) {
-                    case OVERVIEW -> console = false;
-                    case CONSOLE -> console = true;
-                    case POWER_ON -> act(ServerControllers.Action.POWER_ON);
-                    case POWER_OFF -> act(ServerControllers.Action.POWER_OFF);
-                    case RESET -> act(ServerControllers.Action.RESET);
-                }
+                hit.does().run();
                 return true;
             }
         }
@@ -237,15 +256,132 @@ public final class ControllerPage {
 
     /** Whether the Virtual Console is shown, for the client tests. */
     public boolean consoleShown() {
-        return console;
+        return shown == Page.CONSOLE;
     }
 
     private void act(final ServerControllers.Action action) {
         PacketDistributor.sendToServer(new RemotePayload.ControllerAct(host, name, action.id()));
-        nextAsk = System.currentTimeMillis() + ASK_MS;
+        nextAsk = System.currentTimeMillis() + WATCH_MS;
         if (action != ServerControllers.Action.POWER_OFF) {
-            console = true;
+            shown = Page.CONSOLE;
         }
+    }
+
+    private static List<Fact> overview(final RemotePayload.ControllerState now, final Colours c) {
+        final boolean dark = now.screen() == ServerControllers.Screen.DARK;
+        final ControllerReadings read = now.readings();
+        return List.of(new Fact(SYSTEM, systemLine(now), dark ? c.red() : changing(now) ? c.amber() : 0),
+                new Fact(POWER, dark ? STANDBY.text() : POWER_ON_LINE.text(), 0),
+                new Fact(HARDWARE, PARTS.with(read.processor().isEmpty() ? NO_PROCESSOR : read.processor(),
+                        now.ramMb(), DISKS.of(now.disks())), 0),
+                new Fact(HEALTH, read.clock() < 100 ? HEALTH_HOT.with(read.clock(), read.celsius())
+                        : HEALTH_GOOD.with(read.celsius()), read.clock() < 100 ? c.red() : 0));
+    }
+
+    private static List<Fact> power(final RemotePayload.ControllerState now) {
+        final int watts = now.readings().watts();
+        return List.of(new Fact(SWITCH, (now.powered() ? SWITCH_ON : SWITCH_OFF).text(), 0),
+                new Fact(DRAWS, WATTS.with(watts), 0),
+                new Fact(IN_AN_HOUR, WATT_HOURS.with(String.format(Locale.ROOT, "%.2f", watts / 1000.0)), 0));
+    }
+
+    private static List<Fact> sensors(final RemotePayload.ControllerState now) {
+        final ControllerReadings read = now.readings();
+        return List.of(new Fact(TEMPERATURE, DEGREES.with(read.celsius()), 0),
+                new Fact(ROOM, DEGREES.with(read.ambient()), 0),
+                new Fact(HEAT, HEAT_OF.with(read.heat(), read.budget()), 0),
+                new Fact(CLOCK, CLOCK_SHARE.with(read.clock(), now.cpuMhz()), 0));
+    }
+
+    private static List<Fact> firmware(final RemotePayload.ControllerState now) {
+        final Text boots = now.readings().bootDisk();
+        return List.of(new Fact(VERSION, BIOS.text(), 0),
+                new Fact(STARTS_FROM, boots.isEmpty() ? NOTHING_TO_START.text() : boots, 0),
+                new Fact(INTERFACE, TITLE.text(), 0));
+    }
+
+    /* The facts of a page, one under the other; where the next thing starts. */
+    private static int facts(final GuiGraphics g, final Font font, final Colours c, final List<Fact> facts,
+                             final int x, final int y, final int room) {
+        int fy = y;
+        for (final Fact fact : facts) {
+            Draw.text(g, font, GameText.resolve(fact.name()), x, fy, c.dim());
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(fact.value()), room - KEY_W), x + KEY_W, fy,
+                    fact.ink() == 0 ? c.ink() : fact.ink());
+            fy += ROW;
+        }
+        return fy;
+    }
+
+    /* The buttons that act on the server; where the next thing starts. */
+    private int buttons(final GuiGraphics g, final Font font, final Colours c, final int x, final int y) {
+        final Map<TextKey, Runnable> does = new LinkedHashMap<>();
+        does.put(POWER_ON, () -> act(ServerControllers.Action.POWER_ON));
+        does.put(POWER_OFF, () -> act(ServerControllers.Action.POWER_OFF));
+        does.put(RESET, () -> act(ServerControllers.Action.RESET));
+        does.put(CONSOLE, () -> shown = Page.CONSOLE);
+        int bx = x;
+        for (final Map.Entry<TextKey, Runnable> button : does.entrySet()) {
+            final String label = GameText.resolve(button.getKey());
+            final int bw = font.width(label) + 16;
+            final boolean primary = bx == x;
+            g.fill(bx, y, bx + bw, y + BUTTON_H, primary ? c.blue() : c.headerInk());
+            Draw.outline(g, bx, y, bw, BUTTON_H, c.blue());
+            Draw.text(g, font, label, bx + 8, y + 4, primary ? c.headerInk() : c.blue());
+            hits.add(new Hit(bx, y, bw, BUTTON_H, button.getValue()));
+            bx += bw + 6;
+        }
+        return y + BUTTON_H;
+    }
+
+    private static void note(final GuiGraphics g, final Font font, final Colours c, final TextKey words, final int x,
+                             final int y, final int room) {
+        final List<FormattedCharSequence> note = font.split(GameText.component(words), room);
+        for (int line = 0; line < note.size() && line < 3; line++) {
+            Draw.text(g, font, note.get(line), x, y + line * 9, c.dim());
+        }
+    }
+
+    /* What the network logged of the server, the newest first, each line broken where it is longer than the page. */
+    private static void logs(final GuiGraphics g, final Font font, final Colours c, final ControllerReadings read,
+                             final int x, final int y, final int room, final int bottom) {
+        if (read.log().isEmpty()) {
+            note(g, font, c, NO_LOGS, x, y, room);
+            return;
+        }
+        int ly = y;
+        for (final Text line : read.log()) {
+            for (final FormattedCharSequence part : font.split(GameText.component(line), room)) {
+                if (ly + 9 > bottom) {
+                    return;
+                }
+                Draw.text(g, font, part, x, ly, c.ink());
+                ly += 9;
+            }
+            ly += 3;
+        }
+    }
+
+    /* Whether the server is on its way from one state to the next, so its console has something new to show soon. */
+    private static boolean changing(@Nullable final RemotePayload.ControllerState now) {
+        return now != null && switch (now.screen()) {
+            case CLOSING, SELF_TEST, STARTING, BOOT_MENU -> true;
+            case DARK, NO_SYSTEM, UP, SETUP -> false;
+        };
+    }
+
+    /* How the server's system stands, for the overview. */
+    private static Text systemLine(final RemotePayload.ControllerState now) {
+        return switch (now.screen()) {
+            case DARK -> OFF.text();
+            case CLOSING -> CLOSING.with(now.os());
+            case SELF_TEST -> STARTING.text();
+            case NO_SYSTEM -> ON_BARE.text();
+            case BOOT_MENU -> AT_MENU.text();
+            case STARTING -> STARTING_SYSTEM.with(now.os());
+            case UP -> ON.with(now.os());
+            case SETUP -> ON_SETUP.text();
+        };
     }
 
     /* The server's screen through the controller: its self-test, then its system booting or running. */
@@ -256,38 +392,74 @@ public final class ControllerPage {
         final int sy = y + 13;
         g.fill(x, sy, x + w, sy + h - 13, c.screen());
         Draw.outline(g, x - 1, sy - 1, w + 2, h - 11, c.consoleEdge());
-        final List<String> lines = new ArrayList<>();
-        if (!now.powered()) {
-            lines.add(GameText.resolve(NO_SIGNAL));
-        } else {
-            lines.add(GameText.resolve(BIOS));
-            lines.add("");
-            lines.add(GameText.resolve(POST_CPU.with(now.cpus(), now.cpuMhz())));
-            lines.add(GameText.resolve(POST_RAM.with(now.ramMb())));
-            lines.add(GameText.resolve(POST_DISKS.with(now.disks())));
-            lines.add(GameText.resolve(POST_NET));
-            lines.add("");
-            lines.add(GameText.resolve(POST_KEYS));
-            lines.add("");
-            if (!now.os().isEmpty()) {
-                lines.add(GameText.resolve(now.running() ? RUNNING.with(now.os()) : BOOTING.with(now.os())));
-            }
-        }
-        for (int n = 0; n < lines.size(); n++) {
-            Draw.text(g, font, Texts.clip(font, lines.get(n), w - 12), x + 6, sy + 6 + n * 10,
+        final List<String> lines = consoleLines(now);
+        // What does not fit goes off the top, as on a console, so the newest step is always the one read.
+        final int first = Math.max(0, lines.size() - Math.max(1, (h - 23) / CONSOLE_LINE));
+        for (int n = first; n < lines.size(); n++) {
+            Draw.text(g, font, Texts.clip(font, lines.get(n), w - 12), x + 6, sy + 6 + (n - first) * CONSOLE_LINE,
                     n == 0 ? c.headerInk() : c.consoleInk());
         }
     }
 
-    /** A place on the page that answers a click, and what it does. */
-    private record Hit(int x, int y, int w, int h, Kind kind) {
+    /* What the server's own screen says now: only what the phase it is in shows, never what is still to come. */
+    private static List<String> consoleLines(final RemotePayload.ControllerState now) {
+        final List<String> lines = new ArrayList<>();
+        switch (now.screen()) {
+            case DARK -> lines.add(GameText.resolve(NO_SIGNAL));
+            case CLOSING -> lines.add(GameText.resolve(SHUTTING_DOWN.with(now.os())));
+            case SELF_TEST -> selfTest(lines, now);
+            case NO_SYSTEM -> {
+                selfTest(lines, now);
+                lines.add("");
+                lines.add(GameText.resolve(NO_BOOT_DEVICE));
+            }
+            case BOOT_MENU -> lines.add(GameText.resolve(MENU_WAITS));
+            case STARTING -> {
+                lines.add(GameText.resolve(BOOTING.with(now.os())));
+                lines.add("");
+                for (final Text step : now.started()) {
+                    lines.add(GameText.resolve(step));
+                }
+            }
+            case UP -> lines.add(GameText.resolve(RUNNING.with(now.os())));
+            case SETUP -> lines.add(GameText.resolve(IN_SETUP));
+        }
+        return lines;
+    }
 
-        enum Kind {
-            OVERVIEW,
-            CONSOLE,
-            POWER_ON,
-            POWER_OFF,
-            RESET
+    /* The firmware's self-test, as it lists the server's parts. */
+    private static void selfTest(final List<String> lines, final RemotePayload.ControllerState now) {
+        lines.add(GameText.resolve(BIOS));
+        lines.add("");
+        lines.add(GameText.resolve(POST_CPU.with(now.readings().processor(), now.cpuMhz())));
+        lines.add(GameText.resolve(POST_RAM.with(now.ramMb())));
+        lines.add(GameText.resolve(POST_DISKS.with(now.disks())));
+        lines.add(GameText.resolve(POST_NET));
+        lines.add("");
+        lines.add(GameText.resolve(POST_KEYS));
+    }
+
+    /** A place on the page that answers a click, and what it does. */
+    private record Hit(int x, int y, int w, int h, Runnable does) {
+    }
+
+    /** A line of a page: what it is of, what it says, and its colour, 0 for the page's ink. */
+    private record Fact(TextKey name, Text value, int ink) {
+    }
+
+    /** The pages of the controller, in the order its menu lists them. */
+    private enum Page {
+        OVERVIEW(ControllerPage.OVERVIEW),
+        CONSOLE(ControllerPage.CONSOLE),
+        POWER(ControllerPage.POWER),
+        SENSORS(ControllerPage.SENSORS),
+        LOGS(ControllerPage.LOGS),
+        FIRMWARE(ControllerPage.FIRMWARE);
+
+        private final TextKey title;
+
+        Page(final TextKey title) {
+            this.title = title;
         }
     }
 

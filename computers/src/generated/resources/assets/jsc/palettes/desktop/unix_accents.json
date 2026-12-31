@@ -1,0 +1,16 @@
+{
+  "arch": "#FF1793D1",
+  "cachyos": "#FF00B88A",
+  "debian": "#FFD70A53",
+  "fedora": "#FF3584E4",
+  "fedoraCinnamon": "#FF51A2DA",
+  "fedoraPlasma": "#FF3DAEE9",
+  "freebsd": "#FFE0402C",
+  "gentoo": "#FF9B86D8",
+  "gentooPlasma": "#FF6E56AF",
+  "mint": "#FF6AA84A",
+  "nixos": "#FF7EB8F4",
+  "openbsd": "#FFE0A81A",
+  "solarix": "#FFE8862A",
+  "ubuntu": "#FFE95420"
+}

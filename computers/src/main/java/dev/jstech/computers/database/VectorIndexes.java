@@ -80,12 +80,12 @@ public final class VectorIndexes {
         };
     }
 
-    /** The model {@code model} loaded on a machine of {@code network}, by the name its file gives it, if one is. */
+    /** The model {@code model} loaded on a machine of {@code network}, by its own name or its file's, if one is. */
     public static Optional<NeuralState.Loaded> loadedModel(final ServerLevel level, final NetworkUuid network,
                                                            final String model) {
         for (final List<NeuralState.Loaded> machine : NeuralState.of(level.getServer()).allLoaded().values()) {
             for (final NeuralState.Loaded loaded : machine) {
-                if (loaded.network().equals(network) && loaded.model().name().equalsIgnoreCase(model)) {
+                if (loaded.network().equals(network) && loaded.isCalled(model)) {
                     return Optional.of(loaded);
                 }
             }

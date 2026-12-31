@@ -17,10 +17,14 @@ import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.wan.BorderLink;
 import dev.jstech.computers.wan.GatewayLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanLink;
+import dev.jstech.computers.wan.WanLinks;
+import dev.jstech.computers.wan.WanTexts;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
@@ -32,6 +36,7 @@ import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -92,7 +97,9 @@ public final class WanPayloads {
             ports.add(new BorderLinkStatePayload.Port((byte) links.state(port), (byte) links.shownMode(port).id(),
                     line, links.farName(port), far == null ? "" : ShortId.of(far.asString()),
                     far == null ? "" : NetworkNames.of(level.getServer(), far).orElse(""),
-                    gateway.portSettings(port).bits(), shown));
+                    gateway.portSettings(port).bits(), shown,
+                    links.unfederated(port) ? PartSetup.leftOut(ProgramParts.BORDERLINK, ProgramParts.FEDERATION)
+                            : ici || port > cards.size() || link != null ? Text.EMPTY : gap(gateway, level, port)));
         }
         // The network the gateway stands on, by the name its players gave it, else its short id.
         final NetworkUuid home = gateway.networkUuid();
@@ -100,6 +107,14 @@ public final class WanPayloads {
                 .orElse(ShortId.of(home.asString()));
         return new BorderLinkStatePayload(Hosts.addressOf(gateway), gateway.displayName(), homeName,
                 BorderLink.version(gateway.cabinetEra()), ports, log(gateway, level));
+    }
+
+    /* What a port with a card and no gateway at the end of its line says of it: no line, or where the line stops. */
+    private static Text gap(final WanGatewayBlockEntity gateway, final ServerLevel level, final int port) {
+        final WanLinks.OpenEnd end = WanLinks.openEnd(level, gateway.getBlockPos(),
+                gateway.getBlockState().getValue(HorizontalDirectionalBlock.FACING), port);
+        return end == null ? WanTexts.NO_LINE.text() : WanTexts.LINE_ENDS.of(end.cables(), end.cables(),
+                end.at().getX(), end.at().getY(), end.at().getZ());
     }
 
     /* The newest events the gateway wrote into its network's log, as BorderLink's log shows them. */

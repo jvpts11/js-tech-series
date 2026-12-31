@@ -124,8 +124,8 @@ public final class MirrorPayloads {
                         job.repository().name(), job.done(), job.total(), job.current(), job.how().id(),
                         job.from(), job.stopped()), view.upstream(), tape == null ? MirrorPayload.Tape.NONE
                         : new MirrorPayload.Tape(
-                        tape.label(), tape.slot(), tape.repository().id(), tape.repository().name(),
-                        MirrorRepositories.catalogue(tape.repository()).size()));
+                        tape.label(), tape.slot(), tape.mark(), tape.repository().name(),
+                        MirrorRepositories.packagesOf(tape.repositories())));
     }
 
     private static void view(final IHostAddress host, final ServerPlayer player, final ServerLevel level) {

@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:gallium_ingot"
+      "tag": "c:ingots/gallium"
     },
     {
       "count": 2,
-      "item": "jscore:arsenic_dust"
+      "tag": "c:dusts/arsenic"
     }
   ],
   "outputs": [

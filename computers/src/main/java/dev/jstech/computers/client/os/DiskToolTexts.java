@@ -210,7 +210,8 @@ final class DiskToolTexts {
     static final TextKey GD_CONTENTS = TextKey.of("jsc.disk_tool.gd.contents", "Contents");
     static final TextKey GD_DEVICE = TextKey.of("jsc.disk_tool.gd.device", "Device");
     static final TextKey GD_MOUNTED = TextKey.of("jsc.disk_tool.gd.mounted", "%s, mounted");
-    static final TextKey GD_NOT_MOUNTED = TextKey.of("jsc.disk_tool.gd.not_mounted", "%s, not mounted");
+    static final TextKey GD_MOUNTED_AT = TextKey.of("jsc.disk_tool.gd.mounted_at", "%s, mounted at %s");
+    static final TextKey GD_NOT_MOUNTED =TextKey.of("jsc.disk_tool.gd.not_mounted", "%s, not mounted");
     static final TextKey GD_UNKNOWN = TextKey.of("jsc.disk_tool.gd.unknown", "Unknown");
     static final TextKey GD_CREATE = TextKey.of("jsc.disk_tool.gd.create", "Create Partition");
     static final TextKey GD_DELETE = TextKey.of("jsc.disk_tool.gd.delete", "Delete Partition");

@@ -45,7 +45,9 @@ final class UpsBattery {
         }
         this.charge = Math.min(this.charge, rating.batteryJoules());
         if (!ComputersServerConfig.drawEnergy()) {
+            // Where computers draw nothing its battery has nothing to be filled from or for: it stands full.
             this.mode = UpsReading.Mode.ON_LINE;
+            this.charge = rating.batteryJoules();
         } else if (rating.bypassedBy(watts)) {
             this.mode = UpsReading.Mode.BYPASS;
         } else if (watts <= 0.0) {

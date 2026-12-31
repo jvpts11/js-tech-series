@@ -14,8 +14,11 @@ import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.operation.payload.wan.WanPayloads;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
+import dev.jstech.computers.wan.BorderLink;
 import dev.jstech.computers.wan.GatewayLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanMode;
@@ -77,7 +80,7 @@ public final class BorderLinkCommand implements ICliCommand {
     private static final TextKey STATE_MODE = TextKey.of("jsc.cli.borderlink.state_mode", "state: %s, %s");
     private static final TextKey FAR_NETWORK = TextKey.of("jsc.cli.borderlink.far_network", "far network: %s");
     private static final TextKey MAY = TextKey.of("jsc.cli.borderlink.may",
-            "the far side may: see %s, take %s, send %s, craft %s");
+            "the far side may: see %s, take %s, send %s, craft %s, call %s");
     private static final TextKey ORDERS = TextKey.of("jsc.cli.borderlink.orders",
             "for its orders: fill %s, craft %s; keep its overflow %s");
     private static final TextKey SWITCHES = TextKey.of("jsc.cli.borderlink.switches", "relay %s, port %s");
@@ -191,6 +194,10 @@ public final class BorderLinkCommand implements ICliCommand {
         }
         final PortSettings now = gateway.portSettings(number);
         final boolean on = word.equals("on");
+        if (on && which.equals("relay") && !BorderLink.relays(gateway)) {
+            ctx.out().error(PartSetup.leftOut(ProgramParts.BORDERLINK, ProgramParts.RELAY));
+            return;
+        }
         final PortSettings set = switch (which) {
             case "see" -> now.with(WanRight.SEE, on);
             case "take" -> now.with(WanRight.TAKE, on);
@@ -217,6 +224,9 @@ public final class BorderLinkCommand implements ICliCommand {
     private static void describe(final CliContext ctx, final int number, final BorderLinkStatePayload.Port port) {
         ctx.out().header(PORT.with(number, port.far().isEmpty() ? NOTHING_THERE.text() : Text.literal(port.far())));
         indented(ctx, LINE.with(lineName(port), port.speed()));
+        if (!port.gap().isEmpty()) {
+            indented(ctx, port.gap());
+        }
         indented(ctx, port.wanMode() == WanMode.NONE ? STATE.with(port.up() ? UP : DOWN)
                 : STATE_MODE.with(port.up() ? UP : DOWN, modeName(port)));
         if (port.up() && port.wanMode() == WanMode.FEDERATION) {
@@ -224,7 +234,7 @@ public final class BorderLinkCommand implements ICliCommand {
         }
         final PortSettings settings = port.settings();
         indented(ctx, MAY.with(onOff(settings.see()), onOff(settings.take()), onOff(settings.send()),
-                onOff(settings.craft())));
+                onOff(settings.craft()), onOff(settings.call())));
         indented(ctx, ORDERS.with(onOff(settings.fill()), onOff(settings.craftFor()), onOff(settings.store())));
         indented(ctx, SWITCHES.with(onOff(settings.relay()), onOff(settings.on())));
     }

@@ -42,6 +42,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -66,12 +67,24 @@ public final class NetworkedVillages {
             BiomeTags.HAS_VILLAGE_DESERT, "savanna", BiomeTags.HAS_VILLAGE_SAVANNA, "snowy",
             BiomeTags.HAS_VILLAGE_SNOWY, "taiga", BiomeTags.HAS_VILLAGE_TAIGA);
     private static final String DESERT = "desert";
-    /* The ground a whole village lies on: how far from its middle it is read, how much it may rise, and how high. */
-    private static final StructureFit FIT = new StructureFit(40, 7, 55, 180, true, 0);
+    /*
+     * The ground a whole village lies on: how far from its middle it is read, how much it may rise, and how high.
+     * It looks a footprint round for such ground: the game's own village stands on any land, so one that stood only
+     * where the very middle of the chunk is flat and dry took far fewer of their places than its share.
+     */
+    private static final StructureFit FIT = new StructureFit(40, 12, 55, 180, true, 0)
+            .searching(StructureFit.FURTHEST_SEARCH);
     /* A village's share of the chance in whole weights: one kind's weight and the game's own add up to this. */
     private static final int WEIGHTS = 1_000;
-    /* Each running world's set of villages as it was before these joined it; gone with its registries. */
-    private static final Map<Holder<StructureSet>, StructureSet> WITHOUT_OURS =
+    /* The share of the places a village is made at whose ground suits a whole one, as counted over many of them. */
+    private static final double SUITED = 0.53;
+    /*
+     * Each running world's set of villages as it was before these joined it, kept by the registry of sets itself: a
+     * registry is its own and only equal, where two worlds' holders of the one id are equal to each other, and a
+     * set kept by its holder was handed to the next world opened, whose villages were then structures of a registry
+     * that was gone and could not be saved. Emptied as a server stops.
+     */
+    private static final Map<Registry<StructureSet>, StructureSet> WITHOUT_OURS =
             Collections.synchronizedMap(new WeakHashMap<>());
 
     static {
@@ -92,6 +105,8 @@ public final class NetworkedVillages {
         // After the Core's own changes to structures, which run a step earlier.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ServerAboutToStartEvent.class,
                 event -> join(event.getServer().registryAccess(), VillagerSettings.networkedVillageChance()));
+        // A world's sets go with its server: nothing of them may be there when the next world is opened.
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> WITHOUT_OURS.clear());
     }
 
     /** The structure the village of {@code kind} is. */
@@ -109,14 +124,14 @@ public final class NetworkedVillages {
      * often as {@code chance}, 0 to 1; none at all at 0, nor of a kind whose own a pack or the operator took out.
      */
     public static void join(final RegistryAccess registries, final double chance) {
-        final int ours = (int) Math.round(chance * WEIGHTS);
-        final Optional<Holder.Reference<StructureSet>> villages = registries.registryOrThrow(Registries.STRUCTURE_SET)
-                .getHolder(BuiltinStructureSets.VILLAGES);
+        final int ours = weightFor(chance);
+        final Registry<StructureSet> sets = registries.registryOrThrow(Registries.STRUCTURE_SET);
+        final Optional<Holder.Reference<StructureSet>> villages = sets.getHolder(BuiltinStructureSets.VILLAGES);
         if (villages.isEmpty()) {
             return;
         }
         // Worked out from the set as the game and its packs have it, so joining again changes the chance alone.
-        final StructureSet own = WITHOUT_OURS.computeIfAbsent(villages.get(), Holder::value);
+        final StructureSet own = WITHOUT_OURS.computeIfAbsent(sets, registry -> villages.get().value());
         final Registry<Structure> structures = registries.registryOrThrow(Registries.STRUCTURE);
         final List<StructureSet.StructureSelectionEntry> joining = new ArrayList<>();
         for (final String kind : VillageShops.KINDS) {
@@ -138,6 +153,15 @@ public final class NetworkedVillages {
         }
         entries.addAll(joining);
         WorldgenModifiers.rebind(villages.get(), new StructureSet(entries, own.placement()));
+    }
+
+    /*
+     * What each of these weighs for {@code chance} of the villages to be one: more than its share, since a whole
+     * village lies flat on only about half of the places a village is made at, and leaves the rest to the game's own.
+     * Short of every village being one, the game's own keeps some weight, for no place to be left with none.
+     */
+    private static int weightFor(final double chance) {
+        return chance >= 1.0 ? WEIGHTS : (int) Math.round(Math.min(chance / SUITED * WEIGHTS, WEIGHTS - 1.0));
     }
 
     /*

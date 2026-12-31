@@ -11,7 +11,6 @@ import com.mojang.serialization.MapCodec;
 import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MainframePartBlockEntity;
-import dev.jstech.computers.menu.MainframeMenu;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
@@ -28,7 +27,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -46,7 +44,7 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A part of the Mainframe, a big block: one of the 11 blocks round its origin.
+ * A part of the Mainframe or of a Subframe, a big block: one of the blocks round its origin.
  */
 public class MainframePartBlock extends HorizontalDirectionalBlock
         implements EntityBlock, IFaceConnector {
@@ -108,22 +106,11 @@ public class MainframePartBlock extends HorizontalDirectionalBlock
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof MainframePartBlockEntity part
                 && part.originPos() != null
-                && level.getBlockEntity(part.originPos()) instanceof MainframeBlockEntity origin) {
-            final BlockPos originPos = part.originPos();
+                && level.getBlockEntity(part.originPos()) instanceof MainframeBlockEntity origin
+                && origin.getBlockState().getBlock() instanceof MainframeBlock cabinet) {
             MachineOperators.note(origin, player);
-            /*
-             * Sneaking anywhere on the cabinet takes its service panel off, the same as on the
-             * origin: a player has no way to tell which of the twelve blocks they are looking at.
-             */
-            if (player.isShiftKeyDown()) {
-                origin.toggleServicePanel();
-                return InteractionResult.sidedSuccess(false);
-            }
-            serverPlayer.openMenu(
-                    new SimpleMenuProvider(
-                            (id, inventory, p) -> new MainframeMenu(id, inventory, origin),
-                            level.getBlockState(originPos).getBlock().getName()),
-                    buf -> buf.writeBlockPos(originPos));
+            // As on the origin: a player has no way to tell which of the cabinet's blocks they are looking at.
+            cabinet.useCabinet(serverPlayer, origin, hit);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

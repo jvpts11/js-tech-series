@@ -24,7 +24,7 @@ Every block of the cabinet takes what the Mainframe needs, on any face. Then bri
 
 1. Use the cabinet to open its assembly screen, and put its parts in: an MTX motherboard of its own era, a power supply, one processor at least with its cooler, memory, a disk and a graphics card.
 2. Bring energy to it with any cable that carries energy ([](jsc:power_supplies)).
-3. Join its monitor with a peripheral cable, or stand the monitor right against the cabinet ([](jsc:monitors)).
+3. Give it a screen: dock an I/O Module and a Console Module on one of its sides, and use a peripheral cable on the Console Module ([](jsc:mainframe_modules)). The Quince Mainframe takes no modules, so a monitor goes against it, or on a peripheral cable ([](jsc:monitors)).
 4. Press its power button, and install a system on one of its disks, such as MC-NET, as on any computer ([](jsc:installing), [](jsc:mc_net)). Until then the Mainframe takes no Operations: it refuses each one, and says why.
 5. Join it to the routers and the racks with the backbone cable of its era, or of an older era ([](jsc:first_network)). It takes no access cable: run your computers' access cables to a router, and the backbone from the router to the Mainframe.
 
@@ -107,7 +107,7 @@ Table: The makers' Mainframes
 
 All of them but the IMB Exa Mainframe are closed hardware. Each takes only the boards of its own line, and no other Mainframe takes those boards. A Hyperdome also takes the later boards of its line: the Legacy Hyperdome takes the Transition's sx2000 cell, and the Hyperdome 2 takes the Standard's i4 cell and the Advanced's i6 cell. Processors and memory always go with the board's own era, so an sx2000 cell takes Transition processors and memory. The Starflare's UltraSPARK modules stand in their own connectors on the board, and the Quince Mainframe runs Quince's systems, Quince OS X Server among them.
 
-A Hyperdome has no FAILOVER switch, because its standby is inside it. Its cabinet is split in two partitions, and its screen shows both: when the system of the first goes down, the second brings the Mainframe back by itself after 5 seconds.
+A Hyperdome has no FAILOVER switch, because its standby is inside it. Its cabinet is split in two partitions, the left half of the board and the right. The second one stands by once it has a processor and memory of its own, and only then does the screen show it. When the system of the first goes down, the second brings the Mainframe back by itself after 5 seconds.
 
 ## How to make it
 

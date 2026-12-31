@@ -13,7 +13,7 @@ The Pakard NS16200 is a 2U rack server of the Transition era built never to stop
 
 ## Making a pair
 
-1. Make two NS16200 at the Transition bench, the case first and then the server from it ([](jsc:electronics_workbench)), and fit each with its parts, as any rack server ([](jsc:server_racks)): the Pakard zx2 Board, an Integra Itanic 2 of the Transition such as the Itanic 9050, DDR2 memory and a power supply. The zx2 drives no monitor by itself, so put a graphics card in as well. A board made at a bench needs its firmware first ([](jsc:computer_making_machines)).
+1. Make two NS16200 at the Transition bench, the case first and then the server from it ([](jsc:electronics_workbench)), and fit each with its parts, as any rack server ([](jsc:server_racks)): the Pakard zx2 Board, an Integra Itanic 2 of the Transition such as the Itanic 9050, DDR2 memory and a power supply. The zx2 drives no monitor by itself, so put a graphics card in as well: a PCI one, such as the Atrion Rave Pro, as its PCI Express slots are too narrow for the big cards. A board made at a bench needs its firmware first ([](jsc:computer_making_machines)).
 2. Put both in the same rack, with a disk in a bay of each. They take four of its eight units. The first two NS16200 from the top of the rack are the pair, and a KVM Switch lets your monitor choose between them ([](jsc:kvm_switch)).
 3. Install NonStop OS J06.14 on each, from its DVD, as any server's system ([](jsc:installing)).
 4. Switch both on. On the rack's screen, each server's card shows NEVERSTOP, with the partner it is paired with, and PAIR, which says "in step". The PAIR lamp under its power button is green.
@@ -26,6 +26,21 @@ making: jsc:pakard_ns16200_case
 ```recipes
 type: jsc:transition_electronics
 making: jsc:pakard_ns16200
+```
+
+## Installing NonStop OS
+
+The installer is called SYSTEM GENERATION. It is a green screen worked with the keyboard, with its keys written along the foot.
+
+1. Choose the volume that becomes `$SYSTEM` with [[Up]] and [[Down]], and press [[F1]]. If the disk holds something, the screen warns you, and a second [[F1]] takes it away.
+2. Type what the node is called, and press [[F1]].
+3. Wait for the five steps. Each is told for CPU 0 and CPU 1, the two processors of the server, and the box under them shows both halves of the mirrored volume as they fill. You can leave the monitor meanwhile.
+4. Press [[F1]] to load the system.
+
+[[F3]] leaves the installer before the copy begins.
+
+```drawing jsc:installer 97 System generation, with both halves of the volume half full.
+{"system":"jsc:nonstop_os","page":"copy","at":52}
 ```
 
 ## When one goes down

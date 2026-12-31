@@ -9,6 +9,7 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.machine.MachineJournals;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PlayerMemory;
 import dev.jstech.computers.operation.payload.ScreenSessions;
@@ -154,6 +155,8 @@ final class MachineKernel {
         final CrashPage page = CrashPages.of(style, system.platform(), cause,
                 MachineCrash.facts(machine, system, phases.upFor(now), moment));
         final boolean dark = !machine.buildValid() || cause.cutsPower();
+        // Written before anything closes, while the system that fell is still the one the machine has.
+        MachineJournals.fell(machine, cause, moment);
         crash.begin(page, now, dark);
         if (dark) {
             // No computer is left to close down: the session ends now, and it owes a self-test once it is whole again.

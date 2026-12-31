@@ -17,6 +17,8 @@ import dev.jstech.core.text.TextKey;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The commands about the shell itself: what it knows, what it says and how it is left.
@@ -47,6 +49,8 @@ final class ShellCommands {
         private static final TextKey DOS_EXAMPLE = TextKey.of("jsc.cli.shell.help.example.dos",
                 "MC-DOS's help, opened on the page of dir");
         private static final TextKey NO_SUCH = TextKey.of("jsc.cli.shell.help.no_such", "no such command: %s");
+        private static final TextKey STARTS = TextKey.of("jsc.cli.shell.help.starts",
+                "a program of this machine; type %s to start it");
         private static final TextKey ALSO = TextKey.of("jsc.cli.shell.help.also", "  also: %s");
         private static final TextKey COMMANDS = TextKey.of("jsc.cli.shell.help.commands", "commands");
         private static final TextKey DETAILS =
@@ -101,7 +105,14 @@ final class ShellCommands {
             if (ctx.hasArgs()) {
                 final ICliCommand command = ctx.shell().find(ctx.arg(0), ctx.computer());
                 if (command == null || !command.available(ctx.computer())) {
-                    ctx.out().error(NO_SUCH.with(ctx.arg(0)));
+                    // A program of the machine's is started by its word too, though it is no command of the shell.
+                    final Text program = ctx.computer().programNamed(ctx.arg(0));
+                    if (program != null) {
+                        ctx.out().line(program);
+                        ctx.out().dim(STARTS.with(ctx.arg(0)));
+                    } else {
+                        ctx.out().error(NO_SUCH.with(ctx.arg(0)));
+                    }
                     return;
                 }
                 /*
@@ -179,9 +190,12 @@ final class ShellCommands {
         private static final String ESCAPES = "-e";
         /** How many columns apart a terminal's tab stops are. */
         private static final int TAB = 8;
+        /* The DOS family's own reads the line as typed, marks and quotes and all (DosEchoCommand). */
+        private static final Set<Platform> SYSTEMS = CommandScope.EVERY_SYSTEM.stream()
+                .filter(platform -> !CommandScope.DOS_SYSTEMS.contains(platform)).collect(Collectors.toSet());
 
         @Override public CommandScope scope() {
-            return CommandScope.everywhere();
+            return CommandScope.on(SYSTEMS);
         }
 
         @Override public String name() {
@@ -257,10 +271,6 @@ final class ShellCommands {
 
         @Override public CommandGroup group() {
             return CommandGroup.MACHINE;
-        }
-
-        @Override public List<String> aliases() {
-            return List.of("ver");
         }
 
         @Override public Text summary() {
@@ -354,7 +364,8 @@ final class ShellCommands {
             if (result.ok()) {
                 ctx.out().ok(result.message());
             } else {
-                ctx.out().error(result.message());
+                // With no session to leave it is this shell that ends, and its window with it where it has one.
+                ctx.shell().giveTerminal(new CliShell.HandOver(CliShell.HandOver.CLOSE, name()));
             }
         }
     }

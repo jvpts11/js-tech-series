@@ -101,10 +101,9 @@ final class FilesAppView implements IMobileAppView {
         final IAppKit kit = page.kit();
         final FilesState at = page.session().files();
         float y = top;
-        for (int n = Math.min(page.frame().scroll(), Math.max(0, files.size() - 1)); n < files.size(); n++) {
-            if (y + kit.rowPitch() > page.bottom() - 60 && !there || y + kit.rowPitch() > page.bottom() - 12) {
-                break;
-            }
+        final int rows = Math.max(1, (int) ((page.bottom() - (there ? 12 : 60) - y) / kit.rowPitch()));
+        final int from = page.firstRow(files.size(), rows);
+        for (int n = from; n < files.size() && n < from + rows; n++) {
             final FileRow file = files.get(n);
             y = kit.row(c, y, null, file.path().substring(file.path().lastIndexOf('/') + 1),
                     MobileTexts.say(KILOBYTES.with(Math.max(1, file.chars() / KILOBYTE))), Tone.DIM,

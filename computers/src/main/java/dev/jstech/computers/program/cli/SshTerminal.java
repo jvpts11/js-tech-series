@@ -10,15 +10,21 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.machine.RemoteComputerService;
+import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.VirtualHosts;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.remote.ShellSessions;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wan.WanFederation;
+import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -74,7 +80,13 @@ public final class SshTerminal {
     @Nullable
     public static Session open(final IComputerTerminalHost host, final ServerLevel level) {
         final Session session = reached(host, level);
-        return session != null && session.alive() && (session.zoneOf(host) || session.letIn()) ? session : null;
+        if (session == null || !session.alive()
+                || !session.zoneOf(host) && (!session.letIn() || !wayStands(host, level))) {
+            return null;
+        }
+        // The computer at the other end lists the session among its processes, so it is told who has one open.
+        ShellSessions.seen(host);
+        return session;
     }
 
     /**
@@ -91,13 +103,24 @@ public final class SshTerminal {
         final GuestKey guest = console.sshGuest();
         // A login into one of the machine's own zones never leaves it, wherever the machine is.
         if (guest != null && guest.zone() && host instanceof BlockEntity self && self.getBlockPos().equals(at)) {
-            return new Session(host, console.sshSlot(), guest);
+            return new Session(host, console.sshSlot(), guest, ptyOf(host));
         }
-        // The computers of a network linked from another dimension stand in that one.
-        final NetworkUuid network = host.networkUuid();
+        // The computers of a network linked from another dimension, or federated with one there, stand in that one.
+        final NetworkUuid network = console.sshNetwork() != null ? console.sshNetwork() : host.networkUuid();
         final ServerLevel there = network == null ? level : DataWires.homeOf(level, network);
         return Loaded.blockEntity(there, at) instanceof IComputerTerminalHost remote
-                ? new Session(remote, console.sshSlot(), guest) : null;
+                ? new Session(remote, console.sshSlot(), guest, ptyOf(host)) : null;
+    }
+
+    /*
+     * Whether the way to the computer the session at {@code host} reaches still stands: one on a federated network is
+     * reached for as long as the federation is and that network lets this one call its computers.
+     */
+    private static boolean wayStands(final IComputerTerminalHost host, final ServerLevel level) {
+        final NetworkUuid far = host.console().sshNetwork();
+        final NetworkUuid own = host.networkUuid();
+        return far == null || own != null && WanFederation.of(level).path(own, far, level.getGameTime())
+                .filter(path -> path.allows(WanRight.CALL)).isPresent();
     }
 
     /** Runs {@code body} as what {@code session} reaches, or as the machine the player is at when there is none. */
@@ -105,17 +128,62 @@ public final class SshTerminal {
         return session == null ? body.get() : session.run(body);
     }
 
+    /** The machine reached by {@code session} has a clean terminal for it: nothing of one of that number before it. */
+    public static void freshAt(final Session session) {
+        session.run(() -> {
+            final ComputerConsoleState console = session.terminal().console();
+            if (console != null && session.pty() != AtTerminal.PROMPT) {
+                console.terminals().end(session.pty());
+                console.locations().end(session.pty());
+            }
+            return null;
+        });
+    }
+
+    /*
+     * The number of the terminal the far machine gives a session opened at the terminal of {@code host} being spoken
+     * for, as a real one gives each login a terminal of its own: the same for as long as the session is open, and
+     * never the far machine's own prompt, which whoever stands at it goes on having to themselves.
+     */
+    private static int ptyOf(final IComputerTerminalHost host) {
+        final BlockEntity block = host instanceof BlockEntity self ? self : null;
+        final int made = Objects.hash(block == null ? 0L : block.getBlockPos().asLong(),
+                block == null || block.getLevel() == null ? "" : block.getLevel().dimension().location(),
+                host instanceof IServerHost rack ? rack.soleComputerSlot() : -1, AtTerminal.now());
+        return made == AtTerminal.PROMPT || made == DesktopShellOutputPayload.EVERYWHERE ? 1 : made;
+    }
+
     /**
      * Where a session's lines run: a machine, its server in row {@code slot} when it is a rack (-1 for a machine of
      * its own), and inside it its guest {@code guest} (null for the machine itself).
+     *
+     * @param pty the terminal of that machine the session is
      */
-    public record Session(IComputerTerminalHost terminal, int slot, @Nullable GuestKey guest) {
+    public record Session(IComputerTerminalHost terminal, int slot, @Nullable GuestKey guest, int pty) {
 
-        /** Runs {@code body} as the computer the session reaches: the rack addressing its server, the guest focused. */
+        /** One that speaks for whatever terminal is being spoken for. */
+        public Session(final IComputerTerminalHost terminal, final int slot, @Nullable final GuestKey guest) {
+            this(terminal, slot, guest, AtTerminal.now());
+        }
+
+        /**
+         * Runs {@code body} as the computer the session reaches, at its own terminal there: the rack addressing its
+         * server, the guest focused.
+         */
         public <T> T run(final Supplier<T> body) {
-            final Supplier<T> inside = guest == null || !(terminal instanceof IOsHost machine) ? body
-                    : () -> machine.asGuest(guest, body);
+            final Supplier<T> here = () -> AtTerminal.of(pty, body);
+            final Supplier<T> inside = guest == null || !(terminal instanceof IOsHost machine) ? here
+                    : () -> machine.asGuest(guest, here);
             return slot >= 0 && terminal instanceof IServerHost rack ? rack.asUnit(slot, inside) : inside.get();
+        }
+
+        /**
+         * The shell of the computer the session reaches, in the dimension it stands in, which may not be {@code near},
+         * the one of the terminal. What it does is to be run within {@link #run}.
+         */
+        public ServerCliComputer shell(final ServerLevel near) {
+            return AtTerminal.of(pty, () -> new ServerCliComputer(terminal, terminal instanceof BlockEntity block
+                    && block.getLevel() instanceof ServerLevel own ? own : near));
         }
 
         /** The name of the computer the session reaches, as its prompt and the session's mark show it. */
@@ -151,7 +219,7 @@ public final class SshTerminal {
                                    final ICliComputer local) {
         final Session session = open(host, level);
         return session == null ? promptLine(local, local)
-                : session.run(() -> promptLine(local, new ServerCliComputer(session.terminal(), level)));
+                : session.run(() -> promptLine(local, session.shell(level)));
     }
 
     /**

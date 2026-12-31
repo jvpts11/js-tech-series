@@ -146,10 +146,10 @@ Table: Modes of File.Open
 > Check the path, or use File.TryRead to ask first without stopping.
 
 > [!PROBLEM] Write or Append gives false.
-> The disk has no room left, the drive has no disk in it, or the name is one the drive does not accept. A shared folder may be open for reading only. And a file holds at most 32,767 characters: start a second one when the first is full.
+> The disk has no room left, the drive has no disk in it, or the name is one the drive does not accept. A shared folder may be open for reading only. And a file holds at most 1,048,576 characters: start a second one when the first is full.
 
-> [!PROBLEM] Write gives false for a file ending in .log, .ini, .sh or .dat.
-> Those kinds of file belong to the system or to the programs that make them, and a program of yours cannot write them. So are pictures, music and compiled programs. Choose another ending, such as .txt, .csv or .cfg, or one of your own.
+> [!PROBLEM] Write gives false for a file ending in .dat, or for one of the system's own.
+> A program writes its own .log, .ini and .sh files, but not those the system keeps, such as the ones in its own folders. Nor does it write a .dat file, a picture, music or a compiled program, which are not text. Choose another name, or another ending, such as .txt, .csv or .cfg.
 
 > [!PROBLEM] Delete gives false for a .dat file.
 > A .dat file stands for the items the disk holds. Take them out with the Network Interactor ([](jsc:network_interactor)).
@@ -164,7 +164,7 @@ Table: Modes of File.Open
 > Check that the mode is one {{table:-1}} lists, that the path is not blank, and that a file read in mode r exists. A program may also hold only so many files at once: 8 on a Vintage machine, 20 on a Legacy machine and 64 on every other era. Close a file you no longer need. Program.LastError() says which of these it was.
 
 > [!PROBLEM] The program stops at Close, with a message about the file.
-> The text could not be written, and the message says why: the disk is full, or the file's ending is one of the system's.
+> The text could not be written, and the message says why: the disk is full, or the file is one of the system's.
 
 > [!PROBLEM] The program stops and says that the file was opened with "r", which does not write.
 > Open the file in a mode that writes, such as w, a or r+.

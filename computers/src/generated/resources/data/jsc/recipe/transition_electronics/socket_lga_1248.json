@@ -7,19 +7,19 @@
     },
     {
       "count": 30,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 1,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     },
     {
       "count": 1,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 1,
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     }
   ],
   "outputs": [

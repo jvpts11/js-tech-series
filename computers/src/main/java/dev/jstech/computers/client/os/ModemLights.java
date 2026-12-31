@@ -63,12 +63,12 @@ final class ModemLights implements ITrayIcon {
     @Override
     public boolean shown(final DesktopState desktop) {
         return desktop.dialUp() != null
-                && (desktop.panelStyle() == PanelStyle.FRAMES_XP || desktop.gnome2());
+                && (desktop.panelStyle() == PanelStyle.FRAMES_XP || desktop.clearlooks());
     }
 
     @Override
     public int width(final DesktopState desktop) {
-        if (desktop.gnome2()) {
+        if (desktop.clearlooks()) {
             return 6 + LAMP_W + 3 + desktop.textFont().width(online(desktop.dialUp())) + 3;
         }
         return SCREEN_W * 2 - 2;
@@ -78,7 +78,7 @@ final class ModemLights implements ITrayIcon {
     public void draw(final GuiGraphics g, final DesktopState desktop, final int x, final int panelY,
                      final int textColor) {
         final Colours c = COLOURS.get();
-        if (desktop.gnome2()) {
+        if (desktop.clearlooks()) {
             // The applet: a box on the top panel, the receive lamp over the send lamp, and the time online.
             final int w = width(desktop);
             final int y = panelY + (DesktopScreen.TASKBAR_H - 12) / 2;
@@ -101,7 +101,7 @@ final class ModemLights implements ITrayIcon {
         if (call == null) {
             return List.of();
         }
-        if (desktop.gnome2()) {
+        if (desktop.clearlooks()) {
             return List.of(GameText.resolve(APPLET_UP), GameText.resolve(APPLET_LINE.with(bps(call),
                     online(call))));
         }

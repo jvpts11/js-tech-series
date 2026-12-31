@@ -14,17 +14,20 @@ import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.block.SeismicStationBlock;
+import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.SeismicStationBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.cluster.ClusterBook;
+import dev.jstech.computers.cluster.GroupInstalls;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.neural.NeuralFiles;
 import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.neural.SupercomputerTraining;
+import dev.jstech.computers.operation.payload.supercomputer.AnswerText;
 import dev.jstech.computers.operation.payload.supercomputer.ClusterAnswers;
 import dev.jstech.computers.operation.payload.supercomputer.SeismicAnswers;
 import dev.jstech.computers.os.IOsHost;
@@ -33,8 +36,11 @@ import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.iql.query.QueryEvaluator;
+import dev.jstech.computers.seismic.OreCells;
+import dev.jstech.computers.seismic.SameOre;
 import dev.jstech.computers.seismic.SeismicSurvey;
 import dev.jstech.computers.seismic.SeismicSurveys;
+import dev.jstech.computers.seismic.SurveyView;
 import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobState;
 import dev.jstech.computers.slurry.Slurry;
@@ -44,6 +50,7 @@ import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.top500.Top500;
 import dev.jstech.computers.weather.NetworkForecasts;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import dev.jstech.testkit.gametest.GameTestPlayers;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
@@ -61,6 +68,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -172,6 +180,90 @@ public final class SupercomputerWorkGameTests {
                     helper.assertTrue(!research.queued() && research.refusal() == Slurry.Refusal.NOT_YET,
                             "a kind the queue does not take yet is refused as such");
                     helper.assertTrue(Slurry.jobs(level, network(helper)).isEmpty(), "nothing refused is queued");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * What is refused says why: a five-day forecast how many nodes it needs and how many there are, one sent to a
+     * name nobody goes by that there is no such machine, rather than going to another.
+     */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void slurry_saysWhyItRefusesAForecast(final GameTestHelper helper) {
+        placeSupercomputer(helper, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final Slurry.Submission far = NetworkForecasts.runFor(level, network(helper), "", 5, null);
+                    final String why = far.said().english();
+                    helper.assertTrue(far.refusal() == Slurry.Refusal.TOO_SMALL
+                                    && why.contains(Integer.toString(NetworkForecasts.NODES))
+                                    && why.contains(Supercomputers.name(level, hubAt(helper)) + " has " + NODES),
+                            "it names the nodes it needs and the nodes there are; said " + why);
+                    final Slurry.Submission nobody = NetworkForecasts.runFor(level, network(helper), "nobody", 1, null);
+                    helper.assertTrue(!nobody.queued() && nobody.said().english().contains("nobody"),
+                            "a name nobody goes by is refused by that name; said " + nobody.said().english());
+                    helper.assertTrue(NetworkForecasts.runFor(level, network(helper), "", 1, null).queued(),
+                            "a day ahead takes one node, and with no name it goes to the first machine");
+                })
+                .thenSucceed();
+    }
+
+    /** A job over is an alert of the machine it ran on, until its network turns alerts of jobs off. */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void alerts_aFinishedJobIsToldUntilJobsAreTurnedOff(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, true);
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final Slurry.Submission sent = Slurry.submit(helper.getLevel(), network(helper), hubAt(helper),
+                            JobKind.WEATHER, "1", 1, TINY_WORK, "", UUID.randomUUID());
+                    helper.assertTrue(sent.queued() && sent.job() != null, "the job is queued");
+                    id[0] = sent.job().id();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(state(helper, id[0]) == JobState.DONE, "the job finished"))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final String machine = Supercomputers.name(level, hubAt(helper));
+                    helper.assertTrue(alerts(helper, rack).stream().anyMatch(cells -> cells[3].equals(machine)
+                                    && AnswerText.read(cells[6]).english().contains("Job " + id[0] + " finished")),
+                            "the Alerts tab tells of the job on " + machine);
+                    ClusterBook.alertOn(level.getServer(), network(helper), ClusterBook.Alerts.JOB, false);
+                    helper.assertTrue(alerts(helper, rack).stream().noneMatch(cells -> AnswerText.read(cells[6])
+                            .english().contains("finished")), "with jobs turned off it tells of none");
+                })
+                .thenSucceed();
+    }
+
+    /** A program a group's machine cannot take is an alert of that machine, by its own name. */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void alerts_anInstallPassedOverNamesItsMachine(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(network(helper) != null
+                        && rack.unitHost(0).nodeUuid() != null, "the first node is on the network, with no system yet"))
+                .thenExecute(() -> helper.assertTrue(GroupInstalls.start(helper.getLevel(), network(helper),
+                        GroupInstalls.Mode.INSTALL, "web", Programs.DATA_COMPRESSOR, "mirror",
+                        List.of(new GroupInstalls.Target("web-b.net-1.jsnet", level -> rack.unitHost(0))), 1),
+                        "the install starts"))
+                .thenWaitUntil(() -> helper.assertTrue(alerts(helper, rack).stream().anyMatch(cells ->
+                        cells[3].equals("web-b")), "the machine passed over is named in its own column"))
+                .thenSucceed();
+    }
+
+    /** A node goes by the hostname its system was given, in the cluster as in the list of every machine. */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void nodeName_isTheHostnameSetInItsSystem(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeSupercomputer(helper, true);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(rack.consoleOf(0) != null && rack.consoleOf(0).setChosenHostname("hpc-1"),
+                            "the first node takes the hostname");
+                    helper.assertValueEqual(ClusterManagementComputerBlockEntity.nodeName(rack, 0), "hpc-1",
+                            "what the cluster calls the node");
+                    helper.assertValueEqual(rack.hostnameOf(0), "hpc-1", "what the network calls it");
                 })
                 .thenSucceed();
     }
@@ -322,6 +414,53 @@ public final class SupercomputerWorkGameTests {
                 .thenSucceed();
     }
 
+    /** The viewer is told of an ore body where it lies in the world, wherever the survey's square is. */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void seismic_anOreBodyIsToldWhereItLiesInTheWorld(final GameTestHelper helper) {
+        placeSupercomputer(helper, true);
+        final ServerPlayer viewer = GameTestPlayers.join(helper, "prospector");
+        final int[] survey = {0};
+        final int[] id = {0};
+        helper.startSequence()
+                .thenWaitUntil(() -> assertReady(helper, NODES))
+                .thenExecute(() -> {
+                    final ServerLevel level = helper.getLevel();
+                    final SeismicSurvey written = SeismicSurveys.write(level, network(helper), new SeismicSurvey(0,
+                            "rig-2", 65, -341, 32, 64, level.getDayTime(), List.of("minecraft:diamond_ore"),
+                            List.of(OreCells.pack(18, 11, -52, 0)), 0.0, 0, "", 0));
+                    survey[0] = written.id();
+                    final Slurry.Submission sent = Slurry.submit(level, network(helper), hubAt(helper),
+                            JobKind.SEISMIC, written.fileName(), NODES, TINY_WORK, Integer.toString(written.id()),
+                            null);
+                    helper.assertTrue(sent.queued() && sent.job() != null, "its imaging is queued");
+                    id[0] = sent.job().id();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(state(helper, id[0]) == JobState.DONE, "the imaging finished"))
+                .thenExecute(() -> {
+                    final SeismicAnswers.Answer answer = SeismicAnswers.answer(helper.getLevel(), network(helper),
+                            asking(helper), SeismicAnswers.SURVEY, survey[0] + "|", viewer);
+                    final SurveyView view = SurveyView.read(answer.rows(), answer.numbers()).orElseThrow();
+                    final SurveyView.Body body = view.bodies().getFirst();
+                    final SurveyView.Cell cell = view.cells().getFirst();
+                    helper.assertTrue(body.x() == 83 && body.y() == -52 && body.z() == -330,
+                            "the body is at 83 -52 -330; told " + body);
+                    helper.assertTrue(cell.x() == body.x() && cell.y() == body.y() && cell.z() == body.z(),
+                            "where its one block is; told " + cell);
+                    GameTestPlayers.leave(viewer);
+                })
+                .thenSucceed();
+    }
+
+    /** An ore in deepslate is counted with the same ore in stone, and another ore apart. */
+    @GameTest(template = ARENA)
+    public static void sameOre_isOneWhateverRockItLiesIn(final GameTestHelper helper) {
+        final String iron = SameOre.idOf(Blocks.IRON_ORE);
+        helper.assertValueEqual(SameOre.idOf(Blocks.DEEPSLATE_IRON_ORE), iron, "iron in deepslate");
+        helper.assertFalse(SameOre.idOf(Blocks.GOLD_ORE).equals(iron), "gold is another ore");
+        helper.assertValueEqual(SameOre.idOf(Blocks.STONE), "minecraft:stone", "what is no ore goes by its own id");
+        helper.succeed();
+    }
+
     // The Cluster Manager's answers
 
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
@@ -343,6 +482,9 @@ public final class SupercomputerWorkGameTests {
                             rack.unitHost(0), ClusterAnswers.SUBMIT, "WEATHER|" + name + "|", null);
                     helper.assertTrue(usual != null && !usual.ok(),
                             "with no days typed it asks for the usual five, more nodes than this machine has");
+                    helper.assertTrue(usual.rows().getFirst().startsWith("N|") && AnswerText.read(
+                                    usual.rows().getFirst().substring(2)).english().contains(name + " has " + NODES),
+                            "and it is told why, first of all; got " + usual.rows());
                     final SeismicAnswers.Answer listed = ClusterAnswers.answer(level, network(helper),
                             rack.unitHost(0), ClusterAnswers.JOBS, "", null);
                     helper.assertTrue(listed != null && listed.ok(), "JOBS answers");
@@ -463,7 +605,54 @@ public final class SupercomputerWorkGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A TRAIN that cannot be taken says which of its parts is wrong, and the same one is not taken twice while the
+     * first waits: its nodes would give their time to teach what is learned already.
+     */
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
+    public static void slurry_saysWhyItRefusesATrainAndTakesTheSameOneOnce(final GameTestHelper helper) {
+        // With no system on its nodes the machine is never ready, so what is sent stays in the queue.
+        placeSupercomputer(helper, false);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(network(helper) != null
+                        && hubAt(helper).clusterNodes().size() == NODES, "the cluster's two nodes are on the network"))
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerLevel level = helper.getLevel();
+                    final NodeUuid via = mainframe(helper).nodeUuid();
+                    final ModelFile model = ModelFile.create(UUID.randomUUID(), TRAINED, "", "", Architecture.MLP,
+                            100_000L, 4_096L).writing(ModelFile.WRITTEN);
+                    helper.assertTrue(NeuralFiles.write(level, network(helper), via, MODEL_FILE, model.write())
+                            && NeuralFiles.write(level, network(helper), via, DATASET_FILE,
+                            DatasetFile.ofItems(STONE, SAMPLES, 0L, "").write()),
+                            "the model and the dataset are there");
+                    NeuralState.of(level.getServer()).seeModel(network(helper), via, MODEL_FILE, model);
+                    helper.assertTrue(train(helper, "nobody", DATASET_FILE).said().english().contains("nobody"),
+                            "a model that is not there is named");
+                    helper.assertTrue(train(helper, TRAINED, "datasets/none.ds").said().english()
+                            .contains("datasets/none.ds"), "a dataset that is not there is named by its path");
+                    final Slurry.Submission first = train(helper, TRAINED, DATASET_FILE);
+                    helper.assertTrue(first.queued(), "the first is queued; said " + first.said().english());
+                    final Slurry.Submission again = train(helper, TRAINED, DATASET_FILE);
+                    helper.assertTrue(again.refusal() == Slurry.Refusal.QUEUED_ALREADY
+                                    && again.said().english().contains("Job " + first.job().id()),
+                            "the same again is told of the first; said " + again.said().english());
+                })
+                .thenSucceed();
+    }
+
     // fixtures
+
+    /* A TRAIN of {@code model} on {@code dataset}, a path on the Mainframe's disk, sent to both nodes. */
+    private static Slurry.Submission train(final GameTestHelper helper, final String model, final String dataset) {
+        return SupercomputerTraining.run(helper.getLevel(), network(helper), hubAt(helper), model, dataset,
+                mainframe(helper).nodeUuid(), NODES, null);
+    }
+
+    /* The rows of the Alerts tab, asked from the rack's first server, each in its cells. */
+    private static List<String[]> alerts(final GameTestHelper helper, final ServerRackBlockEntity rack) {
+        return ClusterAnswers.answer(helper.getLevel(), network(helper), rack.unitHost(0), ClusterAnswers.ALERTS, "",
+                null).rows().stream().filter(row -> row.startsWith("A|")).map(row -> row.split("\\|", -1)).toList();
+    }
 
     /** A running Mainframe and the two bandwidth cables of the backbone. */
     private static void placeBackbone(final GameTestHelper helper) {

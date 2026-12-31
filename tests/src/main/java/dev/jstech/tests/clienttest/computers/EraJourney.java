@@ -10,6 +10,7 @@ package dev.jstech.tests.clienttest.computers;
 import dev.jstech.computers.client.AbstractMachineAssemblyScreen;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.client.FirmwareScreen;
+import dev.jstech.computers.client.InstallerScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
@@ -144,6 +145,12 @@ final class EraJourney {
     /** Done once the firmware's Setup is up; until then presses DEL every so often, through the self-test. */
     static BooleanSupplier intoSetup(final ClientTestContext ctx) {
         return new Pressing(ctx, GLFW.GLFW_KEY_DELETE, () -> ctx.openScreen(FirmwareScreen.class) != null);
+    }
+
+    /** The same, or once the installer is up: a machine with nothing on its disks starts from the medium in it. */
+    static BooleanSupplier intoSetupOrInstaller(final ClientTestContext ctx) {
+        return new Pressing(ctx, GLFW.GLFW_KEY_DELETE, () -> ctx.openScreen(FirmwareScreen.class) != null
+                || ctx.openScreen(InstallerScreen.class) != null);
     }
 
     /* Presses a key every half second while a screen is up, until what it waits for is so. */

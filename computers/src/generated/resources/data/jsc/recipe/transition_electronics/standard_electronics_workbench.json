@@ -7,7 +7,7 @@
     },
     {
       "count": 4,
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     },
     {
       "count": 1,
@@ -19,11 +19,11 @@
     },
     {
       "count": 2,
-      "item": "jscore:calcium_fluoride_lens"
+      "tag": "c:lenses/calcium_fluoride"
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   ],
   "outputs": [

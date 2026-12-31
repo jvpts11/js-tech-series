@@ -215,6 +215,21 @@ public final class DeviceManagerApp implements IDesktopApp {
         ClientDeviceMaps.listen(this.host, this.listener);
     }
 
+    /** How the tree is seen and folded, what is picked in it, and the device whose properties are up. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.one("view", () -> this.view, this::showView, DeviceRows.View.values())
+                .words("folded", () -> this.folded, told -> {
+                    this.folded.clear();
+                    this.folded.addAll(told);
+                    this.rebuild();
+                })
+                .whole("device", () -> this.selectedDevice, told -> this.selectedDevice = told)
+                .text("row", () -> this.selectedKey, told -> this.selectedKey = told)
+                .whole("properties", () -> this.propertiesOf, told -> this.propertiesOf = told)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
+    }
+
     @Override
     public void onClosed() {
         ClientDeviceMaps.forget(this.listener);
@@ -773,8 +788,12 @@ public final class DeviceManagerApp implements IDesktopApp {
                         final TextKey key, final boolean enabled) {
         final int x = this.left + rx;
         final int y = this.top + ry;
-        final boolean hot = enabled && inside(this.mouseX, this.mouseY, x, y, w, DeviceManagerLayout.BUTTON_H);
-        this.skin.button(g, font, x, y, w, DeviceManagerLayout.BUTTON_H, "", hot, false, false);
+        if (enabled) {
+            this.skin.button(g, font, x, y, w, DeviceManagerLayout.BUTTON_H, "",
+                    inside(this.mouseX, this.mouseY, x, y, w, DeviceManagerLayout.BUTTON_H), false, false);
+        } else {
+            this.skin.deadButton(g, x, y, w, DeviceManagerLayout.BUTTON_H);
+        }
         final String label = GameText.resolve(key);
         Texts.small(g, font, label, x + (w - Texts.smallWidth(font, label)) / 2,
                 y + (DeviceManagerLayout.BUTTON_H - DeviceManagerLayout.TEXT_H) / 2, enabled ? this.skin.text()

@@ -1,0 +1,27 @@
+{
+  "type": "jsc:exa_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "tag": "c:sheets/pvc"
+    },
+    {
+      "count": 3,
+      "item": "jsc:ferrite"
+    },
+    {
+      "count": 1,
+      "tag": "c:sheets/polycarbonate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:memory_chip_exa"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:lto10_tape"
+    }
+  ]
+}

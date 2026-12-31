@@ -21,6 +21,12 @@ class WeatherLayoutTest {
     }
 
     @Test
+    void settings_noFieldTouchesTheNextAtTheWindowsSize() {
+        final GuiLayout layout = WeatherLayout.settings(WeatherLayout.WIDTH, WeatherLayout.HEIGHT);
+        assertTrue(layout.isClean(), () -> "overlaps " + layout.overlaps() + ", outside " + layout.outOfBounds());
+    }
+
+    @Test
     void cardX_theLastCardFitsTheWindow() {
         assertTrue(WeatherLayout.cardX(WeatherLayout.DAYS - 1) + WeatherLayout.CARD_W <= WeatherLayout.WIDTH);
     }

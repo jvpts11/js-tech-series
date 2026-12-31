@@ -51,6 +51,41 @@ setup is saved, which starts the machine over.
   the same monitor; `reboot --firmware` enters the setup.
 - The Server Router and the switches are firmware appliances: they never install a system.
 
+### The firmwares no PC ever had
+
+A machine whose maker wrote its own firmware is set up there, and nothing of a PC's is on its glass. All that can be
+changed in a PC's setup can be changed in each of these, in its own way: what the machine starts from first, whether it
+starts by itself, starting something once, installing, erasing a disk and, on a server, its array. None of them tunes the
+processor, which only the Personal Computers do.
+
+| Machines | Firmware | How it is used |
+| --- | --- | --- |
+| Sun's, with a SPARC processor | **OpenBoot** | the `ok` prompt: `boot`, `probe-scsi`, `printenv`, `setenv`, `devalias`, `format`, `raid`, `reset-all`, `power-off` |
+| Pakard's Hyperdomes | the **boot console** | a menu of commands of which only the capitals need typing: `BOot`, `PAth`, `SEArch`, and the Configuration, Information and Service menus |
+| Pakard's other Itanics | the **EFI Boot Manager** | a list, with the machine read out beside it; B orders the disks, S sets a server's array |
+| IMB's Mainframes up to the Transition | the **operator's console** | a panel filled in: the address to load from, how, and which system of the disk; the function keys do the rest |
+| IMB's Mainframes from the Standard on | the **Hardware Management Console** | the partition, what can be done to it, its disks and what the hardware reports |
+| Quince's | each generation's own ([Quince](quince.md)) | |
+
+- **It stands there.** A machine at one of these has started nothing. It gets there because a key was pressed during its
+  self-test, because it was asked for from its system, because it found nothing to start, or because it was told never
+  to start by itself (`auto-boot? false`, `AUto OFF`, AUTOMATIC LOAD NO). It waits until it is told what to start, and
+  goes on from there with no second self-test; it is still there when the world is opened again.
+- One that stands there only because nothing could be started goes on by itself once there is something: a system on a
+  disk, a medium in a drive. One that was told to stop does not.
+- **Its self-test is that same screen coming up:** the banner with the memory being counted, the cells being tested, the
+  panel with its storage being cleared, the partition being activated, the Boot Manager counting down to its first line.
+  Any key stops the machine there.
+- **Starting once** leaves the order alone. A server in a rack is the exception: it starts from no other disk than the
+  first of its order, so starting it from another puts that one first.
+- **The Hyperdome's two halves are its cells.** The first with a processor and memory is the machine; the second shows as
+  empty until it has both, and then stands by to take the work over.
+- **On the Hardware Management Console** a common Mainframe is one partition with all there is in it. *Activate* tests it
+  all and loads what it loads by itself; *Load* starts from a device now, or through the self-test with the memory
+  cleared first; *Stop* cuts the power; *Reset* only tests it again. It reports a load that failed, a supply that is
+  worn, a trip for heat and the bays with no disk.
+- A machine's serial number, host ID and network address are worked out from its name, so they are always the same ones.
+
 ## Kernels
 
 A system sits on a **kernel**, which decides how time is shared, how files are kept and which family of shell it speaks.
@@ -131,8 +166,8 @@ There are three ways:
 first machine of a network could never have had Arch or Gentoo if theirs came from one. Arch's disc carries the base,
 the kernel and GRUB, as its own core images did; Gentoo's the stage 3 (in `/mnt/cdrom/stages`), a snapshot of the
 package tree and the sources of the kernel and GRUB, as its universal discs did. What comes from a Mirror, during the
-install or after it, is the rest: desktops, programs, and anything newer than the disc (`emerge --sync`, `@world`). The machine just installed
-can become that Mirror, filled from the same disc ([Programs](programs.md)).
+install or after it, is the rest: desktops, programs, and anything newer than the disc (`emerge --sync`, `@world`). The
+machine just installed can become that Mirror, filled from the same disc ([Programs](programs.md)).
 
 The disc's shell takes several commands on a line, joined with `&&` or a semicolon. An install left halfway comes back
 with the world, on a disk with no system yet too, and goes on with the command it had reached (*changed 2026-12-24*).
@@ -149,7 +184,20 @@ them ask for every step of the guide.
   Files and in programs.
 - The **shell** speaks its family's language: the DOS verbs or the POSIX commands, and every system has its own commands
   (the package managers, `uname`, `df`, `mkfs` or `format` with the system disk protected, `screenfetch`).
+- A text file holds up to a megabyte, the most a client and the server hand each other for one; the phones' programs keep
+  to 32,767 letters.
+- **A line of the shell** is read as the real one reads it. The Unixes take several commands, with `;`, `&&` and `||`,
+  `$?`, pipes, `>` and `2>`; what a command says is wrong goes to the screen and not to the pipe or the file. Commands
+  and `>` never make a folder that is not there, and a folder is copied only with `-r`. On Frames, `dir` has its
+  switches, `net view` lists the network's computers and what each shares, and `~` and the variables of the shell lead
+  to the home folder. `ssh computer command` runs one command there and prints here what it said.
+- **The journal:** each system keeps what happened to it, which a crash or a power cut does not erase: every start, why
+  the computer went down, its services, its programs and who came in over the network. It is read as each house reads
+  its own: `journalctl` and `last` on Linux, the logs under `/var` on the other Unixes, the **Event Viewer** on Frames
+  and the **Console** on a Quince.
 - The **terminal:** history kept **per computer**, line wrapping, the extended colour palette.
+- **A program takes the glass**, all 80 by 25 of it, from the first key it reads by itself, the first place it puts the
+  cursor or the first colour it chooses until it ends, over ssh as well, and gives it back as it was.
 - **Tab** finishes the word the caret is in, at every prompt that takes a computer's command line: the full-screen
   consoles, a live medium's shell included, the terminal windows and panels of the desktops, a command prompt of the
   MC-DOS Shell. In an ssh session, a zone or a guest it is that system's names that are offered. A program that has the
@@ -191,9 +239,65 @@ more; put back, it comes back. An add-on can register another operating space, a
 - JEI sits beside the monitor on every monitor screen, and the frame is an exclusion area.
 - Desktop effects drawn on the graphics card, and the Experience Index, are in [Hardware](hardware.md). The cursors are
   the system's, at the size of the real ones.
+- **Closing nothing means losing nothing:** a window tells the machine what it holds as it changes (the pages of an
+  editor, saved or not, a drawing, a letter, a request half written, a sum, a game half played, the page a browser is
+  on, the code nobody saved), in at most 20,000 letters. Whoever sits down next finds it as it was left, and whoever
+  looks at the monitor reads it there while it is written.
+- **The Start menu** is each Frames' own. Frames 95: a short list whose folders open beside one another; Frames XP: the
+  programs started the most over the blue column of places, and a window of large buttons to leave by; Frames 7: the
+  same on glass, with a search at its foot; Frames 10: a list from A to Z beside tiles the player arranges, some of them
+  live; Frames 11: a pane with the pinned programs, every program a press away and the files opened last; Frames 12: the
+  same pane, asking Autopilot. Up to Frames 10 the programs stand in the folders their setup put them in, and one just
+  installed is marked until somebody starts it.
+- **The taskbar** keeps one button a program from Frames XP on. Pressed or rested on, that of a program with several
+  windows shows them: by their titles up to XP, and by their pictures from Frames 7 on.
+- **A file's menu** on Frames 11 has what is done most to it, cutting, copying, renaming, deleting, beside one another at
+  its head.
+- **GNOME, Plasma and Cinnamon** have, from the Standard on, the shells of their own years, each unlike the others:
+  - GNOME: a bar along the top with the clock in its middle and the calendar and the notices under it, quick settings at
+    its right, and **Activities**, which spreads the windows over the desks, with a search and every program behind its
+    grid;
+  - Plasma: a panel that floats from the Advanced on, **Kickoff** with its favourites, its places and its search, the
+    windows' names on the panel and four desks beside them;
+  - Cinnamon: the panel and the menu of Mint, with its categories, and a clock on the desk;
+  - each distribution brings its own wallpaper and mark, and each desktop its own **themes**, light, dark and in other
+    colours, picked in its own settings;
+  - their file managers have a face each: GNOME's Files with its path in the bar and Starred, Dolphin with its places,
+    its split and its information, Nemo with its tree and its status;
+  - before the Standard the three have the looks of those years: GNOME 1 and 2 with two panels, KDE 1 to 3 with their
+    big K, Cinnamon's not yet there.
+- A double click on a window's title fills the desktop with it, and the right button there opens the window's menu.
 - **Settings:** personalising (wallpaper, accent colour, light or dark theme, clock, taskbar), system, network (shares,
-  remote programs), disks, display, programs (uninstall), sound (volume and system sounds) and users, each desktop in
-  its own form (Frames 7's Control Panel by category, the Settings of Frames 10 and 11, CDE's Style Manager).
+  remote programs, the address), disks, display, programs (uninstall), sound (volume and system sounds), updates and
+  users. The same subjects everywhere, and no two systems find them the same way:
+  - Frames 95: a **Control Panel** of icons, each opening a window of tabs of its own, whose changes wait for OK or
+    Apply; Frames XP: the same by category, with its tasks beside; Frames 7: the glass Control Panel, viewed by category
+    or by icons; Frames 10: Settings as tiles, then a page of two columns; Frames 11: a list beside cards; Frames 12: a
+    home page that tells how the machine is, with Autopilot's switch, and icons of its own;
+  - GNOME: a list beside one page; KDE: System Settings, a list of icons whose changes wait for Apply; Cinnamon: a
+    window of small icons by section, and a **Themes** page; CDE: the Style Manager;
+  - Quince OS 9: **Control Panels**, small windows whose changes are made at once; Quince OS X: System Preferences, rows
+    of icons; quinceOS: System Settings, a list beside a page;
+  - Droidix: tiles that light up; ChromoOS: one long page, with About and Powerwash;
+  - a picture of the player's own, one drawn in Paint for example, hangs as the wallpaper from the page itself; Frames
+    95 and Quince OS 9 also have small **patterns** that repeat;
+  - **System Properties** (Frames) is a window of tabs in its system's own look, with remote access among them.
+- **Notices** come as each system gave them. Frames 95, CDE, OpenWindows and the classic Quinces had nothing that went by
+  itself: they say it in a window, and wait. Frames XP has its yellow balloon and Frames 7 a white one, over the status
+  area; Frames 10 a dark toast with Open and Dismiss; Frames 11 a card; Frames 12 a pane; GNOME a slip under its clock;
+  Plasma one over the end of its panel with the line of how long it stays; Cinnamon a dark one in the upper corner; Quince
+  OS X a dark slip under its menu bar; Droidix a pane down from the hour.
+- **The text editor** is each system's own, one program underneath, so a page written in one opens in any other:
+  - **Notepad** on every Frames, as it was in its year: File, Edit, Search and Help and no line under the page on 95;
+    Format and View, with the line and the column, from XP to 10; tabs in the title bar, a gear and a search that hangs
+    over the page on 11 and 12. Up to 10 it has one page to a window, and asks before another takes its place;
+  - GNOME's **Text Editor**, with no menus but the one under its three lines; **Kate**, with its tools down the side,
+    marks beside the lines changed and those saved, and the whole text small at its right; **xed** and its painted bar;
+    CDE's **Text Editor**, one page on cream paper, with Find/Change; the desks without one of theirs have a plain one;
+  - **SimpleText** (the classic Quince systems) and **TextPad** (Quince OS X on) write letters of another face, size,
+    colour or style and paragraphs to either side, their menus at the top of the screen. Such a page is saved as
+    **.rtf**, Rich Text; a .txt keeps the letters alone. An editor of plain text opens a .rtf, shows its words and keeps
+    its styles when it saves it. SimpleText's Sound menu reads the page aloud.
 - **Device Manager** (Frames): the machine's hardware and each port it has, what is linked to each, what is free, and a
   device turned off or on again.
 - Each desktop's **Task Manager**: [Interface](interface.md).
@@ -323,7 +427,8 @@ the kernel ignores a kill of init from the system; here it is what it would do i
   (the installation type, the divider beside another system, who you are, the copy, the end), with no language,
   keyboard or time zone to ask. Mint goes on ext4 with a swap as big as the memory, beside another system by
   shrinking its partition with the divider, and its password waits for the accounts; the name shown is the player's,
-  the user `player`. Packages through `apt`, the
+  the user `player`. **Something else** is a table of the disks to make, change and delete partitions on, and to put
+  the system and its folders on them ([Storage devices](storage-devices.md)). Packages through `apt`, the
   store, and two programs of its own, by Spearmint Linux: the **Software Manager**, Mint's store on the Mirror's
   catalogue, by Mint's categories with Network and Desktops, with no ratings, a featured row and the newest
   arrivals; and the **Update Manager**, which applies a program at once and the desktop the next time it starts, its
@@ -371,12 +476,34 @@ the kernel ignores a kill of init from the system; here it is what it would do i
     from what the game knows, acting inside the computer and asking before it changes files; with J's Agents installed
     it may hand a question to the player's own provider. Frames 12 asks for a neural processor: without a strong one,
     its shell runs its basic look. Its own icons, Start, File Explorer and Settings; it comes up behind its four panes,
-    lit one after another with circles going out from them, and then signs in as Frames 10 does;
+    lit one after another with circles going out from them, and then signs in as Frames 10 does. Its **installer** is one
+    card in four steps, each disk drawn as a bar cut where its partitions are, and says at once whether Autopilot will
+    work; its **File Explorer** opens on icons, shows pictures by themselves and the way to the folder under its name,
+    and has a pane in which Autopilot says what the chosen file is, from what it reads in it; **Start** takes a
+    program's name or a question, suggests one thing to do now and keeps the last files; menus have small pictures; the
+    copy, the volume and the notices are panes of the same kind, light or dark;
   - **Droidix for PCs** (Exa), Doodle's desktop system, the same apps as the Droidix phones and tablets, from the one
-    Droidix Store, coming up as they do, the light running through its name;
+    Droidix Store, coming up as they do, the light running through its name, and asking who comes at every start. It
+    is plain and flat: solid panes, one accent colour of the player's choosing, icons that are one white shape on a
+    coloured round, a painted sunset behind; light as it comes, dark for whoever wants it. A thin line along the top has
+    the hour and the machine's signs, and both open one pane with the quick settings, the volume, the brightness, what
+    is playing and the notices. A bar at the foot has the button of the apps, a search, the apps kept there and the
+    open ones, and the button that spreads every window under the desks. The desk has the hour written large and
+    **widgets**, flat cards that tell the weather, how many machines of the network are up, how a craft goes and, for
+    whoever wants it, which machine is the hottest, each moved about, taken off and put back; its files lie at the
+    right and its apps in the **drawer**, whose search covers apps, Settings, files, the Store and the web at once and
+    whose foot locks, restarts or turns off. A window's icon opens its menu (halves, full screen, over the others,
+    another of it). A message is answered from its notice. It has no prompt. **Your phone** puts the Droidix phone the player carries on the screen, live
+    and worked with the mouse and the keys, wherever in the inventory it is; beside it are the player's messages, the
+    phone's pictures (kept on the computer with a click), its files and its apps, and a file let go over the window
+    goes to the phone: a song to its music, a picture to its gallery, a package to its files, a text to its notes. A
+    locked phone gives and takes nothing until it is unlocked there. What needs a phone (camera, maps, clock, alerts,
+    prospecting) is opened on the phone's own screen. Its installer asks the computer's name and the disk, on a pane
+    over its own desk, says what goes before it erases a disk that holds something, keeps the system that is there when
+    there is room beside it, and starts by itself when its ring is full;
   - **quinceOS 30**, the Quince's Exa system ([Quince](quince.md));
   - **NixOS** (Transition, its real first releases of 2006): immutable and declarative, the whole machine in one file,
-    its generations listed at boot to roll back to;
+    its generations listed at boot to roll back to ([NixOS](nixos.md));
   - **CachyOS** (Advanced): Arch-based, KDE by default; its packages, built for the newer x86-64 levels (v3 and v4),
     run faster on processors that have them and refuse an older one;
   - **Solarix**, Sun Mesosystems' (Solaris), one version an era: Solarix 2 (Vintage, OpenWindows with its banner, then
@@ -392,7 +519,14 @@ the kernel ignores a kill of init from the system; here it is what it would do i
     Foundation;
   - **PK-UX**, Pakard's UNIX, one version an era (11i v1.5 and v2 in the Legacy, v3 from the Transition), with CDE in
     Pakard's palette; an Itanic also runs Frames' Itanium editions (XP 64-bit, Server 2003 and 2008) and the Linux
-    distributions that had an IA-64 build (Debian Circle's and Red Cap's).
+    distributions that had an IA-64 build (Debian Circle's and Red Cap's). The two servers share the programs of XP and
+    of Frames 7 and wear a dress of their own, grey and dark, with the system's name in the corner. Server 2003 opens on
+    **Manage Your Server**, the roles the machine has (from the engines, services, shared folders and programs put in as
+    services on it, never switched on by hand), each with a way to what looks after it; Server 2008 on **Initial
+    Configuration Tasks**, what a new server needs and how each thing is set now. Server 2003's setup goes from XP's blue
+    pages to graphical ones of its own;
+  - **NonStop OS** is put on from its console, System Generation: the volume that becomes `$SYSTEM`, the node's name, and
+    each step told for both processors while the two halves of the mirrored volume fill.
 - **Frames' two shells**: the Frames with Megashell (7 and 10 as well as 11) also have the Command Prompt beside it,
   with their two kinds of script (batch files and Megashell's own) and the compatibility between them (Megashell runs a
   batch file through the Command Prompt); `diskmgmt.msc`, `taskmgr` and the like open their program from the prompt.

@@ -14,6 +14,7 @@ import dev.jstech.computers.gui.layout.BusLayout;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Grounds;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntConsumer;
 
 /**
  * The pieces a bus window is drawn from, in the skin bound for the frame: the small words, the toggles, the
@@ -188,9 +190,12 @@ final class BusDraw {
         }
     }
 
-    /** The scrollbar beside rows that scroll: its track, and its thumb as long as the part in view. */
+    /**
+     * The scrollbar beside rows that scroll: its track, and its thumb as long as the part in view; {@code to} is told
+     * where it is dragged, in pixels of the rows.
+     */
     static void scrollbar(final GuiGraphics g, final int x, final int y, final int h, final int scroll,
-                          final int content) {
+                          final int content, final IntConsumer to) {
         if (content <= h) {
             return;
         }
@@ -198,6 +203,7 @@ final class BusDraw {
         final int thumb = Math.max(8, h * h / content);
         final int top = y + (h - thumb) * scroll / Math.max(1, content - h);
         g.fill(x, top, x + BusLayout.SCROLL_W, top + thumb, JsTechTheme.accent());
+        ScrollGrips.upright(g, x, y, BusLayout.SCROLL_W, h, top, thumb, content - h, to);
     }
 
     /** The mark of a setting a program set: a small gear and the program's name, in amber; how wide it came out. */

@@ -44,17 +44,23 @@ id: jsc:command/linux/sgsc
 id: jsc:command/linux/scc
 ```
 
-A successful compile prints the compiler's name and version first, then what it wrote. Here it compiles a file called hello.sgs:
+A successful compile prints the compiler's name and version first, then how the build goes, and at last what it wrote. Here it compiles a file called hello.sgs:
 
 ```session
-{"lines": [{"prompt": "player@pc:~$ ", "text": "sgsc hello.sgs", "typed": true}, {"text": "Σ# Compiler 3.0"}, {"text": "sgsc: wrote hello.asm"}, {"text": "run it with: sigma run hello.asm"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
+{"lines": [{"prompt": "player@pc:~$ ", "text": "sgsc hello.sgs", "typed": true}, {"text": "Σ# Compiler 3.0"}, {"text": "Building on 8 cores at 4.0 GHz"}, {"text": "[1/1] hello.sgs               1.0 s"}, {"text": "[####################] 100%"}, {"text": ""}, {"text": "sgsc: wrote hello.asm"}, {"text": "run it with: sigma run hello.asm"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
 ```
 
 The number in the first line is the version of the compiler installed on your computer, and its first digit is the newest version of the language it builds. The newest package is version 3.0.
 
 Compiling does not run the program. The last line says how to run it: with the sigma command, or by its name on a Vintage computer ([](jsc:sigma_run)).
 
-A listing is text, so you can open it and read it a line at a time. One longer than 32,767 characters, the most a file holds, is kept packed instead: it runs the same, but there is nothing to read in it.
+A listing is text, so you can open it and read it a line at a time. One longer than 32,767 characters is kept packed instead: it runs the same, but there is nothing to read in it.
+
+## How long a build takes
+
+A build takes time, as any work of the computer does: from one second to twenty. More source takes longer, a faster processor takes less, and a build for release, which is worked over to run fast, takes longer than one for the debugger. The studios take the same time as the prompt for the same sources on the same computer.
+
+While it lasts the compiler holds the terminal and some of the computer's memory. Each source has its line, with the second it was done at, over a bar that says how much is left. [[Ctrl]]+[[C]] stops it, and nothing is written.
 
 ## When the source has an error
 
@@ -84,9 +90,14 @@ Table: The sigma build command
 | `sigma build --release` | Writes the program into `bin/Release`, the folder for the build you hand to others. |
 | `sigma build --listing` | Writes the listing too, into the obj folder, to read. |
 | `sigma build --start` | Starts the program as soon as it is built. |
+| `sigma build --heap <n>M` | Asks for that much memory for what the program holds, from 1 to 64 megabytes (MB), as in `--heap 8M`. |
 | `sigma package` | Builds the folder's program and packs it for a package manager ([](jsc:sigma_sharing)). |
 
 With -o, it writes a listing under the name you give instead, as sgsc and scc do.
+
+A program that asks for no memory of its own gets what its machine gives by default: 1 megabyte (MB) on a Vintage or a Legacy computer, 4 on a Transition one, 8 on a Standard, 16 on an Advanced and 32 on an Exa. One that holds more than it has stops, and the terminal says so. Give it more here with --heap, or just for one run with `sigma run hello.exe --heap 8M`. A finished program may be long too: its file, like any other, holds up to 1,048,576 characters, and it is packed, so the listing in it can be longer than that.
+
+Without --isa a Sigma# program is built for x86, the oldest set that runs it, so that it opens on every PC from the Legacy era on, 64-bit ones too.
 
 ## Building for several instruction sets
 

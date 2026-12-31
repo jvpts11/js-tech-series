@@ -1,0 +1,114 @@
+body {
+    margin: 0;
+    background: #ffffff;
+    color: #202124;
+    font-size: 14px;
+}
+a {
+    color: #1a73e8;
+    text-decoration: none;
+}
+.head {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    background: linear-gradient(#0b57d0, #3a86f0);
+    color: #ffffff;
+    padding: 20px 36px;
+}
+.head h1 {
+    font-size: 26px;
+    font-weight: normal;
+    margin: 0 0 8px 0;
+}
+.head p {
+    color: #d6e4ff;
+    margin: 0;
+}
+.words {
+    flex: 1;
+}
+.count {
+    text-align: center;
+    color: #d6e4ff;
+}
+.count b {
+    display: block;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: normal;
+    margin-bottom: 5px;
+}
+.main {
+    padding: 16px 36px 24px 36px;
+}
+.cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.card {
+    border: 1px solid #dadce0;
+    width: 196px;
+    padding: 12px;
+}
+.top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+.mark {
+    color: #ffffff;
+    font-size: 21px;
+    text-align: center;
+    width: 34px;
+    padding: 4px 0;
+}
+.path {
+    color: #1a73e8;
+}
+.track {
+    background: #e8eaed;
+    height: 9px;
+}
+.track div {
+    background: #1e8e3e;
+    height: 9px;
+}
+.note {
+    color: #5f6368;
+    margin-top: 8px;
+}
+h2 {
+    font-size: 16px;
+    font-weight: normal;
+    margin: 20px 0 6px 0;
+}
+.tabs {
+    display: flex;
+    border-bottom: 1px solid #dadce0;
+}
+.tabs a {
+    color: #5f6368;
+    padding: 6px 14px;
+}
+.tabs .here {
+    color: #1a73e8;
+    border-bottom: 2px solid #1a73e8;
+}
+.line {
+    background: #202124;
+    color: #8ab4f8;
+    margin-top: 8px;
+    padding: 9px 16px;
+}
+table {
+    width: 100%;
+}
+td {
+    padding: 3px 0;
+}
+.dim {
+    color: #5f6368;
+}

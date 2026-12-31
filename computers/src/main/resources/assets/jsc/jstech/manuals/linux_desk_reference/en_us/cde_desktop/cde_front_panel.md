@@ -16,7 +16,7 @@ Table: The controls
 | File Manager | Opens Files, with a subpanel of Home, Desktop and each medium in a drive |
 | Text Editor | Opens a subpanel headed Personal Applications: Text Editor, Command Prompt and Calculator |
 | Style Manager | Opens the Style Manager |
-| Applications | Opens a subpanel headed Applications: the Application Manager, System Monitor and Workstation Info |
+| Applications | Opens a subpanel headed Applications: the Application Manager, the Performance Meter, the Process Manager and Workstation Info |
 | Trash Can | Opens the Trash, and its picture shows whether it is empty or full |
 | Help Viewer | Opens the Help Viewer |
 

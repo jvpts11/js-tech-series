@@ -10,6 +10,7 @@ package dev.jstech.core.datagen;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.light.LightColours;
 import dev.jstech.core.light.LightMath;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,18 +18,24 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.AbstractCandleBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.data.DataMapProvider;
 
 /**
- * The colours of the light the game's own blocks give, where it is not the warm white of fire: the soul flames' blue,
- * redstone's red, the sea lantern's and the beacon's pale cyan, amethyst's and crying obsidian's violet, the
+ * The colours of the light the game's own blocks give: the amber of flames, of lava and of glowstone, the soul flames'
+ * blue, redstone's red, the sea lantern's and the beacon's cyan, amethyst's and crying obsidian's violet, the
  * froglights' yellow, green and purple, the glow lichen's green; the light of the game's mobs that glow; and the light
- * of what glows held, a bucket of lava, a blaze rod. A block it says nothing of gives white light, which tints
- * nothing.
+ * of what glows held, a bucket of lava, a blaze rod. A block it says nothing of gives white light.
  */
 public final class LightColoursProvider extends DataMapProvider {
+
+    /* A flame's amber, a bigger fire's orange, molten rock's, and the glow of a bulb and of glowstone. */
+    private static final int FLAME = 0xFFB45A;
+    private static final int FIRE = 0xFF9C46;
+    private static final int MOLTEN = 0xFF7A2A;
+    private static final int BULB = 0xFFC078;
 
     public LightColoursProvider(final PackOutput output, final CompletableFuture<HolderLookup.Provider> lookup) {
         super(output, lookup);
@@ -41,7 +48,30 @@ public final class LightColoursProvider extends DataMapProvider {
 
     @Override
     protected void gather() {
-        final Builder<Integer, Block> blocks = builder(LightColours.BLOCKS);
+        final Builder<LightColours.Shine, Block> blocks = builder(LightColours.BLOCKS);
+        for (final Block flame : List.of(Blocks.TORCH, Blocks.WALL_TORCH, Blocks.LANTERN, Blocks.SHROOMLIGHT,
+                Blocks.JACK_O_LANTERN, Blocks.BREWING_STAND, Blocks.CAVE_VINES, Blocks.CAVE_VINES_PLANT)) {
+            block(blocks, flame, FLAME);
+        }
+        for (final Block fire : List.of(Blocks.FIRE, Blocks.CAMPFIRE, Blocks.FURNACE, Blocks.BLAST_FURNACE,
+                Blocks.SMOKER, Blocks.TRIAL_SPAWNER, Blocks.VAULT)) {
+            block(blocks, fire, FIRE);
+        }
+        for (final Block molten : List.of(Blocks.LAVA, Blocks.LAVA_CAULDRON, Blocks.MAGMA_BLOCK)) {
+            block(blocks, molten, MOLTEN);
+        }
+        for (final Block bulb : List.of(Blocks.GLOWSTONE, Blocks.REDSTONE_LAMP, Blocks.COPPER_BULB,
+                Blocks.EXPOSED_COPPER_BULB, Blocks.WEATHERED_COPPER_BULB, Blocks.OXIDIZED_COPPER_BULB,
+                Blocks.WAXED_COPPER_BULB, Blocks.WAXED_EXPOSED_COPPER_BULB, Blocks.WAXED_WEATHERED_COPPER_BULB,
+                Blocks.WAXED_OXIDIZED_COPPER_BULB)) {
+            block(blocks, bulb, BULB);
+        }
+        BuiltInRegistries.BLOCK.stream().filter(block -> block instanceof AbstractCandleBlock
+                        && BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft"))
+                .forEach(candle -> block(blocks, candle, FLAME));
+        block(blocks, Blocks.SEA_PICKLE, 0xC8F08C);
+        block(blocks, Blocks.ENDER_CHEST, 0x60FFC0);
+        block(blocks, Blocks.END_PORTAL, 0x60FFE0);
         block(blocks, Blocks.SOUL_TORCH, 0x50C8FF);
         block(blocks, Blocks.SOUL_WALL_TORCH, 0x50C8FF);
         block(blocks, Blocks.SOUL_LANTERN, 0x50C8FF);
@@ -51,7 +81,7 @@ public final class LightColoursProvider extends DataMapProvider {
         block(blocks, Blocks.REDSTONE_WALL_TORCH, 0xFF3018);
         block(blocks, Blocks.REDSTONE_ORE, 0xFF3018);
         block(blocks, Blocks.DEEPSLATE_REDSTONE_ORE, 0xFF3018);
-        block(blocks, Blocks.SEA_LANTERN, 0xB8F0FF);
+        block(blocks, Blocks.SEA_LANTERN, 0x7AD8FF);
         block(blocks, Blocks.BEACON, 0xB0F8FF);
         block(blocks, Blocks.CONDUIT, 0xB0F8FF);
         block(blocks, Blocks.AMETHYST_CLUSTER, 0xC080FF);
@@ -63,9 +93,9 @@ public final class LightColoursProvider extends DataMapProvider {
         block(blocks, Blocks.NETHER_PORTAL, 0xB040FF);
         block(blocks, Blocks.END_ROD, 0xF0E8FF);
         block(blocks, Blocks.END_GATEWAY, 0x60FFE0);
-        block(blocks, Blocks.OCHRE_FROGLIGHT, 0xFFE080);
-        block(blocks, Blocks.VERDANT_FROGLIGHT, 0xB0FF90);
-        block(blocks, Blocks.PEARLESCENT_FROGLIGHT, 0xF0B0FF);
+        block(blocks, Blocks.OCHRE_FROGLIGHT, 0xFFD25A);
+        block(blocks, Blocks.VERDANT_FROGLIGHT, 0x6AFF8A);
+        block(blocks, Blocks.PEARLESCENT_FROGLIGHT, 0xF08CFF);
         block(blocks, Blocks.GLOW_LICHEN, 0xA0FFC8);
         block(blocks, Blocks.SCULK_CATALYST, 0x40FFE0);
         block(blocks, Blocks.ENCHANTING_TABLE, 0xC0A0FF);
@@ -94,8 +124,8 @@ public final class LightColoursProvider extends DataMapProvider {
         map.add(BuiltInRegistries.ITEM.wrapAsHolder(item), glow, false);
     }
 
-    private static void block(final Builder<Integer, Block> map, final Block block, final int colour) {
-        map.add(BuiltInRegistries.BLOCK.wrapAsHolder(block), colour, false);
+    private static void block(final Builder<LightColours.Shine, Block> map, final Block block, final int colour) {
+        map.add(BuiltInRegistries.BLOCK.wrapAsHolder(block), new LightColours.Shine(colour), false);
     }
 
     private static void entity(final Builder<LightColours.Glow, EntityType<?>> map, final EntityType<?> type,

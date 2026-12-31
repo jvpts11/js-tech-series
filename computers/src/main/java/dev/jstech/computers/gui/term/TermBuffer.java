@@ -92,6 +92,21 @@ public final class TermBuffer {
         this.push(line);
     }
 
+    /**
+     * Draws a line over the one that many from the last, 1 being the last itself, which is how a tool that keeps
+     * several bars going moves one of them. Those under it stay as they are.
+     */
+    public void replace(final int fromLast, final CliLine line) {
+        final Deque<CliLine> under = new ArrayDeque<>();
+        for (int i = 1; i < fromLast && this.lines.size() > 1; i++) {
+            final Kept last = this.lines.removeLast();
+            this.rows.subList(this.rows.size() - last.rows(), this.rows.size()).clear();
+            under.push(last.line());
+        }
+        this.replaceLast(line);
+        under.forEach(this::push);
+    }
+
     public void clear() {
         this.lines.clear();
         this.rows.clear();

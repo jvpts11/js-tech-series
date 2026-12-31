@@ -8,11 +8,13 @@
 package dev.jstech.core.client.config;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import dev.jstech.core.config.ConfigApply;
 import dev.jstech.core.config.ConfigFile;
 import dev.jstech.core.config.ConfigFiles;
 import dev.jstech.core.config.ConfigKey;
+import dev.jstech.core.config.ConfigKeyRange;
 import dev.jstech.core.config.ConfigSide;
 import dev.jstech.core.config.format.ConfigFormats;
 import java.util.ArrayList;
@@ -27,11 +29,13 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import net.minecraft.client.resources.language.I18n;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.config.ModConfigs;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.slf4j.Logger;
 
 /**
  * The settings of the mods that keep theirs NeoForge's way rather than the Core's, read from their own declarations so
@@ -43,6 +47,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 final class ForeignConfigs {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     /* The files made of other mods' settings, held no longer than the screen that shows them. */
     private static final Set<ConfigFile> MADE = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -73,7 +78,7 @@ final class ForeignConfigs {
         byMod.forEach((modId, configs) -> {
             final List<File> files = new ArrayList<>();
             for (final ModConfig config : configs) {
-                file(config).ifPresent(files::add);
+                readable(config).ifPresent(files::add);
             }
             if (!files.isEmpty()) {
                 mods.add(new Mod(modId, ModList.get().getModContainerById(modId).map(container -> container
@@ -82,6 +87,17 @@ final class ForeignConfigs {
         });
         mods.sort((a, b) -> a.name().compareToIgnoreCase(b.name()));
         return mods;
+    }
+
+    /* A mod's file, or none when it cannot be read: one mod's file is no reason for the whole screen not to open. */
+    private static Optional<File> readable(final ModConfig config) {
+        try {
+            return file(config);
+        } catch (final RuntimeException broken) {
+            LOGGER.warn("The settings screen leaves out {} of {}: {}", config.getFileName(), config.getModId(),
+                    broken.getMessage());
+            return Optional.empty();
+        }
     }
 
     /* A mod's file as the screen knows it, or none when it holds no setting the screen can show. */
@@ -118,7 +134,13 @@ final class ForeignConfigs {
                                final List<Setting> into) {
         for (final Object value : values.valueMap().values()) {
             if (value instanceof ModConfigSpec.ConfigValue<?> setting) {
-                Setting.of(spec, setting).ifPresent(into::add);
+                try {
+                    Setting.of(spec, setting).ifPresent(into::add);
+                } catch (final RuntimeException broken) {
+                    // A mod may declare what the Core refuses in its own: that setting is left out, and only it.
+                    LOGGER.warn("The settings screen leaves out {}: {}", String.join(".", setting.getPath()),
+                            broken.getMessage());
+                }
             } else if (value instanceof UnmodifiableConfig section) {
                 gather(spec, section, into);
             }
@@ -260,27 +282,15 @@ final class ForeignConfigs {
                     back = value -> ((ModConfigSpec.ConfigValue<Boolean>) setting).set((Boolean) value);
                 }
                 case Integer whole -> {
-                    ConfigKey<Integer> made = ConfigKey.whole(dotted, whole);
-                    if (range != null) {
-                        made = made.range((Integer) range.getMin(), (Integer) range.getMax());
-                    }
-                    key = made;
+                    key = held(range, whole, start -> ConfigKey.whole(dotted, start));
                     back = value -> ((ModConfigSpec.ConfigValue<Integer>) setting).set((Integer) value);
                 }
                 case Long whole -> {
-                    ConfigKey<Long> made = ConfigKey.wholeLong(dotted, whole);
-                    if (range != null) {
-                        made = made.range((Long) range.getMin(), (Long) range.getMax());
-                    }
-                    key = made;
+                    key = held(range, whole, start -> ConfigKey.wholeLong(dotted, start));
                     back = value -> ((ModConfigSpec.ConfigValue<Long>) setting).set((Long) value);
                 }
                 case Double number -> {
-                    ConfigKey<Double> made = ConfigKey.number(dotted, number);
-                    if (range != null) {
-                        made = made.range((Double) range.getMin(), (Double) range.getMax());
-                    }
-                    key = made;
+                    key = held(range, number, start -> ConfigKey.number(dotted, start));
                     back = value -> ((ModConfigSpec.ConfigValue<Double>) setting).set((Double) value);
                 }
                 case Enum<?> word -> {
@@ -316,6 +326,27 @@ final class ForeignConfigs {
             return Optional.of(new Setting((ConfigKey<Object>) (declared.restartType()
                     == ModConfigSpec.RestartType.NONE ? named : named.appliesOn(ConfigApply.RESTART)), title,
                     comment, shown, back));
+        }
+
+        /*
+         * A number held to the range its mod gives it. A default outside that range starts at the end nearest to it,
+         * which is the value NeoForge itself puts in the mod's file for it.
+         */
+        private static <N extends Number & Comparable<N>> ConfigKey<N> held(final ModConfigSpec.Range<?> range,
+                                                                            final N fallback,
+                                                                            final Function<N, ConfigKey<N>> made) {
+            if (range == null) {
+                return made.apply(fallback);
+            }
+            final Class<N> kind = fallbackKind(fallback);
+            final N min = kind.cast(range.getMin());
+            final N max = kind.cast(range.getMax());
+            return made.apply(new ConfigKeyRange<>(min, max).clamp(fallback)).range(min, max);
+        }
+
+        @SuppressWarnings("unchecked")
+        private static <N extends Number> Class<N> fallbackKind(final N fallback) {
+            return (Class<N>) fallback.getClass();
         }
 
         /*

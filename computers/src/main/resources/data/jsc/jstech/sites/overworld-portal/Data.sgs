@@ -1,0 +1,98 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Network.*;
+using System.Utils.*;
+using Blazar.*;
+
+namespace OverworldPortal;
+
+// A line of the news: what happened, and the day it did.
+class Story {
+    public string Title;
+    public int Day;
+    public Story(string title, int day) {
+        Title = title;
+        Day = day;
+    }
+}
+
+// Something of the network's stock: how much there is, and how much more than when the portal opened.
+class Quote {
+    public string Name;
+    public long Amount;
+    public long Change;
+    public Quote(string name, long amount, long change) {
+        Name = name;
+        Amount = amount;
+        Change = change;
+    }
+}
+
+// What the portal shows, shared by every visitor.
+class Portal {
+    public static List<Story> News = new List<Story>();
+    public static List<string> Choices = new List<string>();
+    public static List<int> Votes = new List<int>();
+    static Map<string, long> opening = new Map<string, long>();
+    static bool filled = false;
+
+    // Everything the network holds, the most of it first, as many as asked for.
+    public static List<Quote> Quotes(int most) {
+        List<Quote> found = new List<Quote>();
+        if (!Network.Online) { return found; }
+        foreach (StockInfo row in Network.Stock()) {
+            if (!opening.ContainsKey(row.Item)) { opening.Put(row.Item, row.Amount); }
+            int at = 0;
+            while (at < found.Count && found.Get(at).Amount >= row.Amount) { at++; }
+            if (at < most) {
+                found.Insert(at, new Quote(row.Item, row.Amount, row.Amount - opening.Get(row.Item)));
+                if (found.Count > most) { found.RemoveAt(most); }
+            }
+        }
+        return found;
+    }
+
+    // A vote in the poll.
+    public static void Vote(int choice) {
+        Votes.Set(choice, Votes.Get(choice) + 1);
+        Store.Put("vote" + choice, "" + Votes.Get(choice));
+    }
+
+    // How wide a choice's bar is, of forty.
+    public static int Bar(int choice) {
+        int all = 0;
+        foreach (int votes in Votes) { all += votes; }
+        if (all == 0) { return 1; }
+        return Math.Max(1, Votes.Get(choice) * 40 / all);
+    }
+
+    static void Add(string title, int ago) {
+        News.Add(new Story(title, Math.Max(0, (int) Time.Day - ago)));
+    }
+
+    public static void Fill(bool sample, string folder) {
+        if (filled) { return; }
+        filled = true;
+        Choices.Add("Diamond");
+        Choices.Add("Iron");
+        for (int i = 0; i < Choices.Count; i++) { Votes.Add(0); }
+        if (sample) {
+            Add("Lighthouse Base federates with Quince Labs", 0);
+            Add("The east mine opened its third level", 0);
+            Add("New on the mirror: Debian, whole", 1);
+            Add("A Mainframe found under the hill", 3);
+            Add("How to lay your first HBW line", 5);
+            Add("The rail line reaches the northern camp", 6);
+            Add("Redstone lights line the main road", 8);
+            Add("The farm co-op sold out of wheat", 9);
+            Add("Mining contest: the winner dug for six hours", 11);
+        }
+        if (Store.Open(folder)) {
+            for (int i = 0; i < Choices.Count; i++) { Votes.Set(i, Read.Int(Store.Take("vote" + i))); }
+        } else if (sample) {
+            Votes.Set(0, 12);
+            Votes.Set(1, 6);
+        }
+    }
+}

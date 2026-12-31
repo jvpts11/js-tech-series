@@ -6,10 +6,10 @@
       "item": "jsc:machine_casing"
     },
     "D": {
-      "item": "minecraft:diamond"
+      "tag": "c:gems/diamond"
     },
     "S": {
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     }
   },
   "pattern": [

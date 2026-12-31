@@ -119,6 +119,7 @@ public record PlayerSystem(ResourceLocation id, SystemFacts facts, String folder
             case "Transition" -> HardwareEra.TRANSITION;
             case "Standard" -> HardwareEra.STANDARD;
             case "Advanced" -> HardwareEra.ADVANCED;
+            case "Exa" -> HardwareEra.EXA;
             default -> HardwareEra.LEGACY;
         };
     }

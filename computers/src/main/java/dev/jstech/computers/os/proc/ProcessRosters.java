@@ -10,6 +10,7 @@ package dev.jstech.computers.os.proc;
 import dev.jstech.computers.os.GreeterSessions;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.SolarixFamily;
+import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.proc.ProcessDef.Group;
 import dev.jstech.computers.os.proc.ProcessDef.Role;
 import java.util.ArrayList;
@@ -20,14 +21,16 @@ import java.util.Map;
 /**
  * The crowd of background processes each family of systems runs of its own, as the real ones do: Frames' services and
  * its own processes, a systemd distribution's daemons under systemd, Gentoo's under OpenRC, the BSDs' daemons and
- * FreeBSD's kernel threads, Solarix's under SMF, PK-UX's. Frames' own programs take Frames' names where Windows' carry
- * Windows' (framesinit.exe, frameslogon.exe); the generic ones keep their real names (csrss.exe, svchost.exe). Every
- * figure is an estimate.
+ * FreeBSD's kernel threads, Solarix's under SMF, PK-UX's, NonStop OS's under its monitor. Frames' own programs take
+ * Frames' names where Windows' carry Windows' (framesinit.exe, frameslogon.exe); the generic ones keep their real
+ * names (csrss.exe, svchost.exe). Every figure is an estimate.
  */
 public final class ProcessRosters {
 
     private static final String SYSTEM = "SYSTEM";
     private static final String ROOT = "root";
+    /* Who NonStop OS's own processes run as. */
+    private static final String SUPER = "255,255";
     private static final String PLAYER = ProcessDef.PLAYER;
     private static final String SVCHOST = "svchost.exe";
     private static final String SERVICES = "services.exe";
@@ -111,6 +114,15 @@ public final class ProcessRosters {
                     "", 2, 0, 0, Role.NONE),
             p("wuauclt.exe", "wuauclt.exe", PLAYER, "Automatic Updates", Group.BACKGROUND, SVCHOST, 5, 0, 0,
                     Role.NONE));
+
+    /* Frames 95: the shell and the tray its Close Program lists, and the two that keep the network and the messages. */
+    private static final List<ProcessDef> FRAMES_95 = List.of(
+            p("Explorer", "EXPLORER.EXE", PLAYER, "Frames Explorer", Group.APPS, "", 1, 4, 0, Role.SHELL),
+            p("Systray", "SYSTRAY.EXE", PLAYER, "System Tray Applet", Group.BACKGROUND, "", 1, 0, 0, Role.NONE),
+            p("Msgsrv32", "MSGSRV32.EXE", SYSTEM, "Frames 32-bit VxD Message Server", Group.SYSTEM, "", 1, 0, 0,
+                    Role.CRITICAL),
+            p("Mprexe", "MPREXE.EXE", SYSTEM, "WIN32 Network Interface Service Process", Group.SYSTEM, "", 1, 0, 0,
+                    Role.NETWORK));
 
     /* A systemd distribution: the tree under systemd GNOME System Monitor shows, and the user's own systemd. */
     private static final List<ProcessDef> SYSTEMD_LINUX = List.of(
@@ -238,14 +250,33 @@ public final class ProcessRosters {
             p("cron", "/usr/sbin/cron", ROOT, "clock daemon", Group.BACKGROUND, INIT, 1, 0, 0, Role.NONE));
 
     /* Each family's crowd; one missing here runs nothing behind its programs that a list shows. */
-    private static final Map<Roster, List<ProcessDef>> BY_ROSTER = new EnumMap<>(Map.of(
-            Roster.FRAMES_MODERN, FRAMES_MODERN, Roster.FRAMES_XP, FRAMES_XP, Roster.SYSTEMD, SYSTEMD_LINUX,
-            Roster.OPENRC, OPENRC, Roster.FREEBSD, FREEBSD, Roster.OPENBSD, OPENBSD, Roster.NETBSD, NETBSD,
-            Roster.SOLARIX_SMF, SOLARIX_SMF, Roster.SOLARIX_OLD, SOLARIX_OLD, Roster.PK_UX, PK_UX));
-    /* What a distribution runs that the others do not: Ubuntu's snapd. */
-    private static final Map<String, List<ProcessDef>> BY_SYSTEM = Map.of("jsc:ubuntu", List.of(
-            p("snapd", "/usr/lib/snapd/snapd", ROOT, "snap daemon", Group.BACKGROUND, SYSTEMD, 30, 1, 0,
-                    Role.NONE)));
+    private static final Map<Roster, List<ProcessDef>> BY_ROSTER = new EnumMap<>(Map.ofEntries(
+            Map.entry(Roster.FRAMES_MODERN, FRAMES_MODERN), Map.entry(Roster.FRAMES_XP, FRAMES_XP),
+            Map.entry(Roster.FRAMES_95, FRAMES_95), Map.entry(Roster.SYSTEMD, SYSTEMD_LINUX),
+            Map.entry(Roster.OPENRC, OPENRC), Map.entry(Roster.FREEBSD, FREEBSD), Map.entry(Roster.OPENBSD, OPENBSD),
+            Map.entry(Roster.NETBSD, NETBSD), Map.entry(Roster.SOLARIX_SMF, SOLARIX_SMF),
+            Map.entry(Roster.SOLARIX_OLD, SOLARIX_OLD), Map.entry(Roster.PK_UX, PK_UX)));
+    /* NonStop OS: its monitor and memory manager, then the servers every node runs, as STATUS lists them at TACL. */
+    private static final List<ProcessDef> NONSTOP = List.of(
+            p(SystemProcesses.NONSTOP_MONITOR, "/G/system/system/monitor", SUPER, "the processor's monitor",
+                    Group.SYSTEM, "", 6, 2, 0, Role.CRITICAL),
+            p("memman", "/G/system/system/memman", SUPER, "memory manager", Group.SYSTEM, "", 4, 1, 0, Role.CRITICAL),
+            p("emsacoll", "/G/system/system/emsacoll", SUPER, "event management service's collector", Group.SYSTEM,
+                    SystemProcesses.NONSTOP_MONITOR, 8, 1, 0, Role.NONE),
+            p("ncpobj", "/G/system/system/ncpobj", SUPER, "network control", Group.SYSTEM,
+                    SystemProcesses.NONSTOP_MONITOR, 5, 1, 0, Role.NETWORK),
+            p("tmfmon", "/G/system/system/tmfmon", SUPER, "transaction management", Group.SYSTEM,
+                    SystemProcesses.NONSTOP_MONITOR, 24, 3, 0, Role.NONE),
+            p("telserv", "/G/system/system/telserv", SUPER, "terminal server", Group.BACKGROUND,
+                    SystemProcesses.NONSTOP_MONITOR, 4, 0, 0, Role.NONE),
+            p("spool", "/G/system/system/spool", SUPER, "the spooler's supervisor", Group.BACKGROUND,
+                    SystemProcesses.NONSTOP_MONITOR, 6, 0, 0, Role.NONE),
+            p("tacl", "/G/system/system/tacl", SUPER, "command interpreter", Group.BACKGROUND,
+                    SystemProcesses.NONSTOP_MONITOR, 5, 1, 0, Role.NONE));
+    /* What one system runs that the others of its roster do not: Ubuntu's snapd, and NonStop OS all it has. */
+    private static final Map<String, List<ProcessDef>> BY_SYSTEM = Map.of("jsc:nonstop_os", NONSTOP,
+            "jsc:ubuntu", List.of(p("snapd", "/usr/lib/snapd/snapd", ROOT, "snap daemon", Group.BACKGROUND, SYSTEMD,
+                    30, 1, 0, Role.NONE)));
     /* The display manager a greeter's distribution runs, under systemd. */
     private static final Map<GreeterSessions.Greeter, ProcessDef> DISPLAY_MANAGERS =
             new EnumMap<>(Map.of(GreeterSessions.Greeter.GDM,
@@ -260,10 +291,12 @@ public final class ProcessRosters {
     /* The first Frames with the modern crowd, Frames 7. */
     private static final int FRAMES_MODERN_RANK = 3;
     private static final int FRAMES_XP_RANK = 2;
+    private static final int FRAMES_95_RANK = 1;
     /* Which roster each family runs, by its rank in the family and its id; a family missing here runs none. */
     private static final Map<Platform, IRosterRule> RULES = new EnumMap<>(Map.of(
             Platform.FRAMES, (rank, id) -> rank >= FRAMES_MODERN_RANK ? Roster.FRAMES_MODERN
-                    : rank == FRAMES_XP_RANK ? Roster.FRAMES_XP : Roster.NONE,
+                    : rank == FRAMES_XP_RANK ? Roster.FRAMES_XP : rank == FRAMES_95_RANK ? Roster.FRAMES_95
+                    : Roster.NONE,
             Platform.LINUX, (rank, id) -> id.equals("jsc:gentoo") ? Roster.OPENRC : Roster.SYSTEMD,
             Platform.FREEBSD, (rank, id) -> Roster.FREEBSD,
             Platform.OPENBSD, (rank, id) -> Roster.OPENBSD,
@@ -303,7 +336,8 @@ public final class ProcessRosters {
 
     /** The families' rosters. */
     public enum Roster {
-        NONE, FRAMES_MODERN, FRAMES_XP, SYSTEMD, OPENRC, FREEBSD, OPENBSD, NETBSD, SOLARIX_SMF, SOLARIX_OLD, PK_UX
+        NONE, FRAMES_MODERN, FRAMES_XP, FRAMES_95, SYSTEMD, OPENRC, FREEBSD, OPENBSD, NETBSD, SOLARIX_SMF,
+        SOLARIX_OLD, PK_UX
     }
 
     /** Which roster a family's system runs, by its rank in the family and its id. */

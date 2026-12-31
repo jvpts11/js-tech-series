@@ -15,6 +15,7 @@ import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -105,6 +106,12 @@ public final class QuinceStoreApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         WINDOWS.closed(host, this);
     }
@@ -136,7 +143,11 @@ public final class QuinceStoreApp implements IDesktopApp {
             return;
         }
         if (!shown.reachable()) {
-            Draw.text(g, font, GameText.resolve(NO_MIRROR), x + 10, top, c.dim());
+            int line = top;
+            for (final String part : TextTable.wrap(GameText.resolve(NO_MIRROR), width - 20, font::width)) {
+                Draw.text(g, font, part, x + 10, line, c.dim());
+                line += 11;
+            }
             return;
         }
         Draw.text(g, font, Component.literal(GameText.resolve(HEADING)).withStyle(ChatFormatting.BOLD), x + 10, top,

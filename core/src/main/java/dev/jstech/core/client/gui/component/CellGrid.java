@@ -50,6 +50,7 @@ public final class CellGrid extends UiComponent {
     private int inset;
     private int cellCount = Integer.MAX_VALUE;
     private boolean wells = true;
+    private boolean grounds = true;
     private ICellRenderer renderer = (g, ctx, index, x, y, w, h, hovered) -> { };
     private ICellClick onClick = (index, button, shift) -> { };
     private IntPredicate marked = index -> false;
@@ -83,6 +84,16 @@ public final class CellGrid extends UiComponent {
      */
     public CellGrid setWells(final boolean value) {
         wells = value;
+        return this;
+    }
+
+    /**
+     * Whether a tile under the pointer or selected gets the skin's own ground; without it the renderer draws whatever
+     * tells the two from the rest.
+     */
+    @ApiStatus.Experimental
+    public CellGrid setGrounds(final boolean value) {
+        grounds = value;
         return this;
     }
 
@@ -246,7 +257,7 @@ public final class CellGrid extends UiComponent {
                     if (hovered) {
                         Grounds.fill(g, cx + 1, cy + 1, cx + w - 1, cy + h - 1, ctx.skin().listHover());
                     }
-                } else {
+                } else if (grounds) {
                     ctx.skin().listRow(g, cx, cy, w, h, hovered, selected.test(index));
                 }
                 renderer.render(g, ctx, index, cx, cy, w, h, hovered);

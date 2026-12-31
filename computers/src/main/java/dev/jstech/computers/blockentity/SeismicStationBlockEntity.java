@@ -12,6 +12,7 @@ import dev.jstech.computers.SeismicDevices;
 import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.seismic.OreCells;
+import dev.jstech.computers.seismic.SameOre;
 import dev.jstech.computers.seismic.SeismicReach;
 import dev.jstech.computers.seismic.SeismicSurvey;
 import dev.jstech.computers.seismic.SeismicSurveys;
@@ -41,7 +42,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -51,9 +51,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -69,7 +72,9 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
     /* The name it is shown by, as a name tag or an anvil gave its item; its hostname is made from it. */
     private final ValueField<String> shown = fields().value("Shown", Codec.STRING, "").save().toClient();
     /* Which of the sides it surveys, by its place among SeismicReach.SIDES. */
-    private final IntField side = fields().integer("Side", 1).save().toClient();
+    private final IntField side = fields().integer("Side", START_SIDE).save().toClient();
+    /* The side it set itself, the largest the network's machines can image; PICKED once a player picks one. */
+    private final IntField ownSide = fields().integer("OwnSide", START_SIDE).save();
     /* The supercomputer it sends its surveys to, by the name it goes by; empty for the network's first enough. */
     private final ValueField<String> machine = fields().value("Machine", Codec.STRING, "").save().toClient();
     private final IntField stage = fields().integer("Stage", IDLE).save().toClient();
@@ -90,6 +95,10 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
     /* Whether what it holds is all its strikes found: a save from before that was kept has the strikes alone. */
     private boolean whole = true;
 
+    /* The side it starts on, by its place among the sides. */
+    private static final int START_SIDE = 1;
+    /* No side of its own: a player picked the one it has. */
+    private static final int PICKED = -1;
     /** Not surveying. */
     public static final int IDLE = 0;
     /** Recording: striking the ground, its geophones listening. */
@@ -130,6 +139,14 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         if (level instanceof ServerLevel server) {
             station.tick(server);
         }
+    }
+
+    /**
+     * Forgets where the stations stood as the server stops, once, from the mod's constructor: the next world's
+     * dimensions go by the same names, and its stations say where they are as they load.
+     */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> forgetAll());
     }
 
     /** The stations loaded in {@code level}, which the Seismic Viewer lists by the names they go by. */
@@ -253,6 +270,7 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
     public void chooseSide(final int index) {
         if (stage.get() != RECORDING && index >= 0 && index < SeismicReach.SIDES.size()) {
             side.set(index);
+            ownSide.set(PICKED);
         }
     }
 
@@ -315,6 +333,7 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         for (int i = 0; i < kinds.size(); i++) {
             kindIndex.put(kinds.get(i), i);
         }
+        final Map<Block, String> ores = new HashMap<>();
         final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         final int from = strikes.get() * per;
         for (int column = from; column < Math.min(columns, from + per); column++) {
@@ -326,7 +345,8 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
                 at.set(x0 + dx, y, z0 + dz);
                 final BlockState found = level.getBlockState(at);
                 if (found.is(Tags.Blocks.ORES)) {
-                    final String id = BuiltInRegistries.BLOCK.getKey(found.getBlock()).toString();
+                    // One ore whatever rock it lies in: asked once a strike of each block, not of every ore block.
+                    final String id = ores.computeIfAbsent(found.getBlock(), SameOre::idOf);
                     final Integer kind = kindIndex.computeIfAbsent(id, key -> {
                         kinds.add(key);
                         return kinds.size() - 1;
@@ -410,6 +430,23 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         return null;
     }
 
+    /*
+     * Until a player picks a side, the largest one of the network's supercomputers can image, so a first survey is not
+     * recorded for nothing; a side other than its own counts as picked.
+     */
+    private void followMachines(final ServerLevel level, final List<HbwInterfaceBlockEntity> hubs) {
+        if (side.get() != ownSide.get() || stage.get() != IDLE || hubs.isEmpty()) {
+            return;
+        }
+        for (int index = SeismicReach.SIDES.size() - 1; index >= 0; index--) {
+            if (firstEnough(level, hubs, SeismicReach.SIDES.get(index)) != null) {
+                side.set(index);
+                ownSide.set(index);
+                return;
+            }
+        }
+    }
+
     /* What its window shows, worked out on the server: its names, the machines, its survey's imaging. */
     private void shownNow(final ServerLevel level) {
         final NetworkUuid network = network();
@@ -420,6 +457,7 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
                 .orElse(ShortId.of(network.value().toString())));
         final List<String> rows = new ArrayList<>();
         final List<HbwInterfaceBlockEntity> hubs = Supercomputers.on(level, network);
+        followMachines(level, hubs);
         final List<HbwInterfaceBlockEntity> listed =
                 new ArrayList<>(hubs.subList(0, Math.min(MOST_MACHINES, hubs.size())));
         // The few its window lists always hold the one its survey goes to.
@@ -500,5 +538,9 @@ public class SeismicStationBlockEntity extends SyncedBlockEntity implements INet
         } else {
             LOADED.getOrDefault(dimension, new HashSet<>()).remove(pos);
         }
+    }
+
+    private static synchronized void forgetAll() {
+        LOADED.clear();
     }
 }

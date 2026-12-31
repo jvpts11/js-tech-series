@@ -59,6 +59,27 @@ public final class WanFixtures {
     private WanFixtures() {
     }
 
+    /** Two networks joined by their gateways, each with a Mainframe and a rack, for a test in any world. */
+    public record Joined(MainframeBlockEntity near, ServerRackBlockEntity nearRack, WanGatewayBlockEntity nearGateway,
+                         MainframeBlockEntity far, ServerRackBlockEntity farRack, WanGatewayBlockEntity farGateway) {
+    }
+
+    /** The whole of both places and the line between them, as the parts below build them one by one. */
+    public static Joined joined(final TestWorldBuilder world) {
+        final MainframeBlockEntity near = world.placeMainframeWithSystem(NEAR_MAINFRAME, TestWorldBuilder.NETWORK_OS);
+        final WanGatewayBlockEntity nearGateway = gateway(world, NEAR_GATEWAY, Direction.NORTH, NEAR_PORT);
+        world.setBlock(new BlockPos(6, 2, 1), ComputingModule.HBW_CABLE);
+        world.setBlock(new BlockPos(7, 2, 2), ComputingModule.HBW_CABLE);
+        final ServerRackBlockEntity nearRack = world.placeSeededRack(NEAR_RACK, Direction.SOUTH);
+        final MainframeBlockEntity far = world.placeMainframeWithSystem(FAR_MAINFRAME, TestWorldBuilder.NETWORK_OS);
+        final WanGatewayBlockEntity farGateway = gateway(world, FAR_GATEWAY, Direction.SOUTH, FAR_PORT);
+        world.setBlock(new BlockPos(7, 2, 7), ComputingModule.HBW_CABLE);
+        world.setBlock(new BlockPos(8, 2, 8), ComputingModule.HBW_CABLE);
+        final ServerRackBlockEntity farRack = world.placeSeededRack(FAR_RACK, Direction.SOUTH);
+        LINE.forEach(at -> world.setBlock(at, ComputingModule.VLDC_CABLE));
+        return new Joined(near, nearRack, nearGateway, far, farRack, farGateway);
+    }
+
     /** The near gateway, running MC-NET and BorderLink, a VLDC Card for its port 1, the backbone at its east end. */
     public static WanGatewayBlockEntity nearGateway(final GameTestHelper helper) {
         final WanGatewayBlockEntity gateway = gateway(helper, NEAR_GATEWAY, Direction.NORTH, NEAR_PORT);
@@ -154,7 +175,12 @@ public final class WanFixtures {
      */
     private static WanGatewayBlockEntity gateway(final GameTestHelper helper, final BlockPos origin,
                                                  final Direction facing, final int port) {
-        final WanGatewayBlockEntity gateway = NetworkFixtures.formRunningGateway(helper, origin, facing);
+        return gateway(TestWorldBuilder.forGameTest(helper), origin, facing, port);
+    }
+
+    private static WanGatewayBlockEntity gateway(final TestWorldBuilder world, final BlockPos origin,
+                                                 final Direction facing, final int port) {
+        final WanGatewayBlockEntity gateway = NetworkFixtures.formRunningGateway(world, origin, facing);
         gateway.getInventory().setStackInSlot(AbstractCabinetComputerBlockEntity.DISK_SLOTS_START,
                 new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
         for (int k = 0; k < port; k++) {

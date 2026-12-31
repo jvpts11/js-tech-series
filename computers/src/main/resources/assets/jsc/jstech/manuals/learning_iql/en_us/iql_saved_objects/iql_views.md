@@ -21,7 +21,9 @@ CREATE VIEW low_iron AS QUERY items WHERE item = iron_ingot AND qty < 100
 
 Views are kept on the Mainframe, so every computer of the network can run them. A name is one word of at most 64 characters, and capitals do not matter. If you create a view under a name that a view already has, the new one takes its place. A view, a procedure and a job may share a name. Do not name a view after a table, such as items: QUERY items would run your view from then on.
 
-What you write after the name works on the rows the view gives. QUERY low_iron WHERE qty < 20 ORDER BY qty LIMIT 5 runs the view, keeps the rows with fewer than 20 ingots, sorts them and shows the first five. They read the columns the view answers in, so a view with a LIMIT of its own takes its rows first, and your WHERE looks only at those. A view cannot stand after FROM in a QUERY ([](jsc:databases_tables)).
+What you write after the name works on the rows the view gives. QUERY low_iron WHERE qty < 20 ORDER BY qty LIMIT 5 runs the view, keeps the rows with fewer than 20 ingots, sorts them and shows the first five. They read the columns the view answers in, so a view with a LIMIT of its own takes its rows first, and your WHERE looks only at those. A view stands after FROM too, as a table does: QUERY item, qty FROM low_iron WHERE qty < 20, or joined with one of your own tables ([](jsc:databases_tables)). A view whose statement reads nothing, such as a CRAFT, cannot stand there.
+
+Write a database's name in front to keep a view in it, as in CREATE VIEW scores.best AS QUERY MAX(points) FROM plays. Its statement then finds that database's tables by their own names. You read it as scores.best from anywhere, or as best while you use that database, and it goes when the database is dropped.
 
 Views need an engine that keeps them: the Midsoft IQL Server, the Prophet Database, or Prophet YourIQL from version 5.0. NextgreIQL refuses them ([](jsc:iql_engines_overview)).
 
@@ -37,8 +39,8 @@ Table: The replies for views
 
 ## If something goes wrong
 
-> [!PROBLEM] CREATE expects VIEW, PROCEDURE, or JOB
-> Type VIEW, PROCEDURE or JOB after CREATE.
+> [!PROBLEM] The answer begins "CREATE makes a DATABASE, a TABLE, a VIEW".
+> The word after CREATE is none of those the message lists. For a view, type VIEW.
 
 > [!PROBLEM] CREATE VIEW needs a name and an AS body
 > Type a name after VIEW, then AS and the statement. The same holds for PROCEDURE and JOB.

@@ -10,6 +10,7 @@ package dev.jstech.computers.vm.program;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -82,11 +83,15 @@ final class UiMutator {
             UiWidgets.CHILDREN, UiWidgets.WEIGHTS, UiWidgets.ITEMS, UiWidgets.RIGHTS, UiWidgets.DRAWING,
             UiWidgets.REVISION, UiWidgets.EPOCH, UiWidgets.COLUMNS, UiWidgets.PARENTS, UiWidgets.POINTS,
             UiWidgets.MENU, UiWidgets.DIALOG, UiWidgets.PICKED, UiWidgets.PICKED_MENU, UiWidgets.KIND,
-            UiWidgets.ON_ACTION);
+            UiWidgets.ON_ACTION, UiWidgets.ROOM_WIDTH, UiWidgets.ROOM_HEIGHT, UiWidgets.ON_KEY,
+            UiWidgets.READS_KEYS, UiWidgets.ROWS, UiWidgets.GROUND, UiWidgets.WHOLE);
     /** The calls that only read what a widget holds, which change nothing anybody sees. */
     private static final Set<String> READS = Set.of("Cell", "NodeText");
     /** The longest name a component's renderer may give what happened. */
     private static final int MOST_ACTION_NAME = 64;
+    /* A letter written on a sheet with no ground named keeps the one behind it; the colours go from 0 to the last. */
+    private static final int AS_IT_WAS = -1;
+    private static final int LAST_COLOUR = 15;
 
     UiMutator(final Heap heap, final List<Values.Obj> open) {
         this.heap = heap;
@@ -114,6 +119,7 @@ final class UiMutator {
             case UiWidgets.OPERATION_VIEW -> this.operation(self, member, arguments, line);
             case UiWidgets.GENERIC -> this.generic(self, member, arguments, line);
             case UiWidgets.CANVAS -> this.canvas(self, member, arguments, line);
+            case UiWidgets.TEXT_GRID -> this.grid(self, member, arguments, line);
             case UiWidgets.WINDOW -> this.window(self, member, arguments, line);
             default -> throw new Halt(Halt.Reason.NO_SUCH_MEMBER, line, FieldAccess.HAS_NO.with(self.type(), member));
         };
@@ -148,6 +154,10 @@ final class UiMutator {
 
     private Object window(final Values.Obj self, final String member, final List<Object> arguments,
                           final int line) {
+        if (UiWidgets.ON_KEY.equals(member)) {
+            self.set(UiWidgets.ON_KEY, arguments.isEmpty() ? null : arguments.getFirst());
+            return null;
+        }
         if (!"Add".equals(member) || arguments.size() < 5) {
             throw new Halt(Halt.Reason.NO_SUCH_MEMBER, line, FieldAccess.HAS_NO.with(UiWidgets.WINDOW, member));
         }
@@ -373,10 +383,15 @@ final class UiMutator {
             case "Cell" -> {
                 return this.cellAt(rows, Numbers.toInt(arguments.get(0)), Numbers.toInt(arguments.get(1)), line);
             }
-            case "Clear" -> {
+            case "Clear", "ClearColumns" -> {
                 this.letGo(rows.items());
                 rows.items().clear();
                 self.set(UiWidgets.SELECTED, 0);
+                // A row's cells are its columns': with the columns gone there is nothing left of the rows.
+                if ("ClearColumns".equals(member)) {
+                    this.letGo(columns.items());
+                    columns.items().clear();
+                }
             }
             default -> throw new Halt(Halt.Reason.NO_SUCH_MEMBER, line, FieldAccess.HAS_NO.with(self.type(), member));
         }
@@ -596,6 +611,110 @@ final class UiMutator {
         return null;
     }
 
+    /*
+     * A sheet of letters keeps a text for each row and another for that row's colours, a character for each letter. A
+     * row written on is a new text and the old one is let go, so a sheet always weighs the same and a row nothing was
+     * written on is the very text it was, which is how whoever is looking is sent only the others.
+     */
+    private Object grid(final Values.Obj self, final String member, final List<Object> arguments, final int line) {
+        final Values.ListValue letters = UiWidgets.listOf(self, UiWidgets.ITEMS, line);
+        final Values.ListValue colours = UiWidgets.listOf(self, UiWidgets.RIGHTS, line);
+        final int columns = Numbers.toInt(self.get(UiWidgets.COLUMNS));
+        switch (member) {
+            case "Put" -> {
+                final String said = UiWidgets.text(arguments, 2, "");
+                final int ink = Numbers.toInt(arguments.get(3));
+                final int ground = arguments.size() > 4 ? Numbers.toInt(arguments.get(4)) : AS_IT_WAS;
+                this.letters(letters, colours, Numbers.toInt(arguments.get(1)), Numbers.toInt(arguments.get(0)),
+                        said, ink, ground, line);
+            }
+            case "Fill" -> {
+                final int from = Math.max(0, Numbers.toInt(arguments.get(0)));
+                final long end = Math.min(columns, (long) Numbers.toInt(arguments.get(0))
+                        + Numbers.toInt(arguments.get(2)));
+                final int first = Math.max(0, Numbers.toInt(arguments.get(1)));
+                final long last = Math.min(letters.items().size(), (long) Numbers.toInt(arguments.get(1))
+                        + Numbers.toInt(arguments.get(3)));
+                if (end > from) {
+                    final String blank = UiWidgets.run(' ', (int) end - from);
+                    for (int row = first; row < last; row++) {
+                        final int ground = Numbers.toInt(arguments.get(4));
+                        this.letters(letters, colours, row, from, blank, ground, ground, line);
+                    }
+                }
+            }
+            case "Clear" -> {
+                self.set(UiWidgets.GROUND, Numbers.toInt(arguments.getFirst()) & LAST_COLOUR);
+                for (int row = 0; row < letters.items().size(); row++) {
+                    this.blank(self, letters, colours, row, columns, line);
+                }
+            }
+            case "Scroll" -> this.scroll(self, letters, colours, Numbers.toInt(arguments.getFirst()), line);
+            default -> throw new Halt(Halt.Reason.NO_SUCH_MEMBER, line,
+                    FieldAccess.HAS_NO.with(UiWidgets.TEXT_GRID, member));
+        }
+        return null;
+    }
+
+    /* Writes a run of letters on one row; what falls off either side of the sheet, or off its rows, is left out. */
+    private void letters(final Values.ListValue letters, final Values.ListValue colours, final int row,
+                         final int column, final String said, final int ink, final int ground, final int line) {
+        if (row < 0 || row >= letters.items().size()) {
+            return;
+        }
+        final char[] on = String.valueOf(letters.items().get(row)).toCharArray();
+        final char[] inks = String.valueOf(colours.items().get(row)).toCharArray();
+        final int from = Math.max(0, column);
+        final int to = (int) Math.min(on.length, (long) column + said.length());
+        if (from >= to) {
+            return;
+        }
+        for (int at = from; at < to; at++) {
+            final char letter = said.charAt(at - column);
+            // A cell holds one letter, so half of one that takes two is not a letter and is shown as a question mark.
+            on[at] = letter < ' ' ? ' ' : Character.isSurrogate(letter) ? '?' : letter;
+            inks[at] = UiWidgets.inks(ink, ground == AS_IT_WAS ? UiWidgets.inkOf(inks[at], true) : ground);
+        }
+        this.replaceAt(letters, row, new String(on), line);
+        this.replaceAt(colours, row, new String(inks), line);
+    }
+
+    /* Moves the rows up by that many, or down when it is less than none; the rows let in are blank. */
+    private void scroll(final Values.Obj self, final Values.ListValue letters, final Values.ListValue colours,
+                        final int by, final int line) {
+        final int rows = letters.items().size();
+        final int columns = Numbers.toInt(self.get(UiWidgets.COLUMNS));
+        final int moved = Math.clamp(by, -rows, rows);
+        if (moved == 0) {
+            return;
+        }
+        // Turned round as they are, so the rows that only moved are the same texts and nothing is weighed twice.
+        Collections.rotate(letters.items(), -moved);
+        Collections.rotate(colours.items(), -moved);
+        final int first = moved > 0 ? rows - moved : 0;
+        for (int row = first; row < first + Math.abs(moved); row++) {
+            this.blank(self, letters, colours, row, columns, line);
+        }
+    }
+
+    /* A row with nothing on it, in the colour the sheet was last cleared to. */
+    private void blank(final Values.Obj self, final Values.ListValue letters, final Values.ListValue colours,
+                       final int row, final int columns, final int line) {
+        final int ground = Numbers.toInt(self.get(UiWidgets.GROUND));
+        this.replaceAt(letters, row, UiWidgets.run(' ', columns), line);
+        this.replaceAt(colours, row, UiWidgets.run(UiWidgets.inks(ground, ground), columns), line);
+    }
+
+    /* Puts a text in a list's place of another, unless it says the same, and lets the other go. */
+    private void replaceAt(final Values.ListValue list, final int at, final String said, final int line) {
+        final Object old = list.items().get(at);
+        if (said.equals(old)) {
+            return;
+        }
+        this.heap.release(old);
+        list.items().set(at, this.heap.adopt(said, line));
+    }
+
     /* A stroke of that kind, its name a copy of its own so a cleared canvas can let the whole stroke go. */
     private static Values.Obj stroke(final String kind) {
         final Values.Obj stroke = new Values.Obj("Stroke");
@@ -636,7 +755,7 @@ final class UiMutator {
             case UiWidgets.DONE, UiWidgets.TOTAL -> self.set(name, Math.max(0L, Numbers.toLong(value)));
             case UiWidgets.DATA -> bytes = this.data(self, value, line);
             // A true written out is a one, which the assembly has no other word for.
-            case UiWidgets.VISIBLE, UiWidgets.ENABLED, UiWidgets.CHECKED, UiWidgets.ACROSS ->
+            case UiWidgets.VISIBLE, UiWidgets.ENABLED, UiWidgets.CHECKED, UiWidgets.ACROSS, UiWidgets.MONOSPACED ->
                     self.set(name, ValueSemantics.truth(value));
             default -> {
                 if (value instanceof String said) {
@@ -741,6 +860,7 @@ final class UiMutator {
             case UiWidgets.TEXT_BOX + "/text", UiWidgets.TEXT_BOX + "/submit" ->
                     this.typed(widget, first, UiWidgets.MOST_TEXT) ? ("text".equals(kind) ? "OnChange" : "OnSubmit")
                             : null;
+            case UiWidgets.TEXT_BOX + "/focus", UiWidgets.TEXT_AREA + "/focus" -> "OnFocus";
             case UiWidgets.TEXT_AREA + "/text" -> this.typed(widget, first, UiWidgets.MOST_AREA) ? "OnChange" : null;
             case UiWidgets.CHECK_BOX + "/toggle" -> {
                 widget.set(UiWidgets.CHECKED, Boolean.TRUE.equals(first));
@@ -786,6 +906,18 @@ final class UiMutator {
                 }
                 widget.set(UiWidgets.CLICK_X, x);
                 widget.set(UiWidgets.CLICK_Y, y);
+                yield "OnClick";
+            }
+            // A sheet of letters is clicked at a letter: the column and the row of it, counted from zero.
+            case UiWidgets.TEXT_GRID + "/click" -> {
+                final int column = Numbers.toInt(first);
+                final int row = values.size() > 1 ? Numbers.toInt(values.get(1)) : 0;
+                if (column < 0 || column >= Numbers.toInt(widget.get(UiWidgets.COLUMNS))
+                        || row < 0 || row >= Numbers.toInt(widget.get(UiWidgets.ROWS))) {
+                    yield null;
+                }
+                widget.set(UiWidgets.CLICK_X, column);
+                widget.set(UiWidgets.CLICK_Y, row);
                 yield "OnClick";
             }
             default -> null;

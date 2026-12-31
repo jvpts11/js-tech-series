@@ -14,34 +14,13 @@ import dev.jstech.core.text.TextKey;
 @TextHolder
 final class NetworkAddressingTexts {
 
-    static final TextKey TAB = TextKey.of("jsc.addressing.tab", "Addressing");
     static final TextKey ADDRESSES = TextKey.of("jsc.addressing.addresses", "Addresses");
     static final TextKey DNS = TextKey.of("jsc.addressing.dns", "DNS");
-    static final TextKey THIS_NETWORK = TextKey.of("jsc.addressing.this_network", "This network");
-    static final TextKey DOMAINS = TextKey.of("jsc.addressing.domains", "Domains");
-    static final TextKey PUBLIC = TextKey.of("jsc.addressing.public", "Public IPv4");
-    static final TextKey PUBLIC_NONE = TextKey.of("jsc.addressing.public_none", "none: no WAN Gateway yet");
-    static final TextKey GATEWAYS = TextKey.of("jsc.addressing.gateways", "%s, shared by %s gateways (CARP)");
-    static final TextKey IPV6 = TextKey.of("jsc.addressing.ipv6", "IPv6");
-    static final TextKey INSIDE = TextKey.of("jsc.addressing.inside", "Inside");
-    static final TextKey COMPUTERS = TextKey.of("jsc.addressing.computers", "Computers on this network");
-    static final TextKey COMPUTERS_FIRST = TextKey.of("jsc.addressing.computers_first",
-            "Computers on this network: the first %s of %s");
-    static final TextKey NAME = TextKey.of("jsc.addressing.name", "NAME");
-    static final TextKey HOSTNAME = TextKey.of("jsc.addressing.hostname", "HOSTNAME");
-    static final TextKey IPV4 = TextKey.of("jsc.addressing.ipv4", "IPV4");
-    static final TextKey IPV6_COLUMN = TextKey.of("jsc.addressing.ipv6_column", "IPV6");
-    static final TextKey HOW = TextKey.of("jsc.addressing.how", "HOW");
-    static final TextKey FIXED = TextKey.of("jsc.addressing.fixed", "fixed");
-    static final TextKey DHCP = TextKey.of("jsc.addressing.dhcp", "DHCP");
+    static final TextKey NAME = TextKey.of("jsc.addressing.name", "Name");
     static final TextKey FIX = TextKey.of("jsc.addressing.fix", "Fix address");
     static final TextKey RELEASE = TextKey.of("jsc.addressing.release", "Release");
-    static final TextKey RENAME = TextKey.of("jsc.addressing.rename", "Rename...");
     static final TextKey OK = TextKey.of("jsc.addressing.ok", "OK");
     static final TextKey CANCEL = TextKey.of("jsc.addressing.cancel", "Cancel");
-    static final TextKey HINT = TextKey.of("jsc.addressing.hint",
-            "The name is the one the player gave, for people, and may repeat; the hostname is the computer's name on "
-                    + "the network, in the DNS by itself, and must be unique here.");
     static final TextKey ZONES = TextKey.of("jsc.addressing.zones", "Zones");
     static final TextKey AUTOMATIC = TextKey.of("jsc.addressing.automatic", "automatic: each computer, by itself");
     static final TextKey OWN = TextKey.of("jsc.addressing.own", "own domain");
@@ -55,8 +34,8 @@ final class NetworkAddressingTexts {
             "domain conflict with network %s");
     static final TextKey NAME_CONFLICT = TextKey.of("jsc.addressing.name_conflict", "NAME CONFLICT");
     static final TextKey NAMES_IN = TextKey.of("jsc.addressing.names_in", "Names in %s");
-    static final TextKey TYPE = TextKey.of("jsc.addressing.type", "TYPE");
-    static final TextKey POINTS_TO = TextKey.of("jsc.addressing.points_to", "POINTS TO");
+    static final TextKey TYPE = TextKey.of("jsc.addressing.type", "Type");
+    static final TextKey POINTS_TO = TextKey.of("jsc.addressing.points_to", "Points to");
     static final TextKey ADD_NAME = TextKey.of("jsc.addressing.add_name", "Add name...");
     static final TextKey EACH_NAME = TextKey.of("jsc.addressing.each_name", "each computer's name");
     static final TextKey AUTO = TextKey.of("jsc.addressing.auto", "auto");
@@ -74,10 +53,13 @@ final class NetworkAddressingTexts {
     static final TextKey NONE_YET = TextKey.of("jsc.addressing.none_yet", "none yet");
     static final TextKey RULES_HEADING = TextKey.of("jsc.addressing.rules_heading",
             "Port forwarding: what the other networks may reach (IPv4)");
-    static final TextKey OUTSIDE = TextKey.of("jsc.addressing.outside", "OUTSIDE");
-    static final TextKey PROTOCOL = TextKey.of("jsc.addressing.protocol", "PROTOCOL");
-    static final TextKey INSIDE_COLUMN = TextKey.of("jsc.addressing.inside_column", "INSIDE");
-    static final TextKey ON = TextKey.of("jsc.addressing.on", "ON");
+    static final TextKey OUTSIDE = TextKey.of("jsc.addressing.outside", "Outside");
+    static final TextKey PROTOCOL = TextKey.of("jsc.addressing.protocol", "Protocol");
+    static final TextKey INSIDE_COLUMN = TextKey.of("jsc.addressing.inside_column", "Inside");
+    /** A rule's computer when none of the network has that name now, and a name's target when nothing answers to it. */
+    static final TextKey NOBODY_THERE = TextKey.of("jsc.addressing.nobody_there", "%s:%s, no such computer");
+    static final TextKey NO_ANSWER = TextKey.of("jsc.addressing.no_answer", "%s, no answer");
+    static final TextKey ON = TextKey.of("jsc.addressing.on", "On");
     static final TextKey YES = TextKey.of("jsc.addressing.yes", "yes");
     static final TextKey NO = TextKey.of("jsc.addressing.no", "no");
     static final TextKey NO_RULES = TextKey.of("jsc.addressing.no_rules",
@@ -109,10 +91,10 @@ final class NetworkAddressingTexts {
     static final TextKey EXPORT = TextKey.of("jsc.addressing.export", "Export root certificate");
     static final TextKey SET_UP = TextKey.of("jsc.addressing.set_up", "Set up a certificate authority...");
     static final TextKey CERTS_HEADING = TextKey.of("jsc.addressing.certs_heading", "Certificates issued");
-    static final TextKey FOR_COLUMN = TextKey.of("jsc.addressing.for_column", "FOR");
-    static final TextKey ISSUED = TextKey.of("jsc.addressing.issued", "ISSUED");
-    static final TextKey EXPIRES = TextKey.of("jsc.addressing.expires", "EXPIRES");
-    static final TextKey STATE = TextKey.of("jsc.addressing.state", "STATE");
+    static final TextKey FOR_COLUMN = TextKey.of("jsc.addressing.for_column", "For");
+    static final TextKey ISSUED = TextKey.of("jsc.addressing.issued", "Issued");
+    static final TextKey EXPIRES = TextKey.of("jsc.addressing.expires", "Expires");
+    static final TextKey STATE = TextKey.of("jsc.addressing.state", "State");
     static final TextKey DAY = TextKey.of("jsc.addressing.day", "Day %s");
     static final TextKey NEVER = TextKey.of("jsc.addressing.never", "never");
     static final TextKey VALID = TextKey.of("jsc.addressing.valid", "valid");
@@ -128,6 +110,8 @@ final class NetworkAddressingTexts {
     static final TextKey ISSUE_TITLE = TextKey.of("jsc.addressing.issue_title", "Issue a certificate");
     static final TextKey FOR_LABEL = TextKey.of("jsc.addressing.for_label", "For");
     static final TextKey ALSO_FOR = TextKey.of("jsc.addressing.also_for", "Also for");
+    /** What the Also for field says while it is empty: that it takes as many names as fit. */
+    static final TextKey ALSO_HINT = TextKey.of("jsc.addressing.also_hint", "names, with commas between");
     static final TextKey VALID_FOR = TextKey.of("jsc.addressing.valid_for", "Valid for");
     static final TextKey DAYS_90 = TextKey.of("jsc.addressing.days_90", "90 days");
     static final TextKey DAYS_365 = TextKey.of("jsc.addressing.days_365", "365 days");

@@ -27,6 +27,7 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -50,6 +51,8 @@ public final class TtyEditor {
     /** How far apart the rows are unless the terminal that was taken says otherwise: the terminal font's height. */
     private static final int LINE_H = TermPainter.ROW;
     private static final int PAD = 3;
+    /* The columns after a line's number, before the line. */
+    private static final int NUMBER_ROOM = 2;
 
     /** This editor's own colours, {@code jsc:editor/tty}: the caret block over the line. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "editor/tty",
@@ -69,6 +72,11 @@ public final class TtyEditor {
 
         /** A key was pressed; true if it meant something. */
         boolean key(TtyEditor editor, int key, int modifiers);
+
+        /** Whether each line of the file is shown with its number, for a file whose errors are told by them. */
+        default boolean numbers(final TtyEditor editor) {
+            return false;
+        }
 
         /**
          * A cell of the glass was clicked, counted from the top left of what the editor is showing.
@@ -156,6 +164,10 @@ public final class TtyEditor {
          */
         default boolean wheeled(final TtyEditor editor, final double delta) {
             return key(editor, delta > 0 ? GLFW.GLFW_KEY_UP : GLFW.GLFW_KEY_DOWN, 0);
+        }
+
+        /** Files of the player's real machine were let go over the game; most programs of a terminal take none. */
+        default void filesDropped(final TtyEditor editor, final List<Path> files) {
         }
     }
 
@@ -557,7 +569,9 @@ public final class TtyEditor {
                     palette);
         }
         final int rows = Math.max(1, (upperH - head - PAD - this.lineH) / this.lineH);
-        measure(width, rows);
+        final int gutter = this.keys.numbers(this)
+                ? (Integer.toString(this.doc.lineCount()).length() + NUMBER_ROOM) * this.face.width() : 0;
+        measure(width - gutter, rows);
         drawStatus(g, font, x, y + height - bottomKeysH - this.lineH, width, look, palette);
         final int textBottom = y + height - bottomKeysH - this.lineH;
         if (!look.page().isEmpty()) {
@@ -571,11 +585,11 @@ public final class TtyEditor {
             return;
         }
         followCaret(rows);
-        followCaretAcross(width - 2 * PAD);
+        followCaretAcross(width - 2 * PAD - gutter);
 
         final List<List<CodeRuns.Run>> runs = look.plainInk() ? List.of() : this.ink.of(this.path, this.doc);
         Draw.pushScissor(g, x, y + head, x + width, textBottom);
-        final int startX = x + PAD - this.shift;
+        final int startX = x + PAD + gutter - this.shift;
         int ry = y + head + PAD;
         for (int i = this.scroll; i < this.doc.lineCount() && i - this.scroll < rows; i++) {
             drawLine(g, font, this.doc.line(i), i < runs.size() ? runs.get(i) : List.of(),
@@ -585,6 +599,13 @@ public final class TtyEditor {
                 final int col = Math.min(this.doc.cursorCol(), line.length());
                 final int cx = startX + TermText.width(face, line.substring(0, col));
                 g.fill(cx, ry, cx + face.width(), ry + face.height(), PALETTE.get().caret());
+            }
+            if (gutter > 0) {
+                // Over the text, so a long line slid sideways goes behind its number.
+                g.fill(x, ry, x + PAD + gutter - 1, ry + this.lineH, palette.ground());
+                final String number = Integer.toString(i + 1);
+                TermText.draw(face, g, font, number, x + PAD + gutter - NUMBER_ROOM * face.width()
+                        - TermText.width(face, number), ry, palette.gutterText(), palette.ground());
             }
             ry += this.lineH;
         }
@@ -785,6 +806,16 @@ public final class TtyEditor {
     /** Hands a character to it. */
     public boolean charTyped(final char c) {
         return this.keys.typed(this, c);
+    }
+
+    /** Hands it the files the player let go over the game: those of the program within, when there is one. */
+    public void filesDropped(final List<Path> files) {
+        final TtyEditor inner = this.keys.inner(this);
+        if (inner != null) {
+            inner.filesDropped(files);
+        } else {
+            this.keys.filesDropped(this, files);
+        }
     }
 
     /** Shows a page from its first line, for a flavour that has just put one on the glass. */

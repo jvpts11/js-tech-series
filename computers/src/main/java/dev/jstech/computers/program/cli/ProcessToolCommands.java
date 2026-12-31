@@ -115,12 +115,6 @@ final class ProcessToolCommands {
         }
     }
 
-    /* The command a process goes by: the last part of the file it runs from. */
-    static String command(final LiveProcess p) {
-        final int slash = p.image().lastIndexOf('/');
-        return slash < 0 ? p.image() : p.image().substring(slash + 1);
-    }
-
     /* A meter of {@code permille} as htop draws it, {@code width} cells wide. */
     private static String bar(final int permille, final int width) {
         final int filled = Math.min(width, permille * width / PERMILLE);
@@ -239,7 +233,7 @@ final class ProcessToolCommands {
         @Override public void run(final CliContext ctx) {
             for (final Object[] row : tree(ctx.computer().liveProcesses())) {
                 final int depth = (int) row[1];
-                ctx.out().line((depth == 0 ? "" : "  ".repeat(depth - 1) + "|-") + command((LiveProcess) row[0]));
+                ctx.out().line((depth == 0 ? "" : "  ".repeat(depth - 1) + "|-") + ((LiveProcess) row[0]).command());
             }
         }
     }
@@ -340,7 +334,7 @@ final class ProcessToolCommands {
 
         @Override public Offered next(final WordAt at) {
             return at.following("-l | [-s <signal>] <running> | -<signal> <running>", Map.of("running",
-                    there -> Offered.words(there.computer().liveProcesses().stream().map(ProcessToolCommands::command)
+                    there -> Offered.words(there.computer().liveProcesses().stream().map(LiveProcess::command)
                             .distinct().toList())));
         }
 
@@ -375,7 +369,7 @@ final class ProcessToolCommands {
             final String named = ctx.arg(ctx.argCount() - 1);
             boolean any = false;
             for (final LiveProcess p : ctx.computer().liveProcesses()) {
-                if (command(p).equals(named) || p.name().equals(named)) {
+                if (p.command().equals(named) || p.name().equals(named)) {
                     ctx.computer().signal(p.pid(), signal, "killall " + named);
                     any = true;
                 }
@@ -437,7 +431,7 @@ final class ProcessToolCommands {
                 }
                 final String line = String.format(Locale.ROOT, "%5d %-11s %3d %3d %4d %5dM %5dM %-8s %s %6.2f%% %s",
                         p.pid(), clip(p.user(), 11), 1, 20 + p.nice(), p.nice(), p.memKb() / 1_024L,
-                        p.memKb() / 1_024L, "select", "0:00", p.cpuPermille() / 10.0, command(p));
+                        p.memKb() / 1_024L, "select", "0:00", p.cpuPermille() / 10.0, p.command());
                 ctx.out().line(clip(line, ctx.out().width()));
             }
         }
@@ -473,8 +467,8 @@ final class ProcessToolCommands {
         @Override public void run(final CliContext ctx) {
             ctx.out().line(RC_RUNLEVEL);
             for (final LiveProcess p : ctx.computer().liveProcesses()) {
-                if (p.ppid() != 0 && !"init".equals(command(p))) {
-                    row(ctx, command(p), RC_STARTED);
+                if (p.ppid() != 0 && !"init".equals(p.command())) {
+                    row(ctx, p.command(), RC_STARTED);
                 }
             }
             // And the programs the player's scripts in /etc/init.d run, each by its service's own name.

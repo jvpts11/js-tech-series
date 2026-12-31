@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.operation.IMachineWork;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.IndexUpkeep;
+import dev.jstech.computers.operation.ItemWork;
 import dev.jstech.computers.operation.OperationTypeId;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
@@ -73,6 +74,8 @@ public final class ScrubRun implements IMachineWork, IPersistentOperation {
     private boolean done;
     private long repaired;
     private long left;
+    /** The server it waits for with nothing else left to read, out of reach or in land not loaded; empty for none. */
+    private String waitsFor = "";
 
     /** What the save knows it by. */
     public static final String KIND = "scrub";
@@ -82,6 +85,8 @@ public final class ScrubRun implements IMachineWork, IPersistentOperation {
             "SCRUB read %s servers: %s items mended from a copy or parity, %s left to the Defrag");
     private static final TextKey FAILING = TextKey.of("jsc.event_log.scrub_failing",
             "SCRUB found a disk of %s past half corrupted: replace it before it dies");
+    private static final TextKey WAITS_FOR = TextKey.of("jsc.scrub.waits_for",
+            "waiting for %s, which does not answer: it reads on once the server is back");
     private static final TextKey DISKS = TextKey.of("jsc.scrub.disks", "every disk");
     private static final int TICKS_PER_SECOND = 20;
     /* How long a server that left the network is waited for, as one does after a reload: two minutes, a boot. */
@@ -188,6 +193,8 @@ public final class ScrubRun implements IMachineWork, IPersistentOperation {
             return;
         }
         boolean all = true;
+        boolean read = false;
+        String waited = "";
         for (final Bay bay : bays) {
             if (bay.read >= bay.ticks) {
                 continue;
@@ -201,16 +208,19 @@ public final class ScrubRun implements IMachineWork, IPersistentOperation {
             if (at.isEmpty()
                     || !(Loaded.blockEntity(level, BlockPos.of(at.get().rackPos())) instanceof IServerHost host)) {
                 all = false;
+                waited = bay.label;
                 continue;
             }
             bay.missing = 0;
             bay.read++;
+            read = true;
             if (bay.read >= bay.ticks) {
                 mend(host, at.get().slot(), bay.label);
             } else {
                 all = false;
             }
         }
+        waitsFor = read ? "" : waited;
         if (all) {
             done = true;
             NetworkEvents.record(level, mainframe.networkUuid(), repaired > 0L || left > 0L ? EventLevel.WARN
@@ -273,11 +283,13 @@ public final class ScrubRun implements IMachineWork, IPersistentOperation {
                                 : OperationRecord.SubRow.SUB_READING, OperationRecord.TYPE_SCRUB));
             }
         }
-        final byte status = !done ? OperationRecord.STATUS_PROCESSING : cancelled ? OperationRecord.STATUS_DISCARDED
-                : OperationRecord.STATUS_COMPLETED;
+        final boolean waits = !done && !waitsFor.isEmpty();
+        final byte status = waits ? OperationRecord.STATUS_WAITING : !done ? OperationRecord.STATUS_PROCESSING
+                : cancelled ? OperationRecord.STATUS_DISCARDED : OperationRecord.STATUS_COMPLETED;
         final OperationRecord record = new OperationRecord(operationId, OperationRecord.TYPE_SCRUB,
                 StorageKey.of(IndexUpkeep.icon(Items.BRUSH, GameText.component(DISKS))), total, read, status,
-                priority, List.of(), List.copyOf(subs), 0L, 0L, OperationFailure.NONE, "", "", "");
+                priority, List.of(), List.copyOf(subs), 0L, 0L, waits ? OperationFailure.of(WAITS_FOR, waitsFor)
+                : OperationFailure.NONE, "", "", "");
         return paused() ? record.withHold(OperationRecord.HOLD_PAUSED) : record;
     }
 
@@ -315,14 +327,19 @@ public final class ScrubRun implements IMachineWork, IPersistentOperation {
         }
     }
 
-    /* How long a bay's disks take to read whole, each at its own speed, at least a second. */
+    /*
+     * How long a bay's disks take to read whole, each at its own speed, at least a second. The speed is the one every
+     * other Operation moves items at, the drive's as the server's balance scales it: read at the drive's raw speed, a
+     * scrub of a full disk took hours where a move of the same items took minutes.
+     */
     private static long readTicks(final List<ItemStack> disks) {
         long ticks = TICKS_PER_SECOND;
         for (final ItemStack disk : disks) {
             final DiskSpec spec = HardwareRegistry.disk(disk);
             final long items = DriveVolumes.peek(disk).usedWeight() / ITEM_MB;
             if (spec != null && items > 0L) {
-                ticks = Math.max(ticks, items * TICKS_PER_SECOND / Math.max(1, spec.tier().itemsPerSecond()));
+                final double perSecond = Math.max(1.0, spec.tier().itemsPerSecond() * ItemWork.diskScale());
+                ticks = Math.max(ticks, (long) Math.ceil(items * TICKS_PER_SECOND / perSecond));
             }
         }
         return ticks;

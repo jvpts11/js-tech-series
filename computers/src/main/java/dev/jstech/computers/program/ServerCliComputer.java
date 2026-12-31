@@ -10,8 +10,10 @@ package dev.jstech.computers.program;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.advancement.ProgramTravels;
-import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.ai.CardReport;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
+import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.blockentity.WindowKills;
 import dev.jstech.computers.dialup.DialUpCall;
 import dev.jstech.computers.dialup.DialUpCalls;
@@ -21,8 +23,10 @@ import dev.jstech.computers.dialup.InstalledModem;
 import dev.jstech.computers.dialup.ModemReading;
 import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.internet.NameConflicts;
 import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.machine.DiskTools;
+import dev.jstech.computers.machine.HarborStore;
 import dev.jstech.computers.machine.MachineHostname;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PackageService;
@@ -33,10 +37,13 @@ import dev.jstech.computers.machine.PlayerBuilds;
 import dev.jstech.computers.sigma.DesktopFacts;
 import dev.jstech.computers.sigma.SystemFacts;
 import dev.jstech.computers.machine.ProgramService;
+import dev.jstech.computers.machine.SecureCopy;
 import dev.jstech.computers.machine.ServiceRunner;
+import dev.jstech.computers.menu.DesktopMenu;
+import dev.jstech.computers.operation.payload.desktop.SetupOffers;
+import dev.jstech.computers.operation.payload.neural.CardReports;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelDef;
-import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -53,10 +60,18 @@ import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.teracoin.LightkeepConsole;
 import dev.jstech.computers.teracoin.MinerConsole;
+import dev.jstech.computers.teracoin.MiningPool;
+import dev.jstech.computers.teracoin.MiningPools;
+import dev.jstech.computers.teracoin.PoolDesk;
+import dev.jstech.computers.teracoin.StakingPool;
+import dev.jstech.computers.teracoin.StakingPools;
+import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.JumpStart;
+import dev.jstech.computers.os.nix.INixTools;
+import dev.jstech.computers.os.nix.NixMachine;
 import dev.jstech.computers.os.proc.LiveProcess;
 import dev.jstech.computers.os.proc.ProcessActions;
 import dev.jstech.computers.os.proc.ProcessDef;
@@ -67,6 +82,8 @@ import dev.jstech.computers.os.sunray.SunRayRegistry;
 import dev.jstech.computers.os.courier.Courier;
 import dev.jstech.computers.os.harbor.Container;
 import dev.jstech.computers.os.harbor.Harbor;
+import dev.jstech.computers.os.harbor.HarborSaid;
+import dev.jstech.computers.os.harbor.OwnImage;
 import dev.jstech.computers.os.helm.Helmsman;
 import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.virt.GuestVm;
@@ -77,11 +94,14 @@ import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.program.cli.ICliProcesses;
 import dev.jstech.computers.program.cli.ICliVirtual;
+import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.CommandScope;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliKnot;
 import dev.jstech.computers.program.cli.ICliPackages;
+import dev.jstech.computers.program.cli.SecureCopied;
 import dev.jstech.computers.program.cli.Signals;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -97,6 +117,7 @@ import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -125,12 +146,12 @@ public final class ServerCliComputer extends ServerCliNetwork {
     /** The word the program runner is typed as, which is also what its complaints open with. */
     private static final String SIGMA = "sigma";
 
-    private static final TextKey FORGOTTEN =TextKey.of("jsc.cli.variable.forgotten", "%s is forgotten");
+    private static final TextKey FORGOTTEN = TextKey.of("jsc.cli.variable.forgotten", "%s is forgotten");
+    private static final TextKey INSTALLER_OPENED = TextKey.of("jsc.cli.packages.installer_opened",
+            "The %s Installer is open on the desktop: choose there what goes in.");
     private static final TextKey CANNOT_RUN =
             TextKey.of("jsc.cli.sigma.cannot_run", "this machine cannot run programs");
     private static final TextKey SERVICE_ENDED = TextKey.of("jsc.cli.kill.service_ended", "stopped %s");
-    private static final TextKey REBUILT = TextKey.of("jsc.cli.nixos_rebuild.rebuilt",
-            "Generation %s is the machine now; every generation before it stays at boot.");
     private static final TextKey BAD_NAME = TextKey.of("jsc.cli.cluster.bad_name",
             "%s: a name is letters, digits, dashes and underscores");
     private static final TextKey TOO_MANY_NODES = TextKey.of("jsc.cli.cluster.too_many_nodes",
@@ -141,6 +162,8 @@ public final class ServerCliComputer extends ServerCliNetwork {
             "%s: no service is called that; give its name at the prompt, as loadbal, or its id");
     private static final TextKey TOO_MANY_CLIENTS = TextKey.of("jsc.cli.jumpstart.too_many_clients",
             "An install server names at most %s clients.");
+    /* Whose an image is that was built on a computer with no name, as a package's is. */
+    private static final String UNSIGNED = "unsigned";
     /* What a cluster and an install server keep, so a typed list cannot grow the machine's save without end. */
     private static final int MOST_CLUSTER_NODES = 16;
     private static final int MOST_CLUSTER_PACKAGES = 32;
@@ -200,10 +223,44 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public boolean hasEnvyaCard() {
+        return host instanceof IOsHost machine && CardReports.hasCard(machine);
+    }
+
+    @Override
+    public CardReport graphicsCards() {
+        return host instanceof IOsHost machine ? CardReports.of(level, machine) : CardReport.NONE;
+    }
+
+    @Override
     @Nullable
     public MinerConsole miner() {
         return host instanceof IOsHost machine && machine.console() != null
                 ? new MinerConsole(machine, level, hostBlock.getBlockPos()) : null;
+    }
+
+    @Override
+    @Nullable
+    public PoolDesk<MiningPool> miningPool() {
+        final ServerServices.Host here = serviceHere(Programs.MINING_POOL);
+        return here == null ? null : new PoolDesk<>(MiningPools.state(here), MiningPools.server(here),
+                level.getServer().overworld().getGameTime(), TeracoinState.of(level.getServer()).chain()::pays,
+                here::changed);
+    }
+
+    @Override
+    @Nullable
+    public PoolDesk<StakingPool> stakingPool() {
+        final ServerServices.Host here = serviceHere(Programs.STAKING_POOL);
+        if (here == null) {
+            return null;
+        }
+        final TeracoinState chain = TeracoinState.of(level.getServer());
+        return new PoolDesk<>(StakingPools.state(level, here), StakingPools.server(here),
+                level.getServer().overworld().getGameTime(), chain.ethera()::pays, () -> {
+                    chain.staking().touched();
+                    chain.setDirty();
+                });
     }
 
     @Override
@@ -222,17 +279,9 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     @Nullable
     public ICliKnot knot() {
-        final KnotHubs.Reach reach = KnotHubs.of(level, host.networkUuid());
-        if (reach == null) {
-            return null;
-        }
-        final KnotRepository repository = reach.host().holder().knotAt(reach.host().slot());
-        if (repository == null) {
-            return null;
-        }
-        // A player at the machine signs what they push; a program the machine runs signs with the machine's name.
-        return new KnotAtPrompt(reach, repository, typist != null ? typist.getGameProfile().getName() : hostname(),
-                level);
+        // A player at the machine signs what they commit; a program the machine runs signs with the machine's name.
+        return host instanceof IOsHost machine ? new KnotAtMachine(machine, level,
+                typist != null ? typist.getGameProfile().getName() : hostname()) : null;
     }
 
     @Override
@@ -243,6 +292,11 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public OpResult install(final String programId) {
         return installs().install(programId);
+    }
+
+    @Override
+    public OpResult setup(final String programId, final List<String> words) {
+        return installs().setup(programId, words, typist);
     }
 
     @Override
@@ -364,6 +418,16 @@ public final class ServerCliComputer extends ServerCliNetwork {
         if (name != null && name.trim().toLowerCase(Locale.ROOT).endsWith(Packed.EXTENSION)) {
             return packages().installFile(PosixPath.typed(this, name.trim()));
         }
+        // A program with an installer of its own opens it on the desktop of whoever typed this, where they choose what
+        // goes in; typed anywhere else, by a script or over ssh, its usual parts go in with nothing asked.
+        if (host instanceof IOsHost machine && typist != null && typist.containerMenu instanceof DesktopMenu desk
+                && machine.hostAddress().equals(desk.hostAddress())) {
+            final ProgramSpec own = packages().withItsOwnInstaller(name);
+            if (own != null) {
+                SetupOffers.offerFromMirror(machine, level, typist, machine.hostAddress(), own);
+                return Installing.said(OpResult.ok(INSTALLER_OPENED.with(own.name())));
+            }
+        }
         return packages().install(name, ask);
     }
 
@@ -422,37 +486,13 @@ public final class ServerCliComputer extends ServerCliNetwork {
         return ports().make(currentLocation(), PosixPath.render(tree(), currentLocation()), targets);
     }
 
-    /*
-     * nixos-rebuild on the machine itself: a new generation of what it has installed, kept on its system disk, or the
-     * generations listed newest first, as nixos-rebuild list-generations lists them.
-     */
     @Override
-    public OpResult nixosRebuild(final String action) {
-        if (!(host instanceof IOsHost machine) || machine.installedOs() == null
-                || !NixGenerations.keepsGenerations(machine.installedOs().id().toString())
-                || machine.systemDisk() == null || machine.console() == null) {
-            return OpResult.fail(NO_GENERATIONS);
-        }
-        final ItemStack disk = machine.systemDisk();
-        if (action.equals("list-generations")) {
-            final List<String> rows = new ArrayList<>();
-            final List<NixGenerations.Generation> all = NixGenerations.on(disk);
-            for (int i = 0; i < all.size(); i++) {
-                rows.add(all.get(i).number() + "   Day " + all.get(i).day() + "   " + NixGenerations.RELEASE + "   "
-                        + NixGenerations.LINUX + (i == 0 ? "   True" : ""));
-            }
-            return OpResult.ok(Text.literal(String.join("\n", rows)));
-        }
-        if (!action.equals("switch") && !action.equals("boot")) {
-            return OpResult.fail(CliTexts.USAGE.with("nixos-rebuild",
-                    Text.literal("switch | boot | list-generations")));
-        }
-        final int number = NixGenerations.record(disk, level.getDayTime() / 24_000L,
-                machine.console().installed());
-        machine.setChanged();
-        return OpResult.ok(ICliPackages.lines(List.of(Text.literal("building the system configuration..."),
-                Text.literal("updating systemd-boot entries..."), Text.literal("activating the configuration..."),
-                REBUILT.with(number))));
+    @Nullable
+    public INixTools nix() {
+        final ComputerConsoleState console = host.console();
+        return host instanceof IOsHost machine && console != null && NixMachine.is(machine)
+                ? new NixMachine(machine, level, packages(), session,
+                        statement -> runStatements(statement, 1)) : null;
     }
 
     @Override
@@ -503,6 +543,13 @@ public final class ServerCliComputer extends ServerCliNetwork {
     public boolean setHostname(final String name) {
         final IOsHost machine = machineWithOwnProcesses();
         return machine != null && MachineHostname.set(machine, name);
+    }
+
+    @Override
+    public Text hostnameConflict() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null || machine.networkUuid() == null ? Text.EMPTY
+                : NameConflicts.said(level, machine.networkUuid(), machine.nodeUuid(), hostname());
     }
 
     @Override
@@ -618,7 +665,52 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public List<Container> containers() {
         final IOsHost machine = machineWithOwnProcesses();
+        if (machine != null) {
+            // One whose program ended since the last look is shown as it is now.
+            Harbor.settle(machine, level.getGameTime());
+        }
         return machine == null ? List.of() : Harbor.containers(machine);
+    }
+
+    @Override
+    public int containerMb(final Container container) {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? 0 : Harbor.heldMb(machine, container);
+    }
+
+    @Override
+    public List<String> containerLog(final Container container, final int most) {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? List.of() : Harbor.log(machine, container, level.getGameTime(),
+                network().indexedTypes(), most);
+    }
+
+    @Override
+    public List<OwnImage> harborImages() {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? List.of() : HarborStore.images(machine);
+    }
+
+    @Override
+    public String harborPorts(final String image) {
+        final IOsHost machine = machineWithOwnProcesses();
+        return machine == null ? "" : Harbor.freePorts(machine, Harbor.portOf(machine, image));
+    }
+
+    @Override
+    public HarborSaid harborImage(final HarborImageVerb verb, final String ref, final String folder) {
+        final IOsHost machine = machineWithOwnProcesses();
+        if (machine == null) {
+            return HarborSaid.no(VirtualWords.NONE.text());
+        }
+        return switch (verb) {
+            case BUILD -> HarborStore.build(machine, DosPath.resolve(currentLocation(), folder).dosPath(), ref,
+                    name().isEmpty() ? UNSIGNED : name(), GameCalendar.day(level.getDayTime()));
+            case PUSH -> HarborStore.push(machine, level, host.networkUuid(), ref);
+            case PULL -> HarborStore.pull(machine, level, host.networkUuid(), ref);
+            case ENSURE -> HarborStore.ensure(machine, level, host.networkUuid(), ref);
+            case REMOVE -> HarborStore.remove(machine, ref);
+        };
     }
 
     @Override
@@ -699,6 +791,18 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public int exitStatus() {
+        return host.console() == null ? 0 : host.console().exitStatus();
+    }
+
+    @Override
+    public void setExitStatus(final int status) {
+        if (host.console() != null) {
+            host.console().setExitStatus(status);
+        }
+    }
+
+    @Override
     public OpResult setShellVariable(final String name, final String value) {
         if (host.console() == null) {
             return OpResult.fail(ICliMachine.MachineWords.NO_NAMES);
@@ -716,7 +820,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public List<MachineJobs.Job> jobs() {
-        if (hostBlock instanceof AbstractComputerBlockEntity machine) {
+        if (hostBlock instanceof IOsHost machine) {
             return machine.listedJobs();
         }
         return host.console() == null ? List.of() : host.console().jobs().all();
@@ -727,14 +831,16 @@ public final class ServerCliComputer extends ServerCliNetwork {
         if (host.console() == null) {
             return null;
         }
-        final MachineJobs.Job job = host.console().jobs().add(line, when);
+        // What is left running goes on in the folder it was left from; a schedule has no window to have moved in.
+        final MachineJobs.Job job = host.console().jobs().add(line, when,
+                when.once() ? currentLocation().dosPath() : "");
         hostBlock.setChanged();
         return job;
     }
 
     @Override
     public boolean stopJob(final int id) {
-        if (hostBlock instanceof AbstractComputerBlockEntity machine) {
+        if (hostBlock instanceof IOsHost machine) {
             return machine.stopJob(id);
         }
         if (host.console() == null || !host.console().jobs().remove(id)) {
@@ -789,6 +895,15 @@ public final class ServerCliComputer extends ServerCliNetwork {
             hostBlock.setChanged();
         }
         return done;
+    }
+
+    /* KnotHub and OpenSouk both answer at 80, and of the two on one server the shop is the one a browser meets. */
+    @Override
+    public String portTaker(final String name) {
+        final ProgramSpec hub = OsRegistry.getProgram(Programs.KNOT_HUB);
+        final ProgramSpec shop = OsRegistry.getProgram(Programs.OPENSOUK);
+        return hub != null && shop != null && hub.commandName().equals(name) && hostBlock instanceof IOsHost machine
+                && machine.serviceRunning(shop) ? shop.displayName() : "";
     }
 
     @Override
@@ -869,11 +984,18 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public SecureCopied secureCopy(final String from, final String to, final boolean folders) {
+        return new SecureCopy(this, level, remotes()).copy(from, to, folders);
+    }
+
+    @Override
     public Optional<Text> dialOut(final String number, final String password) {
         if (!(hostBlock instanceof AbstractComputerBlockEntity computer)) {
             return Optional.empty();
         }
-        return DialUpCalls.of(level).dial(level, computer, number, password);
+        // The prompt is back long before the modems agree, so a password turned down is said when it is.
+        return DialUpCalls.of(level).dial(level, computer, number, password,
+                why -> computer.sayAtTerminal(level, new CliLine(why, CliStyle.ERROR)));
     }
 
     @Override
@@ -917,15 +1039,15 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     /**
-     * The machine's programs when one of them has the terminal, or null when the prompt is free.
+     * The machine's programs when one of them has this shell's terminal, or null when the prompt is free.
      *
-     * <p>A machine has one prompt, so it has at most one program in front of it; whoever is at the
+     * <p>A terminal has one prompt, so it has at most one program in front of it; whoever is at its
      * keyboard is typing at that program until it returns.
      */
     @Nullable
     public MachinePrograms foreground() {
         final ProgramService running = sigma();
-        return running == null ? null : running.foreground();
+        return running == null ? null : AtTerminal.of(session, running::foreground);
     }
 
     @Override
@@ -937,13 +1059,9 @@ public final class ServerCliComputer extends ServerCliNetwork {
     public OpResult startTool(final String name, final List<String> arguments) {
         final ProgramService running = sigma();
         final OpResult started = running == null ? OpResult.fail(CliTexts.SAID_BY.with(name, CANNOT_RUN))
-                : running.startToolAtTerminal(name, arguments);
+                : AtTerminal.of(session, () -> running.startToolAtTerminal(name, arguments));
         if (started.ok()) {
-            // The prompt that comes back when the tool is done is this one, in the folder it was started from.
-            final MachinePrograms front = running.foreground();
-            if (front != null) {
-                front.holdPrompt(promptLine());
-            }
+            this.givesPromptBack();
         }
         return started;
     }
@@ -952,13 +1070,12 @@ public final class ServerCliComputer extends ServerCliNetwork {
     public OpResult startSigma(final String path, final int heapMb, final List<String> arguments) {
         final ProgramService running = sigma();
         final OpResult started = running == null ? OpResult.fail(CliTexts.SAID_BY.with(SIGMA, CANNOT_RUN))
-                : running.startAtTerminal(path, heapMb, arguments);
+                : AtTerminal.of(session, () -> backgrounded() ? running.startInBackground(path, heapMb, arguments)
+                        : running.startAtTerminal(path, heapMb, arguments));
         if (started.ok()) {
             report(JscEvents.SIGMA_RUN, "");
-            // The prompt that comes back when the program returns is this one, in the folder it was started from.
-            final MachinePrograms front = running.foreground();
-            if (front != null) {
-                front.holdPrompt(promptLine());
+            if (!backgrounded()) {
+                this.givesPromptBack();
             }
             if (typist != null) {
                 ProgramTravels.ran(typist, FsPaths.fileName(path.replace('\\', '/')),
@@ -979,6 +1096,15 @@ public final class ServerCliComputer extends ServerCliNetwork {
         return this.stopSigma(id, true);
     }
 
+    /* The prompt that comes back when what was just started returns is this one, in the folder it was started from. */
+    private void givesPromptBack() {
+        final MachinePrograms front = this.foreground();
+        if (front != null) {
+            final CliLine prompt = this.promptLine();
+            AtTerminal.run(session, () -> front.holdPrompt(prompt));
+        }
+    }
+
     /* A program stopped with its farewell, or at once, as kill -9 stops one. */
     private OpResult stopSigma(final int id, final boolean farewell) {
         final ProgramService running = sigma();
@@ -989,6 +1115,13 @@ public final class ServerCliComputer extends ServerCliNetwork {
     public List<SigmaProcess> sigmaProcesses() {
         final ProgramService running = sigma();
         return running == null ? List.of() : running.processes();
+    }
+
+    @Override
+    @Nullable
+    public List<Text> sigmaLog(final int id) {
+        final ProgramService running = sigma();
+        return running == null ? null : running.printed(id);
     }
 
     /**
@@ -1010,21 +1143,16 @@ public final class ServerCliComputer extends ServerCliNetwork {
         out.add(new SigmaProcess(SystemProcesses.firstPid(platform),
                 SystemProcesses.initName(platform, system.packageManager()), RUNNING, systemBytes,
                 systemBytes, SystemProcesses.initFile(platform)));
-        for (final RamLedger.Entry entry : ledger.entries()) {
-            final ProgramSpec service = runningService(entry);
-            if (service != null) {
-                out.add(new SigmaProcess(SystemProcesses.servicePid(OsRegistry.serviceIndex(service.id())),
-                        service.commandName(), RUNNING, entry.heldBytes(), entry.mb() * RamLedger.BYTES_PER_MB,
-                        SystemProcesses.serviceFile(platform, service.commandName())));
-            }
-        }
-        // Then the crowd the system runs of its own, its daemons and kernel threads, as a real list shows them.
+        // Then the crowd the system runs of its own and the network's services, as a real list shows them.
         for (final LiveProcess own : ProcessTable.of(machine, level.getGameTime())) {
             if (own.pid() == out.getFirst().id() || own.group() == ProcessDef.Group.APPS) {
                 continue;
             }
             final long held = own.memKb() * 1_024L;
-            out.add(new SigmaProcess(own.pid(), commandOf(own), RUNNING, held, held, own.image()));
+            final ProgramSpec service = OsRegistry.serviceAt(SystemProcesses.serviceIndex(own.pid()));
+            final String file = service == null ? own.image()
+                    : SystemProcesses.serviceFile(platform, service.commandName());
+            out.add(new SigmaProcess(own.pid(), own.command(), RUNNING, held, held, file));
         }
         return out;
     }
@@ -1113,12 +1241,6 @@ public final class ServerCliComputer extends ServerCliNetwork {
         return new OpResult(done.ok(), done.message());
     }
 
-    /* The command a crowd process goes by in a list: the last part of the file it runs from. */
-    private static String commandOf(final LiveProcess process) {
-        final int slash = process.image().lastIndexOf('/');
-        return slash < 0 ? process.image() : process.image().substring(slash + 1);
-    }
-
     /**
      * On a Unix or a Frames machine, a signal to its first process takes the system down: a Unix kernel panics with no
      * init left to run, and Frames stops on CRITICAL_PROCESS_DIED. One to a service's process ends the service until
@@ -1138,19 +1260,15 @@ public final class ServerCliComputer extends ServerCliNetwork {
             machine.crash(CrashCause.INIT_KILLED, CrashPages.Moment.initKilled(line, signal));
             return OpResult.ok("");
         }
-        final ProgramSpec named = OsRegistry.serviceAt(SystemProcesses.serviceIndex(pid));
-        for (final RamLedger.Entry entry : machine.ramLedger().entries()) {
-            final ProgramSpec service = runningService(entry);
-            if (service != null && service == named) {
-                machine.endService(service.id());
-                return OpResult.ok(SERVICE_ENDED.with(pid));
-            }
+        final Optional<ProgramSpec> service = ProcessTable.serviceAt(machine, pid);
+        if (service.isPresent()) {
+            machine.endService(service.get().id());
+            return OpResult.ok(SERVICE_ENDED.with(pid));
         }
         // One of the crowd ends as its role says: the network's takes the network with it, init restarts it or not.
         // A window's program closes as the task manager closes it, so a kill of one is never a quiet nothing.
         final ProcessActions.Ending crowd = ProcessActions.end(machine, level.getGameTime(), pid, false, true,
-                window -> machine instanceof AbstractComputerBlockEntity computer
-                        && WindowKills.end(computer, level, window));
+                window -> WindowKills.end(machine, level, window));
         if (crowd == ProcessActions.Ending.ENDED || crowd == ProcessActions.Ending.SYSTEM_DOWN) {
             return OpResult.ok("");
         }
@@ -1166,6 +1284,16 @@ public final class ServerCliComputer extends ServerCliNetwork {
                 && (host.console().settings().setsLeftOut() & set) != 0;
     }
 
+    /* The service {@code program} as this very server runs it, or null when it is no server or does not run it now. */
+    @Nullable
+    private ServerServices.Host serviceHere(final ResourceLocation program) {
+        if (!(hostBlock instanceof IServerHost holder)) {
+            return null;
+        }
+        final int slot = holder.soleComputerSlot();
+        return slot >= 0 && holder.serviceUp(slot, program) ? new ServerServices.Host(holder, slot) : null;
+    }
+
     /*
      * This machine, when its own disks are this shell's to work on; null inside one of its guests, a virtual machine or
      * a zone, which is kept in its folder and never sees the disks under it.
@@ -1177,7 +1305,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     /*
      * This machine, when it is a computer or a server running a system whose own processes a prompt lists and reaches:
-     * a Unix or Frames. Null otherwise.
+     * a Unix, Frames or NonStop OS. Null otherwise.
      */
     @Nullable
     private IOsHost machineWithOwnProcesses() {
@@ -1186,7 +1314,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
         }
         final OsDef system = machine.installedOs();
         return system != null && (CommandScope.UNIX_SYSTEMS.contains(system.platform())
-                || system.platform() == Platform.FRAMES) ? machine : null;
+                || system.platform() == Platform.FRAMES || system.platform() == Platform.NONSTOP) ? machine : null;
     }
 
     /*
@@ -1204,18 +1332,5 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Nullable
     private UUID builder() {
         return typist != null ? typist.getUUID() : MachineOperators.idOf(hostBlock).orElse(null);
-    }
-
-    /* The service a ledger entry is the running process of, or null for anything else or a language's runtime. */
-    @Nullable
-    private static ProgramSpec runningService(final RamLedger.Entry entry) {
-        if (entry.kind() != RamLedger.Kind.SERVICE) {
-            return null;
-        }
-        final ResourceLocation id = ResourceLocation.tryParse(entry.key());
-        if (id == null || JsComputersApi.languages().get(id) != null || OsRegistry.serviceIndex(id) < 0) {
-            return null;
-        }
-        return OsRegistry.getProgram(id);
     }
 }

@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.VinylActionPayload;
 import dev.jstech.computers.operation.payload.VinylStatePayload;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -183,8 +184,10 @@ final class SoundfoundryVinylPlate {
             final Rect screen = SoundfoundryLayout.VINYL_SCREEN;
             final int trackH = screen.h() - 4;
             final int thumbH = Math.max(6, trackH * SoundfoundryLayout.ROWS / all.size());
-            SoundfoundrySkin.fill(g, x + screen.right() - 3, y + screen.y() + 2 + (trackH - thumbH) * top
-                    / (all.size() - SoundfoundryLayout.ROWS), 1, thumbH, c.amberDim());
+            final int thumbY = y + screen.y() + 2 + (trackH - thumbH) * top / (all.size() - SoundfoundryLayout.ROWS);
+            SoundfoundrySkin.fill(g, x + screen.right() - 3, thumbY, 1, thumbH, c.amberDim());
+            ScrollGrips.upright(g, x + screen.right() - 3, y + screen.y() + 2, 1, trackH, thumbY, thumbH,
+                    all.size() - SoundfoundryLayout.ROWS, to -> top = to);
         }
         for (int i = top; i < all.size() && i < top + SoundfoundryLayout.ROWS; i++) {
             final VinylStatePayload.Recording one = all.get(i);

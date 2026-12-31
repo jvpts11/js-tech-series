@@ -111,7 +111,7 @@ public final class FileEditPayloads {
         final ICliComputer.FsResult written = shell.writeMade(built, payload.listing());
         if (written.ok()) {
             shell.writeMade(built + MachineListing.CONFIG, MachineListing.config(shell.platform(),
-                    payload.builtFor(), Math.max(1, payload.heapMb())));
+                    payload.builtFor(), payload.heapMb()));
         }
         PacketDistributor.sendToPlayer(player, new FileSavedPayload(written.ok(),
                 written.ok() ? FileSavedPayload.SAVED.with(payload.path()) : written.message()));

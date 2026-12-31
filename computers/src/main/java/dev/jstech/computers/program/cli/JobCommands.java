@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.tab.MachineNames;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
@@ -306,8 +307,9 @@ final class JobCommands {
                 "Leaves the machine running a command and gives the prompt straight back. On a system that runs one"
                         + " thing at a time, the machine takes them in turn.");
 
+        /* On Frames start opens programs, files and folders as well, which is DosStartCommand's. */
         @Override public CommandScope scope() {
-            return CommandScope.on(CommandScope.DOS_SYSTEMS);
+            return CommandScope.on(Platform.MC_DOS);
         }
 
         @Override public String name() {

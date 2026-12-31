@@ -20,6 +20,7 @@ Table: Os nomes em cada área de trabalho
 | Editor | Kate | Editor de Texto | xed | Editor de Texto |
 | Prompt de Comando | Konsole | Terminal | Terminal | Terminal |
 | Monitor do Sistema | Monitor do Sistema | Monitor do Sistema | Monitor do Sistema | Medidor de Desempenho |
+| Gerenciador de Tarefas | Monitor do Sistema | Monitor do Sistema | Monitor do Sistema | Gerenciador de Processos |
 | Calculadora | KCalc | Calculadora | Calculadora | Calculadora |
 | Gerenciador de Rede | Gerenciador de Rede | Gerenciador de Rede | Gerenciador de Rede | Gerenciador de Rede |
 | Ajuda | Central de Ajuda | Ajuda | Ajuda | Visualizador de Ajuda |

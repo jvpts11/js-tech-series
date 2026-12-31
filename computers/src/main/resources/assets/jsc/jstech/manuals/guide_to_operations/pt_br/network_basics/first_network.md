@@ -18,18 +18,19 @@ Esta é a menor rede que já serve para alguma coisa: você guarda itens nela po
 2. Um Rack de Servidores e pelo menos um servidor montado, com discos para as baias dele ([](jsc:server_racks)).
 3. Um computador para você usar: um Computador Pessoal já funcionando, com sistema e monitor ([](jsc:first_computer)).
 4. Um roteador, o cabo de backbone e o cabo de acesso, todos da mesma era ([](jsc:data_cables)).
-5. A mídia de instalação de um sistema para o Mainframe, como o MC-NET, uma unidade que leia essa mídia e um monitor. Os discos dos sistemas aparecem em construções abandonadas ([](jsc:abandoned_buildings)), e o Programador também vende ([](jsc:computer_villagers)).
+5. A mídia de instalação de um sistema para o Mainframe, como o MC-NET, e dois módulos da era dele: um Módulo de E/S, com uma unidade que leia essa mídia, e um Módulo de Console, que é a tela dele ([](jsc:mainframe_modules)). Os discos dos sistemas aparecem em construções abandonadas ([](jsc:abandoned_buildings)), e o Programador também vende ([](jsc:computer_villagers)).
 6. Energia para o Mainframe, para o rack e para o computador ([](jsc:power_supplies)).
 
 ## Montando a rede
 
 1. Montar o Mainframe e colocar as peças nele.
 2. Levar energia até ele: basta encostar em qualquer face um cabo que traga energia, seja J's Energy ou FE. O Rack de Servidores e o seu Computador Pessoal recebem energia do mesmo jeito, por qualquer face. Já o roteador e o repetidor não precisam de energia.
-3. Ligar o Mainframe pelo botão de energia, que fica na soleira dele, no meio da frente. Depois, instalar um sistema nele como em qualquer computador: um monitor na placa de vídeo e a mídia de instalação em uma unidade ligada a ele ([](jsc:installing)). Sem sistema, o Mainframe não roda nada.
-4. Colocar o Rack de Servidores no chão, montar um servidor nele e colocar os discos nas baias do servidor.
-5. Ligar o Mainframe ao rack com o cabo de backbone da era deles: HBW na Legacy, Fibra Óptica na Standard. No rack, o backbone entra por trás. E a fibra tem duas exigências: ela só entra no Mainframe se ele tiver uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra no rack se houver uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)).
-6. Colocar um roteador e ligar seu Computador Pessoal a ele com o cabo de acesso, Ethernet ou Gigabit ([](jsc:routers)). Esse cabo entra na parte de trás do computador, e em nenhuma outra face. Depois, passar o backbone do roteador até o Mainframe: dos cabos de dados, o Mainframe só aceita o backbone, por isso um computador pequeno sempre chega até ele por um roteador.
-7. No computador, abrir o programa Rede ([](jsc:network_interactor)). Os itens que você colocar vão para os discos dos servidores, e os que você pedir voltam para você.
+3. Encaixar os dois módulos num lado do Mainframe, primeiro o Módulo de E/S, e usar um Cabo Periférico no Módulo de Console, que liga um ao outro. Para a tela funcionar, o Mainframe precisa de uma placa de vídeo.
+4. Ligar o Mainframe pelo botão de energia, que fica na soleira dele, no meio da frente. Depois, colocar a mídia de instalação no Módulo de E/S, sentar no Módulo de Console e instalar o sistema como em qualquer computador ([](jsc:installing)). Sem sistema, o Mainframe não roda nada.
+5. Colocar o Rack de Servidores no chão, montar um servidor nele e colocar os discos nas baias do servidor. Instalar um sistema no servidor também: sem um, ele não guarda nada ([](jsc:storage_servers)).
+6. Ligar o Mainframe ao rack com o cabo de backbone da era deles: HBW na Legacy, Fibra Óptica na Standard. No rack, o backbone entra por trás. E a fibra tem duas exigências: ela só entra no Mainframe se ele tiver uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra no rack se houver uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)).
+7. Colocar um roteador e ligar seu Computador Pessoal a ele com o cabo de acesso, Ethernet ou Gigabit ([](jsc:routers)). Esse cabo entra na parte de trás do computador, e em nenhuma outra face. Depois, passar o backbone do roteador até o Mainframe: dos cabos de dados, o Mainframe só aceita o backbone, por isso um computador pequeno sempre chega até ele por um roteador.
+8. No computador, abrir o programa Rede ([](jsc:network_interactor)). Os itens que você colocar vão para os discos dos servidores, e os que você pedir voltam para você.
 
 O Mainframe se liga a qualquer cabo de backbone que encoste em qualquer lado dele, então leve o cabo até o lado que estiver mais perto. A única exceção é a fibra, que precisa da placa, como dito antes.
 

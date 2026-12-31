@@ -1,90 +1,145 @@
 ---
 section: the_internet
-order: 156
+order: 155
 icon: jsc:mainframe
 ---
-# Writing a site with Blazar
+# Your first site with Blazar
 
-Midsoft Blazar writes a website as components: files ending in .blz that mix the page's HTML with Sigma#. A server runs the built site as a service, and every browser of the network, and of the federated ones, can open it ([](jsc:browsers)). With it you make a page that shows your network's stock, a shop, or a panel of your machines.
+This page goes from an empty project to a site that every browser of your network can open. It takes about ten minutes. You type everything yourself, and you need to know nothing about programming to begin. If you only want a forum or a shop up and running, a ready-made site is quicker ([](jsc:websites)).
+
+## What a site is
+
+A site is a program that waits on a computer. Somebody types its address in a browser ([](jsc:browsers)), the browser asks that computer for a page, and the program answers with one. With Blazar you write the pages, and Blazar writes the rest of the program.
 
 > [!DEFINE] Midsoft Blazar
-> The way of writing a website in Sigma# components, .blz files that a server runs as a service.
+> The way of writing a site in pages of HTML with Sigma# among them, which a server runs as a service.
 
-You need Virtual Studio, which runs on Frames ([](jsc:virtual_studio)), and a server with Linux or Frames to put the site on. A page is easier to write once you know a little Sigma# ([](jsc:sigma_first_program)). If you only want a site up, take a ready-made one and change it ([](jsc:websites)).
+> [!DEFINE] HTML
+> The language of web pages: words between marks that say what each is, such as `<h1>` for a title and `<p>` for a paragraph.
 
-## A new site
+## What you need
 
-In Virtual Studio, File, New Project offers two Blazar templates under Sigma#: Blazar Web App, a site with its Pages/Index.blz and the Site.sgs that starts it, and Blazar Component Library, components other sites share. Build builds the site into one file, and its output says how many components it read and how much of the server's memory a session of it takes.
+- A computer with Frames XP or newer and Virtual Studio, with Blazar sites ticked in its Installer ([](jsc:virtual_studio)). You write the site on it.
+- A computer or a server on the same network, with Linux or Frames, that stays switched on. The site will live there. While you learn, it can be the same computer.
 
-This whole page lists what the network holds, with the picture of each item:
+## 1. Make the project
+
+In Virtual Studio, open File, New Project. Under Sigma#, choose Blazar Web App, call it `OurStock` and create it. The Solution Explorer now shows three files:
+
+Table: What a new site has in it
+
+| File | What it is |
+| --- | --- |
+| `Pages/Index.blz` | The first page. All your pages are files like this one. |
+| `Site.css` | The colours and the sizes. |
+| `Site.sgs` | What starts the site. You can leave it alone. |
+
+## 2. Write the page
+
+Open `Pages/Index.blz`, delete what is in it and type this:
 
 ```listing
 @page "/"
 <title>Our stock</title>
-<h1>Our stock</h1>
-<ul>@foreach (StockInfo row in Network.Stock()) {
-<li><img src="item:@row.Item" alt="@row.Item"> @row.Item, @row.Amount</li>
-}</ul>
+<link rel="stylesheet"
+  href="/Site.css">
+<div class="bar">
+  Our stock
+</div>
+<div class="card">
+<h1>Hello!</h1>
+<p>We keep
+@Network.Stock().Count
+kinds of item.</p>
+</div>
 ```
 
-## The parts of a component
+Now read it from the top:
 
-Table: What a .blz component says
+Table: What each line says
 
 | Line | What it does |
 | --- | --- |
-| `@page "/items"` | The address the component answers at. Every site needs at least one. |
-| `@inject Network` | Lets the page read the network: its stock, its machines, its Operations. |
-| `@count` | Writes the value of a field or of any expression in the page. |
-| `@foreach (StockInfo row in Network.Stock()) { ... }` | Repeats the HTML inside for each row. Name the row's type when a click inside needs its row. |
-| `@if (count > 0) { ... } else { ... }` | Shows the HTML inside only when the condition holds. |
-| `<button @onclick="Add">` | A button that runs a method of the component when pressed. |
-| `<input @bind="name">` | A field whose text goes into a field of the component. |
-| `@code { ... }` | The component's fields and methods, in Sigma#. |
-| `<Counter Start="5" />` | Puts another component in, with its public fields as parameters. |
-| `Param("item")` | What the address says after its ? for that name: `diamond`, for `/item?item=diamond`. Empty when it says nothing. |
-| `public override void OnInitialized() { ... }` | In `@code`, what the page does once for each browser, before it is shown: read a list, count a visit. |
+| `@page "/"` | The address of the page. `/` is the one a browser opens first. |
+| `<title>` | The name on the browser's tab. |
+| `<link ...>` | Dresses the page with Site.css. |
+| `<div class="bar">` | A box. Site.css says how a `bar` and a `card` look. |
+| `<h1>`, `<p>` | A title and a paragraph. |
+| `@Network.Stock().Count` | How many kinds of item your network holds. |
 
-A page works with no script in the browser: a button or a field sends the page back to the server, which runs the method and sends the new page. Each browser that opens the site keeps a session on the server, with its own fields, while it stays; the session is let go a minute after the browser leaves.
+The last one is the whole idea of Blazar. An `@` in the page means: work out what comes next, and write the answer here. It is worked out again for every visitor, so the number is always today's.
 
-## Putting it on a server
+## 3. See it
 
-Build the site first. Then Project, Install as Service... puts it on a Linux or a Frames server of the network:
+1. Press [[Ctrl]]+[[Shift]]+[[B]] to build. The Output pane says how many components it read, or which line has a mistake.
+2. Press [[Ctrl]]+[[F5]] to start it. The site runs on this computer for now.
+3. Open a browser on this computer and type `localhost`, which means this very computer. There is your page.
 
-1. Pick the server, and type the service's name and the name it is shown as.
-2. Choose where it listens: port 80 with http, port 443 with https and the network's certificate, or port 8080.
-3. Set its memory limit. The dialog says how many sessions it holds.
-4. Tick Start with the server and Restart it when it falls, as you want.
-5. Press Install. The output says where the site answers. Type that address in a browser to see it.
+To change something, stop the site, change it, build it and start it again. Then reload the page.
 
-## How much a site weighs
+## 4. Show every item
 
-A site takes the server's memory for its program, for its cached pages and for each session. When its sessions reach the memory limit, the next browser gets 503 Service Unavailable until a session is let go: raise the limit in the service's settings, or give the site a bigger server. The Task Manager lists the site as (Blazar site), with its sessions, and picking it shows its memory part by part; `systemctl status` shows its memory and its limit. Computers of the server's own network can open the site's status page at `/_blazar`: its sessions, its cached pages, its requests a second and its 503s today.
+A number is a start. Put this in place of the `<p>`, inside the card:
 
-## Trying a server's routes with Postie
+```listing
+<ul>
+@foreach (StockInfo row
+  in Network.Stock()) {
+<li>
+<img src="item:@row.Id"
+  alt="*">
+@row.Item: @row.Amount
+</li>
+}
+</ul>
+```
 
-Postie sends one request by hand and shows the answer, to try a site's or a Sigma# server's routes. Choose the method, type the address and press Send. Params reads the query of the address, Headers sets the request's headers, Body its body and Auth a bearer token. The answer shows its status, how long it took, its size and whether it came over HTTPS, with its body, its headers and its cookies. Each request you sent stays in Collections, and a click sends it again.
+`@foreach` goes through the stock one item at a time, calls each one `row`, and writes what is between its braces for every one of them. `row.Item` is the item's name, `row.Amount` how many there are, and `item:` followed by `row.Id` draws its picture. Build it, start it and reload: your storage is on a web page.
 
-Postie installs on a computer of the Standard era or newer with a desktop. Install `postie` from your network's Mirror, or from its disc ([](jsc:programs)).
+## 5. Put it on a server
 
-> [!DEFINE] Postie
-> The program that sends a request to a server by hand and shows its answer.
+So far the site lives only while Virtual Studio runs it. As a service on a server it stays up day and night ([](jsc:services)):
+
+1. Build the site.
+2. Open Project, Install as Service...
+3. Choose the server, and name the service `ourstock`.
+4. Leave it on port 80 with http, the port browsers use when nobody names another.
+5. Tick Start with the server and Restart it when it falls.
+6. Press Install. The Output pane ends with the address of the site.
+
+Go to another computer, open its browser and type that address. For a new version, build and install again under the same service name.
+
+> [!TIP] An address such as `rack-07` is hard to remember. The network's DNS can give the site a name of its own ([](jsc:names_and_domains)).
+
+## Where to go from here
+
+Table: What to read next
+
+| To... | Read |
+| --- | --- |
+| Add buttons, fields, more pages | [](jsc:blazar_pages) |
+| Copy a shop, a search or a guestbook | [](jsc:blazar_examples) |
+| Change the colours and the layout | [](jsc:styling_a_site) |
+| Know how many visitors it takes | [](jsc:blazar_server) |
 
 ## If something goes wrong
 
 > [!PROBLEM] The build says the site has no page.
-> Give a component an `@page` line.
+> No file begins with `@page` and an address in quotes that starts with `/`.
 
 > [!PROBLEM] The build says a block is never closed.
-> An `@if` or an `@foreach` lacks its closing brace.
+> An `@foreach` or an `@if` lacks its closing brace. Count them: each `{` has its `}`.
 
-> [!PROBLEM] The build says a click inside an @foreach cannot keep its row.
-> The loop uses var. Name the row's type, as in `@foreach (StockInfo row in Network.Stock())`.
+> [!PROBLEM] New Project offers no Blazar Web App.
+> Virtual Studio was installed without it. Open its Installer, tick Blazar sites and press Modify.
+
+> [!PROBLEM] The browser finds nothing at localhost.
+> The site is not running, or the browser is on another computer. Start it again, and look at the Output pane.
+
+> [!PROBLEM] The page says 0 kinds of item.
+> The computer the site runs on is on no network, or its network is empty.
 
 > [!PROBLEM] Install as Service lists no server.
-> It lists the network's computers that run Linux or Frames. Check that the server is on, and on this network.
+> It lists the computers of this network that run Linux or Frames and are on.
 
-> [!PROBLEM] Browsers get 503 Service Unavailable.
-> Every session the site's memory holds is taken. Raise the memory limit, or wait a minute for sessions to be let go.
-
-> [!SEE] jsc:browsers, jsc:websites, jsc:web_and_certificates, jsc:services
+> [!SEE] jsc:blazar_pages, jsc:blazar_examples, jsc:blazar_server, jsc:styling_a_site, jsc:virtual_studio

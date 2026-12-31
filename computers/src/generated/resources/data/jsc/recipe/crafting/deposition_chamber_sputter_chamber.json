@@ -6,7 +6,7 @@
       "item": "jsc:copper_coil"
     },
     "S": {
-      "item": "jscore:stainless_steel_plate"
+      "tag": "c:plates/stainless_steel"
     },
     "T": {
       "item": "jsc:transformer"

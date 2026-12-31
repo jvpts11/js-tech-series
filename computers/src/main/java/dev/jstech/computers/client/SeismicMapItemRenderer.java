@@ -49,6 +49,13 @@ public final class SeismicMapItemRenderer extends BlockEntityWithoutLevelRendere
         };
     }
 
+    /** Draws {@code picture} upright round the pose's middle, {@code wide} blocks across, facing the viewer. */
+    static void sheet(final PoseStack poses, final MultiBufferSource buffers, final ResourceLocation picture,
+                      final float wide, final int light) {
+        quad(buffers.getBuffer(RenderType.entityCutoutNoCull(picture)), poses, -wide / 2.0F, wide / 2.0F, 0.0F, -1,
+                light, 0);
+    }
+
     @Override
     public void renderByItem(final ItemStack stack, final ItemDisplayContext context, final PoseStack poses,
                              final MultiBufferSource buffers, final int light, final int overlay) {

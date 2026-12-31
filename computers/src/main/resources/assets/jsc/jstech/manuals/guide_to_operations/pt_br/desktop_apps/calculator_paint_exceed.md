@@ -64,6 +64,19 @@ O botão direito do mouse apaga, com qualquer ferramenta que desenhe. No alto fi
 
 O Paint abre três tipos de arquivo: o .pix dele mesmo, um .map lido por um scanner ([](jsc:scanners)), e um .png, que é a foto tirada por um celular. Qualquer um deles é salvo como .pix.
 
+Dá para tirar uma foto da tela também. [[Print Screen]] copia a área de trabalho inteira, e [[Alt]]+[[Print Screen]], só a janela da frente. Abra o Paint e aperte [[Ctrl]]+[[V]]: a imagem abre ali, já num tamanho que o Paint consegue guardar.
+
+Table: Teclas do Paint
+
+| Tecla | O que faz |
+| --- | --- |
+| `Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+P` | Novo, Abrir, Salvar e Imprimir. |
+| `Ctrl+Z, Ctrl+Y` | Desfaz, e refaz o que você desfez. |
+| `Ctrl+A` | Seleciona a imagem inteira, com uma linha tracejada em volta. [[Esc]] tira a seleção. |
+| `Ctrl+C, Ctrl+X` | Copia a imagem inteira, ou recorta. |
+| `Ctrl+V` | Cola a última imagem copiada. |
+| `Delete` | Apaga tudo, depois de selecionar. |
+
 ## Se algo der errado
 
 > [!PROBLEM] O Paint diz "Salve primeiro" quando você aperta Papel de parede.

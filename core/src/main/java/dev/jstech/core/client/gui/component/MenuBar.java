@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A row of menu titles along the top of a window, each dropping a menu when clicked.
@@ -33,6 +34,7 @@ public final class MenuBar extends UiComponent {
     private final List<Supplier<List<ContextMenu.Item>>> menus = new ArrayList<>();
     private final ContextMenu menu;
     private int open = -1;
+    private float lettering = 1.0F;
 
     /* The rectangle a drop-down has to stay inside: the window, set by whoever lays this out. */
     private int boundX;
@@ -48,6 +50,13 @@ public final class MenuBar extends UiComponent {
     public MenuBar add(final String title, final Supplier<List<ContextMenu.Item>> items) {
         this.titles.add(title);
         this.menus.add(items);
+        return this;
+    }
+
+    /** Letters the titles at {@code scale} of the font's size, for a program whose bar is lettered smaller. */
+    @ApiStatus.Experimental
+    public MenuBar setLettering(final float scale) {
+        this.lettering = scale;
         return this;
     }
 
@@ -89,8 +98,7 @@ public final class MenuBar extends UiComponent {
         if (index < 0 || index >= this.titles.size()) {
             return null;
         }
-        final Font font = Minecraft.getInstance().font;
-        return new int[] {titleX(index) + font.width(this.titles.get(index)) / 2, y() + height() / 2};
+        return new int[] {titleX(index) + widthOf(this.titles.get(index)) / 2, y() + height() / 2};
     }
 
     /** The drop-down, for a test that wants to pick an entry from it. */
@@ -101,11 +109,16 @@ public final class MenuBar extends UiComponent {
     /** The left edge of a title, from the widths of the ones before it. */
     private int titleX(final int index) {
         int mx = x() + LEFT;
-        final Font font = Minecraft.getInstance().font;
         for (int i = 0; i < index; i++) {
-            mx += font.width(this.titles.get(i)) + GAP;
+            mx += widthOf(this.titles.get(i)) + GAP;
         }
         return mx;
+    }
+
+    /* How wide a title is at the size the bar is lettered in. */
+    private int widthOf(final String title) {
+        final Font font = Minecraft.getInstance().font;
+        return (int) Math.ceil(font.width(title) * this.lettering);
     }
 
     /** Which title is under {@code mx}, or -1. */
@@ -113,10 +126,9 @@ public final class MenuBar extends UiComponent {
         if (my < y() || my >= y() + height()) {
             return -1;
         }
-        final Font font = Minecraft.getInstance().font;
         int left = x() + LEFT;
         for (int i = 0; i < this.titles.size(); i++) {
-            final int w = font.width(this.titles.get(i));
+            final int w = widthOf(this.titles.get(i));
             if (mx >= left - 2 && mx < left + w + 2) {
                 return i;
             }
@@ -128,16 +140,24 @@ public final class MenuBar extends UiComponent {
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         ctx.skin().panel(g, x(), y(), width(), height());
+        final int over = ctx.mouseX() < 0 ? -1 : titleAt(ctx.mouseX(), ctx.mouseY());
+        final int line = Math.round(y() + (height() - 8 * this.lettering) / 2.0F);
         int mx = x() + LEFT;
         for (int i = 0; i < this.titles.size(); i++) {
             final String title = this.titles.get(i);
-            final int w = ctx.font().width(title);
+            final int w = widthOf(title);
             final boolean lit = i == this.open && this.menu.isOpen();
-            if (lit) {
-                g.fill(mx - 2, y() + 1, mx + w + 2, y() + height() - 1, ctx.skin().accent());
+            if (lit || i == over) {
+                g.fill(mx - 2, y() + 1, mx + w + 2, y() + height() - 1,
+                        lit ? ctx.skin().accent() : ctx.skin().listHover());
             }
-            Draw.text(g, ctx.font(), title, mx, y() + 1, lit ? ComponentPalette.get().litText() : ctx.skin().text(),
-                    lit ? ctx.skin().accent() : ctx.skin().panelBg());
+            final int ink = lit ? ComponentPalette.get().litText() : ctx.skin().text();
+            final int ground = lit ? ctx.skin().accent() : ctx.skin().panelBg();
+            if (this.lettering == 1.0F) {
+                Draw.text(g, ctx.font(), title, mx, line, ink, ground);
+            } else {
+                Draw.textScaled(g, ctx.font(), title, mx, line, ink, this.lettering);
+            }
             mx += w + GAP;
         }
         if (this.menu.isOpen()) {

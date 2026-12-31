@@ -40,6 +40,8 @@ Table: As teclas do prompt
 | `Esc` | Devolve o que você tinha digitado, se o Tab acabou de mudar a linha. Fora isso, sai do monitor, e a janela continua aberta para quando você voltar. |
 | `Ctrl+C` | Copia o texto que você selecionou com o mouse. Sem nada selecionado, interrompe a ferramenta que está rodando. |
 | `Ctrl+V` | Cola um texto de até 16 linhas. Todas menos a última rodam na hora em que chegam. |
+| `Ctrl+L` | Limpa a janela, como o cls. O que você estava digitando fica. |
+| `Page Up, Page Down` | Sobem e descem pelo que já foi respondido, uma página de cada vez. |
 | Roda do mouse | Sobe e desce pelo que já foi respondido. |
 
 > [!DEFINE] Completar com Tab

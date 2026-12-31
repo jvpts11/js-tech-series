@@ -729,6 +729,50 @@ class GuideLayoutTest {
     }
 
     @Test
+    void lay_setsShortCellsInColumnsUnderANameTooLongToStandBesideThem() {
+        final List<GuideBlock.TableRow> supplies = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            supplies.add(new GuideBlock.TableRow(List.of(new GuideBlock.GuideValue.Words("ServerSupply 33000T"),
+                    new GuideBlock.GuideValue.Words("Era" + i), new GuideBlock.GuideValue.Words("200 W"),
+                    new GuideBlock.GuideValue.Words("80%"))));
+        }
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Table("t.caption", List.of("Supply", "Era", "Power", "Gives"), supplies))))));
+
+        final List<GuidePiece.Text> texts = texts(book, "alpha:t");
+        final GuidePiece.Text name = texts.stream().filter(text -> text.text().equals("ServerSupply 33000T"))
+                .findFirst().orElseThrow();
+        final GuidePiece.Text era = texts.stream().filter(text -> text.text().equals("Era0")).findFirst()
+                .orElseThrow();
+        assertEquals(GuideStyle.HEADING, name.colour());
+        assertEquals(name.y() + TextSize.SMALL.lineHeight(), era.y(), "the cells stand right under the name");
+        assertTrue(texts.stream().anyMatch(text -> text.y() == era.y() && text.text().equals("80%")),
+                "beside one another");
+        assertEquals(1, texts.stream().filter(text -> text.text().equals("Power")).count(),
+                "their heads are said once, over them all");
+    }
+
+    @Test
+    void lay_runsAHeadIntoLongWordsRatherThanLeaveThemHalfTheTable() {
+        final String means = "The program asked for a page of the memory and none was free, so it stopped there.";
+        final String fix = "Close another program, or give the computer more memory than it has now, and start it"
+                + " again from the beginning.";
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t", new GuideBlock.Table(
+                "errors.caption", List.of("Code", "Said by the kernel", "What to do", "Where"),
+                List.of(new GuideBlock.TableRow(List.of(new GuideBlock.GuideValue.Literal("S1001"),
+                        new GuideBlock.GuideValue.Words(means), new GuideBlock.GuideValue.Words(fix),
+                        new GuideBlock.GuideValue.Words("everywhere/on/the/computer"))))))))));
+
+        final List<GuidePiece.Text> texts = texts(book, "alpha:t");
+        final GuidePiece.Text head = texts.stream().filter(text -> text.text().equals("What to do")).findFirst()
+                .orElseThrow();
+        assertTrue(texts.stream().anyMatch(text -> text.y() == head.y() && text.x() > head.x()
+                && fix.startsWith(text.text())), "its words begin beside the head");
+        assertTrue(texts.stream().anyMatch(text -> text.y() == head.y() + TextSize.SMALL.lineHeight()
+                && text.x() == head.x()), "and go on under it");
+    }
+
+    @Test
     void lay_givesAColumnOfNamesTheRoomAColumnOfNumbersDoesNotUse() {
         final List<GuideBlock.TableRow> rows = List.of(printer("Pakard C4280", 100), printer("Pakard P1102", 70),
                 printer("Epsilon ET-27", 110));

@@ -28,9 +28,6 @@ import net.minecraft.resources.ResourceLocation;
 public record NetworkMapPayload(IHostAddress hostPos, List<Node> nodes, List<Group> groups, List<Peer> peers)
         implements CustomPacketPayload {
 
-    public static final int MAX_NODES = NetworkManagerPayload.MAX_NODES;
-    public static final int MAX_GROUPS = 32;
-    public static final int MAX_PEERS = 16;
     /** A machine with no place in the world: a portable in a pocket. */
     public static final long NO_PLACE = Long.MIN_VALUE;
     /** The states a machine's ring shows. */
@@ -49,9 +46,9 @@ public record NetworkMapPayload(IHostAddress hostPos, List<Node> nodes, List<Gro
             StreamCodec.of(NetworkMapPayload::write, NetworkMapPayload::read);
 
     public NetworkMapPayload {
-        nodes = List.copyOf(nodes.size() > MAX_NODES ? nodes.subList(0, MAX_NODES) : nodes);
-        groups = List.copyOf(groups.size() > MAX_GROUPS ? groups.subList(0, MAX_GROUPS) : groups);
-        peers = List.copyOf(peers.size() > MAX_PEERS ? peers.subList(0, MAX_PEERS) : peers);
+        nodes = List.copyOf(nodes);
+        groups = List.copyOf(groups);
+        peers = List.copyOf(peers);
     }
 
     @Override
@@ -71,6 +68,8 @@ public record NetworkMapPayload(IHostAddress hostPos, List<Node> nodes, List<Gro
             buf.writeVarInt(node.ramUsedMb());
             buf.writeVarInt(node.ramTotalMb());
             buf.writeUtf(node.ipv4(), 48);
+            buf.writeVarInt(node.block());
+            node.parts().write(buf);
         }
         buf.writeVarInt(payload.groups().size());
         for (final Group group : payload.groups()) {
@@ -90,20 +89,20 @@ public record NetworkMapPayload(IHostAddress hostPos, List<Node> nodes, List<Gro
 
     private static NetworkMapPayload read(final RegistryFriendlyByteBuf buf) {
         final IHostAddress host = IHostAddress.read(buf);
-        final int nodeCount = Math.min(MAX_NODES, buf.readVarInt());
-        final List<Node> nodes = new ArrayList<>(nodeCount);
+        final int nodeCount = buf.readVarInt();
+        final List<Node> nodes = new ArrayList<>();
         for (int i = 0; i < nodeCount; i++) {
             nodes.add(new Node(buf.readUtf(64), buf.readLong(), buf.readUtf(96), buf.readVarInt(), buf.readVarInt(),
-                    buf.readVarInt(), buf.readVarInt(), buf.readUtf(48)));
+                    buf.readVarInt(), buf.readVarInt(), buf.readUtf(48), buf.readVarInt(), Parts.read(buf)));
         }
-        final int groupCount = Math.min(MAX_GROUPS, buf.readVarInt());
-        final List<Group> groups = new ArrayList<>(groupCount);
+        final int groupCount = buf.readVarInt();
+        final List<Group> groups = new ArrayList<>();
         for (int i = 0; i < groupCount; i++) {
             groups.add(new Group(buf.readUtf(96), buf.readUtf(64), buf.readVarInt(), buf.readUtf(96),
                     buf.readVarInt(), buf.readLong()));
         }
-        final int peerCount = Math.min(MAX_PEERS, buf.readVarInt());
-        final List<Peer> peers = new ArrayList<>(peerCount);
+        final int peerCount = buf.readVarInt();
+        final List<Peer> peers = new ArrayList<>();
         for (int i = 0; i < peerCount; i++) {
             peers.add(new Peer(buf.readUtf(64), buf.readUtf(64)));
         }
@@ -121,9 +120,38 @@ public record NetworkMapPayload(IHostAddress hostPos, List<Node> nodes, List<Gro
      * @param ramUsedMb  its memory in use
      * @param ramTotalMb its memory
      * @param ipv4       its address on the network, empty for none
+     * @param block      the block it is or stands in, as the game numbers its state; 0 for one not known
+     * @param parts      what it is made of, for the picture that takes it apart
      */
     public record Node(String id, long pos, String parent, int state, int load, int ramUsedMb, int ramTotalMb,
-                       String ipv4) {
+                       String ipv4, int block, Parts parts) {
+
+        /** A machine nothing is said of but its place and how it is. */
+        public Node(final String id, final long pos, final String parent, final int state, final int load,
+                    final int ramUsedMb, final int ramTotalMb, final String ipv4) {
+            this(id, pos, parent, state, load, ramUsedMb, ramTotalMb, ipv4, 0, Parts.NONE);
+        }
+    }
+
+    /** How many of each kind of part a machine holds. */
+    public record Parts(int boards, int processors, int memory, int cards, int disks, int supplies) {
+
+        /** A machine whose parts are not known, or that has none in it. */
+        public static final Parts NONE = new Parts(0, 0, 0, 0, 0, 0);
+
+        private void write(final RegistryFriendlyByteBuf buf) {
+            buf.writeVarInt(this.boards);
+            buf.writeVarInt(this.processors);
+            buf.writeVarInt(this.memory);
+            buf.writeVarInt(this.cards);
+            buf.writeVarInt(this.disks);
+            buf.writeVarInt(this.supplies);
+        }
+
+        private static Parts read(final RegistryFriendlyByteBuf buf) {
+            return new Parts(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt());
+        }
     }
 
     /**

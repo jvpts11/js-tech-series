@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.component;
 
 import java.util.function.BiConsumer;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -67,6 +68,21 @@ public final class ColumnHeader extends UiComponent {
         sortColumn = column;
         ascending = up;
         return this;
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        return sortColumn + " " + (ascending ? 1 : 0);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        final int[] numbers = StateNumbers.of(told, sortColumn, ascending ? 1 : 0);
+        sortColumn = numbers[0];
+        ascending = numbers[1] != 0;
+        onSort.accept(sortColumn);
     }
 
     /**

@@ -14,6 +14,7 @@ import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
+import dev.jstech.computers.program.Programs;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -212,10 +213,12 @@ public final class OpenBsdServices {
 
     /*
      * A program that runs in the background as a daemon of its own. A language's runtime is in the programs it runs
-     * instead, and a Mainframe's services are the network's, started and stopped by hand where the network is kept.
+     * instead, and a Mainframe's services are the network's, started and stopped by hand where the network is kept. The
+     * Mirror Server has a window of its own as well, and serves whether it is open or not.
      */
-    private static boolean isDaemon(final ProgramSpec spec) {
-        return spec.kind().runsInBackground() && spec.hostScope() != HostScope.MAINFRAME
+    public static boolean isDaemon(final ProgramSpec spec) {
+        return (spec.kind().runsInBackground() || Programs.MIRROR_SERVER.equals(spec.id()))
+                && spec.hostScope() != HostScope.MAINFRAME
                 && JsComputersApi.languages().get(spec.id()) == null;
     }
 

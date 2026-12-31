@@ -28,8 +28,10 @@ import net.minecraft.resources.ResourceLocation;
  */
 public record NeuralRequestPayload(IHostAddress host, int action, List<String> args) implements CustomPacketPayload {
 
-    /** Only look. */
+    /** Only look; with {@link #OPENED} as its word, after looking the network's disks over for files nobody listed. */
     public static final int LOOK = 0;
+    /** What a window says with its first look, as it opens. */
+    public static final String OPENED = "opened";
     /** INFER: model, item, how many, into, priority. */
     public static final int GENERATE = 1;
     /** TRAIN: model, dataset path, machine, checkpoint minutes. */
@@ -42,7 +44,7 @@ public record NeuralRequestPayload(IHostAddress host, int action, List<String> a
     public static final int RENAME = 5;
     /** Deletes a model's file: model id. */
     public static final int DELETE = 6;
-    /** LOAD: model id, machine. */
+    /** LOAD: model id, machine, the longest a conversation with it may grow in tokens, 0 for as long as it needs. */
     public static final int LOAD = 7;
     /** UNLOAD: model id, machine. */
     public static final int UNLOAD = 8;
@@ -54,6 +56,8 @@ public record NeuralRequestPayload(IHostAddress host, int action, List<String> a
     public static final int STOP = 11;
     /** One of the AI's statements as typed on the MC-DOS screen: the statement. */
     public static final int STATEMENT = 12;
+    /** Asks where a model may be loaded, answered with {@link LoadPlacesPayload}: model id. */
+    public static final int PLACES = 13;
     /** The most words an action carries. */
     public static final int MOST_ARGS = 8;
     /** The longest word an action carries. */

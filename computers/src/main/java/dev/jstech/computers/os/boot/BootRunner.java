@@ -12,9 +12,9 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.config.ComputersServerConfig;
-import dev.jstech.computers.gui.layout.WelcomeLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.ComputerEvents;
+import dev.jstech.computers.machine.MachineJournals;
 import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.machine.ServiceRunner;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -22,9 +22,10 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
+import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.FirmwareHouse;
 import dev.jstech.computers.os.MachineSwap;
-import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
@@ -32,8 +33,9 @@ import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.fs.RemovedFiles;
-import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.harbor.Harbor;
+import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.computers.os.nix.NixActivation;
 import dev.jstech.computers.os.virt.VirtualHosts;
 import dev.jstech.computers.os.virt.Zones;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -132,7 +134,7 @@ public final class BootRunner {
         }
         // A system chosen at the menu is looked at as one started on its own: one missing what it needs stops there.
         if (machine.hasOs() && !SystemIntegrity.check(machine).whole()) {
-            phases.halt();
+            standAtFailure(machine, phases, level);
             return;
         }
         phases.beginBoot();
@@ -242,12 +244,19 @@ public final class BootRunner {
         }
         final long now = level.getGameTime();
         if (phases.postUntimed()) {
+            // A copy the run before this one was writing went with that run, as its memory did.
+            OsInstallRunner.restarted(machine);
             timePost(machine, phases, now);
             takeDesktopsToPost(machine, level);
             return;
         }
-        // A machine at the start-up choices a sneaking power-on opened waits there for the player's choice.
-        if (!phases.postDone(now) || machine.atStartupChoices()) {
+        final FirmwareHouse house = machine.firmwareHouse();
+        final boolean choices = machine.atStartupChoices();
+        /*
+         * A machine at the start-up choices a sneaking power-on opened waits there for the player's choice. The Quince
+         * chip has them on its self-test's own glass; on the firmwares before it the choices are the setup itself.
+         */
+        if (!phases.postDone(now) || choices && house == FirmwareHouse.QUINCE_CHIP) {
             return;
         }
         machine.setNeedsPost(false);
@@ -255,6 +264,22 @@ public final class BootRunner {
         if (beepsAfterSelfTest(machine.installedEra())) {
             Audio.at(level, pos, ComputingSounds.POST_BEEP);
         }
+        final boolean asked = phases.takeBootAsked();
+        if (house.hasSetup() && !asked && (choices || !machine.firmwareSettings().autoBoot())) {
+            // Told to stop at its own prompt every time, or this time: it starts nothing until it is told what.
+            machine.leaveStartupChoices();
+            phases.standAtFirmware();
+            showFirmware(machine, level);
+            return;
+        }
+        startUp(machine, phases, level);
+    }
+
+    /*
+     * Goes on from the end of the self-test, or from the firmware's own prompt when it is told to: settles what the
+     * machine is running now, and starts it, or stands at what stopped it.
+     */
+    private static void startUp(final IOsHost machine, final BootPhases phases, final ServerLevel level) {
         /*
          * The self-test is the moment the machine settles what it is running, which is what makes a desktop
          * installed a moment ago wait for a restart instead of turning up on the next look at the monitor. A live
@@ -305,35 +330,89 @@ public final class BootRunner {
          * system that is found and will not start, and the machine says which file it wanted.
          */
         final SystemIntegrity.Result health = SystemIntegrity.check(machine);
-        if (health.state() == SystemIntegrity.State.NO_LOADER && !machine.hasBootableMedium()) {
-            phases.halt();
+        /*
+         * A system on a disk takes time to come up, and that time is the machine's too. The systems that bring a
+         * boot manager stop at it first, which is also how a player finds out that the other disk has something on
+         * it.
+         */
+        if (systemToBoot(machine, health)) {
+            enterMenuOrBoot(machine, phases, level, level.getGameTime());
             return;
         }
-        final boolean bootable = systemToBoot(machine, health);
-        if (!bootable && !machine.hasBootableMedium()) {
+        // With no system of its own to start, the machine goes on to the next device: a medium in a drive.
+        if (startedFromMedium(machine, phases, level)) {
+            return;
+        }
+        if (machine.hasOs() || !machine.hasBootableMedium() || machine.firmwareHouse().own()) {
             /*
              * Written down rather than simply left: the machine is standing at its own failure, and a monitor
              * opened after the fact has to find it there. It used to be a moment only the player already
-             * watching ever saw, so looking at such a machine later opened its setup with no word about why.
+             * watching ever saw, so looking at such a machine later opened its setup with no word about why. A
+             * system that cannot start stands here whatever is in the drives: a medium this machine cannot start
+             * from either gives it nowhere to go. A maker's own firmware is where its machine stands in any case.
              */
-            phases.halt();
+            standAtFailure(machine, phases, level);
             return;
         }
-        /*
-         * A system on a disk takes time to come up, and that time is the machine's too. A machine booting a
-         * medium instead has no system of its own to load, so it hands over as it always did.
-         */
-        if (bootable) {
-            /*
-             * The systems that bring a boot manager stop at it first, which is also how a player finds out that
-             * the other disk has something on it.
-             */
-            enterMenuOrBoot(machine, phases, level, now);
-            return;
-        }
+        // An empty machine holding a medium it cannot start from opens its setup, which says why by the medium.
         if (machine.onScreen()) {
             ScreenSessions.bootWatchers(level, machine.hostAddress());
         }
+    }
+
+    /*
+     * Leaves the machine at its own failure and puts that failure in front of whoever watched the self-test: they
+     * hold the test's screen, which was told nothing of how it would end, and would stay on its last line for ever.
+     */
+    private static void standAtFailure(final IOsHost machine, final BootPhases phases, final ServerLevel level) {
+        phases.halt();
+        if (!machine.onScreen()) {
+            return;
+        }
+        if (machine.firmwareHouse().standsAtSetup()) {
+            // A maker's prompt is where its machine is left when it finds nothing to start, and says why there.
+            showFirmware(machine, level);
+            return;
+        }
+        final IHostAddress at = machine.hostAddress();
+        ScreenSessions.eachWatcher(level, at, (player, monitor) -> {
+            // Somebody in the setup is left there: the failure is what the monitor shows once they leave it.
+            if (player.containerMenu instanceof MonitorSessionMenu session
+                    && session.phase() == MonitorSessionMenu.Phase.POST) {
+                MonitorBlock.openPost(player, level, monitor, at);
+            }
+        });
+    }
+
+    /* Puts the firmware's own setup, where the machine now stands, in front of whoever watched the self-test. */
+    private static void showFirmware(final IOsHost machine, final ServerLevel level) {
+        if (!machine.onScreen()) {
+            return;
+        }
+        final IHostAddress at = machine.hostAddress();
+        ScreenSessions.eachWatcher(level, at, (player, monitor) -> {
+            if (player.containerMenu instanceof MonitorSessionMenu session
+                    && session.phase() != MonitorSessionMenu.Phase.FIRMWARE) {
+                MonitorBlock.openSession(player, level, monitor, at);
+            }
+        });
+    }
+
+    /*
+     * Starts the machine from the first medium it can start from, answering whether it did. An installer or a
+     * medium's shell is in front of whoever watches at once; a live desktop comes up as a system does.
+     */
+    private static boolean startedFromMedium(final IOsHost machine, final BootPhases phases,
+                                             final ServerLevel level) {
+        if (!machine.hasBootableMedium() || !FirmwarePayloads.startFromFirstMedium(level, machine)) {
+            return false;
+        }
+        if (!machine.installationWaiting() && systemToBoot(machine, SystemIntegrity.check(machine))) {
+            enterMenuOrBoot(machine, phases, level, level.getGameTime());
+        } else if (machine.onScreen()) {
+            ScreenSessions.bootWatchers(level, machine.hostAddress());
+        }
+        return true;
     }
 
     /**
@@ -350,6 +429,14 @@ public final class BootRunner {
     private static void halted(final IOsHost machine, final BootPhases phases, final ServerLevel level,
                                final BlockPos pos) {
         if (!phases.halted() || !machine.isRunning()) {
+            return;
+        }
+        // At its firmware's own setup it waits for the player alone, whatever is put in its drives meanwhile.
+        if (phases.atFirmware()) {
+            if (phases.takeBootAsked()) {
+                phases.resume();
+                startUp(machine, phases, level);
+            }
             return;
         }
         /*
@@ -370,13 +457,25 @@ public final class BootRunner {
          * first because the medium means walking every drive the machine is cabled to.
          */
         final SystemIntegrity.Result health = SystemIntegrity.check(machine);
-        if (!(machine.hasOs() && health.whole()) && !machine.hasBootableMedium()) {
+        if (systemToBoot(machine, health)) {
+            phases.resume();
+            enterMenuOrBoot(machine, phases, level, level.getGameTime());
             return;
         }
+        if (!machine.hasBootableMedium()) {
+            return;
+        }
+        /*
+         * The medium it was given is what it goes on to when its own system is gone, as a self-test decides. It
+         * leaves its failure first: what is put in front of whoever watches is asked of the machine as it stands.
+         */
         phases.resume();
-        // The medium it was given is what it goes on to when its own system is gone, as a self-test decides.
-        if (systemToBoot(machine, health)) {
-            enterMenuOrBoot(machine, phases, level, level.getGameTime());
+        if (startedFromMedium(machine, phases, level)) {
+            return;
+        }
+        // A wrecked system with a medium the machine cannot start from has nowhere to go yet, and stays.
+        if (machine.hasOs()) {
+            phases.halt();
             return;
         }
         if (machine.onScreen()) {
@@ -415,9 +514,9 @@ public final class BootRunner {
             return;
         }
         if (phases.menuDone(level.getGameTime())) {
-            // systemd-boot boots the newest generation when nobody chooses, which undoes a rollback started before.
+            // systemd-boot starts the generation it was told to when nobody chooses, so one picked by hand was for once.
             if (phases.menuOf() == BootManager.SYSTEMD_BOOT && machine.systemDisk() != null
-                    && machine.console() != null && NixGenerations.boot(machine.systemDisk(), machine.console(), 0)) {
+                    && machine.console() != null && NixActivation.start(machine, level, 0)) {
                 machine.setChanged();
             }
             phases.endMenu();
@@ -483,6 +582,7 @@ public final class BootRunner {
             machine.setChanged();
         }
         machine.systemCameUp();
+        MachineJournals.cameUp(machine);
         // OpenBSD's rc starts only the services rcctl switched on.
         OpenBsdServices.cameUp(machine);
         // The programs installed as services and set to start with the system start now.
@@ -549,19 +649,21 @@ public final class BootRunner {
             return false;
         }
         final OsDef system = machine.installedOs();
-        if (system != null && system.familyRank() == BALLOON_GREETER_RANK) {
+        if (system == null) {
+            return false;
+        }
+        // The server on that edition's desktop opens on its own window, as every system with one of its own does.
+        if (system.familyRank() == BALLOON_GREETER_RANK && !WelcomeFacts.ownWelcome(system)) {
             return true;
         }
-        // The Frames' Welcome, or the system's own welcome program (CachyOS Hello).
-        final String key = system == null ? WelcomeFacts.WINDOW_KEY : WelcomeFacts.windowKeyOf(system);
+        final OpenWindow greeting = WelcomeFacts.windowOf(system);
         final List<OpenWindow> windows = new ArrayList<>(machine.openWindows());
         for (final OpenWindow open : windows) {
-            if (open.key().equals(key)) {
+            if (open.key().equals(greeting.key())) {
                 return false;
             }
         }
-        final WelcomeLayout room = system == null ? WelcomeLayout.SMALL : WelcomeFacts.roomOf(system);
-        windows.add(new OpenWindow(key, 40, 30, room.width(), room.height(), false, false));
+        windows.add(greeting);
         machine.setOpenWindows(windows);
         return false;
     }

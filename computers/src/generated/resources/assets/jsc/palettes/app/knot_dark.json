@@ -1,0 +1,19 @@
+{
+  "bar": "#FF10141A",
+  "barDim": "#FF8A94A0",
+  "barLine": "#FF2C343E",
+  "cameGround": "#FF12301C",
+  "changed": "#FFE0A840",
+  "fifth": "#FF40B0B0",
+  "fourth": "#FFE09040",
+  "front": "#FFF0702A",
+  "gone": "#FFF0665C",
+  "headGround": "#FF16263C",
+  "main": "#FF3FB962",
+  "onBar": "#FFFFFFFF",
+  "remote": "#FF6A737D",
+  "second": "#FF5A9AF0",
+  "tag": "#FFB08A2A",
+  "third": "#FFAA84E8",
+  "wentGround": "#FF3A1A1C"
+}

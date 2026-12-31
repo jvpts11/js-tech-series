@@ -115,6 +115,12 @@ public class ServerRackMenu extends CoreMenu {
         data(be.fields().menuData());
     }
 
+    /** A double click gathers the servers and the disks the player carries, never the ones in the rack. */
+    @Override
+    public boolean canTakeItemForPickAll(final ItemStack stack, final Slot slot) {
+        return slot.container instanceof Inventory && super.canTakeItemForPickAll(stack, slot);
+    }
+
     public boolean networkLinked() {
         return rack.linkedShown();
     }
@@ -162,8 +168,9 @@ public class ServerRackMenu extends CoreMenu {
     /** The heat the machines switched on in the cabinet make, in watts: what they draw, from the synced slots. */
     public int thermalLoadWatts() {
         int watts = 0;
+        final boolean shelf = hasPowerShelf();
         for (int row = 0; row < RACK_SLOTS; row++) {
-            final ComputerBuild build = ServerItem.build(serverInBay(row));
+            final ComputerBuild build = ServerRackBlockEntity.builtIn(serverInBay(row), shelf);
             if (build != null && bayPowerOn(row)) {
                 watts += build.powerDraw();
             }
@@ -264,15 +271,25 @@ public class ServerRackMenu extends CoreMenu {
 
     /** What the machine topped at {@code topRow} takes from the line now, in whole watts: nothing while it is off. */
     public int bayWatts(final int topRow) {
-        return (int) Math.ceil(ServerRackBlockEntity.bayWatts(ServerItem.build(serverInBay(topRow)),
-                bayPowerOn(topRow)));
+        return (int) Math.ceil(ServerRackBlockEntity.bayWatts(buildIn(topRow), bayPowerOn(topRow)));
+    }
+
+    /**
+     * What the server topped at {@code topRow} adds up to, from the synced slots, or null for none: an AI Server on
+     * its rack's Power Shelf runs on the shelf's supply, whatever its own gives.
+     */
+    @Nullable
+    public ComputerBuild buildIn(final int topRow) {
+        return ServerRackBlockEntity.builtIn(serverInBay(topRow), hasPowerShelf());
     }
 
     /** What every machine in the rack takes from the line now, in whole watts. */
     public int drawnWatts() {
         double drawn = 0.0;
+        final boolean shelf = hasPowerShelf();
         for (int row = 0; row < RACK_SLOTS; row++) {
-            drawn += ServerRackBlockEntity.bayWatts(ServerItem.build(serverInBay(row)), bayPowerOn(row));
+            drawn += ServerRackBlockEntity.bayWatts(ServerRackBlockEntity.builtIn(serverInBay(row), shelf),
+                    bayPowerOn(row));
             if (serverInBay(row).getItem() instanceof RackUnitItem unit && bayPowerOn(row)) {
                 drawn += unit.watts();
             }
@@ -368,6 +385,19 @@ public class ServerRackMenu extends CoreMenu {
 
     public BlockPos rackPos() {
         return rack.getBlockPos();
+    }
+
+    /* Whether an AI rack has the Power Shelf its AI Servers are fed from, which no other rack takes. */
+    private boolean hasPowerShelf() {
+        if (rackType() != RackChassis.RackType.AI) {
+            return false;
+        }
+        for (int row = 0; row < RACK_SLOTS; row++) {
+            if (RackUnitItem.is(serverInBay(row), RackUnitItem.Kind.POWER_SHELF)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // RAID readout, derived from the synced slots so the client can draw it

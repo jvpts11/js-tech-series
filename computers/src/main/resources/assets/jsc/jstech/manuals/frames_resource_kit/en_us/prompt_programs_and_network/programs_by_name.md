@@ -16,6 +16,7 @@ Table: The names, and what they open
 | `diskmgmt.msc` | Disk Management ([](jsc:prompt_partitions)) | Frames XP |
 | `devmgmt.msc` | The Device Manager ([](jsc:device_manager)) | Frames XP |
 | `services.msc` | Services ([](jsc:services)) | Frames XP |
+| `eventvwr` | The Event Viewer ([](jsc:event_viewer)) | Frames XP |
 | `wf.msc` | Frames Firewall with Advanced Security ([](jsc:firewalls)) | Frames 7 |
 | `control` | The settings | Frames 95 |
 | `explorer` | The file manager | Frames 95 |
@@ -35,6 +36,10 @@ id: jsc:command/frames/diskmgmt.msc
 
 ```command
 id: jsc:command/frames/devmgmt.msc
+```
+
+```command
+id: jsc:command/frames/eventvwr
 ```
 
 ```command

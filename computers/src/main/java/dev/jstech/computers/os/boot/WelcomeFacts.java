@@ -9,6 +9,7 @@ package dev.jstech.computers.os.boot;
 
 import dev.jstech.computers.gui.layout.WelcomeLayout;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
@@ -49,8 +50,11 @@ public final class WelcomeFacts {
     /** What the machine calls the welcome's window when it puts one up, and what closes it again. */
     public static final String WINDOW_KEY = WindowKeys.WELCOME;
     /* The systems that greet with a program of their own instead of the Frames' Welcome, by their ids. */
-    private static final Map<String, OwnWelcome> OWN_WELCOMES = Map.of("jsc:cachyos",
-            new OwnWelcome("jsc:cachyos_hello", WelcomeLayout.CACHYOS));
+    private static final Map<String, OwnWelcome> OWN_WELCOMES = Map.of(
+            "jsc:cachyos", new OwnWelcome("jsc:cachyos_hello", WelcomeLayout.CACHYOS, 40, 30),
+            "jsc:frames_server_2003", new OwnWelcome(WindowKeys.MANAGE_YOUR_SERVER, WelcomeLayout.SERVER_2003, 72, 6),
+            "jsc:frames_server_2008", new OwnWelcome(WindowKeys.INITIAL_CONFIGURATION, WelcomeLayout.SERVER_2008,
+                    40, 8));
 
     private static final TextKey TIP_NO_MIRROR = TextKey.of("jsc.boot.welcome_facts.tip_no_mirror",
             "pckmgr at the Command Prompt installs programs, once this network has a Mirror.");
@@ -80,16 +84,19 @@ public final class WelcomeFacts {
                 || OWN_WELCOMES.containsKey(system.id().toString()));
     }
 
-    /** The window a system greets with: its own welcome program's, or the Frames' Welcome. */
-    public static String windowKeyOf(final OsDef system) {
-        final OwnWelcome own = OWN_WELCOMES.get(system.id().toString());
-        return own == null ? WINDOW_KEY : own.window();
+    /** Whether that system greets with a window of its own rather than as the others of its family do. */
+    public static boolean ownWelcome(final OsDef system) {
+        return OWN_WELCOMES.containsKey(system.id().toString());
     }
 
-    /** The room that window opens with: what its own welcome program asks for, or what its Frames' edition does. */
-    public static WelcomeLayout roomOf(final OsDef system) {
-        final OwnWelcome own = OWN_WELCOMES.get(system.id().toString());
-        return own == null ? WelcomeLayout.of(system.familyRank()) : own.room();
+    /**
+     * The window a system greets with, where it stands and the room it has: its own welcome program's, or the Frames'
+     * Welcome as large as its edition's is.
+     */
+    public static OpenWindow windowOf(final OsDef system) {
+        final OwnWelcome own = OWN_WELCOMES.getOrDefault(system.id().toString(), new OwnWelcome(WINDOW_KEY,
+                WelcomeLayout.of(system.familyRank()), 40, 30));
+        return new OpenWindow(own.window(), own.x(), own.y(), own.room().width(), own.room().height(), false, false);
     }
 
     /** The other systems installed on this machine, on the disks they sit on, without the one that booted. */
@@ -160,7 +167,7 @@ public final class WelcomeFacts {
     public record Other(String system, int slot) {
     }
 
-    /** A system's own welcome: the program's window, and the room it opens with. */
-    private record OwnWelcome(String window, WelcomeLayout room) {
+    /** A system's own welcome: the program's window, the room it opens with, and where it stands. */
+    private record OwnWelcome(String window, WelcomeLayout room, int x, int y) {
     }
 }

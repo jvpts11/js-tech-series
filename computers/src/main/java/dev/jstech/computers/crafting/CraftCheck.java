@@ -34,20 +34,36 @@ public final class CraftCheck {
 
     /** What {@code demand} of {@code key} would use on the network of {@code mainframe}, as its plan reads it now. */
     public static Reading of(final MainframeBlockEntity mainframe, final StorageKey key, final long demand) {
+        return of(mainframe, key, demand, Map.of());
+    }
+
+    /**
+     * The same for an Operation that already holds {@code own} for itself: what it holds is stock to it, and to nobody
+     * else. Read without it, an Operation that held its ingredients found them all lacking and brought them again.
+     */
+    public static Reading of(final MainframeBlockEntity mainframe, final StorageKey key, final long demand,
+                             final Map<StorageKey, Long> own) {
         final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
+        own.forEach((item, held) -> stock.merge(item, held, Long::sum));
         final List<CraftingPattern> patterns =
                 BenchRecipes.resolveAll(mainframe.getLevel(), mainframe.networkPatterns(), stock);
         final CraftPlanner.Plan plan = CraftPlanner.plan(key, Math.max(1L, demand), patterns,
                 mainframe.networkProcessingPatterns(), stock);
+        // Recipes that only make one another lack nothing raw: what they were short of is what there is to tell.
+        final Map<StorageKey, Long> lacks = plan.unmakeable().isEmpty() ? plan.missing() : plan.unmakeable();
         final Map<StorageKey, Map<String, Long>> sources = new LinkedHashMap<>();
         final NetworkUuid home = mainframe.networkUuid();
         if (home != null && mainframe.getLevel() instanceof ServerLevel level) {
-            for (final Map.Entry<StorageKey, Long> lack : plan.unmakeable().entrySet()) {
+            for (final Map.Entry<StorageKey, Long> lack : lacks.entrySet()) {
                 sources.put(lack.getKey(), holders(level, home, lack.getKey()));
             }
         }
-        return new Reading(key, Math.max(1L, demand), !plan.steps().isEmpty(), plan.rawConsumption(),
-                plan.unmakeable(), sources);
+        /*
+         * With no ingredient in stock a plan has no step at all, though the network knows the recipe: what tells a
+         * thing nothing makes is that the plan names the thing itself among what nobody makes.
+         */
+        return new Reading(key, Math.max(1L, demand), !plan.steps().isEmpty()
+                || !plan.unmakeable().containsKey(key), plan.rawConsumption(), lacks, sources);
     }
 
     /* The federated networks that let {@code home} take and hold some of {@code key}, by name, with how much. */

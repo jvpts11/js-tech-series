@@ -104,6 +104,8 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
     private static final String[] CPU_SEATS = DeviceLamps.numbered("seat_cpu_", NAMED);
     private static final String[] RAM_SEATS = DeviceLamps.numbered("seat_ram_", NAMED);
     private static final String[] CARD_SEATS = DeviceLamps.numbered("seat_card_", NAMED);
+    /* How far past the board's foot a card may reach, in pixels: as the last slot's thickest one does. */
+    private static final double CARD_OVER = 1.8;
     /** One of the ways a part sits, as a case's fan seat names it. */
     private static final String WAY = "way_";
     private static final String WAY_TOP = "way_top";
@@ -365,10 +367,10 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
                     drawer.slot(layout.ramSlot(k), computer.installedPart(layout.ramSlot(k)), boardInstance,
                             PartModels.nth(RAM_SEATS, "seat_ram_", k));
                 }
-                for (int k = 0; k < layout.pcieCount(); k++) {
-                    final int at = layout.pcieStart() + k;
-                    drawer.slot(at, computer.installedPart(at), boardInstance,
-                            PartModels.nth(CARD_SEATS, "seat_card_", k));
+                if (boardInstance != null) {
+                    drawer.cards(boardInstance, layout.pcieCount(), k -> layout.pcieStart() + k,
+                            k -> computer.installedPart(layout.pcieStart() + k),
+                            k -> PartModels.nth(CARD_SEATS, "seat_card_", k), CARD_OVER);
                 }
             }
             drawer.supply(layout.psuSlot(), computer.installedPart(layout.psuSlot()), caseInstance, lead());

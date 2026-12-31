@@ -1,0 +1,15 @@
+{
+  "bandBottom": "#FF1C3440",
+  "bandTop": "#FF1C3440",
+  "basicBottom": "#FF1C3440",
+  "basicTop": "#FF1C3440",
+  "edge": "#FF5A8A94",
+  "frontGloss": "#00FFFFFF",
+  "frontTop": "#FF2C4E5C",
+  "hover": "#26FFFFFF",
+  "openBottom": "#FF24424F",
+  "openTop": "#FF24424F",
+  "orbGlow": "#40FFFFFF",
+  "rim": "#FF8AC0C8",
+  "trayInk": "#FFFFFFFF"
+}

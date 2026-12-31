@@ -1,0 +1,103 @@
+{
+  "key": {
+    "a": {
+      "blocks": [
+        "jsc:machine_casing"
+      ]
+    },
+    "b": {
+      "blocks": [
+        "jsc:chassis_dock"
+      ]
+    },
+    "c": {
+      "blocks": [
+        "jsc:assembly_rail"
+      ]
+    },
+    "d": {
+      "blocks": [
+        "jsc:kitting_table"
+      ]
+    },
+    "e": {
+      "blocks": [
+        "jsc:heavy_robot_arm"
+      ]
+    },
+    "f": {
+      "blocks": [
+        "jsc:gantry_beam"
+      ]
+    },
+    "g": {
+      "blocks": [
+        "jsc:scanner_bar"
+      ]
+    },
+    "i": {
+      "blocks": [
+        "jsc:item_inlet"
+      ]
+    },
+    "o": {
+      "blocks": [
+        "jsc:item_outlet"
+      ]
+    },
+    "p": {
+      "blocks": [
+        "jsc:power_entry"
+      ]
+    }
+  },
+  "layers": [
+    [
+      "aaaaaaa",
+      "aabbbaa",
+      "aabbbaa",
+      "aacccaa",
+      "aacccaa",
+      "aacccaa"
+    ],
+    [
+      "#e   ea",
+      "d     d",
+      "d     d",
+      "d     d",
+      "       ",
+      "pa   oi"
+    ],
+    [
+      "a     a",
+      "d     d",
+      "d     d",
+      "d     d",
+      "       ",
+      "aa   aa"
+    ],
+    [
+      "a     a",
+      "       ",
+      "       ",
+      "       ",
+      "       ",
+      "aaaaaaa"
+    ],
+    [
+      "fffffff",
+      "a     a",
+      "a     a",
+      "aagggaa",
+      "a     a",
+      "aaaaaaa"
+    ]
+  ],
+  "name": "large_prebuilder",
+  "ports": {
+    "i": "item_input",
+    "o": "item_output",
+    "p": "energy_input"
+  },
+  "terminal": "jsc:large_prebuilder_terminal"
+}

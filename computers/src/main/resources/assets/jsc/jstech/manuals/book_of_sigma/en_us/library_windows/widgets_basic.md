@@ -12,13 +12,13 @@ Table: Basic widgets
 
 | Widget | Makes | Values | Events |
 | --- | --- | --- | --- |
-| `Label` | `Label.new(), Label.new(text)` | `Label.Text` | none |
+| `Label` | `Label.new(), Label.new(text)` | `Label.Text, Label.Monospaced` | none |
 | `Button` | `Button.new(), Button.new(text)` | `Button.Text` | `Button.OnClick` |
-| `TextBox` | `TextBox.new(), TextBox.new(text)` | `TextBox.Text` | `TextBox.OnChange, TextBox.OnSubmit` |
+| `TextBox` | `TextBox.new(), TextBox.new(text)` | `TextBox.Text` | `TextBox.OnChange, TextBox.OnSubmit, TextBox.OnFocus` |
 | `CheckBox` | `CheckBox.new(), CheckBox.new(text), CheckBox.new(text, checked)` | `CheckBox.Text, CheckBox.Checked` | `CheckBox.OnToggle` |
 | `ProgressBar` | `ProgressBar.new(), ProgressBar.new(least, most)` | `ProgressBar.Value, ProgressBar.Least, ProgressBar.Most` | none |
 
-A Label is a line of text, and a TextBox a line the player types in. A CheckBox is a box to tick, and Checked is true while it is ticked. A ProgressBar fills from Least to Most as its Value grows, from 0 to 100 unless you say otherwise.
+A Label is a line of text, and a TextBox a line the player types in. TextBox.OnFocus, of version 3, runs when the player clicks or tabs into the box, so a window can say what it is for; a TextArea has it too. A CheckBox is a box to tick, and Checked is true while it is ticked. A ProgressBar fills from Least to Most as its Value grows, from 0 to 100 unless you say otherwise.
 
 An event tells your program that something happened, and it comes with no argument: your method reads the widget to know what changed. OnChange runs as the player types, at most once a tick, and OnSubmit when the player presses [[Enter]] in the box.
 

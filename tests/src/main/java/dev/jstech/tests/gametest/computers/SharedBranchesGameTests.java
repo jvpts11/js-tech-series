@@ -22,6 +22,8 @@ import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.BranchPlanner;
+import dev.jstech.computers.wan.FederatedSends;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanFederation;
@@ -69,8 +71,8 @@ public final class SharedBranchesGameTests {
     /* The interface of the near network's supercomputer, on its backbone behind the Mainframe. */
     private static final BlockPos HUB = NEAR_MAINFRAME.offset(1, 0, 1);
     /* As many ingots as the nuggets a rack holds make, which a slow computer takes over twenty seconds for. */
-    private static final int ORDER = 900;
-    private static final int NUGGETS = 8_192;
+    private static final int ORDER = 850;
+    private static final int NUGGETS = 7_900;
     private static final double SPEED = 90.0;
 
     private SharedBranchesGameTests() {
@@ -137,6 +139,13 @@ public final class SharedBranchesGameTests {
                             "whole: " + record.moved() + ", " + record.cause());
                     helper.assertTrue(record.subs().size() >= 2, "with the part made there among its rows: "
                             + record.subs());
+                    final String there = FederatedSends.nameOf(helper.getLevel(), world.far.networkUuid());
+                    helper.assertTrue(record.subs().stream().anyMatch(row -> row.server().endsWith(" at " + there)),
+                            "named by its network, not by its gateway: " + record.subs());
+                    final String part = FederatedSupply.partOf(order[0].operationId());
+                    helper.assertTrue(world.near.recentOperations().stream().anyMatch(row -> row.by().equals(part)),
+                            "and the far craft's own row says which order it was a part of: "
+                                    + world.near.recentOperations());
                 })
                 .thenWaitUntil(() -> {
                     helper.assertTrue(world.near.networkIndex().available(INGOT) == ORDER, "all of it is here; "

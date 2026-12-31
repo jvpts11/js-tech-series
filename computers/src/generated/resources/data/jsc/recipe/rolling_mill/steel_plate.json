@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:steel_ingot"
+      "tag": "c:ingots/steel"
     }
   ],
   "outputs": [

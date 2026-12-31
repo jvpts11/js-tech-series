@@ -130,6 +130,19 @@ public final class CommandLine extends UiComponent {
     }
 
     @Override
+    @Nullable
+    @ApiStatus.Experimental
+    public String shownState() {
+        return unseen.getAsBoolean() ? null : input.edit();
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        input.follow(told);
+    }
+
+    @Override
     public boolean focusable() {
         return true;
     }

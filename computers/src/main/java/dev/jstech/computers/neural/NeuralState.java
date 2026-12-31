@@ -52,6 +52,7 @@ public final class NeuralState extends SavedData {
     private final List<CompoundTag> unreadCreations = new ArrayList<>();
     /* Each machine's own tokens of the last hour, for its This PC page; kept while the server runs, not saved. */
     private final Map<NodeUuid, Tokens> machineTokens = new HashMap<>();
+    private final ModelTalks talks = new ModelTalks(this::setDirty);
 
     public static final SaveLayout LAYOUT = SaveLayout.of(JsComputers.MODID + ":neural");
     /** How many minutes of tokens a network's history keeps. */
@@ -196,12 +197,31 @@ public final class NeuralState extends SavedData {
         if (list.isEmpty()) {
             loaded.remove(machine);
         }
+        talks.forgetModel(machine, model);
         setDirty();
         return true;
     }
 
+    /** The conversations the models loaded hold the thread of, by the machine each is on. */
+    public ModelTalks talks() {
+        return talks;
+    }
+
+    /** Puts the models of {@code machine} where {@code places} says, in the order they were loaded. */
+    void placed(final NodeUuid machine, final List<Offload> places) {
+        final List<Loaded> list = loaded.getOrDefault(machine, List.of());
+        for (int i = 0; i < list.size() && i < places.size(); i++) {
+            final Loaded one = list.get(i);
+            if (!one.offload().equals(places.get(i))) {
+                list.set(i, new Loaded(one.network(), one.via(), one.path(), one.model(), places.get(i)));
+                setDirty();
+            }
+        }
+    }
+
     /** Unloads everything from {@code machine}: it was switched off, and its video memory let go. */
     public void unloadAll(final NodeUuid machine) {
+        talks.forgetAll(machine);
         final boolean unread = unreadLoaded.removeIf(one -> one.getUUID("Machine").equals(machine.value()));
         if (loaded.remove(machine) != null || unread) {
             setDirty();
@@ -303,6 +323,7 @@ public final class NeuralState extends SavedData {
         }
         machines.addAll(unreadLoaded);
         tag.put("Loaded", machines);
+        tag.put("Talks", talks.save());
         final ListTag making = new ListTag();
         for (final Creation creation : creations) {
             final CompoundTag one = file(creation.via(), creation.path(), creation.model().write());
@@ -377,6 +398,7 @@ public final class NeuralState extends SavedData {
                                 Math.max(0L, one.getLong("Memory")))));
             }
         }
+        state.talks.load(tag.getList("Talks", Tag.TAG_COMPOUND));
         for (final Tag element : tag.getList("Creating", Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) element;
             final ModelFile file = ModelFile.read(one.getString("Text"));
@@ -440,7 +462,8 @@ public final class NeuralState extends SavedData {
      * @param via     the computer whose disk it was loaded from
      * @param path    its file there
      * @param model   what it held when loaded: a machine serves what it loaded until it loads again
-     * @param offload how much of it is in video memory and how much in system memory
+     * @param offload how much of it is in video memory and how much in system memory, by the last look at the machine's
+     *                memory ({@link CardAccount})
      */
     public record Loaded(NetworkUuid network, NodeUuid via, String path, ModelFile model, Offload offload) {
 

@@ -1,0 +1,4 @@
+-- The sample database: the ores of the world, and how deep each lies.
+CREATE DATABASE ores;
+CREATE TABLE ores.ores (item ITEM PRIMARY KEY, name TEXT NOT NULL, best_y INT, lowest_y INT, highest_y INT, dimension TEXT DEFAULT 'overworld');
+INSERT INTO ores.ores VALUES ('minecraft:coal_ore', 'Coal', 96, 0, 320, 'overworld'), ('minecraft:copper_ore', 'Copper', 48, -16, 112, 'overworld'), ('minecraft:iron_ore', 'Iron', 16, -64, 320, 'overworld'), ('minecraft:gold_ore', 'Gold', -16, -64, 32, 'overworld'), ('minecraft:lapis_ore', 'Lapis Lazuli', 0, -64, 64, 'overworld'), ('minecraft:redstone_ore', 'Redstone', -59, -64, 15, 'overworld'), ('minecraft:diamond_ore', 'Diamond', -59, -64, 16, 'overworld'), ('minecraft:emerald_ore', 'Emerald', 236, -16, 320, 'overworld'), ('minecraft:nether_quartz_ore', 'Nether Quartz', 14, 10, 117, 'nether'), ('minecraft:ancient_debris', 'Ancient Debris', 15, 8, 119, 'nether');

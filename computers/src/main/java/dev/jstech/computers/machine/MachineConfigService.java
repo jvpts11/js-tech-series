@@ -9,14 +9,18 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.gui.DroidixStyle;
+import dev.jstech.computers.gui.UnixStyle;
 import dev.jstech.computers.internet.NameConflicts;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.ThemePreset;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.os.DefaultPins;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
@@ -71,6 +75,10 @@ public final class MachineConfigService {
             TextKey.of("jsc.service.config.shared_read_only", "shared %s as \\\\%s\\%s (read only)");
     private static final TextKey SHARED_READ_WRITE =
             TextKey.of("jsc.service.config.shared_read_write", "shared %s as \\\\%s\\%s (read and write)");
+    private static final TextKey EXPORTED_READ_ONLY =
+            TextKey.of("jsc.service.config.exported_read_only", "shared as %s:%s (read only)");
+    private static final TextKey EXPORTED_READ_WRITE =
+            TextKey.of("jsc.service.config.exported_read_write", "shared as %s:%s (read and write)");
 
     public MachineConfigService(final IComputerTerminalHost terminal, final ServerLevel level,
                                 final FileService files) {
@@ -146,6 +154,16 @@ public final class MachineConfigService {
                 machine.setChanged();
                 return ICliComputer.OpResult.ok(SET.with(k));
             }
+            case "unixstyle" -> {
+                console.desktop().setUnixStyle(UnixStyle.parse(value));
+                machine.setChanged();
+                return ICliComputer.OpResult.ok(SET.with(k));
+            }
+            case "droidixstyle" -> {
+                console.desktop().setDroidixStyle(DroidixStyle.parse(value));
+                machine.setChanged();
+                return ICliComputer.OpResult.ok(SET.with(k));
+            }
             case "theme" -> {
                 // A theme preset bundles an accent and a wallpaper, so picking one restyles the desktop.
                 final ThemePreset preset = ThemePreset.byId(value);
@@ -170,13 +188,19 @@ public final class MachineConfigService {
             }
             case "unshare" -> {
                 final String wanted = value == null ? "" : value.trim();
-                if (!console.settings().unshare(wanted)) {
+                // By its share's name or by its folder, as the system writes it: a Unix names /export/home.
+                final ICliComputer.OpResult folder = wanted.isEmpty() ? null : this.files.folderForShare(wanted);
+                if (!console.settings().unshare(wanted) && (folder == null || !folder.ok()
+                        || !console.settings().unshare(folder.message().english()))) {
                     return ICliComputer.OpResult.fail(NOTHING_SHARED.with(wanted));
                 }
                 machine.setChanged();
                 return ICliComputer.OpResult.ok(UNSHARED.with(wanted));
             }
             default -> {
+                if ((k.equals("pin") || k.equals("unpin")) && this.terminal instanceof IOsHost host) {
+                    console.settings().startPins(DefaultPins.of(OsRegistry.getDesktop(host.bootedDesktopId())));
+                }
                 if (console.settings().applySetting(k, value)) {
                     machine.setChanged();
                     return ICliComputer.OpResult.ok(SET.with(k));
@@ -241,6 +265,12 @@ public final class MachineConfigService {
         }
         ((BlockEntity) this.terminal).setChanged();
         final String name = ComputerSettings.shareNameOf(dos);
+        final String shown = this.terminal instanceof IOsHost machine ? FileService.shown(machine, dos) : dos;
+        if (shown.startsWith("/")) {
+            // A Unix shares over NFS, by the machine and the folder itself.
+            return ICliComputer.OpResult.ok((writable ? EXPORTED_READ_WRITE : EXPORTED_READ_ONLY)
+                    .with(this.terminal.hostname(), shown));
+        }
         return ICliComputer.OpResult.ok((writable ? SHARED_READ_WRITE : SHARED_READ_ONLY)
                 .with(dos, this.terminal.hostname(), name));
     }

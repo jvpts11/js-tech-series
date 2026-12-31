@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.firmware;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.FirmwareLayout;
 import dev.jstech.core.client.gui.component.Draw;
 import java.util.ArrayList;
@@ -31,6 +32,8 @@ public final class SetupCanvas {
     private Font font;
     private double mouseX;
     private double mouseY;
+    /* How large a point of the face's own is on the glass. */
+    private float scale = 1.0f;
     /* Where installing a system is on the glass, which whoever drives the screen from outside presses. */
     private int @Nullable [] install;
 
@@ -39,28 +42,52 @@ public final class SetupCanvas {
     /** How tall a line of the font is. */
     static final int LINE = 8;
     private static final String CUT = "..";
+    /* A footer's line when it takes two. */
+    private static final int FOOTER_LINE = 9;
     /* How many pieces an arc is made of. */
     private static final int ARC_PIECES = 40;
     /* How much of a turn a gauge leaves open at its foot, on each side of straight down, in radians. */
     private static final double OPEN = 0.22 * Math.PI;
 
-    /** Starts a frame: what it is drawn with, and where the pointer is on the glass. */
-    public void begin(final GuiGraphics graphics, final Font with, final double pointerX, final double pointerY) {
+    /**
+     * Paints a frame on the glass whose top left corner is at ({@code left}, {@code top}), cutting there whatever runs
+     * past its edges: a firmware that draws on the slant would be on the bezel otherwise.
+     *
+     * @param pointerX where the pointer is on the screen, across and down
+     * @param size     how large a point of the face's own is on the glass ({@link ISetupFace#scale})
+     * @param painted  draws the face on this canvas
+     */
+    public void frame(final GuiGraphics graphics, final Font with, final int left, final int top,
+                      final double pointerX, final double pointerY, final float size, final Runnable painted) {
         this.g = graphics;
         this.font = with;
-        this.mouseX = pointerX;
-        this.mouseY = pointerY;
+        this.scale = size;
+        this.mouseX = (pointerX - left) / size;
+        this.mouseY = (pointerY - top) / size;
         this.spots.clear();
         this.install = null;
+        graphics.pose().pushPose();
+        graphics.pose().translate(left, top, 0);
+        Draw.pushScissor(graphics, 0, 0, MonitorGlass.WIDTH, MonitorGlass.HEIGHT);
+        graphics.pose().scale(size, size, 1.0f);
+        try {
+            painted.run();
+        } finally {
+            Draw.popScissor(graphics);
+            graphics.pose().popPose();
+        }
     }
 
-    /** Where to press to install a system; null when the page offers no such place. */
+    /** Where to press on the glass to install a system; null when the page offers no such place. */
     public int @Nullable [] installSpot() {
-        return this.install;
+        return this.install == null ? null
+                : new int[] {Math.round(this.install[0] * this.scale), Math.round(this.install[1] * this.scale)};
     }
 
-    /** Presses whatever was drawn last at that point; whether anything there answers. */
-    public boolean press(final double x, final double y) {
+    /** Presses whatever was drawn last at that point of the glass; whether anything there answers. */
+    public boolean press(final double onGlassX, final double onGlassY) {
+        final double x = onGlassX / this.scale;
+        final double y = onGlassY / this.scale;
         for (int i = this.spots.size() - 1; i >= 0; i--) {
             final Spot spot = this.spots.get(i);
             if (spot.holds(x, y)) {
@@ -71,8 +98,10 @@ public final class SetupCanvas {
         return false;
     }
 
-    /** What is drawn at that point that stands for a boot device, by its row; -1 for none. */
-    public int deviceAt(final double x, final double y) {
+    /** What is drawn at that point of the glass that stands for a boot device, by its row; -1 for none. */
+    public int deviceAt(final double onGlassX, final double onGlassY) {
+        final double x = onGlassX / this.scale;
+        final double y = onGlassY / this.scale;
         for (int i = this.spots.size() - 1; i >= 0; i--) {
             if (this.spots.get(i).device() >= 0 && this.spots.get(i).holds(x, y)) {
                 return this.spots.get(i).device();
@@ -220,6 +249,18 @@ public final class SetupCanvas {
             return text;
         }
         return this.font.plainSubstrByWidth(text, Math.max(0, room - this.font.width(CUT))).stripTrailing() + CUT;
+    }
+
+    /**
+     * What a footer has to say, on its one line at {@code y} or, when that is too short for it, on two about it: a
+     * refusal is read whole.
+     */
+    void footer(final String text, final int x, final int y, final int room, final int color) {
+        if (this.font.width(text) <= room) {
+            text(text, x, y, color);
+        } else {
+            wrapped(text, x, y - FOOTER_LINE / 2, room, 2, FOOTER_LINE, color, 1);
+        }
     }
 
     /** A text laid over as many lines as it takes, at most {@code most}; where the line after it goes. */

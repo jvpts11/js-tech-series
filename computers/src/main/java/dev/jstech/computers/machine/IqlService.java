@@ -24,8 +24,11 @@ import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.NetworkOperationsService;
+import dev.jstech.computers.internet.Domains;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.Ipv4;
+import dev.jstech.computers.internet.NetworkDns;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.HandLocks;
 import dev.jstech.computers.operation.HeldItems;
 import dev.jstech.computers.operation.INetworkOperation;
@@ -52,6 +55,7 @@ import dev.jstech.computers.program.iql.IqlUpdate;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.IDataSink;
+import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.StoreSink;
 import dev.jstech.computers.supercomputer.ParallelQueries;
@@ -107,10 +111,13 @@ public final class IqlService {
     /* A number as a person writes one: digits, a sign before them and a point among them, nothing else. */
     private static final Pattern PLAIN_NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
 
+    /* What a connection string may call the network's Mainframe, whatever its hostname. */
+    private static final String OWN_MAINFRAME = "mainframe";
+
     private static final TextKey LIMIT_CAPPED =
             TextKey.of("jsc.service.iql.limit_capped", "%s item types were shown");
     private static final TextKey CONNECT_NO_SERVER = TextKey.of("jsc.service.iql.connect_no_server",
-            "%s is not this network's Mainframe: a connection reaches the engine of the network it is on");
+            "%s is not this network's Mainframe, which is %s: a connection reaches the engine of the network it is on");
     /** A result and a second line under it. */
     private static final TextKey WITH_NOTE = TextKey.of("jsc.service.iql.with_note", "%s\n%s");
     private static final TextKey TYPES_ONE = TextKey.of("jsc.service.iql.types_one", "%s item type");
@@ -146,6 +153,8 @@ public final class IqlService {
             "this Mainframe's engine now plays %s");
     private static final TextKey ROLE_ALREADY = TextKey.of("jsc.service.iql.role_already",
             "this Mainframe's engine already plays %s");
+    private static final TextKey ROLE_MADE_TO_LEND = TextKey.of("jsc.service.iql.role_made_to_lend",
+            "a Subframe changes its part by itself: it lends, and runs the network only while its Mainframe is gone");
     private static final TextKey STATE_NOT_INSTALLED =
             TextKey.of("jsc.service.iql.state.not_installed", "not installed");
     private static final TextKey STATE_RUNNING = TextKey.of("jsc.service.iql.state.running", "running");
@@ -154,6 +163,14 @@ public final class IqlService {
             TextKey.of("jsc.service.iql.no_server_or_bus", "no server or bus named '%s'");
     private static final TextKey DESTINATION_UNAVAILABLE =
             TextKey.of("jsc.service.iql.destination_unavailable", "the destination server is unavailable");
+    private static final TextKey DESTINATION_OFF =
+            TextKey.of("jsc.service.iql.destination_off", "%s is switched off");
+    private static final TextKey DESTINATION_BARE = TextKey.of("jsc.service.iql.destination_bare",
+            "%s has no system, so it keeps nothing for the network: install one on it first");
+    private static final TextKey DESTINATION_NO_DISKS = TextKey.of("jsc.service.iql.destination_no_disks",
+            "%s has no disk that keeps items for the network");
+    private static final TextKey DESTINATION_FULL =
+            TextKey.of("jsc.service.iql.destination_full", "%s is full");
     private static final TextKey MOVE_FAILED = TextKey.of("jsc.service.iql.move_failed", "could not start the MOVE");
     private static final TextKey MOVE_QUEUED = TextKey.of("jsc.service.iql.move_queued", "MOVE queued: %s %s -> %s");
     private static final TextKey BUS_TOUCHES_NOTHING =
@@ -540,6 +557,9 @@ public final class IqlService {
             return ICliComputer.OpResult.fail(CliTexts.USAGE.with(Text.literal("iqlengine role"),
                     Text.literal("orchestrator|subframe")));
         }
+        if (self.madeToLend()) {
+            return ICliComputer.OpResult.fail(ROLE_MADE_TO_LEND.text());
+        }
         return self.setEngineRole(role.get()) ? ICliComputer.OpResult.ok(ROLE_SET.with(role.get().word()))
                 : ICliComputer.OpResult.fail(ROLE_ALREADY.with(role.get().word()));
     }
@@ -591,7 +611,8 @@ public final class IqlService {
 
     /**
      * Why {@code connection} cannot be opened from this machine, or null when it can: its server must be this
-     * network's Mainframe (by hostname, full name or address) and its database one the network has.
+     * network's Mainframe (by hostname, full name, address or the word "mainframe") and its database one the network
+     * has.
      */
     @Nullable
     public Text refusedConnection(final ConnectionString connection) {
@@ -600,15 +621,8 @@ public final class IqlService {
             return OperationsService.NO_MAINFRAME.text();
         }
         final NetworkUuid net = mainframe.networkUuid();
-        final String server = connection.server().toLowerCase(Locale.ROOT);
-        final String first = server.contains(".") ? server.substring(0, server.indexOf('.')) : server;
-        final boolean itsName = HostIndex.hostnameOf(this.level, net, first)
-                .filter(host -> host.block() instanceof MainframeBlockEntity).isPresent();
-        final boolean itsAddress = Ipv4.parse(server).flatMap(address -> HostIndex.ipv4Of(this.level, net, address))
-                .or(() -> HostIndex.indexedIpv6(this.level, net, server))
-                .filter(host -> host.block() instanceof MainframeBlockEntity).isPresent();
-        if (!itsName && !itsAddress) {
-            return CONNECT_NO_SERVER.with(connection.server());
+        if (!this.namesMainframe(net, connection.server().toLowerCase(Locale.ROOT))) {
+            return CONNECT_NO_SERVER.with(connection.server(), mainframe.hostname());
         }
         if (!RowRunner.MASTER.equalsIgnoreCase(connection.database())
                 && DatabaseStore.of(this.level.getServer()).named(net.value(), connection.database()) == null) {
@@ -706,8 +720,9 @@ public final class IqlService {
         if (toBus != null) {
             return this.moveToBus(op, mainframe, toBus, source);
         }
-        if (this.serverSink(dest) == null) {
-            return ICliComputer.OpResult.fail(DESTINATION_UNAVAILABLE);
+        final Text refused = this.keepsNothing(dest);
+        if (refused != null) {
+            return ICliComputer.OpResult.fail(refused);
         }
         // Found again at every delivery: a server pulled from its rack part way takes nothing more.
         final IDataSink destSink = (key, amount, simulate) -> {
@@ -729,6 +744,31 @@ public final class IqlService {
         return queued == 0 ? ICliComputer.OpResult.fail(MOVE_FAILED)
                 : ICliComputer.OpResult.ok(queuedLine(MOVE_QUEUED.with(describe(op, keys), op.from(),
                         NetworkLookup.serverLabel(this.level, dest)), op, keys));
+    }
+
+    /*
+     * Whether {@code server}, in small letters, names {@code net}'s Mainframe: its hostname or full name, its address,
+     * or the word "mainframe". A program is written before anybody knows what its reader's Mainframe is called, so that
+     * word means the network's own, unless one of its computers truly goes by it.
+     */
+    private boolean namesMainframe(final NetworkUuid net, final String server) {
+        final int dot = server.indexOf('.');
+        final Optional<NetworkHosts.Host> named = HostIndex.hostnameOf(this.level, net,
+                dot < 0 ? server : server.substring(0, dot));
+        if (named.isEmpty() ? OWN_MAINFRAME.equals(server) || dot > 0 && OWN_MAINFRAME.equals(server.substring(0, dot))
+                && this.isOwnDomain(net, server.substring(dot + 1))
+                : named.get().block() instanceof MainframeBlockEntity) {
+            return true;
+        }
+        return Ipv4.parse(server).flatMap(address -> HostIndex.ipv4Of(this.level, net, address))
+                .or(() -> HostIndex.indexedIpv6(this.level, net, server))
+                .filter(host -> host.block() instanceof MainframeBlockEntity).isPresent();
+    }
+
+    /* Whether {@code domain} is {@code net}'s, the one its name gives it or one it gave itself. */
+    private boolean isOwnDomain(final NetworkUuid net, final String domain) {
+        return domain.equals(NetworkDns.zone(this.level.getServer(), net))
+                || Domains.of(this.level.getServer(), net).stream().anyMatch(own -> own.name().equals(domain));
     }
 
     /* Whether a MOVE's {@code place} beside a bus is the network as a whole: its items, by any of their names. */
@@ -874,6 +914,30 @@ public final class IqlService {
                         ? (IDataSink) new StoreSink(host.getServerStorage(loc.slot()))
                         : null)
                 .orElse(null);
+    }
+
+    /*
+     * Why nothing can go into the server {@code node}: out of reach, off, with no system to keep it, with no disk of its
+     * own for it, or full; null for one that has room.
+     */
+    @Nullable
+    private Text keepsNothing(final NodeUuid node) {
+        final NetworkSystem.ServerLocation at = NetworkSystem.get(this.level).locationOf(node).orElse(null);
+        if (at == null || !(Loaded.blockEntity(this.level, BlockPos.of(at.rackPos())) instanceof IServerHost host)) {
+            return DESTINATION_UNAVAILABLE.text();
+        }
+        final String called = NetworkLookup.serverLabel(this.level, node);
+        if (!host.unitRunning(at.slot())) {
+            return DESTINATION_OFF.with(called);
+        }
+        if (host.unitHost(at.slot()).installedOsId() == null) {
+            return DESTINATION_BARE.with(called);
+        }
+        final ServerStore store = host.getServerStorage(at.slot());
+        if (store.capacity() <= 0L) {
+            return DESTINATION_NO_DISKS.with(called);
+        }
+        return store.freeWeight() <= 0L ? DESTINATION_FULL.with(called) : null;
     }
 
     /**

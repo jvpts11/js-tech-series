@@ -93,7 +93,7 @@ public final class FsckCommand implements ICliCommand {
             }
         }
         final int disk = named.isEmpty() ? (state.disks().isEmpty() ? -1 : 0)
-                : state.look().diskNamed(named, state.disks().size());
+                : state.look().diskNamed(named, state.drives());
         if (disk < 0) {
             ctx.out().error(NO_DEVICE.with(named.isEmpty() ? "/" : named));
             return;
@@ -106,7 +106,7 @@ public final class FsckCommand implements ICliCommand {
         if (running == null || running.disk() != disk) {
             final DefragState after = DefragState.read(computer.defrag(DefragState.path(DefragState.START, disk)));
             if (after.running() == null || after.running().disk() != disk) {
-                ctx.out().error(BUSY.with(state.look().device(disk)));
+                ctx.out().error(BUSY.with(state.look().device(state.driveOf(disk))));
                 return;
             }
         }

@@ -10,7 +10,9 @@ package dev.jstech.computers.integration.jei;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.chain.ChainRecipePages;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.client.os.ParadoxApp;
 import dev.jstech.computers.client.os.PatternStudioApp;
+import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.ItemVariants;
 import dev.jstech.computers.menu.DesktopMenu;
@@ -18,6 +20,7 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.media.InstallerStacks;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.villager.SoftwareSources;
 import dev.jstech.core.recipeview.RecipeViewKind;
 import dev.jstech.core.text.GameText;
@@ -139,6 +142,9 @@ public final class JscJeiPlugin implements IModPlugin {
         for (final OsDef system : OsRegistry.oses()) {
             info(registration, InstallerStacks.forSystem(system), SoftwareSources.of(system));
         }
+        for (final ItemStack supply : HardwareRegistry.supplies()) {
+            info(registration, supply, List.of(PsuTexts.ONCE_FAILED.text(), PsuTexts.ONCE_FAILED_SCRAP.text()));
+        }
     }
 
     @Override
@@ -170,6 +176,13 @@ public final class JscJeiPlugin implements IModPlugin {
         final Screen screen = desktopBehindTheViewer();
         return studio != null && screen instanceof DesktopScreen desktop && desktop.getMenu() == container
                 && desktop.isFront(studio);
+    }
+
+    /** The Visual Paradox in front of the desktop that owns {@code container}, with a plan open in it, or null. */
+    @Nullable
+    static ParadoxApp planInFront(final DesktopMenu container) {
+        return desktopBehindTheViewer() instanceof DesktopScreen desktop && desktop.getMenu() == container
+                ? ParadoxApp.planning(desktop) : null;
     }
 
     /** The current screen, or the screen under the viewer's own screen when that one is up. */

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.program;
 
+import dev.jstech.computers.client.os.DroidixStore;
 import dev.jstech.computers.client.os.QuinceStoreApp;
 import dev.jstech.computers.client.os.SoftwareManagerApp;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
@@ -52,10 +53,11 @@ public final class StorePayloads {
                 StorePayloads::handleAsk);
         ComputerAccess.accept(registrar, Get.TYPE, Get.STREAM_CODEC, ComputerAccess.machine(Get::host),
                 StorePayloads::handleGet);
-        // The same catalogue is Quince's Store and Linux Mint's Software Manager, each taking it when it is open.
+        // The same catalogue is Quince's Store, Droidix's and Linux Mint's Software Manager, each taking it when open.
         registrar.playToClient(Listing.TYPE, Listing.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> {
                     QuinceStoreApp.accept(payload);
+                    DroidixStore.accept(payload);
                     SoftwareManagerApp.accept(payload);
                 }));
     }

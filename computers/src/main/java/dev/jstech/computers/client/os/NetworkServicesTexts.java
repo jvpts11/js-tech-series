@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -35,8 +36,13 @@ final class NetworkServicesTexts {
     static final TextKey UP = TextKey.of("jsc.network_services.up", "Up");
     static final TextKey PLANS_TODAY = TextKey.of("jsc.network_services.plans_today", "Plans today");
     static final TextKey INDEXES = TextKey.of("jsc.network_services.indexes", "Indexes");
-    static final TextKey INDEXES_VALUE =
-            TextKey.of("jsc.network_services.indexes_value", "%s item types on %s server(s)");
+    /** How many kinds of item the index knows, and in how many of the network's stores, a server's disks or a drive. */
+    static final TextKey INDEXES_VALUE = TextKey.of("jsc.network_services.indexes_value", "%s in %s");
+    static final CountText ITEM_TYPES = new CountText(
+            TextKey.of("jsc.network_services.item_types.one", "%s item type"),
+            TextKey.of("jsc.network_services.item_types", "%s item types"));
+    static final CountText STORES = new CountText(TextKey.of("jsc.network_services.stores.one", "%s store"),
+            TextKey.of("jsc.network_services.stores", "%s stores"));
     static final TextKey CAPABILITIES = TextKey.of("jsc.network_services.capabilities", "Capabilities");
     /** What every engine does, before the extras it offers. */
     static final TextKey EVERY_ENGINE =

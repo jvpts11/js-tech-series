@@ -68,6 +68,7 @@ stable 113
 3 dev.jstech.core.api.client.ISkin  abstract void statusBar(GuiGraphics, int, int, int, int)
 3 dev.jstech.core.api.client.ISkin  abstract void tab(GuiGraphics, Font, int, int, int, int, String, boolean)
 3 dev.jstech.core.api.client.ISkin  abstract void windowFrame(GuiGraphics, int, int, int, int)
+131 dev.jstech.core.api.client.ISkin  default IMenuLook menus()
 125 dev.jstech.core.api.client.ISkin  default int buttonText(boolean)
 8 dev.jstech.core.api.client.ISkin  default int chartLine()
 8 dev.jstech.core.api.client.ISkin  default int energyColour()
@@ -96,6 +97,10 @@ stable 113
 3 dev.jstech.core.api.client.ISurface  type sealed interface permits PixelSurface, GpuSurface
 3 dev.jstech.core.api.client.ISurface  abstract int height()
 3 dev.jstech.core.api.client.ISurface  abstract int width()
+129 dev.jstech.core.api.client.ManualPages  type final class
+129 dev.jstech.core.api.client.ManualPages  static List<Page> find(String, int)
+129 dev.jstech.core.api.client.ManualPages  static Optional<String> text(String)
+129 dev.jstech.core.api.client.ManualPages.Page  type record(String id, String title, String manual, String line)
 3 dev.jstech.core.api.client.PixelSurface  type final class implements ISurface
 3 dev.jstech.core.api.client.PixelSurface  int get(int, int)
 3 dev.jstech.core.api.client.PixelSurface  int height()
@@ -1372,10 +1377,13 @@ stable 113
 10 dev.jstech.core.client.gui.component.AmountStepper  AmountStepper setAmount(long)
 10 dev.jstech.core.client.gui.component.AmountStepper  AmountStepper setOnChange(LongConsumer)
 10 dev.jstech.core.client.gui.component.AmountStepper  AmountStepper setRange(long, long)
+132 dev.jstech.core.client.gui.component.AmountStepper  String shownState()
 10 dev.jstech.core.client.gui.component.AmountStepper  UiComponent setBounds(int, int, int, int)
+132 dev.jstech.core.client.gui.component.AmountStepper  boolean speaksForItsOwn()
 10 dev.jstech.core.client.gui.component.AmountStepper  long amount()
 10 dev.jstech.core.client.gui.component.AmountStepper  new()
 104 dev.jstech.core.client.gui.component.AmountStepper  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.AmountStepper  void showState(String)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  type final class extends UiComponent
 113 dev.jstech.core.client.gui.component.Breadcrumbs  Breadcrumbs setButtons(boolean, IIcon)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  Breadcrumbs setOnEmptyClick(Runnable)
@@ -1415,6 +1423,7 @@ stable 113
 117 dev.jstech.core.client.gui.component.CellGrid  CellGrid setCellSize(int, int)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setColumns(int)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setCues(Cues)
+128 dev.jstech.core.client.gui.component.CellGrid  CellGrid setGrounds(boolean)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setInset(int)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setMarked(IntPredicate)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setOnClick(ICellClick)
@@ -1500,6 +1509,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.ColumnHeader  ColumnHeader setOnSort(IntConsumer)
 10 dev.jstech.core.client.gui.component.ColumnHeader  ColumnHeader setSort(int, boolean)
 10 dev.jstech.core.client.gui.component.ColumnHeader  ColumnHeader setSortable(boolean)
+132 dev.jstech.core.client.gui.component.ColumnHeader  String shownState()
 10 dev.jstech.core.client.gui.component.ColumnHeader  boolean ascending()
 10 dev.jstech.core.client.gui.component.ColumnHeader  boolean dragging()
 10 dev.jstech.core.client.gui.component.ColumnHeader  boolean mouseClicked(double, double, int)
@@ -1510,6 +1520,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.ColumnHeader  int sortColumn()
 10 dev.jstech.core.client.gui.component.ColumnHeader  new(List<String>)
 10 dev.jstech.core.client.gui.component.ColumnHeader  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.ColumnHeader  void showState(String)
 10 dev.jstech.core.client.gui.component.CommandLine  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.CommandLine  CommandLine setCellFont(CellFont)
 10 dev.jstech.core.client.gui.component.CommandLine  CommandLine setIdle(Supplier<String>, IntSupplier)
@@ -1518,6 +1529,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.CommandLine  CommandLine setTakesNothing(BooleanSupplier)
 10 dev.jstech.core.client.gui.component.CommandLine  CommandLine setUnseen(BooleanSupplier)
 10 dev.jstech.core.client.gui.component.CommandLine  String input()
+132 dev.jstech.core.client.gui.component.CommandLine  String shownState()
 10 dev.jstech.core.client.gui.component.CommandLine  boolean charTyped(char)
 10 dev.jstech.core.client.gui.component.CommandLine  boolean focusable()
 10 dev.jstech.core.client.gui.component.CommandLine  boolean keyPressed(int, int, int)
@@ -1527,6 +1539,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.CommandLine  new(int, Consumer<String>)
 125 dev.jstech.core.client.gui.component.CommandLine  void put(String, int)
 10 dev.jstech.core.client.gui.component.CommandLine  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.CommandLine  void showState(String)
 10 dev.jstech.core.client.gui.component.ContextMenu  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.ContextMenu  ContextMenu openSubmenu()
 10 dev.jstech.core.client.gui.component.ContextMenu  ContextMenu setSelected(int)
@@ -1538,17 +1551,26 @@ stable 113
 10 dev.jstech.core.client.gui.component.ContextMenu  int selected()
 10 dev.jstech.core.client.gui.component.ContextMenu  int[] itemCenter(int)
 10 dev.jstech.core.client.gui.component.ContextMenu  new(int, int)
+132 dev.jstech.core.client.gui.component.ContextMenu  static List<Down> down()
 10 dev.jstech.core.client.gui.component.ContextMenu  void close()
 10 dev.jstech.core.client.gui.component.ContextMenu  void open(List<Item>, int, int, int, int, int, int)
 10 dev.jstech.core.client.gui.component.ContextMenu  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.ContextMenu.Down  type record(ContextMenu menu, int opening)
+132 dev.jstech.core.client.gui.component.ContextMenu.Down  void closeUnlessAt(double, double)
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  type record(String label, String keys, boolean enabled, Runnable action, List<Item> children)
+131 dev.jstech.core.client.gui.component.ContextMenu.Item  IMenuPicture picture()
+131 dev.jstech.core.client.gui.component.ContextMenu.Item  Item with(IMenuPicture)
+128 dev.jstech.core.client.gui.component.ContextMenu.Item  String words()
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  boolean hasChildren()
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  boolean isSeparator()
+128 dev.jstech.core.client.gui.component.ContextMenu.Item  boolean isTicked()
+128 dev.jstech.core.client.gui.component.ContextMenu.Item  boolean takesTick()
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  new(String, boolean, Runnable)
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  new(String, boolean, Runnable, List<Item>)
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  static Item keyed(String, String, boolean, Runnable)
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  static Item separator()
 10 dev.jstech.core.client.gui.component.ContextMenu.Item  static Item submenu(String, List<Item>)
+128 dev.jstech.core.client.gui.component.ContextMenu.Item  static Item ticked(String, String, boolean, boolean, Runnable)
 10 dev.jstech.core.client.gui.component.Draw  type final class
 10 dev.jstech.core.client.gui.component.Draw  static void blended(Runnable)
 10 dev.jstech.core.client.gui.component.Draw  static void checkMark(GuiGraphics, Font, int, int, int)
@@ -1620,6 +1642,18 @@ stable 113
 10 dev.jstech.core.client.gui.component.Grounds  static void fill(GuiGraphics, int, int, int, int, int)
 10 dev.jstech.core.client.gui.component.Grounds  static void listen()
 10 dev.jstech.core.client.gui.component.Grounds  static void onFrameStart(RenderFrameEvent.Pre)
+131 dev.jstech.core.client.gui.component.IMenuLook  type interface
+131 dev.jstech.core.client.gui.component.IMenuLook  abstract int inset()
+131 dev.jstech.core.client.gui.component.IMenuLook  abstract int rowHeight(ContextMenu.Item, boolean)
+131 dev.jstech.core.client.gui.component.IMenuLook  abstract int width(Font, List<ContextMenu.Item>, int)
+131 dev.jstech.core.client.gui.component.IMenuLook  abstract void ground(GuiGraphics, Font, int, int, int, int)
+131 dev.jstech.core.client.gui.component.IMenuLook  abstract void row(GuiGraphics, Font, ContextMenu.Item, int, int, int, int, boolean, Room)
+131 dev.jstech.core.client.gui.component.IMenuLook  default List<ContextMenu.Item> arranged(List<ContextMenu.Item>)
+131 dev.jstech.core.client.gui.component.IMenuLook  default boolean pictured(List<ContextMenu.Item>)
+131 dev.jstech.core.client.gui.component.IMenuLook  default int strip(List<ContextMenu.Item>)
+131 dev.jstech.core.client.gui.component.IMenuLook.Room  type record(boolean pictures, boolean ticks)
+131 dev.jstech.core.client.gui.component.IMenuPicture  type interface
+131 dev.jstech.core.client.gui.component.IMenuPicture  abstract void draw(GuiGraphics, float, float, float)
 10 dev.jstech.core.client.gui.component.KeyboardFocus  type final class
 10 dev.jstech.core.client.gui.component.KeyboardFocus  Entry focused()
 10 dev.jstech.core.client.gui.component.KeyboardFocus  List<Entry> entries()
@@ -1668,9 +1702,11 @@ stable 113
 10 dev.jstech.core.client.gui.component.ListView  ListView<T> setOnClick(IRowClick)
 10 dev.jstech.core.client.gui.component.ListView  ListView<T> setPadding(int)
 10 dev.jstech.core.client.gui.component.ListView  ListView<T> setPadding(int, int)
+128 dev.jstech.core.client.gui.component.ListView  ListView<T> setRowHeight(int)
 10 dev.jstech.core.client.gui.component.ListView  ListView<T> setScroll(int)
 10 dev.jstech.core.client.gui.component.ListView  ListView<T> setSelectable(boolean)
 10 dev.jstech.core.client.gui.component.ListView  ListView<T> setSelected(int)
+132 dev.jstech.core.client.gui.component.ListView  String shownState()
 10 dev.jstech.core.client.gui.component.ListView  boolean mouseClicked(double, double, int)
 10 dev.jstech.core.client.gui.component.ListView  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.ListView  int rowAt(double, double)
@@ -1682,21 +1718,25 @@ stable 113
 10 dev.jstech.core.client.gui.component.ListView  int[] rowRect(int)
 10 dev.jstech.core.client.gui.component.ListView  new(Supplier<List<T>>, int, IRowRenderer<T>)
 10 dev.jstech.core.client.gui.component.ListView  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.ListView  void showState(String)
 10 dev.jstech.core.client.gui.component.ListView.IRowClick  type interface
 10 dev.jstech.core.client.gui.component.ListView.IRowClick  abstract void click(int, int, double, double)
 10 dev.jstech.core.client.gui.component.ListView.IRowRenderer  type interface<T>
 10 dev.jstech.core.client.gui.component.ListView.IRowRenderer  abstract void render(GuiGraphics, UiContext, T, int, int, int, int, int, boolean, boolean)
 10 dev.jstech.core.client.gui.component.MapView  type final class extends UiComponent
+132 dev.jstech.core.client.gui.component.MapView  String shownState()
 10 dev.jstech.core.client.gui.component.MapView  boolean mouseClicked(double, double, int)
 10 dev.jstech.core.client.gui.component.MapView  int blocksPerPixel()
 10 dev.jstech.core.client.gui.component.MapView  new(Supplier<BlockPos>, Supplier<List<Marker>>, String)
 10 dev.jstech.core.client.gui.component.MapView  void dispose()
 10 dev.jstech.core.client.gui.component.MapView  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.MapView  void showState(String)
 10 dev.jstech.core.client.gui.component.MapView.Marker  type record(BlockPos pos, String name, int colour)
 10 dev.jstech.core.client.gui.component.MenuBar  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.MenuBar  ContextMenu menu()
 10 dev.jstech.core.client.gui.component.MenuBar  List<String> titles()
 10 dev.jstech.core.client.gui.component.MenuBar  MenuBar add(String, Supplier<List<ContextMenu.Item>>)
+132 dev.jstech.core.client.gui.component.MenuBar  MenuBar setLettering(float)
 10 dev.jstech.core.client.gui.component.MenuBar  MenuBar setWindow(int, int, int, int)
 10 dev.jstech.core.client.gui.component.MenuBar  boolean isOpen()
 10 dev.jstech.core.client.gui.component.MenuBar  boolean keyPressed(int, int, int)
@@ -1709,12 +1749,14 @@ stable 113
 10 dev.jstech.core.client.gui.component.MenuBar  void open(int)
 10 dev.jstech.core.client.gui.component.MenuBar  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.ModelView  type final class extends UiComponent
+132 dev.jstech.core.client.gui.component.ModelView  String shownState()
 10 dev.jstech.core.client.gui.component.ModelView  boolean mouseClicked(double, double, int)
 10 dev.jstech.core.client.gui.component.ModelView  boolean mouseDragged(double, double, int)
 10 dev.jstech.core.client.gui.component.ModelView  boolean mouseReleased(double, double, int)
 10 dev.jstech.core.client.gui.component.ModelView  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.ModelView  new(Supplier<Subject>)
 10 dev.jstech.core.client.gui.component.ModelView  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.ModelView  void showState(String)
 10 dev.jstech.core.client.gui.component.ModelView.Subject  type sealed interface
 10 dev.jstech.core.client.gui.component.ModelView.Subject  static Subject block(BlockState)
 10 dev.jstech.core.client.gui.component.ModelView.Subject  static final Subject NOTHING
@@ -1748,6 +1790,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.Panel  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.Panel  boolean overlayContains(double, double)
 10 dev.jstech.core.client.gui.component.Panel  boolean overlayOpen()
+132 dev.jstech.core.client.gui.component.Panel  boolean speaksForItsOwn()
 113 dev.jstech.core.client.gui.component.Panel  final void renderClosed(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Panel  protected final void renderChildren(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Panel  protected final void renderOpen(GuiGraphics, UiContext)
@@ -1764,6 +1807,10 @@ stable 113
 108 dev.jstech.core.client.gui.component.PointerShape  GRAB
 108 dev.jstech.core.client.gui.component.PointerShape  GRABBING
 108 dev.jstech.core.client.gui.component.PointerShape  LINK
+132 dev.jstech.core.client.gui.component.PointerShape  SIZE_ACROSS
+132 dev.jstech.core.client.gui.component.PointerShape  SIZE_FALLING
+132 dev.jstech.core.client.gui.component.PointerShape  SIZE_RISING
+132 dev.jstech.core.client.gui.component.PointerShape  SIZE_UPRIGHT
 108 dev.jstech.core.client.gui.component.PointerShape  TEXT
 108 dev.jstech.core.client.gui.component.PointerShape  static PointerShape asked()
 108 dev.jstech.core.client.gui.component.PointerShape  static void ask(PointerShape)
@@ -1780,13 +1827,20 @@ stable 113
 10 dev.jstech.core.client.gui.component.Popup  boolean keyPressed(int, int, int)
 10 dev.jstech.core.client.gui.component.Popup  boolean mouseClicked(double, double, int)
 10 dev.jstech.core.client.gui.component.Popup  int contentTop()
+132 dev.jstech.core.client.gui.component.Popup  int roomTall()
+132 dev.jstech.core.client.gui.component.Popup  int roomWide()
 10 dev.jstech.core.client.gui.component.Popup  new(String, int, int)
 10 dev.jstech.core.client.gui.component.Popup  new(Supplier<String>, int, int)
+132 dev.jstech.core.client.gui.component.Popup  static void hosted(IHost, Runnable)
 10 dev.jstech.core.client.gui.component.Popup  void close()
 10 dev.jstech.core.client.gui.component.Popup  void open()
 10 dev.jstech.core.client.gui.component.Popup  void placeIn(int, int, int, int)
 10 dev.jstech.core.client.gui.component.Popup  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Popup  void renderIn(GuiGraphics, UiContext, int, int, int, int)
+132 dev.jstech.core.client.gui.component.Popup  void renderSeated(GuiGraphics, UiContext, int, int, int, int)
+132 dev.jstech.core.client.gui.component.Popup  void stand()
+132 dev.jstech.core.client.gui.component.Popup.IHost  type interface
+132 dev.jstech.core.client.gui.component.Popup.IHost  abstract void show(Popup, UiContext)
 10 dev.jstech.core.client.gui.component.ProgressBar  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.ProgressBar  new(IntSupplier)
 10 dev.jstech.core.client.gui.component.ProgressBar  void render(GuiGraphics, UiContext)
@@ -1821,11 +1875,22 @@ stable 113
 10 dev.jstech.core.client.gui.component.ScrollBar  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.ScrollBar  new(IntSupplier, IntSupplier, IntConsumer)
 10 dev.jstech.core.client.gui.component.ScrollBar  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.ScrollGrips  type final class
+132 dev.jstech.core.client.gui.component.ScrollGrips  static boolean holding()
+132 dev.jstech.core.client.gui.component.ScrollGrips  static void cover(GuiGraphics, int, int, int, int)
+132 dev.jstech.core.client.gui.component.ScrollGrips  static void listen()
+132 dev.jstech.core.client.gui.component.ScrollGrips  static void lying(GuiGraphics, float, float, float, float, float, float, int, IntConsumer)
+132 dev.jstech.core.client.gui.component.ScrollGrips  static void picture(Runnable)
+132 dev.jstech.core.client.gui.component.ScrollGrips  static void upright(GuiGraphics, float, float, float, float, float, float, int, IntConsumer)
+132 dev.jstech.core.client.gui.component.ScrollGrips.IHost  type interface
+132 dev.jstech.core.client.gui.component.ScrollGrips.IHost  abstract void barMoved()
+132 dev.jstech.core.client.gui.component.ScrollGrips.IHost  abstract void barTaken(double, double)
 10 dev.jstech.core.client.gui.component.ScrollPanel  type class extends Panel
 10 dev.jstech.core.client.gui.component.ScrollPanel  List<Component> tooltip(double, double)
 10 dev.jstech.core.client.gui.component.ScrollPanel  ScrollPanel setContentHeight(int)
 10 dev.jstech.core.client.gui.component.ScrollPanel  ScrollPanel setScroll(int)
 10 dev.jstech.core.client.gui.component.ScrollPanel  ScrollPanel setStep(int)
+132 dev.jstech.core.client.gui.component.ScrollPanel  String shownState()
 10 dev.jstech.core.client.gui.component.ScrollPanel  boolean mouseClicked(double, double, int)
 10 dev.jstech.core.client.gui.component.ScrollPanel  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.ScrollPanel  int contentHeight()
@@ -1833,10 +1898,14 @@ stable 113
 10 dev.jstech.core.client.gui.component.ScrollPanel  int maxScroll()
 10 dev.jstech.core.client.gui.component.ScrollPanel  int scroll()
 10 dev.jstech.core.client.gui.component.ScrollPanel  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.ScrollPanel  void showState(String)
 10 dev.jstech.core.client.gui.component.SearchField  type final class extends TextField
 10 dev.jstech.core.client.gui.component.SearchField  SearchField reset()
 10 dev.jstech.core.client.gui.component.SearchField  String query()
 10 dev.jstech.core.client.gui.component.SearchField  new(int)
+132 dev.jstech.core.client.gui.component.ShownStates  type final class
+132 dev.jstech.core.client.gui.component.ShownStates  static void show(Panel, UnaryOperator<String>)
+132 dev.jstech.core.client.gui.component.ShownStates  static void tell(Panel, BiConsumer<String, String>)
 10 dev.jstech.core.client.gui.component.Slider  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.Slider  Component narration()
 10 dev.jstech.core.client.gui.component.Slider  Component narrationUsage()
@@ -1865,6 +1934,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.Switch  static final int TRACK_WIDTH
 10 dev.jstech.core.client.gui.component.Switch  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.TabStrip  type final class extends UiComponent
+132 dev.jstech.core.client.gui.component.TabStrip  String shownState()
 10 dev.jstech.core.client.gui.component.TabStrip  TabStrip fitToLabels(int)
 10 dev.jstech.core.client.gui.component.TabStrip  TabStrip setCloseable(IntConsumer)
 10 dev.jstech.core.client.gui.component.TabStrip  TabStrip setDisabled(IntPredicate, Supplier<String>)
@@ -1879,18 +1949,22 @@ stable 113
 10 dev.jstech.core.client.gui.component.TabStrip  new(List<String>)
 10 dev.jstech.core.client.gui.component.TabStrip  new(Supplier<List<String>>)
 10 dev.jstech.core.client.gui.component.TabStrip  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.TabStrip  void showState(String)
 10 dev.jstech.core.client.gui.component.TableView  type final class<R> extends UiComponent
+132 dev.jstech.core.client.gui.component.TableView  String shownState()
 10 dev.jstech.core.client.gui.component.TableView  boolean mouseClicked(double, double, int)
 10 dev.jstech.core.client.gui.component.TableView  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.TableView  new(TableModel<R>, Function<R, ItemStack>, Consumer<R>)
 10 dev.jstech.core.client.gui.component.TableView  static final int HEAD
 10 dev.jstech.core.client.gui.component.TableView  static final int ROW
 10 dev.jstech.core.client.gui.component.TableView  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.TableView  void showState(String)
 10 dev.jstech.core.client.gui.component.TankGauge  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.TankGauge  List<Component> tooltip(double, double)
 10 dev.jstech.core.client.gui.component.TankGauge  new(Supplier<FluidStack>, LongSupplier, Function<FluidStack, List<Component>>)
 10 dev.jstech.core.client.gui.component.TankGauge  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.TextArea  type final class extends UiComponent
+132 dev.jstech.core.client.gui.component.TextArea  String shownState()
 10 dev.jstech.core.client.gui.component.TextArea  String text()
 10 dev.jstech.core.client.gui.component.TextArea  TextArea setOnEdit(Runnable)
 10 dev.jstech.core.client.gui.component.TextArea  TextArea setText(String)
@@ -1906,12 +1980,16 @@ stable 113
 10 dev.jstech.core.client.gui.component.TextArea  int textTop()
 10 dev.jstech.core.client.gui.component.TextArea  int visibleLines()
 10 dev.jstech.core.client.gui.component.TextArea  void render(GuiGraphics, UiContext)
+128 dev.jstech.core.client.gui.component.TextArea  void showFrom(int)
+132 dev.jstech.core.client.gui.component.TextArea  void showState(String)
 10 dev.jstech.core.client.gui.component.TextField  type class extends UiComponent
 10 dev.jstech.core.client.gui.component.TextField  Component narration()
 10 dev.jstech.core.client.gui.component.TextField  String edit()
 10 dev.jstech.core.client.gui.component.TextField  String selectedText()
+132 dev.jstech.core.client.gui.component.TextField  String shownState()
 10 dev.jstech.core.client.gui.component.TextField  String value()
 10 dev.jstech.core.client.gui.component.TextField  TextField selectAll()
+132 dev.jstech.core.client.gui.component.TextField  TextField selectFirst(int)
 10 dev.jstech.core.client.gui.component.TextField  TextField set(String)
 10 dev.jstech.core.client.gui.component.TextField  TextField setCaret(int)
 108 dev.jstech.core.client.gui.component.TextField  TextField setMasked(BooleanSupplier)
@@ -1923,6 +2001,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.TextField  TextField setPlaceholder(String)
 10 dev.jstech.core.client.gui.component.TextField  TextField setRevertOnEscape(boolean)
 10 dev.jstech.core.client.gui.component.TextField  TextField setSuffix(Supplier<String>)
+131 dev.jstech.core.client.gui.component.TextField  TextField setWords(int, float)
 10 dev.jstech.core.client.gui.component.TextField  TextField sync(String)
 10 dev.jstech.core.client.gui.component.TextField  boolean charTyped(char)
 10 dev.jstech.core.client.gui.component.TextField  boolean dirty()
@@ -1936,6 +2015,15 @@ stable 113
 10 dev.jstech.core.client.gui.component.TextField  protected boolean accepts(char)
 10 dev.jstech.core.client.gui.component.TextField  protected void onBlur()
 10 dev.jstech.core.client.gui.component.TextField  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.TextField  void showState(String)
+128 dev.jstech.core.client.gui.component.TextKeys  type final class
+132 dev.jstech.core.client.gui.component.TextKeys  static boolean pressed(TextEditState, int, int, boolean)
+132 dev.jstech.core.client.gui.component.TextKeys  static boolean typed(TextEditState, char)
+128 dev.jstech.core.client.gui.component.TextKeys  static void copy(TextDocument)
+128 dev.jstech.core.client.gui.component.TextKeys  static void cut(TextDocument, Runnable)
+128 dev.jstech.core.client.gui.component.TextKeys  static void paste(TextDocument, Runnable)
+128 dev.jstech.core.client.gui.component.TextKeys  static void pressed(TextDocument, int, int, Runnable)
+128 dev.jstech.core.client.gui.component.TextKeys  static void typed(TextDocument, char, Runnable)
 10 dev.jstech.core.client.gui.component.TextScale  type final class
 10 dev.jstech.core.client.gui.component.TextScale  static boolean larger()
 10 dev.jstech.core.client.gui.component.TextScale  static float factor()
@@ -1952,6 +2040,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.Texts  static void scaled(GuiGraphics, Font, String, int, int, float, int)
 10 dev.jstech.core.client.gui.component.Texts  static void small(GuiGraphics, Font, String, int, int, int)
 10 dev.jstech.core.client.gui.component.TreeView  type final class extends UiComponent
+132 dev.jstech.core.client.gui.component.TreeView  String shownState()
 10 dev.jstech.core.client.gui.component.TreeView  boolean focusable()
 10 dev.jstech.core.client.gui.component.TreeView  boolean keyPressed(int, int, int)
 10 dev.jstech.core.client.gui.component.TreeView  boolean mouseClicked(double, double, int)
@@ -1961,12 +2050,38 @@ stable 113
 10 dev.jstech.core.client.gui.component.TreeView  static final int INDENT
 10 dev.jstech.core.client.gui.component.TreeView  static final int ROW
 10 dev.jstech.core.client.gui.component.TreeView  void render(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.TreeView  void showState(String)
+132 dev.jstech.core.client.gui.component.TypedText  type final class
+132 dev.jstech.core.client.gui.component.TypedText  String text()
+132 dev.jstech.core.client.gui.component.TypedText  boolean isEmpty()
+132 dev.jstech.core.client.gui.component.TypedText  boolean press(int, int)
+132 dev.jstech.core.client.gui.component.TypedText  boolean pressHidden(int, int)
+132 dev.jstech.core.client.gui.component.TypedText  boolean type(char)
+132 dev.jstech.core.client.gui.component.TypedText  int length()
+132 dev.jstech.core.client.gui.component.TypedText  new(TextEditState)
+132 dev.jstech.core.client.gui.component.TypedText  new(int)
+132 dev.jstech.core.client.gui.component.TypedText  new(int, IntPredicate)
+132 dev.jstech.core.client.gui.component.TypedText  static boolean blinks()
+132 dev.jstech.core.client.gui.component.TypedText  void clear()
+132 dev.jstech.core.client.gui.component.TypedText  void draw(GuiGraphics, Font, float, float, float, float, int, boolean)
+132 dev.jstech.core.client.gui.component.TypedText  void draw(GuiGraphics, Font, int, int, int, int, boolean)
+132 dev.jstech.core.client.gui.component.TypedText  void draw(ILetters, int, int, int, int, boolean)
+132 dev.jstech.core.client.gui.component.TypedText  void drawHidden(GuiGraphics, Font, char, int, int, int, int, boolean)
+132 dev.jstech.core.client.gui.component.TypedText  void follow(String)
+132 dev.jstech.core.client.gui.component.TypedText  void put(TextScreen, int, int, int, int, boolean)
+132 dev.jstech.core.client.gui.component.TypedText  void set(String)
+132 dev.jstech.core.client.gui.component.TypedText.ILetters  type interface
+132 dev.jstech.core.client.gui.component.TypedText.ILetters  abstract int width(String)
+132 dev.jstech.core.client.gui.component.TypedText.ILetters  abstract void light(int, int, int, int)
+132 dev.jstech.core.client.gui.component.TypedText.ILetters  abstract void write(String, int, int, int)
+132 dev.jstech.core.client.gui.component.TypedText.ILetters  default void caret(int, int, int)
 10 dev.jstech.core.client.gui.component.UiComponent  type abstract class
 10 dev.jstech.core.client.gui.component.UiComponent  Component narration()
 10 dev.jstech.core.client.gui.component.UiComponent  Component narrationUsage()
 10 dev.jstech.core.client.gui.component.UiComponent  Component spoken()
 10 dev.jstech.core.client.gui.component.UiComponent  List<Component> tooltip(double, double)
 10 dev.jstech.core.client.gui.component.UiComponent  Optional<Component> pressLabel()
+132 dev.jstech.core.client.gui.component.UiComponent  String shownState()
 12 dev.jstech.core.client.gui.component.UiComponent  UiComponent animate(MotionSpec)
 10 dev.jstech.core.client.gui.component.UiComponent  UiComponent setBounds(int, int, int, int)
 10 dev.jstech.core.client.gui.component.UiComponent  UiComponent setEnabled(boolean)
@@ -2005,6 +2120,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.UiComponent  void closeOverlay()
 10 dev.jstech.core.client.gui.component.UiComponent  void dispose()
 10 dev.jstech.core.client.gui.component.UiComponent  void renderOverlay(GuiGraphics, UiContext)
+132 dev.jstech.core.client.gui.component.UiComponent  void showState(String)
 10 dev.jstech.core.client.gui.component.UiContext  type record(ISkin skin, Font font, int mouseX, int mouseY, float partialTick)
 10 dev.jstech.core.client.gui.component.UiContext  boolean over(int, int, int, int)
 10 dev.jstech.core.client.gui.component.WaitBar  type final class extends UiComponent
@@ -2285,6 +2401,7 @@ stable 113
 10 dev.jstech.core.client.gui.logic.TextDocument  void down()
 10 dev.jstech.core.client.gui.logic.TextDocument  void down(boolean)
 10 dev.jstech.core.client.gui.logic.TextDocument  void end(boolean)
+132 dev.jstech.core.client.gui.logic.TextDocument  void follow(String)
 10 dev.jstech.core.client.gui.logic.TextDocument  void home(boolean)
 10 dev.jstech.core.client.gui.logic.TextDocument  void indent(int)
 10 dev.jstech.core.client.gui.logic.TextDocument  void insert(char)
@@ -2325,6 +2442,7 @@ stable 113
 10 dev.jstech.core.client.gui.logic.TextEditState  void delete()
 10 dev.jstech.core.client.gui.logic.TextEditState  void end()
 10 dev.jstech.core.client.gui.logic.TextEditState  void end(boolean)
+132 dev.jstech.core.client.gui.logic.TextEditState  void follow(String)
 10 dev.jstech.core.client.gui.logic.TextEditState  void home()
 10 dev.jstech.core.client.gui.logic.TextEditState  void home(boolean)
 10 dev.jstech.core.client.gui.logic.TextEditState  void left()
@@ -2522,6 +2640,9 @@ stable 113
 121 dev.jstech.core.client.gui.viewport.IViewportTool  default void dragged(Optional<CellHit>, int)
 121 dev.jstech.core.client.gui.viewport.IViewportTool  default void hovered(Optional<CellHit>)
 121 dev.jstech.core.client.gui.viewport.IViewportTool  default void released(Optional<CellHit>, int)
+132 dev.jstech.core.client.gui.viewport.KeptScenePaint  type final class implements AutoCloseable
+132 dev.jstech.core.client.gui.viewport.KeptScenePaint  void close()
+132 dev.jstech.core.client.gui.viewport.KeptScenePaint  void paint(PoseStack, MultiBufferSource.BufferSource, ViewportScene, ViewportLook, LayerView, double)
 121 dev.jstech.core.client.gui.viewport.ScenePaint  type final class
 121 dev.jstech.core.client.gui.viewport.ScenePaint  static void paint(PoseStack, MultiBufferSource.BufferSource, ViewportScene, ViewportLook, LayerView, double)
 121 dev.jstech.core.client.gui.viewport.Viewport3D  type final class extends UiComponent
@@ -2578,11 +2699,13 @@ stable 113
 121 dev.jstech.core.client.gui.viewport.ViewportScene  void pick(int, int, int, boolean)
 121 dev.jstech.core.client.gui.viewport.ViewportScene  void pulse(Pulse)
 121 dev.jstech.core.client.gui.viewport.ViewportScene  void put(int, int, int, BlockState, CellLook)
+132 dev.jstech.core.client.gui.viewport.ViewportScene  void put(int, int, int, BlockState, CellLook, CompoundTag)
 121 dev.jstech.core.client.gui.viewport.ViewportScene  void remove(int, int, int)
 121 dev.jstech.core.client.gui.viewport.ViewportScene  void touched()
 121 dev.jstech.core.client.gui.viewport.ViewportScene  void unpickAll()
 121 dev.jstech.core.client.gui.viewport.ViewportScene.Box  type record(double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int colour, boolean filled, String group)
-121 dev.jstech.core.client.gui.viewport.ViewportScene.Cell  type record(BlockState state, CellLook look)
+132 dev.jstech.core.client.gui.viewport.ViewportScene.Cell  type record(BlockState state, CellLook look, CompoundTag data)
+132 dev.jstech.core.client.gui.viewport.ViewportScene.Cell  new(BlockState, CellLook)
 121 dev.jstech.core.client.gui.viewport.ViewportScene.Floor  type record(int minX, int minZ, int maxX, int maxZ, int top)
 121 dev.jstech.core.client.gui.viewport.ViewportScene.Label  type record(double x, double y, double z, Component text, int colour)
 121 dev.jstech.core.client.gui.viewport.ViewportScene.Line  type record(double x1, double y1, double z1, double x2, double y2, double z2, int colour)
@@ -3598,6 +3721,11 @@ stable 113
 12 dev.jstech.core.datagen.ClothingProvider  type final class extends DataMapProvider
 12 dev.jstech.core.datagen.ClothingProvider  String getName()
 12 dev.jstech.core.datagen.ClothingProvider  new(PackOutput, CompletableFuture<HolderLookup.Provider>)
+132 dev.jstech.core.datagen.CommonIngredients  type final class implements RecipeOutput
+132 dev.jstech.core.datagen.CommonIngredients  Advancement.Builder advancement()
+132 dev.jstech.core.datagen.CommonIngredients  static RecipeOutput over(RecipeOutput, HolderLookup.Provider)
+132 dev.jstech.core.datagen.CommonIngredients  static TagKey<Item> tagOf(Item)
+132 dev.jstech.core.datagen.CommonIngredients  void accept(ResourceLocation, Recipe<?>, AdvancementHolder, ICondition...)
 10 dev.jstech.core.datagen.ContentBlockStateProvider  type final class extends BlockStateProvider
 10 dev.jstech.core.datagen.ContentBlockStateProvider  new(PackOutput, ModContent, ExistingFileHelper)
 10 dev.jstech.core.datagen.ContentBlockTagsProvider  type final class extends BlockTagsProvider
@@ -3687,6 +3815,10 @@ stable 113
 10 dev.jstech.core.datagen.MultiblockPatternProvider  CompletableFuture<?> run(CachedOutput)
 10 dev.jstech.core.datagen.MultiblockPatternProvider  String getName()
 10 dev.jstech.core.datagen.MultiblockPatternProvider  new(PackOutput, String)
+130 dev.jstech.core.datagen.OtherModsPartsProvider  type final class extends TagsProvider<Item>
+130 dev.jstech.core.datagen.OtherModsPartsProvider  String getName()
+130 dev.jstech.core.datagen.OtherModsPartsProvider  new(PackOutput, CompletableFuture<HolderLookup.Provider>, ExistingFileHelper)
+130 dev.jstech.core.datagen.OtherModsPartsProvider  static final TagKey<Item> ANDESITE_CASING
 10 dev.jstech.core.datagen.PaletteProvider  type final class implements DataProvider
 10 dev.jstech.core.datagen.PaletteProvider  CompletableFuture<?> run(CachedOutput)
 10 dev.jstech.core.datagen.PaletteProvider  String getName()
@@ -6055,6 +6187,9 @@ stable 113
 12 dev.jstech.core.guide.GuidePiece.Way  type record(String group, int way, GuidePiece piece) implements GuidePiece
 12 dev.jstech.core.guide.GuidePiece.Way  int x()
 12 dev.jstech.core.guide.GuidePiece.Way  int y()
+129 dev.jstech.core.guide.GuidePlain  type final class
+129 dev.jstech.core.guide.GuidePlain  static String of(GuideEntry, IGuideText)
+129 dev.jstech.core.guide.GuidePlain  static String sentence(String, IGuideText)
 10 dev.jstech.core.guide.GuideProse  type final class
 10 dev.jstech.core.guide.GuideProse  static List<Early> usedBeforeExplained(GuideContents, IGuideText)
 10 dev.jstech.core.guide.GuideProse  static List<String> bareNumbers(String)
@@ -6274,6 +6409,7 @@ stable 113
 10 dev.jstech.core.guide.GuideTexts  static final TextKey PART_NUMBER
 10 dev.jstech.core.guide.GuideTexts  static final TextKey PROPERTY
 10 dev.jstech.core.guide.GuideTexts  static final TextKey READ_NEXT
+129 dev.jstech.core.guide.GuideTexts  static final TextKey RECIPE_OF
 10 dev.jstech.core.guide.GuideTexts  static final TextKey REVISION
 10 dev.jstech.core.guide.GuideTexts  static final TextKey RUNS_ON
 10 dev.jstech.core.guide.GuideTexts  static final TextKey SCENE_ALL_LAYERS
@@ -7602,6 +7738,7 @@ stable 113
 12 dev.jstech.core.jstechseries.peripheral.IPeripheralOwner  default boolean isLinked(long)
 12 dev.jstech.core.jstechseries.peripheral.IPeripheralOwner  default boolean linksOver(PeripheralCableType)
 12 dev.jstech.core.jstechseries.peripheral.IPeripheralOwner  default boolean setDisabled(long, boolean)
+132 dev.jstech.core.jstechseries.peripheral.IPeripheralOwner  default boolean takesMore(PortKind)
 12 dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport  type interface extends IPeripheralOwner
 12 dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport  abstract PeripheralPorts peripheralPorts()
 12 dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport  abstract void markPeripheralChange()
@@ -7959,8 +8096,10 @@ stable 113
 10 dev.jstech.core.machine.DataMachines  static void register()
 10 dev.jstech.core.machine.FaceModes  type final class
 10 dev.jstech.core.machine.FaceModes  static List<FaceMode> round()
-98 dev.jstech.core.machine.FacePicture  type record(int frames, int millis, Optional<String> plate, List<Port> ports, Meter meter, Box lcd, Toggle toggle, List<Glass> glasses, List<Word> words, List<Thing> things, Optional<Tray> tray)
+132 dev.jstech.core.machine.FacePicture  type record(int frames, int millis, Optional<String> plate, List<Port> ports, Meter meter, Box lcd, Toggle toggle, List<Glass> glasses, List<Word> words, List<Thing> things, Optional<Tray> tray, boolean story)
+132 dev.jstech.core.machine.FacePicture  int frameAt(double)
 76 dev.jstech.core.machine.FacePicture  int rows()
+132 dev.jstech.core.machine.FacePicture  new(int, int, Optional<String>, List<Port>, Meter, Box, Toggle, List<Glass>, List<Word>, List<Thing>, Optional<Tray>)
 76 dev.jstech.core.machine.FacePicture  static Optional<FacePicture> read(Class<?>, String)
 76 dev.jstech.core.machine.FacePicture  static final Codec<FacePicture> CODEC
 76 dev.jstech.core.machine.FacePicture  static final int COLUMNS
@@ -10342,6 +10481,11 @@ stable 113
 86 dev.jstech.core.moving.DeckGravity  static Vec3 down(IStructureBody)
 86 dev.jstech.core.moving.DeckGravity  static double strength(Level)
 86 dev.jstech.core.moving.DeckGravity  static final double REACH
+130 dev.jstech.core.moving.FaceDocking  type final class<T extends BlockEntity>
+130 dev.jstech.core.moving.FaceDocking  Met<T> look(ServerLevel)
+130 dev.jstech.core.moving.FaceDocking  new(T, Class<T>, Function<T, Direction>)
+130 dev.jstech.core.moving.FaceDocking  static final int MOST_GAP
+130 dev.jstech.core.moving.FaceDocking.Met  type record<T extends BlockEntity>(T other, int gap)
 10 dev.jstech.core.moving.FaceMotion  type record(double directionX, double directionY, double directionZ, double rate) implements IStructureMotion
 10 dev.jstech.core.moving.FaceMotion  ResourceLocation type()
 10 dev.jstech.core.moving.FaceMotion  Step step(StructurePose, Context)
@@ -11496,6 +11640,7 @@ stable 113
 10 dev.jstech.core.multiblock.IMultiblockPortHost  default IItemHandler itemPort(PortKind, BlockPos, Direction)
 10 dev.jstech.core.multiblock.IMultiblockPortHost  default IMatterHandler matterPort(PortKind, BlockPos, Direction)
 108 dev.jstech.core.multiblock.IMultiblockPortHost  default Optional<FormedPort.Spot> portSpot(BlockPos, Direction)
+132 dev.jstech.core.multiblock.IMultiblockPortHost  default boolean portMeets(BlockPos, Direction)
 10 dev.jstech.core.multiblock.IRedstonePortHost  type interface
 10 dev.jstech.core.multiblock.IRedstonePortHost  abstract int givenSignal()
 10 dev.jstech.core.multiblock.IRedstonePortHost  abstract void heard(BlockPos, int)
@@ -11651,6 +11796,7 @@ stable 113
 10 dev.jstech.core.multiblock.MultiblockPortBlockEntity  void setPort(PortKind)
 10 dev.jstech.core.multiblock.MultiblockPorts  type final class
 10 dev.jstech.core.multiblock.MultiblockPorts  static <T> void registerOther(RegisterCapabilitiesEvent, BlockCapability<T, Direction>, BlockEntityType<? extends MultiblockPartBlockEntity>)
+132 dev.jstech.core.multiblock.MultiblockPorts  static boolean meets(Level, BlockPos, Direction, boolean)
 10 dev.jstech.core.multiblock.MultiblockPorts  static final String PORTS_TAG
 10 dev.jstech.core.multiblock.MultiblockPorts  static final TagKey<Block> PORTS
 10 dev.jstech.core.multiblock.MultiblockPorts  static void register(RegisterCapabilitiesEvent, BlockEntityType<? extends MultiblockPartBlockEntity>)
@@ -13496,6 +13642,10 @@ stable 113
 10 dev.jstech.core.team.Trust  USE
 10 dev.jstech.core.team.Trust  boolean holds(Trust)
 10 dev.jstech.core.team.Trust  int id()
+128 dev.jstech.core.text.CountText  type record(TextKey one, TextKey many)
+128 dev.jstech.core.text.CountText  Text of(long)
+128 dev.jstech.core.text.CountText  Text of(long, Object...)
+128 dev.jstech.core.text.CountText  TextKey key(long)
 10 dev.jstech.core.text.GameText  type final class
 10 dev.jstech.core.text.GameText  static MutableComponent component(Text)
 10 dev.jstech.core.text.GameText  static MutableComponent component(TextKey)
@@ -13547,6 +13697,13 @@ stable 113
 10 dev.jstech.core.text.TextKey  static TextKey of(String, String)
 10 dev.jstech.core.text.TextLists  type final class
 10 dev.jstech.core.text.TextLists  static Text join(String, List<? extends Text>)
+132 dev.jstech.core.text.TextPatch  type record(int from, int to, String added)
+132 dev.jstech.core.text.TextPatch  String applyTo(String)
+132 dev.jstech.core.text.TextPatch  TextPatch after(TextPatch)
+132 dev.jstech.core.text.TextPatch  boolean nothing()
+132 dev.jstech.core.text.TextPatch  int carry(int)
+132 dev.jstech.core.text.TextPatch  static TextPatch between(String, String)
+132 dev.jstech.core.text.TextPatch  static TextPatch whole(String, String)
 10 dev.jstech.core.text.TextTags  type final class
 10 dev.jstech.core.text.TextTags  static CompoundTag write(Text)
 10 dev.jstech.core.text.TextTags  static List<Text> readAll(ListTag)

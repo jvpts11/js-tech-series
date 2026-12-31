@@ -147,7 +147,7 @@ class LiveInstallStateTest {
         step(st, "exit");
         final LiveTurn last = step(st, "reboot");
         assertTrue(last.complete(), last.text());
-        assertEquals(1, st.targetIndex());
+        assertEquals("sdb", st.targetDisk());
     }
 
     @Test
@@ -166,7 +166,7 @@ class LiveInstallStateTest {
         step(st, "exit");
         final LiveTurn last = step(st, "reboot");
         assertTrue(last.complete(), last.text());
-        assertEquals(1, st.targetIndex());
+        assertEquals("sdb", st.targetDisk());
     }
 
     /** The disc carries the base system, the kernel and the bootloader, so a machine alone installs from it. */
@@ -491,7 +491,7 @@ class LiveInstallStateTest {
         assertEquals(st.prompt(), back.prompt());
         assertEquals("(chroot) livecd /etc #", back.prompt());
         assertTrue(back.inChroot());
-        assertEquals(1, back.targetIndex());
+        assertEquals("sdb", back.targetDisk());
         assertTrue(back.run("cat /etc/portage/make.conf", env(true, false, false)).text().contains("COMMON_FLAGS"),
                 "and the files it made came back with it");
         back.run("exit", env(true, false, false));

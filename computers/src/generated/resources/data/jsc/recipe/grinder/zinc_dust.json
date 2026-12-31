@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:zinc_ingot"
+      "tag": "c:ingots/zinc"
     }
   ],
   "outputs": [

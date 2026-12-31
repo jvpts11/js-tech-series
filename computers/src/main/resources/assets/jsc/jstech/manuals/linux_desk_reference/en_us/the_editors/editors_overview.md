@@ -41,7 +41,7 @@ You start an editor by typing its name, a space, and the name of the file. The f
 
 ## If something goes wrong
 
-> [!PROBLEM] The prompt says "command not found: vim" and "type 'help' to list commands".
+> [!PROBLEM] The prompt says "bash: vim: command not found" and "type 'help' to list commands".
 > The editor is not installed on this computer. Install it ([](jsc:software_commands)), then type its name again. FreeBSD says it as "vim: not found. Try: apropos <word>, or man intro".
 
 > [!PROBLEM] You type ee or vi, and the prompt says the command is not found.

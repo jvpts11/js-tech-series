@@ -29,8 +29,18 @@ public final class DatabaseTexts {
             "%s is the last server master writes on: it cannot be given to a database.");
     public static final TextKey ADDED_FILE = TextKey.of("jsc.database.added_file",
             "Commands completed successfully: database %s now has a file on %s.");
-    public static final TextKey FILES_UNWRITTEN = TextKey.of("jsc.database.files_unwritten",
-            "Database '%s' could not write its files on %s: check that each server is running and has room.");
+    public static final TextKey FILES_UNWRITTEN_WHY = TextKey.of("jsc.database.files_unwritten_why",
+            "Database '%s' could not write its files: %s.");
+    /** A server and why its file did not land. */
+    public static final TextKey SERVER_WHY = TextKey.of("jsc.database.server_why", "%s %s");
+    public static final TextKey WHY_NO_SYSTEM = TextKey.of("jsc.database.why_no_system",
+            "has no system installed");
+    public static final TextKey WHY_NOT_WRITTEN = TextKey.of("jsc.database.why_not_written",
+            "is off, keeps no folders, or has no room left on its system's disk");
+    public static final TextKey NO_SYSTEM_SERVER = TextKey.of("jsc.database.no_system_server",
+            "%s has no system installed, so it keeps no files: install one on it, or name another server.");
+    public static final TextKey NO_FILE_SERVER = TextKey.of("jsc.database.no_file_server",
+            "No server of this network has a system installed to keep the database's files: install one on a server.");
     public static final TextKey MASTER_DROP = TextKey.of("jsc.database.master_drop",
             "Cannot drop the database 'master' because it is a system database.");
     public static final TextKey MASTER_TRUNCATE = TextKey.of("jsc.database.master_truncate",
@@ -67,6 +77,22 @@ public final class DatabaseTexts {
     public static final TextKey COLUMN_DROPPED = TextKey.of("jsc.database.column_dropped",
             "Commands completed successfully: column %s dropped from %s.");
     public static final TextKey NO_COLUMN = TextKey.of("jsc.database.no_column", "Invalid column name '%s'.");
+    public static final TextKey REFERENCES_NO_TABLE = TextKey.of("jsc.database.references_no_table",
+            "%s references %s, which is no table of its database.");
+    public static final TextKey REFERENCES_ELSEWHERE = TextKey.of("jsc.database.references_elsewhere",
+            "%s references a table of another database: a reference stays inside its own.");
+    public static final TextKey REFERENCES_ITEMS = TextKey.of("jsc.database.references_items",
+            "%s holds items: only a column of a table of rows can be referenced.");
+    public static final TextKey REFERENCES_NO_KEY = TextKey.of("jsc.database.references_no_key",
+            "%s references %s, which is neither its table's key nor UNIQUE.");
+    public static final TextKey REFERENCES_TYPE = TextKey.of("jsc.database.references_type",
+            "%s references %s, which holds another type.");
+    public static final TextKey REFERENCES_NOTHING = TextKey.of("jsc.database.references_nothing",
+            "%s cannot be '%s': nothing in %s has that value.");
+    public static final TextKey STILL_REFERENCED = TextKey.of("jsc.database.still_referenced",
+            "%s still has rows that need '%s': %s references it.");
+    public static final TextKey TABLE_REFERENCED = TextKey.of("jsc.database.table_referenced",
+            "%s cannot go while %s references it.");
     public static final TextKey KEY_COLUMN = TextKey.of("jsc.database.key_column",
             "%s is part of the primary key and cannot be dropped.");
     public static final TextKey INDEX_CREATED = TextKey.of("jsc.database.index_created",

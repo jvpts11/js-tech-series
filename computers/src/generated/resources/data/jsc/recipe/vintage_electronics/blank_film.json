@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     },
     {
       "count": 1,
-      "item": "jscore:silver_dust"
+      "tag": "c:dusts/silver"
     }
   ],
   "outputs": [

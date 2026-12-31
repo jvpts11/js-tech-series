@@ -1,0 +1,11 @@
+{
+  "iconText": "#FFE4F4F2",
+  "menuBg": "#FFFFFFFF",
+  "menuText": "#FF000000",
+  "startButton": "#FF2A7A8C",
+  "startText": "#FFFFFFFF",
+  "taskButton": "#FF2C4E5C",
+  "taskbar": "#FF1C3440",
+  "taskbarEdge": "#FF5A8A94",
+  "titleActive": "#FF2A7A9C"
+}

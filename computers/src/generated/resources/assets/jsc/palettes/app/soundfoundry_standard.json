@@ -5,8 +5,8 @@
   "base": "#FF141215",
   "box": "#FF18161A",
   "buttonOff": "#FF221E24",
+  "cut": "#FF0E0D10",
   "foot": "#FF0B0A0C",
-  "frame": "#FF000000",
   "glowAlbum": "#FF5A1A14",
   "glowHome": "#FF3A2210",
   "ink": "#FFF4EFE8",
@@ -21,6 +21,5 @@
   "playing": "#FF221C1E",
   "side": "#FF0B0A0C",
   "swatch": "#FF2A2630",
-  "titleBar": "#FF0E0D10",
   "track": "#FF3A3540"
 }

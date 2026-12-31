@@ -75,6 +75,6 @@ making: jsc:exa_kvm_switch
 > Coloque um computador no rack.
 
 > [!PROBLEM] O canal diz OFF.
-> Essa máquina não está funcionando. Abra o rack e clique no botão de energia na frente dela ([](jsc:server_racks)).
+> Essa máquina está desligada. Escolha a linha dela e aperte o botão de energia ao lado da moldura do monitor: ela liga, e a linha passa a dizer ONLINE. O botão de energia na frente da máquina, lá no rack, faz a mesma coisa ([](jsc:server_racks)).
 
 > [!SEE] jsc:server_racks, jsc:rack_equipment, jsc:monitors

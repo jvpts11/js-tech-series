@@ -13,7 +13,6 @@ import dev.jstech.computers.client.portable.MobileCanvas.Align;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.portable.MobileApp;
-import dev.jstech.computers.portable.MobileFamily;
 import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
@@ -58,19 +57,22 @@ public final class QosLook implements IMobileLook {
     /* The Control Centre of 2013: how tall its sheet is, and its round switches. */
     private static final float SHEET = 138;
     private static final float ROUND = 10;
-    /* The apps the dock keeps from 2013 on, and the 2007 dock's, by name; the home grid shows the rest. */
-    private static final List<String> DOCK = List.of("network", "alerts", "messenger", "camera");
+    /*
+     * The apps the dock keeps from 2013 on, and the 2007 dock's, by name; the home grid shows the rest. All of them
+     * are there from the factory, so nothing installed or taken off ever moves one.
+     */
+    private static final List<String> DOCK = List.of("network", "alerts", "camera", "browser");
     private static final List<String> DOCK_2007 = List.of("network", "alerts", "camera", "settings");
     /**
-     * Its colours, as the K0.11 pages drew them: the lock's bands, slider and alerts, the cards, the docks and the
+     * Its colours: the lock's bands, slider and alerts, the cards, the docks and the
      * widgets over the wallpaper, the Notification Center, the store's blue, and the Control Centre's grounds.
      */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/qos",
-            new Colours(0xFFFFFFFF, 0xFF000000, 0xFF8E8E93, 0xFF2F7EF0, 0xFF4A4A4E, 0x96000000, 0x3CFFFFFF, 0xAA000000,
+            new Colours(0xFFFFFFFF, 0xFF000000, 0xFF8E8E93, 0xFF4A4A4E, 0x96000000, 0x3CFFFFFF, 0xAA000000,
                     0x5AFFFFFF, 0xFF2A2A2E, 0xFF5A5A60, 0xFFD8D8DC, 0xFF707078, 0xFF9A9AA0, 0xC8FFFFFF, 0xAAFFFFFF,
                     0xDCFFFFFF, 0x5A000000, 0xBEFFFFFF, 0xA0FFFFFF, 0x6E000000, 0x28FFFFFF, 0x46FFFFFF, 0x14FFFFFF,
                     0x78FFFFFF, 0x32FFFFFF, 0x2DFFFFFF, 0xD2FFFFFF, 0xFFFFCC60, 0xE10C0C10, 0x8CFFFFFF, 0xFFC8C7CC,
-                    0xFF101010, 0xFFE8E8ED, 0xFFF0F0F6, 0xFFE8E8EC, 0xFFF7F7F7, 0xFF4CD964, 0x55FFFFFF, 0x55101010,
+                    0xFF101010, 0xFFF7F7F7, 0xFF4CD964, 0x55FFFFFF, 0x55101010,
                     0x3CFFFFFF, 0xE61E1E22, 0xF0E4E6EA, 0x33000000, 0xB4202024, 0xFF34C759));
 
     QosLook(final MobileSystem system, final MobileStyle style) {
@@ -340,7 +342,9 @@ public final class QosLook implements IMobileLook {
             widget(c, f, y, 34);
             y += 42;
         }
-        HomeGrid.paint(c, f, new HomeGrid.Grid(y, dy - 8, cols, ROW_PITCH, ICON, k.white(), true, true), grid,
+        // The Earth behind the first qOS is as white as its names in places.
+        HomeGrid.paint(c, f, new HomeGrid.Grid(y, dy - 8, cols, ROW_PITCH, ICON, k.white(), true, true,
+                system == MobileSystem.QOS_2007 ? k.lockBand() : 0), grid,
                 this::icon);
         switch (system) {
             case QOS_2007 -> {
@@ -593,42 +597,32 @@ public final class QosLook implements IMobileLook {
     }
 
     /*
-     * The Quince Store: what the Mirror serves for the qOS, its own and those players made, to get or, when on the
-     * device, to open. That of 2017 has its tabs.
+     * The Quince Store: what the Mirror serves for the qOS, its own and those players made, each with a page of its
+     * own, as the store of its year had it.
      */
     private void store(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final float w = c.width();
         c.rect(0, 0, w, c.height(), k.white());
         final float top = status(c, f, false);
-        if (system == MobileSystem.QOS_2017) {
-            StorePages.quince(c, f, top, this::icon);
-            return;
-        }
-        c.text(MobileParts.say(MobileFamily.QOS.store().text()), 6, 13, k.black(), MobileCanvas.NORMAL, Align.LEFT,
-                true);
-        c.rounded(4, 24, w - 8, 11, 3, k.search(), null);
-        final String note = StoreShelf.note(f);
-        c.text(c.fit(!note.isEmpty() ? note : MobileTexts.say(f.mirror() ? MobileTexts.SEARCH_THE_MIRROR
-                : MobileTexts.MIRROR_OUT_OF_REACH), w - 18, MobileCanvas.SMALL), 9, 26.5F, k.grey(),
-                MobileCanvas.SMALL);
-        final List<StoreShelf.Item> items = StoreShelf.all(f);
-        float y = 40;
-        for (int n = f.scroll(); n < items.size() && y + 25 <= c.height(); n++) {
-            final StoreShelf.Item item = items.get(n);
-            final String word = MobileTexts.say(StoreShelf.word(item.does())).toUpperCase(Locale.ROOT);
-            final float bw = c.width(word, MobileCanvas.SMALL) + 8;
-            icon(c, item.glyph(), 4, y, ICON);
-            c.text(c.fit(item.name(), w - bw - 36, MobileCanvas.SMALL), 29, y + 3, k.black(), MobileCanvas.SMALL);
-            c.text(c.fit(item.maker(), w - bw - 36, MobileCanvas.SMALL), 29, y + 12, k.grey(), MobileCanvas.SMALL);
-            if (item.tap() != null) {
-                c.rounded(w - bw - 4, y + 6, bw, 10, 3, item.does() == StoreShelf.Does.OPEN ? k.openFill() : null,
-                        k.storeBlue());
-                c.text(word, w - bw / 2 - 4, y + 8.5F, k.storeBlue(), MobileCanvas.SMALL, Align.CENTRE, false);
-                c.press(w - bw - 4, y + 6, bw, 10, item.tap());
+        switch (system) {
+            case QOS_2007 -> {
+                QuinceStore2007.paint(c, f, top, this::icon);
+                noRoom(c, f);
             }
-            y += 25;
-            c.rect(29, y - 2, w - 29, 1, k.storeLine());
+            case QOS_2013 -> {
+                QuinceStore2013.paint(c, f, top, this::icon);
+                noRoom(c, f);
+            }
+            default -> QuinceStore2017.paint(c, f, top, this::icon);
+        }
+    }
+
+    /* Over an app's page, that there is no room for it, in the system's own question. */
+    private void noRoom(final MobileCanvas c, final MobileFrame f) {
+        final StoreShelf.Item open = StoreDraw.open(f);
+        if (open != null && StoreDraw.at(f).sheet() == StoreState.Sheet.NO_ROOM) {
+            StoreSheets.noRoom(c, f, open, kit);
         }
     }
 
@@ -705,8 +699,7 @@ public final class QosLook implements IMobileLook {
         if (OwnIcons.draw(c, style, glyph, x, y, size)) {
             return;
         }
-        final int texels = style.size() * 2;
-        c.picture(MobileArt.icon(style, glyph), texels, texels, x, y, size, size);
+        style.draw(c, glyph, x, y, size);
     }
 
     private static String day(final MobileFrame f) {
@@ -714,12 +707,12 @@ public final class QosLook implements IMobileLook {
     }
 
     /** The qOS's colours, as the palette above names them. */
-    private record Colours(int white, int black, int grey, int storeBlue, int bootTrough, int lockBand,
+    private record Colours(int white, int black, int grey, int bootTrough, int lockBand,
                            int lockBandLine, int alertBox, int alertBoxEdge, int sliderTrack, int sliderEdge, int knob,
                            int knobArrow, int sliderWords, int capsBright, int whenBright, int detailBright, int row,
                            int caps, int when, int torch, int widget, int dockTop, int dockBottom, int dockLine,
                            int dock, int tabletWidget, int tabletCaps, int widgetAlerts, int centreGround, int handle,
-                           int settingsLine, int darkInk, int search, int openFill, int storeLine, int appBar,
+                           int settingsLine, int darkInk, int appBar,
                            int batteryFill, int dimWhite, int dimDark, int card, int banner, int pale, int hair,
                            int tile, int charge) {
     }

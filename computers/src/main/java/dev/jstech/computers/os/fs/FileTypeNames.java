@@ -19,12 +19,17 @@ final class FileTypeNames {
 
     static final TextKey IQL = TextKey.of("jsc.file_type.iql", "IQL script");
     static final TextKey TXT = TextKey.of("jsc.file_type.txt", "Text");
+    static final TextKey RTF = TextKey.of("jsc.file_type.rtf", "Rich Text");
     static final TextKey LOG = TextKey.of("jsc.file_type.log", "Log");
     static final TextKey CFG = TextKey.of("jsc.file_type.cfg", "Configuration");
     static final TextKey CSV = TextKey.of("jsc.file_type.csv", "Table");
+    static final TextKey CSS = TextKey.of("jsc.file_type.css", "Style sheet");
     static final TextKey CMD = TextKey.of("jsc.file_type.cmd", "Shell script");
     static final TextKey CRAFT = TextKey.of("jsc.file_type.craft", "Craft pattern");
     static final TextKey ADK = TextKey.of("jsc.file_type.adk", "AutodeckCAD drawing");
+    static final TextKey MWB = TextKey.of("jsc.file_type.mwb", "Database model");
+    static final TextKey VPX = TextKey.of("jsc.file_type.vpx", "Visual Paradox diagram");
+    static final TextKey WALLET = TextKey.of("jsc.file_type.wallet", "Teracoin wallet");
     static final TextKey DAT = TextKey.of("jsc.file_type.dat", "Stored item");
     static final TextKey EXE = TextKey.of("jsc.file_type.exe", "Installer");
     static final TextKey DLL = TextKey.of("jsc.file_type.dll", "Library");

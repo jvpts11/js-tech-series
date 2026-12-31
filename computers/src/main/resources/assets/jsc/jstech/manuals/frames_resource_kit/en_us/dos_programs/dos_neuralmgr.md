@@ -30,7 +30,7 @@ id: jsc:command/mc_dos/neuralmgr
 
 ## If something goes wrong
 
-> [!PROBLEM] The prompt says "command not found: neuralmgr".
+> [!PROBLEM] The prompt says "Bad command or file name" to neuralmgr.
 > The program is not installed on this computer. Install it from its floppy disk ([](jsc:programs)).
 
 > [!PROBLEM] The box of models is empty.

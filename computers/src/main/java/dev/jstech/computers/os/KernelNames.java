@@ -8,9 +8,11 @@
 package dev.jstech.computers.os;
 
 import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.os.nix.NixGenerations;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What the systems met at a Unix prompt call their kernel and the processor under it.
@@ -93,10 +95,24 @@ public final class KernelNames {
             "m68k", "macppc", "powerpc", "sparc", "sparc", "sparc64", "sparc", "evbarm", "arm", "evbarm64", "arm",
             "ia64", "ia64");
 
+    /** Sun's machine classes for a 64-bit SPARK: the UltraSPARKs, and the chip-multithreading designs after them. */
+    private static final String SUN4U = "sun4u";
+    private static final String SUN4V = "sun4v";
+    private static final Set<String> SUN4V_DESIGNS = Set.of("niagara", "niagara_2", "s3", "s3_plus", "s4", "s5");
+
     /** A Linux that runs on another instruction set than the x86 says so in its own words. */
     private static final Map<String, String> LINUX_ARCHES = Map.of(
             Isas.IA_64.id(), "ia64", Isas.ARM64.id(), "aarch64", Isas.ARMV9.id(), "aarch64", Isas.ARM32.id(),
-            "armv7l", Isas.SPARC_V9.id(), "sparc64", Isas.POWERPC.id(), "ppc");
+            "armv7l", Isas.SPARC_V7.id(), "sparc", Isas.SPARC_V8.id(), "sparc", Isas.SPARC_V9.id(), "sparc64",
+            Isas.POWERPC.id(), "ppc", Isas.M68K.id(), "m68k");
+    /** What FreeBSD calls the machine off the x86, and OpenBSD, which names each port after the machines it is for. */
+    private static final Map<String, String> FREEBSD_ARCHES = Map.of(
+            Isas.IA_64.id(), "ia64", Isas.ARM64.id(), "arm64", Isas.ARMV9.id(), "arm64", Isas.ARM32.id(), "armv7",
+            Isas.SPARC_V9.id(), "sparc64", Isas.POWERPC.id(), "powerpc");
+    private static final Map<String, String> OPENBSD_PORTS = Map.of(
+            Isas.ARM64.id(), "arm64", Isas.ARMV9.id(), "arm64", Isas.ARM32.id(), "armv7", Isas.SPARC_V7.id(), "sparc",
+            Isas.SPARC_V8.id(), "sparc", Isas.SPARC_V9.id(), "sparc64", Isas.POWERPC.id(), "macppc",
+            Isas.M68K.id(), "mac68k");
 
     private static final Family LINUX = new Family("Linux", LINUX_VERSION, "", "tty1",
             rank -> List.of("boot/vmlinuz", "boot/initrd.img"), KernelNames::linuxArchitecture,
@@ -105,13 +121,15 @@ public final class KernelNames {
     private static final Map<Platform, Family> FAMILIES = new EnumMap<>(Map.of(
             Platform.LINUX, LINUX,
             Platform.FREEBSD, new Family("FreeBSD", FREEBSD_RELEASE, FREEBSD_KERNEL_CONFIG, "ttyv0",
-                    rank -> List.of("boot/loader", "boot/kernel/kernel"), KernelNames::bsdArchitecture,
+                    rank -> List.of("boot/loader", "boot/kernel/kernel"),
+                    (bits, isa) -> FREEBSD_ARCHES.getOrDefault(isa, bsdArchitecture(bits)),
                     (host, release, version, arch) -> "FreeBSD " + host + " " + release + " FreeBSD " + release + " "
                             + version + " " + arch),
             // OpenBSD's second-stage boot and its kernel, both at the root as the real one keeps them; it gives the
             // system, the node, the release, the build and the machine.
             Platform.OPENBSD, new Family("OpenBSD", OPENBSD_RELEASE, OPENBSD_KERNEL_CONFIG, "ttyC0",
-                    rank -> List.of("boot", "bsd"), KernelNames::bsdArchitecture,
+                    rank -> List.of("boot", "bsd"),
+                    (bits, isa) -> OPENBSD_PORTS.getOrDefault(isa, bsdArchitecture(bits)),
                     (host, release, version, arch) -> "OpenBSD " + host + " " + release + " " + version + " " + arch),
             // NetBSD keeps its kernel at the root as OpenBSD does, and names the port it was built for.
             Platform.NETBSD, new Family("NetBSD", NETBSD_RELEASE, NETBSD_KERNEL_CONFIG, "constty",
@@ -212,6 +230,18 @@ public final class KernelNames {
         return family(platform).architecture().of(bits, isa);
     }
 
+    /**
+     * The same for a processor of the design {@code design}, a microarchitecture's id: Solarix puts Sun's
+     * chip-multithreading processors, the Niagaras and the SPARK T line after them, in a machine class of their own,
+     * sun4v, where every other UltraSPARK is sun4u. No other family tells two designs of one instruction set apart.
+     */
+    public static String architecture(final Platform platform, final int bits, final String isa,
+                                      final String design) {
+        final String named = architecture(platform, bits, isa);
+        return platform == Platform.SOLARIX && SUN4U.equals(named) && SUN4V_DESIGNS.contains(design) ? SUN4V
+                : named;
+    }
+
     /** What a system of that family calls the architecture of a processor that many bits wide, on the x86 line. */
     public static String architecture(final Platform platform, final int bits) {
         return family(platform).architecture().of(bits, bits >= 64 ? Isas.X86_64.id() : Isas.X86.id());
@@ -252,8 +282,14 @@ public final class KernelNames {
     /** The same on a system of {@code systemId}, whose kernel may be one it built. */
     public static String everything(final Platform platform, final String host, final int bits, final String isa,
                                     final String systemId) {
+        return everything(platform, host, bits, isa, systemId, "");
+    }
+
+    /** The same for a processor of the design {@code design}, which is what Solarix names its machine class by. */
+    public static String everything(final Platform platform, final String host, final int bits, final String isa,
+                                    final String systemId, final String design) {
         return family(platform).all().line(host, release(platform, systemId), version(platform, systemId),
-                architecture(platform, bits, isa));
+                architecture(platform, bits, isa, design));
     }
 
     private static Family family(final Platform platform) {
@@ -273,8 +309,8 @@ public final class KernelNames {
         return bits >= 32 ? "IA-32" : "IA-16";
     }
 
-    /** The BSDs never ran on anything narrower than 32 bits, so that is the narrowest they have a word for. */
-    private static String bsdArchitecture(final int bits, final String isa) {
+    /** The BSDs' x86 never was narrower than 32 bits, so that is the narrowest they have a word for. */
+    private static String bsdArchitecture(final int bits) {
         return bits >= 64 ? "vel64" : "IA-32";
     }
 
@@ -286,7 +322,7 @@ public final class KernelNames {
     /** Sun's machine class: sun4m for the SPARC V7 and V8 machines, sun4u for UltraSPARC, i86pc on the x86. */
     private static String solarixMachine(final int bits, final String isa) {
         if (Isas.SPARC_V9.id().equals(isa)) {
-            return "sun4u";
+            return SUN4U;
         }
         if (Isas.SPARC_V8.id().equals(isa) || Isas.SPARC_V7.id().equals(isa)) {
             return "sun4m";

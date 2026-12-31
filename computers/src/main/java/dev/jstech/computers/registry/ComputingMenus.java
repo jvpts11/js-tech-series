@@ -30,6 +30,7 @@ import dev.jstech.computers.menu.AsicMenu;
 import dev.jstech.computers.menu.CryptoShopTerminalMenu;
 import dev.jstech.computers.menu.SeismicStationMenu;
 import dev.jstech.computers.menu.MainframeMenu;
+import dev.jstech.computers.menu.MainframeModuleMenu;
 import dev.jstech.computers.menu.MiningComputerMenu;
 import dev.jstech.computers.menu.Printer3DMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
@@ -104,6 +105,9 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<QuantumComputerMenu>> QUANTUM_COMPUTER_MENU =
             menu("quantum_computer", QuantumComputerMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<MainframeModuleMenu>> MAINFRAME_MODULE_MENU =
+            menu("mainframe_module", MainframeModuleMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<FloorServerMenu>> FLOOR_SERVER_MENU =
             menu("floor_server", FloorServerMenu::fromNetwork);

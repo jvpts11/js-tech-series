@@ -26,6 +26,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.ApiStatus;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -52,9 +53,33 @@ public final class ModelView extends UiComponent {
     private static final float TURN_SPEED = 0.6f;
     private static final int BUTTON = 16;
     private static final float DEPTH = 150.0f;
+    /* How finely its angles and its zoom are told to somebody else looking at it. */
+    private static final float STEPS = 100.0f;
 
     public ModelView(final Supplier<Subject> subject) {
         this.subject = Objects.requireNonNull(subject, "subject");
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        // While it turns by itself its angle is the clock's, and says nothing.
+        return (this.turning ? "0 0" : Math.round(this.yaw * STEPS) + " " + Math.round(this.pitch * STEPS)) + " "
+                + Math.round(this.zoom * STEPS) + " " + this.layers + " " + (this.turning ? 1 : 0);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        final int[] numbers = StateNumbers.of(told, Math.round(this.yaw * STEPS), Math.round(this.pitch * STEPS),
+                Math.round(this.zoom * STEPS), this.layers, this.turning ? 1 : 0);
+        this.turning = numbers[4] != 0;
+        if (!this.turning) {
+            this.yaw = numbers[0] / STEPS;
+            this.pitch = numbers[1] / STEPS;
+        }
+        this.zoom = Math.max(LEAST_ZOOM, Math.min(MOST_ZOOM, numbers[2] / STEPS));
+        this.layers = numbers[3];
     }
 
     @Override

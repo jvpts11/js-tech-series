@@ -8,8 +8,10 @@
 package dev.jstech.computers.dialup;
 
 import dev.jstech.computers.hardware.ModemModel;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Objects;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 
 /**
@@ -26,11 +28,14 @@ public final class DialUpCall {
     private final String answerNumber;
     private final ModemModel model;
     private final long dialledAt;
+    /* What the caller signs in with, asked for once the modems agree, and who is told when it is turned down. */
+    private final String password;
+    private final Consumer<Text> turnedDown;
     private long upAt = -1L;
 
     DialUpCall(final BlockPos caller, final BlockPos answerer, final NetworkUuid callerNetwork,
                final NetworkUuid answerNetwork, final String callerNumber, final String answerNumber,
-               final ModemModel model, final long dialledAt) {
+               final ModemModel model, final long dialledAt, final String password, final Consumer<Text> turnedDown) {
         this.caller = caller.immutable();
         this.answerer = answerer.immutable();
         this.callerNetwork = Objects.requireNonNull(callerNetwork, "callerNetwork");
@@ -39,6 +44,8 @@ public final class DialUpCall {
         this.answerNumber = answerNumber;
         this.model = model;
         this.dialledAt = dialledAt;
+        this.password = Objects.requireNonNullElse(password, "");
+        this.turnedDown = Objects.requireNonNull(turnedDown, "turnedDown");
     }
 
     /** The computer that dialled. */
@@ -97,6 +104,16 @@ public final class DialUpCall {
     /** Whether the handshake has lasted long enough, at game tick {@code now}, for the call to come up. */
     boolean agreedBy(final long now) {
         return !up() && now - dialledAt >= model.connectTicks();
+    }
+
+    /** What the caller signs in with. */
+    String password() {
+        return password;
+    }
+
+    /** Tells what dialled it why it was turned down. */
+    void turnedDown(final Text why) {
+        turnedDown.accept(why);
     }
 
     void connect(final long now) {

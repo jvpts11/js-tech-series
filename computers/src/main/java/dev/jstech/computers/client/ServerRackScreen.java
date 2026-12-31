@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.block.ServerRackStructure;
 import dev.jstech.computers.blockentity.NeverstopPair;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.teracoin.MinerConsole;
@@ -23,6 +24,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.ExpansionCardKind;
+import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.hardware.CpuSpec;
@@ -67,6 +69,8 @@ import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -86,6 +90,11 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     private int dropX = -1;
     /* Where what tells of the liquid cooling ends: the drop's right edge, or the state's while it is short of water. */
     private int dropEnd = -1;
+    /* What keeps the rack off the network, as this frame's header says it, and where it says it; null for nothing. */
+    @Nullable
+    private NetworkTrouble trouble;
+    private int troubleX = -1;
+    private int troubleEnd = -1;
 
     private static final int ROWS = ServerRackLayout.ROWS;
     private static final int PITCH = ServerRackLayout.ROW_PITCH;
@@ -261,6 +270,11 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             g.renderComponentTooltip(font, dropTooltip(), mouseX, mouseY);
             return;
         }
+        if (trouble != null && mouseX >= troubleX && mouseX < troubleEnd && mouseY >= dropY
+                && mouseY < dropY + font.lineHeight) {
+            g.renderTooltip(font, font.split(trouble.why(), RESERVE_TIP_WIDTH), mouseX, mouseY);
+            return;
+        }
         final Slot slot = hoveredSlot;
         final int index = slot == null ? -1 : frontIndex(slot);
         // A unit or a drive held over a row or a bay that keeps it out says why, rather than nothing happening.
@@ -303,6 +317,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         // A rack its UPS carries, or one it no longer protects, says so first: the power is the most urgent of all.
         final String pill;
         final int colour;
+        trouble = null;
         if (ups == UpsReading.Mode.ON_BATTERY || ups == UpsReading.Mode.BYPASS) {
             final boolean battery = ups == UpsReading.Mode.ON_BATTERY;
             pill = GameText.resolve((battery ? ServerRackTexts.ON_BATTERY_PILL : ServerRackTexts.BYPASS_PILL)
@@ -313,12 +328,17 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             pill = GameText.resolve(ServerRackTexts.NO_WATER.with(usedU, ROWS, menu.temperature()));
             colour = JsTechTheme.amber();
         } else {
+            // Off the network, what is wrong with its cable; the whole of it is the words' tooltip.
+            trouble = linked || throttle < 100 ? null : networkTrouble();
             pill = GameText.resolve(throttle < 100
                     ? ServerRackTexts.THROTTLED.with(usedU, ROWS, menu.temperature(), throttle)
+                    : trouble != null ? ServerRackTexts.UNJOINED.with(usedU, ROWS, trouble.word().getString())
                     : (linked ? ServerRackTexts.LINKED : ServerRackTexts.OFFLINE).with(usedU, ROWS));
             colour = throttle < 100 ? JsTechTheme.amber() : linked ? JsTechTheme.green() : JsTechTheme.red();
         }
         final int pillX = x + ServerRackLayout.HEADER_X + ServerRackLayout.HEADER_W - 4 - font.width(pill);
+        troubleX = trouble == null ? -1 : pillX;
+        troubleEnd = pillX + font.width(pill);
         JsTechTheme.text(g, font, pill, pillX, y + ServerRackLayout.TITLE_Y, colour);
         AssemblyPainter.drawLamp(g, pillX - 7, y + ServerRackLayout.TITLE_Y + 3, colour, true);
         // A liquid-cooled rack its water is cooling shows a drop before the state: blue while it gets all it asks,
@@ -334,9 +354,43 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         }
         // The cabinet's name in the room the state leaves it, the longest names being as wide as the longest states.
         final int titleX = x + ServerRackLayout.TITLE_X;
-        JsTechTheme.text(g, font, Texts.clip(font, title.getString().toUpperCase(Locale.ROOT),
-                (dropX < 0 ? pillX - 7 : dropX) - DROP_GAP - titleX), titleX, y + ServerRackLayout.TITLE_Y,
-                JsTechTheme.accent());
+        final int titleW = (dropX < 0 ? pillX - 7 : dropX) - DROP_GAP - titleX;
+        final String name = title.getString().toUpperCase(Locale.ROOT);
+        if (font.width(name) <= titleW) {
+            JsTechTheme.text(g, font, name, titleX, y + ServerRackLayout.TITLE_Y, JsTechTheme.accent());
+        } else {
+            // A longer one reads whole in the small letters, on two lines when it must, rather than cut.
+            smallLines(g, name, titleX, y + ServerRackLayout.TITLE_Y - 2, titleW, JsTechTheme.accent());
+        }
+    }
+
+    /* What keeps the rack off the network, read from the cables against its blocks; null where it cannot be told. */
+    @Nullable
+    private NetworkTrouble networkTrouble() {
+        if (minecraft == null || minecraft.level == null) {
+            return null;
+        }
+        final BlockState state = minecraft.level.getBlockState(menu.rackPos());
+        return !state.hasProperty(HorizontalDirectionalBlock.FACING) ? null : NetworkTrouble.of(minecraft.level,
+                ServerRackStructure.allPositions(menu.rackPos(), state.getValue(HorizontalDirectionalBlock.FACING)));
+    }
+
+    /* Writes {@code text} small in {@code w} pixels: on the one line it fits, or its words over two, six apart. */
+    private void smallLines(final GuiGraphics g, final String text, final int x, final int y, final int w,
+                            final int colour) {
+        if (JsTechTheme.widthS(font, text) <= w) {
+            JsTechTheme.textS(g, font, text, x, y + 3, colour);
+            return;
+        }
+        final int room = (int) (w / JsTechTheme.small());
+        int cut = text.lastIndexOf(' ');
+        while (cut > 0 && font.width(text.substring(0, cut)) > room) {
+            cut = text.lastIndexOf(' ', cut - 1);
+        }
+        final String first = cut > 0 ? text.substring(0, cut) : font.plainSubstrByWidth(text, room);
+        final String rest = text.substring(first.length()).strip();
+        JsTechTheme.textS(g, font, first, x, y, colour);
+        JsTechTheme.textS(g, font, Texts.clip(font, rest, room), x, y + 6, colour);
     }
 
     /* The liquid cooling's drop, five pixels wide and seven high, its tip up, a glint on its left. */
@@ -461,15 +515,34 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         }
     }
 
-    /* A Neverstop server's PAIR lamp: green while the pair runs in step, amber while one runs alone. */
+    /* A Neverstop server's PAIR lamp: green while the pair runs in step, amber while one runs alone, dark for none. */
     private void drawPairLamp(final GuiGraphics g, final int px, final int py, final int row) {
-        final boolean inStep = menu.neverstopFigure(row, NeverstopPair.STATE) == NeverstopFacts.State.IN_STEP.id();
-        final int colour = inStep ? JsTechTheme.green() : JsTechTheme.amber();
+        final int colour = pairColour(menu.neverstopFigure(row, NeverstopPair.STATE));
         g.fill(px, py, px + ServerRackLayout.PWR_W, py + ServerRackLayout.PAIR_H, JsTechTheme.track());
         AssemblyPainter.frame(g, px, py, px + ServerRackLayout.PWR_W, py + ServerRackLayout.PAIR_H,
                 AssemblyPainter.mix(colour, JsTechTheme.screen(), 0.5f));
         g.fill(px + 2, py + 2, px + 4, py + 4, colour);
         JsTechTheme.textS(g, font, GameText.resolve(ServerRackTexts.PAIR_LAMP), px + 6, py + 1, colour);
+    }
+
+    /* The colour the state of a Neverstop pair, by its id, is told in. */
+    private static int pairColour(final int state) {
+        if (state == NeverstopFacts.State.IN_STEP.id()) {
+            return JsTechTheme.green();
+        }
+        return state == NeverstopFacts.State.RUNNING_ALONE.id() || state == NeverstopFacts.State.DOWN.id()
+                ? JsTechTheme.amber() : JsTechTheme.dim();
+    }
+
+    /* The words the state of a Neverstop server with a partner, by its id, is told in. */
+    private static TextKey pairWord(final int state) {
+        if (state == NeverstopFacts.State.IN_STEP.id()) {
+            return ServerRackTexts.IN_STEP;
+        }
+        if (state == NeverstopFacts.State.RUNNING_ALONE.id()) {
+            return ServerRackTexts.RUNNING_ALONE;
+        }
+        return state == NeverstopFacts.State.DOWN.id() ? ServerRackTexts.PARTNER_ALONE : ServerRackTexts.NEITHER_RUNS;
     }
 
     /* Where a unit's vents end: before its readout or its cells, or before a computer's power button. */
@@ -554,8 +627,9 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             case GPU_SWITCH, HC_SWITCH -> AiUnitFaces.ports(g, x, y + ServerRackLayout.rowY(row),
                     kind == RackUnitItem.Kind.GPU_SWITCH, menu.networkLinked());
             case POWER_SHELF -> {
-                AiUnitFaces.powerShelf(g, x, y + ServerRackLayout.rowY(row), menu.drawnWatts() > 0);
-                final UnitFormatter.Scaled watts = UnitFormatter.forCurrentLocale().si(menu.drawnWatts());
+                final int drawn = menu.drawnWatts();
+                AiUnitFaces.powerShelf(g, x, y + ServerRackLayout.rowY(row), drawn > 0);
+                final UnitFormatter.Scaled watts = UnitFormatter.forCurrentLocale().si(drawn);
                 drawReadout(g, x, y, row, heightU, GameText.resolve(ServerRackTexts.WATTS_SHORT.with(watts.number(),
                         watts.prefix())), JsTechTheme.amber(), false);
             }
@@ -670,9 +744,19 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         JsTechTheme.panel(g, cx, cy, w, ServerRackLayout.CARD_H);
         JsTechTheme.textS(g, font, GameText.resolve(ServerRackTexts.UNIT.with(Math.max(top, 0) + 1)), cx + 3, cy + 3,
                 JsTechTheme.dim());
+        // Beside its rack unit, the hostname its system goes by, when that is not the name its player gave it.
+        final String hostname = top < 0 || !isComputer(top) ? "" : hostname(top);
+        if (!hostname.isEmpty()) {
+            JsTechTheme.textSRight(g, font, Texts.clip(font, hostname, (int) ((w - 20) / JsTechTheme.small())),
+                    cx + w - 3, cy + 3, JsTechTheme.accent());
+        }
         final String name = top < 0 ? GameText.resolve(ServerRackTexts.NO_UNIT) : unitName(top);
-        JsTechTheme.text(g, font, Texts.clip(font, name, w - 6), cx + 3, cy + 10,
-                top < 0 ? JsTechTheme.dim() : JsTechTheme.text());
+        final int ink = top < 0 ? JsTechTheme.dim() : JsTechTheme.text();
+        if (font.width(name) <= w - 6) {
+            JsTechTheme.text(g, font, name, cx + 3, cy + 10, ink);
+        } else {
+            smallLines(g, name, cx + 3, cy + 9, w - 6, ink);
+        }
         g.fill(cx + 3, cy + 21, cx + w - 3, cy + 22, JsTechTheme.line());
         final List<CardLine> lines = cardLines(top);
         for (int i = 0; i < lines.size(); i++) {
@@ -749,7 +833,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         final UnitState state = stateOf(top);
         final OsDef system = menu.system(top);
         final int partner = menu.neverstopFigure(top, NeverstopPair.PARTNER_U);
-        final boolean inStep = menu.neverstopFigure(top, NeverstopPair.STATE) == NeverstopFacts.State.IN_STEP.id();
+        final int pair = menu.neverstopFigure(top, NeverstopPair.STATE);
         final int day = menu.neverstopFigure(top, NeverstopPair.FAILOVER_DAY) - 1;
         final int minute = menu.neverstopFigure(top, NeverstopPair.FAILOVER_MINUTE);
         final String failover = day < 0 ? GameText.resolve(ServerRackTexts.NONE)
@@ -760,9 +844,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 new CardLine(ServerRackTexts.CARD_NEVERSTOP, GameText.resolve(partner > 0
                         ? ServerRackTexts.PAIRED_WITH.with(partner) : ServerRackTexts.NO_PARTNER.text()),
                         partner > 0 ? JsTechTheme.accent2() : JsTechTheme.dim()),
-                new CardLine(ServerRackTexts.CARD_PAIR, partner == 0 ? "--" : GameText.resolve(inStep
-                        ? ServerRackTexts.IN_STEP : ServerRackTexts.RUNNING_ALONE),
-                        partner == 0 ? JsTechTheme.dim() : inStep ? JsTechTheme.green() : JsTechTheme.amber()),
+                new CardLine(ServerRackTexts.CARD_PAIR, partner == 0 ? "--" : GameText.resolve(pairWord(pair)),
+                        partner == 0 ? JsTechTheme.dim() : pairColour(pair)),
                 new CardLine(ServerRackTexts.CARD_LAST_FAILOVER, failover, day < 0 ? JsTechTheme.dim()
                         : JsTechTheme.amber()),
                 new CardLine(ServerRackTexts.CARD_SYSTEM, system == null ? GameText.resolve(ServerRackTexts.NONE)
@@ -1022,6 +1105,17 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                         latest == null ? JsTechTheme.dim() : text));
     }
 
+    /*
+     * The hostname the server topped at {@code row} answers to, where one was set that is not the name its player gave
+     * it: the prompt and the network know it by that, and the card by the other.
+     */
+    private String hostname(final int row) {
+        final String chosen = Minecraft.getInstance().level != null
+                && Minecraft.getInstance().level.getBlockEntity(menu.rackPos()) instanceof ServerRackBlockEntity rack
+                ? rack.chosenHostnameAt(row) : "";
+        return chosen.equalsIgnoreCase(unitName(row)) ? "" : chosen;
+    }
+
     /* The top row of the first unit of {@code kind} in the rack, or -1 when it has none. */
     private int firstOf(final RackUnitItem.Kind kind) {
         for (int row = 0; row < ROWS; row++) {
@@ -1072,13 +1166,14 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
 
     /* A computer's state as its lamp and the card show it: unbuilt, switched off, on the network, or up alone. */
     private UnitState stateOf(final int top) {
-        final ComputerBuild build = ServerItem.build(menu.serverInBay(top));
+        final ComputerBuild build = menu.buildIn(top);
         // One its own assembly finds an error in, for want of memory say, is no whole computer yet either.
         if (build == null || !build.isPowered()) {
             return new UnitState(ServerRackTexts.INCOMPLETE, JsTechTheme.red(), JsTechTheme.red());
         }
         if (!menu.bayPowerOn(top)) {
-            return new UnitState(ServerRackTexts.OFF, JsTechTheme.dim(), JsTechTheme.amber());
+            return supplyFailed(top) ? new UnitState(ServerRackTexts.PSU_FAILED, JsTechTheme.red(), JsTechTheme.red())
+                    : new UnitState(ServerRackTexts.OFF, JsTechTheme.dim(), JsTechTheme.amber());
         }
         // A cabinet that holds its machines at 90 °C slows each of them: the server says so first.
         if (menu.temperature() >= ThermalModel.THROTTLE_AT && menu.throttlePercent() < 100) {
@@ -1086,6 +1181,12 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         }
         return menu.networkLinked() ? new UnitState(ServerRackTexts.ONLINE, JsTechTheme.green(), JsTechTheme.green())
                 : new UnitState(ServerRackTexts.READY, JsTechTheme.amber(), JsTechTheme.amber());
+    }
+
+    /* Whether the server topped at top is dark for its own supply, which failed; one a Power Shelf may feed is not. */
+    private boolean supplyFailed(final int top) {
+        return firstOf(RackUnitItem.Kind.POWER_SHELF) < 0
+                && PsuConditions.failed(ServerItem.psu(menu.serverInBay(top)));
     }
 
     /* The name the player gave the machine, else its item's. */
@@ -1127,6 +1228,14 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 g.renderTooltip(font, GameText.component(belongs), mouseX, mouseY);
             }
             return;
+        }
+        // A power button that cannot start its server says why: its supply failed, and another goes in its place.
+        for (int row = 0; row < ROWS; row++) {
+            if (isComputer(row) && !menu.bayPowerOn(row) && onPower(row, relX, relY) && supplyFailed(row)) {
+                g.renderComponentTooltip(font, AbstractMachineAssemblyScreen.psuFailure(
+                        ServerItem.psu(menu.serverInBay(row))), mouseX, mouseY);
+                return;
+            }
         }
         // A drive shelf with no server right above it says so, and where it has to go.
         final int hoveredRow = rowAt(relX, relY);

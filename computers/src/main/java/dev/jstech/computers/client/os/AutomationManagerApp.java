@@ -235,6 +235,13 @@ public final class AutomationManagerApp implements IDesktopApp {
         this.skin = osSkin;
     }
 
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("type", () -> this.newType, told -> this.newType = told)
+                .text("script", () -> this.script, told -> this.script = told)
+                .panel("page", this.root);
+    }
+
     private String engineText() {
         if (data == null) {
             return "";

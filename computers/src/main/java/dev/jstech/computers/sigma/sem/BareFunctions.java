@@ -205,6 +205,19 @@ public final class BareFunctions {
         same("sqrt", "Math", "Sqrt", form("double", "double x"));
         same("pow", "Math", "Pow", form("double", "double x", "double y"));
         same("floor", "Math", "Floor", form("double", "double x"));
+        same("ceil", "Math", "Ceil", form("double", "double x"));
+        for (final String[] one : new String[][] {{"sin", "Sin"}, {"cos", "Cos"}, {"tan", "Tan"}, {"asin", "Asin"},
+                {"acos", "Acos"}, {"atan", "Atan"}, {"exp", "Exp"}, {"log", "Log"}, {"log10", "Log10"}}) {
+            same(one[0], "Math", one[1], form("double", "double x"));
+        }
+        same("atan2", "Math", "Atan2", form("double", "double y", "double x"));
+        // The console of conio.h: a key as it is pressed, and the glass as a grid counted from one.
+        same("getch", "Console", "ReadKey", form("int"));
+        same("kbhit", "Console", "HasKey", form("bool"));
+        same("clrscr", "Console", "Clear", form("void"));
+        same("gotoxy", "Console", "GotoXY", form("void", "int x", "int y"));
+        same("textcolor", "Console", "TextColor", form("void", "int color"));
+        same("textbackground", "Console", "TextBackground", form("void", "int color"));
         same("min", "Math", "Min", form("int", "int a", "int b"), form("double", "double a", "double b"));
         same("max", "Math", "Max", form("int", "int a", "int b"), form("double", "double a", "double b"));
         // Text that is not a number is 0, as it was: the value handed to fall back on.

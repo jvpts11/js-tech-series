@@ -116,8 +116,8 @@ public final class ShellVariableGameTests {
 
                     shell(helper, computer, "set BASE=");
                     final List<String> gone = shell(helper, computer, "echo [%BASE%]");
-                    helper.assertTrue(says(gone, "[]"),
-                            "nothing after the equals sign forgets it; got " + gone);
+                    helper.assertTrue(says(gone, "[%BASE%]"), "nothing after the equals sign forgets it, and a name"
+                            + " that stands for nothing is printed as typed; got " + gone);
                 })
                 .thenSucceed();
     }

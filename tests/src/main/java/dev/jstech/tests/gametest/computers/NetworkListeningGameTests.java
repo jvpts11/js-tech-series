@@ -21,6 +21,7 @@ import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +77,7 @@ public final class NetworkListeningGameTests {
                             "the computer is on the network");
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     cli.writeFile("Watcher.sgs", WATCHER);
-                    CliCommands.shellFor(cli, 80).run("sgsc Watcher.sgs", cli);
+                    TestShell.text(CliCommands.shellFor(cli, 80).run("sgsc Watcher.sgs", cli));
                     helper.assertTrue(cli.startSigma("Watcher.asm", 0).ok(), "the watcher starts");
                     computer.programs().view().stream().filter(one -> one.file().endsWith("Watcher.asm"))
                             .forEach(one -> started.add(one.id()));

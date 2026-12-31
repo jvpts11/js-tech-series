@@ -14,8 +14,10 @@ import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Grounds;
+import dev.jstech.core.client.gui.component.IMenuLook;
 import dev.jstech.core.api.client.ISkin;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.EnumMap;
@@ -24,6 +26,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The one drawing framework every desktop program paints through, so a program looks like the OS it runs on
@@ -93,19 +96,54 @@ public final class OsSkin implements ISkin {
     /** Where a window's buttons stand on its title bar. */
     public enum Controls {
         /** All three at the right end, close outermost: every Frames edition and most Unix desktops. */
-        RIGHT,
+        RIGHT(3, 13),
         /** Motif's: the window's menu, its one way out, at the left end; minimise and maximise at the right. */
-        MENU_LEFT,
+        MENU_LEFT(0, 0),
         /** The Quince System's: the close box at the left end, and nothing else on the bar. */
-        CLOSE_LEFT,
+        CLOSE_LEFT(0, 0),
         /** Quince OS 9's: the close box at the left end, the zoom and collapse boxes at the right. */
-        CLASSIC,
+        CLASSIC(0, 0),
         /** Quince OS X's and after: the three lights at the left end, close, minimise and zoom. */
-        LIGHTS;
+        LIGHTS(0, 0),
+        /** Droidix's: all three at the right end, well apart, in the middle of a taller bar. */
+        SPACED(6, 16),
+        /** Plasma's and Ubuntu's: all three at the right end, a little apart, in the middle of the bar. */
+        WIDE(8, 14),
+        /** Cinnamon's: three little squares at the right end, in the middle of the bar. */
+        SNUG(5, 13),
+        /** GNOME's: its one button at the right end. A window is put away from the panel, and maximised by its bar. */
+        CLOSE_RIGHT(6, 0);
+
+        /* How far the last button is from the right edge, and each from the next, for those that stand there. */
+        private final int margin;
+        private final int step;
+
+        Controls(final int margin, final int step) {
+            this.margin = margin;
+            this.step = step;
+        }
 
         /** Whether the window has a minimise and a maximise of its own. */
         public boolean both() {
-            return this != CLOSE_LEFT;
+            return this != CLOSE_LEFT && this != CLOSE_RIGHT;
+        }
+
+        /** Whether every button stands at the right end of the bar, close outermost. */
+        boolean atRight() {
+            return this.margin > 0;
+        }
+
+        /** Whether the buttons stand in the middle of the bar rather than near its top. */
+        boolean inTheMiddle() {
+            return this.atRight() && this != RIGHT;
+        }
+
+        int margin() {
+            return this.margin;
+        }
+
+        int step() {
+            return this.step;
         }
     }
 
@@ -151,6 +189,18 @@ public final class OsSkin implements ISkin {
                     0xFF000000, 0xFFF0F0F0, 0xFF6D84A3, 0xFF3399FF, 0xFF000000, 0xFF6B6B6B, 0xFFFFFFFF,
                     0xFFCCE8FF, 0xFF000000, 0xFFE5F3FB)));
 
+    // Frames Server 2003: XP's programs and icons in the classic grey windows it was set to.
+    static final OsSkin FRAMES_SERVER_2003 = new OsSkin(BevelChrome.SERVER, 0, 0, false, "frames_xp",
+            Palettes.declare(JsComputers.MODID, "skin/frames_server_2003", new SkinColours(
+                    0xFFFFFFFF, 0xFFD4D0C8, 0xFF404040, 0xFF0A246A, 0xFF000000, 0xFF505050, 0xFFFFFFFF,
+                    0xFF0A246A, 0xFFFFFFFF, 0xFFE4E2DC)));
+
+    // Frames Server 2008: Frames 7's frames with no glass and no rounded corner.
+    static final OsSkin FRAMES_SERVER_2008 = new OsSkin(AeroChrome.SERVER, 0, 0, false, "frames_7",
+            Palettes.declare(JsComputers.MODID, "skin/frames_server_2008", new SkinColours(
+                    0xFF101820, 0xFFF0F0F0, 0xFF2A3A4C, 0xFF2A7A9C, 0xFF000000, 0xFF6B6B6B, 0xFFFFFFFF,
+                    0xFFCCE8FF, 0xFF000000, 0xFFE5F3FB)));
+
     // Frames 10: white square windows with a thin accent border and black titles; nothing rounded.
     static final OsSkin FRAMES_10 = new OsSkin(MetroChrome.LIGHT, 0, 0, false, "frames_10",
             Palettes.declare(JsComputers.MODID, "skin/frames_10", new SkinColours(
@@ -178,20 +228,28 @@ public final class OsSkin implements ISkin {
                     0xFFE7E9EF, 0xFF1E212A, 0xFF3A4150, 0xFF5B84F0, 0xFFE7E9EF, 0xFF9AA2B2, 0xFF14171F,
                     0xFF2A3A63, 0xFFDCE7FF, 0xFF262B36)));
 
-    /*
-     * The Linux desktop environments: flat chrome like Frames 11, each in its own palette and accent.
-     * KDE Plasma (Breeze): light grey window, sky-blue accent.
-     */
-    static final OsSkin KDE_PLASMA = new OsSkin(FlatChrome.LIGHT, 2, 2, false, "kde_plasma",
-            Palettes.declare(JsComputers.MODID, "skin/kde_plasma", new SkinColours(
-                    0xFF232629, 0xFFEFF0F1, 0xFFB9BFC8, 0xFF3DAEE9, 0xFF232629, 0xFF6E7680, 0xFFFCFCFC,
-                    0xFFD6ECF7, 0xFF1F6F9A, 0xFFE6EBEF)));
+    // Frames 12: its Autopilot's pane for every window, white falling to a pale blue, by day and by night; all square.
+    static final OsSkin FRAMES_12 = new OsSkin(AutopilotChrome.DAY, 0, 0, false, "frames_12",
+            Palettes.declare(JsComputers.MODID, "skin/frames_12", new SkinColours(
+                    0xFF1B2033, 0xFFF7F9FF, 0xFFC9D3E8, 0xFF2F6FE0, 0xFF1B2033, 0xFF626A82, 0xFFFFFFFF,
+                    0xFFDFEAFD, 0xFF1D56C4, 0xFFEEF3FE)));
+    private static final OsSkin FRAMES_12_DARK = new OsSkin(AutopilotChrome.NIGHT, 0, 0, false, "frames_12",
+            Palettes.declare(JsComputers.MODID, "skin/frames_12_dark", new SkinColours(
+                    0xFFECEFF8, 0xFF222735, 0xFF454D62, 0xFF6C97F5, 0xFFECEFF8, 0xFFA2ABC0, 0xFF1A1E29,
+                    0xFF263655, 0xFFDCE7FF, 0xFF2A3040)));
 
-    // GNOME (Adwaita): warm light window, GNOME blue accent, rounded.
-    static final OsSkin GNOME = new OsSkin(FlatChrome.LIGHT, 3, 3, false, "gnome",
-            Palettes.declare(JsComputers.MODID, "skin/gnome", new SkinColours(
-                    0xFF2E3436, 0xFFF6F5F4, 0xFFC0BFBC, 0xFF3584E4, 0xFF2E3436, 0xFF77767B, 0xFFFFFFFF,
-                    0xFFDCE8FA, 0xFF1C5FB4, 0xFFEBEBEA)));
+    /*
+     * GNOME, KDE Plasma and Cinnamon as their makers ship them, one face an age; what a distribution's theme or the
+     * player makes of them is another of the same, mixed for the machine.
+     */
+    static final OsSkin KDE_PLASMA = unix(UnixInk.plain(UnixInk.Desk.PLASMA, HardwareEra.STANDARD));
+    static final OsSkin KDE_PLASMA_ADVANCED = unix(UnixInk.plain(UnixInk.Desk.PLASMA, HardwareEra.ADVANCED));
+    static final OsSkin KDE_PLASMA_EXA = unix(UnixInk.plain(UnixInk.Desk.PLASMA, HardwareEra.EXA));
+    static final OsSkin GNOME = unix(UnixInk.plain(UnixInk.Desk.GNOME, HardwareEra.STANDARD));
+    static final OsSkin GNOME_ADVANCED = unix(UnixInk.plain(UnixInk.Desk.GNOME, HardwareEra.ADVANCED));
+    static final OsSkin GNOME_EXA = unix(UnixInk.plain(UnixInk.Desk.GNOME, HardwareEra.EXA));
+    static final OsSkin CINNAMON = unix(UnixInk.plain(UnixInk.Desk.CINNAMON, HardwareEra.STANDARD));
+    static final OsSkin CINNAMON_EXA = unix(UnixInk.plain(UnixInk.Desk.CINNAMON, HardwareEra.EXA));
 
     // OpenWindows on Solarix 2: OPEN LOOK's greys, black ink, Sun's blue for what is chosen.
     static final OsSkin OPEN_LOOK = new OsSkin(OpenLookChrome.INSTANCE, 0, 0, false, "cde",
@@ -205,11 +263,19 @@ public final class OsSkin implements ISkin {
                     0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFF08A20, 0xFF000000, 0xFF5A5A5A, 0xFFFFFFFF,
                     0xFFF08A20, 0xFF000000, 0xFFC4C4C4)));
 
-    // Droidix on the PC: Doodle's dark windows, flat, its blue for the accent.
-    static final OsSkin DROIDIX = new OsSkin(FlatChrome.DARK, 2, 2, false, "gnome",
+    /*
+     * Droidix on the PC, of the Exa: flat tones from its wallpaper by day and by night, and the icons of its phones on
+     * both.
+     */
+    static final String DROIDIX_ICONS = "droidix";
+    static final OsSkin DROIDIX = new OsSkin(DroidixChrome.NIGHT, 0, 0, false, DROIDIX_ICONS,
             Palettes.declare(JsComputers.MODID, "skin/droidix", new SkinColours(
-                    0xFFE8EAED, 0xFF202124, 0xFF3C4043, 0xFF8AB4F8, 0xFFE8EAED, 0xFF9AA0A6, 0xFF2A2F33,
-                    0xFF2D3E5C, 0xFFD2E3FC, 0xFF2A2F33)));
+                    0xFFE2EAB9, 0xFF1B1B16, 0xFF45443A, 0xFFC3CC93, 0xFFE8E5D8, 0xFFA5A294, 0xFF2F2F27,
+                    0xFF434A21, 0xFFE2EAB9, 0xFF23231D)));
+    static final OsSkin DROIDIX_DAY = new OsSkin(DroidixChrome.DAY, 0, 0, false, DROIDIX_ICONS,
+            Palettes.declare(JsComputers.MODID, "skin/droidix_day", new SkinColours(
+                    0xFF2C3209, 0xFFF7F5EC, 0xFFCFCCB9, 0xFF59612F, 0xFF1D1C16, 0xFF625F54, 0xFFE3E1D1,
+                    0xFFDDE4B8, 0xFF2C3209, 0xFFEEECDF)));
 
     /*
      * ChromoOS, one face an age (computers/docs/design/operating-systems.md): square windows, a grey title on the
@@ -227,12 +293,6 @@ public final class OsSkin implements ISkin {
             Palettes.declare(JsComputers.MODID, "skin/chromo_exa", new SkinColours(
                     0xFFE8EAED, 0xFF152238, 0xFF2B3B58, 0xFF8AB4F8, 0xFFE8EAED, 0xFF9AA7B8, 0xFF0D1626,
                     0xFF1F3A5F, 0xFF8AB4F8, 0xFF1C2A44)));
-
-    // Cinnamon (Mint-Y): light grey window, Mint green accent.
-    static final OsSkin CINNAMON = new OsSkin(FlatChrome.LIGHT, 2, 2, false, "cinnamon",
-            Palettes.declare(JsComputers.MODID, "skin/cinnamon", new SkinColours(
-                    0xFF2B2B2B, 0xFFF7F7F7, 0xFFB0B0B0, 0xFF69B03B, 0xFF2B2B2B, 0xFF6E6E6E, 0xFFFFFFFF,
-                    0xFFDFF0D4, 0xFF3C6E1E, 0xFFEBEBEB)));
 
     /*
      * The same desktops as they looked on Legacy-era hardware. These are not the modern skins in older
@@ -349,6 +409,16 @@ public final class OsSkin implements ISkin {
         return FRAMES_95;
     }
 
+    /** The skin of GNOME, KDE Plasma or Cinnamon in {@code ink}: the desktop's own windows in a theme's colours. */
+    static OsSkin unix(final UnixInk ink) {
+        final String icons = switch (ink.desk()) {
+            case GNOME -> "gnome";
+            case PLASMA -> "kde_plasma";
+            case CINNAMON -> "cinnamon";
+        };
+        return new OsSkin(new UnixChrome(ink, new UnixMenu(ink, icons)), 0, 0, false, icons, ink::skin);
+    }
+
     /**
      * The skin of a desktop a player wrote: its frames drawn by {@code chrome} in the colours it declared, square at
      * every corner, with the icons of today's Unix desktops for the mod's own programs on it.
@@ -376,7 +446,7 @@ public final class OsSkin implements ISkin {
 
     /**
      * This skin drawing its program and file pictures from {@code icons}, the set of a desktop that had its own over
-     * a face it shares (Frames 12 over Frames 11's, Solarix's Blueprint over GNOME's), or unchanged for null.
+     * a face it shares (Solarix's Blueprint over GNOME's), or unchanged for null.
      */
     public OsSkin withIcons(final String icons) {
         if (icons == null || icons.equals(ownIcons)) {
@@ -386,8 +456,8 @@ public final class OsSkin implements ISkin {
     }
 
     /**
-     * The dark-theme counterpart of this skin, or {@code this} when the skin has no dark variant. Frames 10 and
-     * Frames 11, whose face Frames 12 shares, define one each; the earlier editions have no historical dark mode, and
+     * The dark-theme counterpart of this skin, or {@code this} when the skin has no dark variant. Frames 10, 11 and
+     * 12 define one each; the earlier editions have no historical dark mode, and
      * the other flat desktops none here, so they are returned as-is: in Frames 11's they would be Frames to every
      * program that asks, with its drives, its icons and its settings.
      */
@@ -396,13 +466,19 @@ public final class OsSkin implements ISkin {
             return this;
         }
         // ChromoOS's dark face is the one the Exa has from the start.
-        return form() == Form.METRO ? FRAMES_10_DARK : chromo() ? CHROMO_EXA : FRAMES_11_DARK;
+        return form() == Form.METRO ? FRAMES_10_DARK : chromo() ? CHROMO_EXA : twelve() ? FRAMES_12_DARK
+                : FRAMES_11_DARK;
     }
 
     /** Whether the desktop this skin draws has a dark theme beside its light one, whichever of the two this is. */
     public boolean hasDarkTheme() {
         return form() == Form.METRO
-                || form() == Form.FLAT && (chromo() || FRAMES_11.desktopPath.equals(desktopPath));
+                || form() == Form.FLAT && (chromo() || twelve() || FRAMES_11.desktopPath.equals(desktopPath));
+    }
+
+    /** Whether it draws Frames 12's desktop, whose windows and panes are in the manner of its Autopilot's. */
+    public boolean twelve() {
+        return chrome instanceof AutopilotChrome;
     }
 
     /**
@@ -410,7 +486,8 @@ public final class OsSkin implements ISkin {
      * The flat desktops look the same in their basic mode, their transparency and animations simply off.
      */
     public OsSkin basicVariant() {
-        return form() == Form.AERO ? FRAMES_7_BASIC : this;
+        // Server 2008 is of Frames 7's form too, and has no glass to give up.
+        return this.chrome == AeroChrome.INSTANCE ? FRAMES_7_BASIC : this;
     }
 
     /**
@@ -606,6 +683,21 @@ public final class OsSkin implements ISkin {
         chrome.windowFrame(g, this, x, y, w, h, titleH, inset);
     }
 
+    /**
+     * Writes the window's name on its bar in this skin's own hand, {@code w} wide from ({@code x}, {@code y}), and what
+     * it is {@code about}; answers whether it did, which a skin that writes names as most do leaves to the window.
+     */
+    boolean title(final GuiGraphics g, final Font font, final int x, final int y, final int w, final String title,
+                  final String about, @Nullable final ResourceLocation icon, final boolean active) {
+        return chrome.title(g, font, x, y, w, title, about, icon, iconSet(), active);
+    }
+
+    /** The colours GNOME, KDE Plasma or Cinnamon is drawn in from the Standard on, or null on any other skin. */
+    @Nullable
+    UnixInk unixInk() {
+        return chrome instanceof UnixChrome unix ? unix.ink() : null;
+    }
+
     /** Whatever this skin lays behind a title's words before they are written: a glow on glass, else nothing. */
     public void titleGlow(final GuiGraphics g, final int x, final int y, final int textW) {
         chrome.titleGlow(g, x, y, textW);
@@ -668,6 +760,42 @@ public final class OsSkin implements ISkin {
         return chrome.frameThickness();
     }
 
+    /** How tall a window's title bar is ({@link IFormChrome}). */
+    public int titleHeight() {
+        return chrome.titleHeight();
+    }
+
+    /** The same for a window that says what it is {@code about}, written under its name by a skin that does. */
+    public int titleHeight(final boolean about) {
+        return chrome.titleHeight(about);
+    }
+
+    /** Whether the bar's picture and name are the skin's to draw, not the window's. */
+    boolean drawsTitle() {
+        return chrome.titleCentered() || twelve();
+    }
+
+    /** How large the program's icon is on that bar. */
+    public int titleIcon() {
+        return chrome.titleIcon();
+    }
+
+    /** Whether a window's name on its bar opens a menu of what may be done with it. */
+    public boolean titleMenu() {
+        return chrome.titleMenu();
+    }
+
+    /** Whether a window has a mark in its corner to be stretched by. */
+    public boolean grip() {
+        return chrome.grip();
+    }
+
+    /** Whatever is drawn round a window once its program has been. */
+    public void windowEdge(final GuiGraphics g, final int x, final int y, final int w, final int h,
+                           final boolean active) {
+        chrome.windowEdge(g, this, x, y, w, h, active);
+    }
+
     /** How near a window's edges its program may be drawn without covering the frame ({@link IFormChrome}). */
     public int leastInset() {
         return chrome.leastInset(this);
@@ -687,10 +815,40 @@ public final class OsSkin implements ISkin {
         chrome.panel(g, this, x, y, w, h);
     }
 
-    /** A push button, optionally the primary/default one, with a pressed state. */
+    /**
+     * A push button, optionally the primary/default one, with a pressed state. In a window it lights under the pointer
+     * whether or not its program said the pointer is there ({@link ButtonPointer}).
+     */
     @Override
     public void button(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
                        final String label, final boolean hovered, final boolean pressed, final boolean primary) {
+        face(g, font, x, y, w, h, label, hovered || ButtonPointer.over(x, y, w, h), pressed, primary);
+    }
+
+    /** The same, or one that cannot be pressed now, which never lights and is faded over. */
+    @Override
+    public void button(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
+                       final String label, final boolean hovered, final boolean pressed, final boolean primary,
+                       final boolean enabled) {
+        if (enabled) {
+            button(g, font, x, y, w, h, label, hovered, pressed, primary);
+            return;
+        }
+        face(g, font, x, y, w, h, label, false, false, primary);
+        Draw.disabled(g, x, y, w, h);
+    }
+
+    /**
+     * The face of a button nothing answers to now, for whoever writes its own dim words on it: it never lights under
+     * the pointer.
+     */
+    void deadButton(final GuiGraphics g, final int x, final int y, final int w, final int h) {
+        chrome.button(g, this, x, y, w, h, false, false, false);
+    }
+
+    /* A button as its chrome draws it, and its label. */
+    private void face(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
+                      final String label, final boolean hovered, final boolean pressed, final boolean primary) {
         chrome.button(g, this, x, y, w, h, hovered, pressed, primary);
         // The chrome says what face it painted, and the label is shadowed by that.
         Draw.text(g, font, label, x + (w - font.width(label)) / 2, y + (h - 7) / 2 + (pressed ? 1 : 0),
@@ -725,6 +883,23 @@ public final class OsSkin implements ISkin {
         } else if (hovered) {
             Grounds.fill(g, x, y, x + w, y + h, listHover());
         }
+    }
+
+    /**
+     * Frames 12's menus are panes of Autopilot's and Frames 11's its own, with what is done most to a file at their
+     * head; GNOME, Plasma and Cinnamon have each their own from the Standard on; every other system's are the
+     * toolkit's in its colours.
+     */
+    @Override
+    @Nullable
+    public IMenuLook menus() {
+        if (twelve()) {
+            return isDark() ? AutopilotMenu.NIGHT : AutopilotMenu.DAY;
+        }
+        if (chrome instanceof UnixChrome unix) {
+            return unix.menu();
+        }
+        return !(chrome instanceof FlatChrome) ? null : isDark() ? ElevenMenu.NIGHT : ElevenMenu.DAY;
     }
 
     /** The text colour for a list row, given its selection state. */

@@ -7,12 +7,12 @@
  */
 package dev.jstech.computers.remote;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.dialup.DialUpCall;
 import dev.jstech.computers.dialup.DialUpCalls;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -24,7 +24,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * The computers a remote desktop program offers (computers/docs/design/programs.md): the ones connected to last first,
@@ -41,8 +43,11 @@ public final class RemoteTargets {
     private RemoteTargets() {
     }
 
-    /** What {@code local} offers to connect to. */
-    public static List<Target> of(final ServerLevel level, final AbstractComputerBlockEntity local) {
+    /**
+     * What {@code local} offers to connect to: any computer with a system of its own, a machine that is its own block
+     * or the server its rack shows, which reaches the same network by the same names.
+     */
+    public static List<Target> of(final ServerLevel level, final IOsHost local) {
         final List<Target> out = new ArrayList<>();
         final NetworkUuid network = local.networkUuid();
         if (network == null) {
@@ -57,20 +62,23 @@ public final class RemoteTargets {
             }
             found.add(new Target(host.description().isBlank() ? host.hostname() : host.description(),
                     host.hostname().toLowerCase(Locale.ROOT) + "." + zone,
-                    host.address(level, network).ipv4().toString(), false, false, ""));
+                    host.address(level, network).ipv4().toString(), false, false, "", waits(host)));
         }
         // A network reached over this computer's telephone call is reached by the number it dialled.
-        final Optional<DialUpCall> call = DialUpCalls.of(level).callOf(local.getBlockPos()).filter(DialUpCall::up);
+        final BlockEntity block = local.block();
+        final BlockPos here = block == null ? null : block.getBlockPos();
+        final Optional<DialUpCall> call = here == null ? Optional.empty()
+                : DialUpCalls.of(level).callOf(here).filter(DialUpCall::up);
         final NetworkUuid called = call.map(up -> network.equals(up.callerNetwork()) ? up.answerNetwork()
                 : up.callerNetwork()).orElse(null);
-        final String number = call.map(up -> DialUpCalls.farNumber(up, local.getBlockPos())).orElse("");
+        final String number = call.map(up -> DialUpCalls.farNumber(up, here)).orElse("");
         for (final NetworkUuid far : NetworkDns.reached(level, network)) {
             final String farZone = NetworkDns.zone(level.getServer(), far);
             for (final NetworkHosts.Host host : HostIndex.hostsOf(level, far)) {
                 if (host.running()) {
                     found.add(new Target(host.description().isBlank() ? host.hostname() : host.description(),
                             host.hostname().toLowerCase(Locale.ROOT) + "." + farZone, "", true, false,
-                            far.equals(called) ? number : ""));
+                            far.equals(called) ? number : "", waits(host)));
                 }
             }
         }
@@ -80,7 +88,7 @@ public final class RemoteTargets {
                 if ((target.fullName().equalsIgnoreCase(name) || target.name().equalsIgnoreCase(name))
                         && out.stream().noneMatch(seen -> seen.fullName().equals(target.fullName()))) {
                     out.add(new Target(target.name(), target.fullName(), target.address(), target.federated(), true,
-                            target.number()));
+                            target.number(), target.waits()));
                 }
             }
         }
@@ -93,7 +101,7 @@ public final class RemoteTargets {
     }
 
     /** Remembers {@code target} as the last connected to from {@code local}. */
-    public static void remember(final ServerLevel level, final AbstractComputerBlockEntity local, final String target) {
+    public static void remember(final ServerLevel level, final IOsHost local, final String target) {
         if (!(local instanceof IComputerTerminalHost terminal)) {
             return;
         }
@@ -106,7 +114,11 @@ public final class RemoteTargets {
         shell.writeFile(fileOf(shell), String.join("\n", trimmed) + "\n");
     }
 
-    private static List<String> recents(final ServerLevel level, final AbstractComputerBlockEntity local) {
+    private static boolean waits(final NetworkHosts.Host host) {
+        return host.console() != null && host.console().isInstalled(RemoteConnect.PC_ELSEWHERE);
+    }
+
+    private static List<String> recents(final ServerLevel level, final IOsHost local) {
         if (!(local instanceof IComputerTerminalHost terminal)) {
             return List.of();
         }
@@ -136,8 +148,9 @@ public final class RemoteTargets {
      * @param federated whether it is on another network
      * @param recent    whether it was connected to lately
      * @param number    the telephone number its network is reached at, over this computer's call; empty for none
+     * @param waits     whether PC Elsewhere waits for calls on it, which is what having PC Elsewhere on it does
      */
     public record Target(String name, String fullName, String address, boolean federated, boolean recent,
-                         String number) {
+                         String number, boolean waits) {
     }
 }

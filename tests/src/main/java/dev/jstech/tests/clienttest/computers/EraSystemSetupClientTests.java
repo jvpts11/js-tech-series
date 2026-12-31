@@ -296,15 +296,19 @@ public final class EraSystemSetupClientTests {
         restartIfRunning(ctx, kit, hadSystem);
         ctx.thenTeleport(SETTLE, AT_THE_DESK, Direction.WEST)
                 .thenRightClick(SETTLE, MONITOR)
-                .thenWaitUntil(EraJourney.intoSetup(ctx), BOOT_WAIT, "the firmware to be reached through the self-test")
+                // With nothing on its disks a machine starts from the medium by itself; else DEL opens the firmware.
+                .thenWaitUntil(format ? EraJourney.intoSetup(ctx) : EraJourney.intoSetupOrInstaller(ctx), BOOT_WAIT,
+                        "the firmware or the installer to be reached through the self-test")
                 .thenScreenshot(SETTLE, shot(kit, system.getPath() + "-firmware"));
         if (format) {
             format(ctx, level -> !computer(ctx, level).hasOs(), "the computer's disk");
         }
         final Class<? extends Screen> up = systemScreen(system);
         ctx.then(SETTLE, () -> {
-                    final int[] install = ctx.screen(FirmwareScreen.class).installButtonCenter();
-                    ctx.click(install[0], install[1]);
+                    if (ctx.openScreen(FirmwareScreen.class) != null) {
+                        final int[] install = ctx.screen(FirmwareScreen.class).installButtonCenter();
+                        ctx.click(install[0], install[1]);
+                    }
                 })
                 .thenWaitUntil(new Answer(ctx, name, up, shot(kit, system.getPath()), zfs), INSTALL_WAIT,
                         "the installer's pages to be answered and " + system.getPath() + " to come up")

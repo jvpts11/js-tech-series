@@ -14,7 +14,7 @@
     },
     {
       "count": 2,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 16,
@@ -22,7 +22,7 @@
     },
     {
       "count": 2,
-      "item": "jscore:epoxy_resin_plate"
+      "tag": "c:plates/epoxy_resin"
     }
   ],
   "outputs": [

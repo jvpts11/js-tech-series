@@ -44,20 +44,24 @@ final class SeismicVolume {
     private final Viewport3D view;
     private String built = "";
     private String camera = "";
+    /* Whether a survey just shown waits for the view to be placed to be fitted in it, and the box it lies in. */
+    private boolean toFit;
+    private boolean dark;
+    private int scale = 1;
+    private double boxSide = 1.0;
+    private double boxLayers = 1.0;
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/seismic_volume",
             new Colours(0xFFF7F8FA, 0xFFA08A66, 0x80E3D6BF, 0xFF5A6470, 0xFFFFCC33));
+    /* The same on a system in the dark. */
+    private static final Palette<Colours> DARK = Palettes.declare(JsComputers.MODID, "program/seismic_volume_dark",
+            new Colours(0xFF17191D, 0xFFB79F78, 0x80443A28, 0xFFB4BCC8, 0xFFFFCC33));
     private static final double TOP_PLANE = 0.02;
     private static final int NORTH_ABOVE = 4;
     private static final double LABEL_OUT = 3.0;
 
     SeismicVolume() {
-        final ViewportLook standard = ViewportLook.standard();
-        final Colours c = PALETTE.get();
-        this.view = new Viewport3D(scene, new Orbit3D.State(32, 70, 32, 35.0, 30.0, 140.0, 50.0))
-                .look(new ViewportLook(ViewportLook.Style.TEXTURED, c.ground(), c.ground(), 0, standard.grid(),
-                        standard.edge(), standard.picked(), standard.ghostAlpha(), standard.wrong(), c.label(), false,
-                        false, false))
+        this.view = new Viewport3D(scene, new Orbit3D.State(32, 70, 32, 35.0, 30.0, 140.0, 50.0)).look(lookOf(false))
                 .showsHover(false);
     }
 
@@ -68,13 +72,19 @@ final class SeismicVolume {
 
     /**
      * Fills the scene again when what it shows changed: the survey's ores while it is whole, or the ground's outside
-     * ({@code shell}, the computer's answer) while it is imaged; the ores of {@code hidden} left out.
+     * ({@code shell}, the computer's answer) while it is imaged; the ores of {@code hidden} left out, and in the dark
+     * when the system is.
      */
-    void update(final SurveyView survey, @Nullable final SupercomputerAppReplyPayload shell, final Set<String> hidden) {
+    void update(final SurveyView survey, @Nullable final SupercomputerAppReplyPayload shell, final Set<String> hidden,
+                final boolean darkNow) {
         final String key = survey.id() + ":" + survey.imaged() + ":" + survey.reached() + ":" + hidden
-                + ":" + (shell == null ? 0 : shell.numbers().size());
+                + ":" + (shell == null ? 0 : shell.numbers().size()) + ":" + darkNow;
         if (key.equals(built)) {
             return;
+        }
+        if (dark != darkNow) {
+            dark = darkNow;
+            view.look(lookOf(darkNow));
         }
         final boolean first = built.isEmpty();
         built = key;
@@ -84,10 +94,29 @@ final class SeismicVolume {
         } else {
             shell(survey, shell);
         }
-        edges(survey, survey.whole() || shell == null ? 1 : step(shell));
+        // A wide square's outside is read every few blocks, and drawn that much smaller than its ore is.
+        final int step = survey.whole() || shell == null ? 1 : step(shell);
+        edges(survey, step);
         scene.touched();
-        if (first) {
-            view.fit();
+        if (first || step != scale) {
+            this.scale = step;
+            this.boxSide = (double) survey.side() / step;
+            this.boxLayers = (double) survey.layers() / step;
+            this.toFit = true;
+        }
+    }
+
+    /**
+     * Places the view at {@code x, y}, {@code width} by {@code height}, and, the first time a survey is shown, puts the
+     * whole box of its ground in it, its top with its names and north too: fitted to the ore alone the camera would
+     * stand as low as the ore lies.
+     */
+    void place(final int x, final int y, final int width, final int height) {
+        view.setBounds(x, y, width, height);
+        if (toFit) {
+            toFit = false;
+            view.camera().fit(-LABEL_OUT, 0, -LABEL_OUT, boxSide + LABEL_OUT, boxLayers + NORTH_ABOVE + LABEL_OUT,
+                    boxSide + LABEL_OUT, width / (double) Math.max(1, height));
             ViewState.read(camera).ifPresent(view::restore);
         }
     }
@@ -98,8 +127,21 @@ final class SeismicVolume {
         this.built = "";
     }
 
+    /** Where the camera stands. */
+    String camera() {
+        return view.state().write();
+    }
+
+    /** Stands the camera where somebody else at the machine turned it, now and once the scene is filled. */
+    void look(final String written) {
+        this.camera = written;
+        ViewState.read(written).ifPresent(view::restore);
+    }
+
     /** Points the camera at the ore body {@code body}, close. */
     void showBody(final SurveyView survey, final SurveyView.Body body) {
+        // Never shown yet, it would be fitted to the whole box as it is placed, and the body asked for lost.
+        toFit = false;
         final Orbit3D.State now = view.camera().state();
         view.camera().restore(new Orbit3D.State(body.x() - survey.x0() + 0.5, body.y() - SurveyView.BOTTOM + 0.5,
                 body.z() - survey.z0() + 0.5, now.yaw(), now.pitch(), Math.max(12.0, body.spanX() * 3.0), now.fov()));
@@ -125,7 +167,7 @@ final class SeismicVolume {
         }
         final int layers = survey.layers();
         scene.box(new ViewportScene.Box(0, layers - TOP_PLANE, 0, survey.side(), layers, survey.side(),
-                PALETTE.get().plane(), true, null));
+                inks(dark).plane(), true, null));
     }
 
     /*
@@ -185,16 +227,29 @@ final class SeismicVolume {
         }
         final int reached = (survey.reached() - SurveyView.BOTTOM) / step;
         final int size = columns;
-        final int line = PALETTE.get().layer();
+        final int line = inks(dark).layer();
         scene.line(new ViewportScene.Line(0, reached, 0, size, reached, 0, line));
         scene.line(new ViewportScene.Line(size, reached, 0, size, reached, size, line));
         scene.line(new ViewportScene.Line(size, reached, size, 0, reached, size, line));
         scene.line(new ViewportScene.Line(0, reached, size, 0, reached, 0, line));
     }
 
+    /* The view's look: its ground and its labels, on a light system or a dark one. */
+    private static ViewportLook lookOf(final boolean dark) {
+        final ViewportLook standard = ViewportLook.standard();
+        final Colours c = inks(dark);
+        return new ViewportLook(ViewportLook.Style.TEXTURED, c.ground(), c.ground(), 0, standard.grid(),
+                standard.edge(), standard.picked(), standard.ghostAlpha(), standard.wrong(), c.label(), false, false,
+                false);
+    }
+
+    private static Colours inks(final boolean dark) {
+        return dark ? DARK.get() : PALETTE.get();
+    }
+
     /* The box's edges, the coordinates on them and north, in the scene's blocks of {@code step} world blocks. */
     private void edges(final SurveyView survey, final int step) {
-        final Colours c = PALETTE.get();
+        final Colours c = inks(dark);
         final double side = (double) survey.side() / step;
         final double layers = (double) survey.layers() / step;
         final double[][] corners = {{0, 0}, {side, 0}, {side, side}, {0, side}};

@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The gallery (computers/docs/design/wireless.md), as the K0.11 apps page drew it on the Hightide Wave: the pictures
+ * The gallery (computers/docs/design/wireless.md): the pictures
  * and the videos taken, three to a row, a video with how long it is and a liked one with its heart; the one chosen
  * framed and ticked, its file's name, its size and the day it was taken, and the personal computers of the network it
  * is sent to as a file, each with how it is on the network. The chosen one, touched again, opens out of the album
@@ -34,6 +34,7 @@ final class GalleryAppView implements IMobileAppView {
     private static final int COLUMNS = 3;
     private static final int MOST_LISTED = 3;
     private static final float ROW = 15.0F;
+    private static final float TOAST_LINE = 9.0F;
     private static final String[] TICK = {"....X", "...X.", "X.X..", ".X..."};
     private static final String[] HEART = {"XX.XX", "XXXXX", ".XXX.", "..X.."};
 
@@ -81,6 +82,30 @@ final class GalleryAppView implements IMobileAppView {
         send(page, view, picture, top, done);
     }
 
+    /**
+     * What the last picture sent out of the viewer came to, over it: where it went, or why it did not, as the album
+     * says it.
+     */
+    static void cameTo(final AppPage page) {
+        final PortableGalleryPayload view = PortableApps.gallery(page.device());
+        if (view == null) {
+            return;
+        }
+        if (!view.sentTo().isEmpty()) {
+            sentToast(page, view.sentTo());
+        } else if (!view.note().isEmpty()) {
+            final MobileCanvas c = page.c();
+            final List<String> lines = c.wrap(MobileTexts.say(view.note()), c.width() - 24, MobileCanvas.SMALL);
+            final float h = lines.size() * TOAST_LINE + 8;
+            final float y = (page.top() + page.bottom() - h) / 2;
+            c.rect(6, y, c.width() - 12, h, page.kit().ink(Tone.TEXT));
+            for (int n = 0; n < lines.size(); n++) {
+                c.text(lines.get(n), c.width() / 2, y + 4 + n * TOAST_LINE, page.kit().ink(Tone.SURFACE),
+                        MobileCanvas.SMALL, Align.CENTRE, false);
+            }
+        }
+    }
+
     private static void album(final AppPage page, @Nullable final PortableGalleryPayload view,
                               final List<PortableGalleryPayload.Picture> pictures) {
         final MobileCanvas c = page.c();
@@ -98,7 +123,7 @@ final class GalleryAppView implements IMobileAppView {
         final float cell = (w - 4) / COLUMNS;
         final float sendTop = page.bottom() - 18 - listed(view) * ROW;
         final int rows = Math.max(1, (int) ((sendTop - top - 26) / (cell + 1)));
-        final int firstRow = Math.min(page.frame().scroll(), Math.max(0, (pictures.size() - 1) / COLUMNS + 1 - rows));
+        final int firstRow = page.firstRow((pictures.size() - 1) / COLUMNS + 1, rows);
         for (int n = firstRow * COLUMNS; n < pictures.size() && n < (firstRow + rows) * COLUMNS; n++) {
             final PortableGalleryPayload.Picture picture = pictures.get(n);
             final float x = 1 + (n % COLUMNS) * (cell + 1);

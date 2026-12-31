@@ -159,8 +159,17 @@ public record SettingsSnapshotPayload(
         }
     }
 
-    /** One thing holding video memory: what it is called, how much it holds, and whether it is a monitor. */
-    public record VramRow(Text name, long kb, boolean monitor) {
+    /**
+     * One thing holding video memory: what it is called, what of it the memory is for (a model's weights, a
+     * conversation with one, a monitor's picture), how much it holds, whether it is a monitor and whether it is a
+     * model's.
+     */
+    public record VramRow(Text name, Text what, long kb, boolean monitor, boolean model) {
+
+        /** A window or a monitor, whose name says all there is to say. */
+        public VramRow(final Text name, final long kb, final boolean monitor) {
+            this(name, Text.EMPTY, kb, monitor, false);
+        }
     }
 
     /**
@@ -471,8 +480,10 @@ public record SettingsSnapshotPayload(
         for (int i = 0; i < gpu.usedBy().size() && i < MAX; i++) {
             final VramRow row = gpu.usedBy().get(i);
             TextCodecs.STREAM_CODEC.encode(buf, row.name());
+            TextCodecs.STREAM_CODEC.encode(buf, row.what());
             buf.writeVarLong(row.kb());
             buf.writeBoolean(row.monitor());
+            buf.writeBoolean(row.model());
         }
     }
 
@@ -491,7 +502,8 @@ public record SettingsSnapshotPayload(
         final int rows = Math.min(buf.readVarInt(), MAX);
         final List<VramRow> usedBy = new ArrayList<>(rows);
         for (int i = 0; i < rows; i++) {
-            usedBy.add(new VramRow(TextCodecs.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readBoolean()));
+            usedBy.add(new VramRow(TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
+                    buf.readVarLong(), buf.readBoolean(), buf.readBoolean()));
         }
         return new Gpu(card, cores, mhz, slot, totalKb, monitorsKb, windowsKb, shared, load, usedBy, drawing, compute);
     }

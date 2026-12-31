@@ -29,7 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Maps (computers/docs/design/wireless.md), as the K0.11 apps page drew it on the qPhone X: J's Core's map of the land
+ * Maps (computers/docs/design/wireless.md): J's Core's map of the land
  * round the player across the whole screen, north up and ruled every sixteen pixels, the reach of the network's access
  * points ringed, the access points, the Mainframe, the player and the Core's own markers, a scale, and a card saying
  * which access point reaches the device and how fast. The wheel brings the map nearer or takes it further.
@@ -43,7 +43,7 @@ final class MapsAppView implements IMobileAppView {
     private static final float LABEL_H = 7.0F;
     /* The land as the map draws it, one picture for every map open, made again as the player moves. */
     private static final LandPicture LAND = new LandPicture();
-    /** Its colours, as the K0.11 apps page drew them: the grid, the reach, the markers, the card. */
+    /** Its colours: the grid, the reach, the markers, the card. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/maps",
             new Colours(0x28FFFFFF, 0x8CFFFFFF, 0xFFFFFFFF, 0xFFFFD84A, 0xFF4AE0FF, 0xFF000000, 0xF0FAFAFC,
                     0xFF30A050, 0xFF8E8E93, 0xFF203018));
@@ -122,7 +122,7 @@ final class MapsAppView implements IMobileAppView {
         c.rounded(5, bottom - 38, w - 10, 34, 8, k.card(), null);
         c.text(MobileTexts.say(AppTexts.YOU_ARE_HERE), 11, bottom - 33, k.ink(), MobileCanvas.SMALL, Align.LEFT, true);
         final PortableLink link = page.frame().link();
-        final String reach = MobileTexts.say(link == null ? AppTexts.OUT_OF_REACH.text()
+        final String reach = MobileTexts.say(link == null ? MobileParts.unlinked(page.device()).text()
                 : AppTexts.IN_REACH_OF.with(link.accessPoint()));
         c.text(c.fit(reach, w - 22, MobileCanvas.SMALL), 11, bottom - 23, link == null ? k.dim() : k.good(),
                 MobileCanvas.SMALL);

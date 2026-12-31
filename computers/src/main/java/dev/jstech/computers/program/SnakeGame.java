@@ -8,7 +8,9 @@
 package dev.jstech.computers.program;
 
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Deque;
+import java.util.Optional;
 import java.util.Random;
 
 /**
@@ -32,6 +34,9 @@ public final class SnakeGame {
 
     /** The snake starts lying still with this many segments, in the middle of the arena. */
     private static final int START_LENGTH = 4;
+
+    /* Where the snake's cells begin among the words of a game written down. */
+    private static final int FIRST_CELL = 6;
 
     /** How fast the snake moves, in ticks between one step and the next. */
     public enum Speed {
@@ -119,6 +124,48 @@ public final class SnakeGame {
             occupied[cell] = true;
         }
         this.food = placeFood();
+    }
+
+    /**
+     * The game {@code written} is, as {@link #write} wrote it, or nothing for what nobody wrote. Where the food goes
+     * next is drawn afresh.
+     */
+    public static Optional<SnakeGame> read(final String written) {
+        final String[] words = written.split(" ");
+        if (words.length <= FIRST_CELL) {
+            return Optional.empty();
+        }
+        final SnakeGame game = new SnakeGame(System.nanoTime(), "1".equals(words[0]));
+        game.body.clear();
+        Arrays.fill(game.occupied, false);
+        try {
+            for (final Direction each : Direction.values()) {
+                game.direction = each.name().equals(words[1]) ? each : game.direction;
+                game.pending = each.name().equals(words[2]) ? each : game.pending;
+            }
+            game.state = State.DEAD.name().equals(words[3]) ? State.DEAD : State.PLAYING;
+            game.food = Math.clamp(Integer.parseInt(words[4]), -1, COLS * ROWS - 1);
+            game.score = Math.max(0, Integer.parseInt(words[5]));
+            for (int i = FIRST_CELL; i < words.length; i++) {
+                final int cell = Integer.parseInt(words[i]);
+                if (cell < 0 || cell >= COLS * ROWS || game.occupied[cell]) {
+                    return Optional.empty();
+                }
+                game.body.addLast(cell);
+                game.occupied[cell] = true;
+            }
+        } catch (final NumberFormatException unreadable) {
+            return Optional.empty();
+        }
+        return Optional.of(game);
+    }
+
+    /** The game as it stands, in one line: whoever else has the window sees it, and it is there later. */
+    public String write() {
+        final StringBuilder out = new StringBuilder(String.join(" ", walls ? "1" : "0", direction.name(),
+                pending.name(), state.name(), Integer.toString(food), Integer.toString(score)));
+        body.forEach(cell -> out.append(' ').append(cell));
+        return out.toString();
     }
 
     /** The number this game was seeded with, so the same run can be played again. */

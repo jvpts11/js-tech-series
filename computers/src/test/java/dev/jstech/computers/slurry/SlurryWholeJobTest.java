@@ -56,7 +56,7 @@ class SlurryWholeJobTest {
     }
 
     private static SlurryJob waiting(final int id, final JobKind kind, final int nodes, final double work) {
-        return new SlurryJob(id, kind, "", new NodeUuid(new UUID(0L, 1L)), nodes, 0, JobState.WAITING, work, 0.0, 0L,
-                0L, 0L, "", Optional.empty());
+        return new SlurryJob(id, kind, "", new NodeUuid(new UUID(0L, 1L)), nodes, 0, 0, JobState.WAITING, work, 0.0,
+                0L, 0L, 0L, "", Optional.empty());
     }
 }

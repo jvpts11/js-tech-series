@@ -1,0 +1,13 @@
+@using FactoryStatus
+<table>
+@foreach (OperationInfo work in Status.Running()) {
+<tr><td style="width: 38%"><b>@work.Type.ToUpper() @work.Requested @work.Item</b></td><td>@By(work.By)</td>
+<td style="width: 34%"><div class="track"><div class="@Status.Bar(work.Status)"
+style="width: @Status.Done(work)%"></div></div></td>
+<td style="text-align: right"><span class="pill @Status.Tone(work.Status)">@work.Status.ToUpper()</span></td></tr>
+}
+</table>
+@if (Status.Running().Count == 0) {<p style="color: #8a96b0">Nothing is running.</p>}
+@code {
+    string By(string who) { return who == "" ? "automation" : who; }
+}

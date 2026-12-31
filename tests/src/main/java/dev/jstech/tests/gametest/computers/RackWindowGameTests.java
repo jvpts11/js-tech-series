@@ -167,6 +167,7 @@ public final class RackWindowGameTests {
         for (int i = 0; i < DRIVES; i++) {
             helper.assertTrue(rack.insertDrive(0, drive()), "the server takes drive " + (i + 1));
         }
+        TestWorldBuilder.giveSystemOnLastDrive(rack, 0);
         return rack;
     }
 

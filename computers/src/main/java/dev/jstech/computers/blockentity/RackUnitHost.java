@@ -10,15 +10,19 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
+import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.os.FirmwareSettings;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.SharedGlass;
 import dev.jstech.computers.os.boot.BootSequence;
 import dev.jstech.computers.os.boot.DiskCheck;
 import dev.jstech.computers.os.crash.CrashCause;
@@ -41,6 +45,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -107,6 +112,46 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
     public void resumeFromHalt() {
         rack.asUnit(row, () -> {
             rack.resumeFromHalt();
+            return null;
+        });
+    }
+
+    @Override
+    public boolean atFirmware() {
+        return rack.asUnit(row, rack::atFirmware);
+    }
+
+    @Override
+    public void standAtFirmware() {
+        rack.asUnit(row, () -> {
+            rack.standAtFirmware();
+            return null;
+        });
+    }
+
+    @Override
+    public void bootPastFirmware() {
+        rack.asUnit(row, () -> {
+            rack.bootPastFirmware();
+            return null;
+        });
+    }
+
+    @Override
+    @Nullable
+    public SharedGlass glass(final MonitorSessionMenu.Phase screen) {
+        return rack.asUnit(row, () -> rack.glass(screen));
+    }
+
+    @Override
+    public FirmwareSettings firmwareSettings() {
+        return rack.asUnit(row, rack::firmwareSettings);
+    }
+
+    @Override
+    public void setFirmwareSettings(final FirmwareSettings settings) {
+        rack.asUnit(row, () -> {
+            rack.setFirmwareSettings(settings);
             return null;
         });
     }
@@ -382,6 +427,12 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
     @Override
     public <T> T asGuest(final GuestKey guest, final Supplier<T> body) {
         return rack.asUnit(row, () -> rack.asGuest(guest, body));
+    }
+
+    @Override
+    public boolean openGuestConsole(final GuestKey guest, final ServerPlayer viewer, final int window,
+                                    final IHostAddress at) {
+        return rack.asUnit(row, () -> rack.openGuestConsole(guest, viewer, window, at));
     }
 
     @Override
@@ -682,6 +733,11 @@ public record RackUnitHost(AbstractServerHostBlockEntity rack, int row) implemen
     @Override
     public long reservedByOs() {
         return rack.asUnit(row, rack::reservedByOs);
+    }
+
+    @Override
+    public long upTicks(final long now) {
+        return rack.upTicks(row, now);
     }
 
     @Override

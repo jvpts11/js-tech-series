@@ -1,0 +1,11 @@
+<link rel="stylesheet" href="/Site.css">
+<div class="head"><h1>Steve's Mining Log</h1><p>Notes from under this server</p></div>
+<div class="nav">
+<a href="/" class='@Here("Home")'>Home</a>
+<a href="/about" class='@Here("About")'>About</a>
+<a href="/archive" class='@Here("Archive")'>Archive</a>
+</div>
+@code {
+    public string Open = "";
+    string Here(string page) { return page == Open ? "here" : ""; }
+}

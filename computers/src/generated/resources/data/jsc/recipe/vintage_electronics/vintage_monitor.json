@@ -15,7 +15,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:copper_nugget"
+      "tag": "c:nuggets/copper"
     }
   ],
   "outputs": [

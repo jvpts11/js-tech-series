@@ -51,8 +51,11 @@ class RdcLayoutTest {
 
     @Test
     void layout_theNoteEndsAboveTheButtons() {
-        assertTrue(RdcLayout.NOTE_Y + RdcLayout.NOTE_LINES * RdcLayout.NOTE_LINE
-                <= RdcLayout.buttonY(RdcLayout.HEIGHT));
+        // On a Legacy monitor's glass too, where the window is shorter than it opens elsewhere.
+        for (int height = 160; height <= 400; height++) {
+            assertTrue(RdcLayout.noteY(height) + RdcLayout.NOTE_LINES * RdcLayout.NOTE_LINE
+                    <= RdcLayout.buttonY(height), "the note runs into the buttons " + height + " tall");
+        }
     }
 
     private static void assertClean(final GuiLayout layout) {

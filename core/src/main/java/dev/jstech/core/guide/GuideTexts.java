@@ -168,6 +168,8 @@ public final class GuideTexts {
 
     /** A manual read as text, in a help program or at a terminal: links, warnings and optional parts in words. */
     public static final TextKey SEE_ALSO = TextKey.of("jscore.guide.see_also", "See also:");
+    @ApiStatus.Experimental
+    public static final TextKey RECIPE_OF =TextKey.of("jscore.guide.recipe_of", "(The recipe of %s stands here.)");
     public static final TextKey WARNING_LINE = TextKey.of("jscore.guide.warning_line", "Warning: %s");
     public static final TextKey CAUTION_LINE = TextKey.of("jscore.guide.caution_line", "Caution: %s");
     /** A checklist's line read as text: what to look at, then what it should be. */

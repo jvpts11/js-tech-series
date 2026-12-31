@@ -15,10 +15,10 @@ import dev.jstech.core.api.client.ISurface;
 import dev.jstech.core.api.client.PixelSurface;
 import dev.jstech.core.api.client.SurfaceRenderer;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.live.RenderTargets;
 import dev.jstech.core.gui.SurfaceTexts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -168,11 +168,16 @@ public final class SurfaceHost {
             // What the screen has queued goes first, so the renderer's drawing lands on its own target alone.
             g.flush();
             final RenderTarget target = gpu.target();
+            /*
+             * The screen goes on being drawn where it was, which is the game's window only for a screen the player
+             * sits at: a monitor's face in the world and a far desktop in a remote session have pictures of their own.
+             */
+            final int[] bound = RenderTargets.bound();
             target.bindWrite(true);
             try {
                 this.renderer.frame(gpu, seconds);
             } finally {
-                Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+                RenderTargets.rebind(bound);
             }
         } else {
             this.renderer.frame(this.surface, seconds);

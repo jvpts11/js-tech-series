@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "jsc:block/assembly_rail",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "jsc:block/assembly_rail"
+    },
+    "facing=south": {
+      "model": "jsc:block/assembly_rail",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/assembly_rail",
+      "y": 270
+    }
+  }
+}

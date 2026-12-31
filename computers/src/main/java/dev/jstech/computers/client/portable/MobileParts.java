@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
+import dev.jstech.computers.operation.payload.portable.PortableWifiPayload;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.MobileSystem;
@@ -25,8 +26,10 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -179,6 +182,12 @@ final class MobileParts {
     /** The Wi-Fi the device is on, by its name, or the words for none. */
     static String accessPoint(final MobileFrame f) {
         return f.link() == null ? MobileTexts.say(MobileTexts.NOT_CONNECTED) : f.link().shownName();
+    }
+
+    /** Why {@code device} is on no network: one of the Wi-Fi in reach is still to be chosen, or none is in reach. */
+    static TextKey unlinked(@Nullable final UUID device) {
+        final PortableWifiPayload wifi = device == null ? null : PortableApps.wifi(device);
+        return wifi == null || wifi.networks().isEmpty() ? AppTexts.OUT_OF_REACH : AppTexts.CHOOSE_WIFI;
     }
 
     /** The network the device is on, by its short id, or the words for none. */

@@ -79,7 +79,7 @@ final class AlertsAppView implements IMobileAppView {
         // As many as fit over the last line, from where the list has been scrolled to.
         final List<PortableViewPayload.Watch> watched = system.watched();
         final int rows = Math.max(1, (int) ((page.bottom() - 14 - y) / kit.rowPitch()));
-        final int from = Math.min(page.frame().scroll(), Math.max(0, watched.size() - rows));
+        final int from = page.firstRow(watched.size(), rows);
         for (int n = from; n < watched.size() && n < from + rows; n++) {
             final PortableViewPayload.Watch watch = watched.get(n);
             y = kit.row(c, y, watch.key().stack(1), watch.key().displayName().getString(),
@@ -108,7 +108,7 @@ final class AlertsAppView implements IMobileAppView {
                 MobileTap.run(() -> state.typeInto(MobileAppState.Field.SEARCH))) + 3;
         final PortableNetworkPayload view = PortableApps.network(page.device());
         if (view == null || view.network().isEmpty()) {
-            kit.note(c, y + 8, say(AppTexts.OUT_OF_REACH), Tone.DIM);
+            kit.note(c, y + 8, say(MobileParts.unlinked(page.device())), Tone.DIM);
             return;
         }
         final List<NetworkItemEntry> items = new ArrayList<>();
@@ -120,7 +120,7 @@ final class AlertsAppView implements IMobileAppView {
             }
         }
         final int rows = Math.max(1, (int) ((page.bottom() - y) / kit.rowPitch()));
-        final int from = Math.min(page.frame().scroll(), Math.max(0, items.size() - rows));
+        final int from = page.firstRow(items.size(), rows);
         for (int n = from; n < items.size() && n < from + rows; n++) {
             final NetworkItemEntry entry = items.get(n);
             y = kit.row(c, y, entry.key().stack(1), entry.key().displayName().getString(),

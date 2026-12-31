@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:cobalt_ingot"
+      "tag": "c:ingots/cobalt"
     }
   ],
   "result": {

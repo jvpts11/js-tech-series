@@ -48,6 +48,7 @@ public final class StorageNetworkFixture {
         rack.getServers().setStackInSlot(0, ServerStacks.defaultServer());
         rack.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
         rack.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
+        TestWorldBuilder.giveSystem(rack, 0);
         return mainframe;
     }
 

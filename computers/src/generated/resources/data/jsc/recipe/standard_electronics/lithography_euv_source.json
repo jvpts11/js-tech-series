@@ -11,11 +11,11 @@
     },
     {
       "count": 2,
-      "item": "jscore:molybdenum_plate"
+      "tag": "c:plates/molybdenum"
     },
     {
       "count": 1,
-      "item": "jscore:tin_ingot"
+      "tag": "c:ingots/tin"
     },
     {
       "count": 1,

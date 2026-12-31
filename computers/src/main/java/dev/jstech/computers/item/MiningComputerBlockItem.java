@@ -29,13 +29,13 @@ public class MiningComputerBlockItem extends CabinetBlockItem {
     private final boolean wide;
 
     /*
-     * A rig fits the slot by its frame: one block, or two side by side, its model spanning x -1.5..0.5 blocks around
-     * its origin as the model's file has it (the second block east of the origin), so its middle moves by this much.
+     * A rig fits the slot by its frame: one block, or two side by side, its model spanning x -0.5..1.5 blocks around
+     * its origin as it is drawn (the second block east of the origin), so its middle moves by this much.
      */
     private static final Fit ONE_BLOCK = new Fit(16.0F, 0.0F, -0.5F, 0.0F);
-    private static final Fit TWO_WIDE = new Fit(32.0F, 0.5F, -0.5F, 0.0F);
-    /* The parts the slot leaves out, as the rig comes: its risers and their lamps. */
-    private static final List<String> FITTED = List.of("riser_", "lamp_");
+    private static final Fit TWO_WIDE = new Fit(32.0F, -0.5F, -0.5F, 0.0F);
+    /* The parts the slot leaves out, as the rig comes: its risers, its cables and everything lit. */
+    private static final List<String> FITTED = List.of("riser_", "lamp_", "feed_", "bar_", "screen_", "strip_glow");
 
     public MiningComputerBlockItem(final Block block, final Item.Properties properties, final Era era) {
         super(block, properties, ComputingLooks.MINING_COMPUTER, ComputingLooks.miningComputer(era),

@@ -56,7 +56,9 @@ Table: As mensagens do pkg
 | --- | --- |
 | `pkg: não foi possível resolver mirror://` | O computador não está numa rede com um Mirror. |
 | `pkg: não foi possível localizar o pacote <nome>` | O nome está errado, ou o Mirror ainda não tem esse pacote. |
-| `pkg: requisitos não atendidos (hardware ou espaço livre em disco)` | Falta no computador o hardware ou o espaço que o pacote pede. |
+| `<nome>: não há espaço livre no disco: 0 MB de 8 MB` | O primeiro número é o que o disco tem livre, e o segundo é o que o pacote precisa. |
+| `<nome>: o processador é lento demais: 40 MHz de 300 MHz` | O primeiro número é a velocidade do processador, e o segundo é a que o pacote precisa. |
+| `<nome>: falta memória de vídeo: 0 MB de 64 MB` | O primeiro número é a memória das placas de vídeo, e o segundo é a que o pacote precisa. |
 | `pkg: <nome> não está instalado.` | Você tentou remover um pacote que não tem. |
 | `pkg: <nome> vem com todo sistema.` | O programa já está aí, então não tem o que instalar. |
 | `pkg: <nome> já está instalado.` | O pacote já está no computador. |
@@ -74,8 +76,8 @@ Table: As mensagens do pkg
 > [!PROBLEM] O pkg diz que não foi possível localizar o pacote.
 > Digite pkg search e uma palavra para achar o nome certo. Se ele não aparecer, o Mirror não tem: leve para lá o disco em que o programa vem.
 
-> [!PROBLEM] O pkg diz que os requisitos não foram atendidos.
-> Libere espaço no disco, ou use um computador com hardware melhor.
+> [!PROBLEM] O pkg diz que não há espaço no disco, que o processador é lento demais ou que falta memória de vídeo.
+> A mensagem mostra o que o computador tem e o que o pacote precisa. Libere espaço no disco, ou coloque um processador mais rápido ou uma placa de vídeo com mais memória.
 
 > [!PROBLEM] Você quer remover um pacote, e o pkg diz que ele não está instalado.
 > Digite pkg info para ver o nome exato.

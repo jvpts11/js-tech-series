@@ -15,6 +15,7 @@ import dev.jstech.computers.os.EraMemory;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.operation.payload.WireLine;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.LineRun;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliTexts;
@@ -32,6 +33,7 @@ import dev.jstech.computers.api.language.ExecutionBalance;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraTable;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.LongText;
 import dev.jstech.core.text.Text;
@@ -40,9 +42,11 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
@@ -72,8 +76,16 @@ import org.slf4j.Logger;
 @TextHolder
 public final class MachinePrograms {
 
-    /** What a program gets when it did not ask for a size of its own. */
+    /** What a program gets on the oldest machines when it did not ask for a size of its own. */
     public static final int DEFAULT_HEAP_MB = 1;
+    /* What it gets by the machine's age: a runtime takes its share of the memory there is, which grew with time. */
+    private static final EraTable<Integer> HEAPS = EraTable.of(DEFAULT_HEAP_MB)
+            .from(HardwareEra.TRANSITION, 4)
+            .from(HardwareEra.STANDARD, 8)
+            .from(HardwareEra.ADVANCED, 16)
+            .from(HardwareEra.EXA, 32);
+    /* How many fallen programs are kept to be told of: one started over and over that falls each time fills no list. */
+    private static final int MOST_FALLS = 16;
 
     /** What starting a file nothing installed runs says, whoever asked to start it. */
     static final TextKey NOTHING_RUNS =
@@ -141,6 +153,33 @@ public final class MachinePrograms {
         }
     }
 
+    /**
+     * A program that fell with nothing in front of any terminal.
+     *
+     * @param name       the file it was started from
+     * @param why        what stopped it
+     * @param atTerminal whether it was started at a terminal, where it says so itself; no other has to hear of it
+     */
+    public record Fall(String name, Text why, boolean atTerminal) {
+    }
+
+    /**
+     * How a program in a container ended.
+     *
+     * @param code    the code it gave, or the one a system gives a program it killed or one that fell
+     * @param written the lines it wrote
+     */
+    public record BoxEnding(int code, List<Text> written) {
+
+        public BoxEnding {
+            written = List.copyOf(written);
+        }
+    }
+
+    /* The terminal a program in the background was started at, and how much of what it printed that one has shown. */
+    private record Shown(int terminal, long written) {
+    }
+
     private final ProgramTable<IMachineRuntime> table = new ProgramTable<>(FIRST_PID);
     private final TerminalFocus focus = new TerminalFocus(this.table, this::stop);
     private final ProgramTicker ticker = new ProgramTicker(this.table, this.focus, this::ended);
@@ -150,21 +189,16 @@ public final class MachinePrograms {
     private final BooleanSupplier away;
     /** What the machine has to tell its terminal the next time it is used, such as programs a save left out. */
     private final List<Text> notices = new ArrayList<>();
-    /**
-     * The prompt of the shell that started the program in front, in the folder it stood in, which is the one that comes
-     * back when the program returns; null when no shell said, and then the machine's own prompt comes back.
-     */
-    @Nullable
-    private CliLine heldPrompt;
-    /* The line of a program that follows the one in front of the terminal, or null when nobody does. */
-    @Nullable
-    private LineRun run;
     /*
-     * The programs started at the terminal that did not take it, a script for one, by number, with how much of what
-     * each printed the terminal has shown: what they print comes out at that terminal, as a background job's lines do
-     * at the one it was started from, closed or not, for as long as they run.
+     * The programs started at a terminal that did not take it, a script for one, by number, with that terminal and how
+     * much of what each printed it has shown: what they print comes out there, as a background job's lines do at the
+     * terminal it was started from, closed or not, for as long as they run.
      */
-    private final Map<Integer, Long> background = new LinkedHashMap<>();
+    private final Map<Integer, Shown> background = new LinkedHashMap<>();
+    /* The programs in a container, by number, each with the disk and the ports it sees as the machine's. */
+    private final Map<Integer, ProgramBox> boxes = new LinkedHashMap<>();
+    /* How each program in a container ended, by number, until its engine is told. */
+    private final Map<Integer, BoxEnding> boxEndings = new LinkedHashMap<>();
     /*
      * How the latest programs to end ended, by number, failed or not, for the services started as them to be told; the
      * oldest go past the few kept, so programs nobody asks about leave nothing behind.
@@ -177,6 +211,8 @@ public final class MachinePrograms {
     };
     /* The program being stopped as one that fell, while it is told it ended; 0 for none. */
     private int fellNow;
+    /* The programs that fell with nobody at a terminal of theirs, since the machine last told of them. */
+    private final List<Fall> falls = new ArrayList<>();
 
     /** Programs with no machine around them, where nothing on another machine can be told anything. */
     public MachinePrograms() {
@@ -207,6 +243,24 @@ public final class MachinePrograms {
      */
     public boolean gone() {
         return this.away.getAsBoolean();
+    }
+
+    /** The memory a program gets on a machine as old as {@code era} when neither it nor its caller asks for a size. */
+    public static int defaultHeapMb(@Nullable final Era era) {
+        return era == null ? DEFAULT_HEAP_MB : HEAPS.get(era);
+    }
+
+    /**
+     * The programs that fell since this was last asked, with why, each told once: those in front of a terminal, which
+     * says it there, and those another program waits on are not among them.
+     */
+    public List<Fall> takeFalls() {
+        if (this.falls.isEmpty()) {
+            return List.of();
+        }
+        final List<Fall> taken = List.copyOf(this.falls);
+        this.falls.clear();
+        return taken;
     }
 
     /** Whether any of the programs has run without stopping for at least {@code ticks} by the game tick {@code now}. */
@@ -268,9 +322,26 @@ public final class MachinePrograms {
         return this.table.heapMb();
     }
 
-    /** The program the terminal is holding, or 0; see {@link TerminalFocus}. */
+    /** The program the terminal being spoken for is holding, or 0; see {@link TerminalFocus}. */
     public int held() {
         return this.focus.held();
+    }
+
+    /** The terminals of the machine the program of that number stands in front of. */
+    public List<Integer> frontedBy(final int id) {
+        return this.focus.holding(id);
+    }
+
+    /** The terminals of the machine with a program in front of them. */
+    public List<Integer> frontTerminals() {
+        return this.focus.terminals();
+    }
+
+    /** The terminals of the machine something of these prints at: a program in front of one, or in its background. */
+    public Set<Integer> terminals() {
+        final Set<Integer> out = new LinkedHashSet<>(this.focus.terminals());
+        this.background.values().forEach(shown -> out.add(shown.terminal()));
+        return out;
     }
 
     /** Says the terminal is now waiting on that program. */
@@ -281,6 +352,11 @@ public final class MachinePrograms {
     /** Hands a line typed at the terminal to the program it is holding; false when it holds none. */
     public boolean offerInput(final String line) {
         return this.focus.offerInput(line);
+    }
+
+    /** Hands a key pressed at the terminal to the program it is holding. */
+    public void offerKey(final int key) {
+        this.focus.offerKey(key);
     }
 
     /**
@@ -357,44 +433,43 @@ public final class MachinePrograms {
     /** Lets the terminal go, clearing the program away if it had already finished. */
     public void release() {
         this.focus.release();
-        this.run = null;
-        this.heldPrompt = null;
     }
 
     /** Has {@code typed} write down what the program in front prints from here on, and how it ends. */
     public void follow(final LineRun typed) {
-        this.run = typed;
+        this.focus.setRun(typed);
     }
 
     /** Whether the program in front is the one {@code typed} follows. */
     public boolean followedBy(final LineRun typed) {
-        return this.run == typed;
+        return this.focus.run() == typed;
     }
 
     /** The line that follows the program in front, which is then followed no more; null when none does. */
     @Nullable
     public LineRun unfollow() {
-        final LineRun typed = this.run;
-        this.run = null;
+        final LineRun typed = this.focus.run();
+        this.focus.setRun(null);
         return typed;
     }
 
     /** That the program in front printed {@code lines}, for whoever follows it. */
     public void heard(final List<WireLine> lines) {
-        if (this.run != null) {
-            this.run.lines(lines);
+        final LineRun typed = this.focus.run();
+        if (typed != null) {
+            typed.lines(lines);
         }
     }
 
     /** The shell that started the program in front gives the prompt that comes back when it returns. */
     public void holdPrompt(final CliLine prompt) {
-        this.heldPrompt = prompt;
+        this.focus.setPrompt(prompt);
     }
 
     /** That prompt, or null when no shell gave one. */
     @Nullable
     public CliLine heldPrompt() {
-        return this.heldPrompt;
+        return this.focus.prompt();
     }
 
     /** What the held program has printed since this was last asked, and never the same line twice. */
@@ -410,13 +485,38 @@ public final class MachinePrograms {
         return this.ticker.shownShare(id);
     }
 
+    /** The dots the program of that number drew on its canvases about the last second, which a graphics card draws. */
+    public double dotsASecond(final int id) {
+        return this.ticker.dotsASecond(id);
+    }
+
+    /** Says what the machine's graphics card is worth to its programs in a tick, in instructions; 0 for none. */
+    public void cardWorth(final int instructions) {
+        this.ticker.cardWorth(instructions);
+    }
+
+    /** The share of the machine's graphics card the program of that number computed with about the last second. */
+    public double cardShare(final int id) {
+        return this.ticker.cardShare(id);
+    }
+
+    /** The share of it all the machine's programs computed with together. */
+    public double cardShare() {
+        return this.ticker.cardShare();
+    }
+
+    /** The dots every program of the machine drew together about the last second. */
+    public double dotsASecond() {
+        return this.ticker.dotsASecond();
+    }
+
     /**
      * Says the program of that number was started at the terminal without taking it: what it prints comes out at the
      * terminal, while the prompt stays the player's.
      */
     public void printsAtTerminal(final int id) {
         // From its first line: what it printed as it started is what it printed at this terminal too.
-        this.background.put(id, 0L);
+        this.background.put(id, new Shown(AtTerminal.now(), 0L));
     }
 
     /**
@@ -427,10 +527,14 @@ public final class MachinePrograms {
         if (this.background.isEmpty()) {
             return List.of();
         }
+        final int terminal = AtTerminal.now();
         final List<Text> fresh = new ArrayList<>();
-        final Iterator<Map.Entry<Integer, Long>> each = this.background.entrySet().iterator();
+        final Iterator<Map.Entry<Integer, Shown>> each = this.background.entrySet().iterator();
         while (each.hasNext()) {
-            final Map.Entry<Integer, Long> shown = each.next();
+            final Map.Entry<Integer, Shown> shown = each.next();
+            if (shown.getValue().terminal() != terminal) {
+                continue;
+            }
             final ProgramEntry<IMachineRuntime> one = this.table.byId(shown.getKey());
             if (one == null) {
                 each.remove();
@@ -438,8 +542,8 @@ public final class MachinePrograms {
             }
             final List<Text> kept = one.process().consoleText();
             final long written = one.process().written();
-            final int lines = (int) Math.min(written - shown.getValue(), kept.size());
-            shown.setValue(written);
+            final int lines = (int) Math.min(written - shown.getValue().written(), kept.size());
+            shown.setValue(new Shown(terminal, written));
             if (lines > 0) {
                 fresh.addAll(kept.subList(kept.size() - lines, kept.size()));
             }
@@ -512,7 +616,8 @@ public final class MachinePrograms {
             }
             runnable = built.binary();
         }
-        final int room = Math.clamp(heapMb <= 0 ? DEFAULT_HEAP_MB : heapMb, 1, MAX_HEAP_MB);
+        final int room = Math.clamp(heapMb <= 0 ? defaultHeapMb(machine instanceof IOsHost host ? host.displayEra()
+                : null) : heapMb, 1, MAX_HEAP_MB);
         final long heapBytes = (long) room * 1024 * 1024;
         final List<String> given = args == null ? List.of() : args;
         final IMachineRuntime process;
@@ -661,7 +766,32 @@ public final class MachinePrograms {
      * single messages (computers/docs/design/internet.md).
      */
     public boolean portTaken(final int port, final boolean datagrams, final int program) {
-        return holderOf(port, datagrams, program) != null;
+        final ProgramBox box = this.boxes.get(program);
+        // One in a container has every port of it to itself: only the one it is published on is the machine's.
+        final int outside = box == null ? port : box.outside(port);
+        return outside != ProgramBox.UNPUBLISHED && holderOf(outside, datagrams, program) != null;
+    }
+
+    /** Puts the program numbered {@code program} in a container, which it stays in until it ends. */
+    public void box(final int program, final ProgramBox box) {
+        this.boxes.put(program, box);
+    }
+
+    /** Whether any program here runs in a container, or ended in one with its engine not told yet. */
+    public boolean boxed() {
+        return !this.boxes.isEmpty() || !this.boxEndings.isEmpty();
+    }
+
+    /** How the program numbered {@code program} ended in its container, said once; null when it has not. */
+    @Nullable
+    public BoxEnding takeBoxEnding(final int program) {
+        return this.boxEndings.remove(program);
+    }
+
+    /** The file of the machine that the program numbered {@code program} means by {@code path}. */
+    public String pathFor(final int program, final String path) {
+        final ProgramBox box = this.boxes.get(program);
+        return box == null ? path : box.path(path);
     }
 
     /**
@@ -670,7 +800,8 @@ public final class MachinePrograms {
      */
     public int acceptConnection(final int port, final long id, final String remote, final int remotePort) {
         final ProgramEntry<IMachineRuntime> holder = holderOf(port, false, 0);
-        return holder != null && holder.process().deliverConnection(port, id, remote, remotePort) ? holder.id() : 0;
+        return holder != null && holder.process().deliverConnection(this.portOf(holder, port), id, remote, remotePort)
+                ? holder.id() : 0;
     }
 
     /**
@@ -688,8 +819,8 @@ public final class MachinePrograms {
         if (holder == null) {
             return new HttpHanded(0, new HttpDelivery(HttpDelivery.NOT_SERVED, List.of(), ""));
         }
-        return new HttpHanded(holder.id(), holder.process().deliverHttpRequest(port, id, method, target, headers, body,
-                remote, secure));
+        return new HttpHanded(holder.id(), holder.process().deliverHttpRequest(this.portOf(holder, port), id, method,
+                target, headers, body, remote, secure));
     }
 
     /** Hands the program numbered {@code program} the answer to its HTTP request; false when it no longer waits. */
@@ -703,18 +834,27 @@ public final class MachinePrograms {
     public boolean deliverDatagram(final int port, final String from, final int fromPort, final String value,
                                    final long tick) {
         final ProgramEntry<IMachineRuntime> holder = holderOf(port, true, 0);
-        return holder != null && holder.process().deliverDatagram(port, from, fromPort, value, tick);
+        return holder != null
+                && holder.process().deliverDatagram(this.portOf(holder, port), from, fromPort, value, tick);
     }
 
     /* The running program that has {@code port} open, for connections or single messages, other than {@code except}. */
     @Nullable
     private ProgramEntry<IMachineRuntime> holderOf(final int port, final boolean datagrams, final int except) {
         for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
-            if (one.id() != except && one.process().holdsPort(port, datagrams)) {
+            // One that fell is still listed, and answers nobody: its port is as shut as the port of one that is gone.
+            if (one.id() != except && running(one.process())
+                    && one.process().holdsPort(this.portOf(one, port), datagrams)) {
                 return one;
             }
         }
         return null;
+    }
+
+    /* The port of its own that {@code one} has behind the machine's port {@code port}: another, in a container. */
+    private int portOf(final ProgramEntry<IMachineRuntime> one, final int port) {
+        final ProgramBox box = this.boxes.get(one.id());
+        return box == null ? port : box.behind(port);
     }
 
     /**
@@ -733,8 +873,16 @@ public final class MachinePrograms {
         final List<OpenPort> out = new ArrayList<>();
         for (final boolean datagrams : new boolean[] {false, true}) {
             for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+                if (!running(one.process())) {
+                    continue;
+                }
+                final ProgramBox box = this.boxes.get(one.id());
                 for (final int port : one.process().openPorts(datagrams)) {
-                    out.add(new OpenPort(one.id(), one.process().name(), datagrams, port));
+                    // A container's port that nobody published is open to nothing outside it.
+                    final int outside = box == null ? port : box.outside(port);
+                    if (outside != ProgramBox.UNPUBLISHED) {
+                        out.add(new OpenPort(one.id(), one.process().name(), datagrams, outside));
+                    }
                 }
             }
         }
@@ -801,8 +949,18 @@ public final class MachinePrograms {
              * One halted by an error, killed at once or for memory, or that gave a code other than zero failed, as
              * systemd counts a service's end; one stopped with its farewell, as SIGTERM stops one, ended well.
              */
-            this.endings.put(id, id == this.fellNow || one.process().state() == ILanguageProcess.State.HALTED
-                    || one.process().exitCode() != 0);
+            final boolean halted = one.process().state() == ILanguageProcess.State.HALTED;
+            this.endings.put(id, id == this.fellNow || halted || one.process().exitCode() != 0);
+            if (this.boxes.remove(id) != null) {
+                final int gave = one.process().exitCode();
+                this.boxEndings.put(id, new BoxEnding(id == this.fellNow ? KILLED : gave != 0 ? gave : halted ? 1 : 0,
+                        one.process().consoleText()));
+            }
+            // One in front of a terminal says there why it stopped, and one another program waits on says it to that.
+            if (halted && !this.focus.holds(id) && one.parent() instanceof IProgramParent.None
+                    && this.falls.size() < MOST_FALLS) {
+                this.falls.add(new Fall(one.file(), one.process().message(), this.background.containsKey(id)));
+            }
         }
         // Being told only wakes a wait, so the table cannot change under this walk.
         for (final ProgramEntry<IMachineRuntime> other : this.table.running()) {
@@ -892,6 +1050,8 @@ public final class MachinePrograms {
             this.table.remove(one.id());
             this.focus.forget(one.id());
         }
+        this.boxes.clear();
+        this.boxEndings.clear();
     }
 
     /**
@@ -984,6 +1144,13 @@ public final class MachinePrograms {
     private static final String PRIORITY = "priority";
     private static final String STARTED = "started";
     private static final String BACKGROUND = "background";
+    private static final String TERMINAL = "terminal";
+    private static final String BOX = "box";
+    private static final String BOX_ROOT = "root";
+    private static final String BOX_FOLDER = "folder";
+    private static final String BOX_PORT = "port:";
+    /* The code of a program killed at once, or for memory: what a shell shows for SIGKILL. */
+    private static final int KILLED = 137;
 
     /**
      * Writes every running program down.
@@ -1030,8 +1197,20 @@ public final class MachinePrograms {
             each.put(ARGS, args);
             each.putString(PRIORITY, one.priority().serializedName());
             each.putLong(STARTED, one.startedAt());
-            if (this.background.containsKey(one.id())) {
+            final Shown shown = this.background.get(one.id());
+            if (shown != null) {
                 each.putBoolean(BACKGROUND, true);
+                if (shown.terminal() != AtTerminal.PROMPT) {
+                    each.putInt(TERMINAL, shown.terminal());
+                }
+            }
+            final ProgramBox box = this.boxes.get(one.id());
+            if (box != null) {
+                final CompoundTag around = new CompoundTag();
+                around.putString(BOX_ROOT, box.root());
+                around.putString(BOX_FOLDER, box.workdir());
+                box.published().forEach((outside, inside) -> around.putInt(BOX_PORT + outside, inside));
+                each.put(BOX, around);
             }
             final CompoundTag state = new CompoundTag();
             one.process().save(state);
@@ -1083,6 +1262,8 @@ public final class MachinePrograms {
      */
     public void load(final CompoundTag tag, final BlockEntity machine) {
         this.background.clear();
+        this.boxes.clear();
+        this.boxEndings.clear();
         final ListTag written = tag.getList(PROGRAMS, Tag.TAG_COMPOUND);
         final Map<String, String> listings = tag.getInt(FORMAT_KEY) == FORMAT ? listingsOf(tag) : null;
         if (listings == null || !namesOnlyWhatItHolds(written, listings)) {
@@ -1118,12 +1299,25 @@ public final class MachinePrograms {
                         each.contains(STARTED) ? each.getLong(STARTED) : ProgramEntry.STARTED_UNKNOWN));
                 // Still printing at the terminal; what it printed before the save has been shown already.
                 if (each.getBoolean(BACKGROUND)) {
-                    this.background.put(each.getInt(ID), process.written());
+                    this.background.put(each.getInt(ID), new Shown(each.getInt(TERMINAL), process.written()));
+                }
+                if (each.contains(BOX, Tag.TAG_COMPOUND)) {
+                    this.boxes.put(each.getInt(ID), boxOf(each.getCompound(BOX)));
                 }
             }
         }
         // The program the terminal held may not have come back, and the terminal cannot stay pointed at nothing.
         this.focus.letGoOfMissing();
+    }
+
+    private static ProgramBox boxOf(final CompoundTag around) {
+        final Map<Integer, Integer> published = new LinkedHashMap<>();
+        for (final String key : around.getAllKeys()) {
+            if (key.startsWith(BOX_PORT)) {
+                published.put(Integer.parseInt(key.substring(BOX_PORT.length())), around.getInt(key));
+            }
+        }
+        return new ProgramBox(around.getString(BOX_ROOT), around.getString(BOX_FOLDER), published);
     }
 
     /** The listings a save holds, by checksum, or null when one of them is not the text its checksum names. */

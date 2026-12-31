@@ -31,9 +31,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param clipboard what was last copied on it
  * @param targets   the computers of its network that take a note
  * @param note      what the last thing done in it came to; empty for nothing
+ * @param fresh     the number a new note was just given, {@link Fresh#NONE} for none
  */
 public record PortableNotesPayload(UUID device, List<Note> notes, String clipboard,
-                                   List<PortableGalleryPayload.Target> targets, Text note)
+                                   List<PortableGalleryPayload.Target> targets, Text note, Fresh fresh)
         implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<PortableNotesPayload> TYPE =
@@ -49,6 +50,7 @@ public record PortableNotesPayload(UUID device, List<Note> notes, String clipboa
                     PortableGalleryPayload.Target.STREAM_CODEC.apply(
                             ByteBufCodecs.list(PortableGalleryPayload.MOST_TARGETS)), PortableNotesPayload::targets,
                     TextCodecs.STREAM_CODEC, PortableNotesPayload::note,
+                    Fresh.STREAM_CODEC, PortableNotesPayload::fresh,
                     PortableNotesPayload::new);
 
     public PortableNotesPayload {
@@ -60,6 +62,21 @@ public record PortableNotesPayload(UUID device, List<Note> notes, String clipboa
     @Override
     public CustomPacketPayload.Type<PortableNotesPayload> type() {
         return TYPE;
+    }
+
+    /**
+     * The device's answer to a note it had not numbered yet, so what is written in it next goes to the same note.
+     *
+     * @param asked  the number below zero the player's game sent it as; 0 for an answer to something else
+     * @param number the number the device gave it, or -1 when it had no room for it
+     */
+    public record Fresh(int asked, int number) {
+
+        public static final Fresh NONE = new Fresh(0, -1);
+        public static final StreamCodec<ByteBuf, Fresh> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.INT, Fresh::asked,
+                ByteBufCodecs.INT, Fresh::number,
+                Fresh::new);
     }
 
     /**

@@ -47,15 +47,13 @@ public final class PortableNotes {
     /** Tells the player what the notes app shows, with what the last thing done came to. */
     public static void view(final ServerPlayer player, final ServerLevel level, final UUID device,
                             final PortableState state, final Text note) {
-        final List<PortableNotesPayload.Note> notes = new ArrayList<>();
-        for (final PortableNotebook.Note one : state.notebook().notes()) {
-            notes.add(PortableNotesPayload.Note.of(one));
-        }
-        PacketDistributor.sendToPlayer(player, new PortableNotesPayload(device, notes, state.notebook().clipboard(),
-                PortableGallery.targets(level, device), note));
+        view(player, level, device, state, note, PortableNotesPayload.Fresh.NONE);
     }
 
-    /** Writes the note numbered {@code number}, or a new one for -1, and says how. */
+    /**
+     * Writes the note numbered {@code number}, or a new one for a number below zero, and says how; the player's game is
+     * told which number a new one was given, so that the rest of it goes to the same note.
+     */
     public static void save(final ServerPlayer player, final ServerLevel level, final UUID device,
                             final PortableState state, final int number, final String title, final String text) {
         final int kept = PortableDevices.get(level.getServer()).saveNote(device, number, title, text,
@@ -63,7 +61,8 @@ public final class PortableNotes {
         if (kept >= 0) {
             PortableDevices.get(level.getServer()).openNote(device, kept, level.getGameTime());
         }
-        view(player, level, device, state, kept < 0 ? FULL.with(PortableNotebook.MOST_NOTES) : SAVED.text());
+        view(player, level, device, state, kept < 0 ? FULL.with(PortableNotebook.MOST_NOTES) : SAVED.text(),
+                number < 0 ? new PortableNotesPayload.Fresh(number, kept) : PortableNotesPayload.Fresh.NONE);
     }
 
     /** Copies {@code text} to the device's clipboard. */
@@ -83,6 +82,16 @@ public final class PortableNotes {
             return;
         }
         view(player, level, device, state, write(level, to.computer(), to.name(), note));
+    }
+
+    private static void view(final ServerPlayer player, final ServerLevel level, final UUID device,
+                             final PortableState state, final Text note, final PortableNotesPayload.Fresh fresh) {
+        final List<PortableNotesPayload.Note> notes = new ArrayList<>();
+        for (final PortableNotebook.Note one : state.notebook().notes()) {
+            notes.add(PortableNotesPayload.Note.of(one));
+        }
+        PacketDistributor.sendToPlayer(player, new PortableNotesPayload(device, notes, state.notebook().clipboard(),
+                PortableGallery.targets(level, device), note, fresh));
     }
 
     /* The note written as a text file in the documents of {@code computer}; says how. */

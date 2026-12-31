@@ -9,12 +9,14 @@ package dev.jstech.computers;
 
 import dev.jstech.computers.client.CaseFrontOutline;
 import dev.jstech.computers.client.ComputingClientSetup;
+import dev.jstech.computers.client.DockAim;
 import dev.jstech.computers.client.EjectButtonOutline;
 import dev.jstech.computers.client.MachineKeyboard;
 import dev.jstech.computers.client.RigAim;
 import dev.jstech.computers.client.glasses.GlassesClient;
 import dev.jstech.computers.client.glasses.GlassesWindow;
 import dev.jstech.computers.glasses.Glasses;
+import dev.jstech.computers.client.SeismicMapInHand;
 import dev.jstech.computers.client.StandingPartOutline;
 import dev.jstech.computers.client.chain.ChipClassesClient;
 import dev.jstech.computers.client.guide.ComputersGuideClient;
@@ -73,6 +75,8 @@ public class JsComputersClient {
         MachineKeyboard.listen();
         StandingPartOutline.listen();
         RigAim.listen();
+        DockAim.listen();
+        SeismicMapInHand.listen();
         CaseFrontOutline.listen();
         EjectButtonOutline.listen();
         MonitorButtonOutline.listen();

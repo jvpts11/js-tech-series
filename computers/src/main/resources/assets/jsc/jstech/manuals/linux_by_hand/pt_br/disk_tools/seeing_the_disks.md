@@ -26,6 +26,8 @@ Nos tamanhos, M é megabyte, G é gigabyte e T é terabyte. A casa decimal só a
 
 O nome de um disco vem do slot em que ele está, e não de quantos discos você tem. O primeiro slot é o sda, o segundo é o sdb, e assim vai. Um slot vazio também gasta a letra dele, então um disco sozinho no terceiro slot é o sdc. Primeiro contam os slots do próprio computador, e depois a baia da frente do gabinete ([](jsc:case_front)).
 
+Um disco NVMe tem outro tipo de nome. O primeiro é o nvme0n1, o segundo é o nvme1n1, e a partição leva um p antes do número: nvme0n1p1, nvme0n1p2. Onde uma página deste manual disser sda1, digite nvme0n1p1 se o seu disco for desses.
+
 Veja o nome no lsblk e use exatamente ele em todos os comandos seguintes, porque o seu disco pode não ser o sda. Se você tem mais de um, dá para saber qual é qual pelo tamanho.
 
 ## Um disco com partições

@@ -26,7 +26,7 @@ You need all of this twice, once at each end:
 
 1. Place a gateway in each place, give it its parts and its energy ([](jsc:power_supplies)), and join it to the backbone of the network it stands on.
 2. Put a WAN Interface Card for the same line in each ({{table}}).
-3. Join a monitor to each, and install a system and then Nouvell BorderLink ([](jsc:installing), [](jsc:programs)). It is a program of the Vintage era: its floppy lies in abandoned buildings of that era, and a Programmer may sell it ([](jsc:abandoned_buildings), [](jsc:computer_villagers)).
+3. Dock an I/O Module and a Console Module on each, to see and use it ([](jsc:mainframe_modules)), and install a system and then Nouvell BorderLink ([](jsc:installing), [](jsc:programs)). It is a program of the Vintage era: its floppy lies in abandoned buildings of that era, and a Programmer may sell it ([](jsc:abandoned_buildings), [](jsc:computer_villagers)).
 4. Lay the long-distance cable from a port of one gateway to a port of the other ([](jsc:data_cables)).
 5. Open BorderLink on either one. The port says UP, and the lamp over the port is green.
 
@@ -54,7 +54,7 @@ There is one gateway for each era: the WAN Gateway Computer (Standard), and the 
 
 Do not starve it of processors: what crosses in a tick is the smaller of what the line carries and what the gateway's processors handle.
 
-The gateway joins the network it stands on through the backbone, on any face, as a Mainframe does, and it takes fibre only with an Optical Network Card ([](jsc:expansion_cards)). It never joins a network through a long-distance line: that line goes to the far end. Every block of the cabinet takes energy, on any face, from any cable that carries energy. A monitor joins it with a peripheral cable on any face, or stands right against it, and that is where you run BorderLink ([](jsc:monitors)).
+The gateway joins the network it stands on through the backbone, on any face, as a Mainframe does, and it takes fibre only with an Optical Network Card ([](jsc:expansion_cards)). It never joins a network through a long-distance line: that line goes to the far end. Every block of the cabinet takes energy, on any face, from any cable that carries energy. You run BorderLink at its Console Module, which docks on its side as on a Mainframe's, and the other modules add disks, cards, memory and energy to it in the same way ([](jsc:mainframe_modules)). Quince's gateway takes no modules: a monitor goes against it, or on a peripheral cable ([](jsc:monitors)).
 
 Its four ports for the long-distance line are on its back, one in the middle of each lower block, numbered 1 to 4 from the left as you stand behind it. Each port's number is printed over it, with its link lamp beside it: green while its line is up, red while it is down and dark with no card. The first WAN Interface Card in its card slots works port 1, the second works port 2, and so on, so a port with no card does nothing.
 
@@ -138,7 +138,7 @@ With a supercomputer, your network does not wait to be short. It gives a part of
 
 When your network has no room left for items, in any of its storage, the overflow goes to the first federated network that lets it keep its overflow there, and has room for it. What that network has no room for either comes back, and is not handed on to a third.
 
-These cross the line as the Operations FETCH, for what is brought in, and STORE, for what is kept over there ([](jsc:operations_catalogue)). Each shows in the Operations tab of both networks, one line for each fetch and for each far craft.
+These cross the line as the Operations FETCH, for what is brought in, and STORE, for what is kept over there ([](jsc:operations_catalogue)). Each shows in the Operations tab of both networks, one line for each fetch and for each far craft. On your own network, the line of a part says which craft it belongs to, as "part of CRAFT a1b2c3".
 
 ## The makers' gateways
 

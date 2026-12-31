@@ -12,8 +12,10 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.DeviceManagerApp;
 import dev.jstech.computers.client.os.HelpViewerApp;
+import dev.jstech.computers.client.os.ITaskManager;
 import dev.jstech.computers.client.os.SettingsApp;
-import dev.jstech.computers.client.os.TaskManagerApp;
+import dev.jstech.computers.client.os.SettingsSheetApp;
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
@@ -40,7 +42,9 @@ public final class EraSystemProgramsClientTests {
     private static final String CALCULATOR = "Calculator";
     private static final String TASK_MANAGER = "jsc:task_manager";
     /** The Settings page that holds the sharing and the programs other computers may start. */
-    private static final int NETWORK_PAGE = 2;
+    private static final SettingsSubject NETWORK_PAGE = SettingsSubject.NETWORK;
+    /** The window of tabs it opens in on Frames XP. */
+    private static final String NETWORK_SHEET = "jsc:settings/network";
 
     private EraSystemProgramsClientTests() {
     }
@@ -101,6 +105,10 @@ public final class EraSystemProgramsClientTests {
                     final int[] at = ctx.screen(DesktopScreen.class).panelMenuPoint("Task Manager");
                     ctx.click(at[0] + 0.5, at[1] + 0.5);
                 })
+                .thenWaitUntil(() -> taskManagerApp(ctx) != null
+                                && taskManagerApp(ctx).pageCentre(processesPage(kit)) != null, WAIT,
+                        "the Task Manager to open")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(taskManagerApp(ctx).pageCentre(processesPage(kit))))
                 .thenWaitUntil(() -> taskManagerApp(ctx) != null && taskManagerApp(ctx).rowPoint(CALCULATOR) != null,
                         WAIT, "the Task Manager to open and list the Calculator")
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(taskManagerApp(ctx).rowPoint(CALCULATOR)))
@@ -109,6 +117,11 @@ public final class EraSystemProgramsClientTests {
                         "the End button to end the Calculator")
                 .thenScreenshot(EraJourney.SETTLE, shot(kit, "task-manager"));
         shut(ctx, TASK_MANAGER);
+    }
+
+    /* The page with the list of what runs: the first of every Task Manager but Frames 12's, which opens on a home. */
+    private static int processesPage(final EraKit kit) {
+        return kit == EraKit.EXA ? 1 : 0;
     }
 
     /* The System Monitor opened on the machine, and closed again. */
@@ -135,32 +148,63 @@ public final class EraSystemProgramsClientTests {
      * other computers refused, and the machine says no; allowed again, and the machine says yes.
      */
     private static void settings(final ClientTestContext ctx, final EraKit kit) {
+        if (kit == EraKit.LEGACY) {
+            settingsOfTabs(ctx, kit);
+            return;
+        }
         final String label = kit == EraKit.TRANSITION ? "Control Panel" : "Settings";
         open(ctx, kit, label)
-                .thenWaitUntil(() -> {
-                    final SettingsApp app = app(ctx, label, SettingsApp.class);
-                    return app.onHome() ? app.homeEntryCenter(NETWORK_PAGE)[0] > 0 : app.navCenter(NETWORK_PAGE)[0] > 0;
-                }, WAIT, "Settings to show its way to the network page")
-                .then(EraJourney.SETTLE, () -> {
-                    final SettingsApp app = app(ctx, label, SettingsApp.class);
-                    ctx.clickDesktop(app.onHome() ? app.homeEntryCenter(NETWORK_PAGE) : app.navCenter(NETWORK_PAGE));
-                })
-                .thenWaitUntil(() -> app(ctx, label, SettingsApp.class).page() == NETWORK_PAGE
-                        && app(ctx, label, SettingsApp.class).remoteRefusedCenter()[0] > 0, WAIT,
-                        "the network page with its choice of programs from other computers")
+                .thenWaitUntil(() -> app(ctx, label, SettingsApp.class).navCenter(NETWORK_PAGE)[0] > 0, WAIT,
+                        "Settings to show its way to the network page")
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
-                        app(ctx, label, SettingsApp.class).remoteRefusedCenter()))
+                        app(ctx, label, SettingsApp.class).navCenter(NETWORK_PAGE)))
+                .then(EraJourney.SETTLE, () -> app(ctx, label, SettingsApp.class).showPage(NETWORK_PAGE))
+                .thenWaitUntil(() -> app(ctx, label, SettingsApp.class).remoteCenter()[0] > 0, WAIT,
+                        "the network page with its switch of programs from other computers")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, label, SettingsApp.class).remoteCenter()))
                 .thenWaitUntil(() -> !app(ctx, label, SettingsApp.class).remoteAllowedShown(), WAIT,
                         "programs from other computers to be refused");
         ctx.thenWaitUntilServer(level -> !computer(ctx, level).console().settings().remoteAllowed(), WAIT,
                         "the machine to refuse programs from other computers", level -> "still allowed")
                 .thenScreenshot(EraJourney.SETTLE, shot(kit, "settings-refused"))
-                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
-                        app(ctx, label, SettingsApp.class).remoteAllowedCenter()))
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, label, SettingsApp.class).remoteCenter()))
                 .thenWaitUntil(() -> app(ctx, label, SettingsApp.class).remoteAllowedShown(), WAIT,
                         "programs from other computers to be allowed again");
         ctx.thenWaitUntilServer(level -> computer(ctx, level).console().settings().remoteAllowed(), WAIT,
                 "the machine to allow programs from other computers again", level -> "still refused");
+        shut(ctx, label);
+    }
+
+    /*
+     * The same on Frames XP, whose categories each open a window of tabs: a change waits there for Apply, so the
+     * machine still says yes until it is pressed, and OK keeps the change and closes the window.
+     */
+    private static void settingsOfTabs(final ClientTestContext ctx, final EraKit kit) {
+        final String label = "Settings";
+        open(ctx, kit, label)
+                .thenWaitUntil(() -> app(ctx, label, SettingsApp.class).navCenter(NETWORK_PAGE)[0] > 0, WAIT,
+                        "Settings to show its way to the network")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
+                        app(ctx, label, SettingsApp.class).navCenter(NETWORK_PAGE)))
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor(NETWORK_SHEET) != null
+                        && app(ctx, NETWORK_SHEET, SettingsSheetApp.class).at("remote")[0] > 0, WAIT,
+                        "the network's window of tabs, with its programs from other computers")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
+                        app(ctx, NETWORK_SHEET, SettingsSheetApp.class).at("remote")));
+        ctx.thenServer(EraJourney.SETTLE, level -> ctx.assertTrue(
+                        computer(ctx, level).console().settings().remoteAllowed(), "a tick waits for Apply"))
+                .then(0, () -> ctx.clickDesktop(app(ctx, NETWORK_SHEET, SettingsSheetApp.class).at("apply")))
+                .thenWaitUntilServer(level -> !computer(ctx, level).console().settings().remoteAllowed(), WAIT,
+                        "the machine to refuse programs from other computers", level -> "still allowed")
+                .thenScreenshot(EraJourney.SETTLE, shot(kit, "settings-refused"))
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
+                        app(ctx, NETWORK_SHEET, SettingsSheetApp.class).at("remote")))
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
+                        app(ctx, NETWORK_SHEET, SettingsSheetApp.class).at("ok")))
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor(NETWORK_SHEET) == null, WAIT,
+                        "OK to close the window")
+                .thenWaitUntilServer(level -> computer(ctx, level).console().settings().remoteAllowed(), WAIT,
+                        "the machine to allow programs from other computers again", level -> "still refused");
         shut(ctx, label);
     }
 
@@ -205,9 +249,9 @@ public final class EraSystemProgramsClientTests {
         }
     }
 
-    private static TaskManagerApp taskManagerApp(final ClientTestContext ctx) {
+    private static ITaskManager taskManagerApp(final ClientTestContext ctx) {
         final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(TASK_MANAGER);
-        return window != null && window.app() instanceof TaskManagerApp manager ? manager : null;
+        return window != null && window.app() instanceof ITaskManager manager ? manager : null;
     }
 
     private static <T> T app(final ClientTestContext ctx, final String label, final Class<T> type) {

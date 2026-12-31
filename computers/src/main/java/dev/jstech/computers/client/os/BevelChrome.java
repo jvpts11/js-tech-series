@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Grounds;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -27,6 +28,14 @@ final class BevelChrome implements IFormChrome {
     static final BevelChrome INSTANCE = new BevelChrome(Palettes.declare(JsComputers.MODID, "chrome/bevel",
             new Colours(0xFFC0C0C0, 0xFFFFFFFF, 0xFFDFDFDF, 0xFF808080, 0xFF000000,
                     0xFF000080, 0xFF1084D0, 0xFF7F7F7F, 0xFFB0B0B0, 0xFF000000, 0xFF000000)));
+
+    /** Frames Server 2003's, which kept the classic windows: a warmer grey, its titles from navy into sky blue. */
+    static final BevelChrome SERVER = new BevelChrome(Palettes.declare(JsComputers.MODID, "chrome/bevel_server",
+            new Colours(0xFFD4D0C8, 0xFFFFFFFF, 0xFFD4D0C8, 0xFF808080, 0xFF404040,
+                    0xFF0A246A, 0xFFA6CAF0, 0xFF808080, 0xFFC0C0C0, 0xFF000000, 0xFF000000)));
+
+    /** How tall a default button is at least for its dotted rectangle to clear its words. */
+    private static final int DOTTED_H = 17;
 
     private BevelChrome(final Palette<Colours> palette) {
         this.palette = palette;
@@ -82,9 +91,17 @@ final class BevelChrome implements IFormChrome {
                        final boolean hovered, final boolean pressed, final boolean primary) {
         final Colours c = this.palette.get();
         Grounds.fill(g, x, y, x + w, y + h, c.face());
-        relief(g, c, x, y, w, h, !pressed);
-        // The default (primary) button carries the classic dotted focus rectangle just inside its face.
-        if (primary && !pressed) {
+        if (!primary || pressed) {
+            relief(g, c, x, y, w, h, !pressed);
+            return;
+        }
+        /*
+         * The default (primary) button stands in a dark frame, and one tall enough carries the classic dotted focus
+         * rectangle just inside its face; on a low one the dots would run through its words.
+         */
+        Draw.outline(g, x, y, w, h, c.focus());
+        relief(g, c, x + 1, y + 1, w - 2, h - 2, true);
+        if (h >= DOTTED_H) {
             ChromeShapes.dottedRect(g, x + 3, y + 3, w - 6, h - 6, c.focus());
         }
     }

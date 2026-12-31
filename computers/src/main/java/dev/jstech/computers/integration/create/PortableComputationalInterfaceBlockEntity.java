@@ -25,7 +25,7 @@ import dev.jstech.core.grid.CoreGrids;
 import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
-import dev.jstech.core.moving.MovingStructures;
+import dev.jstech.core.moving.FaceDocking;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.BlockPos;
@@ -33,7 +33,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -65,8 +64,9 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
     private int gap;
     /* Whether it was docked last tick, so a dock made or broken is told to the lines that may cross it. */
     private boolean wasDocked;
-    /* Where it stood in the world last tick, to tell how fast it moves. */
-    private @Nullable Vec3 lastPlace;
+    /* How it finds another facing it, wherever either is carried. */
+    private final FaceDocking<PortableComputationalInterfaceBlockEntity> docking = new FaceDocking<>(this,
+            PortableComputationalInterfaceBlockEntity.class, PortableComputationalInterfaceBlockEntity::facing);
     /* How far the connector is drawn out on the client, chasing {@link #reach}, and how far it was a frame ago. */
     private float drawn;
     private float drawnBefore;
@@ -79,14 +79,6 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
     public static final int LONG_DISTANCE = 3;
     public static final int HPC = 4;
     public static final int PERIPHERAL = 5;
-    /* The farthest apart two dock face to face: two blocks between them. */
-    private static final int MOST_GAP = 2;
-    /* How far a place may be off the line between two faces and still meet: about a quarter of a block. */
-    private static final double SQUARE = 0.3;
-    /* How fast, in blocks a tick, a carried interface may still dock, as a train rolling into a station. */
-    private static final double SLOW = 0.15;
-    /* How closely its face must look along a world axis to meet another: within some fifteen degrees. */
-    private static final double ALIGNED = 0.96;
     /* The federation two docked networks stand in: everything each may ask of the other, passed on to the rest. */
     private static final PortSettings DOCKED = new PortSettings(true, true, true, true, true, true, true, true, true,
             true);
@@ -204,47 +196,17 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
     }
 
     /*
-     * The interface facing this one's face from one to three blocks off in the world, squarely, with a cable of the
-     * same kind at its back, while this one moves slowly; null when none does. {@link #gap} is set to the blocks
-     * between them.
+     * The interface its face meets now, with a cable of the same kind at its back; null when none does. {@link #gap}
+     * is set to the blocks between them.
      */
     private @Nullable PortableComputationalInterfaceBlockEntity find(final ServerLevel level, final Wire wire) {
-        final Vec3 centre = Vec3.atCenterOf(worldPosition);
-        final Vec3 place = MovingStructures.inWorld(level, centre);
-        final Vec3 was = lastPlace;
-        lastPlace = place;
-        if (was != null && place.distanceTo(was) > SLOW) {
+        final FaceDocking.Met<PortableComputationalInterfaceBlockEntity> met = docking.look(level);
+        final Wire theirs = met == null ? null : met.other().back(level);
+        if (theirs == null || theirs.type() != wire.type()) {
             return null;
         }
-        final Direction way = worldWay(level, centre, place);
-        if (way == null) {
-            return null;
-        }
-        for (int apart = 1; apart <= MOST_GAP + 1; apart++) {
-            final Vec3 there = place.add(Vec3.atLowerCornerOf(way.getNormal()).scale(apart));
-            final BlockPos at = BlockPos.containing(there);
-            if (at.equals(worldPosition) || Vec3.atCenterOf(at).distanceTo(there) > SQUARE) {
-                continue;
-            }
-            if (Loaded.blockEntity(level, at) instanceof PortableComputationalInterfaceBlockEntity other
-                    && other.facing() == way.getOpposite()) {
-                final Wire theirs = other.back(level);
-                if (theirs == null || theirs.type() != wire.type()) {
-                    return null;
-                }
-                gap = apart - 1;
-                return other;
-            }
-        }
-        return null;
-    }
-
-    /* The world's way its face looks, from where its structure carries it; null when it looks along no axis. */
-    private @Nullable Direction worldWay(final ServerLevel level, final Vec3 centre, final Vec3 place) {
-        final Vec3 ahead = MovingStructures.inWorld(level, centre.add(Vec3.atLowerCornerOf(facing().getNormal())
-                .scale(0.5))).subtract(place).normalize();
-        final Direction nearest = Direction.getNearest(ahead.x, ahead.y, ahead.z);
-        return ahead.dot(Vec3.atLowerCornerOf(nearest.getNormal())) >= ALIGNED ? nearest : null;
+        gap = met.gap();
+        return met.other();
     }
 
     /*

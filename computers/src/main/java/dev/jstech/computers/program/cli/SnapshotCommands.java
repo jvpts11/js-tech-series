@@ -13,6 +13,8 @@ import dev.jstech.computers.os.SolarixFamily;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
+import dev.jstech.computers.os.disk.LinuxDisks;
+import dev.jstech.computers.os.disk.ZfsPool;
 import dev.jstech.computers.program.cli.tab.LineChoice;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
@@ -88,25 +90,18 @@ public final class SnapshotCommands {
                 : String.format(Locale.ROOT, "%.2fMiB", (double) mb);
     }
 
-    /*
-     * The machine's ZFS pools, each once by the member it is read from. The system's own pool is named as its family
-     * names it: zroot on FreeBSD, rpool on Solarix.
-     */
+    /* The machine's ZFS pools, each once by the member it is read from, under the names every tool gives them. */
     private static List<Pool> pools(final ICliComputer computer) {
-        final DiskReport report = DiskToolLines.report(computer);
-        final String root = computer.platform() == Platform.SOLARIX ? "rpool" : "zroot";
         final List<Pool> out = new ArrayList<>();
-        for (final DiskReport.Disk disk : report.disks()) {
-            for (final DiskReport.Part part : disk.parts()) {
-                if (part.fileSystem() != FileSystemType.ZFS || part.pool() != null && !part.pool().primary()) {
-                    continue;
-                }
-                final String name = !part.label().isEmpty() ? part.label()
-                        : part.mounted() ? root : DiskToolLines.bsdDisk(disk.index()) + "p" + part.number();
-                out.add(new Pool(new Found(disk, part), name));
-            }
+        for (final ZfsPool pool : ZfsPool.of(DiskToolLines.report(computer), computer.platform())) {
+            out.add(new Pool(new Found(pool.disk(), pool.part()), pool.name()));
         }
         return out;
+    }
+
+    /* A pool's disk as its system names it, with no folder before it: ada0p2 on FreeBSD, c0t0d0s1 on Solarix. */
+    private static String deviceOf(final ICliComputer computer, final int disk, final int number) {
+        return ZfsPool.device(computer.platform(), disk, number);
     }
 
     /* Whether the machine runs a system with ZFS: FreeBSD, and Solarix from 10 on. */
@@ -349,8 +344,8 @@ public final class SnapshotCommands {
             final DiskReport report = DiskToolLines.report(ctx.computer());
             Found found = null;
             if (path.startsWith("/dev/")) {
-                final DiskReport.Disk disk = report.disk(DiskToolLines.linuxDiskOf(path));
-                final DiskReport.Part part = disk == null ? null : disk.part(DiskToolLines.linuxPartitionOf(path));
+                final DiskReport.Disk disk = report.disk(report.linuxIndexOf(path));
+                final DiskReport.Part part = disk == null ? null : disk.part(LinuxDisks.numberOf(path));
                 found = part == null ? null : new Found(disk, part);
             } else if (path.startsWith("/")) {
                 found = holding(report, nameOf(path));
@@ -574,13 +569,37 @@ public final class SnapshotCommands {
     static final class Zpool implements ICliCommand {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.snapshot.zpool.summary",
-                "scrub a ZFS pool and report what its mirror repaired");
-        private static final TextKey ABOUT = TextKey.of("jsc.cli.snapshot.zpool.about", "status shows each pool,"
+                "make, list and scrub ZFS pools, and report what a mirror repaired");
+        private static final TextKey ABOUT = TextKey.of("jsc.cli.snapshot.zpool.about", "create POOL DISK makes a"
+                + " pool of a whole disk, or of one partition, and create POOL mirror DISK DISK of two that hold the"
+                + " same, so one repairs the other; a disk with something on it is refused unless -f says to erase it."
+                + " list shows the pools and how full they are. status shows each pool,"
                 + " its disks, and how many times the pool found a damaged part and repaired it from the other disk"
                 + " of its mirror; scrub POOL reads all of it, repairing whatever corruption damaged. A pool on one"
-                + " disk finds the damage, and has nothing to repair it from.");
+                + " disk finds the damage, and has nothing to repair it from. destroy POOL lets one go, with all in"
+                + " it.");
         private static final TextKey USAGE = TextKey.of("jsc.cli.snapshot.zpool.usage",
-                "usage: zpool {status [pool],scrub <pool>}");
+                "usage: zpool {list,status [pool],create [-f] <pool> [mirror] <disk> [disk],scrub <pool>,"
+                        + "destroy <pool>}");
+        private static final TextKey LIST_HEADER = TextKey.of("jsc.cli.snapshot.zpool.list_header",
+                "NAME             SIZE  ALLOC   FREE    CAP  HEALTH");
+        private static final TextKey BAD_NAME = TextKey.of("jsc.cli.snapshot.zpool.bad_name",
+                "cannot create '%s': invalid character or reserved word in pool name");
+        private static final TextKey EXISTS = TextKey.of("jsc.cli.snapshot.zpool.exists",
+                "cannot create '%s': pool already exists");
+        private static final TextKey NO_DEVICE = TextKey.of("jsc.cli.snapshot.zpool.no_device",
+                "cannot open '%s': no such device");
+        private static final TextKey TWO_DISKS = TextKey.of("jsc.cli.snapshot.zpool.two_disks",
+                "invalid vdev specification: a mirror needs two different disks");
+        private static final TextKey FORCE = TextKey.of("jsc.cli.snapshot.zpool.force", "invalid vdev specification");
+        private static final TextKey USE_F = TextKey.of("jsc.cli.snapshot.zpool.use_f",
+                "use '-f' to override the following errors:");
+        private static final TextKey HOLDS = TextKey.of("jsc.cli.snapshot.zpool.holds", "%s contains a %s filesystem.");
+        private static final TextKey IN_USE = TextKey.of("jsc.cli.snapshot.zpool.in_use",
+                "cannot create '%s': one or more devices is currently in use");
+        private static final TextKey BUSY = TextKey.of("jsc.cli.snapshot.zpool.busy",
+                "cannot destroy '%s': pool is busy");
+        private static final TextKey CANNOT = TextKey.of("jsc.cli.snapshot.zpool.cannot", "cannot create '%s': %s");
         private static final TextKey NO_POOLS = TextKey.of("jsc.cli.snapshot.zpool.no_pools", "no pools available");
         private static final TextKey NO_SUCH = TextKey.of("jsc.cli.snapshot.zpool.no_such",
                 "cannot open '%s': no such pool");
@@ -628,18 +647,130 @@ public final class SnapshotCommands {
         }
 
         @Override public Offered next(final WordAt at) {
-            return at.following("status [<pool>] | scrub <pool>", Map.of("pool",
-                    there -> Offered.words(pools(there.computer()).stream().map(Pool::name).toList())));
+            return at.following("list | status [<pool>] | create [-f] <name> [mirror] <disk> [<disk>] | scrub <pool>"
+                    + " | destroy <pool>", Map.of("pool",
+                    there -> Offered.words(pools(there.computer()).stream().map(Pool::name).toList()),
+                    "disk", there -> Offered.words(DiskToolLines.report(there.computer()).disks().stream()
+                            .filter(disk -> !disk.inUse())
+                            .map(disk -> ZfsPool.wholeDevice(there.computer().platform(), disk.index())).toList())));
         }
 
         @Override public void run(final CliContext ctx) {
             final String verb = ctx.hasArgs() ? ctx.arg(0) : "";
             final String named = ctx.argCount() > 1 ? ctx.arg(1) : "";
             switch (verb) {
+                case "list" -> list(ctx);
                 case "status" -> status(ctx, named);
+                case "create" -> create(ctx);
                 case "scrub" -> scrub(ctx, named);
+                case "destroy" -> destroy(ctx, named);
                 default -> ctx.out().line(USAGE);
             }
+        }
+
+        private static void list(final CliContext ctx) {
+            final List<Pool> pools = pools(ctx.computer());
+            if (pools.isEmpty()) {
+                ctx.out().line(NO_POOLS);
+                return;
+            }
+            ctx.out().line(LIST_HEADER);
+            for (final Pool pool : pools) {
+                final DiskReport.Part part = pool.found().part();
+                final boolean degraded = part.pool() != null && part.pool().degraded();
+                ctx.out().line(String.format(Locale.ROOT, "%-14s %6s %6s %6s %5s%%  %s", pool.name(),
+                        zfsSize(part.sizeMb()), zfsSize(part.usedMb()), zfsSize(part.freeMb()),
+                        100L * part.usedMb() / Math.max(1L, part.sizeMb()), degraded ? "DEGRADED" : "ONLINE"));
+            }
+        }
+
+        /* A new pool, of the disks named after it: each is looked at first, and nothing on one is erased unasked. */
+        private static void create(final CliContext ctx) {
+            final List<String> words = new ArrayList<>();
+            boolean force = false;
+            for (int i = 1; i < ctx.argCount(); i++) {
+                if ("-f".equals(ctx.arg(i))) {
+                    force = true;
+                } else {
+                    words.add(ctx.arg(i));
+                }
+            }
+            final boolean mirror = words.size() > 1 && "mirror".equals(words.get(1));
+            if (mirror) {
+                words.remove(1);
+            }
+            if (words.size() < 2) {
+                ctx.out().line(USAGE);
+                return;
+            }
+            final String name = words.removeFirst();
+            if (!ZfsPool.nameable(name)) {
+                ctx.out().error(BAD_NAME.with(name));
+                return;
+            }
+            if (pools(ctx.computer()).stream().anyMatch(pool -> pool.name().equals(name))) {
+                ctx.out().error(EXISTS.with(name));
+                return;
+            }
+            final DiskReport report = DiskToolLines.report(ctx.computer());
+            final List<ZfsPool.Member> members = new ArrayList<>();
+            for (final String word : words) {
+                final ZfsPool.Member member = ZfsPool.member(report, ctx.computer().platform(), word);
+                if (member == null) {
+                    ctx.out().error(NO_DEVICE.with(word));
+                    return;
+                }
+                members.add(member);
+            }
+            // Two disks make one pool here only as a mirror: a pool that spreads over both would lose all with either.
+            if (members.size() != (mirror ? 2 : 1) || mirror && members.get(0).disk() == members.get(1).disk()) {
+                ctx.out().error(TWO_DISKS);
+                return;
+            }
+            if (!force && !free(ctx, report, members, words)) {
+                return;
+            }
+            final DiskReport.Refusal refusal = DiskToolLines.ask(ctx.computer(), DiskCommand.pool(name, members.get(0),
+                    mirror ? members.get(1) : null)).refusal();
+            if (refusal == DiskReport.Refusal.MOUNTED) {
+                ctx.out().error(IN_USE.with(name));
+            } else if (refusal != null) {
+                ctx.out().error(CANNOT.with(name, DiskTexts.reason(refusal)));
+            }
+        }
+
+        /* Whether the disks a pool is asked of hold nothing; the first that does is said, as zpool says it. */
+        private static boolean free(final CliContext ctx, final DiskReport report, final List<ZfsPool.Member> members,
+                                    final List<String> named) {
+            for (int i = 0; i < members.size(); i++) {
+                final int number = members.get(i).number();
+                final DiskReport.Disk disk = report.disk(members.get(i).disk());
+                for (final DiskReport.Part part : disk == null ? List.<DiskReport.Part>of() : disk.parts()) {
+                    if (part.usedMb() <= 0L || number >= 0 && number != part.number()) {
+                        continue;
+                    }
+                    ctx.out().error(FORCE);
+                    ctx.out().error(USE_F);
+                    ctx.out().error(HOLDS.with(named.get(i), part.fileSystem() == null ? "raw"
+                            : part.fileSystem().displayName()));
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static void destroy(final CliContext ctx, final String named) {
+            for (final Pool pool : pools(ctx.computer())) {
+                if (pool.name().equals(named)) {
+                    final DiskReport.Refusal refusal = DiskToolLines.ask(ctx.computer(), DiskCommand.delete(
+                            pool.found().disk().index(), pool.found().part().number())).refusal();
+                    if (refusal != null) {
+                        ctx.out().error(BUSY.with(named));
+                    }
+                    return;
+                }
+            }
+            ctx.out().error(named.isEmpty() ? USAGE.text() : NO_SUCH.with(named));
         }
 
         private static void status(final CliContext ctx, final String named) {
@@ -686,7 +817,7 @@ public final class SnapshotCommands {
             ctx.out().blank();
             ctx.out().line(CONFIG_HEADER);
             ctx.out().line(member(pool.name(), health, 0, ""));
-            final String first = device(pool.found().disk().index(), pool.found().part().number());
+            final String first = deviceOf(ctx.computer(), pool.found().disk().index(), pool.found().part().number());
             final int repairs = state == null ? 0 : state.repairs();
             final String mark = repairs > 0 ? "  " + REPAIRED.text().english() : "";
             if (state == null || !state.mirrored()) {
@@ -694,7 +825,8 @@ public final class SnapshotCommands {
             } else {
                 ctx.out().line(member("  mirror-0", health, 0, ""));
                 ctx.out().line(member("    " + first, "ONLINE", repairs, mark));
-                ctx.out().line(member("    " + (degraded ? "-" : device(state.partnerDisk(), state.partnerNumber())),
+                ctx.out().line(member("    " + (degraded ? "-"
+                        : deviceOf(ctx.computer(), state.partnerDisk(), state.partnerNumber())),
                         degraded ? "REMOVED" : "ONLINE", 0, ""));
             }
             ctx.out().blank();
@@ -715,10 +847,6 @@ public final class SnapshotCommands {
         private static String member(final String name, final String state, final int checksum,
                                      final String mark) {
             return String.format(Locale.ROOT, "        %-11s %-9s %4d %5d %5d%s", name, state, 0, 0, checksum, mark);
-        }
-
-        private static String device(final int disk, final int number) {
-            return DiskToolLines.bsdDisk(disk) + "p" + number;
         }
     }
 

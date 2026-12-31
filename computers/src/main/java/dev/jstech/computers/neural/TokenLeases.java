@@ -11,8 +11,10 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +47,9 @@ public final class TokenLeases {
         private final UUID model;
         private final long tokens;
         private final String holder;
+        /* The conversation being answered, for one that takes room on the cards as it grows. */
+        @Nullable
+        private final UUID talk;
         private long until;
         private boolean over;
         /* Its machine as last looked for, which walks the network, so it is looked for again only now and then. */
@@ -53,12 +58,13 @@ public final class TokenLeases {
         private long lookedAt;
 
         private Held(final NetworkUuid network, final NodeUuid machine, final UUID model, final long tokens,
-                     final String holder, final long until) {
+                     final String holder, @Nullable final UUID talk, final long until) {
             this.network = network;
             this.machine = machine;
             this.model = model;
             this.tokens = tokens;
             this.holder = holder;
+            this.talk = talk;
             this.until = until;
         }
 
@@ -77,17 +83,52 @@ public final class TokenLeases {
             until = now + LASTS;
         }
 
+        /** Its conversation is {@code length} tokens long now: what it takes on the cards grows, or shrinks, to that. */
+        public void reaches(final ServerLevel level, final long length) {
+            if (over || talk == null) {
+                return;
+            }
+            final NeuralState state = NeuralState.of(level.getServer());
+            final ModelTalks.Talk before = state.talks().find(machine, talk).orElse(null);
+            if (before == null || before.tokens() == length) {
+                return;
+            }
+            state.talks().put(machine, before.grown(length, level.getGameTime()));
+            settle(level, state);
+        }
+
         /** Lets the tokens go. */
         public void release() {
             over = true;
+        }
+
+        private void settle(final ServerLevel level, final NeuralState state) {
+            if (found == null) {
+                found = NeuralMachines.at(level, network, machine).orElse(null);
+                lookedAt = level.getGameTime();
+            }
+            if (found != null && found.machine().running()) {
+                CardAccount.settle(state, level, network, found);
+            }
         }
     }
 
     /** Holds {@code tokens} a tick of {@code machine} for the model {@code model} loaded there. */
     public static Held take(final NetworkUuid network, final NodeUuid machine, final UUID model, final long tokens,
                             final String holder, final long now) {
-        final Held held = new Held(network, machine, model, Math.max(1L, tokens), holder, now + LASTS);
-        HELD.computeIfAbsent(machine, any -> new ArrayList<>()).add(held);
+        return take(network, machine, model, tokens, holder, null, now);
+    }
+
+    /**
+     * Holds them for an answer to {@code talk}, a conversation the machine then has on its cards, whatever was there
+     * and was left alone longer making room for it.
+     */
+    static Held take(final ServerLevel level, final NetworkUuid network, final NodeUuid machine, final long tokens,
+                     final ModelTalks.Talk talk) {
+        final Held held = take(network, machine, talk.model(), tokens, talk.holder(), talk.id(), level.getGameTime());
+        final NeuralState state = NeuralState.of(level.getServer());
+        state.talks().put(machine, talk);
+        held.settle(level, state);
         return held;
     }
 
@@ -105,6 +146,17 @@ public final class TokenLeases {
         return HELD.getOrDefault(machine, List.of()).stream().filter(Held::stands).map(held -> held.holder).toList();
     }
 
+    /** The conversations being answered on that machine now. */
+    public static Set<UUID> answeringOn(final NodeUuid machine) {
+        final Set<UUID> out = new HashSet<>();
+        for (final Held held : HELD.getOrDefault(machine, List.of())) {
+            if (!held.over && held.talk != null) {
+                out.add(held.talk);
+            }
+        }
+        return out;
+    }
+
     /** One tick: every hold that stands works its machine, and those whose time or machine is gone end. */
     static void tick(final MinecraftServer server) {
         if (HELD.isEmpty()) {
@@ -114,6 +166,8 @@ public final class TokenLeases {
         final long now = level.getGameTime();
         final NeuralState state = NeuralState.of(server);
         HELD.values().forEach(all -> {
+            long working = 0L;
+            NeuralMachines.Found at = null;
             for (final Held held : all) {
                 if (held.over) {
                     continue;
@@ -128,10 +182,19 @@ public final class TokenLeases {
                     held.over = true;
                     continue;
                 }
-                NeuralMachines.worked(held.found);
+                at = held.found;
+                working += held.tokens;
                 state.countMachineTokens(held.machine, now, held.tokens);
                 state.countTokens(held.network, now, held.tokens);
             }
+            if (at != null) {
+                // All the conversations of a machine are one share of its work, however many they are.
+                NeuralMachines.worked(at, now, working, at.machine().inferTokens());
+            }
+            // An answer that ended is the last time its conversation was spoken in.
+            all.stream().filter(held -> held.over && held.talk != null).forEach(held -> state.talks()
+                    .find(held.machine, held.talk).ifPresent(talk -> state.talks().put(held.machine,
+                            talk.grown(talk.tokens(), now))));
             all.removeIf(held -> held.over);
         });
         HELD.values().removeIf(List::isEmpty);
@@ -140,5 +203,12 @@ public final class TokenLeases {
     /** Lets everything go, as the server stops. */
     static void clear() {
         HELD.clear();
+    }
+
+    private static Held take(final NetworkUuid network, final NodeUuid machine, final UUID model, final long tokens,
+                             final String holder, @Nullable final UUID talk, final long now) {
+        final Held held = new Held(network, machine, model, Math.max(1L, tokens), holder, talk, now + LASTS);
+        HELD.computeIfAbsent(machine, any -> new ArrayList<>()).add(held);
+        return held;
     }
 }

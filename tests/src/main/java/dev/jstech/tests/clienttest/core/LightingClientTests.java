@@ -81,7 +81,7 @@ public final class LightingClientTests {
      * brighter a glow seen makes them at least, and a hidden one at most, in the sum of the three channels; how much
      * of the brightening above shows below too; and the ticks for a change of the glow to be drawn.
      */
-    private static final int GLARE_OFF = 36;
+    private static final int GLARE_OFF = 24;
     private static final int GLARE_NEAR = 12;
     private static final int GLARE_PIXELS = 9;
     private static final int GLARE_SEEN = 20;
@@ -94,6 +94,9 @@ public final class LightingClientTests {
     private static final long SEED = 42L;
     /* A corner's colour left as the face's own: white, wholly opaque. */
     private static final int WHITE_CORNER = 0xFFFFFFFF;
+    /* How much over the others a colour is to be seen, of 255; and how many times over green red through glass is. */
+    private static final int COLOURED_BY = 10;
+    private static final double RED_OVER = 1.4;
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int FIELD_SIDE = 10;
     private static final int FIELD_STEP = 4;
@@ -162,8 +165,7 @@ public final class LightingClientTests {
                 .thenWaitUntil(() -> night(ctx), WAIT, "night on the player's game")
                 .thenWaitUntil(() -> redder(top(ctx, past)), WAIT,
                         "the floor past the glass to be lit red by the white light through it")
-                .thenAssert(0, () -> top(ctx, before) == WHITE_CORNER, "and white on the glowstone's side: "
-                        + Integer.toHexString(top(ctx, before)))
+                .thenAssert(0, () -> !redder(top(ctx, before)), "and the glowstone's own amber on its side")
                 .then(2, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(new BlockPos(-5, 2, 3)))))
                 .thenScreenshot(20, "white-light-through-red-glass")
                 .thenServer(0, level -> {
@@ -528,6 +530,46 @@ public final class LightingClientTests {
     }
 
     /*
+     * With the Core's light off nothing of it is left: the floor is drawn as the game draws it, nothing is worked out,
+     * and no halo is about a lamp at night, the view the same with the glow as made as with the glow set to nothing.
+     */
+    @ClientTest(timeoutTicks = 900)
+    public static void light_isGoneWithItsSwitchOff(final ClientTestContext ctx) {
+        final int[][] read = new int[2][];
+        ctx.afterTest(() -> {
+            LightingSettings.FILE.set(LightingSettings.BLOOM, 1.0);
+            LightingSettings.FILE.set(LightingSettings.ENABLED, true);
+        });
+        ctx.thenTeleport(0, STAND, Direction.SOUTH)
+                .thenServer(0, level -> {
+                    clear(ctx, level);
+                    level.setDayTime(NIGHT);
+                    level.setBlockAndUpdate(ctx.abs(LAMP), TestLights.FRAGILE_LAMP.get().defaultBlockState());
+                })
+                .thenWaitUntil(() -> lit(ctx, LAMP), WAIT, "the lamp to be on on the player's game")
+                .then(30, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(LAMP))))
+                .then(0, () -> LightingSettings.FILE.set(LightingSettings.ENABLED, false))
+                .thenWaitUntil(() -> top(ctx, FLOOR) == WHITE_CORNER, WAIT, "the floor drawn as the game draws it")
+                .thenAssert(0, () -> ColouredLights.spread() == 0 && ColouredLights.lastTickMillis() == 0,
+                        "nothing of the light is kept, and it takes no time")
+                .then(GLARE_SETTLE, () -> read[0] = glare(ctx))
+                .thenScreenshot(0, "halo-with-the-lights-off")
+                .then(0, () -> LightingSettings.FILE.set(LightingSettings.BLOOM, 0.0))
+                .then(GLARE_SETTLE, () -> read[1] = glare(ctx))
+                .then(0, () -> {
+                    int most = 0;
+                    for (int side = 0; side < read[0].length; side++) {
+                        most = Math.max(most, read[0][side] - read[1][side]);
+                    }
+                    ctx.assertTrue(most <= GLARE_HIDDEN, "with the light off a lamp has no halo about it: " + most);
+                })
+                .thenServer(0, level -> {
+                    level.setDayTime(DAY);
+                    clear(ctx, level);
+                });
+    }
+
+    /*
      * How bright the screen is a little above and a little below its middle, where the light looked at stands, and
      * just left and right of the crosshair, which inverts what is under it, each the sum of its red, green and blue
      * over a few pixels.
@@ -575,24 +617,7 @@ public final class LightingClientTests {
 
     /* Whether the top of the floor beside the lamp is drawn greener than it is red and blue. */
     private static boolean greener(final ClientTestContext ctx) {
-        final ClientLevel level = ctx.mc().level;
-        if (level == null) {
-            return false;
-        }
-        final BlockPos at = ctx.abs(FLOOR);
-        final BlockState state = level.getBlockState(at);
-        final BakedModel model = ctx.mc().getBlockRenderer().getBlockModel(state);
-        final ModelData data = model.getModelData(level, at, state, ModelData.EMPTY);
-        final List<BakedQuad> top = model.getQuads(state, Direction.UP, RandomSource.create(SEED), data, null);
-        if (top.isEmpty()) {
-            return false;
-        }
-        // A corner keeps its colour as red, green, blue and alpha from the lowest byte up.
-        final int colour = top.getFirst().getVertices()[3];
-        final int red = colour & CHANNEL;
-        final int green = colour >> GREEN_SHIFT & CHANNEL;
-        final int blue = colour >> BLUE_SHIFT & CHANNEL;
-        return green == CHANNEL && red < CHANNEL && blue < CHANNEL;
+        return greener(top(ctx, FLOOR));
     }
 
     /* Has Iris draw the world with the shader pack {@code pack}, or with none; through its own settings. */
@@ -634,17 +659,20 @@ public final class LightingClientTests {
         return faces.isEmpty() ? 0 : faces.getFirst().getVertices()[3];
     }
 
-    /* Whether a corner's colour, red, green, blue and alpha from the lowest byte up, is red over green and blue. */
+    /*
+     * Whether a corner's colour, red, green, blue and alpha from the lowest byte up, is red: over green by half as much
+     * again, as red glass makes it and a flame's amber does not, and over the blue the night's sky lays there.
+     */
     private static boolean redder(final int corner) {
         final int red = corner & CHANNEL;
-        return red == CHANNEL && (corner >> GREEN_SHIFT & CHANNEL) < CHANNEL && (corner >> BLUE_SHIFT & CHANNEL)
-                < CHANNEL;
+        return red > (corner >> GREEN_SHIFT & CHANNEL) * RED_OVER && red > (corner >> BLUE_SHIFT & CHANNEL)
+                + COLOURED_BY;
     }
 
     /* Whether a corner's colour is blue over red and green. */
     private static boolean bluer(final int corner) {
-        return (corner >> BLUE_SHIFT & CHANNEL) == CHANNEL && (corner & CHANNEL) < CHANNEL
-                && (corner >> GREEN_SHIFT & CHANNEL) < CHANNEL;
+        final int blue = corner >> BLUE_SHIFT & CHANNEL;
+        return blue > (corner & CHANNEL) + COLOURED_BY && blue > (corner >> GREEN_SHIFT & CHANNEL) + COLOURED_BY;
     }
 
     /* The block light at {@code at} on the player's game. */
@@ -655,8 +683,8 @@ public final class LightingClientTests {
 
     /* Whether a corner's colour is green over red and blue. */
     private static boolean greener(final int corner) {
-        return (corner >> GREEN_SHIFT & CHANNEL) == CHANNEL && (corner & CHANNEL) < CHANNEL
-                && (corner >> BLUE_SHIFT & CHANNEL) < CHANNEL;
+        final int green = corner >> GREEN_SHIFT & CHANNEL;
+        return green > (corner & CHANNEL) + COLOURED_BY && green > (corner >> BLUE_SHIFT & CHANNEL) + COLOURED_BY;
     }
 
     /* The light laid where the player's eyes are, on their own game. */

@@ -8,6 +8,7 @@
 package dev.jstech.tests.clienttest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.ExaProcessors;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.block.AsicBlock;
 import dev.jstech.computers.block.MiningComputerBlock;
@@ -22,6 +23,7 @@ import dev.jstech.computers.gui.layout.AsicLayout;
 import dev.jstech.computers.gui.layout.Printer3DLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.menu.MiningComputerMenu;
 import dev.jstech.computers.teracoin.FoundBlock;
 import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.TeracoinChain;
@@ -34,6 +36,7 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import java.util.List;
 import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.random.RandomGenerator;
@@ -65,6 +68,10 @@ public final class TeracoinMachinesClientTests {
     private static final BlockPos PLAYER = new BlockPos(5, 2, 5);
     /* The computer the printer links to, beside it. */
     private static final BlockPos COMPUTER = MACHINE.east();
+    /* How the player is turned to look at a rig from beside its front and beside its back, and how far down. */
+    private static final float WATCH_FRONT = 146F;
+    private static final float WATCH_BACK = -34F;
+    private static final float WATCH_DOWN = 22F;
     private static final int COPIES = 12;
     private static final RandomGenerator RANDOM = new SplittableRandom();
 
@@ -84,22 +91,34 @@ public final class TeracoinMachinesClientTests {
     @ClientTest(timeoutTicks = 900)
     public static void rig_transition_showsItsCardsOnItsRisers(final ClientTestContext ctx) {
         rig(ctx, new Rig(ComputingModule.MINING_COMPUTER_TRANSITION, HardwareItems.MOTHERBOARD_MNG_TRANSITION,
-                HardwareItems.CPU_INTEGRA_PENTIX_D_805, HardwareItems.RAM_DDR2_1024, HardwareItems.PSU_500B,
-                HardwareItems.MINING_RISER_TRANSITION, HardwareItems.GPU_VERTEX_7600_GT), "rig-transition");
+                HardwareItems.CPU_INTEGRA_PENTIX_D_805, HardwareItems.RAM_DDR2_1024, HardwareItems.PSU_500B, 2,
+                HardwareItems.MINING_RISER_TRANSITION, List.of(HardwareItems.GPU_VERTEX_8800_GT,
+                HardwareItems.GPU_RADIANCE_HD_5870)), "rig-transition");
     }
 
     @ClientTest(timeoutTicks = 900)
     public static void rig_standard_showsItsCardsOnItsRisers(final ClientTestContext ctx) {
         rig(ctx, new Rig(ComputingModule.MINING_COMPUTER_STANDARD, HardwareItems.MOTHERBOARD_MNG_STANDARD,
-                HardwareItems.CPU_INTEGRA_PENTIX_G3258, HardwareItems.RAM_DDR3_4096, HardwareItems.PSU_850G,
-                HardwareItems.MINING_RISER_STANDARD, HardwareItems.GPU_VERTEX_GT_730), "rig-standard");
+                HardwareItems.CPU_INTEGRA_PENTIX_G3258, HardwareItems.RAM_DDR3_4096, HardwareItems.PSU_850G, 3,
+                HardwareItems.MINING_RISER_STANDARD, List.of(HardwareItems.GPU_VERTEX_GTX_1080,
+                HardwareItems.GPU_VERTEX_GTX_1060)), "rig-standard");
     }
 
     @ClientTest(timeoutTicks = 900)
     public static void rig_advanced_showsItsCardsOnItsRisers(final ClientTestContext ctx) {
         rig(ctx, new Rig(ComputingModule.MINING_COMPUTER_ADVANCED, HardwareItems.MOTHERBOARD_MNG_ADVANCED,
-                HardwareItems.CPU_INTEGRA_PENTIX_G4560, HardwareItems.RAM_DDR4_8192, HardwareItems.PSU_1000G,
-                HardwareItems.MINING_RISER_ADVANCED, HardwareItems.GPU_RADIANCE_RX_550), "rig-advanced");
+                HardwareItems.CPU_INTEGRA_PENTIX_G4560, HardwareItems.RAM_DDR4_8192, HardwareItems.PSU_1200P, 4,
+                HardwareItems.MINING_RISER_ADVANCED, List.of(HardwareItems.GPU_RADIANCE_RX_6900_XT,
+                HardwareItems.GPU_VERTEX_RTX_3080)), "rig-advanced");
+    }
+
+    @ClientTest(timeoutTicks = 900)
+    public static void rig_exa_showsItsCardsOnItsRisers(final ClientTestContext ctx) {
+        rig(ctx, new Rig(ComputingModule.MINING_COMPUTER_EXA, HardwareItems.MOTHERBOARD_MNG_EXA,
+                ExaProcessors.CPU_INTEGRA_CENTRO_ULTRA_C5_4650K, HardwareItems.RAM_DDR5_32768,
+                HardwareItems.PSU_1600P, 4,
+                HardwareItems.MINING_RISER_EXA, List.of(HardwareItems.GPU_VERTEX_RTX_5090,
+                HardwareItems.GPU_RADIANCE_RX_9070_XT)), "rig-exa");
     }
 
     @ClientTest(timeoutTicks = 1500)
@@ -154,7 +173,10 @@ public final class TeracoinMachinesClientTests {
                 .thenAwaitNoScreen(SCREEN_WAIT);
     }
 
-    /* A rig of one age with its board, memory, supply and disk, every riser seated, four of them carrying a card. */
+    /*
+     * A rig of one age with its board, memory, supplies and disk, every riser in with a card on it, running: its
+     * window with every supply giving and with one of them out, and the rig itself from its front and from its back.
+     */
     private static void rig(final ClientTestContext ctx, final Rig parts, final String label) {
         // An empty inventory under the window, as its mock draws it; another test may have left something in it.
         ctx.thenServer(0, level -> ctx.serverPlayer().getInventory().clearContent())
@@ -170,35 +192,68 @@ public final class TeracoinMachinesClientTests {
                     rig.getHardware().setStackInSlot(MiningComputerBlockEntity.PSU_SLOT, stack(parts.psu()));
                     rig.getHardware().setStackInSlot(MiningComputerBlockEntity.DISK_SLOT,
                             new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500)));
+                    for (int place = 1; place < parts.supplies(); place++) {
+                        rig.supplies().setStackInSlot(place - 1, stack(parts.psu()));
+                    }
                     for (int i = 0; i < rig.riserCount(); i++) {
                         rig.risers().setStackInSlot(i, stack(parts.riser()));
-                    }
-                    for (int i = 0; i < Math.min(4, rig.riserCount()); i++) {
-                        final TextKey refused = rig.seatRefusal(i, stack(parts.card()));
+                        final ItemStack card = stack(parts.cards().get(i % parts.cards().size()));
+                        final TextKey refused = rig.seatRefusal(i, card);
                         if (refused != null) {
                             throw new IllegalStateException("the card is refused riser " + i + ": "
                                     + GameText.resolve(refused));
                         }
-                        rig.seat(i, stack(parts.card()));
+                        rig.seat(i, card);
                     }
+                    rig.togglePower();
                 })
-                .thenWaitUntilServer(level -> rigAt(ctx, level).seatedCards() == Math.min(4, rigAt(ctx, level)
-                        .riserCount()), SCREEN_WAIT, "four cards to stand on the rig's risers", level -> {
+                .thenWaitUntilServer(level -> rigAt(ctx, level).isRunning() && rigAt(ctx, level).seatedCards()
+                        == rigAt(ctx, level).riserCount(), SCREEN_WAIT, "the rig to run with a card on every riser",
+                        level -> {
                             final MiningComputerBlockEntity rig = rigAt(ctx, level);
                             return "risers=" + rig.riserCount() + " riser0=" + rig.hasRiser(0) + " card0="
-                                    + rig.cardOn(0) + " part0=" + rig.cardPart(0) + " off=" + rig.switchedOff();
+                                    + rig.cardOn(0) + " valid=" + rig.buildValid() + " power=" + rig.sharing();
                         })
+                .thenTeleport(SETTLE, PLAYER, Direction.NORTH)
+                .thenWaitUntil(() -> ctx.mc().level.getBlockEntity(ctx.abs(MACHINE)) instanceof
+                                MiningComputerBlockEntity rig && rig.visualRunning(), SCREEN_WAIT,
+                        "the client to see the rig run")
+                .then(SETTLE, () -> ctx.mc().getToasts().clear())
+                .thenServer(0, level -> look(ctx, level, MACHINE.offset(2, 0, 3), WATCH_FRONT))
+                .thenScreenshot(SHOWN, label + "-front")
+                .thenServer(0, level -> look(ctx, level, MACHINE.offset(-2, 0, -3), WATCH_BACK))
+                .thenScreenshot(SHOWN, label + "-back")
                 .thenTeleport(SETTLE, PLAYER, Direction.NORTH)
                 .thenServer(SETTLE, level -> MiningComputerBlock.open(ctx.serverPlayer(), ctx.abs(MACHINE),
                         (MiningComputerBlockEntity) level.getBlockEntity(ctx.abs(MACHINE))))
                 .thenAwaitScreen(MiningComputerScreen.class, SCREEN_WAIT)
                 // The screen's slots fill the client's copy of the rig; its cards, on no slot, must stay on it.
-                .thenWaitUntil(() -> ctx.screen(MiningComputerScreen.class).getMenu().seatedCards() == 4,
-                        SCREEN_WAIT, "the screen to show the four cards on the risers")
+                .thenWaitUntil(() -> menu(ctx).cardsFed() == menu(ctx).riserCount(), SCREEN_WAIT,
+                        "the screen to show every card with its watts", () -> "it shows " + menu(ctx).cardsFed()
+                                + " of " + menu(ctx).riserCount() + ", " + menu(ctx).power())
                 .then(SETTLE, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SHOWN, label)
+                .thenServer(0, level -> rigAt(ctx, level).supplies().setStackInSlot(parts.supplies() - 2,
+                        ItemStack.EMPTY))
+                .thenWaitUntil(() -> menu(ctx).silentSupply() == parts.supplies() - 1, SCREEN_WAIT,
+                        "the screen to tell which supply gives nothing", () -> "it tells of "
+                                + menu(ctx).silentSupply())
+                .thenScreenshot(SHOWN, label + "-supply-out")
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
-                .thenAwaitNoScreen(SCREEN_WAIT);
+                .thenAwaitNoScreen(SCREEN_WAIT)
+                .thenServer(0, level -> look(ctx, level, MACHINE.offset(2, 0, 3), WATCH_FRONT))
+                .thenScreenshot(SHOWN, label + "-front-supply-out");
+    }
+
+    private static MiningComputerMenu menu(final ClientTestContext ctx) {
+        return ctx.screen(MiningComputerScreen.class).getMenu();
+    }
+
+    /* Stands the player at {@code from}, looking down at the machine. */
+    private static void look(final ClientTestContext ctx, final ServerLevel level, final BlockPos from,
+                             final float turned) {
+        final BlockPos at = ctx.abs(from);
+        ctx.serverPlayer().teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, turned, WATCH_DOWN);
     }
 
     /*
@@ -265,7 +320,7 @@ public final class TeracoinMachinesClientTests {
 
     /* The parts of a rig of one age. */
     private record Rig(BlockEntry<MiningComputerBlock> block, DeferredItem<Item> board, DeferredItem<Item> cpu,
-                       DeferredItem<Item> ram, DeferredItem<Item> psu, DeferredItem<? extends Item> riser,
-                       DeferredItem<Item> card) {
+                       DeferredItem<Item> ram, DeferredItem<Item> psu, int supplies,
+                       DeferredItem<? extends Item> riser, List<DeferredItem<Item>> cards) {
     }
 }

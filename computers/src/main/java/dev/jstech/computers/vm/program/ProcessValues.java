@@ -15,6 +15,8 @@ import dev.jstech.computers.vm.system.PropertySpec;
 import dev.jstech.computers.vm.system.SigmaCosts;
 import dev.jstech.computers.vm.system.SystemApi;
 import dev.jstech.computers.vm.system.TypeSpec;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,7 @@ import java.util.Map;
  * value the system declares as the process's on the side of the type it is read from, or one of the core's, and that is
  * checked when the bindings are made.
  */
+@TextHolder
 final class ProcessValues {
 
     /**
@@ -42,6 +45,9 @@ final class ProcessValues {
 
     /** The namespace a program's windows and widgets are declared in. */
     private static final String UI = "System.UI";
+    private static final String CONSOLE = "Console";
+    private static final TextKey NOT_A_COLOUR = TextKey.of("jsc.vm.process_values.not_a_colour",
+            "%s is not a colour of the console: use one of ConsoleColor's, write one as #RRGGBB, or name one of these: %s");
 
     private static final Map<MemberId, Binding> BINDINGS = build();
 
@@ -82,6 +88,12 @@ final class ProcessValues {
         for (final String isa : SystemApi.ISAS) {
             onType(bindings, "Isa", isa, (process, target, line) -> named(process, "Isa", isa, line));
         }
+        for (final SystemApi.KeyName key : SystemApi.KEYS) {
+            onType(bindings, "Keys", key.name(), (process, target, line) -> key.code());
+        }
+        console(bindings);
+        onType(bindings, "Math", "PI", (process, target, line) -> Math.PI);
+        onType(bindings, "Math", "E", (process, target, line) -> Math.E);
         onType(bindings, "Memory", "Refuse", (process, target, line) -> SystemApi.MEMORY_REFUSE);
         onType(bindings, "Memory", "GoDown", (process, target, line) -> SystemApi.MEMORY_GO_DOWN);
         onType(bindings, "Processes", "Current", (process, target, line) -> process.selfToken(line));
@@ -132,6 +144,46 @@ final class ProcessValues {
             }
         }
         return Map.copyOf(bindings);
+    }
+
+    /*
+     * The terminal's glass as the program reads and sets it: its size, where the cursor is and whether it shows, and
+     * the two colours what is printed next is in. Setting one of them gives the program the glass, as moving the
+     * cursor does; reading them does not.
+     */
+    private static void console(final Map<MemberId, Binding> bindings) {
+        for (final SystemApi.ColourName one : SystemApi.COLOURS) {
+            onType(bindings, "ConsoleColor", one.name(), (process, target, line) ->
+                    process.heap().text(one.colour(), line));
+        }
+        onType(bindings, CONSOLE, "KeyAvailable", (process, target, line) -> process.glass().hasKey());
+        onType(bindings, CONSOLE, "WindowWidth", (process, target, line) -> SystemScreen.COLUMNS);
+        onType(bindings, CONSOLE, "WindowHeight", (process, target, line) -> SystemScreen.ROWS);
+        onType(bindings, CONSOLE, "CursorLeft", (process, target, line) -> process.glass().drawing()
+                ? process.glass().screen().cursorAt()[0] : process.openLine().length());
+        onType(bindings, CONSOLE, "CursorTop", (process, target, line) -> process.glass().drawing()
+                ? process.glass().screen().cursorAt()[1]
+                : Math.min(SystemScreen.ROWS - 1, process.consoleText().size()));
+        setOnType(bindings, "CursorVisible", (process, target, line) -> process.glass().cursorShown(),
+                (process, target, value, line) -> {
+                    process.takeGlass();
+                    process.glass().showCursor(Boolean.TRUE.equals(value));
+                });
+        setOnType(bindings, "ForegroundColor", (process, target, line) -> colour(process, true, line),
+                (process, target, value, line) -> choose(process, true, value, line));
+        setOnType(bindings, "BackgroundColor", (process, target, line) -> colour(process, false, line),
+                (process, target, value, line) -> choose(process, false, value, line));
+    }
+
+    private static String colour(final Process process, final boolean letters, final int line) {
+        final SystemScreen on = process.glass().screen();
+        return process.heap().text(on != null ? on.called(letters) : SystemScreen.startingColour(letters), line);
+    }
+
+    private static void choose(final Process process, final boolean letters, final Object value, final int line) {
+        if (!process.takeGlass().colour(letters, String.valueOf(value))) {
+            throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NOT_A_COLOUR.with(value, SystemScreen.names()));
+        }
     }
 
     /**
@@ -195,6 +247,16 @@ final class ProcessValues {
                     owner + "." + name + " is not a value the system declares as the process's");
         }
         add(bindings, new Binding(new MemberId(owner, name, List.of()), read, null, true));
+    }
+
+    /** The same for a value of the console, which a program sets as well. */
+    private static void setOnType(final Map<MemberId, Binding> bindings, final String name, final IProcessValue read,
+                                  final IProcessWrite write) {
+        final MemberId id = new MemberId(CONSOLE, name, List.of());
+        if (!(SystemApi.member(CONSOLE, name, List.of()) instanceof PropertySpec value) || !value.writable()) {
+            throw new IllegalStateException(id.describe() + " is not a value the system lets a program set");
+        }
+        add(bindings, new Binding(id, read, write, true));
     }
 
     /** Binds a value the system declares as the process's, read from an object of the type. */

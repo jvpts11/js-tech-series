@@ -43,6 +43,7 @@ import dev.jstech.computers.block.WorkstationComputerBlock;
 import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.block.QuinceCraftingComputerBlock;
 import dev.jstech.computers.block.QuinceMainframeBlock;
+import dev.jstech.computers.block.SubframeBlock;
 import dev.jstech.computers.block.QuinceWanGatewayBlock;
 import dev.jstech.computers.block.Printer3DBlock;
 import dev.jstech.computers.block.PrinterBlock;
@@ -90,6 +91,7 @@ import dev.jstech.computers.blockentity.ServerRackPartBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.blockentity.SmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
+import dev.jstech.computers.blockentity.SubframeBlockEntity;
 import dev.jstech.computers.blockentity.SunRayBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
@@ -136,6 +138,7 @@ import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.item.MainframeBlockItem;
+import dev.jstech.computers.item.SubframeBlockItem;
 import dev.jstech.computers.item.MiningComputerBlockItem;
 import dev.jstech.computers.item.PrintedPaperItem;
 import dev.jstech.computers.item.ColdkeyItem;
@@ -239,9 +242,10 @@ public final class ComputingModule {
 
     /**
      * How a rack cabinet sits in an item slot: 3 blocks tall is its longest side, and its model spans
-     * x -1.5..0.5, y 0..3, z -0.5..1.5 blocks around the origin, so its middle moves by this much.
+     * x -0.5..1.5, y 0..3, z -0.5..1.5 blocks around the origin as it is drawn (its file has x the other way), so its
+     * middle moves by this much.
      */
-    private static final CabinetBlockItem.Fit RACK_FIT = new CabinetBlockItem.Fit(48.0F, 0.5F, -1.5F, -0.5F);
+    private static final CabinetBlockItem.Fit RACK_FIT = new CabinetBlockItem.Fit(48.0F, -0.5F, -1.5F, -0.5F);
     /** A rack's parts shown only when fitted or lit: the units seated in its rows and its light bars. */
     private static final List<String> RACK_FITTED = List.of("row_", "lightbar_");
     /**
@@ -249,13 +253,13 @@ public final class ComputingModule {
      * y 0..2, z -0.5..1.5 blocks around the origin, so its middle moves by this much.
      */
     private static final CabinetBlockItem.Fit TANK_FIT = new CabinetBlockItem.Fit(48.0F, 0.0F, -1.0F, -0.5F);
-    /** The tank's parts shown only when in use: its seated servers, its fluids and what boils in them. */
-    private static final List<String> TANK_FITTED = List.of("seat_", "fluid_", "vapour", "condenser", "bubbles_");
+    /** The tank's parts shown only when in use: its seated servers. */
+    private static final List<String> TANK_FITTED = List.of("seat_");
     /**
      * How a Floor Server sits in an item slot: 2 blocks wide and deep is its longest side, and its model spans
-     * x -1.5..0.5, y 0..1, z -0.5..1.5 blocks around the origin, so its middle moves by this much.
+     * x -0.5..1.5, y 0..1, z -0.5..1.5 blocks around the origin as it is drawn, so its middle moves by this much.
      */
-    private static final CabinetBlockItem.Fit FLOOR_SERVER_FIT = new CabinetBlockItem.Fit(32.0F, 0.5F, -0.5F, -0.5F);
+    private static final CabinetBlockItem.Fit FLOOR_SERVER_FIT = new CabinetBlockItem.Fit(32.0F, -0.5F, -0.5F, -0.5F);
 
     /**
      * How a device's body (an encoder, a drive) sits in an item slot: the body is one full block (x -0.5..0.5,
@@ -501,6 +505,26 @@ public final class ComputingModule {
                     TRANSITION_MAINFRAME, ADVANCED_MAINFRAME, QUINCE_MAINFRAME_TRANSITION, QUINCE_MAINFRAME_STANDARD,
                     QUINCE_MAINFRAME_ADVANCED, STARFLARE_MAINFRAME, HYPERDOME_MAINFRAME, HYPERDOME_2_MAINFRAME,
                     EXA_MAINFRAME);
+
+    /*
+     * Subframes (computers/docs/design/computers.md): the computers made to lend to the Mainframe, one for each era, a
+     * 1x2x2 cabinet drawn as one model by the origin; their other blocks are the Mainframe's part block.
+     */
+    public static final BlockEntry<SubframeBlock> SUBFRAME =
+            subframe("subframe", HardwareEra.STANDARD).named("Subframe").register();
+    public static final BlockEntry<SubframeBlock> VINTAGE_SUBFRAME =
+            subframe("vintage_subframe", HardwareEra.VINTAGE).named("Vintage Subframe").register();
+    public static final BlockEntry<SubframeBlock> LEGACY_SUBFRAME =
+            subframe("legacy_subframe", HardwareEra.LEGACY).named("Legacy Subframe").register();
+    public static final BlockEntry<SubframeBlock> TRANSITION_SUBFRAME =
+            subframe("transition_subframe", HardwareEra.TRANSITION).named("Transition Subframe").register();
+    public static final BlockEntry<SubframeBlock> ADVANCED_SUBFRAME =
+            subframe("advanced_subframe", HardwareEra.ADVANCED).named("Advanced Subframe").register();
+    public static final BlockEntry<SubframeBlock> EXA_SUBFRAME =
+            subframe("exa_subframe", HardwareEra.EXA).named("Exa Subframe").register();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SubframeBlockEntity>> SUBFRAME_BE =
+            CONTENT.blockEntity("subframe", SubframeBlockEntity::new, SUBFRAME, VINTAGE_SUBFRAME, LEGACY_SUBFRAME,
+                    TRANSITION_SUBFRAME, ADVANCED_SUBFRAME, EXA_SUBFRAME);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainframePartBlockEntity>>
             MAINFRAME_PART_BE = CONTENT.blockEntity("mainframe_part", MainframePartBlockEntity::new, MAINFRAME_PART);
 
@@ -2118,6 +2142,17 @@ public final class ComputingModule {
                 .properties(ComputingModule::mainframeProperties).look(MAINFRAME_BODY)
                 .geo(ComputingLooks.MAINFRAME)
                 .item((block, properties) -> new MainframeBlockItem(block, properties, id))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE)
+                .tab(shelf(Shelf.MAINFRAMES, era));
+    }
+
+    /* The Subframe of {@code era}, {@code id} as its cabinet's model is named. */
+    private static BlockBuilder<SubframeBlock> subframe(final String id, final Era era) {
+        OwnComputers.computer(id, MainframeBlockEntity.subframe(era));
+        return CONTENT.block(id, properties -> new SubframeBlock(properties, era))
+                .properties(ComputingModule::mainframeProperties).look(MAINFRAME_BODY)
+                .geo(ComputingLooks.SUBFRAME)
+                .item((block, properties) -> new SubframeBlockItem(block, properties, id))
                 .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .tab(shelf(Shelf.MAINFRAMES, era));
     }

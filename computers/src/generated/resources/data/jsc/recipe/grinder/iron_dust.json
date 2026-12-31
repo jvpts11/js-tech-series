@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     }
   ],
   "outputs": [

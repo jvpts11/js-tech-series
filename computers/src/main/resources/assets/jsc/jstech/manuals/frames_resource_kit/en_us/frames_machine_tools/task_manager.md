@@ -25,7 +25,7 @@ Table: The Task Manager on each edition
 ## Ending a program or a process
 
 1. Click the row of the program or the process.
-2. Press End Task. In the process list of Frames XP and Frames 7 the button reads End Process.
+2. Press End Task, or the [[Delete]] key. In the process list of Frames XP and Frames 7 the button reads End Process.
 3. Look at the list: the row is gone.
 
 Ending a window closes that program, and what was not saved in it is lost. Ending a process stops the script or the service it names. End Task is grey while no such row is selected.
@@ -58,7 +58,7 @@ On Frames XP and Frames 7 the page also shows the PF Usage graph, which is the m
 
 From Frames 10 on, the Memory page goes further. It draws the memory in use and the committed memory, and lists In use, Available, Committed against its limit, and the Page file with its size and how much of it is used, or none. Under that comes a list headed In the page file: each program that has part of itself there, and how fast that part runs.
 
-The GPU page, from Frames 10 on, shows the load of the graphics card, its four engines (3D, Copy, Video Decode and Compute), its video memory, and what uses it. A computer with no graphics says "This computer has no graphics."
+The GPU page, from Frames 10 on, shows the load of the graphics card, its four engines (3D, Copy, Video Decode and Compute), its video memory, and what uses it. Every window takes a little of that memory, a game or a program that draws takes more, and a model being served takes the most. A computer with no graphics says "This computer has no graphics."
 
 ## Networking and power
 

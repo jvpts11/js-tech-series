@@ -76,7 +76,8 @@ small, a hot rack), not bad luck: whoever sizes power supplies well almost never
   a coil whine.
 - **Failure:** at 100% the power supply **fails**. The computer shuts down suddenly, the way it does on a power loss
   (below), and doesn't start again ("PSU failure") until the supply is replaced. The item becomes "Failed" and can't be
-  repaired (J's Industrial may recycle it).
+  repaired. Crushed in the chain's Crusher it gives part of its metal back: iron dust from its case, copper from its
+  windings and, now and then, aluminium and tin. A supply with two units gives twice as much.
 - **Redundancy:** the MF ServerPSU 3000P (Redundant) has two units, each with its own wear, sharing the load. When one
   fails, the other takes the whole load without shutting anything down, and wears faster for it; the Device Manager and
   the window show "1 of 2 units failed". The server only shuts down with both failed. Redundancy protects against a
@@ -165,6 +166,10 @@ on. The next light blinks while the battery charges.
   capacity is the notebook's, its wear its own, by cycles, as a power supply's. The item shows two bars, its wear and
   its charge. Its draw comes from the notebook's parts; its life rises by era, from an hour or two in the Vintage to
   fifteen and more in the Advanced, with the neural processor's efficiency ([Computers](computers.md)).
+- **Its power mode** says how the notebook spends its battery: Saver works at 60% of its clock on 45% of its power,
+  Balanced at its clock, Best at 110% on 130%, and hotter. It is chosen in the pane that opens from the battery beside
+  the clock, in the settings or with `config powermode`, and it holds on the charger too. The pane also tells how full
+  the battery is and how long it lasts at what is being spent.
 - **The charger** is a brick on the desk, a power line's cable into its back and its cord, taken in hand, plugged into
   one notebook within three blocks, on a desk or a dock: nothing charges by being near. It runs an awake notebook and
   charges its battery, awake or asleep, and lets go of a notebook picked up or gone. One an era: 45, 72, 90, 65, 100

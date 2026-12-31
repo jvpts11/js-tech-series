@@ -22,7 +22,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:sulfur_dust"
+      "tag": "c:dusts/sulfur"
     }
   ],
   "matter_inputs": [

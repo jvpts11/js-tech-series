@@ -10,12 +10,15 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.SoundOutput;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.NotebookBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.client.MonitorFrame;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.gui.DroidixStyle;
+import dev.jstech.computers.gui.UnixStyle;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
@@ -23,18 +26,22 @@ import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.operation.payload.crash.PartitionPayload;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
+import dev.jstech.computers.operation.payload.WindowChangesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.MachinePowerPayload;
 import dev.jstech.computers.operation.payload.RequestDesktopFilesPayload;
 import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
+import dev.jstech.computers.operation.payload.UiWindowPayload;
+import dev.jstech.computers.operation.payload.desktop.SetupOfferPayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.SolarixFamily;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramLoading;
@@ -42,11 +49,11 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.QuincePartitions;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.WorkspaceSet;
-import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.fs.SystemLayout;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystems;
+import dev.jstech.computers.os.work.GraphicsLoad;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.client.motion.MotionClock;
@@ -55,6 +62,7 @@ import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.motion.MotionScope;
 import dev.jstech.core.motion.Rhythm;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -96,6 +104,9 @@ final class DesktopState {
     /** The on-disk desktop folder (Users/Public/Desktop on the DOS family, home/player/Desktop on POSIX). */
     private final String desktopDir;
     private final DesktopTheme theme;
+    /** What a Frames server wears over the desktop it shares, or null on any other system. */
+    @Nullable
+    private final ServerLook server;
     /** How the owner chose this desktop should look, and the skin that dresses it. */
     private final DesktopPrefs prefs;
     /** The window manager: the windows, back to front, and the workspace that is up. */
@@ -122,6 +133,8 @@ final class DesktopState {
     private final PanelTray tray = new PanelTray(this);
     /** The volume control the speaker in that corner opens, in the form this desktop gives it. */
     private final VolumePopup volumePopup = new VolumePopup(this);
+    /** What a notebook's battery on the panel opens. */
+    private final BatteryPane batteryPane = new BatteryPane(this);
     /** The Wi-Fi picker its network icon, or Quince's AirPort, opens, in the form this desktop gives it. */
     private final WifiPopup wifiPopup = new WifiPopup(this);
     /*
@@ -167,6 +180,7 @@ final class DesktopState {
     /** The panel and the menu of a desktop a player wrote. */
     private final PlayerShell playerShell = new PlayerShell(this);
     private final DroidixShell droidixShell = new DroidixShell(this);
+    private final UnixShell unixShell = new UnixShell(this);
     private final ChromoShell chromoShell = new ChromoShell(this);
     private final OpenLookShell openLookShell = new OpenLookShell(this);
     private final CtwmShell ctwmShell = new CtwmShell(this);
@@ -217,6 +231,10 @@ final class DesktopState {
      */
     private Set<String> missingRoles = Set.of();
     private Set<String> missingPrograms = Set.of();
+    /** The parts the machine's programs were set up without. */
+    private Set<String> leftOut = Set.of();
+    /** The programs on the machine's disk it cannot run, by id path, and why. */
+    private Map<String, Text> unfit = Map.of();
     /** How many updates the Mirror has for the machine, as it last said. */
     private int updatesWaiting;
     /** The pointer, desktop-local, as the frame being drawn has it, so a menu drawn late in it lights its row. */
@@ -240,6 +258,8 @@ final class DesktopState {
     private String startingKey = "";
     /** How fast this machine loads a program, as it last said; the reference pace until it has. */
     private double loadMbPerSecond = ProgramLoading.REFERENCE_MB_PER_SECOND;
+    /** What drawing that takes all of its era's middle card takes of the machine's own, in thousandths. */
+    private int drawingCost = GraphicsLoad.WHOLE;
     /** What the machine's system asks the player to choose from to force quit, its programs paused; empty for none. */
     private List<MemoryAskPayload.Asked> memoryAsk = List.of();
     /**
@@ -269,7 +289,8 @@ final class DesktopState {
         this.panel = chrome != null ? chrome.panelStyle() : PanelStyle.FRAMES_95;
         final OsDef os = OsRegistry.getOs(osId);
         this.desktopDir = SystemLayout.desktopDirFor(os, os == null ? null : OsRegistry.kernelOf(os));
-        this.theme = DesktopTheme.forDesktop(desktopId);
+        this.server = ServerLook.of(osId);
+        this.theme = server == null ? DesktopTheme.forDesktop(desktopId) : server.theme();
         this.prefs = new DesktopPrefs(this, desktopId);
     }
 
@@ -481,9 +502,21 @@ final class DesktopState {
         return prefs.skin().transitionForm();
     }
 
+    /** Whether this is GNOME as the Transition had it: GNOME 2 with its two panels, or Sun's Java Desktop with one. */
+    boolean clearlooks() {
+        return prefs.skin().form() == OsSkin.Form.CLEARLOOKS;
+    }
+
     /** Whether this is GNOME 2, whose two panels put its menus along the top and its windows along the foot. */
     boolean gnome2() {
-        return prefs.skin().form() == OsSkin.Form.CLEARLOOKS;
+        return clearlooks() && !javaDesktop();
+    }
+
+    /** Whether this is Sun's Java Desktop, the GNOME 2 Solarix shipped with everything on one panel along the foot. */
+    boolean javaDesktop() {
+        final OsDef system = OsRegistry.getOs(osId);
+        return clearlooks() && system != null && system.platform() == Platform.SOLARIX
+                && SolarixFamily.javaDesktop(system.familyRank());
     }
 
     /** Whether this is KDE 4, with its Plasma panel, its Kickoff and its Folder View. */
@@ -498,7 +531,7 @@ final class DesktopState {
      * look says.
      */
     String icons() {
-        if (transitionPanel() || quince()) {
+        if (transitionPanel() || quince() || is(PanelStyle.DROIDIX) || prefs.skin().unixInk() != null) {
             return prefs.skin().iconSet();
         }
         return periodPanel() ? desktopId.getPath() + ProgramIcons.PERIOD_SUFFIX : desktopId.getPath();
@@ -509,7 +542,7 @@ final class DesktopState {
     }
 
     DesktopTheme themeColours() {
-        return theme;
+        return prefs.skin().unixInk() == null ? theme : prefs.unixTheme();
     }
 
     /** How the owner chose this desktop should look, the skin that dresses it, its clock and its era. */
@@ -582,6 +615,15 @@ final class DesktopState {
         return deskMenu;
     }
 
+    /** Where the pointer is, on the desktop. */
+    int hoverX() {
+        return hoverX;
+    }
+
+    int hoverY() {
+        return hoverY;
+    }
+
     /** Whether the pointer is inside that rectangle, which is what decides a highlight. */
     boolean hoverIn(final int x, final int y, final int w, final int h) {
         return hoverX >= x && hoverX < x + w && hoverY >= y && hoverY < y + h;
@@ -634,10 +676,12 @@ final class DesktopState {
 
     /**
      * Whether this desktop has workspaces at all; one that does not keeps everything on the first. CDE has its four
-     * in the Front Panel, KDE 4 its pager and GNOME 2 its switcher on the foot panel.
+     * in the Front Panel, KDE 4 its pager and GNOME 2 its switcher on the foot panel, as Plasma and GNOME after them
+     * have theirs on the panel and in the Overview, and Droidix its desks over every window at once.
      */
     boolean hasWorkspaces() {
-        return is(PanelStyle.CDE) || is(PanelStyle.CTWM) || transitionPanel();
+        return is(PanelStyle.CDE) || is(PanelStyle.CTWM) || is(PanelStyle.DROIDIX) || transitionPanel()
+                || unixShell.active() && !is(PanelStyle.CINNAMON);
     }
 
     /** The arrow at the head of a Front Panel control was pressed: its subpanel comes up, or goes back down. */
@@ -772,9 +816,26 @@ final class DesktopState {
         return missingRoles.contains(role.name().toLowerCase(Locale.ROOT));
     }
 
+    /** What drawing that takes all of its era's middle card takes of the machine's own, in thousandths. */
+    int drawingCost() {
+        return drawingCost;
+    }
+
     /** Whether the executable of the program {@code id} was deleted, so the program no longer opens. */
     boolean programGone(final ResourceLocation id) {
         return missingPrograms.contains(id.toString());
+    }
+
+    /** Why the machine cannot run the program a window of {@code key} is of, or null when it can. */
+    @Nullable
+    Text unfit(final String key) {
+        final ProgramSpec spec = WindowKeys.program(key);
+        return spec == null ? null : unfit.get(spec.id().getPath());
+    }
+
+    /** Whether the machine's copy of {@code program} was set up with that part. */
+    boolean hasPart(final String program, final String part) {
+        return !leftOut.contains(DesktopFilesPayload.part(program, part));
     }
 
     /** What the family of the system the desktop runs on is called: Frames, Linux, Quince. */
@@ -816,6 +877,17 @@ final class DesktopState {
     /** Sets the system's sound all at once, the way a dialog with an OK button does. */
     void applySound(final int volume, final boolean muted, final SoundOutput output) {
         volumePopup.apply(volume, muted, output);
+    }
+
+    /** What a Frames server wears over the desktop it shares with another edition, or null on any other system. */
+    @Nullable
+    ServerLook serverLook() {
+        return server;
+    }
+
+    /** Whether its panel is Frames XP's blue one: XP's own desktop does, and the server that shares it does not. */
+    boolean lunaPanel() {
+        return is(PanelStyle.FRAMES_XP) && server == null;
     }
 
     /** Whether this desktop is drawn in that style, which decides what its panel and launcher look like. */
@@ -871,6 +943,11 @@ final class DesktopState {
     /** The volume control the speaker on the panel opens. */
     VolumePopup volume() {
         return volumePopup;
+    }
+
+    /** What a notebook's battery on the panel opens. */
+    BatteryPane battery() {
+        return batteryPane;
     }
 
     /** The Wi-Fi picker the network icon on the panel opens. */
@@ -970,7 +1047,7 @@ final class DesktopState {
      * top left to the icons of the windows that were put away.
      */
     boolean objectsStandRight() {
-        return is(PanelStyle.CDE) || quince();
+        return is(PanelStyle.CDE) || is(PanelStyle.DROIDIX) || quince();
     }
 
     /** Whether this is one of Quince's desktops, with the menu bar along the top and, from Quince OS X, the Dock. */
@@ -990,6 +1067,21 @@ final class DesktopState {
 
     DroidixShell droidixShell() {
         return droidixShell;
+    }
+
+    /** Shows a part of the panel out, for a picture of the desktop: see {@link OffscreenDesktop#showShell}. */
+    void showShellExample(final String part, final String typed) {
+        if (!unixShell.show(part)) {
+            start.toggle();
+        }
+        for (int i = 0; i < typed.length(); i++) {
+            start.type(typed.charAt(i));
+        }
+    }
+
+    /** The shell of GNOME, KDE Plasma and Cinnamon from the Standard on, active only on those. */
+    UnixShell unixShell() {
+        return unixShell;
     }
 
     ChromoShell chromoShell() {
@@ -1033,7 +1125,8 @@ final class DesktopState {
     boolean menuOrDialogOpen() {
         return start.isOpen() || panelMenu.isOpen() || winX.isOpen() || taskbar.menu().isOpen()
                 || cdeWindowMenu.isOpen() || actionCenter.isOpen() || taskView.isOpen() || notices.popupUp()
-                || power.isOpen() || quinceShell.menuOpen() || wifiPopup.isOpen() || chromoShell.open();
+                || power.isOpen() || quinceShell.menuOpen() || wifiPopup.isOpen() || chromoShell.open()
+                || unixShell.pane() != UnixShell.Pane.NOTHING;
     }
 
     /** The program whose windows the panel's popup is showing, or null while none is up. */
@@ -1072,12 +1165,6 @@ final class DesktopState {
         return installedPrograms().contains(UPDATE_MANAGER) && updatesWaiting() > 0;
     }
 
-    /** Whether the system is Linux Mint, whose Cinnamon wears Mint's mark on its menu button. */
-    boolean wearsMintMark() {
-        final OsDef os = OsRegistry.getOs(osId);
-        return os != null && os.bootSplash() == BootSplash.MINT;
-    }
-
     /** The name people gave this computer, whole; empty when nobody named it. */
     String computerName() {
         return computerName == null ? "" : computerName;
@@ -1103,6 +1190,12 @@ final class DesktopState {
         g.fill(x, y + h - 1, x + w, y + h, color);
         g.fill(x, y, x + 1, y + h, color);
         g.fill(x + w - 1, y, x + w, y + h, color);
+    }
+
+    /** The name of the system the desktop is on, which more than one may share. */
+    String systemName() {
+        final OsDef os = OsRegistry.getOs(osId);
+        return os != null ? os.displayName() : deskName();
     }
 
     /** The desktop's own name, which a launcher carries up its side band. */
@@ -1288,7 +1381,7 @@ final class DesktopState {
      * everywhere else).
      */
     String wallpaperId() {
-        return WallpaperPainter.styleFor(desktopId, platform(), prefs.wallpaper(), prefs.era(), osId).id();
+        return WallpaperPainter.of(this, prefs.wallpaper()).id();
     }
 
     /** The system the desktop is up on, which may hang a picture of its own on it. */
@@ -1312,6 +1405,12 @@ final class DesktopState {
                         final boolean taskbarCentered, final boolean darkMode, final int scale) {
         view.setScalePercent(scale);
         prefs.apply(accent, brightness, clock12h, wallpaper, taskbarCentered, darkMode);
+        refit();
+    }
+
+    /** The desktop has another size, of its scale or of the monitors it is on: no window is left past its edges. */
+    void refit() {
+        layouts.refit();
     }
 
     /** Requests the desktop folder's files so they can be drawn as background icons. */
@@ -1325,6 +1424,16 @@ final class DesktopState {
      */
     void takeWindows(final DesktopWindowsPayload payload) {
         layouts.apply(payload);
+    }
+
+    /** Takes what somebody at the machine did in one of its windows. */
+    void takeChanges(final WindowChangesPayload payload) {
+        layouts.take(payload);
+    }
+
+    /** That the player just did something at the desktop: a key, a click, a turn of the wheel. */
+    void touched() {
+        layouts.touched();
     }
 
     /**
@@ -1376,9 +1485,28 @@ final class DesktopState {
         }
     }
 
-    /** Shows the windows the machine has open, as a monitor's face does, telling the machine nothing back. */
-    void mirrorWindows(final List<OpenWindow> windows, final int workspace) {
+    /**
+     * Shows the windows the machine has open, and over them those the players' own programs have, as a monitor's face
+     * does, telling the machine nothing back.
+     */
+    void mirrorWindows(final List<OpenWindow> windows, final int workspace, final List<UiWindowPayload> programs) {
         layouts.mirror(windows, workspace);
+        for (final UiWindowPayload program : programs) {
+            final SigmaWindowApp app = new SigmaWindowApp(host, program);
+            app.applySkin(prefs.skin());
+            wm.stand(app.key(), app);
+        }
+    }
+
+    /** A disc's setup that asks before it copies: its window opens in place of one left asking. */
+    void takeSetupOffer(final SetupOfferPayload payload) {
+        final DesktopWindow asked = windowFor(SetupWizardApp.KEY);
+        if (asked != null) {
+            wm.close(asked);
+        }
+        final SetupWizardApp wizard = new SetupWizardApp(payload, desktopId);
+        wizard.applySkin(prefs.skin());
+        wm.open(SetupWizardApp.KEY, wizard);
     }
 
     /**
@@ -1387,6 +1515,15 @@ final class DesktopState {
      * of one machine see the same bar, and a desktop opened halfway through picks it up where it is.
      */
     void takeSetup(final SetupProgressPayload payload) {
+        final DesktopWindow asked = windowFor(SetupWizardApp.KEY);
+        // The setup the player chose the parts in shows its own copy.
+        if (asked != null && asked.app() instanceof SetupWizardApp wizard && wizard.accept(payload)) {
+            if (payload.state() == SetupProgressPayload.STATE_DONE) {
+                requestDesktop();
+                FilesApps.refreshAll();
+            }
+            return;
+        }
         final DesktopWindow open = windowFor(SetupApp.KEY);
         final SetupApp app;
         if (open != null && open.app() instanceof SetupApp existing) {
@@ -1411,14 +1548,25 @@ final class DesktopState {
         packageVersions = payload.versions();
         missingRoles = Set.copyOf(payload.missingRoles());
         missingPrograms = Set.copyOf(payload.missingPrograms());
+        leftOut = Set.copyOf(payload.leftOut());
+        final Map<String, Text> cannot = new HashMap<>();
+        payload.unfit().forEach(one -> cannot.put(one.program(), one.why()));
+        unfit = Map.copyOf(cannot);
         loadMbPerSecond = payload.loadMbPerSecond();
+        drawingCost = payload.drawingCost();
         partitions.clear();
         for (final DesktopFilesPayload.WirePartition one : payload.partitions()) {
             partitions.put(one.program(), new QuincePartitions.Partition(one.minimumMb(), one.preferredMb()));
         }
         view.setScalePercent(payload.prefs().scale());
         // The look the machine keeps goes in first, so the skin the choices rebuild is drawn from it.
-        prefs.takeCdeStyle(CdeStyle.parse(payload.cdeStyle()));
+        if (is(PanelStyle.DROIDIX)) {
+            prefs.takeDroidixStyle(DroidixStyle.parse(payload.look()));
+        } else if (is(PanelStyle.GNOME) || is(PanelStyle.KDE) || is(PanelStyle.CINNAMON)) {
+            prefs.takeUnixStyle(UnixStyle.parse(payload.look()));
+        } else {
+            prefs.takeCdeStyle(CdeStyle.parse(payload.look()));
+        }
         prefs.apply(payload.prefs().accent(), payload.prefs().brightness(), payload.prefs().clock12h(),
                 payload.wallpaper(), payload.prefs().taskbarCentered(), payload.prefs().darkMode());
         prefs.takeEffects(payload.prefs().effects());
@@ -1489,11 +1637,14 @@ final class DesktopState {
     }
 
     /**
-     * Tells the machine what the power dialog chose. It is going down, restarting or being left: the desktop closing
-     * after this must not hand its windows back to a machine whose session has just ended.
+     * Tells the machine what the power dialog chose. One going down, restarting or logged off ends its session, and
+     * the desktop closing after this must not hand its windows back to it; one that stands by, or is left to another
+     * person, keeps them.
      */
     void cyclePower(final int action) {
-        layouts.powerCycling();
+        if (action != MachinePowerPayload.ACTION_STAND_BY && action != MachinePowerPayload.ACTION_SWITCH_USER) {
+            layouts.powerCycling();
+        }
         PacketDistributor.sendToServer(new MachinePowerPayload(host, monitorPos, action));
     }
 
@@ -1515,9 +1666,21 @@ final class DesktopState {
         return ClientHosts.at(pos) instanceof IOsHost computer && computer.networkAttached();
     }
 
-    /** How the machine's UPS stands, as its block tells the client, which the tray shows: none without one. */
+    /** The notebook this is the desktop of, as the client knows it; null on any other machine. */
+    @Nullable
+    NotebookBlockEntity notebook() {
+        return ClientHosts.at(host) instanceof NotebookBlockEntity notebook ? notebook : null;
+    }
+
+    /**
+     * What carries the machine when its line fails, which the tray shows: a notebook's own battery, or its UPS, as its
+     * block tells the client; none without either.
+     */
     UpsReading ups() {
         final BlockEntity at = ClientHosts.at(host);
+        if (at instanceof NotebookBlockEntity notebook && notebook.batteryReading().present()) {
+            return notebook.batteryReading();
+        }
         if (at instanceof IOsHost computer) {
             return computer.upsReading();
         }
@@ -1545,7 +1708,8 @@ final class DesktopState {
     private static void stopListening(final IDesktopApp app) {
         if (app instanceof FilesApp files) {
             FilesApps.forget(files);
-        } else if (app instanceof TrashApp || app instanceof ThisPcApp) {
+        } else if (app instanceof TrashApp || app instanceof ThisPcApp || app instanceof YourPhoneApp) {
+            // The last holds the player's phone up while it shows it, which nobody does from a desktop that is left.
             app.onClosed();
         }
     }

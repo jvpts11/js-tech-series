@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntPredicate;
 
 /**
  * An assembly of components on a motherboard, with a PSU. It never changes once made, so what it draws and whether it
@@ -173,6 +174,22 @@ public final class ComputerBuild {
     }
 
     /**
+     * The same build fed by {@code supply}, with only the cards whose seat {@code fed} says has its watts: a Mining
+     * Computer's, whose cards are shared among up to four supplies ({@link RigPower}).
+     */
+    public ComputerBuild fedBy(final IntPredicate fed, final PsuSpec supply) {
+        final List<IExpansionCardSpec> cards = new ArrayList<>(pcieCards.size());
+        final List<Integer> seats = new ArrayList<>(cardSeats.size());
+        for (int i = 0; i < pcieCards.size(); i++) {
+            if (fed.test(cardSeats.get(i))) {
+                cards.add(pcieCards.get(i));
+                seats.add(cardSeats.get(i));
+            }
+        }
+        return new ComputerBuild(motherboard, cpus, cards, rams, supply, disks, frontDisks, seats, bridge);
+    }
+
+    /**
      * The same build with {@code more} cards beside its own, each behind a switch past the board's own slots, as a
      * rack's Accelerator Pool lends them over CXL: each runs at the board's best slot of its bus, and none of them
      * takes one of the board's slots.
@@ -238,18 +255,17 @@ public final class ComputerBuild {
     }
 
     /**
-     * The graphics memory this machine can actually use, in MB. A card newer than the slot it sits in
-     * still works, but only at the older slot's bandwidth, so it delivers a fraction of what it holds:
-     * a modern card in an ancient board runs, and runs badly, which is the honest outcome.
+     * The graphics memory this machine can actually use, in MB: all its cards hold. A slot older or narrower than its
+     * card slows the card ({@link Graphics#cut}) and never takes its memory, which is soldered on the card itself.
      *
      * <p>This is the single place the sum is computed, so every caller sees the same number.
      */
     public int effectiveVramMb() {
-        double sum = 0;
+        int sum = 0;
         for (final Graphics unit : graphics()) {
-            sum += unit.vramMb() * unit.cut();
+            sum += unit.vramMb();
         }
-        return (int) Math.round(sum);
+        return sum;
     }
 
     /**

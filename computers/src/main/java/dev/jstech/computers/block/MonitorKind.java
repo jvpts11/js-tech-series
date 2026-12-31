@@ -9,6 +9,7 @@ package dev.jstech.computers.block;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import dev.jstech.computers.gui.PanelGlass;
 import dev.jstech.core.gui.Tube;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -38,9 +39,13 @@ public final class MonitorKind {
     private final Rim rim;
     private final int[] glass;
     private final int[] button;
+    /** Whether its models have the button lower as well, for the corner of a panel whose glass comes further down. */
+    private final boolean ownModels;
 
     /** The front is drawn this many units across. */
-    public static final int FRONT = 64;
+    public static final int FRONT = PanelGlass.FRONT;
+    /* Where the power button is on the corner of a panel whose glass comes down over the usual place. */
+    private static final int[] LOW_BUTTON = {54, 58, 58, 62};
     /* Every one, by the name its block is written under; before the constants, which join it. */
     private static final Map<String, MonitorKind> BY_NAME = new ConcurrentHashMap<>();
     public static final Codec<MonitorKind> CODEC = Codec.STRING.comapFlatMap(MonitorKind::named, MonitorKind::id);
@@ -91,7 +96,8 @@ public final class MonitorKind {
             Build.PANEL, Rim.ALUMINIUM, new int[] {3, 4, 61, 43}, new int[] {55, 55, 59, 59});
 
     private MonitorKind(final String id, final Era era, final Tube tube, final Build build, final Rim rim,
-                        final int[] glass, final int[] button) {
+                        final int[] glass, final int[] button, final boolean ownModels) {
+        this.ownModels = ownModels;
         this.id = id;
         this.era = era;
         this.tube = tube;
@@ -108,7 +114,7 @@ public final class MonitorKind {
      */
     public static MonitorKind brought(final String id, final Era era, final Tube tube, final Build build,
                                       final Rim rim, final int[] glass, final int[] button) {
-        return declare(new MonitorKind(id, era, tube, build, rim, glass, button));
+        return declare(new MonitorKind(id, era, tube, build, rim, glass, button, false));
     }
 
     /** The name its model and textures go by, and its block is written under. */
@@ -169,9 +175,35 @@ public final class MonitorKind {
         return glass[edge];
     }
 
+    /**
+     * The glass of a screen of these monitors, that many wide and tall. One another mod brings keeps a chin tall enough
+     * for its button where that is, since only this mod's own have models with the button lower.
+     */
+    @ApiStatus.Internal
+    public PanelGlass panel(final int wide, final int tall) {
+        final int least = lowers() || !flat() ? PanelGlass.LEAST_CHIN
+                : Math.max(PanelGlass.LEAST_CHIN, FRONT - button[1] + 1);
+        return PanelGlass.of(glass[0], glass[1], glass[2], glass[3], wide, tall, least);
+    }
+
+    /**
+     * Whether its power button goes lower on the corner of a panel whose glass comes further down than its own: one
+     * that stands above the thinnest chin and has the models for it.
+     */
+    @ApiStatus.Internal
+    public boolean lowers() {
+        return ownModels && flat() && button[1] < FRONT - PanelGlass.LEAST_CHIN;
+    }
+
     /** One edge of the power button, in sixty-fourths of the front, as {@link #glass}. */
     public int button(final int edge) {
-        return button[edge];
+        return button(edge, false);
+    }
+
+    /** The same, on the corner of a panel that has it lower. */
+    @ApiStatus.Internal
+    public int button(final int edge, final boolean low) {
+        return low ? LOW_BUTTON[edge] : button[edge];
     }
 
     /**
@@ -179,7 +211,14 @@ public final class MonitorKind {
      * room round it, since the button stands out of the bezel and a click on its edge lands beside it.
      */
     public boolean onButton(final double x, final double y) {
-        return x >= button[0] - 1 && x <= button[2] + 1 && y >= button[1] - 1 && y <= button[3] + 1;
+        return onButton(x, y, false);
+    }
+
+    /** The same, on the corner of a panel that has it lower. */
+    @ApiStatus.Internal
+    public boolean onButton(final double x, final double y, final boolean low) {
+        return x >= button(0, low) - 1 && x <= button(2, low) + 1 && y >= button(1, low) - 1
+                && y <= button(3, low) + 1;
     }
 
     @Override
@@ -189,7 +228,7 @@ public final class MonitorKind {
 
     private static MonitorKind own(final String id, final Era era, final Tube tube, final Build build, final Rim rim,
                                    final int[] glass, final int[] button) {
-        return declare(new MonitorKind(id, era, tube, build, rim, glass, button));
+        return declare(new MonitorKind(id, era, tube, build, rim, glass, button, true));
     }
 
     private static MonitorKind declare(final MonitorKind kind) {

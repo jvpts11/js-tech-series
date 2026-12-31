@@ -95,14 +95,20 @@ public record Snapshot(int format, String listing, HeapShot heap, IdentityShot i
     }
 
     /**
-     * What the program printed, how much it has ever written, where its random numbers stand, and the line it had
-     * left open.
+     * What the program printed, how much it has ever written, where its random numbers stand, the line it had left
+     * open, and the keys it reads with the glass it draws on.
      */
-    public record ConsoleShot(List<Text> lines, long written, long random, String open) {
+    public record ConsoleShot(List<Text> lines, long written, long random, String open, ProgramGlass.Shot glass) {
 
         public ConsoleShot {
             lines = List.copyOf(lines);
             open = open == null ? "" : open;
+            glass = glass == null ? ProgramGlass.Shot.NONE : glass;
+        }
+
+        /** A console of a program that only prints lines and reads them. */
+        public ConsoleShot(final List<Text> lines, final long written, final long random, final String open) {
+            this(lines, written, random, open, ProgramGlass.Shot.NONE);
         }
 
         /** A console with no line left open. */
@@ -168,15 +174,32 @@ public record Snapshot(int format, String listing, HeapShot heap, IdentityShot i
      * One thread: its calls in progress, bottom first, and what it was waiting for if anything.
      *
      * <p>{@code on} is the object whose lock it waits for, or the number of the thread it is joined to;
-     * {@code until} the tick a sleep ends or a timed join gives up on, or zero for never.
+     * {@code until} the tick a sleep ends or a timed join gives up on, or zero for never; {@code card} what it computes
+     * on the graphics card, or the thread there it is stopped for.
      */
     public record ThreadShot(int id, List<FrameShot> frames, String parked, long until, IValue on,
-                             IValue token, boolean timedOut, String onHost) {
+                             IValue token, boolean timedOut, String onHost, CardShot card) {
 
         public ThreadShot {
             frames = List.copyOf(frames);
             onHost = onHost == null ? "" : onHost;
         }
+
+        /** A thread that has nothing to do with the card. */
+        public ThreadShot(final int id, final List<FrameShot> frames, final String parked, final long until,
+                          final IValue on, final IValue token, final boolean timedOut, final String onHost) {
+            this(id, frames, parked, until, on, token, timedOut, onHost, CardShot.NONE);
+        }
+    }
+
+    /**
+     * What a thread has to do with the graphics card: what it computes there, over how many cells and which is next;
+     * and for one stopped at a {@code Gpu.Run}, the number of the thread it put to work, or 0.
+     */
+    public record CardShot(IValue work, int cells, int next, int runs) {
+
+        /** Nothing: a thread of the processor's that waits for none on the card. */
+        public static final CardShot NONE = new CardShot(null, 0, 0, 0);
     }
 
     /** One lock held: the object, the thread holding it, and how many times over it took it. */

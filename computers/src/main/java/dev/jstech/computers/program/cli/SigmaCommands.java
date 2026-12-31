@@ -14,9 +14,11 @@ import dev.jstech.computers.hardware.IsaSpec;
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.machine.SigmaLanguage;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.ProgramVersions;
+import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.program.cli.tab.MachineNames;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
@@ -30,6 +32,7 @@ import dev.jstech.computers.sigma.pack.Manifest;
 import dev.jstech.computers.sigma.pack.Packed;
 import dev.jstech.computers.vm.listing.AsmReader;
 import dev.jstech.computers.vm.listing.AsmWriter;
+import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -76,6 +79,9 @@ public final class SigmaCommands {
     /* What more than one of the verbs says: a file written, and the files a runtime takes. */
     private static final TextKey WROTE = TextKey.of("jsc.cli.sigma.wrote", "wrote %s");
     private static final TextKey FILE_OF = TextKey.of("jsc.cli.sigma.file_of", "<file%s>");
+    /* Said in place of how to run it, of a program built for processors of another kind than this computer's. */
+    private static final TextKey FOR_ANOTHER = TextKey.of("jsc.cli.sigma.for_another",
+            "it is built for %s: copy it to a computer that runs that, since this one does not");
 
     private SigmaCommands() {
     }
@@ -98,6 +104,44 @@ public final class SigmaCommands {
             }
         }
         return false;
+    }
+
+    /**
+     * The instruction set a build with none asked for is for: {@code baseline}, the oldest the language runs on, where
+     * this computer runs it, since what comes out then runs here and on everything older; and where it does not, an
+     * ARM, a PowerPC or a SPARC, the oldest of the computer's own line, as any compiler builds for the machine it is
+     * on. {@code baseline} as well on a computer that does not say what it is built of.
+     */
+    static String nativeIsa(final ICliComputer computer, final String baseline) {
+        final IsaSpec own = Isas.byId(computer.processorIsa()).orElse(null);
+        final IsaSpec wanted = Isas.byId(baseline).orElse(null);
+        if (own == null || wanted == null || own.runs(wanted)) {
+            return baseline;
+        }
+        IsaSpec oldest = own;
+        for (final IsaSpec one : Isas.all()) {
+            // Each of a line runs all the ones before it, so stepping down to any that is run ends at the first.
+            if (oldest.runs(one)) {
+                oldest = one;
+            }
+        }
+        return oldest.id();
+    }
+
+    /** Whether what is built for {@code isa} runs on this computer; it does on one that does not say what it is. */
+    static boolean runsHere(final ICliComputer computer, final String isa) {
+        final IsaSpec built = Isas.byId(isa).orElse(null);
+        return built == null || Isas.byId(computer.processorIsa()).map(own -> own.runs(built)).orElse(true);
+    }
+
+    /** The instruction set of that id, as a person reads it. */
+    static String nameOf(final String isa) {
+        return Isas.byId(isa).map(IsaSpec::name).orElse(isa);
+    }
+
+    /** The characters of source in all of {@code sources}, which is what a build's time goes by. */
+    static long charsOf(final List<SourceFile> sources) {
+        return sources.stream().mapToLong(source -> source.text().length()).sum();
     }
 
     /** A path typed at the prompt as {@code computer}'s own file calls take it ({@link PosixPath#typed}). */
@@ -256,7 +300,7 @@ public final class SigmaCommands {
              * listing built for an instruction set nothing answers to would be a file no machine anywhere runs. The
              * flag keeps the name compilers of the real world give it.
              */
-            String isa = this.baseline;
+            String isa = nativeIsa(ctx.computer(), this.baseline);
             if (arch != null) {
                 final Optional<IsaSpec> asked = Isas.find(arch);
                 if (asked.isEmpty()) {
@@ -300,35 +344,43 @@ public final class SigmaCommands {
             if (debug) {
                 defined.add(SigmaVersions.DEBUG);
             }
-            final SigmaCompiler.Result built = SigmaCompiler.compile(sources, isa, this.level, version, defined);
-            final List<Diagnostic> diagnostics = built.diagnostics();
-            final String assembly = built.ok() ? built.assembly() : null;
-            for (final Diagnostic diagnostic : diagnostics) {
+            final String builtFor = isa;
+            final int held = version;
+            final boolean forDebugger = debug;
+            final String target = out != null ? out : compiled(paths.getFirst());
+            SigmaBuildRun.start(ctx, this.verb, sources.stream().map(SourceFile::name).toList(), charsOf(sources),
+                    false, () -> SigmaCompiler.compile(sources, builtFor, this.level, held, defined),
+                    (built, said) -> this.write(ctx.computer(), said, built, target, builtFor, forDebugger));
+        }
+
+        /* Writes the listing the sources came to, or says what is wrong with them. */
+        private void write(final ICliComputer computer, final CliOutput out, final SigmaCompiler.Result built,
+                           final String target, final String isa, final boolean debug) {
+            for (final Diagnostic diagnostic : built.diagnostics()) {
                 if (diagnostic.isError()) {
-                    ctx.out().error(diagnostic.text());
+                    out.error(diagnostic.text());
                 } else {
-                    ctx.out().dim(diagnostic.text());
+                    out.dim(diagnostic.text());
                 }
             }
-            if (assembly == null) {
-                ctx.computer().report(JscEvents.SIGMA_COMPILE_ERROR, "");
-                final long errors = diagnostics.stream().filter(Diagnostic::isError).count();
-                ctx.out().error(CliTexts.SAID_BY.with(this.verb, errors == 1 ? ONE_ERROR : ERRORS.with(errors)));
+            if (!built.ok()) {
+                computer.report(JscEvents.SIGMA_COMPILE_ERROR, "");
+                final long errors = built.diagnostics().stream().filter(Diagnostic::isError).count();
+                out.error(CliTexts.SAID_BY.with(this.verb, errors == 1 ? ONE_ERROR : ERRORS.with(errors)));
                 return;
             }
-            final String target = out != null ? out : compiled(paths.getFirst());
-            final ICliComputer.FsResult written = ctx.computer().writeFile(at(ctx.computer(), target), assembly);
+            final ICliComputer.FsResult written = computer.writeFile(at(computer, target), built.assembly());
             if (!written.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(this.verb, written.message()));
+                out.error(CliTexts.SAID_BY.with(this.verb, written.message()));
                 return;
             }
-            ctx.out().ok(CliTexts.SAID_BY.with(this.verb,
-                    debug ? WROTE_FOR_DEBUGGER.with(target) : WROTE.with(target)));
-            if (this.level == LanguageLevel.SIGMA && ctx.computer().platform() == Platform.MC_DOS) {
-                ctx.computer().report(JscEvents.SIGMA_ON_DOS, "");
+            out.ok(CliTexts.SAID_BY.with(this.verb, debug ? WROTE_FOR_DEBUGGER.with(target) : WROTE.with(target)));
+            if (this.level == LanguageLevel.SIGMA && computer.platform() == Platform.MC_DOS) {
+                computer.report(JscEvents.SIGMA_ON_DOS, "");
             }
-            // Compiling is not running, and the prompt is the place to say how the second is done.
-            ctx.out().dim(debug ? DEBUG_IT.with(target) : runIt(ctx.computer(), target));
+            // Compiling is not running, and the prompt is the place to say how the second is done, and where.
+            out.dim(!runsHere(computer, isa) ? FOR_ANOTHER.with(nameOf(isa))
+                    : debug ? DEBUG_IT.with(target) : runIt(computer, target));
         }
 
         /** A version as typed after {@code --lang}, or zero when it is not a number at all. */
@@ -414,11 +466,18 @@ public final class SigmaCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.sigma.run.summary",
                 "run a %s program, build one, stop one, or list what is running");
         private static final TextKey USAGE = TextKey.of("jsc.cli.sigma.run.usage",
-                "run %s [--heap <n>M] | build <source> [--isa <isa>[,<isa>...]] | stop <id> | ps");
-        private static final TextKey RUN_USAGE = TextKey.of("jsc.cli.sigma.run.run_usage", "run %s [--heap <n>M]");
+                "run [%s|<folder>] [--heap <n>M] | build <source> [--isa <isa>[,<isa>...]] | stop <id> | log <id>"
+                        + " | ps");
+        private static final TextKey RUN_USAGE = TextKey.of("jsc.cli.sigma.run.run_usage",
+                "run [%s|<folder>] [--heap <n>M]; with nothing named, the sources of this folder");
+        /* The file that did not build by itself, and the line that runs it with the others of its folder. */
+        private static final TextKey ALONE = TextKey.of("jsc.cli.sigma.run.alone",
+                "%s was compiled alone. To run it with the other sources beside it: %s");
+        /* What separates the words of a build from those of the program it starts. */
+        private static final String ITS_OWN = "--";
         private static final TextKey BUILD_USAGE = TextKey.of("jsc.cli.sigma.run.build_usage",
                 "build [<source> ...|<folder>] [--release] [--listing] [--start] [-o <out.asm>]"
-                        + " [--isa <isa>[,<isa>...]] [--lang <version>] | build --os <folder>"
+                        + " [--isa <isa>[,<isa>...]] [--lang <version>] [--heap <n>M] | build --os <folder>"
                         + " | build --desktop <name>"
                         + " | build --app <folder> [--target droidix|qos|frames_pocket]");
         /* The program a build with --start starts. */
@@ -451,6 +510,10 @@ public final class SigmaCommands {
                 "a universal build for %s, which runs on each");
         private static final TextKey STOP_USAGE = TextKey.of("jsc.cli.sigma.run.stop_usage",
                 "stop <id>   (as listed by '%s ps')");
+        private static final TextKey LOG_USAGE = TextKey.of("jsc.cli.sigma.run.log_usage",
+                "log <id>   (as listed by '%s ps')");
+        private static final TextKey PRINTED_NOTHING = TextKey.of("jsc.cli.sigma.run.printed_nothing",
+                "%s has printed nothing");
         private static final TextKey NOT_A_PROGRAM = TextKey.of("jsc.cli.sigma.run.not_a_program",
                 "%s is not a %s program");
         private static final TextKey NONE_RUNNING = TextKey.of("jsc.cli.sigma.run.none_running",
@@ -491,8 +554,9 @@ public final class SigmaCommands {
         @Override
         public Offered next(final WordAt at) {
             return at.following("run <program> [--heap <size>] | build [--release] [--listing] [--start] [<program>...]"
-                    + " [-o <out.asm>] [--isa <isa>] [--lang <version>] | build --os <folder> | build --desktop"
-                    + " <name> | package [<program>] | stop <number> | ps", Map.of("program",
+                    + " [-o <out.asm>] [--isa <isa>] [--lang <version>] [--heap <size>] | build --os <folder>"
+                    + " | build --desktop"
+                    + " <name> | package [<program>] | stop <number> | log <number> | ps", Map.of("program",
                     there -> Offered.filesEnding(this.runtime.extensions()), "number", MachineNames::programs));
         }
 
@@ -508,31 +572,40 @@ public final class SigmaCommands {
                 case "build" -> this.build(ctx);
                 case "package" -> this.pack(ctx);
                 case "stop", "kill" -> this.stop(ctx);
+                case "log" -> this.log(ctx);
                 case "ps", "list", "" -> this.list(ctx);
                 default -> ctx.out().error(CliTexts.USAGE.with(this.runtime.verb(), this.usage()));
             }
         }
 
         private void start(final CliContext ctx) {
-            final String path = ctx.arg(1);
-            if (path.isEmpty()) {
-                ctx.out().error(CliTexts.USAGE.with(this.runtime.verb(), RUN_USAGE.with(this.runtime.files())));
-                return;
-            }
-            if (!this.runtime.takes(path)) {
-                ctx.out().error(CliTexts.SAID_BY.with(this.runtime.verb(),
-                        NOT_A_PROGRAM.with(path, this.runtime.language())));
-                return;
-            }
+            // With nothing named it is the program of the folder the prompt is in, as a build with nothing named builds.
+            final String path = ctx.arg(1).startsWith("--") ? "" : ctx.arg(1);
             int heapMb = 0;
             final List<String> arguments = new ArrayList<>();
-            for (int i = 2; i < ctx.args().size(); i++) {
+            for (int i = path.isEmpty() ? 1 : 2; i < ctx.args().size(); i++) {
                 if ("--heap".equals(ctx.args().get(i)) && i < ctx.args().size() - 1) {
                     heapMb = megabytes(ctx.args().get(++i));
                     continue;
                 }
                 // Everything else after the file is the program's own: what Program.Args reads.
                 arguments.add(ctx.args().get(i));
+            }
+            final boolean folder = !path.isEmpty() && extensionOf(path).isEmpty()
+                    && !sourcesOf(ctx.computer(), path).isEmpty();
+            if (folder || path.isEmpty() && !sourcesHere(ctx.computer()).isEmpty()) {
+                this.startFolder(ctx, path, heapMb, arguments);
+                return;
+            }
+            if (path.isEmpty()) {
+                ctx.out().error(CliTexts.USAGE.with(this.runtime.verb(), RUN_USAGE.with(this.runtime.files())));
+                return;
+            }
+            // A program it built runs here too, which is how one is given another size of memory for once.
+            if (!this.runtime.takes(path) && !MachineListing.mayBeBuilt(extensionOf(path))) {
+                ctx.out().error(CliTexts.SAID_BY.with(this.runtime.verb(),
+                        NOT_A_PROGRAM.with(path, this.runtime.language())));
+                return;
             }
             final ICliComputer.OpResult started = ctx.computer().startSigma(at(ctx.computer(), path), heapMb,
                     arguments);
@@ -551,6 +624,39 @@ public final class SigmaCommands {
                 }
             } else {
                 ctx.out().error(started.message());
+                this.sayOthers(ctx, path);
+            }
+        }
+
+        /* The sources of a folder as one program, built and started the moment it is. */
+        private void startFolder(final CliContext ctx, final String folder, final int heapMb,
+                                 final List<String> arguments) {
+            final List<String> build = new ArrayList<>(List.of("build", "--start"));
+            if (heapMb > 0) {
+                build.addAll(List.of("--heap", heapMb + "M"));
+            }
+            if (!folder.isEmpty()) {
+                build.add(folder);
+            }
+            build.add(ITS_OWN);
+            build.addAll(arguments);
+            this.build(new CliContext(build, ctx.computer(), ctx.out(), ctx.shell(), ctx.input()));
+        }
+
+        /*
+         * One file named is compiled alone. Where others stand beside it, what it does not know is often a class of
+         * one of them, so how they run together is said.
+         */
+        private void sayOthers(final CliContext ctx, final String path) {
+            if (JsComputersApi.languages().sourceOf(extensionOf(path)) == null) {
+                return;
+            }
+            final int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+            final List<String> beside = slash < 0 ? sourcesIn(ctx.computer().fileNames(), "")
+                    : sourcesIn(ctx.computer().fileNames(at(ctx.computer(), path.substring(0, slash + 1))), "");
+            if (beside.size() > 1) {
+                ctx.out().dim(ALONE.with(Compile.leaf(path), this.runtime.verb() + " run"
+                        + (slash < 0 ? "" : " " + path.substring(0, Math.max(1, slash)))));
             }
         }
 
@@ -581,45 +687,53 @@ public final class SigmaCommands {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, NOT_FOR_A_PROCESSOR.with(extensionOf(sources.getFirst()))));
                 return;
             }
-            final IProgrammingLanguage.CompileReport said = language.report(texts,
-                    new IProgrammingLanguage.CompileOptions("", IProgrammingLanguage.CompileOptions.NEWEST,
-                            List.of(SigmaVersions.symbolOf(ctx.computer().era().id()))));
+            final IProgrammingLanguage.CompileOptions options = new IProgrammingLanguage.CompileOptions(
+                    isaFor(ctx.computer(), language), IProgrammingLanguage.CompileOptions.NEWEST,
+                    List.of(SigmaVersions.symbolOf(ctx.computer().era().id())));
+            SigmaBuildRun.start(ctx, verb, texts.stream().map(IProgrammingLanguage.SourceText::name).toList(),
+                    texts.stream().mapToLong(text -> text.text().length()).sum(), true,
+                    () -> language.report(texts, options),
+                    (built, said) -> this.packed(ctx.computer(), said, built, sources.getFirst()));
+        }
+
+        /* Writes what {@code source} came to, and the package around it. */
+        private void packed(final ICliComputer computer, final CliOutput out,
+                            final IProgrammingLanguage.CompileReport said, final String source) {
+            final String verb = this.runtime.verb();
             final IProgrammingLanguage.CompileResult built = said.result();
             if (!built.ok()) {
-                said.lines().forEach(ctx.out()::error);
+                said.lines().forEach(out::error);
                 return;
             }
-            final BuiltProgram made = BuiltProgram.write(ctx.computer(), sources.getFirst(), built.binary(), true,
-                    false, "");
+            final BuiltProgram made = BuiltProgram.write(computer, source, built.binary(), true, false, "", 0);
             if (!made.failure().isEmpty()) {
-                ctx.out().error(CliTexts.SAID_BY.with(verb, made.failure()));
+                out.error(CliTexts.SAID_BY.with(verb, made.failure()));
                 return;
             }
             final String leaf = Compile.leaf(made.program());
-            final String name = Compile.leaf(sources.getFirst()).replaceAll("\\.[^.]*$", "")
+            final String name = Compile.leaf(source).replaceAll("\\.[^.]*$", "")
                     .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9-]", "-");
             final Manifest manifest = new Manifest(name, PACKAGE_VERSION, "", leaf, Manifest.DEFAULT_ICON,
                     MachinePrograms.DEFAULT_HEAP_MB, List.of(leaf), "");
             final Packed packed = new Packed(manifest, Map.of(leaf, built.binary()));
             if (!packed.problemTexts().isEmpty()) {
                 for (final Text one : packed.problemTexts()) {
-                    ctx.out().error(CliTexts.SAID_BY.with(verb, one));
+                    out.error(CliTexts.SAID_BY.with(verb, one));
                 }
                 return;
             }
-            final String separator = ctx.computer().shellFamily() == ShellFamily.DOS ? "\\" : "/";
-            final int slash = Math.max(sources.getFirst().lastIndexOf('/'), sources.getFirst().lastIndexOf('\\'));
-            final String target = (slash < 0 ? "" : sources.getFirst().substring(0, slash + 1)) + "bin" + separator
+            final String separator = computer.shellFamily() == ShellFamily.DOS ? "\\" : "/";
+            final int slash = Math.max(source.lastIndexOf('/'), source.lastIndexOf('\\'));
+            final String target = (slash < 0 ? "" : source.substring(0, slash + 1)) + "bin" + separator
                     + packed.fileName();
-            final ICliComputer.FsResult written = ctx.computer().writeMade(at(ctx.computer(), target),
-                    packed.write());
+            final ICliComputer.FsResult written = computer.writeMade(at(computer, target), packed.write());
             if (!written.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
+                out.error(CliTexts.SAID_BY.with(verb, written.message()));
                 return;
             }
-            ctx.out().ok(PACKED.with(name, PACKAGE_VERSION, target, leaf));
-            ctx.out().dim(INSTALL_HERE.with(target));
-            ctx.out().dim(OR_PUBLISH);
+            out.ok(PACKED.with(name, PACKAGE_VERSION, target, leaf));
+            out.dim(INSTALL_HERE.with(target));
+            out.dim(OR_PUBLISH);
         }
 
         /**
@@ -627,7 +741,7 @@ public final class SigmaCommands {
          * (computers/docs/design/quince.md): {@code sigma build Low.sgs --isa powerpc,x86-64}. The language is the
          * one the source's extension names in the registry, built once for each instruction set asked for, and the
          * listings go out one after another in one file. With no instruction set named, it builds for the one the
-         * language starts at, as its compiler does.
+         * language starts at, or for this computer's own where that one does not run on it ({@link #nativeIsa}).
          */
         private void build(final CliContext ctx) {
             final String verb = this.runtime.verb();
@@ -651,11 +765,18 @@ public final class SigmaCommands {
             String out = null;
             String isas = null;
             String lang = null;
+            int heapMb = 0;
             boolean release = false;
             boolean listing = false;
             boolean start = false;
+            final List<String> arguments = new ArrayList<>();
             for (int i = 1; i < ctx.args().size(); i++) {
                 final String arg = ctx.args().get(i);
+                if (ITS_OWN.equals(arg)) {
+                    // Everything past it is for the program that is started.
+                    arguments.addAll(ctx.args().subList(i + 1, ctx.args().size()));
+                    break;
+                }
                 if ("--start".equals(arg)) {
                     start = true;
                 } else if ("-o".equals(arg)) {
@@ -664,6 +785,9 @@ public final class SigmaCommands {
                 } else if ("--isa".equals(arg)) {
                     i++;
                     isas = i < ctx.args().size() ? ctx.args().get(i) : "";
+                } else if ("--heap".equals(arg)) {
+                    i++;
+                    heapMb = i < ctx.args().size() ? megabytes(ctx.args().get(i)) : 0;
                 } else if ("--lang".equals(arg)) {
                     i++;
                     lang = i < ctx.args().size() ? ctx.args().get(i) : "";
@@ -709,7 +833,7 @@ public final class SigmaCommands {
                 }
             }
             if (targets.isEmpty()) {
-                targets.add("");
+                targets.add(isaFor(ctx.computer(), language));
             }
             final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
             for (final String path : paths) {
@@ -729,60 +853,105 @@ public final class SigmaCommands {
                     return;
                 }
             }
-            final List<String> builds = new ArrayList<>();
+            final List<IProgrammingLanguage.CompileOptions> wanted = new ArrayList<>();
             for (final String isa : targets) {
-                final IProgrammingLanguage.CompileReport said = language.report(sources,
-                        new IProgrammingLanguage.CompileOptions(isa, version,
-                                List.of(SigmaVersions.symbolOf(ctx.computer().era().id()))));
-                final IProgrammingLanguage.CompileResult built = said.result();
-                if (!built.ok()) {
-                    ctx.computer().report(JscEvents.SIGMA_COMPILE_ERROR, "");
-                    said.lines().forEach(ctx.out()::error);
-                    final int errors = built.complaints().size();
-                    ctx.out().error(CliTexts.SAID_BY.with(verb,
-                            errors == 1 ? Compile.ONE_ERROR : Compile.ERRORS.with(errors)));
-                    return;
+                wanted.add(new IProgrammingLanguage.CompileOptions(isa, version,
+                        List.of(SigmaVersions.symbolOf(ctx.computer().era().id()))));
+            }
+            final Asked asked = new Asked(paths.getFirst(), out, release, listing, start, heapMb, arguments);
+            SigmaBuildRun.start(ctx, verb, sources.stream().map(IProgrammingLanguage.SourceText::name).toList(),
+                    sources.stream().mapToLong(source -> source.text().length()).sum() * wanted.size(), release,
+                    () -> compiled(language, sources, wanted), (built, said) -> this.write(ctx, said, built, asked));
+        }
+
+        /* Compiles the sources for every processor asked for, up to the first that does not build. */
+        private static Builds compiled(final IProgrammingLanguage language,
+                                       final List<IProgrammingLanguage.SourceText> sources,
+                                       final List<IProgrammingLanguage.CompileOptions> wanted) {
+            final List<String> builds = new ArrayList<>();
+            List<IProgrammingLanguage.Complaint> warnings = List.of();
+            for (final IProgrammingLanguage.CompileOptions options : wanted) {
+                final IProgrammingLanguage.CompileReport said = language.report(sources, options);
+                if (!said.result().ok()) {
+                    return new Builds(said, List.of(), "", "", 0);
                 }
                 // The same sources say the same for every processor, so what stops nothing is said once.
                 if (builds.isEmpty()) {
-                    said.warnings().forEach(one -> ctx.out().warn(one.warning()));
+                    warnings = said.warnings();
                 }
-                builds.add(built.binary());
+                builds.add(said.result().binary());
             }
-            final String program = builds.size() == 1 ? builds.getFirst() : AsmWriter.universal(builds);
-            final String names = namesOf(builds);
+            return new Builds(null, warnings, builds.size() == 1 ? builds.getFirst() : AsmWriter.universal(builds),
+                    namesOf(builds), builds.size());
+        }
+
+        /* Writes the program the sources came to where it was asked for, and starts it when that was asked too. */
+        private void write(final CliContext ctx, final CliOutput out, final Builds built, final Asked asked) {
+            final String verb = this.runtime.verb();
+            final ICliComputer computer = ctx.computer();
+            if (built.failed() != null) {
+                computer.report(JscEvents.SIGMA_COMPILE_ERROR, "");
+                built.failed().lines().forEach(out::error);
+                final int errors = built.failed().result().complaints().size();
+                out.error(CliTexts.SAID_BY.with(verb, errors == 1 ? Compile.ONE_ERROR : Compile.ERRORS.with(errors)));
+                return;
+            }
+            built.warnings().forEach(one -> out.warn(one.warning()));
             // Asked for a file by name with -o, the listing is written there, as before programs were built.
-            if (out != null) {
-                final ICliComputer.FsResult written = ctx.computer().writeFile(at(ctx.computer(), out), program);
+            if (asked.out() != null) {
+                final ICliComputer.FsResult written = computer.writeFile(at(computer, asked.out()), built.program());
                 if (!written.ok()) {
-                    ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
+                    out.error(CliTexts.SAID_BY.with(verb, written.message()));
                     return;
                 }
-                ctx.out().ok(CliTexts.SAID_BY.with(verb, WROTE.with(out)));
-                ctx.out().dim(builds.size() == 1 ? BUILT_FOR.with(names) : UNIVERSAL.with(names));
-                ctx.out().dim(Compile.runIt(ctx.computer(), out));
+                out.ok(CliTexts.SAID_BY.with(verb, WROTE.with(asked.out())));
+                out.dim(built.count() == 1 ? BUILT_FOR.with(built.names()) : UNIVERSAL.with(built.names()));
+                out.dim(Compile.runIt(computer, asked.out()));
                 return;
             }
-            final BuiltProgram made = BuiltProgram.write(ctx.computer(), paths.getFirst(), program, release, listing,
-                    names);
+            final BuiltProgram made = BuiltProgram.write(computer, asked.source(), built.program(), asked.release(),
+                    asked.listing(), built.names(), asked.heapMb());
             if (!made.failure().isEmpty()) {
-                ctx.out().error(CliTexts.SAID_BY.with(verb, made.failure()));
+                out.error(CliTexts.SAID_BY.with(verb, made.failure()));
                 return;
             }
-            ctx.out().ok(listing ? BUILT_WITH_LISTING.with(Compile.leaf(paths.getFirst()), made.program(),
-                    made.listing()) : BUILT_TO.with(Compile.leaf(paths.getFirst()), made.program(),
-                    ctx.computer().platform().label(), names));
-            if (start) {
+            final String leaf = Compile.leaf(asked.source());
+            out.ok(asked.listing() ? BUILT_WITH_LISTING.with(leaf, made.program(), made.listing())
+                    : BUILT_TO.with(leaf, made.program(), computer.platform().label(), built.names()));
+            if (asked.start()) {
                 // What an editor's Run asks: the program started the moment it is built.
-                ctx.out().dim(STARTING.with(made.program()));
-                final ICliComputer.OpResult started = ctx.computer().startSigma(at(ctx.computer(), made.program()),
-                        MachinePrograms.DEFAULT_HEAP_MB, List.of());
+                out.dim(STARTING.with(made.program()));
+                final ICliComputer.OpResult started = computer.startSigma(at(computer, made.program()), 0,
+                        asked.arguments());
                 if (!started.ok()) {
-                    ctx.out().error(started.message());
+                    out.error(started.message());
                 } else if (!started.message().isEmpty()) {
-                    ctx.out().ok(started.message());
+                    out.ok(started.message());
                 }
             }
+        }
+
+        /*
+         * What compiling for every processor asked for came to: what one of them would not build with, or null when
+         * all did; what was only warned of; and the program, what it runs on by name and how many that is.
+         */
+        private record Builds(IProgrammingLanguage.CompileReport failed,
+                              List<IProgrammingLanguage.Complaint> warnings, String program, String names, int count) {
+        }
+
+        /* What a build was asked for besides its sources: the first of them, and where and how its program goes. */
+        private record Asked(String source, String out, boolean release, boolean listing, boolean start, int heapMb,
+                             List<String> arguments) {
+        }
+
+        /*
+         * The instruction set a build of that language with none asked for is for, on this computer; empty for a
+         * language another mod brought, which knows its own.
+         */
+        private static String isaFor(final ICliComputer computer, final IProgrammingLanguage language) {
+            final LanguageLevel level = language instanceof SigmaLanguage sigma ? sigma.level()
+                    : BlazarBuild.LANGUAGE.equals(language.id().toString()) ? LanguageLevel.SIGMA_SHARP : null;
+            return level == null ? "" : nativeIsa(computer, Isas.oldestFor(level).id());
         }
 
         /* The sources of a folder named: its own, else its src folder's. */
@@ -810,7 +979,7 @@ public final class SigmaCommands {
 
         /*
          * The Σ# sources among those names, else the Σ ones, each with {@code prefix} before it; a Blazar site's
-         * components first, its Σ# after them, so the site is built as Blazar.
+         * components first, its Σ# after them and what it serves as it is, so the site is built as Blazar.
          */
         private static List<String> sourcesIn(final List<String> names, final String prefix) {
             final List<String> components = new ArrayList<>();
@@ -818,7 +987,8 @@ public final class SigmaCommands {
             for (final String name : names) {
                 if (!name.endsWith("/") && BlazarBuild.isComponent(name)) {
                     components.add(prefix + name);
-                } else if (!name.endsWith("/") && name.toLowerCase(Locale.ROOT).endsWith(".sgs")) {
+                } else if (!name.endsWith("/") && (name.toLowerCase(Locale.ROOT).endsWith(".sgs")
+                        || BlazarBuild.isServed(name))) {
                     sharp.add(prefix + name);
                 }
             }
@@ -872,6 +1042,24 @@ public final class SigmaCommands {
             }
         }
 
+        /* What a program printed last, which its machine keeps whether or not anybody was there to see it. */
+        private void log(final CliContext ctx) {
+            final int id = whole(ctx.arg(1));
+            final String verb = this.runtime.verb();
+            if (id < 0) {
+                ctx.out().error(CliTexts.USAGE.with(verb, LOG_USAGE.with(verb)));
+                return;
+            }
+            final List<Text> printed = ctx.computer().sigmaLog(id);
+            if (printed == null) {
+                ctx.out().error(CliTexts.SAID_BY.with(verb, ICliProcesses.ProcessWords.NOTHING_RUNNING_AS.with(id)));
+            } else if (printed.isEmpty()) {
+                ctx.out().dim(PRINTED_NOTHING.with(id));
+            } else {
+                printed.forEach(ctx.out()::line);
+            }
+        }
+
         private void list(final CliContext ctx) {
             final List<ICliComputer.SigmaProcess> running =
                     new ArrayList<>(ctx.computer().sigmaProcesses());
@@ -884,10 +1072,20 @@ public final class SigmaCommands {
                 /* The columns are figures and names, the same in every language; only the memory is a sentence. */
                 ctx.out().line(CliLine.of(
                         CliSpan.plain(Text.literal(String.format(Locale.ROOT, "  %-3d %-20s %-10s ",
-                                process.id(), cut(process.name(), 20), cut(process.state(), 10)))),
+                                process.id(), cut(shownName(process), 20), cut(process.state(), 10)))),
                         CliSpan.plain(HELD_OF.with(kilobytes(process.heldBytes()),
                                 kilobytes(process.heapBytes())))));
             }
+        }
+
+        /*
+         * The name the program gave itself, or its file's where the machine knows it only by its runtime: here every
+         * row is that runtime's, so its name would tell none of them apart.
+         */
+        private static String shownName(final ICliComputer.SigmaProcess process) {
+            final String file = process.file();
+            return ProgramEntry.RUNTIME_NAME.equals(process.name()) && file != null && !file.isBlank()
+                    ? FsPaths.fileName(file.replace('\\', '/')) : process.name();
         }
 
         /** "16M" and "16" both mean sixteen; anything else means the computer decides. */

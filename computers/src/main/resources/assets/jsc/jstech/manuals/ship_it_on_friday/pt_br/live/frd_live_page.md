@@ -17,7 +17,7 @@ Table: O que a janela pergunta
 | Iniciar com o servidor | Sim. |
 | Reiniciar quando cair | Sim. Ele vai cair. |
 
-O site é copiado para o servidor, em `/srv/ores` no Linux ou `C:\Services\ores` no Frames, e vira um serviço lá. A última linha da saída diz em que endereço ele responde. Para subir uma versão nova, compile e instale de novo com o mesmo nome.
+O site é copiado para o servidor, em `/srv/coal` no Linux ou `C:\Services\coal` no Frames, e vira um serviço lá. A última linha da saída diz em que endereço ele responde. Para subir uma versão nova, compile e instale de novo com o mesmo nome.
 
 ## A conta
 
@@ -25,7 +25,7 @@ Um site pequeno gasta uns 64 MB com ele mesmo, e uns 4 MB com cada navegador que
 
 ## Um nome melhor
 
-`http://rack-07` não é um nome, é uma confissão. Na página de DNS da aba Endereçamento do Gerenciador de Rede, crie um domínio como `ores.shop` e, nele, um nome `www` que aponte para o seu servidor ([](jsc:names_and_domains)). É de graça, o que já deixa este mundo melhor que o outro.
+`http://rack-07` não é um nome, é uma confissão. Na página de DNS da aba Endereçamento do Gerenciador de Rede, crie um domínio como `coal.shop` e, nele, um nome `www` que aponte para o seu servidor ([](jsc:names_and_domains)). É de graça, o que já deixa este mundo melhor que o outro.
 
 > [!PROBLEM] A porta está ocupada.
 > Alguma coisa já escuta nela nesse servidor, provavelmente o último site que você subiu. Use outra porta, ou outro servidor.

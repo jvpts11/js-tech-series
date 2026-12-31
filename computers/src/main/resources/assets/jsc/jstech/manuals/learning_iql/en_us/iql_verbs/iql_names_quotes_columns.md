@@ -55,7 +55,7 @@ Table: The tables and their columns
 | --- | --- |
 | `items` | item, qty, server, tag, enchant |
 | `servers` | name, used, free, era |
-| `disks` | disk, server, tier, size, used |
+| `disks` | disk, server, tier, size, used, free |
 | `operations` | id, verb, state, item, moved, requested, priority, by, day, query |
 | `recipes` | recipe, where, machine, chance |
 | `computers` | name, kind, era, state, os |
@@ -63,9 +63,10 @@ Table: The tables and their columns
 | `power` | server, row, watts, on |
 | `local` | item, qty, tag, enchant |
 | `locks` | item, qty, tag, enchant, name, owner, left, warm, network |
+| `models` | name, kind, parameters, bytes, window, file, host, loaded |
 | `inventory` | item, qty, slot, tag, enchant |
 
-The columns used, free and size count items. In `operations`, by says who asked, day is the world's day it ended on, and query is the statement that started it. In `recipes`, where names the Crafting Computer that holds the recipe. In `events`, starts and ends are minutes of the world's clock from now.
+The columns used, free and size count items. On a disk that a server's system runs from, free is less than size and used leave, since the system and its files take room too. In `operations`, state is pending, running, waiting, locked, done, partial, failed or discarded, by says who asked, day is the world's day it ended on, and query is the statement that started it. In `recipes`, where names the Crafting Computer that holds the recipe. In `events`, starts and ends are minutes of the world's clock from now.
 
 The `local` table is what this computer holds in its own storage, where a SELECT brings things. The `locks` table lists every lock taken by hand, a row each ([](jsc:lock_unlock)). The `inventory` table is what you carry, and only a prompt you type at can read it ([](jsc:insert_delete_move_drop)). The network has a few system tables too, about its databases and its jobs ([](jsc:databases_master)).
 

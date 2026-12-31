@@ -9,7 +9,7 @@
           "Value": 2
         }
       },
-      "count": 2,
+      "count": 3,
       "items": "jsc:graphics_chip_advanced_gcn"
     },
     {
@@ -34,7 +34,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     },
     {
       "count": 1,
@@ -42,7 +42,7 @@
     },
     {
       "count": 1,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     }
   ],
   "outputs": [

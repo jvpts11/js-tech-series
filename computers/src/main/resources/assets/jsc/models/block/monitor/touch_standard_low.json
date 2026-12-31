@@ -1,0 +1,11 @@
+{
+  "parent": "jsc:block/monitor/low",
+  "textures": {
+    "particle": "jsc:block/monitor/standard_side",
+    "front": "jsc:block/monitor/touch_standard_front",
+    "side": "jsc:block/monitor/standard_side",
+    "top": "jsc:block/monitor/standard_top",
+    "back": "jsc:block/monitor/standard_back",
+    "button": "jsc:block/monitor/standard_button"
+  }
+}

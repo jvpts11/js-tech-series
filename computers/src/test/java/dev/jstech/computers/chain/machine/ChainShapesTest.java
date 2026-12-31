@@ -42,6 +42,13 @@ class ChainShapesTest {
     }
 
     @Test
+    void sound_takesPlacesLeftFree() {
+        final Map<Character, String> legend = ChainShapes.legend("a=x,b=y");
+        assertEquals(List.of(List.of("ab", "ba"), List.of(" #", "b ")), ChainShapes.layers("ab,ba", ".#,b."));
+        assertTrue(ChainShapes.sound(ChainShapes.layers("ab,ba", ".#,b."), legend));
+    }
+
+    @Test
     void sound_refusesARaggedBoxAStrangeLetterOrNoTerminal() {
         final Map<Character, String> legend = ChainShapes.legend("a=x,b=y");
         assertFalse(ChainShapes.sound(ChainShapes.layers("ab,b", "a#,bb"), legend));

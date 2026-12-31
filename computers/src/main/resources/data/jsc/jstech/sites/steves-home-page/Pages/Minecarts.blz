@@ -1,0 +1,17 @@
+@page "/minecarts"
+<title>My Minecarts</title>
+<body bgcolor="#000018" background="stars.pix" text="#ffffff" link="#50c0ff">
+<center><font size="5" color="#c080ff">My Minecarts</font>
+<hr src="rainbow.pix" size="2" width="90%"></center>
+<table align="center" cellpadding="5" border="1" bordercolor="#c080ff" bgcolor="#1a1a4a">
+<tr bgcolor="#2a2a6a"><td></td><td><font color="#ffe040">Its name</font></td><td><font color="#ffe040">What it
+does</font></td></tr>
+<tr><td><img src="item:minecraft:minecart" width="24" height="24" alt="*"></td><td>Old Faithful</td>
+<td>Takes me to the mine</td></tr>
+<tr><td><img src="item:minecraft:chest_minecart" width="24" height="24" alt="*"></td><td>The Mule</td>
+<td>Brings the ore home</td></tr>
+<tr><td><img src="item:minecraft:furnace_minecart" width="24" height="24" alt="*"></td><td>Smoky</td>
+<td>Pushes the other two</td></tr>
+</table>
+<center><p><a href="/">Back to my page</a></p></center>
+</body>

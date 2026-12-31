@@ -21,6 +21,7 @@ import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.item.FormworkCardItem;
 import dev.jstech.computers.item.NotebookBatteryItem;
 import dev.jstech.computers.item.NotebookItem;
+import dev.jstech.computers.notebook.ChargerBrick;
 import dev.jstech.computers.notebook.FormworkPort;
 import dev.jstech.computers.notebook.NotebookCatalogue;
 import dev.jstech.computers.notebook.NotebookModel;
@@ -186,12 +187,20 @@ public final class Notebooks {
                         "block/notebook_charger/" + id + "_particle")))
                 .geo(ComputingLooks.NOTEBOOK_CHARGER)
                 .item((block, properties) -> new CabinetBlockItem(block, properties, ComputingLooks.NOTEBOOK_CHARGER,
-                        id, ComputingModule.DEVICE_FIT, List.of()))
+                        id, brickFit(era), List.of()))
                 .itemLook(IItemLook.DRAWN_BY_ENTITY)
                 .tab(shelf(Shelf.NOTEBOOKS, era))
                 .named((era == HardwareEra.STANDARD ? "" : eraName(era) + " ") + "Notebook Charger ("
                         + NotebookParts.chargerWatts(era) + " W)")
                 .register();
+    }
+
+    /* How a charger fills its slot: by its own length, inlet and all, for a brick is a fifth of a block. */
+    private static CabinetBlockItem.Fit brickFit(final Era era) {
+        final ChargerBrick brick = ChargerBrick.of(era);
+        final double whole = 2.0 * brick.halfLong() + ChargerBrick.INLET;
+        return new CabinetBlockItem.Fit((float) whole, 0.0F, (float) (-brick.tall() / 32.0),
+                (float) (-ChargerBrick.INLET / 32.0));
     }
 
     /* An era's name as an item's name starts with it: "Legacy". */

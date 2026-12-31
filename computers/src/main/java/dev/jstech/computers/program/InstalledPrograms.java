@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.os.ProgramVersions;
+import dev.jstech.computers.os.parts.InstalledCopy;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -44,6 +45,8 @@ final class InstalledPrograms {
      */
     private final Set<String> builtFromSource = new LinkedHashSet<>();
     private final Map<String, ComputerConsoleState.Community> community = new LinkedHashMap<>();
+    /* How each program that was set up here was set up; one missing went in whole before setups wrote it down. */
+    private final Map<String, InstalledCopy> copies = new LinkedHashMap<>();
 
     /* In the order they were installed, which is how Settings lists them; a plain copy of a set has no order. */
     Set<String> installed() {
@@ -65,13 +68,32 @@ final class InstalledPrograms {
         final boolean added = this.installed.add(programId);
         if (added) {
             this.builtFromSource.remove(programId);
+            this.copies.remove(programId);
         }
         return added;
     }
 
     boolean uninstall(final String programId) {
         this.builtFromSource.remove(programId);
+        this.copies.remove(programId);
         return this.installed.remove(programId);
+    }
+
+    /** How that program was set up here. */
+    InstalledCopy copyOf(final String programId) {
+        return this.copies.getOrDefault(programId, InstalledCopy.WHOLE);
+    }
+
+    /** Writes down how an installed program was set up; one that is not installed is not recorded. */
+    void keepCopy(final String programId, final InstalledCopy copy) {
+        if (this.installed.contains(programId)) {
+            this.copies.put(programId, copy);
+        }
+    }
+
+    /** What the programs set up here take on the disk together, in megabytes. */
+    int sizeMb() {
+        return this.copies.values().stream().mapToInt(InstalledCopy::sizeMb).sum();
     }
 
     String version(final String programId) {
@@ -135,6 +157,7 @@ final class InstalledPrograms {
         this.versions.clear();
         this.builtFromSource.clear();
         this.community.clear();
+        this.copies.clear();
     }
 
     void save(final CompoundTag tag) {
@@ -146,6 +169,20 @@ final class InstalledPrograms {
         }
         if (!this.builtFromSource.isEmpty()) {
             tag.put("BuiltFromSource", strings(this.builtFromSource));
+        }
+        if (!this.copies.isEmpty()) {
+            final CompoundTag written = new CompoundTag();
+            this.copies.forEach((id, copy) -> {
+                final CompoundTag each = new CompoundTag();
+                each.put("Without", strings(copy.leftOut()));
+                each.putString("Folder", copy.folder());
+                each.putInt("Mb", copy.sizeMb());
+                if (copy.loose()) {
+                    each.putBoolean("Loose", true);
+                }
+                written.put(id, each);
+            });
+            tag.put("ProgramCopies", written);
         }
         if (!this.community.isEmpty()) {
             final ListTag written = new ListTag();
@@ -173,6 +210,14 @@ final class InstalledPrograms {
         }
         for (final Tag entry : tag.getList("BuiltFromSource", Tag.TAG_STRING)) {
             this.builtFromSource.add(RenamedPrograms.today(entry.getAsString()));
+        }
+        final CompoundTag set = tag.getCompound("ProgramCopies");
+        for (final String id : set.getAllKeys()) {
+            final CompoundTag each = set.getCompound(id);
+            final Set<String> without = new LinkedHashSet<>();
+            each.getList("Without", Tag.TAG_STRING).forEach(part -> without.add(part.getAsString()));
+            this.copies.put(RenamedPrograms.today(id), new InstalledCopy(without, each.getString("Folder"),
+                    each.getInt("Mb"), each.getBoolean("Loose")));
         }
         for (final Tag entry : tag.getList("Community", Tag.TAG_COMPOUND)) {
             final CompoundTag each = (CompoundTag) entry;

@@ -1,0 +1,16 @@
+@page "/members"
+@using MinersBoard
+<title>Miners Board</title>
+<body bgcolor="#e5e5e5" text="#404040" link="#006699">
+<table width="100%" bgcolor="#ffffff" cellpadding="3"><tr><td>
+<Top Crumb="Members"/>
+<table width="100%" cellspacing="1" cellpadding="4">
+<tr background="row.pix"><td><font color="#ffa34f">Username</font></td><td width="100"><font
+color="#ffa34f">Rank</font></td><td width="44" align="center"><font color="#ffa34f">Posts</font></td></tr>
+@foreach (string member in Board.Members) {
+<tr bgcolor="#efefef"><td><font color="#006699">@member</font></td><td>@Board.Rank(member)</td>
+<td align="center">@Board.PostsBy(member)</td></tr>
+}
+</table>
+</td></tr></table>
+</body>

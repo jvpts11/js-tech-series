@@ -123,7 +123,8 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
      * indexes and how many rows it keeps.
      */
     public record DbTable(String name, boolean items, List<String> columns, List<String> types,
-                          List<String> triggers, List<String> indexes, int rows, List<String> flags) {
+                          List<String> triggers, List<String> indexes, int rows, List<String> flags,
+                          List<String> references, List<String> defaults) {
 
         /** A column's flag: part of the primary key. */
         public static final String KEY = "K";
@@ -138,6 +139,30 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
             flags = List.copyOf(flags.subList(0, Math.min(MAX_COLUMNS, flags.size())));
             triggers = List.copyOf(triggers.subList(0, Math.min(MAX_DB_OBJECTS, triggers.size())));
             indexes = List.copyOf(indexes.subList(0, Math.min(MAX_DB_OBJECTS, indexes.size())));
+            references = List.copyOf(references.subList(0, Math.min(MAX_COLUMNS, references.size())));
+            defaults = List.copyOf(defaults.subList(0, Math.min(MAX_COLUMNS, defaults.size())));
+        }
+
+        /** A table whose columns reference no other and have no default. */
+        public DbTable(final String name, final boolean items, final List<String> columns, final List<String> types,
+                       final List<String> triggers, final List<String> indexes, final int rows,
+                       final List<String> flags) {
+            this(name, items, columns, types, triggers, indexes, rows, flags, List.of(), List.of());
+        }
+
+        /** What the column in place {@code index} references, as {@code table(column)}, or empty. */
+        public String referenceOf(final int index) {
+            return index < this.references.size() ? this.references.get(index) : "";
+        }
+
+        /** What a row given nothing for the column in place {@code index} holds, as IQL writes it, or empty. */
+        public String defaultOf(final int index) {
+            return index < this.defaults.size() ? this.defaults.get(index) : "";
+        }
+
+        /** Whether the column in place {@code index} is {@code flag}. */
+        public boolean is(final int index, final String flag) {
+            return index < this.flags.size() && this.flags.get(index).contains(flag);
         }
     }
 
@@ -290,6 +315,8 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
                 strings(buf, table.indexes());
                 buf.writeVarInt(table.rows());
                 strings(buf, table.flags());
+                strings(buf, table.references());
+                strings(buf, table.defaults());
             }
         }
     }
@@ -344,7 +371,8 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
             for (int t = 0; t < tableCount; t++) {
                 itsTables.add(new DbTable(string(buf), buf.readBoolean(), strings(buf, MAX_COLUMNS),
                         strings(buf, MAX_COLUMNS), strings(buf, MAX_DB_OBJECTS), strings(buf, MAX_DB_OBJECTS),
-                        buf.readVarInt(), strings(buf, MAX_COLUMNS)));
+                        buf.readVarInt(), strings(buf, MAX_COLUMNS), strings(buf, MAX_COLUMNS),
+                        strings(buf, MAX_COLUMNS)));
             }
             databases.add(new Db(name, pending, sizeMb, itsTables, itsServers, away));
         }

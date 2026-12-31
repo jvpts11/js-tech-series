@@ -32,7 +32,9 @@ Local, Network, Crafting, Ops and Favourites.
 
 - A grid of the whole network's items, navigable by keyboard; multiple selection (Ctrl, Shift); double-click opens.
 - Filters by mod and by category; favourites (a star).
-- **Request:** an amount and a **priority** (LOW to HIGH).
+- **Request:** an amount and a **priority** (LOW to HIGH), and whether the items go on to the player's inventory. They
+  come through the computer all the same, and stay in it when the player has no room or went more than 32 blocks away.
+- **At the keyboard:** the arrows walk the cells, Control, Shift and R request the item, C crafts it and F marks it.
 - **Deposit:** the window shows the player's real inventory (real slots); shift-click inserts; handing over by hand
   follows the single rule ([Storage](storage.md)).
 - **An item's details:** where it is stored (server by server), the recipes that make it (MADE BY) and what uses it
@@ -65,27 +67,59 @@ Programs are real software installed on disk ([Programs](programs.md)), run by t
 Manager** of its style (Frames 95's close program box, Frames XP's tabs, Frames 11's rail, the Linux desktops' System
 Monitor), opened from the panel's menu. All of them read the same memory ledger ([Hardware](hardware.md)), the disks,
 the processor, the video memory and the link, and end programs and Σ# processes (End Task). The **System Monitor** shows
-the parts and bars of use. The **Processes header** is the task manager of the current machine (the engine's service,
-the jobs, Start, Stop, Restart). Settings > Programs lists the installed programs.
+the parts and bars of use. Where the system had a monitor of its own, that one has both jobs: GNOME's (Processes,
+Resources, File Systems) and Cinnamon's, Plasma's (an Overview of dials, then a page for each thing), CDE's Process
+Manager (one list, read every so many seconds) and Quince's Activity Monitor. The **Processes header** is the task
+manager of the current machine (the engine's service, the jobs, Start, Stop, Restart). Settings > Programs lists the
+installed programs.
 
 Programs take no capacity from Operations: they weigh on memory and on the processor's instruction budget
 ([Σ and Σ#](sigma.md)).
 
+## A desktop's keys
+
+A desktop's windows are worked from the keyboard too, by the same keys on every system, all with Control and Alt held:
+the player's own computer keeps Alt+Tab, Alt+F4 and the key with its maker's sign for itself, so none of those can be
+used. **Page Down** and **Page Up** go over the windows, the one used before first, those put away among them, and go
+round all of them while the two keys stay held (Tab does the same where the player's system lets it through, which
+Windows does not); **F4** closes the one in front; **Left**, **Right** and **Up** have it fill a half of the screen or
+all of it, and **Down** gives it its size back or puts it away; **D** shows the desktop and brings the windows back;
+**Space** opens what the system starts its programs from. A window with no maximise or minimise box obeys neither key,
+and a question of the system's own comes before all of them.
+
+Print Screen copies the desktop, with Alt the front window. Each program has the keys its kind has in real life, the
+same on every system: the file explorer's (F5, a new window, a new folder, the search, the address), the terminal's (Ctrl
+and L clears it, over ssh too, and Page Up and Page Down go through what was said), Paint's and StellarOffice's (undo and
+redo, copy, choose all, find), the task managers' (Delete ends what is picked), the media player's (Space, the arrows),
+Messenger's and the Network Interactor's (Control and Tab go to the next conversation or tab).
+
 ## The whole network: the Network Manager
 
-The **Network Manager** (by JSC) is the program of the network's control room, and only runs on the Mainframe. Seven
-tabs:
+The **Network Manager** (by JSC) is the program of the network's control room, and only runs on the Mainframe, on every
+desktop. Its pages are down its side, the way each system has it (a tree on Frames 95, the blue task panel on XP, a
+list with its mark on 11, GNOME's sidebar, Quince's source list), and what they show is measured on the server once a
+second and sent only to who has the window open:
 
-- **Devices:** every machine on the network, with the LINK column (the cable line and the speed of its link, the square
-  of an Optical Network Card, "no link" with the reason).
-- **Processes:** the live Operations and the craft slots x/y; changing the priority and cancelling.
+- **Overview**, where it opens: whether the network works well and what there is to look at (a machine that went off, a
+  supply worn, a server full, a machine with no link, each going to its page), the orchestration, the storage, the
+  traffic and the power, the traffic of the last hour split into crafting and files, what runs now and the busiest
+  machines. The network is renamed here.
+- **Devices:** every machine on the network, grouped by kind and searched, all of them, those up and those down; each
+  with its address, how much of its processor and its memory is in use, how long it has been up and its link (the
+  cable line and its speed, "no link" with the reason); the machine picked says the rest at the side.
+- **Map:** the network's topology, draggable and zoomable, every link drawn by its cable line.
+- **Operations:** the live Operations and the craft slots x/y; changing the priority and cancelling; each opens its
+  detail.
+- **Services:** the network engine and the network's software (Subframes, the Automation Engine, a Mirror Server on any
+  of its computers), each switched on and off here.
+- **Log** and **Stats** (below).
+- **Addressing** and **Wireless:** the addresses, the names and the certificates
+  ([The Internet of the world](internet.md)); the network's Wi-Fi and who is on it ([Network](network.md)).
 - **Hardware:** the orchestration capacity, the parallel queues, the memory buffer, the network's storage, how many
   Mainframes, servers, Subframes, supercomputers, Crafting Computers, Personal Computers and Cluster Managers, the fibre
   links, the backbone and the slowest link.
-- **Map:** the network's topology, draggable and zoomable, every link drawn by its cable line.
-- **Log** and **Stats** (below).
-- **Services:** the network engine and the network's software (Subframes, the Automation Engine, a Mirror Server
-  on any of its computers).
+
+Every machine has a picture of its own, by what it is and by its era, drawn in each system's own hand.
 
 On the Mainframe's terminal, the **Tasks** header does the same (Processes, Hardware, Devices) and **Upkeep** has the
 index's upkeep (ANALYZE, VACUUM, REINDEX, DROP) with its health view ([Operations](operations.md)). To use another
@@ -96,8 +130,9 @@ Who sees other players' Operations and every machine's hardware, and who cancels
 
 ### The log
 
-The Network Manager's Log tab is the feed of **Operations**, the most recent first; each opens its detail; Print sends
-the table to the computer's printer. The Crafting Log records the craft events (COMPLETED, PARTIAL, FAILED, DRAINING).
+The Network Manager's Log is the feed of the network's **events** and its **Operations**, together or apart, the most
+recent first; each opens its detail, a long line read whole there; Print sends the table to the computer's printer.
+The Crafting Log records the craft events (COMPLETED, PARTIAL, FAILED, DRAINING).
 
 ### The statistics
 
@@ -109,14 +144,14 @@ The **Storage Insights** (a Vaultis program) is the storage dashboard: the total
 search and favourites), the types under a threshold, how full each server is, and each type's detail (where it is, what
 makes it, which buses filter it).
 
-The Map is drawn as the network: a dark grid in the theme's tone; machines as icons by kind with a ring for their
-state (up, busy, down, off, NAME CONFLICT in red); each hanging by its cable from what it is plugged through (the
-Mainframe, an optical router, the datacenter section its rack is in); cables by family, with dots moving with each
-machine's traffic, green to red by its load; two layouts, Hierarchy and Floor plan; datacenter sections and routers as
-groups that open; federated networks as clouds past the gateways; a side panel with a search, the picked machine's
-address, state, load, memory and link, and the legend; a minimap, Fit and the zoom. The Index view keeps its own
-drawing. On a holographic monitor the Map is drawn as a volume ([Peripherals](peripherals.md)). Its Addressing tab has
-the DNS page and the Addresses page ([The Internet of the world](internet.md)).
+The Map is drawn three ways, with a search, Fit and the zoom. **Hierarchy** puts the Mainframe in the middle and the
+machines in cards by kind round it, each card joined to it by the line of its cable, the datacenter sections cards of
+their own and federated networks as clouds past their gateway. **Floor plan** draws the machines where they stand in
+the world, seen from above. **Index** shows what the network knows of its items as one shelf, from the first letter to
+the last, cut where one frame's part ends and the next begins, each with the frame that holds it, how full its memory
+is and how long a lookup waits on it, and the last things asked for. Each machine has its picture and a mark for its
+state (up, busy, down, NAME CONFLICT). On a holographic monitor the Map is drawn as a volume
+([Peripherals](peripherals.md)).
 
 ## Power, heat, graphs, the event log and the statistics
 

@@ -11,6 +11,8 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.TaskbarGroups;
 import dev.jstech.computers.os.OsMotions;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -33,7 +35,7 @@ final class MetroTaskbar {
 
     /** Start's slot, the search box, Task View's button, and each program's slot after them. */
     static final int START_W = 24;
-    static final int SEARCH_W = 92;
+    static final int SEARCH_W = 112;
     static final int VIEW_W = 18;
     static final int SLOT = 24;
     private static final int ICON = 16;
@@ -43,7 +45,7 @@ final class MetroTaskbar {
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "panel/frames_10",
             new Colours(0xE6101010, 0xFF101010, 0xFF1F1F1F, 0xFF2E2E2E, 0xFFF3F3F3, 0xFF6B6B6B, 0xFFFFFFFF,
-                    0xFF76B9ED, 0xFFA6D2F4, 0xFF4A9EE8));
+                    0xFF76B9ED, 0xFFA6D2F4, 0xFF4A9EE8, 0x50FFFFFF));
 
     MetroTaskbar(final DesktopState desktop) {
         this.desktop = desktop;
@@ -86,15 +88,18 @@ final class MetroTaskbar {
         // The search box, white, with its magnifier and what is typed into it, or the line it waits with; a long search
         // keeps its end, where the typing is, in sight.
         final int sx = searchLeft();
-        g.fill(sx, tbY + 3, sx + SEARCH_W, bottom - 3, c.search());
+        g.fill(sx, tbY + 2, sx + SEARCH_W, bottom - 2, c.search());
         final int my = tbY + DesktopScreen.TASKBAR_H / 2;
         Draw.outline(g, sx + 4, my - 4, 6, 6, c.searchInk());
         g.fill(sx + 9, my + 1, sx + 11, my + 3, c.searchInk());
-        final String typed = desktop.start().searchText();
-        final String line = typed.isEmpty() ? desktop.textFont().plainSubstrByWidth(GameText.resolve(
-                DesktopTexts.SEARCH_HINT), SEARCH_W - 18) : desktop.textFont().plainSubstrByWidth(typed, SEARCH_W - 18,
-                true);
-        Draw.text(g, desktop.textFont(), line, sx + 15, my - 3, c.searchInk());
+        final TypedText typed = desktop.start().search();
+        if (typed.isEmpty()) {
+            Texts.small(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(GameText.resolve(
+                    DesktopTexts.SEARCH_HINT), Texts.smallFits(SEARCH_W - 20)), sx + 16, my - 3, c.searchInk());
+        } else {
+            typed.draw(g, desktop.textFont(), sx + 16, my - 3, SEARCH_W - 20, Texts.SMALL, c.searchInk(),
+                    TypedText.blinks());
+        }
 
         // Task View: two windows, one behind the other.
         final int vx = viewLeft();
@@ -114,6 +119,10 @@ final class MetroTaskbar {
             }
             final boolean hover = onBar && lmx >= ix && lmx < ix + SLOT;
             final boolean front = entry.state() == TaskbarGroups.State.ACTIVE;
+            if (entry.windows() > 1) {
+                // A second button's edge behind that of a program with several windows.
+                g.fill(ix + SLOT, tbY + 2, ix + SLOT + 1, bottom - 2, c.behindEdge());
+            }
             if (front) {
                 g.fill(ix, tbY, ix + SLOT, bottom, c.active());
             } else if (hover || entry.key().equals(desktop.openTaskPopup())) {
@@ -147,10 +156,10 @@ final class MetroTaskbar {
 
     /**
      * The taskbar's colours: the band with transparency and without, a slot under the cursor and the program in
-     * front, the search box and its ink, the bar's ink, the line under an open program and under the one in front, and
-     * the mark of Start lit.
+     * front, the search box and its ink, the bar's ink, the line under an open program and under the one in front,
+     * the mark of Start lit, and the edge behind the button of a program with several windows.
      */
     private record Colours(int bar, int barSolid, int hover, int active, int search, int searchInk, int ink,
-                           int openLine, int activeLine, int startLit) {
+                           int openLine, int activeLine, int startLit, int behindEdge) {
     }
 }

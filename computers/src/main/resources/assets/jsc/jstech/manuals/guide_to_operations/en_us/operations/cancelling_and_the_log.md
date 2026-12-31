@@ -5,9 +5,9 @@ icon: jsc:mainframe
 ---
 # Cancelling and the log
 
-You can stop an Operation while it runs or waits: a craft of the wrong item, or a SELECT of a million. The log then keeps what every Operation did, so you can see later where your items went. The Processes tab of the Network Manager lists the Operations in flight ([](jsc:network_manager)). Click a row, and its popup shows the type, the item, the amount, the timing, the parts of its work and a Cancel button.
+You can stop an Operation while it runs or waits: a craft of the wrong item, or a SELECT of a million. The log then keeps what every Operation did, so you can see later where your items went. The Operations page of the Network Manager lists the ones in flight ([](jsc:network_manager)). Click a row, and its popup shows the type, the item, the amount, the timing, the parts of its work and a Cancel button.
 
-1. Open the Network Manager, and its Processes tab.
+1. Open the Network Manager, and its Operations page.
 2. Click the row of the Operation that you want to stop.
 3. Press Cancel in the popup.
 
@@ -23,7 +23,7 @@ What else you can do to an Operation in IQL, such as pausing it, is in the book 
 
 ## The log
 
-The Mainframe keeps a log of the Operations that settled. It holds the last 256 Operations, newest first. The Log tab of the Network Manager shows it, in the view named Operations, and three lists over it filter it by kind, by who asked and by how far back.
+The Mainframe keeps a log of the Operations that settled. It holds the last 256 Operations, newest first. The Log page of the Network Manager shows them among what happened to the machines. Press Operations over the list to see them alone, and type a word in Find in the log to look for an item or a player.
 
 Table: What the log shows
 
@@ -39,7 +39,7 @@ Click a row to see how much moved out of how much was asked, the reason when the
 
 The Network program lists the same Operations on its Operations tab, on any computer. Open one there to read, under QUERY, the exact statement that set it going, when a statement did. Copy query puts it on your clipboard, and Open in the studio opens it in a query tab of the ISMS, to run it again or change it. In IQL, QUERY operations lists them too, with who asked, the day and the statement.
 
-The Stats tab of the Network Manager adds the log up, by kind, over the last hour, day or 7 days. It says "No Operations settled in this period." when none did.
+The Stats page of the Network Manager adds the log up, by kind, over the last hour, day or 7 days. It says "No Operation ran in that time." when none did.
 
 ## When the Mainframe stops
 

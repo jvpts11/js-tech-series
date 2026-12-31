@@ -66,8 +66,8 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
         register("frames_7", new DesktopLook(OsSkin.FRAMES_7, null, DesktopTheme.SEVEN, WallpaperStyle.HARMONY));
         register("frames_10", new DesktopLook(OsSkin.FRAMES_10, null, DesktopTheme.TEN, WallpaperStyle.HERO));
         register("frames_11", new DesktopLook(OsSkin.FRAMES_11, null, DesktopTheme.WIN11, WallpaperStyle.BLOOM));
-        // Frames 12 keeps the shell of 11, under the Exa's own picture; Autopilot is what it adds.
-        register("frames_12", new DesktopLook(OsSkin.FRAMES_11, null, DesktopTheme.WIN11, WallpaperStyle.EXA));
+        // Frames 12's windows are in the manner of its Autopilot's pane, under the Exa's own picture.
+        register("frames_12", new DesktopLook(OsSkin.FRAMES_12, null, DesktopTheme.WIN11, WallpaperStyle.EXA));
         /*
          * Of the Unix desktops only KDE and GNOME wore other faces on older hardware, because only those two
          * install there at all: Cinnamon is a later desktop that needs a Standard machine. On the Legacy they are
@@ -76,11 +76,15 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
          */
         register("kde_plasma", new DesktopLook(OsSkin.KDE_PLASMA, OsSkin.KDE_PLASMA_LEGACY,
                 OsSkin.KDE_PLASMA_TRANSITION, DesktopTheme.KDE, WallpaperStyle.BREEZE, WallpaperStyle.FREEBSD_PLASMA,
-                null));
+                null, List.of(new Later(HardwareEra.ADVANCED, OsSkin.KDE_PLASMA_ADVANCED, WallpaperStyle.BREEZE),
+                new Later(HardwareEra.EXA, OsSkin.KDE_PLASMA_EXA, WallpaperStyle.PLASMA_EXA))));
         register("gnome", new DesktopLook(OsSkin.GNOME, OsSkin.GNOME_LEGACY, OsSkin.GNOME_TRANSITION,
-                DesktopTheme.GNOME, WallpaperStyle.ADWAITA, WallpaperStyle.FREEBSD_GNOME, null));
+                DesktopTheme.GNOME, WallpaperStyle.ADWAITA, WallpaperStyle.FREEBSD_GNOME, null,
+                List.of(new Later(HardwareEra.ADVANCED, OsSkin.GNOME_ADVANCED, WallpaperStyle.ADWAITA),
+                new Later(HardwareEra.EXA, OsSkin.GNOME_EXA, WallpaperStyle.GNOME_EXA))));
         register("cinnamon", new DesktopLook(OsSkin.CINNAMON, null, null, DesktopTheme.CINNAMON,
-                WallpaperStyle.MINT_Y, WallpaperStyle.FREEBSD_CINNAMON, null));
+                WallpaperStyle.MINT_Y, WallpaperStyle.FREEBSD_CINNAMON, null, List.of(
+                new Later(HardwareEra.EXA, OsSkin.CINNAMON_EXA, WallpaperStyle.CINNAMON_EXA))));
         register("cde", new DesktopLook(OsSkin.CDE, null, DesktopTheme.CDE_DEFAULT, WallpaperStyle.MOTIF));
         register("droidix", new DesktopLook(OsSkin.DROIDIX, null, DesktopTheme.GNOME, WallpaperStyle.DROIDIX));
         // ChromoOS wears one face an age, each with its own hills: the Standard's, the Advanced's and the Exa's.
@@ -90,7 +94,7 @@ public record DesktopLook(OsSkin skin, @Nullable OsSkin periodSkin, @Nullable Os
                 new Later(HardwareEra.EXA, OsSkin.CHROMO_EXA, WallpaperStyle.CHROMO_EXA))));
         register("openwindows", new DesktopLook(OsSkin.OPEN_LOOK, null, DesktopTheme.CDE_DEFAULT,
                 WallpaperStyle.OPEN_LOOK));
-        register("ctwm", new DesktopLook(OsSkin.CTWM, null, DesktopTheme.CDE_DEFAULT, WallpaperStyle.CTWM));
+        register("ctwm", new DesktopLook(OsSkin.CTWM, null, DesktopTheme.CDE_DEFAULT, WallpaperStyle.NETBSD));
         /*
          * Quince's: each of its classic systems has the one face, and Quince OS X and its Server wear Pulp on the
          * Legacy and the Transition and the flat face from the Standard on, each with the picture it came with.

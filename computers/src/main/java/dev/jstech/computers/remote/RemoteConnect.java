@@ -12,6 +12,7 @@ import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.cluster.ClusterAlerts;
 import dev.jstech.computers.dialup.DialUpCall;
 import dev.jstech.computers.dialup.DialUpCalls;
 import dev.jstech.computers.dialup.TelephoneNumbers;
@@ -63,6 +64,12 @@ public final class RemoteConnect {
     /* What the far monitor says a session opened by a pair of glasses is from. */
     static final TextKey GLASSES = TextKey.of("jsc.remote.glasses", "AR glasses");
     static final TextKey SELF = TextKey.of("jsc.remote.self", "That is this computer.");
+    /*
+     * A rack answers for one of its servers at a time, at one place: brought up, the far server would take the screen
+     * the near one is on, which then has nothing to show the session in.
+     */
+    static final TextKey SAME_RACK = TextKey.of("jsc.remote.same_rack",
+            "%s is in this computer's own rack, whose screen shows one server at a time: turn the KVM Switch to it.");
     static final TextKey OTHER_DIMENSION = TextKey.of("jsc.remote.other_dimension",
             "%s stands in another dimension, and its screen reaches no further than its own.");
     static final TextKey OFF = TextKey.of("jsc.remote.off", "%s is switched off.");
@@ -84,7 +91,7 @@ public final class RemoteConnect {
     static final TextKey NOBODY_AT = TextKey.of("jsc.remote.nobody_at", "No computer answers at %s any more.");
 
     /* The program whose host side waits for PC Elsewhere's calls. */
-    private static final String PC_ELSEWHERE = JsComputers.MODID + ":pc_elsewhere";
+    static final String PC_ELSEWHERE = JsComputers.MODID + ":pc_elsewhere";
     /* A computer that is no rack's server. */
     private static final int NO_SLOT = -1;
 
@@ -93,10 +100,11 @@ public final class RemoteConnect {
 
     /**
      * Connects {@code player}, at the screen {@code screen} of {@code local}, to {@code target} over {@code protocol}:
-     * once their screen shows it, the far computer and the session's quality; else why not.
+     * once their screen shows it, the far computer and the session's quality; else why not. The near computer is any
+     * with a system of its own: a machine that is its own block, or the server its rack shows.
      */
     public static Outcome connect(final ServerLevel level, final ServerPlayer player,
-                                  final AbstractComputerBlockEntity local, final IHostAddress screen,
+                                  final IOsHost local, final IHostAddress screen,
                                   final String target, final RemoteProtocol protocol) {
         return connect(level, player, local, screen, target, protocol, false, false);
     }
@@ -106,7 +114,7 @@ public final class RemoteConnect {
      * the near desktop, and the outcome carries what the window needs to draw the far one.
      */
     public static Outcome connect(final ServerLevel level, final ServerPlayer player,
-                                  final AbstractComputerBlockEntity local, final IHostAddress screen,
+                                  final IOsHost local, final IHostAddress screen,
                                   final String target, final RemoteProtocol protocol, final boolean windowed) {
         return connect(level, player, local, screen, target, protocol, windowed, false);
     }
@@ -116,7 +124,7 @@ public final class RemoteConnect {
      * {@code drives}, as Remote Desktop Connection's Local Resources offer.
      */
     public static Outcome connect(final ServerLevel level, final ServerPlayer player,
-                                  final AbstractComputerBlockEntity local, final IHostAddress screen,
+                                  final IOsHost local, final IHostAddress screen,
                                   final String target, final RemoteProtocol protocol, final boolean windowed,
                                   final boolean drives) {
         final NetworkUuid network = local.networkUuid();
@@ -135,13 +143,19 @@ public final class RemoteConnect {
             return Outcome.refused(refusal);
         }
         final IOsHost far = reached.machineHost().orElseThrow();
+        if (far.block() == local.block()) {
+            return Outcome.refused(SAME_RACK.with(target));
+        }
         final IHostAddress farAddress = Hosts.addressOf(far.block());
         final int slot = bringUp(reached, far);
         final NetworkHosts.Host near = self.get();
         begin(level, new RemoteSessions.Session(player.getUUID(), player.getGameProfile().getName(),
-                farAddress, slot, Hosts.addressOf(local),
+                farAddress, slot, local.hostAddress(),
                 near.description().isBlank() ? near.hostname() : near.description(),
                 fullNameOf(level, near, network), protocol, level.getDayTime(), windowed, drives, false));
+        if (!found.dialled() && !found.network().equals(network)) {
+            ClusterAlerts.calledIn(level, found.network(), reached, protocol.port(), fullNameOf(level, near, network));
+        }
         final String fullName = fullNameOf(level, reached, found.network());
         // One reached by its telephone number is kept by its name, as the list the next time is of names.
         RemoteTargets.remember(level, local, found.dialled() ? fullName : target);
@@ -162,9 +176,8 @@ public final class RemoteConnect {
      * forwarded, since TeamPeeker goes round by its own way. A File transfer, when {@code transfer}, sees the partner's
      * disk from here; else the partner's desktop comes in a window. Its picture is that of the line between.
      */
-    public static Outcome peek(final ServerLevel level, final ServerPlayer player,
-                               final AbstractComputerBlockEntity local, final String partner, final String code,
-                               final boolean transfer) {
+    public static Outcome peek(final ServerLevel level, final ServerPlayer player, final IOsHost local,
+                               final String partner, final String code, final boolean transfer) {
         if (!TeamPeeker.installedOn(local)) {
             return Outcome.refused(TeamPeeker.NO_TEAMPEEKER.text());
         }
@@ -180,29 +193,35 @@ public final class RemoteConnect {
             return Outcome.refused(NO_NETWORK.text());
         }
         final Partner found = partnerOf(level, network, partner.trim());
-        if (found == null || found.host().machine().isEmpty()) {
+        // A machine that is its own block or a server in its rack; a guest of one shows no screen to peek at.
+        final IOsHost far = found == null || found.host().guest() != null ? null
+                : found.host().machineHost().orElse(null);
+        if (far == null || far.block() == null) {
             return Outcome.refused(TeamPeeker.NOT_FOUND.with(partner.trim()));
         }
-        final AbstractComputerBlockEntity far = found.host().machine().get();
-        if (far == local) {
+        if (found.host().node().equals(local.nodeUuid())) {
             return Outcome.refused(SELF.text());
         }
-        if (far.getLevel() != level) {
+        if (far.block().getLevel() != level) {
             return Outcome.refused(OTHER_DIMENSION.with(partner.trim()));
+        }
+        if (far.block() == local.block()) {
+            return Outcome.refused(SAME_RACK.with(partner.trim()));
         }
         if (!far.isRunning()) {
             return Outcome.refused(OFF.with(partner.trim()));
         }
-        final IHostAddress farAddress = Hosts.addressOf(far);
+        final IHostAddress farAddress = Hosts.addressOf(far.block());
         if (!TeamPeeker.installedOn(far)) {
             return Outcome.refused(TeamPeeker.NOT_RUNNING.with(partner.trim()));
         }
-        if (!TeamPeeker.tried(player.getUUID(), farAddress, code, level.getGameTime())) {
+        if (!TeamPeeker.tried(player.getUUID(), farAddress, found.host().slot(), code, level.getGameTime())) {
             return Outcome.refused(TeamPeeker.WRONG_CODE.with(partner.trim()));
         }
+        final int slot = bringUp(found.host(), far);
         final NetworkHosts.Host near = self.get();
         begin(level, new RemoteSessions.Session(player.getUUID(), player.getGameProfile().getName(),
-                farAddress, NO_SLOT, Hosts.addressOf(local),
+                farAddress, slot, local.hostAddress(),
                 near.description().isBlank() ? near.hostname() : near.description(),
                 fullNameOf(level, near, network), RemoteProtocol.TEAMPEEKER, level.getDayTime(), true, false,
                 transfer));
@@ -372,7 +391,7 @@ public final class RemoteConnect {
      * The computer {@code target} names, found as any address is, over the protocol's port; for PC Elsewhere, a
      * telephone number that names no computer reaches the one whose modem answers at it.
      */
-    private static Found find(final ServerLevel level, final AbstractComputerBlockEntity local,
+    private static Found find(final ServerLevel level, final IOsHost local,
                               final NetworkHosts.Host self, final NetworkUuid network, final String target,
                               final RemoteProtocol protocol) {
         final PortRoutes.Found found = PortRoutes.route(level, network, self, false, target, protocol.port(),
@@ -380,8 +399,10 @@ public final class RemoteConnect {
         if (found.found()) {
             return new Found(null, found.route().host(), found.route().network(), false);
         }
-        if (protocol == RemoteProtocol.PC_ELSEWHERE && found.unknown() && TelephoneNumbers.valid(target)) {
-            return byTelephone(level, local, target);
+        // Only a machine that is its own block holds a modem to call a number with; a rack's server has none.
+        if (protocol == RemoteProtocol.PC_ELSEWHERE && found.unknown() && TelephoneNumbers.valid(target)
+                && local.block() instanceof AbstractComputerBlockEntity caller) {
+            return byTelephone(level, caller, target);
         }
         // A federated computer whose gateway forwards nothing to it: what its owner can do about it.
         return Found.refused(found.unforwarded() ? FORWARD_HINT.with(found.refusal()) : found.refusal());
@@ -399,6 +420,11 @@ public final class RemoteConnect {
         final String shown = DialUpCalls.shown(number);
         final DialUpCall call = calls.callOf(here).orElse(null);
         if (call == null || !TelephoneNumbers.same(DialUpCalls.farNumber(call, here), number)) {
+            // Tried again after the far end asked for a password: that is what there is to say, not another call.
+            final Text turnedDown = local.console().dialUp().takeRefusal(level.getGameTime());
+            if (!turnedDown.isEmpty()) {
+                return Found.refused(turnedDown);
+            }
             return Found.refused(calls.dial(level, local, number, "").orElseGet(() -> DIALLING.with(shown)));
         }
         if (!call.up()) {

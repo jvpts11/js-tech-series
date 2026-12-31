@@ -15,6 +15,7 @@ import dev.jstech.computers.block.MonitorKind;
 import dev.jstech.computers.block.MonitorPanel;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.gui.MonitorGlass;
+import dev.jstech.computers.gui.PanelGlass;
 import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.core.client.live.LiveScreen;
 import dev.jstech.core.client.live.LiveScreens;
@@ -54,14 +55,19 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     private static final Palette<Bezels> BEZELS = Palettes.declare(JsComputers.MODID, "monitor/bezels", new Bezels(
             0xFF1C1E22, 0xFFA3A9B1, 0xFF1A1C20, 0xFF1A1C20, 0xFF141518, 0xFF181A1D, 0xFF07080A, 0xFF9699A0,
             0xFFC4C8CC, 0xFF0C0D10, 0xFF8A8F96, 0xFF3FD6F0));
-    /* How far in front of the face the picture is drawn, in blocks, so it never fights the face for the same depth. */
-    private static final float LIFT = 0.003F;
+    /*
+     * How far in front of the face the picture is drawn, in blocks, and a big screen's picture in front of its frame:
+     * over a tenth of a sixteenth, which the depth the game draws by still tells apart from afar.
+     */
+    private static final float LIFT = 0.008F;
     /* How far past its blocks a screen's box reaches, to take in the picture lifted off the glass. */
     private static final double BOX_MARGIN = 0.05;
     private static final float FRONT = MonitorKind.FRONT;
     /* The picture is drawn this many texture pixels to each unit it is laid out in, more on a big screen. */
     private static final int SCALE = 2;
     private static final int MOST_SCALE = 4;
+    /* A chin this thin or thinner has its maker's mark close under the glass. */
+    private static final int THIN_CHIN = 14;
 
     public MonitorScreenRenderer(final BlockEntityRendererProvider.Context context) {
     }
@@ -89,7 +95,8 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
         final int tall = panel == null ? 1 : panel.height();
         final MonitorBlockEntity screen = monitor.screen();
         final int scale = Math.min(MOST_SCALE, Math.max(SCALE, wide));
-        final LiveScreen shown = shown(state, kind, screen, scale, distance);
+        final PanelGlass panelGlass = kind.panel(wide, tall);
+        final LiveScreen shown = shown(state, kind, screen, panelGlass.desktop(), scale, distance);
         if (kind.hologram()) {
             // A Network Manager on its Map, or on a machine's parts, stands as a volume rather than a picture.
             final HoloVolumes.Show volume = state.getValue(MonitorBlock.LIT)
@@ -101,17 +108,18 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
             // The Holographic Monitor's picture is light in the air over its plinth, not on a glass of its front.
             if (shown != null) {
                 HologramPainter.draw(pose, buffers, shown, state.getValue(MonitorBlock.FACING),
-                        screen.hologramWidth());
+                        screen.hologramWidth(), pos, Math.sqrt(distance));
             }
             return;
         }
         pose.pushPose();
         faceFrame(pose, state.getValue(MonitorBlock.FACING), tall);
         if (panel != null) {
-            final LiveScreen frame = LiveScreens.ask(new FrameKey(pos), (g, w, h, partial) -> frame(g, w, h, kind),
-                    wide * (int) FRONT, tall * (int) FRONT, 1, Tube.COLOUR, distance);
+            final LiveScreen frame = LiveScreens.ask(new FrameKey(pos),
+                    (g, w, h, partial) -> frame(g, w, h, kind, panelGlass), wide * (int) FRONT, tall * (int) FRONT, 1,
+                    Tube.COLOUR, distance);
             LiveScreens.draw(pose, buffers, frame, 0, 0, wide * FRONT, tall * FRONT, light);
-            pose.translate(0.0F, 0.0F, -LIFT / 2);
+            pose.translate(0.0F, 0.0F, -LIFT);
         }
         if (shown != null) {
             // What the screen shows shines by itself, whatever light falls on it.
@@ -166,11 +174,11 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     /**
      * Where the picture goes, in units across the front from its top left, {@link MonitorKind#FRONT} to a block, as
      * {@code {left, top, right, bottom}}: on a monitor alone its own glass; on a big screen the glass inside one bezel
-     * and above one chin. The picture keeps its shape, centred where the glass is a shade off it.
+     * and above one chin, whose shape the picture has. The picture keeps its shape, centred where the glass is off it.
      */
     public static float[] picture(final MonitorKind kind, final int wide, final int tall) {
-        return fitted(kind.glass(0), kind.glass(1), wide * FRONT - (FRONT - kind.glass(2)),
-                tall * FRONT - (FRONT - kind.glass(3)));
+        final PanelGlass glass = kind.panel(wide, tall);
+        return fitted(glass.left(), glass.top(), glass.right(), glass.bottom(), glass.desktop());
     }
 
     /*
@@ -179,36 +187,41 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
      */
     @Nullable
     private static LiveScreen shown(final BlockState state, final MonitorKind kind, final MonitorBlockEntity screen,
-                                    final int scale, final double distance) {
+                                    final int desktop, final int scale, final double distance) {
         if (state.getValue(MonitorBlock.LIT)) {
             final BlockPos shownFor = screen.getBlockPos();
             final IMonitorPicture picture = MonitorPictureCache.of(shownFor);
             return LiveScreens.ask(shownFor, (g, w, h, partial) -> MonitorPainter.paint(g, w, h, picture, shownFor,
-                    partial), MonitorGlass.WIDTH, MonitorGlass.HEIGHT, scale, kind.tube(), distance);
+                    partial), desktop, MonitorGlass.HEIGHT, scale, kind.tube(), distance);
         }
         if (screen.starved()) {
             final long need = screen.starvedNeedKb();
             final long free = screen.starvedFreeKb();
             return LiveScreens.ask(new OsdKey(screen.getBlockPos()), (g, w, h, partial) ->
-                    MonitorPainter.outOfVideoMemory(g, w, h, need, free), MonitorGlass.WIDTH, MonitorGlass.HEIGHT,
-                    scale, kind.tube(), distance);
+                    MonitorPainter.outOfVideoMemory(g, w, h, need, free), desktop, MonitorGlass.HEIGHT, scale,
+                    kind.tube(), distance);
         }
         if (screen.switchedOn() && screen.noComputerInReach()) {
             // The monitor's own menu says how a monitor finds the computer it hangs from.
             final Era era = kind.era();
             final int reach = PeripheralLine.range(era);
             return LiveScreens.ask(new RuleKey(screen.getBlockPos()), (g, w, h, partial) ->
-                    MonitorPainter.noComputer(g, w, h, era, reach), MonitorGlass.WIDTH, MonitorGlass.HEIGHT, scale,
-                    kind.tube(), distance);
+                    MonitorPainter.noComputer(g, w, h, era, reach), desktop, MonitorGlass.HEIGHT, scale, kind.tube(),
+                    distance);
         }
         return null;
     }
 
     /** The picture on the glass from (x0, y0) to (x1, y1), keeping its shape, centred where the glass is off it. */
     public static float[] fitted(final float x0, final float y0, final float x1, final float y1) {
+        return fitted(x0, y0, x1, y1, MonitorGlass.WIDTH);
+    }
+
+    /** The same for a picture of a desktop that wide. */
+    private static float[] fitted(final float x0, final float y0, final float x1, final float y1, final int desktop) {
         final float gw = x1 - x0;
         final float gh = y1 - y0;
-        final float aspect = (float) MonitorGlass.WIDTH / MonitorGlass.HEIGHT;
+        final float aspect = (float) desktop / MonitorGlass.HEIGHT;
         float w = gw;
         float h = gw / aspect;
         if (h > gh) {
@@ -221,7 +234,8 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     }
 
     /* A big screen's front: its bezel round all of it, one chin with the maker's mark, and the dark glass. */
-    private static void frame(final GuiGraphics g, final int width, final int height, final MonitorKind kind) {
+    private static void frame(final GuiGraphics g, final int width, final int height, final MonitorKind kind,
+                              final PanelGlass glass) {
         final Bezels bezels = BEZELS.get();
         // Quince's displays are aluminium round their glass; the Standard's is black glass to its rim over aluminium.
         final int bezel = switch (kind.rim()) {
@@ -239,17 +253,19 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
             case ALUMINIUM, BLACK_GLASS -> bezels.quince();
             case EXA -> bezels.exa();
         };
-        final int glassBottom = height - ((int) FRONT - kind.glass(3));
+        final int glassBottom = glass.bottom();
         g.fill(0, 0, width, height, bezel);
         g.fill(0, glassBottom + 1, width, height, chin);
-        g.fill(kind.glass(0), kind.glass(1), width - ((int) FRONT - kind.glass(2)), glassBottom, bezels.glass());
+        g.fill(glass.left(), glass.top(), glass.right(), glassBottom, bezels.glass());
         if (kind.rim() == MonitorKind.Rim.EXA) {
             // The Exa's titanium chin carries its cyan light line under the whole glass.
-            g.fill(kind.glass(0), glassBottom + 2, width - ((int) FRONT - kind.glass(2)), glassBottom + 3,
-                    bezels.exaLine());
+            g.fill(glass.left(), glassBottom + 2, glass.right(), glassBottom + 3, bezels.exaLine());
         }
+        // The maker's mark, higher and finer on a chin too thin for it.
+        final boolean thin = glass.chin() <= THIN_CHIN;
         final int mark = width / 2;
-        g.fill(mark - 8, glassBottom + 6, mark + 8, glassBottom + 8, bezels.mark());
+        final int markY = glassBottom + (thin ? 4 : 6);
+        g.fill(mark - 8, markY, mark + 8, markY + (thin ? 1 : 2), bezels.mark());
     }
 
     /** The key a big screen's front is kept under, apart from the picture of the monitor at the same place. */

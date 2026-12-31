@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 6,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 1,
@@ -23,7 +23,7 @@
     },
     {
       "count": 2,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     }
   ],
   "outputs": [

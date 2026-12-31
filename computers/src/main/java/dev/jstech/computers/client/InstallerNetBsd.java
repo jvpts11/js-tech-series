@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.gui.layout.CrashLayout;
 import dev.jstech.computers.gui.layout.InstallerLayout;
 import dev.jstech.computers.hardware.IsaSpec;
@@ -19,11 +20,13 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -53,7 +56,7 @@ final class InstallerNetBsd implements IOwnInstallerPage {
     private int selected;
     /* On the disk page: the slot of a disk with a system on it, waiting for Yes before it is erased. */
     private int confirming = InstallerFlow.NO_DISK;
-    private String typing = "";
+    private final TypedText typing = new TypedText(InstallerFlow.MOST_NAME_LETTERS);
     /* Why the row last picked did nothing: this medium has nothing behind it, or the disk takes no system. */
     private Text refused = Text.EMPTY;
 
@@ -129,7 +132,7 @@ final class InstallerNetBsd implements IOwnInstallerPage {
             this.selected = 0;
             this.confirming = InstallerFlow.NO_DISK;
             this.refused = Text.EMPTY;
-            this.typing = given.page() == InstallerPage.NAME ? given.computerName() : "";
+            this.typing.set(given.page() == InstallerPage.NAME ? given.computerName() : "");
         }
     }
 
@@ -164,11 +167,12 @@ final class InstallerNetBsd implements IOwnInstallerPage {
             case DISK -> {
                 if (this.confirming != InstallerFlow.NO_DISK) {
                     final InstallerFlow.Disk disk = this.diskAt(this.confirming);
-                    TextWall.draw(g, font, GameText.resolve(DESTROY.with(disk == null ? "" : disk.label(),
-                            disk == null ? "" : disk.holds())), tx, ty, c.ink());
-                    TextWall.draw(g, font, GameText.resolve(SHALL_WE.text()), tx, ty + TextWall.ROW * 2, c.ink());
+                    // Folded at the box: a disk's label and the system on it are as long as their makers wrote them.
+                    ty = TextWall.paragraph(g, font, GameText.resolve(DESTROY.with(disk == null ? "" : disk.label(),
+                            disk == null ? "" : disk.holds())), tx, ty, bx1 - BOX_PAD - tx, c.ink());
+                    TextWall.draw(g, font, GameText.resolve(SHALL_WE.text()), tx, ty + TextWall.ROW, c.ink());
                     this.menu(g, font, List.of(GameText.resolve(NO.text()), GameText.resolve(YES.text())), tx,
-                            bx1 - BOX_PAD, ty + TextWall.ROW * 4, c);
+                            bx1 - BOX_PAD, ty + TextWall.ROW * 3, c);
                 } else {
                     TextWall.draw(g, font, GameText.resolve(DISKS.text()), tx, ty, c.ink());
                     this.menu(g, font, this.diskRows(), tx, bx1 - BOX_PAD, ty + TextWall.ROW * 2, c);
@@ -176,9 +180,9 @@ final class InstallerNetBsd implements IOwnInstallerPage {
             }
             case NAME -> {
                 TextWall.draw(g, font, GameText.resolve(HOSTNAME.text()), tx, ty, c.ink());
-                final String caret = (blink / CARET_TICKS) % 2 == 0 ? "_" : "";
                 g.fill(tx, ty + TextWall.ROW * 2 - 2, bx1 - BOX_PAD, ty + TextWall.ROW * 3, c.chosen());
-                TextWall.draw(g, font, this.typing + caret, tx + 2, ty + TextWall.ROW * 2, c.chosenInk());
+                this.typing.draw(g, font, tx + 2, ty + TextWall.ROW * 2, bx1 - BOX_PAD - tx - 4, TextWall.SCALE,
+                        c.chosenInk(), blink / CARET_TICKS % 2 == 0);
             }
             case COPY -> this.copy(g, font, tx, bx1 - BOX_PAD, ty, ticksDone, c);
             default -> {
@@ -196,10 +200,10 @@ final class InstallerNetBsd implements IOwnInstallerPage {
     }
 
     @Override
-    public boolean key(final int key) {
+    public boolean key(final int key, final int modifiers) {
         final InstallerPage page = this.flow.page();
         if (page == InstallerPage.NAME) {
-            return this.nameKey(key);
+            return this.nameKey(key, modifiers);
         }
         if (page == InstallerPage.COPY) {
             return true;
@@ -227,11 +231,19 @@ final class InstallerNetBsd implements IOwnInstallerPage {
 
     @Override
     public boolean typed(final char letter) {
-        if (this.flow.page() == InstallerPage.NAME && letter >= ' ' && letter != 127
-                && this.typing.length() < InstallerFlow.MOST_NAME_LETTERS) {
-            this.typing += letter;
+        if (this.flow.page() == InstallerPage.NAME) {
+            this.typing.type(letter);
         }
         return true;
+    }
+
+    @Override
+    public void shares(final String page, final SharedFields fields) {
+        fields.text(page + "name", this.typing::text, this.typing::follow)
+                .number(page + "row", () -> this.selected, to -> this.selected = Math.max(0, to))
+                .number(page + "confirming", () -> this.confirming, to -> this.confirming = to)
+                .coded(page + "refused", TextCodecs.CODEC, () -> this.refused,
+                        to -> this.refused = to == null ? Text.EMPTY : to);
     }
 
     @Override
@@ -285,13 +297,10 @@ final class InstallerNetBsd implements IOwnInstallerPage {
         }
     }
 
-    private boolean nameKey(final int key) {
-        if (key == GLFW.GLFW_KEY_BACKSPACE) {
-            if (!this.typing.isEmpty()) {
-                this.typing = this.typing.substring(0, this.typing.length() - 1);
-            }
-        } else if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && !this.typing.isBlank()) {
-            this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing.trim()));
+    private boolean nameKey(final int key, final int modifiers) {
+        if (!this.typing.press(key, modifiers) && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)
+                && !this.typing.text().isBlank()) {
+            this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing.text().trim()));
             this.act(InstallerActionPayload.ACTION_NEXT, 0);
         }
         return true;
@@ -307,11 +316,15 @@ final class InstallerNetBsd implements IOwnInstallerPage {
         final List<InstallerFlow.Step> steps = this.flow.steps();
         final int at = this.flow.stepAt(ticksDone);
         TextWall.draw(g, font, GameText.resolve(STATUS.text()), x0, top, c.ink());
+        int ty = top + TextWall.ROW;
         if (at >= 0 && at < steps.size()) {
-            TextWall.draw(g, font, GameText.resolve(COMMAND.with(GameText.resolve(steps.get(at).label()))), x0,
-                    top + TextWall.ROW, c.ink());
+            // The command names the set under way, and is folded at the box where the set's name makes it long.
+            ty = TextWall.paragraph(g, font, GameText.resolve(COMMAND.with(GameText.resolve(steps.get(at).label()))),
+                    x0, ty, x1 - x0, c.ink());
+        } else {
+            ty += TextWall.ROW;
         }
-        int ty = top + TextWall.ROW * 3;
+        ty += TextWall.ROW;
         for (int i = 0; i < steps.size(); i++) {
             final String name = GameText.resolve(steps.get(i).label());
             final String state = i < at ? "done" : i == at ? this.flow.stepPermille(ticksDone) / 10 + "%" : "";

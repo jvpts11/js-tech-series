@@ -201,6 +201,14 @@ public final class TeracoinChain {
     }
 
     /**
+     * Whether anything may be paid to {@code address}: written as one of this coin's, and with no letter mistyped. One
+     * made before addresses checked themselves is known by the chain that made it.
+     */
+    public boolean pays(final String address) {
+        return coin.valid(address) && (TeracoinAddress.checks(address) || knows(address));
+    }
+
+    /**
      * Whether the public key of {@code address} is on the chain. An address is a hash of it, so it stays unknown until
      * the first thing the wallet signs, a send, a payment or a deposit, which has to show it.
      */
@@ -256,6 +264,9 @@ public final class TeracoinChain {
         }
         if (!coin.valid(to)) {
             return SendResult.BAD_ADDRESS;
+        }
+        if (!pays(to)) {
+            return SendResult.MISTYPED;
         }
         if (amount <= 0L) {
             return SendResult.NOTHING;
@@ -557,6 +568,8 @@ public final class TeracoinChain {
         NOT_YOURS,
         /** The address it was sent to is not written as an address is. */
         BAD_ADDRESS,
+        /** It is written as one, with a letter of it wrong. */
+        MISTYPED,
         /** Nothing was sent. */
         NOTHING,
         /** The wallet does not hold that much. */

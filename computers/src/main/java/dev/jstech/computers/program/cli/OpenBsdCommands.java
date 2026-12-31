@@ -227,13 +227,12 @@ final class OpenBsdCommands {
                     if (!on && !force) {
                         ctx.out().error(NEEDS_FORCE.with(name));
                     } else {
-                        said(ctx, name, c.serviceCommand(name, ServiceReport.Verb.START) == ServiceReport.Outcome.DONE);
+                        started(ctx, name, c.serviceCommand(name, ServiceReport.Verb.START));
                     }
                 }
                 case "stop" -> said(ctx, name, c.serviceCommand(name, ServiceReport.Verb.STOP)
                         == ServiceReport.Outcome.DONE);
-                case "restart" -> said(ctx, name, c.serviceCommand(name, ServiceReport.Verb.RESTART)
-                        == ServiceReport.Outcome.DONE);
+                case "restart" -> started(ctx, name, c.serviceCommand(name, ServiceReport.Verb.RESTART));
                 case "check" -> said(ctx, name, one.run().active());
                 default -> ctx.out().error(CliTexts.USAGE.with(name(), usage()));
             }
@@ -248,6 +247,15 @@ final class OpenBsdCommands {
                 }
             }
             return null;
+        }
+
+        /* What rc says of a service it started: (ok), or (failed) and why. */
+        private static void started(final CliContext ctx, final String name, final ServiceReport.Outcome outcome) {
+            final boolean up = outcome == ServiceReport.Outcome.DONE;
+            said(ctx, name, up);
+            if (!up) {
+                ServiceShows.why(ctx, name);
+            }
         }
 
         /* What rc says of a daemon it acted on or was asked about: its name, and (ok) or (failed). */

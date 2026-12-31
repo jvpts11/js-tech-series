@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A portable's body as the world draws it, in a hand and standing in a dock: its model, standing on its bottom edge in
  * the middle of its block of room, its front to the north, and its screen, lit, laid on the glass of its front where
- * the K0.10 models have it. In a dock it stands on the dock's seat, the bottom of its back on the seat's line, leant
+ * its model has it. In a dock it stands on the dock's seat, the bottom of its back on the seat's line, leant
  * back as the dock holds it.
  */
 public final class PortableBodies {
@@ -42,7 +42,7 @@ public final class PortableBodies {
     /* A model's pixels to a block. */
     private static final float PIXELS = 16.0F;
     /* A screen's picture stands this far in front of the glass, in pixels, so the two never share a plane. */
-    private static final float LIFT = 0.02F;
+    private static final float LIFT = 0.12F;
     /* Where every device's bottom edge stands, in the generator's units: a sixteenth of a block, two of them. */
     private static final float BOTTOM = 2.0F;
     /* The screen's texture has two pixels to each of the GUI's. */

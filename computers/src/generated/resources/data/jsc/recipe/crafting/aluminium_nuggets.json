@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:aluminium_ingot"
+      "tag": "c:ingots/aluminium"
     }
   ],
   "result": {

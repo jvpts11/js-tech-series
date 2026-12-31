@@ -61,7 +61,7 @@ public final class ManualEntries {
      */
     public static Optional<String> commandEntry(final Platform platform, final String name) {
         // By the page and then by the book: the system's own page wins over a relative's, wherever each is printed.
-        for (final String page : CommandGuidePages.pagesOf(platform, name.strip().toLowerCase(Locale.ROOT))) {
+        for (final String page : CommandGuidePages.manPagesOf(platform, name.strip().toLowerCase(Locale.ROOT))) {
             for (final Titled entry : Read.ENTRIES) {
                 for (final GuideBlock block : entry.entry().blocks()) {
                     if (block instanceof GuideBlock.Command command && page.equals(command.source())) {

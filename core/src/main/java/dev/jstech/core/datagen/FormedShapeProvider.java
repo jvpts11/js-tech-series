@@ -54,8 +54,9 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
  * terminal, and each block's boxes worked out from its own faces and the solids the model's faces close. A server has
  * no models, so this is how it knows what the blocks collide with. The run stops when a block of the pattern has no
  * face of the model, or faces lie more than a block outside the pattern: a model and a pattern that have drifted
- * apart. A model of blocks a plan lays is shared
- * out among its own blocks and the blocks beside them it reaches into, the same way.
+ * apart. The bones the game moves by itself, named in the file {@code <model>.moved.json} beside the model's, are no
+ * part of any block. A model of blocks a plan lays is shared out among its own blocks and the blocks beside them it
+ * reaches into, the same way.
  */
 public final class FormedShapeProvider implements DataProvider {
 
@@ -69,6 +70,12 @@ public final class FormedShapeProvider implements DataProvider {
     /* What a model's ports file is called after its model's file, and how it reads: {"ports": [...]}. */
     private static final String PORTS_FILE = ".ports.json";
     private static final Codec<List<FormedPort>> PORTS = FormedPort.CODEC.listOf().fieldOf("ports").codec();
+    /*
+     * What the file naming the bones the game moves by itself is called after its model's file, and how it reads:
+     * {"moved": [...]}. A robot's arm or a shutter in the open middle of a machine is no part of any block of it.
+     */
+    private static final String MOVED_FILE = ".moved.json";
+    private static final Codec<List<String>> MOVED = Codec.STRING.listOf().fieldOf("moved").codec();
 
     public FormedShapeProvider(final PackOutput output, final ModContent content, final ExistingFileHelper files) {
         this.paths = output.createPathProvider(PackOutput.Target.DATA_PACK, "formed_shape");
@@ -161,13 +168,14 @@ public final class FormedShapeProvider implements DataProvider {
     }
 
     /*
-     * The faces of {@code model} at rest, nine numbers to a triangle, in blocks; {@code still}, but for the bones that
-     * move with its doors, so their blocks take a leaf's shape from the door's shut leaf alone.
+     * The faces of {@code model} at rest, nine numbers to a triangle, in blocks, but for the bones the game moves by
+     * itself; {@code still}, but for those that move with its doors too, so their blocks take a leaf's shape from the
+     * door's shut leaf alone.
      */
     private float[] faces(final DeclaredModel model, final boolean still) {
         final List<ModelData> read = ModelDefinitionProvider.read(model, model.definition().model(), this.files);
         final ModelData data = read.getFirst();
-        final Set<String> moving = new LinkedHashSet<>();
+        final Set<String> moving = new LinkedHashSet<>(beside(model, MOVED_FILE, MOVED, "moved bones"));
         if (still) {
             for (final FormedPiece piece : pieces(model)) {
                 moving.addAll(piece.moves());
@@ -213,13 +221,17 @@ public final class FormedShapeProvider implements DataProvider {
         final List<Long> filled = split.bare().stream().filter(cell -> solid.within(corner(origin, cell), 1)[0])
                 .toList();
         final List<Long> bare = split.bare().stream().filter(cell -> !filled.contains(cell)).toList();
-        if (!bare.isEmpty() || !split.outside().isEmpty()) {
+        // Where the game moves pieces of the model by itself, a block with none of its still faces is where one of
+        // them works, a robot's arm or a head on its mast: it merges with no shape of its own.
+        final boolean worked = !beside(model, MOVED_FILE, MOVED, "moved bones").isEmpty();
+        if (!bare.isEmpty() && !worked || !split.outside().isEmpty()) {
             throw DeclarationError.of(namespace, "the formed model " + id, "does not fit its pattern " + patternId
                     + ": the blocks " + places(bare) + " from its terminal have no face of it, and faces lie"
                     + " more than a block outside it at " + places(split.outside().keySet()), "make the model fill"
                     + " every block of the pattern, and reach no more than a block outside it");
         }
         final Map<Long, int[]> cells = boxes(solid, origin, split, filled);
+        bare.forEach(cell -> cells.putIfAbsent(cell, new int[0]));
         return new FormedShape(FormedShapes.patternOrigin(), apart, cells, FormedShapes.aboardDeclared(id),
                 pieces(model), ports(model));
     }
@@ -229,19 +241,27 @@ public final class FormedShapeProvider implements DataProvider {
      * {@code <file>.ports.json}, written by the program that drew them; none where it has no such file.
      */
     private List<FormedPort> ports(final DeclaredModel model) {
-        final ResourceLocation beside = beside(model, PORTS_FILE);
+        final double scale = model.definition().detail().scale();
+        return beside(model, PORTS_FILE, PORTS, "ports").stream().map(port -> port.scaled(scale)).toList();
+    }
+
+    /*
+     * What the file beside {@code model}'s own that ends in {@code ending} lists, its {@code called} as {@code list}
+     * reads them; nothing where it has no such file.
+     */
+    private <T> List<T> beside(final DeclaredModel model, final String ending, final Codec<List<T>> list,
+                               final String called) {
+        final ResourceLocation beside = beside(model, ending);
         if (!this.files.exists(beside, PackType.CLIENT_RESOURCES)) {
             return List.of();
         }
-        final double scale = model.definition().detail().scale();
         try (Reader in = new InputStreamReader(this.files.getResource(beside, PackType.CLIENT_RESOURCES).open(),
                 StandardCharsets.UTF_8)) {
-            return PORTS.parse(JsonOps.INSTANCE, JsonParser.parseReader(in)).getOrThrow(problem ->
-                    DeclarationError.of(model.id().getNamespace(), "the ports file " + beside, "does not read: "
-                            + problem, "write it again from the program that drew the model"))
-                    .stream().map(port -> port.scaled(scale)).toList();
+            return list.parse(JsonOps.INSTANCE, JsonParser.parseReader(in)).getOrThrow(problem ->
+                    DeclarationError.of(model.id().getNamespace(), "the " + called + " file " + beside,
+                            "does not read: " + problem, "write it again from the program that made the model"));
         } catch (final IOException e) {
-            throw new UncheckedIOException("the ports file " + beside + " could not be read", e);
+            throw new UncheckedIOException("the " + called + " file " + beside + " could not be read", e);
         }
     }
 
@@ -260,18 +280,7 @@ public final class FormedShapeProvider implements DataProvider {
      */
     private List<FormedPiece> pieces(final DeclaredModel model) {
         final List<FormedPiece> out = new ArrayList<>(FormedShapes.piecesDeclared(model.id()));
-        final ResourceLocation beside = beside(model, PIECES_FILE);
-        if (!this.files.exists(beside, PackType.CLIENT_RESOURCES)) {
-            return out;
-        }
-        try (Reader in = new InputStreamReader(this.files.getResource(beside, PackType.CLIENT_RESOURCES).open(),
-                StandardCharsets.UTF_8)) {
-            out.addAll(PIECES.parse(JsonOps.INSTANCE, JsonParser.parseReader(in)).getOrThrow(problem ->
-                    DeclarationError.of(model.id().getNamespace(), "the pieces file " + beside, "does not read: "
-                            + problem, "write it again from the program that made the model")));
-        } catch (final IOException e) {
-            throw new UncheckedIOException("the pieces file " + beside + " could not be read", e);
-        }
+        out.addAll(beside(model, PIECES_FILE, PIECES, "pieces"));
         return out;
     }
 

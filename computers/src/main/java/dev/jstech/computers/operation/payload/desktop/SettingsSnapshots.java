@@ -18,8 +18,10 @@ import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.item.HardwareTooltip;
 import dev.jstech.computers.machine.BlazarSites;
+import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
+import dev.jstech.computers.neural.ServedModel;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.machine.MachineLabels;
 import dev.jstech.computers.os.IOsHost;
@@ -54,6 +56,7 @@ public final class SettingsSnapshots {
 
     /* The Teracoin miner on the graphics card: how busy it keeps the Compute engine, and the memory it holds. */
     private static final int MINING_COMPUTE_PERCENT = 97;
+    private static final int WHOLE_PERCENT = 100;
     private static final long MINER_VRAM_KB = 2_150_000L;
     private static final String MINER_NAME = "Teracoin Miner";
 
@@ -153,13 +156,9 @@ public final class SettingsSnapshots {
 
     /* The kind of the machine's memory as its modules' sheets name it ("DDR3"); empty for one with no build. */
     private static Text ramKindOf(final IOsHost computer) {
-        if (computer instanceof AbstractComputerBlockEntity machine) {
-            final ComputerBuild build = machine.currentBuild();
-            if (build != null && !build.rams().isEmpty()) {
-                return build.rams().getFirst().generation().label();
-            }
-        }
-        return Text.EMPTY;
+        // Asked of whatever the machine is built from: a server in a rack has modules as a desk computer has.
+        final ComputerBuild build = computer.currentBuild();
+        return build != null && !build.rams().isEmpty() ? build.rams().getFirst().generation().label() : Text.EMPTY;
     }
 
     /* The swap behind the machine's memory: how big, how full, and where, by the system's own name for it. */
@@ -169,21 +168,21 @@ public final class SettingsSnapshots {
             return SettingsSnapshotPayload.Swap.NONE;
         }
         final String where = swap.pageFile() != null ? swap.pageFile()
-                : MachineSwap.deviceName(computer.installedOs().platform(), swap.areas().getFirst());
+                : MachineSwap.deviceName(computer.installedOs().platform(), swap.areas().getFirst(),
+                DiskTools.linuxDisks(computer));
         return new SettingsSnapshotPayload.Swap(swap.sizeMb(), ledger.swapUsedMb(), where, swap.speedPercent());
     }
 
     /**
-     * The machine's graphics: its first card (or the graphics on its processor's die), and what its video memory goes
-     * to. How busy the card is is a reading of what it drives: half of it by how full its memory is, a fifth more for
-     * each graphics window open on it.
+     * The machine's graphics: its first card (or the graphics on its processor's die), what its video memory goes to,
+     * and how busy it is with what the windows open on the machine draw and with its miner and its models.
      */
     static SettingsSnapshotPayload.Gpu gpuOf(final IOsHost computer) {
-        if (!(computer instanceof AbstractComputerBlockEntity machine)
-                || !(machine.getLevel() instanceof ServerLevel level) || machine.currentBuild() == null) {
+        if (computer.block() == null || !(computer.block().getLevel() instanceof ServerLevel level)
+                || computer.currentBuild() == null) {
             return SettingsSnapshotPayload.Gpu.NONE;
         }
-        final ComputerBuild build = machine.currentBuild();
+        final ComputerBuild build = computer.currentBuild();
         final VideoMemory.State state = VideoMemory.of(level, computer);
         final VramLedger ledger = state.ledger();
         Text card = Text.EMPTY;
@@ -212,26 +211,41 @@ public final class SettingsSnapshots {
             }
         }
         final List<SettingsSnapshotPayload.VramRow> usedBy = new ArrayList<>();
-        int windows = 0;
         for (final VramLedger.Entry entry : ledger.entries()) {
             final boolean monitor = entry.kind() == VramLedger.Kind.MONITOR;
-            if (!monitor) {
-                windows++;
-            }
             usedBy.add(new SettingsSnapshotPayload.VramRow(monitor ? monitorName(level, entry.name())
                     : windowName(entry.name()), entry.kb(), monitor));
         }
-        final double full = ledger.totalKb() <= 0 ? 0.0 : (double) ledger.usedKb() / ledger.totalKb();
-        final int drawing = ledger.usedKb() <= 0 ? 0
-                : (int) Math.min(100L, Math.round(full * 50.0 + windows * 20.0));
+        final int drawing = Math.min(WHOLE_PERCENT, Math.ceilDiv(ProcessTable.drawingAsked(computer), 10));
         // Mining runs on the card's Compute engine and fills it, which the drawing alone never showed.
         final boolean mining = computer.console() != null && computer.console().miner().running(level.getGameTime());
-        final int compute = mining ? MINING_COMPUTE_PERCENT : 0;
+        int compute = mining ? MINING_COMPUTE_PERCENT : 0;
         if (mining) {
             usedBy.add(new SettingsSnapshotPayload.VramRow(Text.literal(MINER_NAME), MINER_VRAM_KB, false));
         }
+        // A model's weights and each conversation with it hold the card's memory, and answering is Compute's work.
+        long models = 0L;
+        for (final ServedModel model : ServedModel.on(computer)) {
+            final Text name = Text.literal(model.name());
+            usedBy.add(0, new SettingsSnapshotPayload.VramRow(name, SettingsSnapshotsTexts.WEIGHTS.text(),
+                    model.weightsKb(), false, true));
+            int at = 1;
+            for (final ServedModel.Talk talk : model.talks()) {
+                if (talk.kb() > 0L) {
+                    usedBy.add(at++, new SettingsSnapshotPayload.VramRow(name, SettingsSnapshotsTexts.CONVERSATION
+                            .with(talk.title()), talk.kb(), false, true));
+                    models += talk.kb();
+                }
+            }
+            if (model.windowKb() > 0L) {
+                usedBy.add(at, new SettingsSnapshotPayload.VramRow(name, SettingsSnapshotsTexts.WINDOW.text(),
+                        model.windowKb(), false, true));
+            }
+            models += model.weightsKb() + model.windowKb();
+            compute = Math.max(compute, model.loadPercent());
+        }
         return new SettingsSnapshotPayload.Gpu(card, cores, mhz, slot, ledger.totalKb(),
-                ledger.usedKb(VramLedger.Kind.MONITOR), ledger.usedKb(VramLedger.Kind.WINDOW)
+                ledger.usedKb(VramLedger.Kind.MONITOR), ledger.usedKb(VramLedger.Kind.WINDOW) + models
                         + (mining ? MINER_VRAM_KB : 0L), state.shared(), Math.max(drawing, compute), usedBy,
                 drawing, compute);
     }
@@ -281,10 +295,11 @@ public final class SettingsSnapshots {
 
     /** How the machine's instruction set reads on a screen, or empty when it has no processor to read it from. */
     private static Text isaOf(final IOsHost computer) {
-        if (!(computer instanceof AbstractComputerBlockEntity machine)) {
-            return Text.EMPTY;
-        }
-        final ComputerBuild build = machine.currentBuild();
+        /*
+         * Asked of whatever the machine is built from, a server in a rack as much as a desk computer: read off the
+         * block alone, a server's About said nothing of its processor.
+         */
+        final ComputerBuild build = computer.currentBuild();
         return build == null || build.cpus().isEmpty() ? Text.EMPTY : HardwareTooltip.isa(build.cpus().getFirst());
     }
 }

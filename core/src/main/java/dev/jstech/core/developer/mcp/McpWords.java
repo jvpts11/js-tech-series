@@ -77,6 +77,11 @@ public final class McpWords {
     public static final TextKey COMMAND_NOT_HERE = TextKey.of("jscore.mcp.why.command_not_here",
             "Commands run only in a test world, or on a server with its developer mode on, for an operator.");
     public static final TextKey COMMAND_EMPTY = TextKey.of("jscore.mcp.why.command_empty", "There is no command.");
+    /* How many letters it has, and how many one may have. */
+    public static final TextKey COMMAND_LONG = TextKey.of("jscore.mcp.why.command_long",
+            "The command has %s letters, and one may have up to %s: do it in more than one.");
+    public static final TextKey COMMAND_LINES = TextKey.of("jscore.mcp.why.command_lines",
+            "A command is one line: run each by itself.");
     public static final TextKey COMMAND_STORED = TextKey.of("jscore.mcp.why.command_stored",
             "A command block runs a command of its own past the allowed ones: one is never placed or given one.");
     public static final TextKey FILE_OUTSIDE = TextKey.of("jscore.mcp.why.file_outside",

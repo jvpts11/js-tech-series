@@ -79,6 +79,7 @@ public final class SnapshotTag {
     private static final String SCRIPT = "script";
     private static final String CONSOLE = "console";
     private static final String CONSOLE_OPEN = "console_open";
+    private static final String GLASS = "glass";
     private static final String WRITTEN = "written";
     private static final String RANDOM = "random";
     private static final String INPUT = "input";
@@ -100,6 +101,10 @@ public final class SnapshotTag {
     private static final String TOKEN = "token";
     private static final String TIMED_OUT = "timedOut";
     private static final String ON_HOST = "onHost";
+    private static final String CARD_WORK = "cardWork";
+    private static final String CARD_CELLS = "cardCells";
+    private static final String CARD_NEXT = "cardNext";
+    private static final String CARD_RUNS = "cardRuns";
     private static final String MONITORS = "monitors";
     private static final String COUNT = "count";
     private static final String NEXT_THREAD = "nextThread";
@@ -159,6 +164,14 @@ public final class SnapshotTag {
             each.put(TOKEN, write(thread.token()));
             each.putBoolean(TIMED_OUT, thread.timedOut());
             each.putString(ON_HOST, thread.onHost());
+            if (thread.card().runs() != 0) {
+                each.putInt(CARD_RUNS, thread.card().runs());
+            }
+            if (thread.card().work() != null) {
+                each.put(CARD_WORK, write(thread.card().work()));
+                each.putInt(CARD_CELLS, thread.card().cells());
+                each.putInt(CARD_NEXT, thread.card().next());
+            }
             threads.add(each);
         }
         tag.put(THREADS, threads);
@@ -221,6 +234,9 @@ public final class SnapshotTag {
         // Lines kept as sentences, so what the runtime said of a halt reads in its player's words after a reload too.
         tag.put(CONSOLE, TextTags.writeAll(shot.console().lines()));
         LongText.put(tag, CONSOLE_OPEN, shot.console().open());
+        if (!shot.console().glass().empty()) {
+            tag.put(GLASS, GlassTag.write(shot.console().glass()));
+        }
         tag.putLong(WRITTEN, shot.console().written());
         tag.putLong(RANDOM, shot.console().random());
         tag.put(INPUT, names(shot.input()));
@@ -274,7 +290,9 @@ public final class SnapshotTag {
             threads.add(new Snapshot.ThreadShot(each.getInt(ID),
                     readFrames(each.getList(FRAMES, Tag.TAG_COMPOUND)), each.getString(PARKED),
                     each.getLong(UNTIL), readValue(each.getCompound(ON)), readValue(each.getCompound(TOKEN)),
-                    each.getBoolean(TIMED_OUT), each.getString(ON_HOST)));
+                    each.getBoolean(TIMED_OUT), each.getString(ON_HOST),
+                    new Snapshot.CardShot(each.contains(CARD_WORK) ? readValue(each.getCompound(CARD_WORK)) : null,
+                            each.getInt(CARD_CELLS), each.getInt(CARD_NEXT), each.getInt(CARD_RUNS))));
         }
         final List<Snapshot.MonitorShot> monitors = new ArrayList<>();
         final ListTag locked = tag.getList(MONITORS, Tag.TAG_COMPOUND);
@@ -290,7 +308,7 @@ public final class SnapshotTag {
                         tag.getString(PROGRAM_NAME), readNames(tag.getList(ARGS, Tag.TAG_STRING)),
                         tag.getInt(MACHINE_ID), tag.getBoolean(EXITED), tag.getInt(EXIT_CODE)),
                 new Snapshot.ConsoleShot(console, tag.getLong(WRITTEN), tag.getLong(RANDOM),
-                        LongText.get(tag, CONSOLE_OPEN)),
+                        LongText.get(tag, CONSOLE_OPEN), GlassTag.read(tag.getCompound(GLASS))),
                 readNames(tag.getList(INPUT, Tag.TAG_STRING)),
                 new Snapshot.CallbacksShot(readFrames(tag.getList(WAITING, Tag.TAG_COMPOUND)),
                         tag.getLong(DROPPED)),

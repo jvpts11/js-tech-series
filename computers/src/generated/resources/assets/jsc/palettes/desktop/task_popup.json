@@ -1,4 +1,8 @@
 {
   "closeHover": "#FFC04A3E",
-  "closeHoverInk": "#FFFFFFFF"
+  "closeHoverInk": "#FFFFFFFF",
+  "edge": "#FF454B56",
+  "ground": "#FF2A2E36",
+  "hover": "#FF3A404A",
+  "ink": "#FFFFFFFF"
 }

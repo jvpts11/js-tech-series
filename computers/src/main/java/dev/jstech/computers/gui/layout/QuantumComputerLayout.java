@@ -64,9 +64,13 @@ public final class QuantumComputerLayout {
     public static final int CAN_Y = CHANDELIER_Y + CHANDELIER_H;
     public static final int CAN_W = 16;
     public static final int CAN_H = 15;
-    /** What it is doing, at the cryostat's foot: a line and a bar under it. */
+    /** What it is doing, at the cryostat's foot: lines beside the chandelier, the last at this height, and a bar. */
     public static final int DOING_X = PANEL_X + 8;
     public static final int DOING_Y = PANEL_Y + PANEL_H - 22;
+    /** The room its lines have before the chandelier's lower plates, how far apart they are, and the most there are. */
+    public static final int DOING_W = 58;
+    public static final int DOING_PITCH = 8;
+    public static final int DOING_LINES = 5;
     public static final int BAR_Y = PANEL_Y + PANEL_H - 14;
     public static final int BAR_W = 70;
     public static final int BAR_H = 4;

@@ -31,9 +31,13 @@ import java.util.regex.Pattern;
 public final class WifiBsdCommands {
 
     private static final String WLAN = WifiLinuxCommands.WLAN;
-    private static final String WIRED = "em0";
 
     private WifiBsdCommands() {
+    }
+
+    /** The wired card by the name its driver gives it on that system: em0, and wm0 where NetBSD's drives it. */
+    public static String wired(final Platform platform) {
+        return platform == Platform.NETBSD ? "wm0" : "em0";
     }
 
     /** FreeBSD's tools. */
@@ -82,7 +86,9 @@ public final class WifiBsdCommands {
 
         @Override public Offered next(final WordAt at) {
             return at.following("[<interface> [up|down] [list scan] [ssid <network>]]", Map.of("interface",
-                    there -> there.computer().wifiCard() ? Offered.words(WIRED, WLAN) : Offered.words(WIRED)));
+                    there -> there.computer().wifiCard()
+                            ? Offered.words(WifiBsdCommands.wired(there.computer().platform()), WLAN)
+                            : Offered.words(WifiBsdCommands.wired(there.computer().platform()))));
         }
 
         @Override public List<String> seeAlso() {
@@ -93,7 +99,7 @@ public final class WifiBsdCommands {
             return CommandGroup.NETWORK;
         }
 
-        // The BSDs keep the interfaces with ifconfig, and name the wired card the same.
+        // The BSDs all keep the interfaces with ifconfig.
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD);
         }
@@ -109,7 +115,7 @@ public final class WifiBsdCommands {
                 return;
             }
             final String device = ctx.arg(0);
-            if (WIRED.equals(device)) {
+            if (WifiBsdCommands.wired(c.platform()).equals(device)) {
                 wired(ctx, c);
                 return;
             }
@@ -153,7 +159,7 @@ public final class WifiBsdCommands {
         }
 
         private static void wired(final CliContext ctx, final ICliComputer c) {
-            ctx.out().line(flags(WIRED, true));
+            ctx.out().line(flags(WifiBsdCommands.wired(c.platform()), true));
             ctx.out().line(Text.literal("\tether " + ether(c.nodeId(), 0)));
             final boolean cabled = c.onNetwork() && c.wifiOn() == null;
             if (cabled) {

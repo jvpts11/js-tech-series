@@ -58,6 +58,10 @@ public final class SigmaVersions {
             Map.entry("NetworkEvent", 3),
             // The tool bar came with the third version's windows.
             Map.entry("ToolBar", 3),
+            // The names of the keys, for a system or a kernel that reads them by their codes.
+            Map.entry("Keys", 3),
+            // What a program draws with letters and computes on the graphics card.
+            Map.entry("ConsoleColor", 3), Map.entry("TextGrid", 3), Map.entry("Gpu", 3),
             // The machine's own readings: its power, its heat, its Wi-Fi.
             Map.entry("Power", 3), Map.entry("SupplyInfo", 3), Map.entry("UpsInfo", 3), Map.entry("Thermal", 3),
             Map.entry("Wireless", 3), Map.entry("DiskHealth", 3), Map.entry("Settings", 3), Map.entry("Sensors", 3),
@@ -129,7 +133,33 @@ public final class SigmaVersions {
             // A list searched and sorted with a function of the program's own.
             Map.entry("List.Find(Func<T, bool>)", 3), Map.entry("List.Sort(Func<T, T, int>)", 3),
             // A connection to one of the network's databases, opened with a connection string.
-            Map.entry("Iql.Connect(string)", 3));
+            Map.entry("Iql.Connect(string)", 3),
+            // An item of the stock by its id, a table given other columns, and a box told it has the keyboard.
+            Map.entry("StockInfo.Id()", 3), Map.entry("Table.ClearColumns()", 3), Map.entry("TextBox.OnFocus()", 3),
+            Map.entry("TextArea.OnFocus()", 3),
+            // The console read a key at a time and drawn on, with its cursor, its colours and its size.
+            Map.entry("Console.ReadKey()", 3), Map.entry("Console.HasKey()", 3), Map.entry("Console.KeyAvailable()", 3),
+            Map.entry("Console.SetCursorPosition(int, int)", 3), Map.entry("Console.CursorLeft()", 3),
+            Map.entry("Console.CursorTop()", 3), Map.entry("Console.CursorVisible()", 3),
+            Map.entry("Console.WindowWidth()", 3), Map.entry("Console.WindowHeight()", 3),
+            Map.entry("Console.ForegroundColor()", 3), Map.entry("Console.BackgroundColor()", 3),
+            Map.entry("Console.ResetColor()", 3), Map.entry("Console.GotoXY(int, int)", 3),
+            Map.entry("Console.TextColor(int)", 3), Map.entry("Console.TextBackground(int)", 3),
+            // The angles and the logarithms.
+            Map.entry("Math.Sin(double)", 3), Map.entry("Math.Cos(double)", 3), Map.entry("Math.Tan(double)", 3),
+            Map.entry("Math.Asin(double)", 3), Map.entry("Math.Acos(double)", 3), Map.entry("Math.Atan(double)", 3),
+            Map.entry("Math.Atan2(double, double)", 3), Map.entry("Math.Exp(double)", 3),
+            Map.entry("Math.Log(double)", 3), Map.entry("Math.Log10(double)", 3), Map.entry("Math.PI()", 3),
+            Map.entry("Math.E()", 3),
+            // A window's own keyboard and size, a picture shown whole, and letters of one width.
+            Map.entry("Window.OnKey(Action<int>)", 3), Map.entry("Window.IsDown(int)", 3),
+            Map.entry("Window.OnResize()", 3), Map.entry("Window.RoomWidth()", 3), Map.entry("Window.RoomHeight()", 3),
+            Map.entry("Canvas.Present()", 3), Map.entry("Canvas.Monospaced()", 3), Map.entry("Label.Monospaced()", 3),
+            Map.entry("TextArea.Monospaced()", 3), Map.entry("LogView.Monospaced()", 3),
+            // The era and the instruction sets a system names that came with the newest machines and the workstations.
+            Map.entry("Era.Exa()", 3), Map.entry("Isa.ARM32()", 3), Map.entry("Isa.ARMv9()", 3),
+            Map.entry("Isa.SPARCv7()", 3), Map.entry("Isa.SPARCv8()", 3), Map.entry("Isa.SPARCv9()", 3),
+            Map.entry("Isa.IA64()", 3));
     /**
      * The types the smaller language's library took in later than the full one had them, with the version each
      * came in there: the full language always had Random, and the smaller one gained it with the old rand.

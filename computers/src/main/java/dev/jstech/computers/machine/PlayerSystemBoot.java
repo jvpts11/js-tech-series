@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.api.language.ILanguageProcess;
+import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -143,7 +144,11 @@ public final class PlayerSystemBoot {
             ScreenSessions.eachWatcher(level, pos, (player, monitor) ->
                     PacketDistributor.sendToPlayer(player, picture));
         }
-        if (run.takeScreenChange() && shown) {
+        // Written over more than one tick, a page is sent once it is whole.
+        final ProgramEntry<IMachineRuntime> writer = programs == null ? null
+                : programs.byId(MachinePrograms.SYSTEM_PID);
+        final boolean drawing = writer != null && writer.process().state() == ILanguageProcess.State.RUNNING;
+        if (run.takeScreenChange(drawing) && shown) {
             final PlayerScreenPayloads.Screen screen = PlayerScreenPayloads.screenOf(pos, run);
             ScreenSessions.eachWatcher(level, pos, (player, monitor) ->
                     PacketDistributor.sendToPlayer(player, screen));
@@ -216,9 +221,8 @@ public final class PlayerSystemBoot {
             panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(NO_LISTING.with(listing).english()));
             return;
         }
-        final int heapMb = (int) Math.max(1, Math.min(Integer.MAX_VALUE, machine.ramTotalMb() / 4));
-        final MachinePrograms.Started started = programs.boot(os.displayName(), read.message().english(), heapMb,
-                block);
+        final MachinePrograms.Started started = programs.boot(os.displayName(), read.message().english(),
+                ComputersServerConfig.playerSystemMemoryMb(machine.ramTotalMb()), block);
         if (!started.ok()) {
             panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(started.message()));
         }

@@ -29,7 +29,7 @@ Every later system comes on one medium: Quince OS 9 and Quince OS X on a CD, Qui
 
 ## quinceOS and its recovery
 
-On a computer with one of Quince's chips, press Options on the start-up screen. It opens quinceOS's recovery, which offers three things: Reinstall quinceOS puts a fresh copy of the system on the disk, Disk Utility checks the startup disk with First Aid, and Startup Disk chooses the disk the computer starts from.
+On a computer with one of Quince's chips, press Options on the start-up screen. It opens quinceOS's recovery, which offers four things: Reinstall quinceOS puts a fresh copy of the system on the disk, Disk Utility checks the startup disk with First Aid, Startup Disk chooses the disk the computer starts from, and Startup Security Utility says which systems it may start ([](jsc:house_firmware)).
 
 > [!DEFINE] Recovery
 > The utilities quinceOS opens from the start-up screen's Options.

@@ -40,13 +40,16 @@ public final class BlazarTranspiler {
     private final List<Problem> problems = new ArrayList<>();
     private final List<String> usings = new ArrayList<>();
     private final Deque<Block> blocks = new ArrayDeque<>();
-    private final List<String> hoisted = new ArrayList<>();
+    private final List<Piece> hoisted = new ArrayList<>();
     private final StringBuilder raw = new StringBuilder();
-    private String members = "";
+    private final List<Piece> members = new ArrayList<>();
     private String path = "";
     private int at;
     private int rows;
     private int children;
+    /* How far lines have been counted and the line there: the cursor only goes on, so each line is counted once. */
+    private int counted;
+    private int countedLine = 1;
 
     /** The namespace every page and the runtime share. */
     public static final String NAMESPACE = "Blazar";
@@ -116,13 +119,27 @@ public final class BlazarTranspiler {
      * @param className the Sigma# class it became
      * @param path      the address its {@code @page} gave it; empty for a component with none
      * @param source    the Sigma# source of the class
+     * @param origins   where each line of that source came from, in order, so that what the compiler says of it is told
+     *                  of the file the player wrote
      * @param problems  what could not be read, which make the build fail
      */
-    public record Translation(String className, String path, String source, List<Problem> problems) {
+    public record Translation(String className, String path, String source, List<Origin> origins,
+                              List<Problem> problems) {
 
         public Translation {
+            origins = List.copyOf(origins);
             problems = List.copyOf(problems);
         }
+    }
+
+    /**
+     * Where a line of the class came from.
+     *
+     * @param line    the line of the component it was written for, counted from one
+     * @param written whether it stands there as it is, a line of {@code @code}, so that a column of it is one of the
+     *                component's too
+     */
+    public record Origin(int line, boolean written) {
     }
 
     /** One thing that could not be read, where it is. */
@@ -140,7 +157,11 @@ public final class BlazarTranspiler {
      * A block being read: what it is, the variable of a loop and its type ("var" when it gives none), where its
      * statements go, and the rows of the loops around it a method made of it takes.
      */
-    private record Block(Kind kind, String type, List<String> statements, List<String[]> rows) {
+    private record Block(Kind kind, String type, List<Piece> statements, List<String[]> rows) {
+    }
+
+    /* A piece of the class: its Sigma#, of one line or more, and where in the component its first line came from. */
+    private record Piece(String text, Origin origin) {
     }
 
     private Translation run() {
@@ -153,7 +174,8 @@ public final class BlazarTranspiler {
             problem(text.length(), "BLZ002", BlazarTexts.NOT_CLOSED.with(open == Kind.IF ? "@if" : "@foreach"));
         }
         final String name = className(file);
-        return new Translation(name, path, source(name), problems);
+        final List<Origin> origins = new ArrayList<>();
+        return new Translation(name, path, source(name, origins), origins, problems);
     }
 
     /* Reads what stands at the cursor: a directive, a block's end, a tag, or text. */
@@ -236,11 +258,12 @@ public final class BlazarTranspiler {
         final int close = balanced(open, '{', '}');
         if (close >= text.length()) {
             problem(at, "BLZ001", BlazarTexts.NOT_CLOSED.with("@code"));
-            members = text.substring(open + 1);
+            members.clear();
+            members.add(new Piece(text.substring(open + 1), new Origin(lineOf(open), true)));
             at = text.length();
             return;
         }
-        members = members + text.substring(open + 1, close) + "\n";
+        members.add(new Piece(text.substring(open + 1, close), new Origin(lineOf(open), true)));
         at = close + 1;
     }
 
@@ -309,11 +332,12 @@ public final class BlazarTranspiler {
             for (final String[] row : block.rows()) {
                 method.append(", ").append(row[0]).append(' ').append(row[1]);
             }
-            method.append(") {\n");
-            for (final String statement : block.statements()) {
-                method.append("        ").append(statement).append('\n');
+            final Origin here = new Origin(lineOf(at), false);
+            hoisted.add(new Piece(method.append(") {").toString(), here));
+            for (final Piece statement : block.statements()) {
+                hoisted.add(new Piece("        " + statement.text(), statement.origin()));
             }
-            hoisted.add(method.append("    }\n").toString());
+            hoisted.add(new Piece("    }", here));
         } else {
             emit("}");
         }
@@ -370,7 +394,7 @@ public final class BlazarTranspiler {
     private void child(final String component, final String attributes) {
         final String field = "_child" + children++;
         final String type = className(component);
-        members = members + "    " + type + " " + field + " = new " + type + "();\n";
+        members.add(new Piece("    " + type + " " + field + " = new " + type + "();", new Origin(lineOf(at), false)));
         flush();
         final Matcher attribute = PARAMETER.matcher(attributes);
         while (attribute.find()) {
@@ -444,24 +468,56 @@ public final class BlazarTranspiler {
 
     // the class written
 
-    private String source(final String name) {
-        final StringBuilder out = new StringBuilder(USINGS);
+    /* The class as Sigma#, with where each of its lines came from put in {@code origins}, one for every line. */
+    private String source(final String name, final List<Origin> origins) {
+        final StringBuilder head = new StringBuilder(USINGS);
         for (final String using : usings) {
             final String plain = using.endsWith(";") ? using.substring(0, using.length() - 1).trim() : using;
-            out.append("using ").append(plain.endsWith("*") ? plain : plain + ".*").append("; ");
+            head.append("using ").append(plain.endsWith("*") ? plain : plain + ".*").append("; ");
         }
-        out.append("\nnamespace ").append(NAMESPACE).append(";\nclass ").append(name).append(" : Component {\n");
-        out.append(members);
-        out.append("    public override void Render(Writer w) {\n");
-        for (final String statement : blocks.getLast().statements()) {
-            out.append("        ").append(statement).append('\n');
+        head.append("\nnamespace ").append(NAMESPACE).append(";\nclass ").append(name).append(" : Component {");
+        final Origin top = new Origin(1, false);
+        final StringBuilder out = new StringBuilder();
+        // Nothing of the first three lines stands in the component: all three are said of its top.
+        head.toString().lines().forEach(line -> write(out, origins, new Piece(line, top)));
+        members.forEach(member -> write(out, origins, member));
+        write(out, origins, new Piece("    public override void Render(Writer w) {", top));
+        for (final Piece statement : blocks.getLast().statements()) {
+            write(out, origins, new Piece("        " + statement.text(), statement.origin()));
         }
-        out.append("    }\n");
-        hoisted.forEach(out::append);
-        return out.append("}\n").toString();
+        write(out, origins, new Piece("    }", top));
+        hoisted.forEach(piece -> write(out, origins, piece));
+        write(out, origins, new Piece("}", top));
+        return out.toString();
+    }
+
+    /* Writes a piece and ends its line, each of its lines coming from the one after the last. */
+    private static void write(final StringBuilder out, final List<Origin> origins, final Piece piece) {
+        out.append(piece.text()).append('\n');
+        int line = piece.origin().line();
+        origins.add(piece.origin());
+        for (int i = piece.text().indexOf('\n'); i >= 0; i = piece.text().indexOf('\n', i + 1)) {
+            line++;
+            origins.add(new Origin(line, piece.origin().written()));
+        }
     }
 
     // helpers
+
+    /* The line of the component the character at {@code index} is on, counted from one. */
+    private int lineOf(final int index) {
+        final int to = Math.min(index, text.length());
+        if (to < counted) {
+            counted = 0;
+            countedLine = 1;
+        }
+        for (; counted < to; counted++) {
+            if (text.charAt(counted) == '\n') {
+                countedLine++;
+            }
+        }
+        return countedLine;
+    }
 
     private void flush() {
         if (!raw.isEmpty()) {
@@ -471,7 +527,7 @@ public final class BlazarTranspiler {
     }
 
     private void emit(final String statement) {
-        blocks.peek().statements().add(statement);
+        blocks.peek().statements().add(new Piece(statement, new Origin(lineOf(at), false)));
     }
 
     private void push(final Kind kind, final String type) {

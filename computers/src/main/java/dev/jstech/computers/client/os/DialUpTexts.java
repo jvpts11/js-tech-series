@@ -26,7 +26,6 @@ final class DialUpTexts {
     static final TextKey CLOSE = TextKey.of("jsc.dialup.close", "Close");
     static final TextKey REFRESH = TextKey.of("jsc.dialup.refresh", "Refresh");
     static final TextKey SERVER_ITEM = TextKey.of("jsc.dialup.server_item", "Dial-Up Server...");
-    static final TextKey HELP_TOPICS = TextKey.of("jsc.dialup.help_topics", "Help Topics");
     static final TextKey SELECTED = TextKey.of("jsc.dialup.selected", "%s object(s) selected");
     static final TextKey OBJECTS = TextKey.of("jsc.dialup.objects", "%s object(s)");
     static final TextKey MODEM = TextKey.of("jsc.dialup.modem", "Modem: %s (%s)");
@@ -48,6 +47,8 @@ final class DialUpTexts {
     static final TextKey DIALING = TextKey.of("jsc.dialup.dialing", "Status: Dialing...");
     static final TextKey VERIFYING = TextKey.of("jsc.dialup.verifying",
             "Status: Verifying user name and password...");
+    static final TextKey VERIFYING_CALLER = TextKey.of("jsc.dialup.verifying_caller",
+            "Verifying user name and password...");
     static final TextKey CONNECTED_AT = TextKey.of("jsc.dialup.connected_at", "Connected at %s bps");
     static final TextKey DURATION = TextKey.of("jsc.dialup.duration", "Duration:  %s");
     static final TextKey LAG = TextKey.of("jsc.dialup.lag", "Lag a call: %s ms");

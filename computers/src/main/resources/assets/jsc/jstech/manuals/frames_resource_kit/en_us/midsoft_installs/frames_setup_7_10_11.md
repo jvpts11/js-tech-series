@@ -47,11 +47,11 @@ Table: The pages of Frames 10
 | Name | "Name your PC": the name the computer goes by on the network. |
 | Done | "Setup is finished." |
 
-## Frames 11 and 12
+## Frames 11
 
-Frames 11 uses pale cards, in a window titled "Frames 11 Setup", with the buttons Next and Back on each card. Frames 12 uses the same ones under its own name. Here the name comes before the copy, so once the copy starts you have nothing more to answer.
+Frames 11 uses pale cards, in a window titled "Frames 11 Setup", with the buttons Next and Back on each card. Here the name comes before the copy, so once the copy starts you have nothing more to answer.
 
-Table: The pages of Frames 11 and 12
+Table: The pages of Frames 11
 
 | Page | What it shows |
 | --- | --- |
@@ -65,7 +65,27 @@ Table: The pages of Frames 11 and 12
 {"system":"jsc:frames_11","page":"copy","at":50}
 ```
 
-## The disk page
+## Frames 12
+
+Frames 12 has a setup of its own, one card on a dark screen, with its four steps written along it: Language, Where it goes, Putting it there and Your name.
+
+Table: The pages of Frames 12
+
+| Page | What it shows |
+| --- | --- |
+| Hello | The language, which is that of your game, how much of a disk Frames takes, and whether the neural processor (NPU) of this computer is enough for Autopilot. |
+| Where should Frames go? | Each disk as a bar, cut where its partitions are. Click a part of the bar to choose it: a line under it says what happens to what is there. |
+| Putting Frames 12 there | How far the copy is. You can leave the monitor meanwhile. |
+| What is this PC called? | The name the other computers of the network see. |
+| Frames 12 is ready | "Restart now" starts it. |
+
+On a new disk, leave the free space chosen and press Install. To change the partitions first, click Change: Delete, Format, New and Extend come up for the part you chose, and those that lose files ask before.
+
+```drawing jsc:installer 97 Frames 12 asks where it goes, each disk drawn as a bar.
+{"system":"jsc:frames_12","page":"disk"}
+```
+
+## The disk page of Frames 7, 10 and 11
 
 On a new disk there is one row, "Disk 0, Unallocated space". Leave it chosen and press Next: Setup makes the partitions it needs and installs there. That is all most computers ask for.
 

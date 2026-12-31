@@ -11,7 +11,7 @@
   "cookingtime": 200,
   "experience": 0.7,
   "ingredient": {
-    "item": "jscore:gold_crushed"
+    "tag": "c:crushed_raw_materials/gold"
   },
   "result": {
     "count": 1,

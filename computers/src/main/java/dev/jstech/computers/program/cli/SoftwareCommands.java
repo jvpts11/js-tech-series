@@ -107,6 +107,9 @@ final class SoftwareCommands {
                 "The mirror offers nothing for this computer.");
         private static final TextKey NO_MATCH = TextKey.of("jsc.cli.software.pckmgr.no_match",
                 "No package matches %s.");
+        private static final TextKey DID_YOU_MEAN = TextKey.of("jsc.cli.software.pckmgr.did_you_mean",
+                "  did you mean: %s");
+        private static final int MOST_SUGGESTED = 3;
 
         Pckmgr(final String name, final Set<Platform> systems) {
             this.name = name;
@@ -149,14 +152,15 @@ final class SoftwareCommands {
             final String verb = ctx.hasArgs() ? ctx.arg(0).toLowerCase(Locale.ROOT) : "";
             switch (verb) {
                 // This manager ships what it installs already built, so everything it has to say is said at once.
-                case "install" -> requireName(ctx, name -> computer.packageInstall(name, false).said());
-                case "remove", "uninstall" -> requireName(ctx, computer::packageRemove);
+                case "install" -> requireName(ctx, computer.packagesAvailable(),
+                        name -> computer.packageInstall(name, false).said());
+                case "remove", "uninstall" -> requireName(ctx, computer.packagesInstalled(), computer::packageRemove);
                 case "update", "upgrade" -> report(ctx, computer.packageUpdate());
                 /*
                  * search always looks at the whole shelf; list shows this computer's packages unless
                  * --available asks for everything the mirror offers.
                  */
-                case "search" -> listPackages(ctx, ctx.argCount() > 1 ? ctx.arg(1) : "", false);
+                case "search" -> listPackages(ctx, String.join(" ", ctx.args().subList(1, ctx.argCount())), false);
                 case "source", "sources" -> source(ctx);
                 case "list" -> {
                     final String flag = ctx.argCount() > 1 ? ctx.arg(1) : "";
@@ -263,21 +267,50 @@ final class SoftwareCommands {
             return written.ok();
         }
 
-        private void requireName(final CliContext ctx,
+        /*
+         * Each package named is looked up before anything is done, by the word it goes by or the name it is shown
+         * under, and one that is no package stops them all: "virtual studio" went on past the word it did not know
+         * and set up the Pattern Studio, which goes by "studio".
+         */
+        private void requireName(final CliContext ctx, final List<ICliComputer.PackageInfo> packages,
                                  final Function<String, ICliComputer.OpResult> action) {
             if (ctx.argCount() < 2) {
                 ctx.out().error(CliTexts.SAID_BY.with(this.name, NEEDS_NAME));
                 return;
             }
-            if (ctx.argCount() == 2) {
-                report(ctx, action.apply(ctx.arg(1)));
+            final List<PackageNames.Known> known = packages.stream()
+                    .map(info -> new PackageNames.Known(info.name(), info.description())).toList();
+            final List<String> typed = ctx.args().subList(1, ctx.argCount());
+            // With no list to look in, the Mirror unreachable, the machine itself says why nothing is done.
+            final PackageNames.Named named = known.isEmpty() ? new PackageNames.Named(typed.subList(0, 1), List.of())
+                    : PackageNames.among(typed, known);
+            if (named.packages().isEmpty() && named.unknown().size() == 1) {
+                report(ctx, action.apply(named.unknown().getFirst()));
+                suggest(ctx, named.unknown().getFirst(), known);
+                return;
+            }
+            if (!named.unknown().isEmpty()) {
+                for (final String word : named.unknown()) {
+                    ctx.out().error(ICliPackages.UNABLE_TO_LOCATE.with(word));
+                    suggest(ctx, word, known);
+                }
+                return;
+            }
+            if (named.packages().size() == 1) {
+                report(ctx, action.apply(named.packages().getFirst()));
                 return;
             }
             // Several named are done one after the other, as the machine sets one thing up at a time.
-            ctx.out().start(new PackageRun(ctx.computer(),
-                    ctx.args().subList(1, ctx.argCount()).stream().distinct().toList(),
+            ctx.out().start(new PackageRun(ctx.computer(), named.packages(),
                     (name, out) -> report(new CliContext(ctx.args(), ctx.computer(), out, ctx.shell()),
                             action.apply(name))));
+        }
+
+        private static void suggest(final CliContext ctx, final String word, final List<PackageNames.Known> known) {
+            final List<String> like = PackageNames.like(word, known, MOST_SUGGESTED);
+            if (!like.isEmpty()) {
+                ctx.out().dim(DID_YOU_MEAN.with(String.join(", ", like)));
+            }
         }
 
         private static void report(final CliContext ctx, final ICliComputer.OpResult result) {
@@ -372,9 +405,9 @@ final class SoftwareCommands {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.software.install.summary",
                 "install a program on this computer");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.software.install.usage", "<program-id>");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.software.install.usage", "<program>");
         private static final TextKey SEE_PROGRAMS = TextKey.of("jsc.cli.software.install.see_programs",
-                "usage: install <program-id>   (see 'programs')");
+                "usage: install <program>   (programs lists the ones there are)");
 
         @Override public CommandScope scope() {
             return CommandScope.everywhere();
@@ -423,9 +456,9 @@ final class SoftwareCommands {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.software.uninstall.summary",
                 "remove an installed program from this computer");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.software.uninstall.usage", "<program-id>");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.software.uninstall.usage", "<program>");
         private static final TextKey SEE_PROGRAMS = TextKey.of("jsc.cli.software.uninstall.see_programs",
-                "usage: uninstall <program-id>   (see 'programs')");
+                "usage: uninstall <program>   (programs lists the ones there are)");
 
         Uninstall(final CommandScope scope, final List<String> seeAlso) {
             this.scope = scope;

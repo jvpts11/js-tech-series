@@ -202,10 +202,16 @@ public final class NotebookParts {
         return byEra(CHARGER_WATTS, era);
     }
 
-    /** A notebook's cooling: built into it, and small, a few times its usual draw. */
+    /**
+     * A notebook's cooling: built into it, and small. Its heat pipe and fan are made for the two chips soldered under
+     * them, so it takes away what its processor and its graphics are rated at, or a few times its usual draw where
+     * that is more. A notebook at rest, which draws a third of what its parts are rated at, stays cool; one worked
+     * flat out, its memory and disks adding their heat to the chips', slows down.
+     */
     public static CaseCooling cooling(final NotebookModel model) {
-        final int watts = (int) Math.max(LEAST_COOLING_WATTS, Math.round(model.averageWatts() * COOLING_FACTOR));
-        return new CaseCooling(watts, 0, 0, 0, true);
+        final double chips = model.processor().watts() + model.graphics().watts();
+        final long watts = Math.round(Math.max(model.averageWatts() * COOLING_FACTOR, chips));
+        return new CaseCooling((int) Math.max(LEAST_COOLING_WATTS, watts), 0, 0, 0, true);
     }
 
     /**

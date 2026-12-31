@@ -13,7 +13,6 @@ import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.wireless.KnownWifi;
 import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.computers.wireless.WifiReach;
-import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.HashMap;
 import java.util.List;
@@ -81,9 +80,11 @@ public final class PortableWifi {
 
     /* Every Wi-Fi network in reach of {@code pos}, once each, the strongest first. */
     private static List<WifiInReach> inReach(final ServerLevel level, final BlockPos pos, final ItemStack stack) {
-        final PortableLink link = stack.get(ComputingComponents.PORTABLE_LINK.get());
+        // Asked of the links, not of the item, which only has the name the network is shown by.
+        final UUID device = Portables.id(stack);
+        final PortableLinks.Joined joined = device == null ? null : PortableLinks.of(level, device);
         return WifiReach.inReach(level, pos, known(stack),
-                network -> link != null && link.network().equals(ShortId.of(network.asString())));
+                network -> joined != null && network.equals(joined.network()));
     }
 
     private static List<KnownWifi> known(final ItemStack stack) {

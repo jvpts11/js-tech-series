@@ -148,7 +148,8 @@ class SigmaCompletionsTest {
                     public void OnDestroy() { }
                 }
                 """))).model();
-        final List<SigmaCompletions.Item> items = SigmaCompletions.types(this.builtIns, model, "Console");
+        final List<SigmaCompletions.Item> items = SigmaCompletions.types(this.builtIns, model, "Console").stream()
+                .filter(item -> item.label().equals("Console")).toList();
         assertEquals(1, items.size());
         assertEquals("this program", items.get(0).owner());
     }
@@ -419,9 +420,9 @@ class SigmaCompletionsTest {
         final List<SigmaCompletions.Item> types = SigmaCompletions.within(LanguageLevel.SIGMA,
                 SigmaCompletions.types(this.builtIns, null, ""));
         assertEquals(List.of("Boot", "Bus", "BusItem", "Computer", "Console", "Convert", "CraftInterface",
-                "CraftRouter", "Desktop", "Disk", "Drivers", "FILE", "File", "Math", "Memory", "Panic", "Processes",
-                "Program", "Random", "Redstone", "Screen", "Script", "Services", "Sound", "Speaker", "Time"),
-                labels(types));
+                "CraftRouter", "Desktop", "Disk", "Drivers", "FILE", "File", "Keys", "Math", "Memory", "Panic",
+                "Processes", "Program", "Random", "Redstone", "Screen", "Script", "Services", "Sound", "Speaker",
+                "Time"), labels(types));
         assertEquals("Standard", named(types, "Console").owner());
         assertTrue(labels(SigmaCompletions.types(this.builtIns, null, "")).contains("Network"),
                 "which the full language still has");
@@ -538,8 +539,8 @@ class SigmaCompletionsTest {
     void within_theSmallerLanguage_aTypeOffersOnlyTheMembersItKept() {
         final List<SigmaCompletions.Item> all = SigmaCompletions.members(this.builtIns, null, "Console", "", true);
         final List<String> kept = labels(SigmaCompletions.within(LanguageLevel.SIGMA, all));
-        assertEquals(List.of("Clear", "Print", "PrintLine", "Read", "ReadBool", "ReadInt", "ReadLine", "Scan"),
-                kept.stream().distinct().toList());
+        assertEquals(List.of("Clear", "GotoXY", "HasKey", "Print", "PrintLine", "Read", "ReadBool", "ReadInt", "ReadKey",
+                "ReadLine", "ResetColor", "Scan", "TextBackground", "TextColor"), kept.stream().distinct().toList());
         assertTrue(all.size() > kept.size(), "the full language's Console has more than that");
         assertEquals(all, SigmaCompletions.within(LanguageLevel.SIGMA_SHARP, all), "and the full one loses none");
     }

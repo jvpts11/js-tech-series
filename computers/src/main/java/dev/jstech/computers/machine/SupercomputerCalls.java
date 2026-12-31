@@ -10,6 +10,8 @@ package dev.jstech.computers.machine;
 import dev.jstech.computers.top500.Top500;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.computers.vm.system.MemberId;
+import dev.jstech.core.jstechseries.tier.Eras;
+import dev.jstech.core.text.GameText;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,7 +51,8 @@ final class SupercomputerCalls {
         made.set("Owner", entry.owner());
         made.set("Network", entry.network());
         made.set("Nodes", entry.nodes());
-        made.set("Era", entry.era());
+        // Its name, as a page prints it; an era whose add-on is gone keeps the id it was measured with.
+        made.set("Era", Eras.byId(entry.era()).map(era -> GameText.resolve(era.name())).orElse(entry.era()));
         made.set("Rmax", String.format(Locale.ROOT, "%.2f PF", entry.rmax() / 1e15));
         made.set("Power", String.format(Locale.ROOT, "%d kW", Math.round(entry.watts() / 1000.0)));
         return made;

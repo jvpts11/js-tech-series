@@ -12,6 +12,7 @@ import dev.jstech.computers.client.os.OsSkin;
 import dev.jstech.computers.client.os.ShellView;
 import dev.jstech.computers.gui.layout.ComputerTerminalLayout;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.gui.TextScreen;
 import dev.jstech.core.text.GameText;
@@ -142,7 +143,10 @@ final class ConsoleTerminalTab extends AbstractTerminalTab {
         if (this.view == null) {
             // The line this system uses to say where to start, which is its own word and not the DOS family's.
             this.view = KeptConsoles.of(menu.hostAddress(), () -> new ShellView(menu.hostAddress(), false,
-                    screen.systemName(), GameText.resolve(TerminalUpkeepTexts.START_HINT.with("showcommands"))));
+                    screen.systemName(), GameText.resolve(TerminalUpkeepTexts.START_HINT.with("showcommands")))
+                    .attach(AtTerminal.PROMPT));
+            // It is the machine's own prompt, at which somebody else may have been meanwhile.
+            this.view.reopen();
         }
         return this.view;
     }

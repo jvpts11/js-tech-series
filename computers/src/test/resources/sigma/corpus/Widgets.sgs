@@ -173,6 +173,8 @@ class WidgetsCorpus {
         combo.Clear();
         tabs.Clear();
         table.Clear();
+        table.ClearColumns();
+        area.OnFocus += Heard;
         tree.Clear();
         bar.Clear();
         menu.Clear();

@@ -19,6 +19,7 @@ import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -27,17 +28,20 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Preinstaller at work (computers/docs/design/survival.md): one job at a time, taken in through its inlet, written
- * as {@link Preinstalls} says, and sent out of its outlet, while the install media among its inputs are read and stay
- * where they are. It takes about ten seconds a job, and a second more for every hundred megabytes it writes. What it
- * works on, at which station, how far and how much of it is the firmware, is kept for the players' games, which draw
- * its console's two bars.
+ * The Preinstaller and the Large Preinstaller at work (computers/docs/design/survival.md): one job at a time, taken in
+ * through its inlet, written as {@link Preinstalls} says, and sent out of its outlet, while the install media among
+ * its inputs are read and stay where they are. It takes its machine's step a job, and a second more for every hundred
+ * megabytes it writes. The two differ only in what they write onto: the large one onto the computers of several
+ * blocks. What it works on, at which station, how far and how much of it is the firmware and the system, is kept for
+ * the players' games, which draw its console's bars.
  */
 public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
 
+    private final Predicate<ItemStack> takes;
     private final ValueField<ItemStack> working;
     private final ValueField<Preinstalls.Station> station;
     private final IntField firmwareShare;
+    private final IntField systemShare;
     private final DerivedInt shown;
     /* The inputs last worked out and what they made, so a job is worked out once and not every tick. */
     private List<ItemStack> lastInputs = List.of();
@@ -54,14 +58,29 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
     private static final int WHOLE = 1_000;
     private static final int TICKS_A_SECOND = 20;
 
-    public PreinstallerBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state) {
+    private PreinstallerBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state,
+                                    final Predicate<ItemStack> takes) {
         super(machine, pos, state);
+        this.takes = takes;
         this.working = fields().value("Working", ItemStack.OPTIONAL_CODEC, ItemStack.EMPTY).toClient();
         this.station = fields().value("Station", StableCodecs.byName(Preinstalls.Station.class),
                 Preinstalls.Station.CRADLE).toClient();
         this.firmwareShare = fields().integer("FirmwareShare", 0).toClient();
+        this.systemShare = fields().integer("SystemShare", 0).toClient();
         this.shown = fields().derived("Shown", () -> getMaxProgress() <= 0 ? 0
                 : (int) ((long) getProgress() * WHOLE / getMaxProgress())).toClient();
+    }
+
+    /** The one of the computers of one block, the loose boards and disks and the rack servers. */
+    public static PreinstallerBlockEntity small(final ChainMachine machine, final BlockPos pos,
+                                                final BlockState state) {
+        return new PreinstallerBlockEntity(machine, pos, state, Preinstalls::isWork);
+    }
+
+    /** The one of the Mainframes, the Subframes and the WAN Gateways. */
+    public static PreinstallerBlockEntity large(final ChainMachine machine, final BlockPos pos,
+                                                final BlockState state) {
+        return new PreinstallerBlockEntity(machine, pos, state, Preinstalls::isLargeWork);
     }
 
     /** What it is writing onto, as it will come out; empty while it writes nothing. */
@@ -84,10 +103,15 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
         return firmwareShare.get() / (float) WHOLE;
     }
 
+    /** How much of what it writes the system is, from 0 to 1; what neither it nor the firmware is, is programs. */
+    public float systemShare() {
+        return systemShare.get() / (float) WHOLE;
+    }
+
     /* Each thing where its window shows it, by hand and by pipe: the work in its own slot, the media in the others. */
     @Override
     protected boolean goesIn(final int slot, final ItemStack stack) {
-        return slot == WORK_SLOT ? Preinstalls.isWork(stack) : Preinstalls.isMedium(stack);
+        return slot == WORK_SLOT ? takes.test(stack) : Preinstalls.isMedium(stack);
     }
 
     /* The first thing among its inputs it writes onto, from the install media among them; why not, when it will not. */
@@ -107,6 +131,7 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
             }
             final int seconds = lastJob.seconds(machine().seconds());
             firmwareShare.set(lastJob.firmware() ? machine().seconds() * WHOLE / seconds : 0);
+            systemShare.set(Math.round(lastJob.systemShare(machine().seconds()) * WHOLE));
         }
         return lastWork;
     }
@@ -150,7 +175,7 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
             final ItemStack item = items.get(i);
             if (Preinstalls.isMedium(item)) {
                 media.add(item);
-            } else if (Preinstalls.isWork(item)) {
+            } else if (takes.test(item)) {
                 works.add(i);
             }
         }

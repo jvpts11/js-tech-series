@@ -78,6 +78,11 @@ final class QuinceMemoryApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("chosen", () -> this.chosen, told -> this.chosen = Math.max(0, told));
+    }
+
+    @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         final QuinceLook look = this.desktop.quinceShell().look();

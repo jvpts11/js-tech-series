@@ -86,6 +86,22 @@ public final class AppPage {
         return canvas.width();
     }
 
+    /**
+     * The first row shown of a list of {@code all} with room for {@code rows}, from where the page has been scrolled
+     * to; the page is held to the list, so it never goes on past the last row and has to be brought all the way back.
+     */
+    public int firstRow(final int all, final int rows) {
+        final int most = Math.max(0, all - rows);
+        session.scrolling().limit((float) (most * MobileScroll.NOTCH), false);
+        return Math.min(frame.scroll(), most);
+    }
+
+    /** Brings the list of {@code all} rows with room for {@code rows} to its end, and says the first row shown then. */
+    int toLastRow(final int all, final int rows) {
+        session.scrolling().turn(all);
+        return Math.max(0, all - rows);
+    }
+
     /** Asks the server for {@code action}, and to tell the app again soon. */
     public void send(final PortableActionPayload action) {
         PacketDistributor.sendToServer(action);

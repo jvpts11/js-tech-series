@@ -9,11 +9,11 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.MemorySize;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.VramLedger;
-import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
@@ -115,13 +115,13 @@ public final class SystemMonitorApp implements IDesktopApp {
                 () -> "");
         spec(2, SystemMonitorTexts.MEMORY, () -> GameText.resolve(SystemMonitorTexts.RAM), () -> data == null ? "-"
                 : GameText.resolve(SystemMonitorTexts.HELD_OF.with(RamLedger.heldLabel(heldBytes()),
-                        JsTechTheme.fmt(data.ramMb()))));
+                        MemorySize.ofMegabytes(data.ramMb()))));
         // Under the memory, the swap behind it and how much is in it (computers/docs/design/hardware.md).
         spec(3, null, () -> data == null || data.swap().sizeMb() <= 0 ? GameText.resolve(SystemMonitorTexts.SWAP)
                         : GameText.resolve(SystemMonitorTexts.SWAP_ON.with(shortName(data.swap().where()))),
                 () -> data == null || data.swap().sizeMb() <= 0 ? GameText.resolve(SystemMonitorTexts.NO_SWAP)
-                        : GameText.resolve(SystemMonitorTexts.SWAP_HELD_OF.with(JsTechTheme.fmt(data.swap().usedMb()),
-                                JsTechTheme.fmt(data.swap().sizeMb()))));
+                        : GameText.resolve(SystemMonitorTexts.HELD_OF.with(MemorySize.ofMegabytes(
+                                data.swap().usedMb()), MemorySize.ofMegabytes(data.swap().sizeMb()))));
         // The card by its name, and its video memory held of what it has with how busy it is; a bar under them.
         spec(4, SystemMonitorTexts.GRAPHICS, () -> data == null || !data.gpu().present()
                         ? GameText.resolve(SystemMonitorTexts.NO_GPU) : GameText.resolve(data.gpu().card()),
@@ -163,9 +163,10 @@ public final class SystemMonitorApp implements IDesktopApp {
         if (data == null) {
             return "";
         }
-        final String free = JsTechTheme.fmt(Math.max(0, data.ramMb() - data.ramUsedMb()));
+        final String free = MemorySize.ofMegabytes(Math.max(0, data.ramMb() - data.ramUsedMb()));
         return data.swap().usedMb() > 0
-                ? GameText.resolve(SystemMonitorTexts.FREE_IN_SWAP.with(free, JsTechTheme.fmt(data.swap().usedMb())))
+                ? GameText.resolve(SystemMonitorTexts.FREE_IN_SWAP.with(free,
+                        MemorySize.ofMegabytes(data.swap().usedMb())))
                 : GameText.resolve(SystemMonitorTexts.FREE.with(free));
     }
 
@@ -240,6 +241,11 @@ public final class SystemMonitorApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }
@@ -276,9 +282,11 @@ public final class SystemMonitorApp implements IDesktopApp {
             specGroups[i].setVisible(ready);
             specLabels[i].setVisible(ready);
             specValues[i].setVisible(ready);
+            // The value has the room its words take and what it names all the rest, so neither is cut for the other.
+            final int valueW = Math.min(font.width(specValues[i].text()), pw - 62);
             specGroups[i].setBounds(px, row, 60, 8);
-            specLabels[i].setBounds(px + 62, row, pw / 2 - 62, 8);
-            specValues[i].setBounds(px + pw / 2, row, pw / 2, 8);
+            specLabels[i].setBounds(px + 62, row, Math.max(0, pw - 62 - valueW - (valueW > 0 ? 6 : 0)), 8);
+            specValues[i].setBounds(px + pw - valueW, row, valueW, 8);
             row += 12;
         }
         if (ready && data.gpu().present()) {
@@ -402,7 +410,7 @@ public final class SystemMonitorApp implements IDesktopApp {
                 : kind == RamLedger.Kind.GRAPHICS ? GameText.resolve(SystemMonitorTexts.SHARED_GRAPHICS) : use.label();
         // A program with part of itself in swap says how much, and how fast that leaves it running.
         final String swapped = use.inSwapMb() <= 0 ? "" : GameText.resolve(SystemMonitorTexts.IN_SWAP.with(
-                use.inSwapMb(), use.speedPercent()));
+                MemorySize.ofMegabytes(use.inSwapMb()), use.speedPercent()));
         final int swappedW = font.width(swapped);
         final String name = font.plainSubstrByWidth(label, w - amountW - swappedW - 12);
         Draw.text(g, font, name, x, y + 1, ctx.skin().text());

@@ -57,10 +57,4 @@ class MdArrayTest {
         final MdArray grown = ARRAY.adding(2, Set.of(0, 2), 7L);
         assertEquals(Optional.of(grown), MdArray.parse(grown.serialised()));
     }
-
-    @Test
-    void deviceName_followsTheDiskOrder() {
-        assertEquals("sda", MdArray.deviceName(0));
-        assertEquals("sdc", MdArray.deviceName(2));
-    }
 }

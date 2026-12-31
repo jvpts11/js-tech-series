@@ -101,6 +101,25 @@ public record FirmwareActionPayload(IHostAddress hostPos, IHostAddress monitorPo
     public static final int ACTION_OVERCLOCK = 12;
     /** Keep those same settings, {@code ref} and {@code target}, in the firmware for another day, running at none. */
     public static final int ACTION_KEEP_PROFILE = 13;
+    /** Have the generation {@code osId} names be the one the system in the disk {@code ref} starts by itself. */
+    public static final int ACTION_KEEP_GENERATION = 14;
+    /**
+     * From a maker's own firmware: go on from there and start the system on disk slot {@code ref}, on its partition
+     * {@code target}, this once.
+     */
+    public static final int ACTION_START_NOW = 15;
+    /** The same with the memory cleared first, which is through the self-test. */
+    public static final int ACTION_CLEAR_START = 16;
+    /** From a maker's own firmware: go on from there and start what the machine starts by itself. */
+    public static final int ACTION_GO_ON = 17;
+    /** From a maker's own firmware: test the machine again, from the beginning. */
+    public static final int ACTION_RESET = 18;
+    /** Have a maker's firmware start the system by itself, {@code ref} 1, or stop at its own prompt, 0. */
+    public static final int ACTION_AUTO_BOOT = 19;
+    /** Set how strictly a Quince chip starts, {@code ref} being the id of its startup security. */
+    public static final int ACTION_SECURITY = 20;
+    /** List the folder {@code osId} names of the disk in slot {@code ref}. */
+    public static final int ACTION_LIST = 21;
 
     public static final CustomPacketPayload.Type<FirmwareActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "firmware_action"));

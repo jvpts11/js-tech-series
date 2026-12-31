@@ -37,7 +37,7 @@ RUN mymod:accel_run ON '12, 64, -3'
 
 O trabalho espera numa fila do Mainframe, como qualquer outro. Quando chega a vez dele, o Mainframe passa para a máquina e já libera a fila. A máquina leva o tempo que precisar, e enquanto isso o Mainframe cuida do resto.
 
-Até a máquina terminar, o trabalho aparece na aba Processos do Gerenciador de Rede. Se você parar ele ali, a máquina também para. Quando termina, ele vai para o log como RUN, com o tipo, a máquina e o que você pediu.
+Até a máquina terminar, o trabalho aparece na página Operations do Gerenciador de Rede. Se você parar ele ali, a máquina também para. Quando termina, ele vai para o log como RUN, com o tipo, a máquina e o que você pediu.
 
 Um job também pode dar trabalho para uma máquina, por exemplo quando um evento do mundo está chegando:
 

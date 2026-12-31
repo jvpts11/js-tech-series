@@ -18,8 +18,8 @@ import dev.jstech.computers.teracoin.MinerKinds;
 import dev.jstech.computers.teracoin.MinerRunner;
 import dev.jstech.computers.teracoin.MinerSettings;
 import dev.jstech.computers.teracoin.MiningPools;
-import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.TeracoinNbt;
+import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.core.audio.IAudible;
 import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.blockentity.IFieldPart;
@@ -160,7 +160,7 @@ public class AsicBlockEntity extends SyncedBlockEntity implements INetworkMember
     /** Sets the address it pays, on the server; a malformed one is refused. Whether it took it. */
     public boolean setAddress(final String typed) {
         final String trimmed = typed.trim();
-        if (!TeracoinAddress.valid(trimmed)) {
+        if (!(level instanceof ServerLevel server) || !TeracoinState.of(server.getServer()).chain().pays(trimmed)) {
             return false;
         }
         miner.setAddress(trimmed);

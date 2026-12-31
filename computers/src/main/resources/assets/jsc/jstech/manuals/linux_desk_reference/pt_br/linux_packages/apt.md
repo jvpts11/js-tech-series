@@ -47,9 +47,28 @@ Table: O que o apt escreve numa instalação
 
 Para remover, ele escreve as mesmas duas primeiras linhas, e depois "Os pacotes a seguir serão REMOVIDOS:" e "Depois desta operação, <MB> MB de espaço em disco será liberado."
 
+## O que está instalado aqui, com o dpkg
+
+Por baixo do apt está o dpkg, que guarda a lista do que foi instalado neste computador. Ele não baixa nada, então funciona até sem rede.
+
+Table: O que o dpkg responde
+
+| Comando | O que ele faz |
+| --- | --- |
+| `dpkg -l [padrão]` | Lista os pacotes instalados, com as versões. Um padrão como gn\* lista só os que combinam. |
+| `dpkg -s <pacote>` | Conta sobre um pacote: a versão, o tamanho e o que ele é. |
+| `dpkg -L <pacote>` | Lista os arquivos de um pacote. |
+| `dpkg -S <arquivo>` | Diz com qual pacote um arquivo veio. |
+| `dpkg -r <pacote>` | Remove um pacote, como o apt remove. |
+| `dpkg --print-architecture` | Mostra para qual arquitetura são os pacotes daqui, como amd64 ou arm64. |
+
+```command
+id: jsc:command/linux/dpkg
+```
+
 ## Se algo der errado
 
-> [!PROBLEM] comando não encontrado: apt
+> [!PROBLEM] bash: apt: comando não encontrado
 > Esse sistema usa outro gerenciador. No Fedora é o dnf ([](jsc:dnf)), no Arch e no CachyOS o pacman, no Gentoo o emerge e no NixOS o nix-env.
 
 > [!PROBLEM] E: não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror

@@ -1,8 +1,23 @@
 {
-  "mine": "#FFB4231F",
+  "asks": "#FFC04A1A",
+  "away": "#FFE8A020",
+  "bad": "#FFC8342A",
+  "busy": "#FFE0402C",
+  "come": "#FF5AB84A",
+  "crown": "#FFD09A1A",
+  "free": "#FF34B44A",
+  "light": "#FFFFFFFF",
+  "mine": "#FF1A3A9A",
   "nudge": "#FFFFF0CC",
   "nudgeInk": "#FF8A4B00",
-  "offline": "#FF9A9A9A",
-  "online": "#FF4FA05C",
-  "theirs": "#FF1C4FA8"
+  "off": "#FF9AA0A8",
+  "oldMine": "#FF0000A0",
+  "oldTheirs": "#FFA00000",
+  "roomBlue": "#FF5A6AC0",
+  "roomGreen": "#FF2A8A5A",
+  "roomOrange": "#FFC0702A",
+  "roomViolet": "#FF8A4A9A",
+  "smile": "#FFF4C430",
+  "smileMarks": "#FF4A3410",
+  "theirs": "#FF1A7A3A"
 }

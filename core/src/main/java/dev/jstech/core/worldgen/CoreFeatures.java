@@ -16,6 +16,7 @@ import dev.jstech.core.worldgen.landform.SeaFeature;
 import dev.jstech.core.worldgen.reservoir.ReservoirFeature;
 import dev.jstech.core.worldgen.strata.StrataConfig;
 import dev.jstech.core.worldgen.strata.StrataFeature;
+import dev.jstech.core.worldgen.structure.TreeClearingFeature;
 import dev.jstech.core.worldgen.variation.RockVariationConfig;
 import dev.jstech.core.worldgen.variation.RockVariationFeature;
 import dev.jstech.core.worldgen.vein.VeinFeature;
@@ -30,7 +31,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * The kinds of feature the Core gives every mod's world generation (landforms, rock in layers, rock varied by
- * geology, seas, veins and reservoirs), and the biome modifier that adds features to every biome.
+ * geology, seas, veins and reservoirs, and the trees cleared out of structures), and the biome modifier that adds
+ * features to every biome.
  */
 public final class CoreFeatures {
 
@@ -56,6 +58,9 @@ public final class CoreFeatures {
     /** {@code jscore:reservoirs}: see {@link ReservoirFeature}. */
     public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> RESERVOIRS =
             FEATURES.register("reservoirs", ReservoirFeature::new);
+    /** {@code jscore:tree_clearing}: see {@link TreeClearingFeature}. */
+    public static final DeferredHolder<Feature<?>, Feature<NoneFeatureConfiguration>> TREE_CLEARING =
+            FEATURES.register("tree_clearing", TreeClearingFeature::new);
     /** {@code jscore:everywhere}: see {@link EverywhereBiomeModifier}. */
     public static final DeferredHolder<MapCodec<? extends BiomeModifier>,
             MapCodec<EverywhereBiomeModifier>> EVERYWHERE =

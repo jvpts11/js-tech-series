@@ -19,11 +19,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:indium_tin_oxide_foil"
+      "tag": "c:foils/indium_tin_oxide"
     },
     {
       "count": 2,
-      "item": "jscore:titanium_plate"
+      "tag": "c:plates/titanium"
     },
     {
       "count": 1,

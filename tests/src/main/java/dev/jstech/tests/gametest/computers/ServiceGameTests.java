@@ -58,7 +58,7 @@ public final class ServiceGameTests {
             """;
     private static final String UNIT = """
             [Unit]
-            Description=Blazar site: ores-status
+            Description=Blazar site: mine-status
             After=network.target
 
             [Service]
@@ -71,18 +71,18 @@ public final class ServiceGameTests {
             """;
     private static final String OPENRC_SCRIPT = """
             #!/sbin/openrc-run
-            description="Blazar site: ores-status"
+            description="Blazar site: mine-status"
             command="/srv/status.sgs"
             supervisor="supervise-daemon"
             respawn_delay=1
             """;
     private static final String RC_SCRIPT = """
             #!/bin/sh
-            # PROVIDE: ores_board
+            # PROVIDE: mine_board
             . /etc/rc.subr
-            name="ores_board"
+            name="mine_board"
             rcvar="${name}_enable"
-            desc="Ores board"
+            desc="Mine board"
             command="/usr/sbin/daemon"
             command_args="-r -P /var/run/${name}.pid /srv/board.sgs"
             load_rc_config $name
@@ -102,36 +102,36 @@ public final class ServiceGameTests {
                 .thenExecuteAfter(1, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
                     helper.assertTrue(cli.writeFile("/srv/status.sgs", PROGRAM).ok(), "the program is written");
-                    helper.assertTrue(cli.writeFile("/etc/systemd/system/ores-status.service", UNIT).ok(),
+                    helper.assertTrue(cli.writeFile("/etc/systemd/system/mine-status.service", UNIT).ok(),
                             "and its unit");
-                    final String enabled = new TerminalAt(pc, helper.getLevel()).type("systemctl enable ores-status");
+                    final String enabled = new TerminalAt(pc, helper.getLevel()).type("systemctl enable mine-status");
                     helper.assertTrue(enabled.contains("Created symlink"), "systemctl enables it; got " + enabled);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status"),
-                        "the unit starts as the system comes up; it stands " + state(pc, "ores-status")))
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "mine-status"),
+                        "the unit starts as the system comes up; it stands " + state(pc, "mine-status")))
                 // Active is as soon as its process is there: the program opens its port once it has run that far.
-                .thenWaitUntil(() -> helper.assertTrue(ServiceRunner.report(pc, "ores-status").ports().contains(8080),
+                .thenWaitUntil(() -> helper.assertTrue(ServiceRunner.report(pc, "mine-status").ports().contains(8080),
                         "its process listens on its port; got "
-                                + ServiceRunner.report(pc, "ores-status").ports()))
+                                + ServiceRunner.report(pc, "mine-status").ports()))
                 .thenExecute(() -> {
-                    first[0] = ServiceRunner.report(pc, "ores-status").run().pid();
-                    final String status = new TerminalAt(pc, helper.getLevel()).type("systemctl status ores-status");
+                    first[0] = ServiceRunner.report(pc, "mine-status").run().pid();
+                    final String status = new TerminalAt(pc, helper.getLevel()).type("systemctl status mine-status");
                     helper.assertTrue(status.contains("active (running)") && status.contains("Main PID: " + first[0])
-                                    && status.contains("Started Blazar site: ores-status."),
+                                    && status.contains("Started Blazar site: mine-status."),
                             "status shows it running, its process and its journal; got " + status);
                     // It falls: its process is killed under it at once, as kill -9 or an error would end it.
                     pc.programs().stop(first[0], false);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status")
-                                && ServiceRunner.report(pc, "ores-status").run().pid() != first[0],
-                        "fallen, it is started again a second later; it stands " + state(pc, "ores-status")))
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "mine-status")
+                                && ServiceRunner.report(pc, "mine-status").run().pid() != first[0],
+                        "fallen, it is started again a second later; it stands " + state(pc, "mine-status")))
                 .thenExecute(() -> {
-                    helper.assertTrue(journal(pc, "ores-status").contains("Scheduled restart job, restart counter is "
-                            + "at 1."), "and its journal says so; got " + journal(pc, "ores-status"));
-                    new TerminalAt(pc, helper.getLevel()).type("systemctl stop ores-status");
+                    helper.assertTrue(journal(pc, "mine-status").contains("Scheduled restart job, restart counter is "
+                            + "at 1."), "and its journal says so; got " + journal(pc, "mine-status"));
+                    new TerminalAt(pc, helper.getLevel()).type("systemctl stop mine-status");
                 })
                 .thenExecuteAfter(SETTLE * 4, () -> {
-                    final String active = new TerminalAt(pc, helper.getLevel()).type("systemctl is-active ores-status");
+                    final String active = new TerminalAt(pc, helper.getLevel()).type("systemctl is-active mine-status");
                     helper.assertTrue(active.strip().equals("inactive"), "stopped, it stays down; got " + active);
                 })
                 .thenSucceed();
@@ -147,43 +147,43 @@ public final class ServiceGameTests {
                 .thenExecuteAfter(1, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
                     helper.assertTrue(cli.writeFile("/srv/status.sgs", PROGRAM).ok(), "the program is written");
-                    helper.assertTrue(cli.writeFile("/etc/init.d/ores-status", OPENRC_SCRIPT).ok(), "and its script");
+                    helper.assertTrue(cli.writeFile("/etc/init.d/mine-status", OPENRC_SCRIPT).ok(), "and its script");
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
-                    helper.assertTrue(term.type("systemctl status ores-status").contains("not found"),
-                            "there is no systemctl; got " + term.type("systemctl status ores-status"));
+                    helper.assertTrue(term.type("systemctl status mine-status").contains("not found"),
+                            "there is no systemctl; got " + term.type("systemctl status mine-status"));
                     helper.assertTrue(term.type("rc-service nosuch start").contains("does not exist"),
                             "a service there is not is said to be");
-                    helper.assertTrue(term.type("rc-service ores-status status").contains("stopped"),
-                            "it is not running yet; got " + term.type("rc-service ores-status status"));
-                    final String added = term.type("rc-update add ores-status default");
-                    helper.assertTrue(added.contains("ores-status added to runlevel default"),
+                    helper.assertTrue(term.type("rc-service mine-status status").contains("stopped"),
+                            "it is not running yet; got " + term.type("rc-service mine-status status"));
+                    final String added = term.type("rc-update add mine-status default");
+                    helper.assertTrue(added.contains("mine-status added to runlevel default"),
                             "rc-update has it start with the system; got " + added);
-                    helper.assertTrue(term.type("rc-update").contains("ores-status"), "and lists it there");
+                    helper.assertTrue(term.type("rc-update").contains("mine-status"), "and lists it there");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status"),
-                        "it starts as the system comes up; it stands " + state(pc, "ores-status")))
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "mine-status"),
+                        "it starts as the system comes up; it stands " + state(pc, "mine-status")))
                 .thenExecute(() -> {
-                    first[0] = ServiceRunner.report(pc, "ores-status").run().pid();
+                    first[0] = ServiceRunner.report(pc, "mine-status").run().pid();
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
-                    helper.assertTrue(term.type("rc-service ores-status status").contains("started"), "it says so");
+                    helper.assertTrue(term.type("rc-service mine-status status").contains("started"), "it says so");
                     final String all = term.type("rc-status");
-                    helper.assertTrue(all.contains("ores-status") && all.contains("started"),
+                    helper.assertTrue(all.contains("mine-status") && all.contains("started"),
                             "and so does rc-status; got " + all);
                     // It falls: its process is killed under it at once, as kill -9 or an error would end it.
                     pc.programs().stop(first[0], false);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status")
-                                && ServiceRunner.report(pc, "ores-status").run().pid() != first[0],
-                        "its supervisor starts it again; it stands " + state(pc, "ores-status")))
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "mine-status")
+                                && ServiceRunner.report(pc, "mine-status").run().pid() != first[0],
+                        "its supervisor starts it again; it stands " + state(pc, "mine-status")))
                 .thenExecute(() -> {
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
-                    final String stopped = term.type("rc-service ores-status stop");
-                    helper.assertTrue(stopped.contains("Stopping ores-status"), "it is stopped; got " + stopped);
-                    final String gone = term.type("rc-update del ores-status default");
+                    final String stopped = term.type("rc-service mine-status stop");
+                    helper.assertTrue(stopped.contains("Stopping mine-status"), "it is stopped; got " + stopped);
+                    final String gone = term.type("rc-update del mine-status default");
                     helper.assertTrue(gone.contains("removed from runlevel default"), "and taken out; got " + gone);
                 })
-                .thenExecuteAfter(SETTLE * 4, () -> helper.assertFalse(active(pc, "ores-status"),
-                        "stopped, it stays down; it stands " + state(pc, "ores-status")))
+                .thenExecuteAfter(SETTLE * 4, () -> helper.assertFalse(active(pc, "mine-status"),
+                        "stopped, it stays down; it stands " + state(pc, "mine-status")))
                 .thenSucceed();
     }
 
@@ -199,12 +199,12 @@ public final class ServiceGameTests {
                 .thenExecuteAfter(1, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
                     helper.assertTrue(cli.writeFile("/srv/status.sgs", PROGRAM).ok()
-                            && cli.writeFile("/etc/systemd/system/ores-status.service", UNIT).ok(), "as it was left");
-                    final String started = new TerminalAt(pc, helper.getLevel()).type("rc-service ores-status start");
-                    helper.assertTrue(started.contains("Starting ores-status"), "it starts; got " + started);
+                            && cli.writeFile("/etc/systemd/system/mine-status.service", UNIT).ok(), "as it was left");
+                    final String started = new TerminalAt(pc, helper.getLevel()).type("rc-service mine-status start");
+                    helper.assertTrue(started.contains("Starting mine-status"), "it starts; got " + started);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores-status"),
-                        "and runs; it stands " + state(pc, "ores-status")))
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "mine-status"),
+                        "and runs; it stands " + state(pc, "mine-status")))
                 .thenSucceed();
     }
 
@@ -218,38 +218,38 @@ public final class ServiceGameTests {
                 .thenExecuteAfter(1, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
                     helper.assertTrue(cli.writeFile("/srv/board.sgs", PROGRAM).ok(), "the program is written");
-                    helper.assertTrue(cli.writeFile("/usr/local/etc/rc.d/ores_board", RC_SCRIPT).ok(),
+                    helper.assertTrue(cli.writeFile("/usr/local/etc/rc.d/mine_board", RC_SCRIPT).ok(),
                             "and its rc.d script");
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
-                    final String refused = term.type("service ores_board start");
-                    helper.assertTrue(refused.contains("Set ores_board_enable to YES"),
+                    final String refused = term.type("service mine_board start");
+                    helper.assertTrue(refused.contains("Set mine_board_enable to YES"),
                             "a script not switched on is not started; got " + refused);
-                    final String enabled = term.type("service ores_board enable");
-                    helper.assertTrue(enabled.contains("ores_board enabled in /etc/rc.conf"),
+                    final String enabled = term.type("service mine_board enable");
+                    helper.assertTrue(enabled.contains("mine_board enabled in /etc/rc.conf"),
                             "enable switches it on; got " + enabled);
                     final String conf = cli.readFile("/etc/rc.conf").message().english();
-                    helper.assertTrue(conf.contains("ores_board_enable=\"YES\""), "in rc.conf; got " + conf);
+                    helper.assertTrue(conf.contains("mine_board_enable=\"YES\""), "in rc.conf; got " + conf);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores_board"),
-                        "the script starts as the system comes up; it stands " + state(pc, "ores_board")))
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "mine_board"),
+                        "the script starts as the system comes up; it stands " + state(pc, "mine_board")))
                 // The process runs before its program opens its port, a tick or more on a slow machine: status
                 // names the port only once it listens.
-                .thenWaitUntil(() -> helper.assertTrue(!ServiceRunner.report(pc, "ores_board").ports().isEmpty(),
+                .thenWaitUntil(() -> helper.assertTrue(!ServiceRunner.report(pc, "mine_board").ports().isEmpty(),
                         "the program listens on its port"))
                 .thenExecute(() -> {
-                    first[0] = ServiceRunner.report(pc, "ores_board").run().pid();
+                    first[0] = ServiceRunner.report(pc, "mine_board").run().pid();
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
-                    final String status = term.type("service ores_board status");
-                    helper.assertTrue(status.contains("ores_board is running as pid " + first[0]
+                    final String status = term.type("service mine_board status");
+                    helper.assertTrue(status.contains("mine_board is running as pid " + first[0]
                             + ", listening on :8080."), "status names its process and port; got " + status);
                     final String enabled = term.type("service -e");
-                    helper.assertTrue(enabled.contains("/usr/local/etc/rc.d/ores_board"),
+                    helper.assertTrue(enabled.contains("/usr/local/etc/rc.d/mine_board"),
                             "service -e lists it with what starts with the system; got " + enabled);
                     pc.programs().stop(first[0], false);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(active(pc, "ores_board")
-                                && ServiceRunner.report(pc, "ores_board").run().pid() != first[0],
-                        "daemon -r starts it again; it stands " + state(pc, "ores_board")))
+                .thenWaitUntil(() -> helper.assertTrue(active(pc, "mine_board")
+                                && ServiceRunner.report(pc, "mine_board").run().pid() != first[0],
+                        "daemon -r starts it again; it stands " + state(pc, "mine_board")))
                 .thenSucceed();
     }
 
@@ -313,18 +313,18 @@ public final class ServiceGameTests {
                 .placeRunningPersonalComputer(WHERE, UBUNTU);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
-                    final ServiceUnit unit = new ServiceUnit("ores-status", "Ores status", "/srv/status.sgs",
+                    final ServiceUnit unit = new ServiceUnit("mine-status", "Mine status", "/srv/status.sgs",
                             List.of("--port", "80"), ServiceUnit.Restart.ALWAYS, 20, ServiceUnit.Startup.AUTOMATIC);
                     pc.console().services().put(unit);
-                    pc.console().services().setRun("ores-status", ServiceRun.DOWN.startedByHand(1042, 5L));
+                    pc.console().services().setRun("mine-status", ServiceRun.DOWN.startedByHand(1042, 5L));
                     final CompoundTag saved = new CompoundTag();
                     pc.console().save(saved);
                     pc.console().clear();
                     helper.assertTrue(pc.console().services().isEmpty(), "cleared, the system has none");
                     pc.console().load(saved);
-                    helper.assertValueEqual(pc.console().services().unit("ores-status"), unit,
+                    helper.assertValueEqual(pc.console().services().unit("mine-status"), unit,
                             "and read back, the service is as it was put");
-                    helper.assertValueEqual(pc.console().services().run("ores-status").pid(), 1042,
+                    helper.assertValueEqual(pc.console().services().run("mine-status").pid(), 1042,
                             "with where it stood");
                 })
                 .thenSucceed();

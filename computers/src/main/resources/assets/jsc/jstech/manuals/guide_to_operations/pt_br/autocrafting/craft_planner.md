@@ -43,6 +43,7 @@ Table: Os textos do Planejador de Crafting
 | máquina x3, crafting table x2 | Quantas vezes o passo roda em uma máquina, e quantas roda como receita de crafting table. |
 | Craftar, e um número | O botão que começa o craft, com a quantidade que ele pede. |
 | Imprimir | Imprime o plano na impressora do computador. |
+| Diagrama | Abre o craft como um plano de produção no Visual Paradox ([](jsc:production_plans)), num computador que tenha o programa. |
 
 O "máx" é o máximo que a rede consegue fazer neste momento. O programa planeja até 64 passos de profundidade, muito mais do que qualquer item do jogo pede, e corta uma receita que depende dela mesma, para o plano nunca ficar andando em círculos. Na árvore aparecem só os primeiros níveis.
 

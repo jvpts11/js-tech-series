@@ -1,0 +1,12 @@
+@page "/"
+@using BlockWiki
+<title>BlockWiki</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="page">
+<Side/>
+<div class="main">
+<div class="tabs"><a class="here" href="/">article</a> <a href="/talk?p=0">discussion</a> <a
+href="/edit?p=0">edit</a> <a href="/history">history</a></div>
+<div class="body">
+@if (Wiki.Titles.Count > 0) {<Article Page="0"/>} else {<h1>BlockWiki</h1><p>This encyclopedia has no page yet.</p>}
+</div></div></div>

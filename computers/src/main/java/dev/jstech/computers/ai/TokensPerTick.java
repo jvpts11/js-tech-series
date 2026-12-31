@@ -69,6 +69,19 @@ public final class TokensPerTick {
         return saturate(tokens, SyntheticCeiling.WHOLE_BP) / divisor;
     }
 
+    /**
+     * How hard a machine that can make {@code most} tokens a tick works to make {@code tokens}, in thousandths: harder
+     * than the share they are of it, as a real card does, whose first conversation keeps it busy between its tokens and
+     * whose tenth rides along with the others in one batch. All of it is all of it.
+     */
+    public static int busyMilli(final long tokens, final long most) {
+        if (tokens <= 0L) {
+            return 0;
+        }
+        return most <= tokens ? 1_000 : (int) Math.clamp(Math.round(Math.sqrt((double) tokens / most) * 1_000.0), 10L,
+                1_000L);
+    }
+
     private static long cut(final long tokens, final int thermalMilli) {
         return saturate(tokens, Math.max(0, Math.min(1_000, thermalMilli))) / 1_000L;
     }

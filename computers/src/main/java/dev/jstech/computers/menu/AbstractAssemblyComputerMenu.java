@@ -70,6 +70,8 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
     /** The tabs that turn the screen to the board's face and to the cooling face. */
     public static final int BUTTON_FACE_BOARD = 3;
     public static final int BUTTON_FACE_COOLING = 4;
+    /** POWER pressed with Shift held, which opens a Quince's start-up choices as its case's own button does. */
+    public static final int BUTTON_POWER_CHOICES = 9;
 
     /** The slots a machine has besides the parts every computer has, as a rig has its risers. */
     @FunctionalInterface
@@ -156,7 +158,14 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
 
         data(be.fields().menuData());
 
-        button(BUTTON_POWER, p -> be.togglePower());
+        button(BUTTON_POWER, p -> {
+            be.askStartupChoices(false);
+            be.togglePower();
+        });
+        button(BUTTON_POWER_CHOICES, p -> {
+            be.askStartupChoices(!be.isManualOn());
+            be.togglePower();
+        });
         button(BUTTON_AUTOSTART, p -> be.toggleAutoStart());
         button(BUTTON_SIDE_PANEL, p -> be.toggleSidePanel());
         button(BUTTON_FACE_BOARD, p -> showFace(AssemblyGeometry.Face.BOARD));
@@ -171,6 +180,12 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
     /** Turns the screen to {@code face}: only its slots are there to click, on the player's side and the server's. */
     public void showFace(final AssemblyGeometry.Face face) {
         this.face = face;
+    }
+
+    /** A double click gathers the parts the player carries, never the ones seated in the machine. */
+    @Override
+    public boolean canTakeItemForPickAll(final ItemStack stack, final Slot slot) {
+        return slot.container instanceof Inventory && super.canTakeItemForPickAll(stack, slot);
     }
 
     /** Whether {@code slot} is one of the cooling face's, a cooler's or a fan's. */
@@ -195,7 +210,7 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
 
     /** Why {@code stack} stays out of {@code slot}, when it is one of the machine's part slots; nothing otherwise. */
     public List<Component> refusal(final Slot slot, final ItemStack stack) {
-        return PartSlots.refusal(slot, computer.getHardware(), stack, computer::refusal, false);
+        return PartSlots.refusal(slot, computer.getHardware(), stack, computer::refusal, computer::refusalLines);
     }
 
     /** Where the block entity this menu assembles stands. */

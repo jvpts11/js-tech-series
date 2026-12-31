@@ -106,6 +106,17 @@ public record DefragState(DefragLook look, List<Disk> disks, @Nullable Run runni
         return null;
     }
 
+    /** What the system calls that disk; by its place alone when the state holds no such disk. */
+    public String driveOf(final int index) {
+        final Disk disk = this.disk(index);
+        return disk == null || disk.drive().isEmpty() ? this.look.drive(Math.max(0, index)) : disk.drive();
+    }
+
+    /** What the system calls each of the disks, in their order. */
+    public List<String> drives() {
+        return this.disks.stream().map(disk -> this.driveOf(disk.index())).toList();
+    }
+
     /** The state as the lines that travel. */
     public String write() {
         final List<String> lines = new ArrayList<>();

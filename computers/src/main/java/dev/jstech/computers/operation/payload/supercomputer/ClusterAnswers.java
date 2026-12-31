@@ -7,19 +7,18 @@
  */
 package dev.jstech.computers.operation.payload.supercomputer;
 
-import com.google.gson.JsonElement;
-import com.mojang.serialization.JsonOps;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.cluster.ClusterAlerts;
 import dev.jstech.computers.cluster.ClusterBook;
 import dev.jstech.computers.cluster.GroupInstalls;
+import dev.jstech.computers.cluster.ManagedServers;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvent;
 import dev.jstech.computers.eventlog.NetworkEventLog;
 import dev.jstech.computers.hardware.ClusterInterfaceCardSpec;
-import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.mirror.MirrorIndex;
@@ -41,13 +40,14 @@ import dev.jstech.computers.seismic.SeismicSurveys;
 import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.slurry.SlurryTexts;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.top500.Top500;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.computers.weather.NetworkForecasts;
-import dev.jstech.core.text.TextCodecs;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -118,11 +118,17 @@ public final class ClusterAnswers {
             case HOLD -> jobs(level, network, Slurry.hold(level, network, number(parts, 0)));
             case RELEASE -> jobs(level, network, Slurry.release(level, network, number(parts, 0)));
             case CANCEL -> jobs(level, network, Slurry.cancel(level, network, number(parts, 0)));
-            case SUBMIT -> jobs(level, network, submit(level, network, parts, player));
+            case SUBMIT -> {
+                final Slurry.Submission sent = submit(level, network, parts, player);
+                yield withReason(jobs(level, network, sent.queued()), sent.why());
+            }
             case INVENTORY -> inventory(level, network, host, true);
             case NEW_GROUP -> inventory(level, network, host,
                     ClusterBook.newGroup(level.getServer(), network, parts[0]));
-            case ADD -> inventory(level, network, host, add(level, network, parts));
+            case ADD -> {
+                final Text refusal = add(level, network, parts);
+                yield withReason(inventory(level, network, host, refusal.isEmpty()), refusal);
+            }
             case REMOVE -> {
                 if (parts.length > 1) {
                     ClusterBook.remove(level.getServer(), network, parts[0], parts[1]);
@@ -147,10 +153,22 @@ public final class ClusterAnswers {
         };
     }
 
+    /* The answer with why what was asked was refused (N: the words, as text in JSON); as it is when it was not. */
+    private static SeismicAnswers.Answer withReason(final SeismicAnswers.Answer answer, final Text why) {
+        if (why.isEmpty()) {
+            return answer;
+        }
+        final List<String> rows = new ArrayList<>(answer.rows());
+        // First, so an answer cut at the most rows it carries still says it.
+        rows.addFirst(String.join(CELL, "N", AnswerText.cell(why)));
+        return new SeismicAnswers.Answer(answer.ok(), rows, answer.numbers());
+    }
+
     /*
      * The supercomputers (M: name, ready nodes, all nodes, nodes in jobs, Rmax, Slurry's version), every job of the
-     * queue (J: id, kind, what, nodes, cards, state, submitted, started, ended, thousandths done, machine, seconds
-     * left, detail, seconds on one node alone, seconds on its nodes in all) and the time now (T).
+     * queue (J: id, kind, what, nodes, graphics cards, state, submitted, started, ended, thousandths done, machine,
+     * seconds left, detail, seconds on one node alone, seconds on its nodes in all, Phi coprocessors) and the time
+     * now (T).
      */
     private static SeismicAnswers.Answer jobs(final ServerLevel level, final NetworkUuid network, final boolean ok) {
         final List<String> rows = new ArrayList<>();
@@ -179,34 +197,38 @@ public final class ClusterAnswers {
                     Integer.toString(job.nodes()), Integer.toString(job.cards()), job.state().name(),
                     Long.toString(job.submitted()), Long.toString(job.started()), Long.toString(job.ended()),
                     Integer.toString((int) Math.round(job.progress() * 1000)), clean(names.getOrDefault(key, "")),
-                    Long.toString(left), clean(job.detail()), Long.toString(alone), Long.toString(whole)));
+                    Long.toString(left), clean(job.detail()), Long.toString(alone), Long.toString(whole),
+                    Integer.toString(job.phis())));
         }
         rows.add("T" + CELL + level.getGameTime());
         return new SeismicAnswers.Answer(ok, rows, List.of());
     }
 
     /* A job sent from the Jobs tab: its kind, the machine, the days (none for the usual five) or the survey. */
-    private static boolean submit(final ServerLevel level, final NetworkUuid network, final String[] parts,
-                                  @Nullable final UUID player) {
+    private static Slurry.Submission submit(final ServerLevel level, final NetworkUuid network, final String[] parts,
+                                            @Nullable final UUID player) {
         JobKind kind = null;
         for (final JobKind each : JobKind.values()) {
             if (each.name().equals(parts[0])) {
                 kind = each;
             }
         }
-        if (kind == null) {
-            return false;
-        }
         final String on = parts.length > 1 ? parts[1].trim() : "";
-        final Optional<HbwInterfaceBlockEntity> hub = Supercomputers.named(level, network, on)
-                .or(() -> Supercomputers.on(level, network).stream().findFirst());
-        return switch (kind) {
-            case WEATHER -> NetworkForecasts.runFor(level, network, on, number(parts, 2), player).queued();
-            case HPL -> hub.isPresent() && Top500.run(level, network, hub.get(), player).queued();
-            case SEISMIC -> hub.isPresent()
-                    && SeismicSurveys.image(level, network, number(parts, 2), hub.get(), player).queued();
-            default -> false;
-        };
+        if (kind == JobKind.WEATHER) {
+            return NetworkForecasts.runFor(level, network, on, number(parts, 2), player);
+        }
+        // The one named, or with no name the network's first: a name nobody goes by is never sent to another machine.
+        final Optional<HbwInterfaceBlockEntity> hub = on.isEmpty()
+                ? Supercomputers.on(level, network).stream().findFirst() : Supercomputers.named(level, network, on);
+        if (hub.isEmpty()) {
+            return Slurry.Submission.refused(Slurry.Refusal.NOTHING_TO_WORK_ON, on.isEmpty()
+                    ? SlurryTexts.NO_MACHINE.text() : SlurryTexts.NO_MACHINE_CALLED.with(on));
+        }
+        if (kind == JobKind.HPL) {
+            return Top500.run(level, network, hub.get(), player);
+        }
+        return kind == JobKind.SEISMIC ? SeismicSurveys.image(level, network, number(parts, 2), hub.get(), player)
+                : Slurry.Submission.refused(Slurry.Refusal.NOT_YET, SlurryTexts.NOT_YET.text());
     }
 
     /*
@@ -223,9 +245,9 @@ public final class ClusterAnswers {
         }
         rows.add(String.join(CELL, "H", clean(managerName(level, network, host)), cardItem(host)));
         final List<String> busy = GroupInstalls.busy(network);
-        for (final Reached reached : reachable(level, network)) {
-            final String fqdn = reached.host().fqdn(level, reached.network());
-            final String group = groupOf(groups, fqdn);
+        for (final ManagedServers.Reached reached : ManagedServers.reachable(level, network)) {
+            final String fqdn = reached.fqdn(level);
+            final String group = ManagedServers.groupOf(groups, fqdn);
             final IOsHost os = reached.host().machineHost().orElse(null);
             rows.add(String.join(CELL, "S", group == null ? "" : clean(group), fqdn,
                     reached.host().address(level, reached.network()).ipv4().toString(), clean(systemName(os)),
@@ -237,28 +259,28 @@ public final class ClusterAnswers {
         return new SeismicAnswers.Answer(ok, rows, List.of());
     }
 
-    /* A server taken into a group by its name, full name or address, when its admin agrees. */
-    private static boolean add(final ServerLevel level, final NetworkUuid network, final String[] parts) {
+    /* A server taken into a group by its name, full name or address, when its admin agrees; why it was not, if so. */
+    private static Text add(final ServerLevel level, final NetworkUuid network, final String[] parts) {
         if (parts.length < 2 || parts[1].isBlank()) {
-            return false;
+            return ClusterAnswerTexts.NO_NAME.text();
         }
         final String asked = parts[1].trim();
         // The password is the last thing sent and may hold a bar of its own, which the names before it may not.
         final String password = parts.length > 2
                 ? String.join(CELL, List.of(parts).subList(2, parts.length)) : "";
-        for (final Reached reached : reachable(level, network)) {
+        for (final ManagedServers.Reached reached : ManagedServers.reachable(level, network)) {
             final NetworkHosts.Host host = reached.host();
-            final String fqdn = host.fqdn(level, reached.network());
+            final String fqdn = reached.fqdn(level);
             if (asked.equalsIgnoreCase(host.hostname()) || asked.equalsIgnoreCase(fqdn)
                     || asked.equals(host.address(level, reached.network()).ipv4().toString())) {
                 if (!ClusterBook.admits(level.getServer(), host.node(), password)) {
-                    return false;
+                    return ClusterAnswerTexts.WRONG_PASSWORD.with(host.hostname());
                 }
                 ClusterBook.add(level.getServer(), network, parts[0], fqdn);
-                return true;
+                return Text.EMPTY;
             }
         }
-        return false;
+        return ClusterAnswerTexts.NO_SERVER.with(asked);
     }
 
     /*
@@ -365,9 +387,9 @@ public final class ClusterAnswers {
         final List<String> rows = new ArrayList<>();
         final Map<String, List<String>> groups = ClusterBook.groups(level.getServer(), network);
         final List<String> shown = new ArrayList<>();
-        for (final Reached reached : reachable(level, network)) {
-            final String fqdn = reached.host().fqdn(level, reached.network());
-            final String group = groupOf(groups, fqdn);
+        for (final ManagedServers.Reached reached : ManagedServers.reachable(level, network)) {
+            final String fqdn = reached.fqdn(level);
+            final String group = ManagedServers.groupOf(groups, fqdn);
             if (group == null) {
                 continue;
             }
@@ -388,7 +410,7 @@ public final class ClusterAnswers {
                 video = graphics.totalKb() <= 0 ? 0 : (int) (100 * graphics.usedKb() / graphics.totalKb());
             }
             rows.add(String.join(CELL, "C", fqdn, Integer.toString(cpu), Integer.toString(memory),
-                    Integer.toString(video), Integer.toString(os == null ? 0 : diskPercent(os)),
+                    Integer.toString(video), Integer.toString(os == null ? 0 : ManagedServers.diskPercent(os)),
                     Integer.toString(heat == null || !heat.known() ? 0 : heat.celsius()),
                     Integer.toString(heat == null ? 0 : heat.heatWatts()),
                     heat != null && heat.throttled() ? "1" : "0"));
@@ -402,21 +424,19 @@ public final class ClusterAnswers {
     }
 
     /*
-     * The network's warnings and errors and the installs and jobs done, newest first (A: time, time of day, machine,
-     * level, settled, the words as text in JSON), what it is alerted on (O) and how many are open and were settled in
-     * the week (U).
+     * What the network is alerted on out of its log, newest first (A: time, time of day, machine, level, settled, the
+     * words as text in JSON), the kinds it asks for (O) and how many are open and were settled in the week (U).
      */
     private static SeismicAnswers.Answer alerts(final ServerLevel level, final NetworkUuid network,
                                                 final boolean ok) {
         final List<String> rows = new ArrayList<>();
         final long now = level.getGameTime();
+        final Set<String> on = ClusterBook.alertOn(level.getServer(), network);
         final List<NetworkEvent> events = NetworkEventLog.of(level).newest(network, now,
-                event -> event.level() != EventLevel.INFO || !event.machineName().isEmpty(), MOST_ALERTS);
+                event -> ClusterAlerts.shows(event, on), MOST_ALERTS);
         int open = 0;
         int settledThisWeek = 0;
         for (final NetworkEvent event : events) {
-            final String words = TextCodecs.CODEC.encodeStart(JsonOps.INSTANCE, event.message()).result()
-                    .map(JsonElement::toString).orElse("\"\"");
             final boolean settled = ClusterBook.settled(level.getServer(), network, event.time());
             if (event.level() != EventLevel.INFO && !settled) {
                 open++;
@@ -425,32 +445,12 @@ public final class ClusterAnswers {
                 settledThisWeek++;
             }
             rows.add(String.join(CELL, "A", Long.toString(event.time()), Long.toString(event.dayTime()),
-                    clean(event.machineName()), event.level().name(), settled ? "1" : "0", words));
+                    clean(event.machineName()), event.level().name(), settled ? "1" : "0",
+                    AnswerText.cell(event.message())));
         }
-        rows.add("O" + CELL + String.join(",", ClusterBook.alertOn(level.getServer(), network)));
+        rows.add("O" + CELL + String.join(",", on));
         rows.add(String.join(CELL, "U", Integer.toString(open), Integer.toString(settledThisWeek)));
         return new SeismicAnswers.Answer(ok, rows, List.of());
-    }
-
-    /* Every server {@code network} reaches: its own, and those of federated networks whose path allows calls. */
-    private static List<Reached> reachable(final ServerLevel level, final NetworkUuid network) {
-        final List<Reached> out = new ArrayList<>();
-        for (final NetworkHosts.Host host : NetworkHosts.on(level, network)) {
-            if (server(host)) {
-                out.add(new Reached(host, network, false));
-            }
-        }
-        for (final FederationPath path : WanFederation.of(level).reachable(network, level.getGameTime())) {
-            if (!path.allows(WanRight.CALL) || path.target().equals(network)) {
-                continue;
-            }
-            for (final NetworkHosts.Host host : NetworkHosts.on(level, path.target())) {
-                if (server(host)) {
-                    out.add(new Reached(host, path.target(), true));
-                }
-            }
-        }
-        return out;
     }
 
     /* The Mirrors {@code network} reaches: its own, and those of federated networks whose path allows calls. */
@@ -504,8 +504,8 @@ public final class ClusterAnswers {
     /* The system of the server {@code fqdn} reaches, on the server's thread, or null when it is gone. */
     @Nullable
     private static IOsHost hostNamed(final ServerLevel level, final NetworkUuid network, final String fqdn) {
-        for (final Reached reached : reachable(level, network)) {
-            if (reached.host().fqdn(level, reached.network()).equalsIgnoreCase(fqdn)) {
+        for (final ManagedServers.Reached reached : ManagedServers.reachable(level, network)) {
+            if (reached.fqdn(level).equalsIgnoreCase(fqdn)) {
                 return reached.host().machineHost().orElse(null);
             }
         }
@@ -550,28 +550,6 @@ public final class ClusterAnswers {
         return spec == null ? "" : spec.displayName();
     }
 
-    private static boolean server(final NetworkHosts.Host host) {
-        return host.block() instanceof AbstractServerHostBlockEntity && host.guest() == null;
-    }
-
-    /* The group a server is in ("" the standalone servers), or null when it is in none. */
-    @Nullable
-    private static String groupOf(final Map<String, List<String>> groups, final String fqdn) {
-        for (final Map.Entry<String, List<String>> group : groups.entrySet()) {
-            if (group.getValue().contains(fqdn)) {
-                return group.getKey();
-            }
-        }
-        return null;
-    }
-
-    private static int diskPercent(final IOsHost os) {
-        final long free = os.systemDiskFreeMb();
-        final DiskSpec disk = HardwareRegistry.disk(os.systemDisk());
-        final long capacity = disk == null ? 0L : disk.capacityMb();
-        return capacity <= 0 ? 0 : (int) Math.max(0, Math.min(100, 100 - 100 * free / capacity));
-    }
-
     /* A word safe inside a row: the cell mark taken out. */
     private static String clean(final String word) {
         return word.replace(CELL, "/");
@@ -591,10 +569,6 @@ public final class ClusterAnswers {
         } catch (final NumberFormatException e) {
             return 0L;
         }
-    }
-
-    /* A server reached: its host, the network it is on, and whether that is a federated one. */
-    private record Reached(NetworkHosts.Host host, NetworkUuid network, boolean federated) {
     }
 
     /* A Mirror reached: the server, its name, and whether it is on a federated network. */

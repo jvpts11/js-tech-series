@@ -12,6 +12,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.NetInstallPayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -35,7 +36,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @PaletteHolder
 @TextHolder
-public final class IgnisUxApp implements IDesktopApp {
+public final class IgnisUxApp implements IMenuedApp {
 
     private static final Set<IgnisUxApp> OPEN = new HashSet<>();
 
@@ -44,8 +45,10 @@ public final class IgnisUxApp implements IDesktopApp {
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("ignis_ux");
+    private final ProgramMenus menus = new ProgramMenus(this, "ignis_ux").file(FILE, List::of)
+            .add(ACTIONS, () -> List.of(ProgramMenus.refresh(this::ask))).help(HELP);
 
-    private static final int MENU_H = 11;
+    private static final int MENU_H = ProgramMenus.HEIGHT;
     private static final int STATUS_H = 11;
     private static final int CELL_W = 140;
     private static final int CELL_H = 52;
@@ -57,7 +60,6 @@ public final class IgnisUxApp implements IDesktopApp {
     private static final TextKey TITLE = TextKey.of("jsc.ignis_ux.title", "Ignis-UX");
     private static final TextKey FILE = TextKey.of("jsc.ignis_ux.file", "File");
     private static final TextKey ACTIONS = TextKey.of("jsc.ignis_ux.actions", "Actions");
-    private static final TextKey OPTIONS = TextKey.of("jsc.ignis_ux.options", "Options");
     private static final TextKey HELP = TextKey.of("jsc.ignis_ux.help", "Help");
     private static final TextKey INSTALLING_LINE = TextKey.of("jsc.ignis_ux.installing_line",
             "Clients installing %s");
@@ -119,12 +121,6 @@ public final class IgnisUxApp implements IDesktopApp {
             ask();
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, ACTIONS, OPTIONS, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
-        }
         final Colours c = PALETTE.get();
         final boolean server = view != null && !view.system().isEmpty();
         Draw.text(g, font, server ? GameText.resolve(INSTALLING_LINE.with(view.system())) : "", x + 4, y + MENU_H + 2,
@@ -155,6 +151,12 @@ public final class IgnisUxApp implements IDesktopApp {
         }
         skin.statusBar(g, x, bottom, width, STATUS_H);
         Draw.text(g, font, GameText.resolve(STATUS.with(installing)), x + 4, bottom + 2, skin.text());
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
     }
 
     @Override

@@ -114,12 +114,12 @@ public final class NearData {
                     Text.literal(Long.toString(step.rows())), step.where().said()));
         }
         // A big query says where it would run in parallel, and how long it takes there and on the Mainframe alone.
-        final Text parallel = ParallelQueries.plan(level, core.networkUuid(), reads.scannedRows(),
+        final Text parallel = ParallelQueries.plan(level, core.networkUuid(), reads.workedRows(),
                 Supercomputers.aloneRmax(core.currentBuild().cpus()));
         final Text summary = parallel.equals(Text.EMPTY) ? plan.summary()
                 : TextLists.join(" ", List.of(parallel, plan.summary()));
         return new IqlEngine.Outcome(true, summary, List.of(), new IqlTable(PLAN_COLUMNS, rows),
-                reads.scannedRows());
+                reads.workedRows());
     }
 
     /** The plan of a query that read {@code reads} on {@code core}'s network. */

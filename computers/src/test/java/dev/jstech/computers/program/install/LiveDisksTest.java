@@ -61,7 +61,7 @@ class LiveDisksTest {
     void mkfsExt4_refusesTheRootWhileItIsMounted() {
         this.disks.load(saved("sda", true));
 
-        final LiveTurn turn = this.disks.mkfsExt4("/dev/sda", env());
+        final LiveTurn turn = this.disks.mkfsExt4(List.of("/dev/sda"), env());
 
         assertFalse(turn.ok());
         assertTrue(turn.text().contains("is mounted; will not make a filesystem here!"), turn.text());
@@ -74,7 +74,7 @@ class LiveDisksTest {
         fdisk.answer("w", 0L, null);
 
         assertTrue(this.disks.labelled("sda"), "the label is kept with no partition on it");
-        final LiveTurn turn = this.disks.mkfsExt4("/dev/sda", env());
+        final LiveTurn turn = this.disks.mkfsExt4(List.of("/dev/sda"), env());
         assertFalse(turn.ok());
         assertTrue(turn.text().contains("contains a gpt partition table"), turn.text());
     }

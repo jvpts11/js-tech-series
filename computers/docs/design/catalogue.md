@@ -5,7 +5,7 @@ code that declares the parts, so it always matches the mod. A processor's capaci
 are in items per tick, worked out with the formulas in [Hardware](hardware.md); a memory module's buffer is its size
 at 4 MB per item; a disk's room is in items, at the item size of its era ([Storage devices](storage-devices.md)).
 
-In all: 295 processors, 111 motherboards, 65 memory modules, 140 graphics and compute cards,
+In all: 295 processors, 111 motherboards, 65 memory modules, 143 graphics and compute cards,
 9 neural processor cards, 5 sound cards, 17 power supplies, 44 disks and 7 quantum processor modules. The compute
 cards are marked; they and the neural processor cards belong to the AI
 ([Artificial intelligence](ai.md)).
@@ -346,6 +346,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | Velocion Radiance HD 6850 | PCIe 2.0 | 960 | 775 MHz | 1 GB | TeraScale 2 Barts | 127 | 744 |
 | Envya Vertex GTX 480 | PCIe 2.0 | 480 | 1,401 MHz | 1.5 GB | Fermi GF100 | 250 | 1,210 |
 | Atrion Radiance HD 5870 | PCIe 2.0 | 1,600 | 850 MHz | 1 GB | TeraScale 2 Cypress | 188 | 1,360 |
+| Sun XVR-300 | PCIe 1.0 | 4 | 400 MHz | 128 MB | R300 RV370 | 24 | 40 |
 
 ### Sound cards
 
@@ -465,6 +466,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | Envya Vertex GTX 1080 | PCIe 3.0 | 2,560 | 1,607 MHz | 8 GB | Pascal GP104 | 180 | 5,554 |
 | Envya Tessera K40 (compute) | PCIe 3.0 | 2,880 | 875 MHz | 12 GB | Kepler GK110B | 235 | 2,520 |
 | Velocion Radiance HD 7970 | PCIe 3.0 | 2,048 | 925 MHz | 3 GB | GCN Tahiti | 250 | 1,894 |
+| Velocion FlarePro 2270 | PCIe 2.0 | 80 | 600 MHz | 512 MB | TeraScale RV810 | 15 | 62 |
 
 ### Power supplies
 
@@ -665,6 +667,7 @@ cards are marked; they and the neural processor cards belong to the AI
 | Integra Arco Pro B70 | PCIe 5.0 | 4,096 | 2,280 MHz | 32 GB | Battlemage BMG-G31 | 230 | 11,207 |
 | Integra Arco A580E | PCIe 4.0 | 3,072 | 1,700 MHz | 16 GB | Alchemist ACM-G10 | 185 | 4,178 |
 | Integra Arco A750E | PCIe 4.0 | 3,584 | 2,050 MHz | 16 GB | Alchemist ACM-G10 | 225 | 5,878 |
+| Velocion FlarePro WX 2100 | PCIe 3.0 | 512 | 1,219 MHz | 2 GB | GCN Lexa | 35 | 624 |
 
 ### Neural processor cards
 

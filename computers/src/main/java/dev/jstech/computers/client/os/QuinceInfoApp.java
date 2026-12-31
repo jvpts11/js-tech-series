@@ -178,6 +178,19 @@ final class QuinceInfoApp implements IDesktopApp {
         return false;
     }
 
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("field", () -> this.focus, told -> this.focus = Math.clamp(told, 0, 1))
+                .text("minimum", this.minimum::toString, told -> {
+                    this.minimum.setLength(0);
+                    this.minimum.append(told);
+                })
+                .text("preferred", this.preferred::toString, told -> {
+                    this.preferred.setLength(0);
+                    this.preferred.append(told);
+                });
+    }
+
     /** A Get Info closed keeps what was typed in it, as the real one did. */
     @Override
     public void onClosed() {

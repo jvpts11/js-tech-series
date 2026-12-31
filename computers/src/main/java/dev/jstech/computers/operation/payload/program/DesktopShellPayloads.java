@@ -10,32 +10,27 @@ package dev.jstech.computers.operation.payload.program;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.ShellViews;
+import dev.jstech.computers.client.term.ProgramGlasses;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachinePrograms;
-import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopShellRunPayload;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
 import dev.jstech.computers.operation.payload.WireLine;
-import dev.jstech.computers.operation.payload.files.SshFiles;
 import dev.jstech.computers.os.IOsHost;
-import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.GuestVm;
 import dev.jstech.computers.os.virt.VirtualHosts;
 import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.computers.os.virt.Zones;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ServerCliComputer;
-import dev.jstech.computers.program.cli.CliCommands;
-import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.SshTerminal;
-import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,13 +53,31 @@ public final class DesktopShellPayloads {
     public static final String INTERRUPT = String.valueOf((char) 0x03);
 
     /**
+     * What a shell sends when the player clears the terminal by its key: U+000C, the page feed a terminal has always
+     * taken for that. It is no line of the shell's, so it runs nothing, enters no history and works over ssh too.
+     */
+    public static final String CLEAR = String.valueOf((char) 0x0C);
+
+    /*
+     * What a key goes as while the program in front reads them one at a time: U+001B, which a terminal has always
+     * begun its keys with, and then the key's number.
+     */
+    private static final String KEY = String.valueOf((char) 0x1B);
+
+    /**
      * What a Megashell window sends as it opens, so its session stands in Megashell rather than the Command Prompt:
      * U+000E, another character no keyboard puts in a line.
      */
     public static final String MEGASHELL_WINDOW = String.valueOf((char) 0x0E);
 
-    /* The word Megashell answers to, which greets once the session stands in it. */
-    private static final String MEGASHELL = "megashell";
+    /**
+     * What a window sends as it opens: U+0005, a terminal's own "who is there". It asks for the prompt as an empty line
+     * does, and for everything on the terminal's glass when the terminal was there before the window.
+     */
+    public static final String WINDOW_OPENED = String.valueOf((char) 0x05);
+
+    /* The prompt a window is told of where no computer answers any more. */
+    private static final String NOWHERE = "C:\\>";
 
     private DesktopShellPayloads() {
     }
@@ -75,132 +88,8 @@ public final class DesktopShellPayloads {
                 ComputerAccess.machine(DesktopShellRunPayload::hostPos), DesktopShellPayloads::handleDesktopShellRun);
         registrar.playToClient(DesktopShellOutputPayload.TYPE, DesktopShellOutputPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(DesktopShellPayloads::handleDesktopShellOutput));
-    }
-
-    private static void handleDesktopShellRun(final DesktopShellRunPayload payload, final ServerPlayer player,
-                                              final ServerLevel level) {
-        final List<WireLine> wire = new ArrayList<>();
-        boolean clear = false;
-        boolean busy = false;
-        TerminalKeyboard keyboard = TerminalKeyboard.PROMPT;
-        String prompt = "C:\\>";
-        /* Set when the command was one that gives the terminal to an editor. */
-        CliShell.HandOver handOver = null;
-        if (Hosts.at(level, payload.hostPos())
-                instanceof IComputerTerminalHost host) {
-            // Told who is typing, for the words that hand something to the player or take it from them.
-            final var computer =
-                    new ServerCliComputer(host, level, player);
-            // The window's own shell: its directory is its own, and so is the reply.
-            computer.useSession(payload.session());
-            /*
-             * A program has the terminal: everything typed goes to it, not to the shell, and what it
-             * printed since the last time keeps coming until it returns.
-             */
-            final var running = computer.foreground();
-            if (running != null) {
-                busy = drainForeground(running, payload.line(), wire);
-                final var held = ProgramKeyboard.heldBy(running);
-                PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(false, busy,
-                        SshTerminal.standing(host, level, computer).text(), wire, "", "", payload.session(), false,
-                        false, busy && held != null ? ProgramKeyboard.onDesktop(held) : TerminalKeyboard.PROMPT));
-                return;
-            }
-            /*
-             * A tool is in front of the terminal: what is typed is the tool's, not the shell's. Sent to every
-             * window rather than the one that typed, since a tool at a machine's console is in all of them.
-             */
-            final TerminalTools.Turn turn = TerminalTools.typed(host, level, payload.line());
-            if (turn != null) {
-                PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(
-                        turn.ended() ? SshTerminal.standing(host, level, computer).text() : "", turn.lines(),
-                        turn.keyboard()));
-                return;
-            }
-            /*
-             * A setup holds the prompt the way a running program does: the bar redraws until it is
-             * done, and the one thing typed that means anything is the interrupt, which cancels it.
-             */
-            final var console = host.console();
-            final var setup = console == null ? null : console.setup();
-            if (setup != null && host instanceof IOsHost machine) {
-                if (INTERRUPT.equals(payload.line())) {
-                    SetupRunner.cancel(machine, level, payload.hostPos());
-                    PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(false, false,
-                            SshTerminal.standing(host, level, computer).text(), wire, payload.session()));
-                    return;
-                }
-                wire.add(new WireLine((setup.removing() ? ConsoleTexts.REMOVING : ConsoleTexts.SETTING_UP)
-                        .with(setup.name(), setup.permille() / 10), CliStyle.DIM.id()));
-                PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(false, true,
-                        SshTerminal.standing(host, level, computer).text(), wire, payload.session()));
-                return;
-            }
-            /*
-             * An open ssh session runs the line on the far machine, in its own shell family; this window is
-             * only the glass it is read through. Everything else, ssh itself and exit, stays here.
-             */
-            final var target = SshTerminal.targetOf(
-                    host, level, payload.line());
-            final var shellOn = target == null ? computer : new ServerCliComputer(target.terminal(), level);
-            /*
-             * Laid out to the width of the window that asked, not to a monitor's. A machine writes in
-             * columns, and columns wider than the glass they are read on fold in half. A session's line runs as
-             * what it reaches: a server in a rack, or a guest inside its machine.
-             */
-            final var shell = SshTerminal.within(target, () -> CliCommands.shellFor(shellOn, payload.columns()));
-            // A Megashell window asks for its shell as it opens: the session stands in Megashell, which greets.
-            final boolean opensMegashell = MEGASHELL_WINDOW.equals(payload.line());
-            if (opensMegashell) {
-                computer.enterMegashell(true);
-            }
-            final int before = SshProgram.inFront(target, shellOn);
-            final var response = SshTerminal.within(target,
-                    () -> shell.run(opensMegashell ? MEGASHELL : payload.line(), shellOn));
-            clear = response.clearScreen();
-            for (final var cliLine : response.lines()) {
-                wire.add(WireLine.of(cliLine));
-            }
-            // A file named on the far machine is read and written there, whichever machine's glass the editor is on.
-            handOver = SshFiles.across(target, response.handOver(), wire);
-            // A reboot typed into a session starts the far machine over and ends it: the prompt is this one's again.
-            if (target != null) {
-                restartFarEnd(computer, target, shellOn, level, wire);
-            }
-            prompt = SshTerminal.standing(host, level, computer).text();
-            /*
-             * The command just run may have been one that starts a program at this terminal, in
-             * which case the prompt does not come back with this reply.
-             */
-            busy = computer.foreground() != null;
-            /*
-             * Or one that leaves a tool running in front of it, which says first whatever it has to say at
-             * once; the rest arrives from the machine's own tick. A program a session started on the far machine is
-             * in front of this terminal too, which is where it is read and answered.
-             */
-            final ITtyProcess tool = response.started() != null ? response.started()
-                    : SshProgram.startedBy(target, shellOn, before);
-            if (tool != null) {
-                final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), tool,
-                        payload.session());
-                wire.addAll(opening.lines());
-                keyboard = opening.keyboard();
-                busy = busy || keyboard.busy();
-            }
-            /*
-             * The reboot verbs work from a shell window on any screen this machine shows, the desktop's terminal
-             * and the computer terminal's Console tab alike: the desktop (or terminal) closes and the monitor
-             * either replays the POST (plain reboot) or enters the firmware setup. The machine() gate that admits
-             * this payload only shows it to a desktop, a prompt or a terminal, and all three are IMonitorMenu.
-             */
-            final IHostAddress monitorPos = ((IMonitorMenu) player.containerMenu).screenAddress();
-            if (handleReboot(player, level, monitorPos, payload.hostPos(), computer)) {
-                return;
-            }
-        }
-        PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(clear, busy, prompt, wire,
-                handOver == null ? "" : handOver.editor(),
-                handOver == null ? "" : handOver.path(), payload.session(), false, false, keyboard));
+        registrar.playToClient(ProgramGlassPayload.TYPE, ProgramGlassPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> ProgramGlasses.accept(payload, player)));
     }
 
     /**
@@ -276,8 +165,25 @@ public final class DesktopShellPayloads {
         MonitorBlock.openPost(player, level, monitorPos, hostPos);
     }
 
+    /** What a key pressed goes to the machine as, a letter by its own code and any other by its number. */
+    public static String keyLine(final int key) {
+        return KEY + key;
+    }
+
+    /** The key {@code typed} says was pressed, or -1 for a line. */
+    static int keyIn(final String typed) {
+        if (!typed.startsWith(KEY)) {
+            return -1;
+        }
+        try {
+            return Math.max(-1, Integer.parseInt(typed.substring(KEY.length())));
+        } catch (final NumberFormatException noKey) {
+            return -1;
+        }
+    }
+
     /**
-     * Answers a line typed while a program has the terminal, and says whether it still has it.
+     * Answers a line typed while a program has the terminal being spoken for, and says whether it still has it.
      *
      * <p>What a program prints reaches the terminal from the machine's own tick, so nothing is
      * collected here: this is only the keyboard. While a program is in front, a line typed is the
@@ -285,10 +191,13 @@ public final class DesktopShellPayloads {
      * Nothing at all is a window asking where things stand, which is answered and hands the program nothing;
      * a line typed empty comes as the Enter key alone.
      */
-    static boolean drainForeground(
-            final MachinePrograms processes, final String typed,
-            final List<WireLine> wire) {
+    static boolean drainForeground(final MachinePrograms processes, final String typed, final List<WireLine> wire) {
         if (typed.isEmpty()) {
+            return true;
+        }
+        final int key = keyIn(typed);
+        if (key >= 0) {
+            processes.offerKey(key);
             return true;
         }
         if (!INTERRUPT.equals(typed)) {
@@ -298,13 +207,54 @@ public final class DesktopShellPayloads {
         final int id = processes.held();
         processes.release();
         processes.stop(id);
-        wire.add(new WireLine("^C",
-                CliStyle.DIM.id()));
+        wire.add(new WireLine("^C", CliStyle.DIM.id()));
         return false;
     }
 
-    /* Starts over what a session reaches: its machine, its server when that is a rack, or only the guest inside it. */
-    private static void startOver(final SshTerminal.Session session, final long now) {
+    private static void handleDesktopShellRun(final DesktopShellRunPayload payload, final ServerPlayer player,
+                                              final ServerLevel level) {
+        if (payload.guest().isEmpty()) {
+            run(payload, player, level, false);
+            return;
+        }
+        /*
+         * A virtual machine's console: the server answers as that guest for as long as the line takes, so its shell,
+         * its files and what stands in front of its terminal are the guest's. One that has stopped answers nothing,
+         * and its window says it is off.
+         */
+        final GuestKey restarting = GuestConsoles.within(level, payload.hostPos(), payload.guest(), guest -> {
+            if (Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) {
+                machine.openGuestConsole(guest, player, payload.session(), payload.hostPos());
+            }
+            return run(payload, player, level, true) ? guest : null;
+        }).orElse(null);
+        // Started over by its server, not as the guest, which cannot start itself again once it is off.
+        if (restarting != null && Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) {
+            machine.asItself(() -> {
+                restartVirtualMachine(machine, restarting.number(), level.getGameTime());
+                return true;
+            });
+        }
+    }
+
+    /*
+     * Runs a line typed in a window, as the computer that answers at the window's address now: the machine, or its
+     * guest whose console the window is, {@code asGuest}. A guest's console is one terminal, whichever window it is
+     * looked at in. Whether it asked that guest to start over.
+     */
+    private static boolean run(final DesktopShellRunPayload payload, final ServerPlayer player,
+                               final ServerLevel level, final boolean asGuest) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost host)) {
+            PacketDistributor.sendToPlayer(player, new DesktopShellOutputPayload(false, false, NOWHERE, List.of(), "",
+                    "", payload.session(), false, false, TerminalKeyboard.PROMPT));
+            return false;
+        }
+        return AtTerminal.of(asGuest ? AtTerminal.PROMPT : payload.session(),
+                () -> new WindowLine(payload, player, level, host, asGuest).run());
+    }
+
+    /** Starts over what a session reaches: its machine, its server when that is a rack, or only the guest inside it. */
+    public static void startOver(final SshTerminal.Session session, final long now) {
         if (!(session.terminal() instanceof IOsHost machine)) {
             return;
         }
@@ -340,11 +290,8 @@ public final class DesktopShellPayloads {
         }
     }
 
+    // What was printed on a terminal goes to every view of it the player has open, and each knows its own.
     private static void handleDesktopShellOutput(final DesktopShellOutputPayload payload, final Player player) {
-        /*
-         * A computer has one console and this is what it said, so it goes to every window looking at
-         * it: the terminal window and an editor's terminal panel. Each ignores it when it is not open.
-         */
         ShellViews.accept(payload);
     }
 }

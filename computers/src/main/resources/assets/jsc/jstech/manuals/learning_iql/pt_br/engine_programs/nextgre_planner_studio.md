@@ -4,7 +4,7 @@ order: 408
 ---
 # Nextgre Planner Studio
 
-O Nextgre Planner Studio desenha como o NextgreIQL planeja um craft, e quanto tempo cada passo leva. Use quando um craft estiver demorando mais do que deveria, ou quando você quiser mexer no jeito como o planejador escolhe.
+O Nextgre Planner Studio é a ferramenta do próprio NextgreIQL. Nele você escreve consultas e lê as linhas, vê numa árvore tudo o que os seus bancos de dados guardam e, principalmente, ele desenha como o motor planeja um craft e quanto tempo cada passo leva. Use quando um craft estiver demorando mais do que deveria, ou quando você quiser mexer no jeito como o planejador escolhe.
 
 > [!DEFINE] Planejador
 > A parte do NextgreIQL que escolhe como um craft é feito, comparando as receitas que a rede conhece.
@@ -15,51 +15,68 @@ O Nextgre Planner Studio desenha como o NextgreIQL planeja um craft, e quanto te
 2. Do NextgreIQL rodando no Mainframe da rede ([](jsc:nextgre_iql)). Qualquer versão serve.
 3. Do próprio programa. Ele é da Nextgre e vem em DVD: procure nos baús das construções abandonadas da era Standard ([](jsc:abandoned_buildings)), ou compre de um Programador ([](jsc:computer_villagers)). Instale como qualquer programa ([](jsc:programs)).
 
-Deu certo quando você abre ele e a barra de baixo mostra o nome do motor e o da sua rede. A janela tem quatro abas.
+Deu certo quando a barra de baixo diz Conectado a, com a versão do motor e o nome da sua rede.
 
-Table: As quatro abas
+## A janela
 
-| Aba | O que ela mostra |
+À esquerda fica a árvore de tudo o que o motor guarda: os bancos de dados com as tabelas, colunas, views, procedures e backups, as tabelas do sistema, os jobs, quem está com uma sessão aberta e as extensões. Clique com o botão direito em qualquer coisa dela para ver o que dá para fazer: ler as linhas, usar o banco, escrever a instrução que cria ou que apaga, ou pedir o plano.
+
+Embaixo da árvore ficam os trechos: instruções que você usa sempre, prontas para entrar numa consulta com um clique. Novo de um arquivo.. põe um seu, a partir de um arquivo .iql, e o Studio o guarda neste computador.
+
+O resto da janela são abas. O Painel mostra os números da rede e quem está conectado. Cada consulta é uma aba, e cada plano também.
+
+## Escrevendo uma consulta
+
+1. Aperte Nova consulta, ou [[Ctrl]]+[[N]].
+2. Digite as instruções. Um script pode ter quantas você quiser, cada uma terminada em ponto e vírgula.
+3. Aperte [[F5]] para rodar. Se houver um pedaço selecionado, só ele roda.
+4. Leia o resultado embaixo: Dados tem as linhas, Mensagens tem o que o motor respondeu, e Avisos o que ele quis que você soubesse.
+
+O limite ao lado dos botões corta uma leitura muito longa. Uma coluna de números pode ser desenhada em barras ao lado das linhas. Salvar as linhas... grava tudo num arquivo .csv, que o Exceed abre ([](jsc:calculator_paint_exceed)). Salvar guarda a consulta num arquivo .iql, e abrir um .iql pela área de trabalho traz ele de volta para cá.
+
+## Vendo um plano
+
+1. Digite um CRAFT, um SELECT ou uma QUERY, como CRAFT 64 iron_ingot. Não precisa escrever EXPLAIN na frente, porque o Studio coloca.
+2. Aperte [[F7]], ou Explain, para planejar sem rodar nada.
+3. Leia o desenho de cima para baixo: a primeira caixa é o que você pediu, e as de baixo são os passos para chegar lá.
+4. Aperte [[Shift]]+[[F7]], ou Explain Analyze, para rodar de verdade. As caixas vão se enchendo conforme o craft anda.
+
+O plano abre numa aba só dele, com estas páginas:
+
+Table: As páginas de um plano
+
+| Página | O que ela mostra |
 | --- | --- |
-| Explain | O plano de uma instrução, caixa por caixa. |
+| Desenho | O plano, caixa por caixa. |
+| Passos | Os mesmos passos em lista, com o tempo calculado, o tempo que levou e quanto cada um esperou a vez. |
+| Dois planos | Este plano ao lado de outro, e qual foi mais rápido. |
 | Estatísticas | O que o planejador mediu nesta rede. |
 | Regras | As regras do planejador, que você pode ligar e desligar, e as dicas. |
 | Histórico | Os últimos planos que ele fez. |
 
-## Explain
+Cada caixa é um passo, com o nome e o tempo dele. Antes de o craft rodar, ela mostra a estimativa em segundos (20 ticks são um segundo). Se quem calculou foi um modelo seu, a caixa diz que foi aprendido: esse é o Plan Coach ([](jsc:ai_forecasts)). Depois do Explain Analyze, ela mostra também o tempo de verdade. Duas barras na caixa desenham os dois tempos, então dá para ver na hora qual passo demorou muito mais que o planejado.
 
-1. Digite um CRAFT ou um SELECT, como CRAFT 64 iron_ingot. Não precisa escrever EXPLAIN na frente, porque o Studio coloca.
-2. Aperte [[F7]], ou o botão Explain, para planejar sem rodar nada.
-3. Leia a árvore de cima para baixo: a primeira caixa é o que você pediu, e as de baixo são os passos para chegar lá.
-4. Aperte [[Shift]]+[[F7]], ou o botão Explain Analyze, para rodar de verdade. As caixas vão se enchendo conforme o craft anda.
+A {{table}} explica o que a caixa de um passo pode dizer.
 
-Cada caixa é um passo, com o nome e o tempo dele. Antes de o craft rodar, ela mostra "est. <n> s", que é a estimativa em segundos (20 ticks são um segundo). Se quem calculou foi um modelo seu, ela mostra "est. <n> s, aprendido": esse é o Plan Coach ([](jsc:ai_forecasts)). Depois do Explain Analyze, ela mostra "est. <n> s, real <n> s", e enquanto o passo está rodando, o tempo real aparece como "<n> s até agora". Duas barras na caixa desenham os dois tempos, então dá para ver na hora qual passo demorou muito mais que o planejado.
+Table: Os tipos de passo
 
-A {{table}} explica o texto das caixas.
-
-Table: O texto de uma caixa
-
-| Texto | O que o passo faz |
+| Caixa | O que o passo faz |
 | --- | --- |
-| `Craftar <item> x<quantidade>` | Crafta o item com uma receita. |
-| `Processar <item> x<quantidade>` | Faz o item em uma máquina. |
-| `Puxar <item> x<quantidade>` | Tira as matérias-primas do armazenamento. |
-| `Falta <item> x<quantidade>` | A rede não tem o item, nem sabe fazer. |
-| `Index Seek <item> x<quantidade>` | Lê o item pelo índice. |
+| `Craft` | Crafta o item com uma receita, num computador. |
+| `Processar` | Faz o item em uma máquina. |
+| `Puxar` | Tira as matérias-primas do armazenamento. |
+| `Falta` | A rede não tem o item, nem sabe fazer. |
+| `Index Seek` | Lê o item pelo índice. |
 
-Embaixo do nome, a caixa diz onde o passo roda: "na crafting table, <n> execuções" ou "numa máquina, <n> execuções". Cada execução é a receita feita uma vez. Ela também diz "de <servidor>", o servidor que entrega os itens, e "<n> passos, <n> ao mesmo tempo", quando os passos rodam lado a lado. As dicas da instrução aparecem nas caixas que elas mudaram.
+Uma linha embaixo do desenho diz o que atrasou o craft: o passo que mais passou do planejado, quanto ele esperou a vez e o que uma segunda máquina renderia. As dicas da instrução aparecem nas caixas que elas mudaram.
 
-A barra de baixo mostra quanto tempo levou o planejamento, como "Planejamento <n> ms", e o craft, como "Execução <n> s". Ao lado da árvore, PLANOS PESADOS lista cada plano que o planejador comparou, com o custo em ticks. O que ele escolheu diz "escolhido". Um plano que uma dica descartou diz "posto de lado por", e qual foi a dica.
+Planos pesados lista cada plano que o planejador comparou, com o custo em ticks e qual ele escolheu. Um plano que uma dica descartou aparece posto de lado. Um plano parcial faz só uma parte do que você pediu, e um que não tem como ser feito diz o que falta.
 
-Um plano que só chega a uma parte diz "faz <n> dos <n> pedidos". E um que não tem como ser feito diz "não dá para fazer: faltam <n> <item>".
-
-Você também pode pedir o plano de uma QUERY com FROM. No lugar da árvore, ele lista os passos da leitura, com o que cada um leu, e onde ([](jsc:near_data)). Um CREATE EXTENSION digitado aqui roda do jeito que você escreveu.
+Uma QUERY também tem plano. No lugar do desenho, ele lista os passos da leitura, com o que cada um leu, e onde ([](jsc:near_data)).
 
 ## Estatísticas
 
-A aba Estatísticas mostra o que o planejador mediu na sua rede. Aperte Colher Estatísticas para medir de novo. A resposta é "estatísticas colhidas: <n> tipos de item em <n> servidores, <n> receitas cronometradas".
-
-A {{table}} mostra cada linha.
+Aperte Colher Estatísticas para medir a rede de novo. O planejador calcula com esses números, então vale a pena fazer isso depois de pôr servidores, máquinas ou receitas novas.
 
 Table: As estatísticas
 
@@ -74,7 +91,7 @@ Table: As estatísticas
 
 ## Regras
 
-Uma regra é um jeito de o planejador comparar os planos. Clique em uma para ligar ou desligar neste Mainframe. As que outros mods acrescentam ficam em REGRAS DE OUTROS MODS.
+Uma regra é um jeito de o planejador comparar os planos. Clique em uma para ligar ou desligar neste Mainframe. As que outros mods acrescentam ficam embaixo das do planejador.
 
 Table: As regras do planejador
 
@@ -104,18 +121,18 @@ Table: As dicas do motor
 
 ## Histórico
 
-O Mainframe guarda os últimos 16 planos que o NextgreIQL fez. Clique em um para ver ele na aba Explain. A coluna Estado diz "planejado", "rodando", "pronto" ou "ficou aquém", e ao lado dela ficam o tempo que o plano ia custar e o que ele levou de verdade. Enquanto nenhum craft foi planejado, a aba diz "Nenhum plano ainda. Todo craft que o NextgreIQL planeja fica guardado aqui."
+O Mainframe guarda os últimos 16 planos que o NextgreIQL fez. Clique em um para vê-lo desenhado. A coluna Estado diz "planejado", "rodando", "pronto" ou "ficou aquém", e um par de barras mostra o tempo que o plano ia custar e o que ele levou de verdade. Enquanto nenhum craft foi planejado, ela diz "Nenhum plano ainda. Todo craft que o NextgreIQL planeja fica guardado aqui."
 
 ## Se algo der errado
 
-> [!PROBLEM] O Studio diz "Nenhum NextgreIQL compatível foi encontrado nesta rede."
+> [!PROBLEM] A barra de baixo diz "Sem conexão".
 > Coloque o NextgreIQL para rodar no Mainframe ([](jsc:engine_services)), e confira se o Mainframe está ligado.
 
 > [!PROBLEM] O Studio diz "EXPLAIN precisa de uma instrução para explicar".
-> Escreva antes um CRAFT ou um SELECT no campo.
+> Escreva antes um CRAFT, um SELECT ou uma QUERY.
 
-> [!PROBLEM] O Studio diz "O EXPLAIN mostra os planos de CRAFT, SELECT e de uma QUERY com FROM".
-> Peça o plano de um desses três. As outras instruções não têm plano, e uma QUERY curta, sem FROM, também não.
+> [!PROBLEM] O Studio diz "O EXPLAIN mostra os planos de CRAFT, SELECT e QUERY".
+> Peça o plano de um desses três. As outras instruções não têm plano. Já uma QUERY curta, como QUERY prices WHERE price > 1, funciona: o plano é o da QUERY * FROM que ela representa.
 
 > [!PROBLEM] O Studio diz "as dicas mudam o plano de um CRAFT".
 > A dica só vale depois de um CRAFT. Tire ela da outra instrução.
@@ -133,7 +150,7 @@ O Mainframe guarda os últimos 16 planos que o NextgreIQL fez. Clique em um para
 > Ensine para a rede uma receita desse item ([](jsc:pattern_encoders)), ou escolha outro.
 
 > [!PROBLEM] O Studio diz "todo plano para <nome> foi posto de lado".
-> Veja em PLANOS PESADOS por que cada plano saiu, e tire a dica que fez isso.
+> Veja em Planos pesados por que cada plano saiu, e tire a dica que fez isso.
 
 > [!PROBLEM] O Studio diz "a rede não conseguiu começar o craft de <nome>".
 > Confira se um Computador de Crafting da rede está ligado, e se nada mais está segurando os itens ([](jsc:when_a_craft_goes_wrong)).
@@ -141,4 +158,4 @@ O Mainframe guarda os últimos 16 planos que o NextgreIQL fez. Clique em um para
 > [!PROBLEM] Um plano diz "não dá para fazer: faltam <n> <item>".
 > A rede não tem o bastante desse item. Traga o que falta e peça o plano de novo.
 
-> [!SEE] jsc:nextgre_iql, jsc:nextgre_hints, jsc:craft_planner
+> [!SEE] jsc:nextgre_iql, jsc:nextgre_hints, jsc:craft_planner, jsc:databases_tables

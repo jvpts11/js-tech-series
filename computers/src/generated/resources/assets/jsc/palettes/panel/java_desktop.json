@@ -1,0 +1,14 @@
+{
+  "bar": "#FFD6DBE4",
+  "cell": "#FFEEF1F6",
+  "cellOn": "#FF5B6FB5",
+  "dim": "#FF66738C",
+  "hover": "#FFEEF1F6",
+  "ink": "#FF1A2A48",
+  "launch": "#FFBCC6D8",
+  "launchLit": "#FFA3B1CB",
+  "lightLine": "#FFFFFFFF",
+  "rim": "#FF8A96AA",
+  "task": "#FFE4E8EF",
+  "taskOn": "#FFFFFFFF"
+}

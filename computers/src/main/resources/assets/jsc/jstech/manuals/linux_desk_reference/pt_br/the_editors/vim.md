@@ -145,7 +145,7 @@ id: jsc:command/linux/vim
 > Esse comando não está na tabela dos comandos de dois-pontos. Confira se escreveu certo.
 
 > [!PROBLEM] A linha de baixo diz Muito longo para salvar.
-> O texto passou de 32.767 caracteres, então o arquivo continua com o que tinha antes. Deixe o texto menor, ou divida em mais de um arquivo.
+> O texto passou de 1.048.576 caracteres, então o arquivo continua com o que tinha antes. Deixe o texto menor, ou divida em mais de um arquivo.
 
 > [!PROBLEM] Você digita 3 e depois dd, e só uma linha some.
 > Aqui não dá para dar um número antes do comando. Digite dd uma vez para cada linha.

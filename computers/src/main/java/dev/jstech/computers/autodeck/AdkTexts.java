@@ -30,6 +30,14 @@ public final class AdkTexts {
     public static final TextKey BLOCKS = TextKey.of("jsc.autodeck.said.blocks", "%s blocks");
     public static final TextKey UNKNOWN = TextKey.of("jsc.autodeck.said.unknown",
             "Unknown command: %s. Type HELP for the commands");
+    public static final TextKey ASK_ROTATE = TextKey.of("jsc.autodeck.said.ask_rotate",
+            "By how much? ROTATE 90, ROTATE 180 or ROTATE 270");
+    public static final TextKey ASK_MIRROR = TextKey.of("jsc.autodeck.said.ask_mirror",
+            "Across which way? MIRROR X or MIRROR Z");
+    public static final TextKey ASK_LAYER = TextKey.of("jsc.autodeck.said.ask_layer",
+            "Which layer? It is on %s now, of up to %s: LAYER and its number");
+    public static final TextKey ASK_USE = TextKey.of("jsc.autodeck.said.ask_use",
+            "Which block? USE and its name, as in USE oak planks");
     public static final TextKey HELP = TextKey.of("jsc.autodeck.said.help",
             "BLOCK, FILL, WALL, ERASE, SELECT, MOVE, COPY, MIRROR X|Z, ROTATE 90|180|270, LAYER n, USE block, UNDO,"
                     + " BOM, REQUEST, PROJECT, SAVE, EXPORT, ZOOM");

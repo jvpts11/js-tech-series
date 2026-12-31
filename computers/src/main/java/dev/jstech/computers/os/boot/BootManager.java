@@ -121,6 +121,22 @@ public enum BootManager implements IStableName {
         return this != LOADER && this != BOOT_PROMPT;
     }
 
+    /**
+     * The name the manager goes by where an installer says which one it writes, the same in every language; empty for
+     * a system that brings none. It is what the machine starts through afterwards, so an installer that names it here
+     * never promises one manager and leaves another.
+     */
+    public String shortName() {
+        return switch (this) {
+            case GRUB -> "GRUB";
+            case KICKMGR -> "Midsoft Boot Manager";
+            case LOADER -> "FreeBSD loader";
+            case BOOT_PROMPT -> "boot";
+            case SYSTEMD_BOOT -> "systemd-boot";
+            case NONE -> "";
+        };
+    }
+
     /** What the manager writes across the top of its list: its own name, or the loader's greeting. */
     public Text title() {
         return switch (this) {

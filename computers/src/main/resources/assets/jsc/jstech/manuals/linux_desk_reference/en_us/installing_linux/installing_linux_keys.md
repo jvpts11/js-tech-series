@@ -49,7 +49,7 @@ The name page says "This name identifies the computer at the prompt and on the n
 
 ## The desktop
 
-The desktop page lists the desktops the network's Mirror holds that this computer can run: KDE Plasma, GNOME and CDE from the Legacy on, and Cinnamon from the Standard on. "None, the terminal only" leaves the system at its terminal. When no Mirror answers, that is the only choice, and the page says "No Mirror answers, so it comes up at its terminal."
+The desktop page lists the desktops this computer can run: KDE Plasma, GNOME and CDE from the Legacy on, and Cinnamon from the Standard on. They come on the system's own disc, so you need no network for one. "None, the terminal only" leaves the system at its terminal. A system you install over the network brings only the desktops the network's Mirror holds.
 
 ## The copy
 

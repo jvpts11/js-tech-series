@@ -19,9 +19,9 @@ class HtmlReaderTest {
 
     @Test
     void read_takesTheTitleHeadingsAndParagraphs() {
-        final WebPage page = HtmlReader.read("<html><head><title> Ores  Supply </title></head><body>"
+        final WebPage page = HtmlReader.read("<html><head><title> Overworld  Supply </title></head><body>"
                 + "<h1>Stock</h1><p>Iron   and\n copper.</p></body></html>");
-        assertEquals("Ores Supply", page.title());
+        assertEquals("Overworld Supply", page.title());
         assertEquals(2, page.blocks().size());
         final WebBlock.Heading heading = assertInstanceOf(WebBlock.Heading.class, page.blocks().get(0));
         assertEquals(1, heading.level());

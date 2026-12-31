@@ -12,7 +12,9 @@ import dev.jstech.computers.vm.program.Numbers;
 import dev.jstech.computers.vm.program.UiWidgets;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.core.text.TextCodecs;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,19 +45,27 @@ import org.jetbrains.annotations.Nullable;
  * @param program the number the machine lists the program under, so an event can find it again
  * @param open    false once, when the window is gone, so the desktop takes it off the screen
  * @param phone   whether it is the screen of a telephone's app, which a studio's emulator shows inside its telephone
+ * @param fallen  why its program was stopped by an error, whose window only waits to be shut; empty while it runs
+ * @param keys    whether its program hears the keyboard by itself, so what no box of the window takes is said to it
  */
 public record UiWindowPayload(IHostAddress hostPos, int program, long window, String title, int width, int height,
-                              boolean ask, boolean open, boolean phone, List<Widget> widgets)
+                              boolean ask, boolean open, boolean phone, List<Widget> widgets, Text fallen,
+                              boolean keys)
         implements CustomPacketPayload {
 
     /** Whether a widget shows, whether it answers, and whether it is ticked (or a radio group lies across). */
     public static final int SHOWS = 1;
     public static final int ANSWERS = 2;
     public static final int TICKED = 4;
-    /** A canvas carrying only what has been drawn since it last went over, to add to what the screen has. */
+    /**
+     * A canvas carrying only what has been drawn since it last went over, to add to what the screen has, or a sheet of
+     * letters whose rows that did not change are empty, to be left as the screen has them.
+     */
     public static final int APPENDS = 8;
     /** A widget some of whose rows, strokes or value were left out, because its window was full. */
     public static final int CUT = 16;
+    /** A widget whose words are in letters all as wide as each other. */
+    public static final int MONOSPACED = 32;
 
     /** Where a widget the program placed itself is; laid out widgets have this instead of a place. */
     public static final int LAID_OUT = -1;
@@ -79,6 +89,13 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
 
     public UiWindowPayload {
         widgets = List.copyOf(widgets);
+    }
+
+    /** The window of a program that runs. */
+    public UiWindowPayload(final IHostAddress hostPos, final int program, final long window, final String title,
+                           final int width, final int height, final boolean ask, final boolean open,
+                           final boolean phone, final List<Widget> widgets) {
+        this(hostPos, program, window, title, width, height, ask, open, phone, widgets, Text.EMPTY, false);
     }
 
     /**
@@ -144,6 +161,52 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
                     this.drawing.subList(from, this.drawing.size()), this.epoch);
         }
 
+        /** Whether its words are in letters all as wide as each other. */
+        public boolean monospaced() {
+            return (this.flags & MONOSPACED) != 0;
+        }
+
+        /**
+         * The same sheet of letters with nothing in the rows that say what {@code had} already says, for a screen that
+         * has that one; whole when the two are not of a size, as a sheet cut short is not.
+         */
+        public Widget rowsSince(final List<String> hadRows, final List<String> hadDetails) {
+            if (hadRows.size() != this.rows.size() || hadDetails.size() != this.details.size()
+                    || this.rows.size() != this.details.size()) {
+                return this;
+            }
+            final List<String> letters = new ArrayList<>(this.rows.size());
+            final List<String> colours = new ArrayList<>(this.rows.size());
+            for (int row = 0; row < this.rows.size(); row++) {
+                final boolean same = this.rows.get(row).equals(hadRows.get(row))
+                        && this.details.get(row).equals(hadDetails.get(row));
+                letters.add(same ? "" : this.rows.get(row));
+                colours.add(same ? "" : this.details.get(row));
+            }
+            return this.withRows(letters, colours, this.flags | APPENDS);
+        }
+
+        /* The sheet a screen shows once the rows that came empty are the ones it had. */
+        private Widget over(final Widget had) {
+            if (had.rows.size() != this.rows.size() || had.details.size() != this.details.size()) {
+                return this.withRows(this.rows, this.details, this.flags & ~APPENDS);
+            }
+            final List<String> letters = new ArrayList<>(this.rows);
+            final List<String> colours = new ArrayList<>(this.details);
+            for (int row = 0; row < letters.size(); row++) {
+                if (letters.get(row).isEmpty()) {
+                    letters.set(row, had.rows.get(row));
+                    colours.set(row, had.details.get(row));
+                }
+            }
+            return this.withRows(letters, colours, this.flags & ~APPENDS);
+        }
+
+        private Widget withRows(final List<String> letters, final List<String> colours, final int marked) {
+            return new Widget(this.id, this.kind, this.parent, this.weight, marked, this.width, this.height, this.x,
+                    this.y, this.text, this.numbers, letters, colours, this.drawing, this.epoch);
+        }
+
         /** One of the numbers a widget carries, or zero when it carries none. */
         public int number(final int at) {
             return at < this.numbers.size() ? this.numbers.get(at) : 0;
@@ -185,13 +248,20 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
     /** The same window carrying those widgets, for sending one player less of it than another is sent. */
     public UiWindowPayload withWidgets(final List<Widget> widgets) {
         return new UiWindowPayload(this.hostPos, this.program, this.window, this.title, this.width, this.height,
-                this.ask, this.open, this.phone, widgets);
+                this.ask, this.open, this.phone, widgets, this.fallen, this.keys);
+    }
+
+    /** The same window with its program stopped by an error, for the reason {@code why}. */
+    public UiWindowPayload fallen(final Text why) {
+        return new UiWindowPayload(this.hostPos, this.program, this.window, this.title, this.width, this.height,
+                this.ask, this.open, this.phone, this.widgets, why, false);
     }
 
     /**
      * The window a screen shows after this one came: a canvas arrives carrying only what was drawn on it since the last
      * time, so that a program painting every tick does not send its whole picture again, and those strokes are added
-     * to the ones {@code had}, what the screen showed before, holds.
+     * to the ones {@code had}, what the screen showed before, holds. A sheet of letters arrives with only the rows that
+     * changed, and has the rest from there too.
      */
     public UiWindowPayload addedTo(final @Nullable UiWindowPayload had) {
         List<Widget> joined = null;
@@ -200,19 +270,29 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
             if (!widget.appends()) {
                 continue;
             }
-            final List<Stroke> all = new ArrayList<>();
-            for (final Widget before : had == null ? List.<Widget>of() : had.widgets) {
-                if (before.id() == widget.id()) {
-                    all.addAll(before.drawing());
-                }
-            }
-            all.addAll(widget.drawing());
             if (joined == null) {
                 joined = new ArrayList<>(this.widgets);
             }
+            final Widget before = had == null ? null : had.byId(widget.id());
+            if (UiWidgets.TEXT_GRID.equals(widget.kind())) {
+                joined.set(i, before == null ? widget : widget.over(before));
+                continue;
+            }
+            final List<Stroke> all = new ArrayList<>(before == null ? List.of() : before.drawing());
+            all.addAll(widget.drawing());
             joined.set(i, widget.withStrokes(all));
         }
         return joined == null ? this : this.withWidgets(joined);
+    }
+
+    @Nullable
+    private Widget byId(final long id) {
+        for (final Widget widget : this.widgets) {
+            if (widget.id() == id) {
+                return widget;
+            }
+        }
+        return null;
     }
 
     /** The window as it stands, flattened for the wire; null when that object is not a window. */
@@ -239,7 +319,8 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
                 text(window.get(UiWidgets.TITLE)), Numbers.toInt(window.get(UiWidgets.WIDTH)),
                 Numbers.toInt(window.get(UiWidgets.HEIGHT)),
                 Boolean.TRUE.equals(window.get(UiWidgets.ASK)), true,
-                Boolean.TRUE.equals(window.get(UiWidgets.PHONE)), flat.into);
+                Boolean.TRUE.equals(window.get(UiWidgets.PHONE)), flat.into, Text.EMPTY,
+                window.get(UiWidgets.ON_KEY) != null || Boolean.TRUE.equals(window.get(UiWidgets.READS_KEYS)));
     }
 
     /** A window that has gone, which is all the desktop needs to take it off the screen. */
@@ -276,6 +357,7 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
             flags |= Boolean.TRUE.equals(widget.get(UiWidgets.CHECKED))
                     || Boolean.TRUE.equals(widget.get(UiWidgets.ACROSS)) ? TICKED : 0;
             flags |= this.cut ? CUT : 0;
+            flags |= Boolean.TRUE.equals(widget.get(UiWidgets.MONOSPACED)) ? MONOSPACED : 0;
             final long id = Numbers.toLong(widget.get(UiWidgets.ID));
             this.into.add(new Widget(id, type, parent, weight, flags,
                     placedW > 0 ? placedW : Numbers.toInt(widget.get(UiWidgets.WIDTH)),
@@ -517,13 +599,16 @@ public record UiWindowPayload(IHostAddress hostPos, int program, long window, St
         ByteBufCodecs.BOOL.encode(buf, payload.open());
         ByteBufCodecs.BOOL.encode(buf, payload.phone());
         WIDGET.apply(ByteBufCodecs.list(MOST_WIDGETS)).encode(buf, payload.widgets());
+        TextCodecs.STREAM_CODEC.encode(buf, payload.fallen());
+        ByteBufCodecs.BOOL.encode(buf, payload.keys());
     }
 
     private static UiWindowPayload read(final RegistryFriendlyByteBuf buf) {
         return new UiWindowPayload(IHostAddress.read(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_LONG.decode(buf), WORDS.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.BOOL.decode(buf),
-                ByteBufCodecs.BOOL.decode(buf), WIDGET.apply(ByteBufCodecs.list(MOST_WIDGETS)).decode(buf));
+                ByteBufCodecs.BOOL.decode(buf), WIDGET.apply(ByteBufCodecs.list(MOST_WIDGETS)).decode(buf),
+                TextCodecs.STREAM_CODEC.decode(buf), ByteBufCodecs.BOOL.decode(buf));
     }
 
     @Override

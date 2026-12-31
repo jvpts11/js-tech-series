@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:tantalum_dust"
+      "tag": "c:dusts/tantalum"
     },
     {
       "count": 1,
-      "item": "jscore:manganese_dust"
+      "tag": "c:dusts/manganese"
     }
   ],
   "outputs": [

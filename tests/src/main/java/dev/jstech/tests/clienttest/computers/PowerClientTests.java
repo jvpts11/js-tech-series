@@ -17,8 +17,9 @@ import dev.jstech.computers.client.ServerRackScreen;
 import dev.jstech.computers.client.UpsScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
+import dev.jstech.computers.client.os.FramesTaskManagerApp;
 import dev.jstech.computers.client.os.IDesktopApp;
-import dev.jstech.computers.client.os.TaskManagerApp;
+import dev.jstech.computers.client.os.ITaskManager;
 import dev.jstech.computers.gui.layout.ServerRackLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
@@ -70,9 +71,11 @@ public final class PowerClientTests {
     private static final int PERCENT = 64;
     private static final String TASK_MANAGER = "jsc:task_manager";
     private static final String SYSTEM_MONITOR = "jsc:system_monitor";
-    /* The Power tab of XP's Task Manager, and the Power page of Frames 11's, counted from the first. */
-    private static final int XP_POWER_PAGE = 4;
-    private static final int FRAMES_11_POWER_PAGE = 7;
+    /* The Power tab of XP's Task Manager, counted from the first. */
+    private static final int XP_POWER_PAGE = 5;
+    /* Frames 11 keeps what the machine draws among the parts its Performance page lists down the side. */
+    private static final int FRAMES_11_PERFORMANCE_PAGE = 1;
+    private static final String POWER_PART = "part:POWER:0";
     /* Long enough for a page's histories to draw a few seconds of the line. */
     private static final int FIGURES_WAIT = 100;
 
@@ -107,7 +110,10 @@ public final class PowerClientTests {
 
     @ClientTest(timeoutTicks = 2400)
     public static void taskManager_frames11ShowsItsPowerPage(final ClientTestContext ctx) {
-        powerPage(ctx, "frames_11", TASK_MANAGER, FRAMES_11_POWER_PAGE, "frames-11-task-manager-power");
+        powerPage(ctx, "frames_11", TASK_MANAGER, FRAMES_11_PERFORMANCE_PAGE, "frames-11-task-manager-performance");
+        ctx.thenWaitUntil(() -> powerPart(ctx) != null, SCREEN_WAIT, "Performance to list the machine's power")
+                .then(SETTLE, () -> ctx.clickDesktop(powerPart(ctx)))
+                .thenScreenshot(FIGURES_WAIT, "frames-11-task-manager-power");
     }
 
     @ClientTest(timeoutTicks = 2400)
@@ -232,11 +238,16 @@ public final class PowerClientTests {
                 .then(SETTLE, () -> DesktopScreen.requestOpen(program))
                 .thenWaitUntil(() -> app(ctx, program) != null, SCREEN_WAIT, program + " to open");
         if (page >= 0) {
-            ctx.thenWaitUntil(() -> app(ctx, program) instanceof TaskManagerApp manager
+            ctx.thenWaitUntil(() -> app(ctx, program) instanceof ITaskManager manager
                             && manager.pageCentre(page) != null, SCREEN_WAIT, "the page picker to be drawn")
-                    .then(SETTLE, () -> ctx.clickDesktop(((TaskManagerApp) app(ctx, program)).pageCentre(page)));
+                    .then(SETTLE, () -> ctx.clickDesktop(((ITaskManager) app(ctx, program)).pageCentre(page)));
         }
         ctx.thenScreenshot(FIGURES_WAIT, label);
+    }
+
+    /* Where Frames 11's Performance page lists the machine's power, or null while it does not. */
+    private static int @Nullable [] powerPart(final ClientTestContext ctx) {
+        return app(ctx, TASK_MANAGER) instanceof FramesTaskManagerApp manager ? manager.pointOf(POWER_PART) : null;
     }
 
     @Nullable

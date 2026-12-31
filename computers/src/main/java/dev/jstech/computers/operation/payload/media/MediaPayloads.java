@@ -17,6 +17,8 @@ import dev.jstech.computers.operation.payload.MediaFramePayload;
 import dev.jstech.computers.operation.payload.MediaLibraryPayload;
 import dev.jstech.computers.operation.payload.MediaRequestPayload;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.work.MachineActivity;
+import dev.jstech.computers.os.work.MachineMeter;
 import dev.jstech.computers.host.Hosts;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ public final class MediaPayloads {
     private static final int MOST_MAKING = 4;
     /* The most a player's pictures wait their turn; past that, the asks are no Media Player's. */
     private static final int MOST_WAITING = 64;
+    private static final double BYTES_PER_MB = 1_024.0 * 1_024.0;
     /* How many pictures each player has a worker making, and those waiting; touched only on the server thread. */
     private static final Map<UUID, Integer> MAKING = new HashMap<>();
     private static final Map<UUID, Deque<Runnable>> WAITING = new HashMap<>();
@@ -99,6 +102,11 @@ public final class MediaPayloads {
     private static void askFrame(final MediaRequestPayload payload, final ServerPlayer player, final ServerLevel level,
                                  final IOsHost computer) {
         final String content = SongFiles.content(level, computer, payload.path()).orElse(null);
+        if (content != null) {
+            // The picture comes off the disk and through the card, which its system monitors show at work.
+            MachineActivity.did(computer, MachineMeter.Work.DISK_READ, content.length() / BYTES_PER_MB);
+            MachineActivity.did(computer, MachineMeter.Work.DECODED, content.length() / BYTES_PER_MB);
+        }
         final UUID who = player.getUUID();
         final MinecraftServer server = level.getServer();
         final Runnable make = () -> CompletableFuture

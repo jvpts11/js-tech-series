@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -37,8 +38,20 @@ import java.util.function.Function;
  * <p>Persistence and network sync mirror the {@code ServerStorageContents} pattern: a private
  * {@code Line} record serialises each file, and the directory set serialises as a plain string
  * list under an optional field so older disks (without the field) still load.
+ *
+ * <p>Two contents are equal when their files and their directories are. What the files weigh together, and how
+ * many there are of each kind, is kept once worked out and handed on to the contents made from these with one file
+ * put in or taken out, changed by that file alone: a disk a program adds a line to each tick is then weighed once,
+ * not once for every line, each time through every file it holds.
  */
-public record FilesystemContents(Map<String, StoredFile> files, Set<String> directories) {
+public final class FilesystemContents {
+
+    private final Map<String, StoredFile> files;
+    private final Set<String> directories;
+    /* What the files weigh on a disk of the era last asked about; null until one is asked. */
+    private Weighed weighed;
+    /* How many files there are of each extension, in the order each first came; null until asked. */
+    private Map<String, Integer> kinds;
 
     /** An empty filesystem (no files and no directories). */
     public static final FilesystemContents EMPTY = new FilesystemContents(Map.of(), Set.of());
@@ -47,10 +60,19 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
     /** The most folders a disk keeps made on their own, for the same reason. */
     public static final int MOST_DIRS = 4_096;
 
-    /** Compact constructor: defensive copy and unmodifiable wrapping of both collections. */
-    public FilesystemContents {
-        files = Collections.unmodifiableMap(new LinkedHashMap<>(files));
-        directories = Collections.unmodifiableSet(new LinkedHashSet<>(directories));
+    /** The contents holding {@code files} and {@code directories}, each copied so nothing changes them after. */
+    public FilesystemContents(final Map<String, StoredFile> files, final Set<String> directories) {
+        this(Collections.unmodifiableMap(new LinkedHashMap<>(files)),
+                Collections.unmodifiableSet(new LinkedHashSet<>(directories)), null, null);
+    }
+
+    /* Of collections already this object's own, with what is known of the ones it was made from. */
+    private FilesystemContents(final Map<String, StoredFile> files, final Set<String> directories,
+                               final Weighed weighed, final Map<String, Integer> kinds) {
+        this.files = files;
+        this.directories = directories;
+        this.weighed = weighed;
+        this.kinds = kinds;
     }
 
     /**
@@ -82,7 +104,7 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
         static final StreamCodec<RegistryFriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Line::path,
                 ByteBufCodecs.STRING_UTF8, Line::ext,
-                ByteBufCodecs.stringUtf8(StoredFile.MOST_CHARS), Line::content,
+                ByteBufCodecs.stringUtf8(StoredFile.MOST_PROGRAM_CHARS), Line::content,
                 ByteBufCodecs.VAR_LONG, Line::mod,
                 ByteBufCodecs.VAR_LONG, Line::tick,
                 Line::new);
@@ -94,7 +116,7 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
             // The kind comes from the stored extension; a kind the machines do not know is stored with none.
             final FileType type = FileType.of(line.ext());
             // A file that grew past what a file holds before there was a cap is cut to it, so the disk travels.
-            final String content = TextBounds.clip(line.content(), StoredFile.MOST_CHARS);
+            final String content = TextBounds.clip(line.content(), StoredFile.mostOf(line.content()));
             map.put(line.path(), new StoredFile(line.path(), type, content, line.mod(), line.tick()));
         }
         return new FilesystemContents(map, new LinkedHashSet<>(dirs));
@@ -143,11 +165,40 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
      * {@code era}. Directories are free, so they do not contribute.
      */
     public long usedWeight(final Era era) {
+        final Weighed known = this.weighed;
+        if (known != null && Objects.equals(known.era(), era)) {
+            return known.weight();
+        }
         long sum = 0L;
         for (final StoredFile file : files.values()) {
             sum += file.weight(era);
         }
+        this.weighed = new Weighed(era, sum);
         return sum;
+    }
+
+    /** The path-keyed files, in the order they were put in; never changed. */
+    public Map<String, StoredFile> files() {
+        return files;
+    }
+
+    /** The folders kept on their own, in the order they were made; never changed. */
+    public Set<String> directories() {
+        return directories;
+    }
+
+    /** How many files there are of each extension, in the order each first came; never changed. */
+    public Map<String, Integer> kinds() {
+        Map<String, Integer> known = this.kinds;
+        if (known == null) {
+            final Map<String, Integer> counted = new LinkedHashMap<>();
+            for (final StoredFile file : files.values()) {
+                counted.merge(file.type().extension(), 1, Integer::sum);
+            }
+            known = Collections.unmodifiableMap(counted);
+            this.kinds = known;
+        }
+        return known;
     }
 
     // Immutable mutations
@@ -161,8 +212,9 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
      */
     public FilesystemContents with(final StoredFile file) {
         final Map<String, StoredFile> copy = new LinkedHashMap<>(files);
-        copy.put(file.path(), file);
-        return new FilesystemContents(copy, directories);
+        final StoredFile had = copy.put(file.path(), file);
+        return new FilesystemContents(Collections.unmodifiableMap(copy), directories, weighedWith(had, file),
+                kindsWith(had, file));
     }
 
     /**
@@ -177,8 +229,9 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
             return this;
         }
         final Map<String, StoredFile> copy = new LinkedHashMap<>(files);
-        copy.remove(path);
-        return new FilesystemContents(copy, directories);
+        final StoredFile had = copy.remove(path);
+        return new FilesystemContents(Collections.unmodifiableMap(copy), directories, weighedWith(had, null),
+                kindsWith(had, null));
     }
 
     /**
@@ -194,7 +247,7 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
         }
         final Set<String> copy = new LinkedHashSet<>(directories);
         copy.add(path);
-        return new FilesystemContents(files, copy);
+        return new FilesystemContents(files, Collections.unmodifiableSet(copy), weighed, kinds);
     }
 
     /**
@@ -211,7 +264,7 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
         }
         final Set<String> copy = new LinkedHashSet<>(directories);
         copy.remove(path);
-        return new FilesystemContents(files, copy);
+        return new FilesystemContents(files, Collections.unmodifiableSet(copy), weighed, kinds);
     }
 
     /**
@@ -222,5 +275,60 @@ public record FilesystemContents(Map<String, StoredFile> files, Set<String> dire
      */
     public boolean hasDir(final String path) {
         return directories.contains(path);
+    }
+
+    @Override
+    public boolean equals(final Object other) {
+        return other == this || other instanceof FilesystemContents contents && files.equals(contents.files)
+                && directories.equals(contents.directories);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * files.hashCode() + directories.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "FilesystemContents[files=" + files + ", directories=" + directories + "]";
+    }
+
+    /*
+     * What these weigh with {@code had} taken out and {@code put} in, either of them null for none: the weight known
+     * changed by those two alone, or nothing known when none is.
+     */
+    private Weighed weighedWith(final StoredFile had, final StoredFile put) {
+        final Weighed known = this.weighed;
+        if (known == null) {
+            return null;
+        }
+        final Era era = known.era();
+        return new Weighed(era, known.weight() - (had == null ? 0L : had.weight(era))
+                + (put == null ? 0L : put.weight(era)));
+    }
+
+    /* The count of each kind with {@code had} taken out and {@code put} in; nothing known when none is. */
+    private Map<String, Integer> kindsWith(final StoredFile had, final StoredFile put) {
+        final Map<String, Integer> known = this.kinds;
+        if (known == null) {
+            return null;
+        }
+        final String was = had == null ? null : had.type().extension();
+        final String is = put == null ? null : put.type().extension();
+        if (Objects.equals(was, is)) {
+            return known;
+        }
+        final Map<String, Integer> counted = new LinkedHashMap<>(known);
+        if (was != null) {
+            counted.computeIfPresent(was, (kind, count) -> count > 1 ? count - 1 : null);
+        }
+        if (is != null) {
+            counted.merge(is, 1, Integer::sum);
+        }
+        return Collections.unmodifiableMap(counted);
+    }
+
+    /* What the files weigh together on a disk of {@code era}. */
+    private record Weighed(Era era, long weight) {
     }
 }

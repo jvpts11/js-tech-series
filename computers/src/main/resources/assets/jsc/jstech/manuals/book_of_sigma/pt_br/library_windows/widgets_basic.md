@@ -12,13 +12,13 @@ Table: Os widgets básicos
 
 | Widget | Cria | Valores | Eventos |
 | --- | --- | --- | --- |
-| `Label` | `Label.new(), Label.new(text)` | `Label.Text` | nenhum |
+| `Label` | `Label.new(), Label.new(text)` | `Label.Text, Label.Monospaced` | nenhum |
 | `Button` | `Button.new(), Button.new(text)` | `Button.Text` | `Button.OnClick` |
-| `TextBox` | `TextBox.new(), TextBox.new(text)` | `TextBox.Text` | `TextBox.OnChange, TextBox.OnSubmit` |
+| `TextBox` | `TextBox.new(), TextBox.new(text)` | `TextBox.Text` | `TextBox.OnChange, TextBox.OnSubmit, TextBox.OnFocus` |
 | `CheckBox` | `CheckBox.new(), CheckBox.new(text), CheckBox.new(text, checked)` | `CheckBox.Text, CheckBox.Checked` | `CheckBox.OnToggle` |
 | `ProgressBar` | `ProgressBar.new(), ProgressBar.new(least, most)` | `ProgressBar.Value, ProgressBar.Least, ProgressBar.Most` | nenhum |
 
-O Label é uma linha de texto, e o TextBox é uma linha em que o jogador digita. O CheckBox é uma caixinha de marcar, e o Checked é true enquanto ela está marcada. A ProgressBar é uma barra que enche conforme o Value vai de Least até Most, que são 0 e 100 se você não mudar.
+O Label é uma linha de texto, e o TextBox é uma linha em que o jogador digita. O TextBox.OnFocus, da versão 3, roda quando o jogador entra na caixa, com um clique ou com Tab, e assim a janela pode dizer para que ela serve. A TextArea também tem ele. O CheckBox é uma caixinha de marcar, e o Checked é true enquanto ela está marcada. A ProgressBar é uma barra que enche conforme o Value vai de Least até Most, que são 0 e 100 se você não mudar.
 
 Um evento avisa o seu programa de que alguma coisa aconteceu, mas não traz nenhum argumento: para saber o que mudou, o seu método lê o widget. O OnChange roda enquanto o jogador digita, no máximo uma vez por tick, e o OnSubmit quando ele aperta [[Enter]] na caixa.
 

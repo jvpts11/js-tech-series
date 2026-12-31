@@ -6,7 +6,7 @@ order: 253
 
 Estes comandos falam do computador em que você está: que sistema ele roda, como ele se chama, como ele está e como está configurado. Todo sistema Unix já vem com eles, então não precisa instalar nada. Use quando sentar num computador que não conhece, ou quando entrar em um pela rede e quiser ter certeza de qual é.
 
-O uname -a diz o sistema e o kernel dele, e o hostname, o nome do computador. O status diz se ele está ligado, quanto trabalho ele aguenta e se está numa rede. E o date dá o dia e a hora do mundo, que é o relógio dos trabalhos agendados.
+O uname -a diz o sistema e o kernel dele, e o hostname, o nome do computador. O status diz se ele está ligado, quanto trabalho ele aguenta e se está numa rede. O date dá o dia e a hora do mundo, que é o relógio dos trabalhos agendados. E o uptime diz há quanto tempo o computador está ligado desde a última vez que começou, e a carga dele: quantos dos processadores os programas estão ocupando.
 
 ```command
 id: jsc:command/linux/uname
@@ -21,7 +21,17 @@ id: jsc:command/linux/date
 ```
 
 ```command
+id: jsc:command/linux/uptime
+```
+
+```command
 id: jsc:command/linux/status
+```
+
+Num Linux, o hostnamectl mostra numa tela só o nome do computador, o sistema, o kernel e o processador, e hostnamectl set-hostname workshop-pc dá outro nome a ele. O Gentoo não tem hostnamectl, porque inicia os serviços de outro jeito. Lá, o hostname faz a mesma coisa.
+
+```command
+id: jsc:command/linux/hostnamectl
 ```
 
 ## Mudando uma configuração com o config

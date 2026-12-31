@@ -54,7 +54,7 @@ public final class DiskPartitions {
             ComputingComponents.FILES_ID, ComputingComponents.FILES_SUMMARY, ComputingComponents.DISK_SYSTEMS,
             ComputingComponents.DISK_CONSOLE, ComputingComponents.DISK_UNCLEAN,
             ComputingComponents.DISK_PUBLIC_PERMILLE, ComputingComponents.VOLUME_LABEL, ComputingComponents.ZFS_MEMBER,
-            ComputingComponents.REMOVED_FILES);
+            ComputingComponents.REMOVED_FILES, ComputingComponents.MOUNTED_FOLDERS);
     private static final PartitionTable NONE = new PartitionTable(DiskLayout.empty(PartitionScheme.MBR, 0L), List.of(),
             0);
 

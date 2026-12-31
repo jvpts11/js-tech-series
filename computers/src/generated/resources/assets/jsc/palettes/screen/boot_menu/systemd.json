@@ -1,7 +1,11 @@
 {
+  "about": "#FF7AB8E8",
   "bar": "#FFD0D0D0",
   "ground": "#FF000000",
   "hint": "#FF808080",
+  "less": "#FFFF6B6B",
+  "more": "#FF9FDC72",
   "onText": "#FF000000",
+  "other": "#FFFFC66D",
   "text": "#FFD0D0D0"
 }

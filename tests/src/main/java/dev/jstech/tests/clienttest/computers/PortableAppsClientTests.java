@@ -11,12 +11,14 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.client.portable.MessengerState;
 import dev.jstech.computers.client.portable.MobileAppState;
 import dev.jstech.computers.client.portable.MobileSession;
 import dev.jstech.computers.client.portable.MobileTap;
 import dev.jstech.computers.client.portable.PortableApps;
 import dev.jstech.computers.client.portable.PortableScreen;
 import dev.jstech.computers.client.portable.PortableViews;
+import dev.jstech.computers.operation.payload.MessengerAct;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
@@ -26,18 +28,26 @@ import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.PortableBoot;
 import dev.jstech.computers.portable.PortableDevices;
 import dev.jstech.computers.portable.PortableItem;
+import dev.jstech.computers.portable.PortableMessenger;
 import dev.jstech.computers.portable.Portables;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.AccessPointMount;
 import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestMessenger;
 import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -47,16 +57,18 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The portables' apps (computers/docs/design/wireless.md), each in one of the families that has it, as the K0.11 apps
- * page drew them: the network's Stock on a qPhone 5 and its camera; an item, the Device tab, prospecting and the
- * Messenger with no service on a Sunsung Nebula S10; the Pocket Pro's list with its Menu; the alerts and the gallery on
- * a Hightide Wave; Maps on a qPhone X; and the Craft tab on a qPad Pro.
+ * The portables' apps (computers/docs/design/wireless.md), each in one of the families that has it: the
+ * network's Stock on a qPhone 5 and its camera; an item, the Device tab, prospecting and the Messenger
+ * with no service on a Sunsung Nebula S10; the Pocket Pro's list with its Menu; the alerts and the gallery on a
+ * Hightide Wave; Maps on a qPhone X; and the Craft tab on a qPad Pro.
  */
 public final class PortableAppsClientTests {
 
     private static final int SETTLE = 6;
     private static final int DATA = 50;
     private static final int WAIT = 200;
+    /* The start of a server, its own test and its system's. */
+    private static final int START = 900;
     private static final BlockPos MAINFRAME = new BlockPos(1, 2, 2);
     private static final BlockPos RACK = new BlockPos(2, 2, 1);
     private static final BlockPos ACCESS_POINT = new BlockPos(5, 2, 2);
@@ -152,6 +164,66 @@ public final class PortableAppsClientTests {
         notesAndMusic(ctx, 0, "qphone_x");
         notesAndMusic(ctx, 1, "s10");
         notesAndMusic(ctx, 2, "pocket_pro");
+    }
+
+    /*
+     * The Messenger with accounts: the talks on a qPhone X, a room on a Sunsung Nebula S10 and somebody who asks to be
+     * a friend on a qPhone 5, each signed in on its own.
+     */
+    @ClientTest(timeoutTicks = 4800)
+    public static void messenger_ofEachFamily(final ClientTestContext ctx) {
+        ctx.thenBuild(0, world -> {
+            build(world);
+            final ServerRackBlockEntity rack = world.blockEntity(RACK, ServerRackBlockEntity.class);
+            rack.consoleOf(0).install(Programs.MESSENGER_SERVICE.toString());
+        })
+                .thenTeleport(SETTLE, PLAYER, Direction.NORTH)
+                .then(0, () -> {
+                    ctx.give(0, new ItemStack(PortableItems.QPHONE_X.get()));
+                    ctx.give(1, new ItemStack(PortableItems.SUNSUNG_NEBULA_S10.get()));
+                    ctx.give(2, new ItemStack(PortableItems.QPHONE_5.get()));
+                })
+                .thenWaitUntilServer(level -> TestWifi.pickInReachForAll(ctx.serverPlayer()), WAIT,
+                        "every device to know the Wi-Fi in reach", level -> "the access point gives no network")
+                .thenWaitUntilServer(level -> rack(ctx, level).unitHost(0).isRunning()
+                        && !rack(ctx, level).unitHost(0).booting(), START, "the server to come up",
+                        level -> "running " + rack(ctx, level).unitHost(0).isRunning())
+                .thenServer(SETTLE, level -> {
+                    NetworkNames.name(level.getServer(), rack(ctx, level).networkUuid(), "Main phones");
+                    TestMessenger.here(level, TestMessenger.fill(level, rack(ctx, level),
+                            ctx.serverPlayer().getGameProfile().getName()));
+                });
+        ctx.afterTest(() -> MotionClock.setReduced(true));
+        ctx.then(0, () -> MotionClock.setReduced(true));
+        messenger(ctx, 0, "qphone_x", at -> at.page(MessengerState.Page.TALKS));
+        messenger(ctx, 1, "s10", at -> at.room(TestMessenger.CREW));
+        messenger(ctx, 2, "qphone_5", at -> {
+            at.page(MessengerState.Page.PEOPLE);
+            at.asking("rosa");
+        });
+    }
+
+    /* The device in slot {@code slot}: the Messenger's door, then what {@code to} opens once it is signed in. */
+    private static void messenger(final ClientTestContext ctx, final int slot, final String label,
+                                  final Consumer<MessengerState> to) {
+        raise(ctx, slot);
+        ctx.thenServer(0, level -> PortableDevices.get(level.getServer()).install(
+                Portables.id(ctx.serverPlayer().getMainHandItem()), MobileApp.MESSENGER));
+        open(ctx, MobileApp.MESSENGER)
+                .thenWaitUntil(() -> PortableApps.messenger() != null && PortableApps.messenger().service().online(),
+                        WAIT, "the service to answer the device")
+                .thenScreenshot(SETTLE, label + "_messenger_door")
+                .then(0, () -> PacketDistributor.sendToServer(new PortableActionPayload(device(ctx), Action.MESSENGER,
+                        "", PortableMessenger.text(MessengerAct.SIGN_IN, List.of("dev", "", "yes", "no", "free")),
+                        Optional.empty(), 0L)))
+                .thenWaitUntil(() -> PortableApps.messenger().me().isPresent(), WAIT, "Dev to be signed in")
+                .then(SETTLE, () -> to.accept(session(ctx).messenger()))
+                .thenScreenshot(DATA, label + "_messenger");
+        put(ctx);
+    }
+
+    private static ServerRackBlockEntity rack(final ClientTestContext ctx, final ServerLevel level) {
+        return TestWorldBuilder.at(level, ctx.origin()).blockEntity(RACK, ServerRackBlockEntity.class);
     }
 
     /* The device in slot {@code slot}: a note saved, Notes' list and the note open, then its music player. */

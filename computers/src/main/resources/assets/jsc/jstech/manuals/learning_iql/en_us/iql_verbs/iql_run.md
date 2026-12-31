@@ -37,7 +37,7 @@ RUN mymod:accel_run ON '12, 64, -3'
 
 The work waits in a queue of the Mainframe, as other work does. When its turn comes, the Mainframe gives it to the machine and frees the queue at once. The machine then works for as long as the work takes, and the Mainframe goes on with other work.
 
-Until the machine is done, the work is on the Processes tab of the Network Manager. You can stop it there, and the machine then stops. When it is done, it goes into the log under RUN, with its kind, the machine and what you asked.
+Until the machine is done, the work is on the Operations page of the Network Manager. You can stop it there, and the machine then stops. When it is done, it goes into the log under RUN, with its kind, the machine and what you asked.
 
 A job can ask a machine for work too, for example when a world event comes:
 

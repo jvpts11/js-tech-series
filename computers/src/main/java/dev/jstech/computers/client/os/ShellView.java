@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.ClientHosts;
+import dev.jstech.computers.client.term.ProgramGlasses;
 import dev.jstech.computers.client.term.PromptCompletion;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermPainter;
@@ -30,6 +31,7 @@ import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.program.cli.DosStartCommand;
 import dev.jstech.computers.program.cli.tab.LineChoices;
 import dev.jstech.computers.program.cli.tab.LineCompleter;
 import dev.jstech.computers.program.cli.tab.LineQuotes;
@@ -48,6 +50,8 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -86,17 +90,32 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     private static final String RUN = "run";
     /* The words that open a window here, before the machine is asked anything. */
     private static final String START = "start";
-    private static final Set<String> OPENERS = Set.of(RUN, START, "open");
+    private static final String OPEN = "open";
+    private static final Set<String> OPENERS = Set.of(RUN, START, OPEN);
+    /* The word that names the window of a Command Prompt. */
+    private static final String TITLE = "title";
+    /* What stands between an editor's word and its file as another screen is told of them. */
+    private static final char EDITOR_BREAK = '\n';
 
     private final IHostAddress host;
+    /* The virtual machine whose console it is, empty for a terminal of the computer itself. */
+    private final String guest;
 
     /**
-     * This window's shell session on the machine.
+     * The terminal of the machine this is a view of.
      *
-     * <p>Two terminals on one desktop are two shells: each keeps its own directory on the machine and
-     * only hears the replies to what was typed in it. What the machine prints on its own reaches both.
+     * <p>Two terminals on one desktop are two of the machine's: each keeps its own directory, its own glass and
+     * what runs in front of it. The same window on two players' screens is one, and both see all of it.
      */
-    private final int session = ShellViews.newSession();
+    private int session = ShellViews.newSession();
+    /* What the terminal opens with, over everything printed since: the system it belongs to and where to start. */
+    private final List<CliLine> greeting = new ArrayList<>();
+    /* Whether the machine was asked for what is on the terminal, which it is when somebody first looks at it. */
+    private boolean opened;
+    /* Whether the machine has yet to say what was on it. */
+    private boolean awaitingGlass;
+    /* Whether its shell stands in Megashell from the start. */
+    private boolean megashell;
     /*
      * The console's ground follows the system it runs on, and which system that is is a question only
      * this mod's skin answers; the toolkit's own context knows the shared look and not the form.
@@ -168,6 +187,13 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     /** Whether the line run last printed anything in the error colour, which is how a failed command shows. */
     private boolean failedLastRun;
 
+    /** Whether a line has gone to the machine that it has not answered yet. */
+    private boolean unanswered;
+
+    /** What the player had this terminal called, or nothing; and the line last typed at its prompt. */
+    private String named = "";
+    private String running = "";
+
     /**
      * A view of the console of the computer at {@code host}.
      *
@@ -188,7 +214,13 @@ public final class ShellView extends Panel implements ShellViews.IListener {
      */
     public ShellView(final IHostAddress host, final boolean posix, final String systemName,
                      final String startHint) {
+        this(host, posix, systemName, startHint, "");
+    }
+
+    private ShellView(final IHostAddress host, final boolean posix, final String systemName,
+                      final String startHint, final String guest) {
         this.host = host;
+        this.guest = guest;
         if (posix) {
             /*
              * A real Linux terminal opens on a bare prompt; the empty round trip below replaces this
@@ -205,9 +237,10 @@ public final class ShellView extends Panel implements ShellViews.IListener {
             if (systemName != null && !systemName.isEmpty()) {
                 // The editions whose prompt opened on their build say the line and the build, as theirs did.
                 final String build = Branding.systemBuild(systemName);
-                push(build.isEmpty() ? systemName : GameText.resolve(ShellViewTexts.VERSION_BANNER.with(
-                        Branding.systemLine(systemName), build)), CliStyle.ACCENT);
-                push(Branding.systemCopyright(systemName, era()), CliStyle.DIM);
+                this.greeting.add(new CliLine(build.isEmpty() ? systemName
+                        : GameText.resolve(ShellViewTexts.VERSION_BANNER.with(Branding.systemLine(systemName), build)),
+                        CliStyle.ACCENT));
+                this.greeting.add(new CliLine(Branding.systemCopyright(systemName, era()), CliStyle.DIM));
             }
             /*
              * The way this family told a player where to start, in its own words. A line nobody ever printed
@@ -215,9 +248,10 @@ public final class ShellView extends Panel implements ShellViews.IListener {
              * a machine that cannot say what it is still knows where a player should start.
              */
             if (startHint != null && !startHint.isEmpty()) {
-                push(startHint, CliStyle.DIM);
+                this.greeting.add(new CliLine(startHint, CliStyle.DIM));
             }
         }
+        this.greeting.forEach(this.scrollback::push);
         this.output = add(new ListView<TermRow>(this.scrollback::rows, LINE_H, this::renderLine));
         this.scrolledTag = add(new Label(() -> this.scrollOffset > 0
                 ? GameText.resolve(ShellViewTexts.SCROLLED.with(this.scrollOffset)) : "")
@@ -233,14 +267,58 @@ public final class ShellView extends Panel implements ShellViews.IListener {
                 .setCellFont(TermFace.SMALL.font()));
         this.completion = new PromptCompletion(host, this.session, DesktopShellRunPayload.MAX_LEN - 1,
                 () -> new TypedLine(this.console.input(), this.console.caret()),
-                line -> this.console.put(line.text(), line.caret()), this::windowsFor);
+                line -> this.console.put(line.text(), line.caret()),
+                typed -> this.guest.isEmpty() ? this.windowsFor(typed) : null).atGuest(guest);
         focus(this.console);
         ShellViews.register(this);
-        // Sync the real prompt (and any pending build notices) before the player types anything, which nobody does at a
-        // terminal seen on a monitor in the world.
-        if (!OffscreenDesktop.drawingFace()) {
-            PacketDistributor.sendToServer(new DesktopShellRunPayload(host, "", this.session));
+    }
+
+    /**
+     * The console of the virtual machine {@code guest} that the computer at {@code host} runs: every line typed is
+     * the guest's, and what the computer's own terminals print is not shown.
+     */
+    public static ShellView ofGuest(final IHostAddress host, final String guest, final boolean posix) {
+        return new ShellView(host, posix, "", "", guest);
+    }
+
+    /**
+     * Has this be the view of the machine's terminal {@code terminal}: its own prompt, or the one the same window
+     * shows on another player's screen, or showed before the desktop was left. All that is on it comes from the
+     * machine.
+     */
+    public ShellView attach(final int terminal) {
+        if (terminal != this.session) {
+            this.session = terminal;
+            this.completion.atTerminal(terminal);
+            this.reopen();
         }
+        return this;
+    }
+
+    /** Shows what is on the terminal by now, asked of the machine again as the view is next looked at. */
+    public void reopen() {
+        this.opened = false;
+        this.scrollback.clear();
+        this.greeting.forEach(this.scrollback::push);
+        this.keyboard = TerminalKeyboard.PROMPT;
+        this.busy = false;
+        this.toolSpoke = false;
+        this.unanswered = false;
+    }
+
+    /**
+     * Shows {@code lines} and the prompt {@code standing} as what is on the terminal, for a view on a monitor's face in
+     * the world, which asks the machine for nothing. {@code wiped} says nothing of the greeting is left above them.
+     */
+    void mirror(final boolean wiped, final List<WireLine> lines, final String standing) {
+        // Asked of the machine again once somebody sits down at it.
+        this.opened = false;
+        this.scrollback.clear();
+        if (!wiped) {
+            this.greeting.forEach(this.scrollback::push);
+        }
+        lines.forEach(line -> this.scrollback.push(line.toLine()));
+        this.prompt = standing;
     }
 
     /** How wide a view has to be to hold that many columns. */
@@ -267,9 +345,14 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     /** Asks the program in front to stop, the way Ctrl+C at the terminal does. */
     public void interrupt() {
         if (this.busy) {
-            PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, DesktopShellPayloads.INTERRUPT,
-                    this.session));
+            this.send(DesktopShellPayloads.INTERRUPT);
         }
+    }
+
+    /** A guest's console shows the guest's own lines, and none of the computer's that runs it. */
+    @Override
+    public boolean hearsMachine() {
+        return this.guest.isEmpty();
     }
 
     /** Stops the machine's console being drawn into a view nobody is looking at. */
@@ -306,6 +389,8 @@ public final class ShellView extends Panel implements ShellViews.IListener {
 
     /** How the editor being opened reads a keyboard, set just before the file is asked for. */
     private TtyEditor.IKeys flavour;
+    /* The word the editor that has the terminal goes by, which is how it is opened on another player's screen. */
+    private String editorVerb = "";
 
     /** What an editor running here can ask the terminal to do for it. */
     private final TtyEditor.IHost terminalHost = new TtyEditorWire(this::machine, this::editorDone);
@@ -322,7 +407,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
          * a program may have left the terminal somewhere else while the editor had it. It is this window's prompt
          * that is asked for, since every window stands in a folder of its own.
          */
-        PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, "", this.session, this.columns));
+        this.send("");
     }
 
     /** Hands the terminal to an editor on {@code path}, which the machine is asked for. */
@@ -376,9 +461,16 @@ public final class ShellView extends Panel implements ShellViews.IListener {
 
     /** Told each time a command finishes and the prompt is back, so a window can run lines in turn. */
     private Runnable onIdle;
+    /** Told when the shell in it is left, so the window that is only that goes too. */
+    private Runnable onLeft;
 
     public ShellView setOnIdle(final Runnable action) {
         this.onIdle = action;
+        return this;
+    }
+
+    public ShellView setOnLeft(final Runnable action) {
+        this.onLeft = action;
         return this;
     }
 
@@ -404,6 +496,15 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     /** Whether a program currently has the terminal. */
     public boolean busy() {
         return this.busy;
+    }
+
+    /**
+     * Whether a line given to {@link #run} now is the next thing the machine does: no program has the terminal, and
+     * the line before has been answered. A window that queues lines asks this, since a build at the prompt takes its
+     * time and what follows it is of no use before.
+     */
+    public boolean free() {
+        return !this.busy && !this.unanswered;
     }
 
     /**
@@ -435,7 +536,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         boolean over = payload.replaceLast();
         for (final WireLine line : payload.lines()) {
             if (over || (line.over() && this.toolSpoke)) {
-                this.scrollback.replaceLast(line.toLine());
+                this.scrollback.replace(line.fromLast(), line.toLine());
                 over = false;
             } else {
                 this.scrollback.push(line.toLine());
@@ -449,6 +550,9 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         if (payload.informational()) {
             return;
         }
+        // The first word is what was on the terminal, and answers no line typed since it was asked for.
+        this.unanswered &= this.awaitingGlass;
+        this.awaitingGlass = false;
         // An empty prompt means "unchanged"; otherwise track the new current directory.
         if (!payload.prompt().isEmpty()) {
             this.prompt = payload.prompt();
@@ -458,7 +562,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
             this.toolSpoke = false;
         }
         this.busy = payload.busy() || this.keyboard.busy();
-        if (!this.busy && this.onIdle != null) {
+        if (!this.busy && !this.unanswered && this.onIdle != null) {
             // A command finished: whoever queued the next line behind it may send it now.
             this.onIdle.run();
         }
@@ -466,7 +570,13 @@ public final class ShellView extends Panel implements ShellViews.IListener {
          * The machine decided a command gives the terminal away, having checked that the editor is
          * installed. A terminal that has never heard of the one it named carries on with its prompt.
          */
-        if (payload.handsOver() && CliShell.HandOver.WINDOW.equals(payload.editor()) && this.handOvers.take()) {
+        if (payload.handsOver() && CliShell.HandOver.CLOSE.equals(payload.editor())) {
+            // A terminal of its own goes with its shell; a panel inside another program stays, on a new one.
+            if (this.handOvers.take() && this.onLeft != null) {
+                this.onLeft.run();
+            }
+        } else if (payload.handsOver() && CliShell.HandOver.WINDOW.equals(payload.editor())
+                && this.handOvers.take()) {
             // A program the prompt opens by name (taskmgr, diskmgmt.msc) opens in its window on this desktop; what
             // it opens on comes after a slash (hpvmconsole's guest), handed to the window before it opens.
             final String path = payload.editorPath();
@@ -475,12 +585,33 @@ public final class ShellView extends Panel implements ShellViews.IListener {
                 ProgramArguments.give(path.substring(0, slash), path.substring(slash + 1));
             }
             ActiveDesktop.openProgramById(slash > 0 ? path.substring(0, slash) : path);
+        } else if (payload.handsOver() && DosStartCommand.OPEN.equals(payload.editor()) && this.handOvers.take()) {
+            // A file started from the prompt opens in the program of its kind, which this desktop knows.
+            DesktopScreen.requestOpenFile(payload.editorPath());
+        } else if (payload.handsOver() && DosStartCommand.FOLDER.equals(payload.editor()) && this.handOvers.take()) {
+            DesktopScreen.requestOpenFiles(payload.editorPath());
         } else if (payload.handsOver()) {
             final TtyEditor.IKeys flavourAsked = this.handOvers.take(payload.editor());
             if (flavourAsked != null) {
+                this.editorVerb = payload.editor();
                 openEditor(payload.editorPath(), flavourAsked);
             }
         }
+    }
+
+    /**
+     * Opens the desktop's file at {@code path} in the terminal's editor of that verb, as Open with does; false, and
+     * nothing opened, for a verb no editor has and while the glass is somebody else's.
+     */
+    boolean openIn(final String verb, final String path) {
+        final TtyEditor.IKeys keys = TtyEditors.flavourOf(verb);
+        if (keys == null || this.busy || this.editor != null) {
+            return false;
+        }
+        this.open();
+        this.editorVerb = verb;
+        this.openEditor(path, keys);
+        return true;
     }
 
     /** A line of one colour, which is what this view writes on its own account. */
@@ -504,11 +635,54 @@ public final class ShellView extends Panel implements ShellViews.IListener {
 
     /** Says that this view is a Megashell window: its session stands in Megashell from the start, and it greets. */
     public ShellView asMegashell() {
-        if (!OffscreenDesktop.drawingFace()) {
-            PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, DesktopShellPayloads.MEGASHELL_WINDOW,
-                    this.session));
-        }
+        this.megashell = true;
         return this;
+    }
+
+    /** What is on the command line for whoever else has the window: nothing while what is typed is not for showing. */
+    String shownTyping() {
+        return this.keyboard.asking() && this.keyboard.unseen() ? "" : this.console.input();
+    }
+
+    /** Puts what somebody else is typing in the same window on the command line. */
+    void showTyping(final String typed) {
+        if (this.console.shownState() != null) {
+            this.console.showState(typed);
+        }
+    }
+
+    /** The verb of the editor that has the terminal, the line it was opened by and its file, or nothing. */
+    String shownEditor() {
+        return this.editor == null ? "" : this.editorVerb + EDITOR_BREAK + this.editor.path();
+    }
+
+    /** Has the editor {@code told} names take the terminal, as it did on the screen of whoever typed its verb. */
+    void showEditor(final String told) {
+        final int at = told.indexOf(EDITOR_BREAK);
+        if (at <= 0) {
+            if (this.editor != null) {
+                this.editor.discard();
+                this.editor = null;
+            }
+            return;
+        }
+        final TtyEditor.IKeys keys = TtyEditors.flavourOf(told.substring(0, at));
+        if (keys != null) {
+            this.editorVerb = told.substring(0, at);
+            if (this.editor != null) {
+                this.editor.discard();
+            }
+            // Its text follows by itself, saved or not, so nothing is asked of the disk.
+            this.editor = new TtyEditor(told.substring(at + 1), "", keys, this.terminalHost);
+            this.editor.opened(true);
+        }
+    }
+
+    /** Puts what somebody else writes in the editor both have in front of them in this one. */
+    void showEditorText(final String text) {
+        if (this.editor != null && !this.editor.document().text().equals(text)) {
+            this.editor.document().follow(text);
+        }
     }
 
     /**
@@ -557,13 +731,52 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         };
     }
 
+    /**
+     * The view says all there is to say of itself in one word: the terminal it is of, how far back it is scrolled and
+     * what is being typed. What is printed on it comes from the machine.
+     */
+    @Override
+    public String shownState() {
+        return this.session + " " + this.scrollOffset + " " + this.shownTyping();
+    }
+
+    @Override
+    public void showState(final String told) {
+        final String[] parts = told.split(" ", 3);
+        if (parts.length == 3) {
+            try {
+                this.attach(Integer.parseInt(parts[0]));
+                this.scrollOffset = Math.max(0, Integer.parseInt(parts[1]));
+            } catch (final NumberFormatException unreadable) {
+                // Nothing a view wrote: it stays as it is.
+                return;
+            }
+            this.showTyping(parts[2]);
+        }
+    }
+
+    @Override
+    public boolean speaksForItsOwn() {
+        return true;
+    }
+
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
+        // Asked for as it is first looked at, and not by a monitor's face, which is told of it with its picture.
+        if (!OffscreenDesktop.drawingFace()) {
+            this.open();
+        }
         final int ground = ground();
         if (this.editor != null) {
             // The editor has the glass: no scrollback, no prompt, exactly as at a real terminal.
             this.editor.render(g, ctx.font(), x(), y(), width(), height(),
                     InkPalette.forGround(!TermPalette.lightGround(ground)).get());
+            return;
+        }
+        final ProgramGlasses glass = ProgramGlasses.at(this.session);
+        if (glass != null) {
+            // The program in front draws on the glass by itself, until it ends.
+            glass.render(g, ctx.font(), x(), y(), width(), height());
             return;
         }
         g.fill(x(), y(), right(), bottom(), ground);
@@ -673,11 +886,15 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         if (this.editor != null) {
             return this.editor.charTyped(c);
         }
+        // A program that reads the keyboard by itself has every letter as it is typed.
+        if (this.keyboard.raw()) {
+            this.send(DesktopShellPayloads.keyLine(c));
+            return true;
+        }
         // A tool that asked for a key gets the one pressed at once, and nothing typed shows after its question.
         if (this.keyboard.asksForAKey()) {
             this.handOvers.typed(String.valueOf(c));
-            PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, String.valueOf(c), this.session,
-                    this.columns));
+            this.send(String.valueOf(c));
             return true;
         }
         // While a program has the terminal, what is typed is the program's to read when it asks.
@@ -713,6 +930,26 @@ public final class ShellView extends Panel implements ShellViews.IListener {
             interrupt();
             return true;
         }
+        if (this.keyboard.raw()) {
+            final int code = ProgramGlasses.codeOf(key);
+            if (code >= 0) {
+                this.send(DesktopShellPayloads.keyLine(code));
+            }
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_L && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+            if (!this.busy) {
+                this.scrollOffset = 0;
+                this.send(DesktopShellPayloads.CLEAR);
+            }
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
+            // A page of what was said, less the line that carries the eye from one to the next.
+            final int page = Math.max(1, rowsAbove() - 1);
+            this.scrollOffset = Math.max(0, this.scrollOffset + (key == GLFW.GLFW_KEY_PAGE_UP ? page : -page));
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_TAB) {
             // With something in front of the prompt there is no line of the shell's to finish.
             if (!this.busy) {
@@ -727,6 +964,13 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         return super.keyPressed(key, scanCode, modifiers);
     }
 
+    /** Hands the program that has the glass, when one does, the files the player let go over the game. */
+    void filesDropped(final List<Path> files) {
+        if (this.editor != null) {
+            this.editor.filesDropped(files);
+        }
+    }
+
     @Override
     public boolean mouseScrolled(final double mx, final double my, final double delta) {
         if (this.editor != null) {
@@ -734,6 +978,11 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         }
         this.scrollOffset = Math.max(0, this.scrollOffset + (delta > 0 ? 1 : -1));
         return true;
+    }
+
+    /** Whether the program in front reads the keyboard by itself, every key of it. */
+    public boolean keyByKey() {
+        return this.keyboard.raw();
     }
 
     /** What stands in front of what is typed right now, as the line being typed shows it. */
@@ -751,6 +1000,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     }
 
     private void submit(final String line) {
+        this.open();
         this.scrollOffset = 0;
         this.handOvers.typed(line);
         if (this.keyboard.busy()) {
@@ -760,8 +1010,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
              * prints the question alone when the answer was not for showing.
              */
             if (this.keyboard.asking()) {
-                PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host,
-                        line.isEmpty() ? TerminalTools.ENTER : line, this.session, this.columns));
+                this.send(line.isEmpty() ? TerminalTools.ENTER : line);
             }
             return;
         }
@@ -771,20 +1020,53 @@ public final class ShellView extends Panel implements ShellViews.IListener {
              * program to read, which echoes it into the program's console for every window looking at it. None
              * of the terminal's own words mean anything here.
              */
-            PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host,
-                    line.isEmpty() ? TerminalTools.ENTER : line, this.session, this.columns));
+            this.send(line.isEmpty() ? TerminalTools.ENTER : line);
             return;
         }
         push(this.prompt + " " + line, CliStyle.PROMPT);
         final String[] parts = line.split("\\s+", 2);
         final String verb = parts[0].toLowerCase(Locale.ROOT);
         // "run/start/open <program>" launches a desktop window client-side (the server shell has no windows).
-        if (OPENERS.contains(verb)
+        if (this.guest.isEmpty() && OPENERS.contains(verb)
                 && this.handleRun(verb, parts.length > 1 ? LineQuotes.bare(parts[1].trim()) : "")) {
             return;
         }
-        PacketDistributor.sendToServer(
-                new DesktopShellRunPayload(this.host, line, this.session, this.columns));
+        if (this.osSkin.frames() && !this.megashell && TITLE.equals(verb)) {
+            this.named = parts.length > 1 ? parts[1].strip() : "";
+        }
+        this.running = line.strip();
+        this.unanswered = true;
+        this.send(line);
+    }
+
+    /** What the player had this terminal called with {@code title}, or nothing when they never did. */
+    public String named() {
+        return this.named;
+    }
+
+    /** What the player had this terminal called, as a window put back or another player's has it. */
+    public void showNamed(final String shown) {
+        this.named = shown;
+    }
+
+    /** The line whose program is in front of this terminal now, or nothing at a prompt. */
+    public String running() {
+        return this.busy ? this.running : "";
+    }
+
+    /* Asks the machine for the prompt and for what is on the terminal already, once. */
+    private void open() {
+        if (!this.opened) {
+            this.opened = true;
+            this.awaitingGlass = true;
+            this.send(this.megashell ? DesktopShellPayloads.MEGASHELL_WINDOW : DesktopShellPayloads.WINDOW_OPENED);
+        }
+    }
+
+    /* A line, or a word of the terminal's own, on its way to the machine, or to its guest whose console this is. */
+    private void send(final String line) {
+        PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, line, this.session, this.columns,
+                this.guest));
     }
 
     /**
@@ -793,22 +1075,26 @@ public final class ShellView extends Panel implements ShellViews.IListener {
      * no program here goes by the name.
      */
     private boolean handleRun(final String verb, final String name) {
-        final List<String> labels = DesktopScreen.openableLabels();
+        if (START.equals(verb) && name.isEmpty() && this.osSkin.frames()) {
+            // START alone opens another prompt, which is the machine's to answer.
+            return false;
+        }
         if (name.isEmpty()) {
-            push(ShellViewTexts.PROGRAMS.with(String.join(", ", labels)), CliStyle.PLAIN);
+            push(ShellViewTexts.PROGRAMS.with(String.join(", ", DesktopScreen.openableLabels())), CliStyle.PLAIN);
             push(ShellViewTexts.RUN_USAGE.with(RUN), CliStyle.DIM);
             return true;
         }
-        final String norm = name.toLowerCase(Locale.ROOT).replace(" ", "");
-        for (final String label : labels) {
-            if (label.equalsIgnoreCase(name) || label.toLowerCase(Locale.ROOT).replace(" ", "").equals(norm)) {
-                DesktopScreen.requestOpen(label);
-                push(ShellViewTexts.OPENING.with(label), CliStyle.OK);
-                return true;
-            }
+        final String label = DesktopScreen.openNamed(name);
+        if (!label.isEmpty()) {
+            push(ShellViewTexts.OPENING.with(label), CliStyle.OK);
+            return true;
         }
-        // RUN takes a file at the prompt itself, and START a command: the machine says when it knows neither.
-        if (RUN.equals(verb) && name.indexOf('.') > 0 || START.equals(verb)) {
+        /*
+         * RUN takes a file at the prompt itself, START a command, and a Unix's open a file or a folder: the machine
+         * says when it knows none of them.
+         */
+        if (RUN.equals(verb) && name.indexOf('.') > 0 || START.equals(verb)
+                || OPEN.equals(verb) && !this.osSkin.frames()) {
             return false;
         }
         push(ShellViewTexts.NO_SUCH_PROGRAM.with(name, RUN), CliStyle.ERROR);

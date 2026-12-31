@@ -5,27 +5,32 @@ icon: jsc:monitor
 ---
 # Avisos e a Central de Ações
 
-Um aviso é um recado que a área de trabalho ou um programa manda para você. O Frames tem três tipos, e cada um pede uma coisa diferente. A caixa de diálogo espera você responder. O balão diz uma coisa só e some sozinho. E o toast é o balão do Frames 10.
+Um aviso é um recado que a área de trabalho ou um programa manda para você. Existem dois tipos. A caixa de diálogo espera você responder: é um erro, uma pergunta ou a escolha de com qual programa abrir, e fica no meio da tela, em cima de tudo. O outro tipo diz uma coisa só e some sozinho depois de 9 segundos, e cada edição mostra do seu jeito.
 
-A {{table}} mostra os três.
+A {{table}} mostra como cada edição avisa.
 
-Table: Os tipos de aviso
+Table: Os avisos de cada edição
 
-| Tipo | O que faz | Onde aparece |
+| Edição | O que aparece | Onde |
 | --- | --- | --- |
-| Caixa de diálogo | Espera você responder: um erro, uma pergunta, ou a escolha de com qual programa abrir. | No meio da tela, em cima de tudo. |
-| Balão | Diz uma coisa e some sozinho depois de 9 segundos. | Em cima da área de status da barra de tarefas, em todas as edições menos no Frames 10. |
-| Toast | É o balão do Frames 10. | Num canto da tela, só no Frames 10. |
+| Frames 95 | Uma janelinha com "OK". Esta não some sozinha: ela espera você. | No meio da tela. |
+| Frames XP | Um balão amarelo-claro, com um bico. | Em cima da área de status da barra de tarefas. |
+| Frames 7 | Um balão branco, com a figura do programa. | Em cima da área de status da barra de tarefas. |
+| Frames 10 | Um toast: um cartão escuro com os botões "Abrir" e "Dispensar". | Na borda direita, em cima da barra. |
+| Frames 11 | Um cartão com o nome do programa no alto, escuro quando o modo escuro está ligado. | Na direita, solto do canto. |
+| Frames 12 | Um painel nas cores do Autopilot. | Na direita, em cima da barra. |
+
+O Frames Server 2003 usa o balão do Frames XP, e o Server 2008, o do Frames 7.
 
 ## Caixas de diálogo
 
 Uma caixa de erro tem o título "Erro". Uma pergunta tem os botões "Sim" e "Não", e um recado simples tem só "OK". Se você clicar fora da caixa, o computador apita e ela continua lá. O [[Esc]] fecha a caixa sem dizer sim, e o [[Enter]] confirma.
 
-## Balões
+## O que um aviso diz
 
-O balão toca o som de aviso quando aparece, a não ser que as Horas de silêncio estejam ligadas. Alguns oferecem alguma coisa: clique num desses e o programa de que ele fala abre. A {{table}} mostra alguns que você pode ver.
+O aviso toca um som quando aparece, a não ser que as Horas de silêncio estejam ligadas. Alguns oferecem alguma coisa: clique num desses, ou no "Abrir" dele, e o programa de que ele fala abre. A {{table}} mostra alguns que você pode ver.
 
-Table: Alguns balões
+Table: Alguns avisos
 
 | Título | O que ele diz |
 | --- | --- |
@@ -70,10 +75,10 @@ Com as Horas de silêncio ligadas, os avisos param de pular na tela: eles vão d
 > Uma caixa no meio da tela que espera você responder.
 
 > [!DEFINE] balão
-> Uma caixinha em cima da área de status da barra de tarefas, que some sozinha depois de 9 segundos.
+> Uma caixinha em cima da área de status da barra de tarefas do Frames XP e do Frames 7, que some sozinha depois de 9 segundos.
 
 > [!DEFINE] toast
-> O balão do Frames 10, que aparece num canto da tela.
+> O aviso do Frames 10: um cartão escuro na borda direita da tela.
 
 > [!DEFINE] Horas de silêncio
 > A opção que impede os avisos de pular na tela. Eles continuam indo para a lista.

@@ -54,7 +54,11 @@ public final class NetworkServicesClientTests {
                 .thenWaitUntil(() -> manager(ctx) != null, SCREEN_WAIT, "the Network Manager to open")
                 .then(SETTLE * 4, () -> manager(ctx).revealTab("services"))
                 .thenWaitUntil(() -> manager(ctx).servicesReady(), SCREEN_WAIT,
-                        "the Services tab to hear from the Mainframe")
+                        "the Services page to hear from the Mainframe")
+                .then(2, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(SETTLE * 6, "all-services")
+                // The engine that plans the network's work has a page of its own past them.
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).pointOf("engine")))
                 // The advancements of building the machine would cover the window's right end in the pictures.
                 .then(2, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SETTLE, "services")

@@ -1,6 +1,7 @@
 {
  "frames": 96,
  "millis": 90,
+ "story": true,
  "plate": "PREINSTALLER",
  "ports": [
   {

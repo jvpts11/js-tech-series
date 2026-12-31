@@ -40,6 +40,7 @@ import static dev.jstech.computers.client.DockStationTexts.EMPTY;
 import static dev.jstech.computers.client.DockStationTexts.EMPTY_DISK;
 import static dev.jstech.computers.client.DockStationTexts.FULL_PERCENT;
 import static dev.jstech.computers.client.DockStationTexts.HOST;
+import static dev.jstech.computers.client.DockStationTexts.HOST_OFF;
 import static dev.jstech.computers.client.DockStationTexts.INSTALLS;
 import static dev.jstech.computers.client.DockStationTexts.LETTERED;
 import static dev.jstech.computers.client.DockStationTexts.LINKED;
@@ -130,8 +131,9 @@ public class DockStationScreen extends AbstractComputerScreen<DockStationMenu> {
         final int dim = JsTechTheme.dim();
         small(g, GameText.resolve(HOST), DockLayout.LABEL_X, DockLayout.HOST_Y, dim);
         final String host = dock.hostName();
-        small(g, host.isEmpty() ? GameText.resolve(NO_HOST) : host,
-                DockLayout.CONTROL_X, DockLayout.HOST_Y, host.isEmpty() ? dim : JsTechTheme.text(), DockLayout.RIGHT);
+        final boolean up = dock.hostUp();
+        small(g, host.isEmpty() ? GameText.resolve(NO_HOST) : up ? host : GameText.resolve(HOST_OFF.with(host)),
+                DockLayout.CONTROL_X, DockLayout.HOST_Y, up ? JsTechTheme.text() : dim, DockLayout.RIGHT);
         for (int row = 0; row < DockLayout.ROWS; row++) {
             drawRow(g, dock, row, mouseX, mouseY);
         }

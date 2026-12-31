@@ -23,7 +23,7 @@ another computer or another network, and players make sites that browsers of eve
   while it has none (unreachable from outside until one returns); the address goes back to the server when the network
   disappears ([Computers](computers.md)).
 - The Network Manager's Addresses page lists every computer's given name, hostname, IPv4 and IPv6 and how it got them,
-  under a top line with the network's own: "This network: ores.com · 203.0.113.24 · 2001:db8:68:24::/64 · inside
+  under a top line with the network's own: "This network: mesa-works.com · 203.0.113.24 · 2001:db8:68:24::/64 · inside
   10.24.0.0/16".
 
 ## Names
@@ -39,10 +39,10 @@ another computer or another network, and players make sites that browsers of eve
   Network names are unique on the server, so the server is that domain's registry: creating or renaming a network with
   a taken name is refused, and renaming a network renames its domain.
 - **A network's own domains**: in the Network Manager, Addressing, DNS, Add domain, any name and any ending
-  (`oresnetwork.com`) but the `.com` another network has by its name, with no purchase and no registry; the network's
+  (`mesa.shop`) but the `.com` another network has by its name, with no purchase and no registry; the network's
   DNS on its Mainframe answers for it, seen by the network itself and its federated networks only. Its computers are
   named under it one by one, or all at once with "name every computer under this domain"
-  (`mine-computer.oresnetwork.com` is then also `mine-computer.ores.com`); aliases are CNAMEs. The bare own domain
+  (`mine-computer.mesa-works.com` is then also `mine-computer.mesa.shop`); aliases are CNAMEs. The bare own domain
   answers as the network's `<name>.com` until the owner points it elsewhere. `www` is a site's name, a CNAME to the
   server that hosts it; a server holds several sites by name (virtual hosts), and a name opens in a browser only where a
   web server answers.
@@ -89,20 +89,43 @@ another computer or another network, and players make sites that browsers of eve
   every portable its family's (Safaro on qOS, Chromo on Droidix, Internet Expedition on Frames Pocket). Each draws
   pages with its time's look (a grey background and a serif type in the Vintage, clean
   in the modern ones). Pages are a simple HTML (headings, paragraphs, links, images, forms) served by Σ# programs, so
-  players make sites for their networks.
+  players make sites for their networks. Each has the menus, the tabs, the history and the bookmarks it had in its day,
+  saves a page, prints it and shows its source. Its start page lists only sites that answer, on this network and on
+  the federated ones, and **Doodle**, every network's search engine, finds them by their words.
+- **A page has a look of its own**, written as on the web: a `.css` file it asks for, a `<style>` in it, or a `style` on
+  one element. It gives colours, gradients, pictures behind things, borders, room, widths, sizes of text, rows, grids and
+  tables. **What a browser shows of it grows with the years**: Mosaik keeps where things stand and their sizes, with no
+  colour; Netscope and Internet Expedition know the colours of the old tags, coloured tables and a repeated ground, and
+  read no style sheet; from Fireferret on, and on the portables, everything. A page stays readable in all of them, and one
+  that says nothing of how it looks is drawn as its browser draws any.
+- **A page's pictures** are an item's or a block's own (`item:`, `block:`), or a `.pix` file of its server. A browser
+  fetches the sheets before the page is shown and the pictures after it, and asks only for what it knows. A picture file
+  is drawn in the computers' one palette in Paint, or brings a palette of its own, up to 255 colours, as the ready-made
+  sites' do; Paint opens both.
+- Two of a page's pixels are one point of the screen, so a window as wide as the desktop is about a thousand pixels wide,
+  as a real one was. A width counts the border and the room inside it.
 - **Midsoft Blazar**, the Blazor of Σ#: components in `.blz` files, the browser's simple HTML mixed with Σ# (`@page
   "/items"`, `@foreach`, `@if`, `@onclick`, form binding, a `@code { }` block). It runs on the server, as Blazor Server
   does: the page lives in the server program, the browser shows its result and sends the clicks back, so the browser
   needs no language of its own. A "Blazar Web App" template in Virtual Studio; `sigma build` compiles the site, which
   installs on the server as a service. A Blazar page sees the network (its stock, its machines, its Operations): a
-  factory's dashboard, or a network's shop.
+  factory's dashboard, or a network's shop. A site's style sheets and pictures are built into it and served by their
+  names. A new project comes with a `Site.css`; Virtual Studio shows a sample of each colour beside its line, and a preview
+  of one of the site's pages as the sheet is written.
 - **A site weighs on its server**: the web server is a process whose memory is a base, its cached pages and a session
   for every browser connected (as Blazor Server's circuits), and whose processor time goes by request and by Σ#
   page; past its limit it answers "503 Service Unavailable" ([Programs](programs.md)).
-- **Ready-made websites**, found in the world on their era's media: a personal homepage with animated pictures and a
+- **What a request makes is Blazar's to free**: the writer a page is rendered through, the form read and every text put
+  together on the way go once the request is answered and nothing in the site holds them, so a site answers for as long
+  as it is up. It is the one program whose author does not free what it makes; every other frees it with `dispose`
+  ([Σ and Σ#](sigma.md)).
+- **Ready-made websites**, found in the world on their era's media: a personal homepage with a ground of stars and a
   hit counter (Vintage), a portal and a bulletin board (Legacy), a blog and a wiki (Transition), a shop, a status
-  dashboard and a mirror's front page (Standard on). Put on a server, the site comes up at once with sample content to
-  edit ([Survival](survival.md)).
+  dashboard, a mirror's front page and the TOP500 (Standard on). Each has the look of its time: the first three by the
+  tags of their day, the rest by a style sheet. Put on a server, the site comes up at once with sample content to edit
+  ([Survival](survival.md)). What visitors write in the homepage, the board, the blog and the wiki, and their votes in
+  the portal's poll, are kept in files in the site's folder, and are there when it starts again; Setup run again over a
+  site writes it anew and keeps them.
 
 ## Tools
 

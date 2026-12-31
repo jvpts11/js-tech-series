@@ -12,6 +12,7 @@ import dev.jstech.computers.api.client.TerminalProgram;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.core.gui.TextScreen;
+import java.nio.file.Path;
 import java.util.List;
 
 /** Another mod's terminal program (computers/docs/design/api.md), run as this mod's own that draw their screens. */
@@ -61,6 +62,11 @@ public final class AddonTerminalKeys implements TtyEditor.IKeys {
     @Override
     public boolean wheeled(final TtyEditor editor, final double delta) {
         return program.scrolled(new Glass(this, editor), delta);
+    }
+
+    @Override
+    public void filesDropped(final TtyEditor editor, final List<Path> files) {
+        program.filesDropped(new Glass(this, editor), files);
     }
 
     @Override

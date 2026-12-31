@@ -38,6 +38,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +52,7 @@ import java.util.Locale;
  * notification area draws from, the disks, the processor, and the network link.
  */
 @PaletteHolder
-public final class TaskManagerApp implements IDesktopApp {
+public final class TaskManagerApp implements IDesktopApp, ITaskManager {
 
     /** The shape this window takes, decided by the desktop it opened on. */
     private enum Form { CLOSE_BOX, LUNA, MODERN, PLASMA, GNOME }
@@ -516,6 +517,14 @@ public final class TaskManagerApp implements IDesktopApp {
         if (!OPEN.contains(this)) {
             OPEN.add(this);
         }
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("page", () -> this.page, told -> this.page = Math.max(0, told))
+                .number("selected", () -> this.selected, told -> this.selected = told)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
+        this.procs.shares(fields);
     }
 
     @Override
@@ -984,10 +993,15 @@ public final class TaskManagerApp implements IDesktopApp {
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.GPU_3D), x, row, skin.dim());
         history(g, x, row + 8, w, graphH, gpuHistory, 100);
         row += graphH + 10;
-        // The card's engines as Frames 10 and 11 show them: drawing on 3D, mining on Compute, the other two idle.
+        // The card's engines as Frames 10 and 11 show them, what is copied to it and the video it decodes among them.
+        final ProcessTablePayload.Totals said = procs.totals();
+        final ProcessTablePayload.Engines working = said == null ? ProcessTablePayload.Totals.NONE.engines()
+                : said.engines();
         final TextKey[] engines = {TaskManagerTexts.GPU_3D, TaskManagerTexts.GPU_COPY,
             TaskManagerTexts.GPU_VIDEO_DECODE, TaskManagerTexts.GPU_COMPUTE};
-        final int[] engineLoads = {gpu.drawingLoad(), 0, 0, gpu.computeLoad()};
+        final int[] engineLoads = {gpu.drawingLoad(), Math.ceilDiv(working.copy(), 10),
+            Math.max(Math.ceilDiv(working.decode(), 10), MediaPlayerApp.playsFilm(host) ? TaskMachine.FILM_DECODED : 0),
+            gpu.computeLoad()};
         final int engineW = (w - 9) / engines.length;
         for (int i = 0; i < engines.length; i++) {
             final int ex = x + i * (engineW + 3);
@@ -1396,9 +1410,12 @@ public final class TaskManagerApp implements IDesktopApp {
     /** A button in the skin's own shape, greyed when the action behind it cannot run. */
     private void button(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                         final int h, final TextKey key, final boolean enabled) {
-        final boolean hot = enabled && lastMouseX >= x && lastMouseX < x + w
-                && lastMouseY >= y && lastMouseY < y + h;
-        skin.button(g, font, x, y, w, h, "", hot, false, false);
+        if (enabled) {
+            skin.button(g, font, x, y, w, h, "", lastMouseX >= x && lastMouseX < x + w && lastMouseY >= y
+                    && lastMouseY < y + h, false, false);
+        } else {
+            skin.deadButton(g, x, y, w, h);
+        }
         final String label = GameText.resolve(key);
         final int tw = Texts.smallWidth(font, label);
         Texts.small(g, font, label, x + (w - tw) / 2, y + (h - 7) / 2, enabled ? skin.text() : skin.dim());
@@ -1652,6 +1669,20 @@ public final class TaskManagerApp implements IDesktopApp {
                     : new int[] {x + 66, y + (page == 0 ? 51 : 25), w - 74, h - (page == 0 ? 55 : 29)};
             case GNOME -> page == 0 ? new int[] {x + 4, y + 25, w - 8, h - 29} : null;
         };
+    }
+
+    /** Delete ends what is picked, as the button does. */
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (key != GLFW.GLFW_KEY_DELETE || !canEnd()) {
+            return false;
+        }
+        if (listsProcesses() && procs.ready()) {
+            procs.endSelected(false);
+        } else {
+            endSelected();
+        }
+        return true;
     }
 
     @Override

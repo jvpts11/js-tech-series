@@ -49,13 +49,13 @@ class SgdbCommandTest {
         this.computer = new Fake();
         this.computer.files.put("Plant.sgs", PLANT);
         this.computer.installed.add(new ICliComputer.ProgramInfo("sgsc", SigmaCommands.COMPILER));
-        this.shell.run("sgsc --debug Plant.sgs", this.computer);
+        this.built("sgsc --debug Plant.sgs");
     }
 
     @Test
     void sgdb_isNoCommandUntilTheCompilerIsInstalled() {
         this.computer.installed.clear();
-        assertTrue(this.said("sgdb Plant.asm").contains("command not found"));
+        assertTrue(this.said("sgdb Plant.asm").contains("Bad command or file name"));
     }
 
     @Test
@@ -109,7 +109,7 @@ class SgdbCommandTest {
 
     @Test
     void sgdb_onAListingWithoutLinesSaysHowToBuildOne() {
-        this.shell.run("sgsc Plant.sgs", this.computer);
+        this.built("sgsc Plant.sgs");
         assertTrue(this.said("sgdb Plant.asm").contains("Plant.asm has no lines for the debugger: build it with sgsc"
                 + " --debug"));
     }
@@ -118,6 +118,13 @@ class SgdbCommandTest {
     void sgdb_onAFileThatIsNoListingRefusesIt() {
         assertTrue(this.said("sgdb Plant.sgs").contains("Plant.sgs is not a listing a machine runs"));
         assertNull(this.shell.run("sgdb Plant.sgs", this.computer).started());
+    }
+
+    /* Runs a line that builds, to the end of its build. */
+    private void built(final String line) {
+        if (this.shell.run(line, this.computer).started() instanceof SigmaBuildRun<?> build) {
+            build.doneNow();
+        }
     }
 
     private ITtyProcess sgdb() {

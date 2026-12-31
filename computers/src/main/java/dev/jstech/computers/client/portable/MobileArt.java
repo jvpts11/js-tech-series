@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.gui.IconFit;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableModel;
@@ -17,9 +18,9 @@ import dev.jstech.core.palette.Palettes;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The pictures the portables' systems are drawn with, as the K0.11 pages drew them, each kept at twice the GUI's
- * pixels: the apps' icons in each family's look, the wallpapers, each device's face held up and its start picture,
- * Droidix's robot; and the small glyphs drawn mark by mark.
+ * The pictures the portables' systems are drawn with: the apps' icons in each family's look, each kept at the few
+ * texels it is drawn of; the wallpapers, each device's face held up and its start picture, kept at twice the GUI's
+ * pixels; Droidix's robot; and the small glyphs drawn mark by mark.
  */
 @PaletteHolder
 public final class MobileArt {
@@ -169,20 +170,27 @@ public final class MobileArt {
 
     /** The look of an app's icon: Frames Pocket's, each qOS's, each Droidix's. */
     public enum IconStyle {
-        FRAMES_POCKET("fp", 16),
-        QOS_2007("q_t", 22),
-        QOS_2013("q_s", 22),
-        QOS_2017("q_a", 22),
-        DROIDIX_2009("d_t", 20),
-        DROIDIX_2014("d_s", 20),
-        DROIDIX_2019("d_a", 22);
+        FRAMES_POCKET("fp", 16, false),
+        QOS_2007("q_t", 22, true),
+        QOS_2013("q_s", 22, true),
+        QOS_2017("q_a", 22, true),
+        DROIDIX_2009("d_t", 20, false),
+        DROIDIX_2014("d_s", 20, false),
+        DROIDIX_2019("d_a", 22, true);
 
         private final String folder;
         private final int size;
+        private final boolean tile;
 
-        IconStyle(final String folder, final int size) {
+        /* How many texels a side a tile has, a drawing with none, and what shows of the latter. */
+        private static final int TILE = 20;
+        private static final int LOOSE = 16;
+        private static final int LOOSE_SHOWS = 14;
+
+        IconStyle(final String folder, final int size, final boolean tile) {
             this.folder = folder;
             this.size = size;
+            this.tile = tile;
         }
 
         /** The look {@code system} draws its icons in. */
@@ -200,9 +208,17 @@ public final class MobileArt {
             return folder;
         }
 
-        /** How wide and tall its icons are, in GUI pixels; their textures have twice that. */
+        /** How wide and tall the place of one of its icons is, in GUI pixels. */
         public int size() {
             return size;
+        }
+
+        /** Draws the icon called {@code name} in a place {@code place} pixels square at {@code (x, y)}. */
+        void draw(final MobileCanvas c, final String name, final float x, final float y, final float place) {
+            final int texels = tile ? TILE : LOOSE;
+            final float side = IconFit.side(place, texels, tile ? TILE : LOOSE_SHOWS);
+            final float in = (place - side) / 2;
+            c.picture(icon(this, name), texels, texels, x + in, y + in, side, side);
         }
     }
 }

@@ -60,6 +60,8 @@ public final class GridPainter<S> {
     public static final int GAME_CELL_HEIGHT = 9;
     /** How many rows of the game's letters are above their baseline. */
     private static final int GAME_BASELINE = 7;
+    /** How many rows they take in all, the one some go below it among them. */
+    private static final int GAME_LETTERS = 8;
     /** Where a colour's alpha starts, in its bits. */
     private static final int ALPHA_SHIFT = 24;
 
@@ -102,7 +104,7 @@ public final class GridPainter<S> {
             for (final K row : rows) {
                 final List<IGridPiece<S>> pieces = worked.computeIfAbsent(row,
                         key -> layout(gameFont, spansOf.apply(row)));
-                pieces(g, gameFont, pieces, x, at, pitch, colourOf, pose);
+                pieces(g, gameFont, pieces, x, at, pitch, 0, colourOf, pose);
                 at += pitch;
             }
         });
@@ -113,7 +115,19 @@ public final class GridPainter<S> {
                          final int y, final int pitch, final ToIntFunction<S> colourOf, final int ground) {
         forgetIfReloaded();
         final Matrix4f pose = g.pose().last().pose();
-        g.drawManaged(() -> pieces(g, gameFont, layout(gameFont, row), x, y, pitch, colourOf, pose));
+        g.drawManaged(() -> pieces(g, gameFont, layout(gameFont, row), x, y, pitch, 0, colourOf, pose));
+    }
+
+    /**
+     * One such row with its letters in the middle of its height, for a row whose cells have grounds of their own: at the
+     * top of theirs, letters touch the edge of it. Box lines and blocks fill the whole of it all the same.
+     */
+    public void drawMiddled(final GuiGraphics g, final Font gameFont, final List<GridSpan<S>> row, final int x,
+                            final int y, final int pitch, final ToIntFunction<S> colourOf) {
+        forgetIfReloaded();
+        final Matrix4f pose = g.pose().last().pose();
+        final int down = font == null ? Math.max(0, (pitch - GAME_LETTERS) / 2) : 0;
+        g.drawManaged(() -> pieces(g, gameFont, layout(gameFont, row), x, y, pitch, down, colourOf, pose));
     }
 
     /** The pieces a row is drawn as, in order across it. */
@@ -122,9 +136,10 @@ public final class GridPainter<S> {
     }
 
     private void pieces(final GuiGraphics g, final Font gameFont, final List<IGridPiece<S>> row, final int x,
-                        final int y, final int pitch, final ToIntFunction<S> colourOf, final Matrix4f pose) {
+                        final int y, final int pitch, final int down, final ToIntFunction<S> colourOf,
+                        final Matrix4f pose) {
         // The text sits on the cell font's baseline, so the top of the cell font's glyphs is the top of the row.
-        final int textY = y + (font == null ? 0 : font.baseline() - GAME_BASELINE);
+        final int textY = y + down + (font == null ? 0 : font.baseline() - GAME_BASELINE);
         for (final IGridPiece<S> piece : row) {
             final int colour = opaque(colourOf.applyAsInt(piece.style()));
             switch (piece) {

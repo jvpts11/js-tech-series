@@ -411,8 +411,8 @@ final class ExplorerHome {
         for (final DiskFilesPayload.WireVolume drive : drives) {
             final String name = drive.letter().isEmpty() ? GameText.resolve(drive.label())
                     : GameText.resolve(drive.label()) + " (" + drive.letter() + ":)";
-            (drive.removable() ? removable : fixed).add(new Place(name, GameText.resolve(drive.removable()
-                    ? FilesTexts.REMOVABLE_DRIVE : FilesTexts.LOCAL_DISK_KIND), drive.key(), drive.icon(), null));
+            (drive.removable() ? removable : fixed).add(new Place(name, GameText.resolve(FilesTexts.kindOf(drive)),
+                    drive.key(), drive.icon(), null));
         }
         final List<Place> network = networkName.isEmpty() ? List.of() : List.of(new Place(
                 GameText.resolve(NETWORK_DRIVE_NAME.with(networkName)), GameText.resolve(NETWORK_DRIVE),

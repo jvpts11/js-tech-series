@@ -27,7 +27,7 @@ Table: O Slurry no prompt
 | sbatch weather [dias] [--on nome] | Manda uma previsão do tempo para esse tanto de dias. Sem o número, são cinco dias, com 8 nós ([](jsc:weather_forecasts)). |
 | sbatch hpl [--on nome] | Manda o LINPACK. |
 | sbatch seismic <survey> [--on nome] | Faz a imagem de um levantamento, pelo número dele. |
-| sbatch train <model> <dataset> [nodes] [--on nome] | Treina um modelo com um dataset, pelos caminhos dos arquivos deles. Usa 16 nós, se você não disser outro número. |
+| sbatch train <model> <dataset> [nodes] [--on nome] | Treina um modelo com um dataset, em 16 nós, se você não disser outro número. O modelo vai pelo nome, esteja o arquivo dele onde estiver na rede, e o dataset pelo caminho do arquivo no computador em que você digita. |
 | squeue | Lista todos os trabalhos: o número, o tipo, os nós, o estado, o tempo e no que cada um trabalha. |
 | scancel <job> | Cancela um trabalho. |
 
@@ -55,11 +55,16 @@ Um trabalho retido guarda o lugar e o que já fez, e quando é liberado continua
 
 ## Se algo der errado
 
-> [!PROBLEM] O sbatch diz que o trabalho não foi aceito, por falta de nós ou por não ter em que trabalhar.
-> A máquina tem menos nós do que o trabalho precisa, ou não existe um levantamento com esse número. Mande para uma máquina maior com --on, ou coloque mais nós.
+Quando um trabalho não é aceito, o sbatch diz que o envio falhou e por quê, e o Gerenciador de Cluster dá o mesmo motivo.
 
-> [!PROBLEM] O sbatch diz que nenhum nó da máquina está no ar.
+> [!PROBLEM] O motivo começa com "Nós necessários".
+> A máquina tem menos nós do que o trabalho precisa, ou menos nós ligados, e a linha mostra quantos são de cada. Mande para uma máquina maior com --on, coloque mais nós, ou peça menos: uma previsão com menos dias, um treino em menos nós.
+
+> [!PROBLEM] O motivo é que nenhum nó da máquina está no ar.
 > O LINPACK mede a máquina como ela está, e não há nada rodando nela. Ligue os nós, e confira se cada um tem um sistema.
+
+> [!PROBLEM] Um treino não é aceito.
+> Não há um modelo com esse nome na rede, ou não há um dataset nesse caminho do seu computador. Também pode ser que o modelo já tenha aprendido esse dataset inteiro, e aí faltam amostras novas nele. E o mesmo modelo com o mesmo dataset não entra duas vezes enquanto o primeiro trabalho espera ou roda.
 
 > [!PROBLEM] O comando não existe.
 > O computador não roda Linux, ou está sem o pacote slurry. Instale pelo Mirror, ou pelo pendrive dele ([](jsc:programs)).

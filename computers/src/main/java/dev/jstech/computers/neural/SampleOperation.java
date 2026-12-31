@@ -210,9 +210,13 @@ public final class SampleOperation implements INetworkOperation {
 
     @Override
     public OperationRecord toRecord() {
-        return new OperationRecord(operationId, OperationRecord.TYPE_SAMPLE, key, demand, sampled, status, priority,
-                List.of(new OperationRecord.MoveRow(source.isEmpty() ? "network" : source, sampled, path)),
-                List.of(), 0L, 0L, cause);
+        // The days of a stock and the plans of a database are no items: their row says what was read.
+        final String about = AiStatements.about(kind, item);
+        return new OperationRecord(operationId, OperationRecord.TYPE_SAMPLE, key, Math.max(demand, sampled), sampled,
+                status, priority, List.of(new OperationRecord.MoveRow(source.isEmpty() ? "network" : source, sampled,
+                path)), List.of(), 0L, 0L, cause, "", "", about)
+                .withQuery(AiStatements.sample(kind, item, demand, kind == DatasetFile.Kind.ITEMS ? source : "",
+                        path));
     }
 
     @Override

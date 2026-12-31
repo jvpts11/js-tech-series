@@ -1,0 +1,47 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:graphics_chip_standard_terascale"
+    },
+    {
+      "count": 1,
+      "item": "jsc:memory_chip_standard"
+    },
+    {
+      "count": 2,
+      "item": "jsc:tantalum_capacitor"
+    },
+    {
+      "count": 4,
+      "item": "jsc:ceramic_capacitor"
+    },
+    {
+      "count": 2,
+      "item": "jsc:inductor"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_standard"
+    },
+    {
+      "count": 1,
+      "tag": "c:plates/aluminium"
+    },
+    {
+      "count": 1,
+      "item": "jsc:case_fan_standard"
+    },
+    {
+      "count": 1,
+      "tag": "c:nuggets/gold"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:gpu_flarepro_2270"
+    }
+  ]
+}

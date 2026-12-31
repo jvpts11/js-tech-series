@@ -14,7 +14,7 @@ Se quiser ver o plano inteiro antes de pedir, com cada passo e o que está falta
 ## Na janela Rede
 
 1. Abrir a janela Rede na área de trabalho do computador e ir para a aba Crafting. Ela lista tudo o que os padrões da rede sabem fazer.
-2. Dar um clique duplo no item, ou selecionar ele e apertar Craftar nos detalhes, ou ainda apertar [[C]]. Isso abre a janelinha do craft, que já pede o plano na hora.
+2. Dar um clique duplo no item, ou selecionar ele e apertar Craftar nos detalhes, ou ainda apertar [[Ctrl+Shift+C]]. Isso abre a janelinha do craft, que já pede o plano na hora.
 3. Digitar a quantidade, ou mudar pelos botões, de 1 a 99.999 itens.
 4. Olhar o plano: o ingrediente em vermelho é o que a rede tem de menos, e uma linha embaixo diz como isso se resolve.
 5. Apertar Craftar para fazer tudo, ou Parcial para fazer só o que dá agora.

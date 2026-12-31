@@ -45,10 +45,10 @@ Table: O que vai em cada porta
 
 | Porta | O que ela recebe |
 | --- | --- |
-| Entrada de Líquido | Água Fria, um millibucket por segundo para cada quilowatt que ele consome |
+| Entrada de Líquido | Água Fria, um millibucket por segundo para cada quilowatt que ele consome. Para começar, use um balde de água nela |
 | Saída de Líquido | Devolve essa água como Água Quente. Um Dry Cooler ou uma Torre de Resfriamento esfria ela de novo, e os processadores maiores precisam de mais de um ([](jsc:liquid_cooling)) |
 | Entrada de Energia | Energia |
-| Entrada de Gás | 60 mB de hélio, uma vez só: é a mistura do refrigerador, e ela fica dentro dele. Quem faz o hélio, devagar, é a Unidade de Separação de Ar ([](jsc:chemistry_machines)) |
+| Entrada de Gás | 60 mB de hélio, uma vez só: é a mistura do refrigerador, e ela fica dentro dele. Quem faz o hélio, devagar, é a Unidade de Separação de Ar ([](jsc:chemistry_machines)). Ele chega por um cano ou num Cilindro de Gás: agachado, use o cilindro na porta para esvaziar ele ali |
 | Porta de Dados | Um Cabo HBW ou um cabo de fibra da sua rede |
 
 ## Gelando ele

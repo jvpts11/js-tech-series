@@ -39,8 +39,8 @@ public record PrintedDocument(String title, String from, String program, String 
     public static final int MAX_PAGE_CHARS = 4096;
     /** The most characters of a title, a machine's or a program's name. */
     public static final int MAX_NAME = 64;
-    /** The most characters of a picture as Paint saves it: a picture is a file, and holds no more than one. */
-    public static final int MAX_PICTURE = StoredFile.MOST_CHARS;
+    /** The most characters of a picture as Paint saves it, which a sheet of paper carries with it. */
+    public static final int MAX_PICTURE = StoredFile.PART_CHARS;
     /** A sheet with nothing on it. */
     public static final PrintedDocument EMPTY = new PrintedDocument("", "", "", "", List.of(""), "", "");
 

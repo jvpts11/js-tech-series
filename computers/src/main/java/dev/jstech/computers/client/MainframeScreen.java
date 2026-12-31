@@ -31,6 +31,9 @@ import org.jetbrains.annotations.Nullable;
 public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
 
     private static final int PARTITIONS = 2;
+    /* Where the processors' seats begin among the menu's, after the board's and the supply's. */
+    private static final int FIRST_CPU_SLOT = 2;
+    private static final int FIRST_RAM_SLOT = FIRST_CPU_SLOT + MainframeBlockEntity.CPU_SLOTS;
     private static final int LEGEND_PAD = 4;
     private static final int LEGEND_LAMP = 3;
     private static final int LEGEND_LAMP_Y = 6;
@@ -79,6 +82,9 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
             return;
         }
         for (int partition = 0; partition < PARTITIONS; partition++) {
+            if (!shown(partition)) {
+                continue;
+            }
             final int colour = partitionColour(partition);
             for (final Box frame : MainframeLayout.partitionFrames(geometry(), partition)) {
                 final int x0 = x + frame.x();
@@ -108,10 +114,16 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
             final int left = leftPos + strip.x();
             final int top = topPos + strip.y();
             JsTechTheme.panel(g, left, top, strip.w(), strip.h());
-            final String[] roles = {GameText.resolve(AssemblyTexts.PARTITION_MAINFRAME),
-                GameText.resolve(AssemblyTexts.STANDBY)};
+            // The one with a processor is the Mainframe: pulled out of partition 0, the other has the work by itself.
+            final int main = mainPartition();
+            final String mainframe = GameText.resolve(AssemblyTexts.PARTITION_MAINFRAME);
+            final String standby = GameText.resolve(AssemblyTexts.STANDBY);
+            final String[] roles = main == 0 ? new String[] {mainframe, standby} : new String[] {standby, mainframe};
             int cx = left + LEGEND_PAD;
             for (int partition = 0; partition < PARTITIONS; partition++) {
+                if (!shown(partition)) {
+                    continue;
+                }
                 final int colour = partitionColour(partition);
                 g.fill(cx, top + LEGEND_LAMP_Y, cx + LEGEND_LAMP, top + LEGEND_LAMP_Y + LEGEND_LAMP, colour);
                 cx += LEGEND_LAMP + LEGEND_GAP;
@@ -127,8 +139,10 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
         final int ry = topPos + row.y();
         JsTechTheme.panel(g, rx, ry, row.w(), row.h());
         JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.FAILOVER), rx + 3, ry + 3, JsTechTheme.dim());
-        JsTechTheme.textSRight(g, font, GameText.resolve(AssemblyTexts.NPAR.with(1)), rx + row.w() - 3, ry + 3,
-                partitionColour(1));
+        final int other = 1 - mainPartition();
+        JsTechTheme.textSRight(g, font, GameText.resolve(standsBy() ? AssemblyTexts.NPAR.with(other)
+                : AssemblyTexts.NONE.text()), rx + row.w() - 3, ry + 3,
+                standsBy() ? partitionColour(other) : JsTechTheme.dim());
     }
 
     @Override
@@ -163,11 +177,6 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
 
     @Override
     protected List<Readout> readouts() {
-        final int net = menu.networkState();
-        final String network = net == MainframeBlockEntity.NET_STATE_CONFLICT ? GameText.resolve(AssemblyTexts.CONFLICT)
-                : net == MainframeBlockEntity.NET_STATE_LINKED ? GameText.resolve(AssemblyTexts.LINKED) : "--";
-        final int networkColour = net == MainframeBlockEntity.NET_STATE_CONFLICT ? JsTechTheme.red()
-                : net == MainframeBlockEntity.NET_STATE_LINKED ? JsTechTheme.accent() : JsTechTheme.dim();
         return List.of(
                 new Readout(GameText.resolve(AssemblyTexts.CAPACITY),
                         JsTechTheme.fmt(menu.capacity()) + " " + GameText.resolve(AssemblyTexts.ITEMS_PER_TICK),
@@ -178,8 +187,17 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
                 new Readout(GameText.resolve(AssemblyTexts.RAM_BUFFER),
                         JsTechTheme.fmt(menu.ramBuffer()) + " " + GameText.resolve(AssemblyTexts.ITEMS),
                         JsTechTheme.text()),
-                new Readout(GameText.resolve(AssemblyTexts.NETWORK), network, networkColour),
-                drawReadout(menu.powerShown(), menu.psu()), tempReadout(menu.thermal()));
+                networkReadout(), drawReadout(menu.powerShown(), menu.psu()), tempReadout(menu.thermal()));
+    }
+
+    /** Whether it is on a network, and whether that one is contested. */
+    protected final Readout networkReadout() {
+        final int net = menu.networkState();
+        final String network = net == MainframeBlockEntity.NET_STATE_CONFLICT ? GameText.resolve(AssemblyTexts.CONFLICT)
+                : net == MainframeBlockEntity.NET_STATE_LINKED ? GameText.resolve(AssemblyTexts.LINKED) : "--";
+        return new Readout(GameText.resolve(AssemblyTexts.NETWORK), network,
+                net == MainframeBlockEntity.NET_STATE_CONFLICT ? JsTechTheme.red()
+                        : net == MainframeBlockEntity.NET_STATE_LINKED ? JsTechTheme.accent() : JsTechTheme.dim());
     }
 
     /* A Hyperdome's strip says its partitions instead; its operations read in the Operations log. */
@@ -211,7 +229,7 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
      * Each queue's speed: the processor's, then each graphics card's or linked pair's in its cage, one that holds its
      * queue in amber.
      */
-    private List<Component> queueLines() {
+    protected final List<Component> queueLines() {
         if (menu.parallelQueues() <= 0) {
             return List.of();
         }
@@ -236,6 +254,24 @@ public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
     private boolean hyperdome() {
         final String picture = menu.cabinetPicture();
         return picture != null && picture.contains("hyperdome");
+    }
+
+    /* Whether a Hyperdome says the partition {@code partition}: the Mainframe's always, the other once it is set up. */
+    private boolean shown(final int partition) {
+        return partition == mainPartition() || standsBy();
+    }
+
+    private int mainPartition() {
+        return MainframeLayout.mainPartition(geometry(), this::processorIn);
+    }
+
+    private boolean standsBy() {
+        return MainframeLayout.standsBy(geometry(), this::processorIn,
+                seat -> menu.getSlot(FIRST_RAM_SLOT + seat).hasItem());
+    }
+
+    private boolean processorIn(final int seat) {
+        return menu.getSlot(FIRST_CPU_SLOT + seat).hasItem();
     }
 
     private static int partitionColour(final int partition) {

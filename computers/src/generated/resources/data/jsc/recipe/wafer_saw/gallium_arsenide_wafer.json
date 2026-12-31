@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:gallium_arsenide_boule"
+      "tag": "c:boules/gallium_arsenide"
     }
   ],
   "outputs": [

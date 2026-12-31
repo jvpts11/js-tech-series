@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.menu.DesktopMenu;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,6 +22,14 @@ interface DesktopSurface {
     int surfaceWidth();
 
     int surfaceHeight();
+
+    /**
+     * How wide the glass of the screen it is shown on asks the desktop to be: the usual width on a monitor alone, more
+     * on monitors joined into a wide one (computers/docs/design/peripherals.md).
+     */
+    default int glassAsks() {
+        return MonitorGlass.WIDTH;
+    }
 
     /**
      * The container that carries the player's inventory into a window that has an inventory zone, or null for a

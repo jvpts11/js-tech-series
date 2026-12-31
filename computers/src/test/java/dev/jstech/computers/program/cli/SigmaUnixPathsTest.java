@@ -73,8 +73,15 @@ class SigmaUnixPathsTest {
 
     private String said(final String line) {
         final StringBuilder text = new StringBuilder();
-        for (final CliLine written : this.shell.run(line, this.computer).lines()) {
+        final CliShell.Response printed = this.shell.run(line, this.computer);
+        for (final CliLine written : printed.lines()) {
             text.append(written.text()).append('\n');
+        }
+        // A build says what it came to once it is over.
+        if (printed.started() instanceof SigmaBuildRun<?> build) {
+            for (final CliLine written : build.doneNow()) {
+                text.append(written.text()).append('\n');
+            }
         }
         return text.toString();
     }

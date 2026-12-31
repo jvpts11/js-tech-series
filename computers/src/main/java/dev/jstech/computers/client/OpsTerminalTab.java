@@ -13,6 +13,7 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.text.GameText;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -70,6 +71,7 @@ final class OpsTerminalTab extends AbstractTerminalTab {
             final int thumbY = trackTop + (trackH - thumbH) * start / maxOff;
             g.fill(cx + cw - 2, trackTop, cx + cw, trackTop + trackH, LINE());
             g.fill(cx + cw - 2, thumbY, cx + cw, thumbY + thumbH, ACCENT());
+            ScrollGrips.upright(g, cx + cw - 2, trackTop, 2, trackH, thumbY, thumbH, maxOff, screen::scrollOpsTo);
         }
         g.fill(cx, cy + DETAIL_Y, cx + cw, cy + DETAIL_Y + 50, PANEL());
         g.fill(cx, cy + DETAIL_Y, cx + cw, cy + DETAIL_Y + 1, LINE());

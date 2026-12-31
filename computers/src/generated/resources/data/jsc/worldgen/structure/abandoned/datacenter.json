@@ -6,7 +6,8 @@
     "footprint": 19,
     "max_y": 180,
     "min_y": 55,
-    "slope": 4
+    "search": 2,
+    "slope": 10
   },
   "foundation": {
     "Name": "minecraft:dirt"
@@ -14,5 +15,6 @@
   "spawn_overrides": {},
   "start_pool": "jsc:abandoned/datacenter",
   "step": "surface_structures",
-  "terrain_adaptation": "beard_thin"
+  "terrain_adaptation": "beard_thin",
+  "treeless": true
 }

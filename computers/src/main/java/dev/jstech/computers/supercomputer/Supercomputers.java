@@ -128,12 +128,11 @@ public final class Supercomputers {
         }
         final PhiCoprocessorSpec phi = HbwInterfaceBlockEntity.installedPhi(server);
         if (phi != null) {
-            cards++;
             watts += phi.tdpWatts();
             // A Phi names no design: its cores count at an unnamed processor's worth, as one does.
             peak += Flops.cores(Flops.work(phi.cores(), phi.mhz(), Flops.UNNAMED_EFFICIENCY));
         }
-        return new Node(ref, cores, cards, peak * clock, watts, Optional.ofNullable(era));
+        return new Node(ref, cores, cards, phi == null ? 0 : 1, peak * clock, watts, Optional.ofNullable(era));
     }
 
     /** A processor's peak: its cores and its efficiency cores, each at its clock and its design's efficiency. */
@@ -159,10 +158,10 @@ public final class Supercomputers {
     }
 
     /**
-     * A node ready for work: where it sits, its cores, its cards, its peak in operations a second, what its parts
-     * draw at full load, and the era of its newest processor.
+     * A node ready for work: where it sits, its cores, its graphics cards, its Phi coprocessors, its peak in operations
+     * a second, what its parts draw at full load, and the era of its newest processor.
      */
-    public record Node(HbwInterfaceBlockEntity.NodeRef ref, int cores, int cards, double rpeak, int watts,
+    public record Node(HbwInterfaceBlockEntity.NodeRef ref, int cores, int cards, int phis, double rpeak, int watts,
                        Optional<Era> era) {
     }
 

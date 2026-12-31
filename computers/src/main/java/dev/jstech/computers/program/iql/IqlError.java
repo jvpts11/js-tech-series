@@ -87,6 +87,8 @@ public final class IqlError extends IllegalArgumentException {
     static final TextKey A_PATTERN_NAME = TextKey.of("jsc.iql.expected.pattern_name",
             "a pattern's name in quotes after PATTERN");
     static final TextKey A_BACKUP_JOB = TextKey.of("jsc.iql.expected.backup_job", "the name of a backup job");
+    static final TextKey WHAT_TO_SAY = TextKey.of("jsc.iql.expected.what_to_say", "what to say, in quotes");
+    static final TextKey A_ROOM = TextKey.of("jsc.iql.expected.room", "a room's name in quotes after IN");
     static final TextKey AN_OPERATION_ID = TextKey.of("jsc.iql.expected.operation_id",
             "an Operation's id, as QUERY operations shows it, or *");
     static final TextKey A_NETWORK = TextKey.of("jsc.iql.expected.network", "a network's name after TO NETWORK");
@@ -105,6 +107,8 @@ public final class IqlError extends IllegalArgumentException {
 
     // The clauses only some requests take.
     static final TextKey LOCK_ONLY = TextKey.of("jsc.iql.error.lock_only", "%s is said of a LOCK only");
+    static final TextKey ON_NEEDS_NETWORK = TextKey.of("jsc.iql.error.on_needs_network",
+            "ON names another network as ON NETWORK '%s'; a machine after ON is said of a LOCK IN MEMORY only");
     static final TextKey HELD_ONLY = TextKey.of("jsc.iql.error.held_only",
             "%s is said of a request that takes items only");
     static final TextKey USING_ONLY = TextKey.of("jsc.iql.error.using_only",
@@ -133,6 +137,8 @@ public final class IqlError extends IllegalArgumentException {
             "a composed Operation takes at most %s steps");
     static final TextKey PREP_ORDER = TextKey.of("jsc.iql.error.prep_order",
             "the verbs in front go LOCK, FETCH, CRAFT, each once, and CRAFT is not in front of a CRAFT");
+    static final TextKey FETCH_NEEDS_REQUEST = TextKey.of("jsc.iql.error.fetch_needs_request",
+            "FETCH brings what the request after it lacks, so it goes in front of one: FETCH CRAFT 64 torch");
     static final TextKey NOT_A_STEP = TextKey.of("jsc.iql.error.not_a_step",
             "%s is not a step: a step is a LOCK, SELECT, MOVE, SEND, RECEIVE, DELETE or CRAFT, and only CRAFT, "
                     + "SELECT, MOVE, SEND and DELETE take verbs in front");
@@ -142,7 +148,8 @@ public final class IqlError extends IllegalArgumentException {
 
     // A saved object.
     static final TextKey CREATE_WHAT =
-            TextKey.of("jsc.iql.error.create_what", "CREATE expects VIEW, PROCEDURE, or JOB");
+            TextKey.of("jsc.iql.error.create_what", "CREATE makes a DATABASE, a TABLE, a VIEW, a PROCEDURE, a JOB, "
+                    + "a TRIGGER or a VECTOR INDEX; a model is made in the Neural Manager, or trained by TRAIN MODEL");
     static final TextKey NEEDS_NAME_AND_BODY = TextKey.of("jsc.iql.error.needs_name_and_body",
             "CREATE %s needs a name and an AS body");
     static final TextKey EXPECTED_AS = TextKey.of("jsc.iql.error.expected_as", "expected AS after the %s name");

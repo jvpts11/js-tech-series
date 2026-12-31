@@ -55,7 +55,7 @@ Table: As tabelas e as colunas delas
 | --- | --- |
 | `items` | item, qty, server, tag, enchant |
 | `servers` | name, used, free, era |
-| `disks` | disk, server, tier, size, used |
+| `disks` | disk, server, tier, size, used, free |
 | `operations` | id, verb, state, item, moved, requested, priority, by, day, query |
 | `recipes` | recipe, where, machine, chance |
 | `computers` | name, kind, era, state, os |
@@ -63,9 +63,10 @@ Table: As tabelas e as colunas delas
 | `power` | server, row, watts, on |
 | `local` | item, qty, tag, enchant |
 | `locks` | item, qty, tag, enchant, name, owner, left, warm, network |
+| `models` | name, kind, parameters, bytes, window, file, host, loaded |
 | `inventory` | item, qty, slot, tag, enchant |
 
-As colunas used, free e size contam itens. Em `operations`, by diz quem pediu, day é o dia do mundo em que ela terminou, e query é a instrução que começou tudo. Em `recipes`, where é o nome do Computador de Crafting que guarda a receita. Em `events`, starts e ends são minutos do relógio do mundo, contados a partir de agora.
+As colunas used, free e size contam itens. No disco em que o sistema de um servidor está instalado, o free é menor do que a conta de size menos used, porque o sistema e os arquivos dele também ocupam espaço. Em `operations`, state é pending, running, waiting, locked, done, partial, failed ou discarded, by diz quem pediu, day é o dia do mundo em que ela terminou, e query é a instrução que começou tudo. Em `recipes`, where é o nome do Computador de Crafting que guarda a receita. Em `events`, starts e ends são minutos do relógio do mundo, contados a partir de agora.
 
 A tabela `local` é o que este computador tem no armazenamento dele, que é para onde um SELECT traz as coisas. A `locks` lista as travas feitas à mão, uma por linha ([](jsc:lock_unlock)). A `inventory` é o que você está carregando, e só dá para ler ela num prompt em que você mesmo digita ([](jsc:insert_delete_move_drop)). A rede ainda tem algumas tabelas de sistema, sobre os bancos de dados e os jobs ([](jsc:databases_master)).
 

@@ -31,13 +31,15 @@ O arquivo de unidade diz qual é o programa, e quando iniciar ele de novo. Este 
 Description=The shop's site
 
 [Service]
-ExecStart=/root/shop.asm
+ExecStart=/home/player/shop.asm
 Restart=on-failure
 RestartSec=2
 
 [Install]
 WantedBy=multi-user.target
 ```
+
+Escreva o caminho do programa inteiro. A sua pasta, que o prompt chama de ~, é a /home/player, e o `pwd` diz em qual pasta você está.
 
 1. Escreva ele em um editor, como `/etc/systemd/system/shop.service`.
 2. Digite `systemctl daemon-reload`, para o sistema ler o arquivo novo.
@@ -53,7 +55,7 @@ O Gentoo não tem arquivos de unidade nem systemctl. Os serviços dele são scri
 ```listing
 #!/sbin/openrc-run
 description="The shop's site"
-command="/root/shop.asm"
+command="/home/player/shop.asm"
 supervisor=supervise-daemon
 respawn_delay=2
 ```
@@ -65,6 +67,30 @@ respawn_delay=2
 
 Com `supervisor=supervise-daemon`, o programa volta sempre que termina, depois dos segundos do `respawn_delay`. Tire essa linha se o programa for para rodar uma vez só. O que você quiser passar para o programa vai em `command_args`.
 
+## No FreeBSD e no NetBSD
+
+Neles os serviços também são scripts, e quem lê é o rc. A mesma loja fica em `/usr/local/etc/rc.d/shop` no FreeBSD, e em `/etc/rc.d/shop` no NetBSD:
+
+```listing
+#!/bin/sh
+# PROVIDE: shop
+. /etc/rc.subr
+name="shop"
+rcvar="${name}_enable"
+desc="The shop's site"
+command="/usr/sbin/daemon"
+command_args="-r -P /var/run/${name}.pid /home/player/shop.asm"
+load_rc_config $name
+run_rc_command "$1"
+```
+
+1. Escreva o script em um editor. O serviço fica com o nome que está em `name`.
+2. Digite `service shop enable`, que grava shop_enable="YES" no /etc/rc.conf. Um serviço que não está ligado ali não inicia.
+3. Digite `service shop start`, para iniciar agora.
+4. Digite `service shop status`. Deu certo se a resposta diz que ele está rodando, e com qual processo.
+
+O `-r` do daemon faz o programa voltar sempre que termina. Tire ele se o programa for para rodar uma vez só.
+
 ## A janela Serviços
 
 Do Frames XP em diante, a janela Serviços lista os serviços do próprio sistema (o firewall, o agendador de tarefas, o controle remoto e o spooler de impressão) e os que foram instalados com `sc`. Escolha um deles para Iniciar, Parar ou Reiniciar. Em Propriedades você muda o tipo de inicialização, que pode ser Automático, Manual ou Desabilitado, e escolhe se ele volta quando falha.
@@ -73,6 +99,9 @@ Do Frames XP em diante, a janela Serviços lista os serviços do próprio sistem
 
 > [!PROBLEM] O systemctl diz que um serviço falhou.
 > O programa dele caiu vezes demais seguidas. Veja as últimas linhas com `systemctl status nome`, conserte o programa e inicie de novo.
+
+> [!PROBLEM] O serviço falha assim que inicia.
+> Leia o motivo embaixo da mensagem. Quase sempre é o caminho do programa que está errado: digite `ls` com esse caminho, e escreva no arquivo o que responder.
 
 > [!PROBLEM] O serviço não inicia junto com o sistema.
 > Ele não está ativado. Rode `systemctl enable nome`, `rc-update add nome`, `service nome enable` ou `rcctl enable nome`, ou mude o tipo de inicialização para Automático.

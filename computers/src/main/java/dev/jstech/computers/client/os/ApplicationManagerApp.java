@@ -142,6 +142,11 @@ final class ApplicationManagerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("picked", () -> this.picked, told -> this.picked = told);
+    }
+
+    @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                               final int h, final int mouseX, final int mouseY, final float partialTick) {
         this.left = x;

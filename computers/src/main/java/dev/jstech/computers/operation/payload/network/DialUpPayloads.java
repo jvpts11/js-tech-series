@@ -68,10 +68,12 @@ public final class DialUpPayloads {
                     !connection.password().isEmpty()));
         }
         final DialUpServer server = state.server();
+        // A password the far end did not accept is heard of after the modems agree, when nothing was just asked.
+        final Text said = notice.isEmpty() ? state.takeRefusal(level.getGameTime()) : notice;
         return new DialUpPayload(Hosts.addressOf(computer), modem == null ? "" : modem.model().shown(),
                 modem == null ? "" : modem.model().port(), modem == null ? "" : modem.number(), connections,
                 call(level, computer), new DialUpPayload.Answer(server.allow(), !server.password().isEmpty(),
-                server.rights().bits()), notice);
+                server.rights().bits()), said);
     }
 
     private static DialUpPayload.Call call(final ServerLevel level, final AbstractComputerBlockEntity computer) {

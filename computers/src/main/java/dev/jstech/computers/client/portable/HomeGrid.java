@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.portable.MobileCanvas.Align;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
+import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -28,9 +29,9 @@ import org.jetbrains.annotations.Nullable;
 @PaletteHolder
 final class HomeGrid {
 
-    /** The dots of the pages, and an icon's cross: its disc and its mark. */
+    /** The dots of the pages, an icon's cross, its disc and its mark, and the veil over one still on its way. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/home",
-            new Colours(0xFFFFFFFF, 0x66FFFFFF, 0xE6D8D8DC, 0xFF3A3A3C));
+            new Colours(0xFFFFFFFF, 0x66FFFFFF, 0xE6D8D8DC, 0xFF3A3A3C, 0x9C000000));
     /* How long the icons take to come in, and how far round the screen they come from. */
     static final double COMES_IN = 420.0;
     private static final float FROM_AFAR = 1.3F;
@@ -40,6 +41,8 @@ final class HomeGrid {
     private static final double SHAKE = 260.0;
     private static final float CROSS = 4;
     private static final float DOT = 1.5F;
+    /* How far a name may run over its own cell, both sides together, so that no letter of it is cut. */
+    private static final float SPILL = 5;
 
     private HomeGrid() {
     }
@@ -114,10 +117,30 @@ final class HomeGrid {
                 continue;
             }
             painter.icon(c, spot.tile().glyph(), cx - size / 2, spot.y(), size);
+            if (spot.tile().coming() != null) {
+                loading(c, f, cx - size / 2, spot.y(), size, spot.tile().coming().share());
+            }
             under(c, grid, spot);
             MobileParts.badge(c, cx + size / 2 - 1, spot.y() + 1, spot.tile().badge());
             c.press(cx - spot.cell() / 2, spot.y(), spot.cell(), grid.pitch() - 2, spot.tile().tap());
         }
+    }
+
+    /*
+     * An icon whose app is on its way: on the first qOS darkened with a bar across its foot, from 2013 on under a veil
+     * that opens like a clock.
+     */
+    private static void loading(final MobileCanvas c, final MobileFrame f, final float x, final float y,
+                                final float size, final float share) {
+        final Colours k = COLOURS.get();
+        if (f.model().system() == MobileSystem.QOS_2007) {
+            c.rounded(x, y, size, size, 4, k.veil(), null);
+            c.rounded(x + 2.5F, y + size - 8, size - 5, 4, 2, null, k.dot());
+            c.rect(x + 3.5F, y + size - 7, (size - 7) * share, 2, k.dot());
+            return;
+        }
+        c.pierced(x, y, size, 5, size * 0.36F, k.veil());
+        c.rest(x + size / 2, y + size / 2, size * 0.3F, size * 0.3F, share, k.veil());
     }
 
     /* An icon while the home is put in another order: shaking, or under the finger that carries it, with its cross. */
@@ -174,8 +197,17 @@ final class HomeGrid {
 
     private static void under(final MobileCanvas c, final Grid grid, final Spot spot) {
         if (grid.named()) {
-            c.text(c.fit(spot.tile().label(), spot.cell() - 1, MobileCanvas.SMALL), spot.cx(),
-                    spot.y() + grid.icon() + 2, grid.ink(), MobileCanvas.SMALL, Align.CENTRE, false);
+            // A name keeps clear of the ones beside it; one that would be cut for a letter runs over a little instead.
+            final String label = spot.tile().label();
+            final float least = c.width(label, MobileCanvas.LEAST);
+            final float clear = spot.cell() - 2;
+            final float room = least > clear && least <= clear + SPILL ? clear + SPILL : clear;
+            if (grid.plate() != 0) {
+                final float wide = Math.min(room, c.width(label, MobileCanvas.SMALL)) + 3;
+                c.rounded(spot.cx() - wide / 2, spot.y() + grid.icon() + 0.5F, wide, 8.5F, 2, grid.plate(), null);
+            }
+            c.text(label, spot.cx(), spot.y() + grid.icon() + 2, grid.ink(), MobileCanvas.SMALL, Align.CENTRE, false,
+                    room);
         }
     }
 
@@ -207,9 +239,15 @@ final class HomeGrid {
      * @param ink     the colour of the names under them
      * @param named   whether their names are under them; a dock's are not
      * @param shakes  whether they come in as the lock lets go and shake while they are moved, as qOS's do
+     * @param plate   the colour behind each name, over a wallpaper as light as the names; 0 for none
      */
     record Grid(float top, float bottom, int columns, float pitch, float icon, int ink, boolean named,
-                boolean shakes) {
+                boolean shakes, int plate) {
+
+        Grid(final float top, final float bottom, final int columns, final float pitch, final float icon,
+             final int ink, final boolean named, final boolean shakes) {
+            this(top, bottom, columns, pitch, icon, ink, named, shakes, 0);
+        }
     }
 
     /* Where an icon stands this frame: the middle of it across, its top, and the width it has. */
@@ -217,6 +255,6 @@ final class HomeGrid {
     }
 
     /** The home's colours, as the palette above names them. */
-    private record Colours(int dot, int dim, int cross, int mark) {
+    private record Colours(int dot, int dim, int cross, int mark, int veil) {
     }
 }

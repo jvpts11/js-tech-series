@@ -126,7 +126,7 @@ public final class PowerModuleBlockEntity extends AbstractMainframeModuleBlockEn
     /* A tick: the Mainframe its row docks it on, and the UPS's work for it. */
     private void tick(final ServerLevel level) {
         this.loads.clear();
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         if (mainframe != null) {
             this.loads.add(mainframe);
         }

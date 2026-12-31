@@ -18,6 +18,7 @@ import dev.jstech.core.material.Materials;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.MatterBridges;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.unify.Unification;
 import dev.jstech.core.util.Sizes;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -122,12 +123,26 @@ public final class StorageKey {
         };
     }
 
+    /**
+     * The key of an item, with its components. A copy that another item stands for in this world (another mod's tin
+     * ingot beside J's Core's) is that item, as the world's settings of unification say, so a network keeps, counts and
+     * asks for one tin and not two; a disk that held both reads back with the two together.
+     */
     public static StorageKey of(final ItemStack stack) {
-        return new StorageKey(Kind.ITEM, stack.copyWithCount(1), FluidStack.EMPTY, null);
+        return new StorageKey(Kind.ITEM, Unification.converted(stack).copyWithCount(1), FluidStack.EMPTY, null);
     }
 
     public static StorageKey of(final Item item) {
-        return new StorageKey(Kind.ITEM, new ItemStack(item), FluidStack.EMPTY, null);
+        return of(new ItemStack(item));
+    }
+
+    /**
+     * The item a network keeps {@code item} as: the one that stands for it in this world where it is a copy, and itself
+     * otherwise. What compares an item with a key's own item asks this first, or a copy would never be found.
+     */
+    @ApiStatus.Internal
+    public static Item kept(final Item item) {
+        return Unification.converts() ? Unification.converted(new ItemStack(item)).getItem() : item;
     }
 
     public static StorageKey of(final FluidStack fluid) {
@@ -280,6 +295,12 @@ public final class StorageKey {
      */
     public long weight(final long quantity) {
         return kind == Kind.ITEM ? Sizes.times(quantity, MB_EQ_PER_ITEM) : quantity;
+    }
+
+    /** Whether {@code stack} is of this key: the same item with the same components, or a copy it stands for. */
+    public boolean names(final ItemStack stack) {
+        return kind == Kind.ITEM && !stack.isEmpty()
+                && ItemStack.isSameItemSameComponents(itemPrototype, Unification.converted(stack));
     }
 
     public ItemStack stack(final int count) {

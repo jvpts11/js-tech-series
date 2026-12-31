@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.WallpaperImagePayload;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.fs.Archive;
+import dev.jstech.computers.os.fs.ColourPicture;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.PixImage;
@@ -87,8 +88,7 @@ public final class ArchivePayloads {
             final ItemStack disk = computer.systemDisk();
             final String read = disk.isEmpty() ? null
                     : DiskFilesystem.read(disk, payload.path()).orElse(null);
-            if (read != null && read.startsWith(PixImage.MAGIC)
-                    && read.length() <= WallpaperImagePayload.MAX_CONTENT) {
+            if (ColourPicture.is(read) && read.length() <= WallpaperImagePayload.MAX_CONTENT) {
                 content = read;
             }
         }

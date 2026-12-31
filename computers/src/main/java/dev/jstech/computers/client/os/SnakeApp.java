@@ -57,9 +57,11 @@ public final class SnakeApp implements IDesktopApp {
     private SnakeGame game = new SnakeGame(System.nanoTime(), true);
     private int best;
 
-    private long lastStepMs = System.currentTimeMillis();
+    private long lastStepMs = DrawingClock.millis();
     /** Set on the first key, so a fresh game waits for the player instead of walking into a wall alone. */
     private boolean started;
+    /** Whether somebody else at the machine has the game's keys, or had them last. */
+    private boolean watching;
 
     /** The speeds in the order they are offered, so the buttons and the clicks read the same list. */
     private static final List<SnakeGame.Speed> SPEEDS = List.of(SnakeGame.Speed.values());
@@ -110,7 +112,8 @@ public final class SnakeApp implements IDesktopApp {
         this.best = Math.max(best, game.score());
         this.game = new SnakeGame(System.nanoTime(), walls);
         this.started = false;
-        this.lastStepMs = System.currentTimeMillis();
+        this.watching = false;
+        this.lastStepMs = DrawingClock.millis();
     }
 
     @Override
@@ -159,17 +162,21 @@ public final class SnakeApp implements IDesktopApp {
      * computer along with the window, so the number is that machine's rather than this session's.
      */
     @Override
-    public String saveState() {
-        // The game on the board is not kept, so what it has reached counts already.
-        final int reached = Math.max(best, game.score());
-        return reached > 0 ? String.valueOf(reached) : "";
+    public void shares(final SharedFields fields) {
+        fields.number("best", () -> Math.max(best, game.score()), told -> best = Math.max(0, told))
+                .one("speed", () -> speed, told -> speed = told, SnakeGame.Speed.values())
+                .on("walls", () -> walls, told -> walls = told)
+                .on("started", () -> started, told -> started = told)
+                .text("game", game::write, told -> SnakeGame.read(told).ifPresent(theirs -> {
+                    game = theirs;
+                    // Whoever has the keys moves the snake; here it is only seen, until a key is pressed.
+                    watching = true;
+                }));
     }
 
+    /** Only the best score was kept before the machine kept the game with it. */
     @Override
-    public void restoreState(final String state) {
-        if (state == null || state.isBlank()) {
-            return;
-        }
+    public void restoreWords(final String state) {
         try {
             this.best = Math.max(0, Integer.parseInt(state.trim()));
         } catch (final NumberFormatException notANumber) {
@@ -276,12 +283,12 @@ public final class SnakeApp implements IDesktopApp {
 
     /** Steps the game as many times as the clock says have come due since the last frame. */
     private void advance() {
-        if (!started || game.isDead()) {
-            this.lastStepMs = System.currentTimeMillis();
+        if (!started || watching || game.isDead()) {
+            this.lastStepMs = DrawingClock.millis();
             return;
         }
         final long stepMs = speed.ticksPerStep() * TICK_MS;
-        final long now = System.currentTimeMillis();
+        final long now = DrawingClock.millis();
         /*
          * Capped rather than caught up: a window that was behind a menu for a minute would otherwise take
          * hundreds of steps in one frame and kill a snake the player never saw move.
@@ -311,13 +318,14 @@ public final class SnakeApp implements IDesktopApp {
         if (to == null) {
             return false;
         }
+        this.watching = false;
         if (game.isDead()) {
             newGame();
             return true;
         }
         if (!started) {
             this.started = true;
-            this.lastStepMs = System.currentTimeMillis();
+            this.lastStepMs = DrawingClock.millis();
         }
         game.turn(to);
         return true;

@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:tantalum_crushed"
+      "tag": "c:crushed_raw_materials/tantalum"
     }
   ],
   "outputs": [

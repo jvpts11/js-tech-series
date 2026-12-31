@@ -1,0 +1,94 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using Blazar.*;
+
+namespace BlockWiki;
+
+// The encyclopedia's pages, shared by every visitor. A page's number is its place here, so a new one goes at the end:
+// what readers changed is kept by it.
+class Wiki {
+    public static List<string> Titles = new List<string>();
+    public static List<string> Texts = new List<string>();
+    // What the box beside a page shows: its picture and its lines, "name=value" parted by bars; empty for no box.
+    public static List<string> Pictures = new List<string>();
+    public static List<string> Facts = new List<string>();
+    public static List<string> Subjects = new List<string>();
+    public static List<string> History = new List<string>();
+    public static List<string> Talk = new List<string>();
+    static bool filled = false;
+
+    public static void Edit(int page, string text) {
+        Texts.Set(page, Read.Short(text, 4000));
+        Store.Put("text" + page, Texts.Get(page));
+        Note(History, "history", Titles.Get(page) + " edited");
+    }
+
+    public static void Say(int page, string said) {
+        Note(Talk, "talk", Titles.Get(page) + ": " + said);
+    }
+
+    static void Note(List<string> lines, string name, string line) {
+        Read.Keep(lines, line, 200);
+        Store.Add(name, Read.Short(line, 500));
+    }
+
+    static void Recall() {
+        for (int page = 0; page < Texts.Count; page++) {
+            string text = Store.Take("text" + page);
+            if (text != "") { Texts.Set(page, text); }
+        }
+        foreach (string line in Store.Lines("history")) { Read.Keep(History, line, 200); }
+        foreach (string line in Store.Lines("talk")) { Read.Keep(Talk, line, 200); }
+    }
+
+    // A page's text in parts: a line that starts with "== " begins one under that heading.
+    public static List<string> Parts(int page) {
+        List<string> parts = new List<string>();
+        foreach (string part in ("\n" + Texts.Get(page)).Replace("\n== ", "\t").Split('\t')) { parts.Add(part.Trim()); }
+        return parts;
+    }
+
+    public static string Heading(string part) {
+        int end = part.IndexOf("\n");
+        return end < 0 ? part : part.Substring(0, end);
+    }
+
+    public static string Under(string part) {
+        int end = part.IndexOf("\n");
+        return end < 0 ? "" : part.Substring(end + 1);
+    }
+
+    static void Page(string title, string picture, string facts, string subjects, string text) {
+        Titles.Add(title);
+        Pictures.Add(picture);
+        Facts.Add(facts);
+        Subjects.Add(subjects);
+        Texts.Add(text);
+    }
+
+    public static void Fill(bool sample, string folder) {
+        if (filled) { return; }
+        filled = true;
+        if (sample) {
+            Page("Main Page", "", "", "About", "Welcome to BlockWiki, the network's own encyclopedia. Anybody may read "
+                + "it, and anybody may make it better.\n== Where to begin\nIron Ore is what most readers come for. "
+                + "Smelting says what to do with it, and Rail network how to bring it home.");
+            Page("Ores", "block:minecraft:gold_ore", "Found=Underground|Tool=A pickaxe|Smelted=In a furnace",
+                "Ores, Overworld", "Ores are found below the surface and smelted into metal. The deeper ones need a "
+                + "better pickaxe.");
+            Page("Smelting", "block:minecraft:furnace", "Takes=Ore and fuel|Gives=Ingots", "Smelting, Machines",
+                "Smelting takes ore and fuel and gives ingots.");
+            Page("Rail network", "item:minecraft:rail", "Carries=Carts|Joins=Mines and harbour", "Rails, Overworld",
+                "The rail network joins the mines to the harbour.");
+            Page("Iron Ore", "block:minecraft:iron_ore", "Tool=Stone pickaxe|Best at=y 16|Drops=Raw Iron|"
+                + "Smelts to=Iron Ingot|Hardness=3", "Ores, Overworld, Smelting", "Iron Ore is the ore most of the "
+                + "server is built from. It lies in every mountain, and thickest near the height of 16.\n"
+                + "== Finding it\nA mining computer reads the chunk below it. Ask for the seismic survey first: it "
+                + "names the veins and how deep they lie.\n== Smelting\nRaw Iron smelts to an Iron Ingot in any "
+                + "furnace.\n== On the network\nMost networks keep it as ingots, which stack the same and are ready "
+                + "to use.");
+        }
+        if (Store.Open(folder)) { Recall(); }
+    }
+}

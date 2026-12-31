@@ -53,7 +53,7 @@ Ela vem do Mirror da rede. Então o computador precisa estar numa rede que tenha
 ## Se algo der errado
 
 > [!PROBLEM] A página de área de trabalho do instalador só oferece "Nenhuma, somente o terminal".
-> Nenhum Mirror responde, ou ele não tem nenhuma área de trabalho para este sistema. Instale sem, e coloque uma depois ([](jsc:install_a_desktop)).
+> O instalador veio pela rede, de um Mirror que não tem nenhuma área de trabalho para este sistema. Instale pelo disco, ou instale sem e coloque uma depois ([](jsc:install_a_desktop)).
 
 > [!PROBLEM] O Cinnamon não aparece na lista.
 > O computador é mais antigo que a era Standard. Escolha KDE Plasma, GNOME ou CDE, ou use um computador Standard.

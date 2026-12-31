@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.CraftPlanRequestPayload;
 import dev.jstech.computers.operation.payload.CraftSubmitPayload;
 import dev.jstech.computers.operation.payload.ItemRecipesPayload;
+import dev.jstech.computers.operation.payload.ItemStandingPayload;
 import dev.jstech.computers.operation.payload.NetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.NetworkServersPayload;
@@ -46,7 +47,6 @@ import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.client.GameLocale;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.CellGrid;
-import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Label;
@@ -54,6 +54,7 @@ import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.ScrollBar;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.gui.component.SearchField;
 import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.Texts;
@@ -98,11 +99,8 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.ADVANCED;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.ALL_SOURCES;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ANY_CATEGORY;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ANY_MOD;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.AVAILABLE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.CATEGORY;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.CHEMICAL;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.CLOSE;
@@ -140,7 +138,6 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.LOCAL_TAB;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.MADE_BY;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.MAINFRAME_OFFLINE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.MAINFRAME_ONLINE;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.MAX;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.MAX_FEASIBLE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.MILLIBUCKETS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.MINECRAFT;
@@ -173,27 +170,19 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS_CAPTION;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS_TAB;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PARTIAL;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.PICKED_ENOUGH;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.PICKED_SHORT;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PLANNING;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PLAN_RAW;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PLAN_WITH;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.PRIORITY;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.PRIORITY_BUTTON;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.PULL_FROM;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.QUANTITY;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.QUANTITY_EACH;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.RECIPES;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.RECIPE_CHOICES;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.RECIPE_CHOICES_MORE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.REQUEST;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.REQUEST_ITEMS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ROOM;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.RUNNING;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.SELECTED;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.SELECT_AN_ITEM;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.SEND;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.SEND_TO;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.SERVERS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.SERVERS_COUNT;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.SORT_A_Z;
@@ -218,10 +207,11 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.USED;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.USED_IN;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.AWAY_WAITS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.IN_DATABASES;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.IN_ONE_DATABASE;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_AMOUNT;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_IT_IS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_ITEMS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_SERVER;
-import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_SOURCE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.WHERE_TABLE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.USED_OF;
 
@@ -288,17 +278,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /* How strong the rules inside a panel are, and a count's backing, as alphas over the skin's own colour. */
     private static final int HALF_EDGE_ALPHA = 0x60;
     private static final int COUNT_BACKING_ALPHA = 0xC0;
+    /** What stands between two columns of the table that says where an item is. */
+    private static final int WHERE_GAP = 5;
+    /** What the Operations tab leaves its details beyond their least, so a step's machine still reads beside it. */
+    private static final int OPS_DETAILS_SPARE = 40;
 
-    /*
-     * Request/storage popup (MC-NET style): clicking an item with an empty cursor opens a quantity dialog
-     * instead of extracting a fixed amount.
-     */
-    private static final int[] POPUP_STEPS = {-1000, -100, -10, -1, 1, 10, 100, 1000};
-    private static final int POPUP_W = 188;
-    private static final int POPUP_H = 100;
-    private static final int POPUP_H_ADV = 182;
-    private static final int ADV_ROWS = 4; // visible PULL-FROM rows
-    private static final long MAX_TYPED_QTY = 999_999_999L;
     /* The lines the details panel gives what makes an item and what it is used in, whatever their count. */
     private static final int RECIPE_ROWS = 3;
 
@@ -384,6 +368,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** Bumped whenever a snapshot replaces the lists, so a stale filtered view is never shown. */
     private int listVersion;
 
+    /* The names cut to fit this frame, which a tooltip says whole. */
+    private final CutWords cut = new CutWords();
+
     // The grips' places: columns beyond the inventory's nine, and the inventory rows shown.
     private int extraCols = lastExtraCols;
     private int invRows = lastInvRows;
@@ -392,6 +379,12 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** The grid cell the keyboard is on, an index into the active grid's list, or -1. */
     private int keyCell = -1;
+    /* The item the details panel is of, how far it is scrolled and can be, and whether the pointer is over it. */
+    @Nullable
+    private StorageKey detailsOf;
+    private int detailsScroll;
+    private int detailsOver;
+    private boolean overDetails;
     /** The cell a Shift-extended selection grows from, or -1. */
     private int anchorCell = -1;
     /*
@@ -450,20 +443,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     @Nullable
     private NetworkInteractorPayload taken;
 
-    // The request/storage dialog's state; popupEntry is null while it is closed, popupEntries every item it is for.
-    @Nullable
-    private NetworkItemEntry popupEntry;
-    private final List<NetworkItemEntry> popupEntries = new ArrayList<>();
-    private long popupQty;
-    private boolean popupStorage; // true: Storage-tab popup (TO INVENTORY / TO NETWORK); false: Network REQUEST
-    private boolean popupAdvanced;
+    /** The network's computers a request can send to, after this one. */
     private final List<NetworkServersPayload.ServerEntry> servers = new ArrayList<>();
-    private final Set<String> popupDeselected = new HashSet<>(); // source server keys turned OFF
-    private int popupDestIndex; // 0 = this computer; 1.. = servers.get(i-1)
     /** This computer's own full name and address, as the destination picker shows them under its first line. */
     private String ownFqdn = "";
     private String ownAddress = "";
-    private OperationPriority popupPriority = OperationPriority.DEFAULT;
 
     // The craft dialog's state; craftEntry is null while it is closed.
     @Nullable
@@ -479,8 +463,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private final InteractorOps ops = new InteractorOps(this);
     /** The Federated tab: a network this one is federated with, in a view of its own. */
     private final InteractorFederation federation;
-    /** Whether the request dialog crafts on the federated network rather than taking from it. */
-    private boolean popupCraftThere;
 
     // The content tree.
     private final Panel root = new Panel();
@@ -516,7 +498,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private final Button printButton;
     private final PrintDialog printDialog;
     private final ContextMenu filterMenu = new ContextMenu(72, 10);
-    private final RequestPopup requestPopup;
+    private final InteractorRequest requestPopup;
     private final CraftPopup craftPopup;
     private final UpdatePopup updatePopup;
 
@@ -573,7 +555,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         printDialog = new PrintDialog(host, this);
         printButton = root.add(new Button(GameText.resolve(PrintTexts.PRINT), this::printList)
                 .setLabelScale(Texts.SMALL));
-        requestPopup = new RequestPopup();
+        requestPopup = new InteractorRequest(this);
         craftPopup = new CraftPopup();
         updatePopup = new UpdatePopup(host, monitorPos);
         updatePopup.setDim(InteractorPalette.get().popupDim());
@@ -684,14 +666,30 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     // what the machine keeps with the window
 
+    /** The view and its filters, what is picked on the grid, and what is sought. A request is of whoever asks. */
     @Override
-    public String saveState() {
-        return "tab=" + tab + ";sort=" + sortMode + ";cols=" + extraCols + ";rows=" + invRows
-                + ";mod=" + modFilter + ";cat=" + categoryFilter + ";q=" + search.edit();
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> tab, told -> {
+            selectTab(told);
+            tabs.setSelected(told);
+        })
+                .number("sort", () -> sortMode, told -> sortMode = Math.clamp(told, 0, SORT_MODES - 1))
+                .number("cols", () -> extraCols, told -> extraCols = Math.max(0, told))
+                .number("rows", () -> invRows, told -> invRows = Math.clamp(told, 1, INV_ROWS))
+                .text("mod", () -> modFilter, told -> modFilter = told)
+                .text("category", () -> categoryFilter, told -> categoryFilter = told)
+                .coded("picked", StorageKey.CODEC.listOf(), () -> List.copyOf(selected), told -> {
+                    selected.clear();
+                    if (told != null) {
+                        selected.addAll(told);
+                    }
+                })
+                .panel("page", root);
     }
 
+    /** The view as it was written down before the machine kept it by name. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         // The search is written last and may hold any letter, a ; too: all after its key is the search.
         String settings = state;
         if (state.startsWith("q=")) {
@@ -801,19 +799,20 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** Delivers what makes an item and what uses it, for the details panel. */
     public static void acceptItemRecipes(final ItemRecipesPayload payload) {
-        WINDOWS.each(payload.host(), window -> {
-            window.recipes.put(new RecipesOf(payload.network(), payload.key()), payload);
-            // Where the item lies is what the advanced request picks from: by table and server once it is known.
-            window.requestPopup.rebuildSources();
-        });
+        WINDOWS.each(payload.host(), window -> window.recipes.put(new RecipesOf(payload.network(), payload.key()),
+                payload));
     }
 
-    /** Delivers the network's computer list, for the advanced popup. */
+    /** Delivers how an item stands, for the request window open on it. */
+    public static void acceptStanding(final ItemStandingPayload payload) {
+        WINDOWS.each(payload.host(), window -> window.requestPopup.take(payload));
+    }
+
+    /** Delivers the network's computer list, for where a request goes. */
     public static void acceptServers(final NetworkServersPayload payload) {
         WINDOWS.each(payload.host(), window -> {
             window.servers.clear();
             window.servers.addAll(payload.servers());
-            window.requestPopup.rebuildSources();
         });
     }
 
@@ -874,11 +873,22 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      * The inventory band is pinned above the footer; only the grid scrolls (its items, not its pixels).
      */
     private NetworkInteractorLayout.Zones zones() {
-        return NetworkInteractorLayout.resolve(contentW, contentH, extraCols, invRows);
+        return zones(contentW, contentH);
     }
 
+    /*
+     * The Operations tab lists sentences rather than cells, so a window with room to spare gives it to the list: the
+     * grip's place still counts when it asks for more than that.
+     */
     private NetworkInteractorLayout.Zones zones(final int contentWidth, final int contentHeight) {
-        return NetworkInteractorLayout.resolve(contentWidth, contentHeight, extraCols, invRows);
+        final int cols = tab == TAB_OPS ? Math.max(extraCols,
+                NetworkInteractorLayout.maxExtraCols(contentWidth - OPS_DETAILS_SPARE)) : extraCols;
+        return NetworkInteractorLayout.resolve(contentWidth, contentHeight, cols, invRows);
+    }
+
+    /** The words cut to fit this frame, for the parts of the window drawn by others. */
+    CutWords cut() {
+        return cut;
     }
 
     /*
@@ -958,6 +968,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         lastFont = font;
+        cut.clear();
         /*
          * Keep the view live: a few times a second, re-ask for the storage grid (and the live operations on the
          * Operations tab) so stock counts and craft progress update on their own, without a manual refresh.
@@ -1585,7 +1596,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             }
             final NetworkItemEntry e = items.get(index);
             DesktopItems.data(g, ctx.font(), e.key(), cx + 1, cy + 1, null);
-            count = e.total() > 0 ? formatCount(e.total()) : null;
+            count = e.total() > 0 ? cellCount(ctx.font(), e.total(), size - 2) : null;
             key = e.key();
         }
         final boolean chosen = selected.contains(key);
@@ -1597,13 +1608,15 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, DesktopZ.flatCountOffset());
         if (count != null) {
-            final int w = Texts.smallWidth(ctx.font(), count);
+            // One still too wide for its cell is drawn smaller: over the next cell it would read as that one's too.
+            final float scale = Math.min(Texts.SMALL, (size - 2) / (float) Math.max(1, ctx.font().width(count)));
+            final int w = Math.round(ctx.font().width(count) * scale);
             final int tx = cx + size - w - 1;
             final int ty = cy + cellHeight - 8;
             // A chosen cell's count needs no backing: the selection already stands behind it.
-            g.fill(tx - 1, ty - 1, tx + w + 1, ty + 7,
+            g.fill(Math.max(cx, tx - 1), ty - 1, tx + w + 1, ty + 7,
                     chosen ? 0 : (skin.fieldBg() & 0xFFFFFF) | COUNT_BACKING_ALPHA << 24);
-            Texts.small(g, ctx.font(), count, tx, ty, skin.listRowText(chosen));
+            Texts.scaled(g, ctx.font(), count, tx, ty, scale, skin.listRowText(chosen));
         }
         if (mark != 0) {
             // The availability mark: a small colour tab in the count's corner.
@@ -1798,7 +1811,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private void activateEntry(final NetworkItemEntry entry) {
         if (tab == TAB_FEDERATED) {
             // What the network shown holds is taken from it; what it holds none of but can craft is crafted there.
-            if (entry.total() > 0 && federation.allows(WanRight.TAKE)) {
+            if (entry.total() > 0) {
                 openPopup(List.of(entry), false);
             } else if (federation.canCraft(entry.key())) {
                 openCraftTherePopup(entry);
@@ -2041,24 +2054,42 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             databases.add(row.table().substring(0, Math.max(0, row.table().indexOf('.'))));
         }
         int py = top;
-        Texts.small(g, font, Texts.clip(font, GameText.resolve(IN_DATABASES.with(amountLabel(key, total),
-                databases.size())), Texts.smallFits(dw - 10)), px, py, skin.text());
-        py += 10;
-        py = sectionRule(g, font, px, py, dw, GameText.resolve(WHERE_IT_IS));
-        final int serverX = px + (dw - 12) * 45 / 100;
-        Texts.small(g, font, GameText.resolve(WHERE_TABLE), px + 6, py, skin.dim());
-        Texts.small(g, font, GameText.resolve(WHERE_SERVER), serverX, py, skin.dim());
-        final String itemsWord = GameText.resolve(WHERE_ITEMS);
-        Texts.small(g, font, itemsWord, px + dw - 12 - Texts.smallWidth(font, itemsWord), py, skin.dim());
+        final String amount = amountLabel(key, total);
+        final Text held = databases.size() == 1 ? IN_ONE_DATABASE.with(amount)
+                : IN_DATABASES.with(amount, databases.size());
+        for (final String line : CutWords.lines(font, GameText.resolve(held), Texts.smallFits(dw - 10))) {
+            Texts.small(g, font, line, px, py, skin.text());
+            py += 8;
+        }
+        py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(WHERE_IT_IS));
+        /*
+         * The amounts take what the longest of them needs, and the two names share the rest: each is as wide as its
+         * longest when both fit, or else the table gives way first, since the server is the shorter of the two.
+         */
+        final String itemsWord = GameText.resolve(key.isItem() ? WHERE_ITEMS : WHERE_AMOUNT);
+        int amountW = Texts.smallWidth(font, itemsWord);
+        int serverW = Texts.smallWidth(font, GameText.resolve(WHERE_SERVER));
+        for (final ItemRecipesPayload.Where row : rows) {
+            amountW = Math.max(amountW, Texts.smallWidth(font, amountLabel(key, row.qty())));
+            serverW = Math.max(serverW, Texts.smallWidth(font, row.server()));
+        }
+        final int right = px + dw - 12;
+        final int names = Math.max(0, right - amountW - WHERE_GAP - (px + 6));
+        serverW = Math.min(serverW, names / 2);
+        final int tableW = Math.max(0, names - serverW - WHERE_GAP);
+        final int serverX = px + 6 + tableW + WHERE_GAP;
+        cut.small(g, font, GameText.resolve(WHERE_TABLE), px + 6, py, tableW, skin.dim());
+        cut.small(g, font, GameText.resolve(WHERE_SERVER), serverX, py, serverW, skin.dim());
+        Texts.small(g, font, itemsWord, right - Texts.smallWidth(font, itemsWord), py, skin.dim());
         py += 9;
         ItemRecipesPayload.Where away = null;
         for (final ItemRecipesPayload.Where row : rows) {
             final int colour = row.away() ? skin.dim() : skin.text();
             g.fill(px, py + 1, px + 4, py + 6, halfEdge());
-            Texts.small(g, font, Texts.clip(font, row.table(), Texts.smallFits(serverX - px - 10)), px + 6, py, colour);
-            Texts.small(g, font, row.server(), serverX, py, colour);
+            cut.small(g, font, row.table(), px + 6, py, tableW, colour);
+            cut.small(g, font, row.server(), serverX, py, serverW, colour);
             final String qty = amountLabel(key, row.qty());
-            Texts.small(g, font, qty, px + dw - 12 - Texts.smallWidth(font, qty), py, colour);
+            Texts.small(g, font, qty, right - Texts.smallWidth(font, qty), py, colour);
             py += 8;
             away = row.away() ? row : away;
         }
@@ -2130,9 +2161,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final int dy = y + z.detailsY();
         final int dw = z.detailsW();
         final int dh = z.detailsH();
+        detailsOver = 0;
         if (dw <= 6 || dh <= 6) {
             return;
         }
+        overDetails = mouseX >= dx && mouseX < dx + dw && mouseY >= dy && mouseY < dy + dh;
         framedPanel(g, dx, dy, dw, dh);
         Draw.pushScissor(g, dx + 1, dy + 1, dx + dw - 1, dy + dh - 1);
         final int px = dx + 5;
@@ -2155,8 +2188,16 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final ItemStack stack = e.icon(); // empty for a fluid or a chemical
         final ResourceLocation id = key.registryId();
         final boolean starred = favourites.contains(key.id());
-        int py = panelHeader(g, font, dx, dy, dw, key, e.name().getString(), modName(id.getNamespace()),
+        final int under = panelHeader(g, font, dx, dy, dw, key, e.name().getString(), modName(id.getNamespace()),
                 InteractorPalette.get().link(), starred);
+        // What is under its name goes up and down there where it does not all fit.
+        if (!key.equals(detailsOf)) {
+            detailsOf = key;
+            detailsScroll = 0;
+        }
+        final int foot = dy + dh - 2;
+        Draw.pushScissor(g, dx + 1, under - 1, dx + dw - 1, foot + 1);
+        int py = under - detailsScroll;
         if (tab == TAB_FEDERATED && federation.all()) {
             // Every federated network that holds it and how much, in the order of the ports a take draws on.
             py = sectionRule(g, font, px, py, dw, GameText.resolve(InteractorFederation.WHERE_IT_IS));
@@ -2185,18 +2226,21 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             final int bw = Math.max(30, (dw - 10 - 8 - 14) / 2);
             // On the Federated tab both ask the network shown, which allows them or not by its own switches.
             final boolean across = tab == TAB_FEDERATED;
+            // A button scrolled out of the panel, even by a part of it, is not there to be pressed.
+            final boolean first = py >= under - 1 && py + 12 <= foot + 1;
+            final boolean second = py + 14 >= under - 1 && py + 26 <= foot + 1;
             detailRequest.setBounds(px, py, bw, 12);
-            detailRequest.setVisible(true);
+            detailRequest.setVisible(first);
             detailRequest.setEnabled(e.total() > 0 && (!across || federation.allows(WanRight.TAKE)));
             detailCraft.setBounds(px + bw + 2, py, bw, 12);
-            detailCraft.setVisible(true);
+            detailCraft.setVisible(first);
             detailCraft.setEnabled(across ? federation.canCraft(key) : craftEntryFor(key) != null);
             detailStar.setBounds(px + 2 * bw + 4, py, 14, 12);
-            detailStar.setVisible(true);
+            detailStar.setVisible(first);
             detailStar.setPrimary(starred);
             // A card's work on the item, through the Update window: only something this network holds as an item.
             detailUpdate.setBounds(px, py + 14, 2 * bw + 2, 12);
-            detailUpdate.setVisible(!across);
+            detailUpdate.setVisible(!across && second);
             detailUpdate.setEnabled(e.total() > 0 && key.isItem());
             py += across ? 16 : 30;
         }
@@ -2218,9 +2262,25 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         if (key.isItem()) {
             py = detailList(g, font, px, py, dw, GameText.resolve(TAGS), itemTags(stack));
-            detailList(g, font, px, py, dw, GameText.resolve(COMPONENTS), componentNames(stack));
+            py = detailList(g, font, px, py, dw, GameText.resolve(COMPONENTS), componentNames(stack));
         }
         Draw.popScissor(g);
+        Draw.popScissor(g);
+        detailsBar(g, dx + dw - 4, under, foot - under, py + detailsScroll - under);
+    }
+
+    /* The bar of the details at the panel's right edge, where they are {@code whole} tall and {@code room} is less. */
+    private void detailsBar(final GuiGraphics g, final int x, final int y, final int room, final int whole) {
+        detailsOver = Math.max(0, whole - room);
+        detailsScroll = Math.min(detailsScroll, detailsOver);
+        if (detailsOver == 0 || room <= 12) {
+            return;
+        }
+        final int thumb = Math.max(8, room * room / whole);
+        final int at = y + (room - thumb) * detailsScroll / detailsOver;
+        g.fill(x, y, x + 3, y + room, skin.edge());
+        g.fill(x, at, x + 3, at + thumb, skin.dim());
+        ScrollGrips.upright(g, x, y, 3, room, at, thumb, detailsOver, to -> detailsScroll = to);
     }
 
     /**
@@ -2364,13 +2424,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
     }
 
-    private void requestUpdatePressed() {
-        final NetworkItemEntry e = popupEntry;
-        if (e != null && e.key().isItem()) {
-            openUpdatePopup(e);
-        }
-    }
-
     private void detailUpdatePressed() {
         final NetworkItemEntry e = detailEntry(lastMouseX, lastMouseY);
         if (e != null && e.total() > 0 && e.key().isItem()) {
@@ -2396,9 +2449,39 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return local(detailUpdate.center());
     }
 
-    /** Content-local centre of the request dialog's Update button. */
-    public int[] requestUpdateCenter() {
-        return local(requestPopup.update.center());
+    /** Opens the Update window over what the request window is for. */
+    void openUpdate(final NetworkItemEntry entry) {
+        openUpdatePopup(entry);
+    }
+
+    /** Content-local centre of something in the request window by its name, for a test's click. */
+    public int[] requestSpot(final String id) {
+        final int[] at = requestPopup.at(id);
+        return at == null ? new int[] {0, 0} : local(at);
+    }
+
+    /** Whether the request window shows something of that name now. */
+    public boolean requestShows(final String id) {
+        return requestPopup.shows(id);
+    }
+
+    /** What the request window offers to do, in its order. */
+    public List<String> requestModes() {
+        return requestPopup.modes();
+    }
+
+    /** How many the request window is for now, and whether it has heard how the item stands. */
+    public long requestQuantity() {
+        return requestPopup.quantity();
+    }
+
+    public boolean requestKnown() {
+        return requestPopup.known();
+    }
+
+    /** What asks the same as the request window in the query language. */
+    public String requestStatement() {
+        return requestPopup.statement();
     }
 
     /** Content-local centre of the Update window's tab {@code tab}. */
@@ -2741,14 +2824,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                     activateSelection();
                 }
             }
-            case GLFW.GLFW_KEY_C -> {
-                final NetworkItemEntry e = entryAt(keyCell);
-                final CraftCatalogPayload.Entry craftable = e == null ? null : craftEntryFor(e.key());
-                if (craftable != null) {
-                    openCraftPopup(craftable);
-                }
-            }
-            case GLFW.GLFW_KEY_F -> toggleFavourites(actionKeys());
             case GLFW.GLFW_KEY_A -> {
                 if (!control) {
                     return false;
@@ -3059,6 +3134,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
          * their items; nothing on Status.
          */
         final int step = delta > 0 ? -1 : 1;
+        if (entryTab() && detailsOver > 0 && overDetails) {
+            detailsScroll = Math.max(0, Math.min(detailsOver, detailsScroll + step * 12));
+            return true;
+        }
         if (tab == TAB_OPS) {
             opList.setScroll(opList.scroll() + step);
             return true;
@@ -3086,16 +3165,67 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             return true;
         }
         if (keyboardOnGrid()) {
-            // The grid's letters arrive as keys; a stray character has nowhere else to go.
+            // Whoever types over the grid is looking for something: the search takes it from the first letter.
+            if (c > ' ' && c != '/') {
+                root.focus(search);
+                return search.charTyped(c);
+            }
             return true;
         }
         return inputTarget().charTyped(c);
+    }
+
+    /* The keys that do the same wherever the keyboard is in the window: Ctrl+Shift and R, C or F. */
+    private boolean anywhereKey(final int key, final int modifiers) {
+        final int both = GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT;
+        if ((modifiers & both) != both || hasPopup() || !gridTab()) {
+            return false;
+        }
+        followKeyCell();
+        switch (key) {
+            case GLFW.GLFW_KEY_R -> activateSelection();
+            case GLFW.GLFW_KEY_C -> craftPicked();
+            case GLFW.GLFW_KEY_F -> toggleFavourites(actionKeys());
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean over(final Button button, final int mouseX, final int mouseY) {
+        return button.visible() && button.contains(mouseX, mouseY);
+    }
+
+    private void craftPicked() {
+        final NetworkItemEntry e = entryAt(keyCell);
+        final CraftCatalogPayload.Entry craftable = e == null ? null : craftEntryFor(e.key());
+        if (craftable != null) {
+            openCraftPopup(craftable);
+        }
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         if (filterMenu.isOpen()) {
             return filterMenu.keyPressed(key, scanCode, modifiers);
+        }
+        if (anywhereKey(key, modifiers)) {
+            return true;
+        }
+        if (!hasPopup() && key == GLFW.GLFW_KEY_TAB && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+            // The tab to the right, or with Shift the one to the left, round from the last to the first.
+            final int to = tab + ((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1);
+            tabChosen(Math.floorMod(to, TAB_FAV + 1));
+            tabs.setSelected(tab);
+            return true;
+        }
+        if (!hasPopup() && gridTab() && root.focusedChild() == search && (key == GLFW.GLFW_KEY_DOWN
+                || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+            // Down, or Enter, goes from what was looked for to what was found.
+            root.focus(null);
+            moveKeyCell(0, false);
+            return true;
         }
         if (!hasPopup() && key == GLFW.GLFW_KEY_ESCAPE && root.focusedChild() != null) {
             // Escape puts the keyboard down from the search, back on the grid.
@@ -3115,15 +3245,20 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
          * The inventory band is real container slots; the desktop screen renders their item tooltips, so the
          * app stays out of that area to avoid a double tooltip.
          */
-        if (inInventoryZone(mouseX - x, mouseY - y)) {
+        if (inInventoryZone(mouseX - x, mouseY - y) || cut.tooltip(g, font, mouseX, mouseY)) {
             return;
         }
         if (entryTab()) {
             // Name + the true on-network total (which a count badge can't show fully).
             final NetworkItemEntry e = hoveredGridEntry(mouseX, mouseY);
+            final TextKey keys = over(detailRequest, mouseX, mouseY) ? NetworkInteractorTexts.REQUEST_KEYS
+                    : over(detailCraft, mouseX, mouseY) ? NetworkInteractorTexts.CRAFT_KEYS
+                    : over(detailStar, mouseX, mouseY) ? NetworkInteractorTexts.STAR_KEYS : null;
             if (e != null) {
                 g.renderComponentTooltip(font, List.of(e.name(),
                         Component.literal(amountLabel(e.key(), e.total())).withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            } else if (keys != null && !hasPopup()) {
+                g.renderTooltip(font, GameText.component(keys), mouseX, mouseY);
             }
         } else if (tab == TAB_CRAFTING) {
             final int idx = grid.cellAt(mouseX, mouseY);
@@ -3150,187 +3285,94 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     //  The request/storage dialog
 
     /**
-     * Opens the request/storage dialog for one entry, or for several at once: the quantity is then per item,
-     * and each item is asked for up to what the network holds of it.
+     * Opens the request window for one entry, or for several at once: the quantity is then per item, and each item is
+     * asked for up to what there is of it.
      */
     private void openPopup(final List<NetworkItemEntry> entries, final boolean storage) {
         if (entries.isEmpty()) {
             return;
         }
+        final boolean holdsItems = entries.stream().anyMatch(one -> one.key().isItem());
+        openRequest(entries, storage ? InteractorRequest.Side.LOCAL : tab == TAB_FEDERATED
+                ? InteractorRequest.Side.FEDERATED : InteractorRequest.Side.NETWORK, !storage
+                ? InteractorRequest.Mode.TAKE : holdsItems ? InteractorRequest.Mode.TO_INVENTORY
+                : InteractorRequest.Mode.TO_NETWORK);
+    }
+
+    /** The same window crafting {@code entry} on the federated network shown, where what is made stays. */
+    private void openCraftTherePopup(final NetworkItemEntry entry) {
+        openRequest(List.of(entry), InteractorRequest.Side.FEDERATED, InteractorRequest.Mode.CRAFT_THERE);
+    }
+
+    private void openRequest(final List<NetworkItemEntry> entries, final InteractorRequest.Side side,
+                             final InteractorRequest.Mode mode) {
         craftPopup.close();
-        popupEntries.clear();
-        popupEntries.addAll(entries);
-        popupEntry = entries.get(0);
-        popupStorage = storage;
-        popupCraftThere = false;
-        // Default to one stack, clamped to what is available.
-        popupQty = Math.max(1L, Math.min(popupMax(), popupEntry.key().batch()));
-        popupAdvanced = false;
-        popupDeselected.clear();
-        popupDestIndex = 0;
-        popupPriority = OperationPriority.DEFAULT;
-        requestPopup.setPreferredSize(POPUP_W, POPUP_H);
-        requestPopup.firstSource = 0;
-        requestPopup.rebuildSources();
-        requestPopup.open();
+        requestPopup.openFor(entries, side, mode);
         requestPopup.placeIn(lastX, lastY, contentW, contentH);
-        if (!storage && tab != TAB_FEDERATED) {
-            // Fetch the network's computers so advanced mode can list sources and destinations, and this one's names.
+        if (side != InteractorRequest.Side.LOCAL) {
+            // The network's computers, for where it can go, and this one's own names.
             PacketDistributor.sendToServer(new RequestNiServersPayload(host, monitorPos));
             PacketDistributor.sendToServer(new MachineAddressPayload.Request(host));
         }
-    }
-
-    /** The same dialog crafting {@code entry} on the federated network shown, where what is made stays. */
-    private void openCraftTherePopup(final NetworkItemEntry entry) {
-        openPopup(List.of(entry), false);
-        popupCraftThere = true;
-        popupQty = 1L;
     }
 
     private void closePopup() {
         requestPopup.close();
     }
 
+    // what the request window asks of the app
+
+    InteractorFederation federation() {
+        return federation;
+    }
+
+    String amountOf(final StorageKey key, final long n) {
+        return amount(key, n);
+    }
+
+    boolean craftable(final StorageKey key) {
+        return craftEntryFor(key) != null;
+    }
+
+    void openCraft(final StorageKey key) {
+        final CraftCatalogPayload.Entry entry = craftEntryFor(key);
+        if (entry != null) {
+            openCraftPopup(entry);
+        }
+    }
+
+    /** Asks how an item stands, here or on a federated network, or holds some of it, or lets it go. */
+    void askStanding(final StorageKey key, final String network, final byte action, final long amount) {
+        PacketDistributor.sendToServer(new ItemStandingPayload.Ask(host, monitorPos, network, key, action, amount));
+    }
+
+    /** What the network knows a place to send to by; empty for this computer. */
+    String destKey(final int index) {
+        return index > 0 && index - 1 < servers.size() ? servers.get(index - 1).key() : "";
+    }
+
     /**
-     * Whether the advanced sections are shown: only the Network request popup has them, since the servers it picks
-     * from and sends to are this network's.
+     * Takes some of an item from the places named, or from any for none, to where {@code to} says; what comes to this
+     * computer goes on into the player's inventory for {@code intoHand}.
      */
-    private boolean advancedShown() {
-        return popupAdvanced && !popupStorage && tab != TAB_FEDERATED;
+    void request(final StorageKey key, final long amount, final List<String> sources, final String to,
+                 final OperationPriority priority, final boolean intoHand) {
+        PacketDistributor.sendToServer(new NiSelectPayload(host, monitorPos, key, amount, sources, to, priority,
+                intoHand));
     }
 
-    private int popupHeight() {
-        return advancedShown() ? POPUP_H_ADV : POPUP_H;
-    }
-
-    private void toggleAdvanced() {
-        popupAdvanced = !popupAdvanced;
-        requestPopup.setPreferredSize(POPUP_W, popupHeight());
-        requestPopup.placeIn(lastX, lastY, contentW, contentH);
-    }
-
-    /** The most the dialog's quantity can be: the largest amount held of any item it is for, or a craft's most. */
-    private long popupMax() {
-        if (popupCraftThere) {
-            return MAX_CRAFT_QTY;
-        }
-        long max = 0L;
-        for (final NetworkItemEntry e : popupEntries) {
-            max = Math.max(max, e.total());
-        }
-        return max;
-    }
-
-    private void stepQty(final int step) {
-        if (popupEntry != null) {
-            popupQty = Math.max(1L, Math.min(popupMax(), popupQty + step));
-        }
-    }
-
-    private void maxQty() {
-        if (popupEntry != null) {
-            popupQty = Math.max(1L, popupMax());
-        }
-    }
-
-    private void toggleSource(final String key) {
-        if (!popupDeselected.remove(key)) {
-            popupDeselected.add(key);
-        }
-    }
-
-    /*
-     * Where the one item the request is for lies, by table and server, the rows of a database away left out: what
-     * the advanced request picks from. Empty while not known, or for a request of several items.
-     */
-    private List<ItemRecipesPayload.Where> whereRows() {
-        if (popupEntry == null || popupEntries.size() != 1 || popupStorage || tab == TAB_FEDERATED) {
-            return List.of();
-        }
-        final ItemRecipesPayload known = recipesFor(popupEntry.key());
-        if (known == null) {
-            return List.of();
-        }
-        final List<ItemRecipesPayload.Where> rows = new ArrayList<>();
-        for (final ItemRecipesPayload.Where row : known.where()) {
-            if (!row.away()) {
-                rows.add(row);
-            }
-        }
-        return rows;
-    }
-
-    /* What the network reads a table on a server by, as a source of the request. */
-    private static String sourceKey(final ItemRecipesPayload.Where row) {
-        return row.table() + NiSelectPayload.TABLE_MARK + row.server();
-    }
-
-    /*
-     * Every place the advanced request can pull from, by what the network reads each by: where the item lies once
-     * that is known, a table on a server, which the network reads apart; the network's servers until then.
-     */
-    private List<String> placeKeys() {
-        final List<String> keys = new ArrayList<>();
-        final List<ItemRecipesPayload.Where> where = whereRows();
-        for (final ItemRecipesPayload.Where row : where) {
-            keys.add(sourceKey(row));
-        }
-        if (where.isEmpty()) {
-            for (final NetworkServersPayload.ServerEntry server : servers) {
-                keys.add(server.key());
-            }
-        }
-        return keys;
-    }
-
-    /* Whether every place there is to pull from was unticked, which leaves nothing to ask for. */
-    private boolean nowhereToPullFrom() {
-        final List<String> keys = placeKeys();
-        return !keys.isEmpty() && popupDeselected.containsAll(keys);
-    }
-
-    /* Whether any of what the dialog is for is an item, the only thing the player's inventory takes. */
-    private boolean popupHoldsItems() {
-        for (final NetworkItemEntry e : popupEntries) {
-            if (e.key().isItem()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /*
-     * Enter, which presses the button the dialog shows for what it is for: the advanced request with its places and
-     * its destination, and for a liquid or a gas on this computer the network, as no inventory holds one.
-     */
-    private void popupConfirmed() {
-        if (advancedShown()) {
-            sendAdvancedRequest();
-        } else if (popupStorage) {
-            popupAction(popupHoldsItems() ? NiGridClickPayload.MODE_LOCAL_TO_INV
-                    : NiGridClickPayload.MODE_LOCAL_TO_NET);
-        } else {
-            popupAction(NiGridClickPayload.MODE_NET_TO_LOCAL);
-        }
-    }
-
-    /* What the tables picked hold of the item, and how many of those asked can come, as the line under them says. */
-    private Text pickedLine() {
-        long picked = 0L;
-        for (final ItemRecipesPayload.Where row : whereRows()) {
-            if (!popupDeselected.contains(sourceKey(row))) {
-                picked += row.qty();
-            }
-        }
-        return picked < popupQty ? PICKED_SHORT.with(picked, picked) : PICKED_ENOUGH.with(popupQty);
+    /** Moves what this computer keeps into the player's inventory, or onto the network. */
+    void moveLocal(final StorageKey key, final long amount, final boolean toInventory,
+                   final OperationPriority priority) {
+        PacketDistributor.sendToServer(new NiGridClickPayload(host, monitorPos, key, amount, toInventory
+                ? NiGridClickPayload.MODE_LOCAL_TO_INV : NiGridClickPayload.MODE_LOCAL_TO_NET, priority));
     }
 
     /*
      * Where a request can go, as the destination picker lists them: this computer first, then the network's others,
      * each by its name with its full name and address under it.
      */
-    private List<ComputerPicker.Choice> destChoices() {
+    List<ComputerPicker.Choice> destChoices() {
         final List<ComputerPicker.Choice> out = new ArrayList<>();
         final String own = ActiveDesktop.computerName();
         out.add(own.isBlank() ? new ComputerPicker.Choice(GameText.resolve(THIS_COMPUTER), ownFqdn, ownAddress)
@@ -3342,71 +3384,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return out;
     }
 
-    private void popupAction(final int mode) {
-        if (tab == TAB_FEDERATED) {
-            // The federated network shown is asked: to hand items over, or to craft them where they stay.
-            for (final NetworkItemEntry e : popupEntries) {
-                if (popupCraftThere) {
-                    federation.craft(e.key(), popupQty);
-                } else {
-                    federation.take(e.key(), Math.min(popupQty, e.total()));
-                }
-            }
-            closePopup();
-            return;
-        }
-        if (popupQty > 0) {
-            // One request per item, each for the quantity or what there is of it, whichever is less.
-            for (final NetworkItemEntry e : popupEntries) {
-                final long qty = Math.min(popupQty, e.total());
-                if (qty > 0) {
-                    PacketDistributor.sendToServer(new NiGridClickPayload(host, monitorPos, e.key(), qty, mode,
-                            popupPriority));
-                }
-            }
-        }
-        closePopup();
-    }
-
-    private void stepPopupPriority(final int direction) {
-        popupPriority = direction > 0 ? popupPriority.raise() : popupPriority.lower();
-    }
-
     private void cycleCraftPriority() {
         // Wraps from HIGH back to LOW so one button walks every level.
         craftPriority = craftPriority == OperationPriority.HIGH ? OperationPriority.LOW : craftPriority.raise();
-    }
-
-    /** Sends the advanced request: the selected source Servers and the chosen destination. */
-    private void sendAdvancedRequest() {
-        if (popupEntry == null || popupQty <= 0) {
-            closePopup();
-            return;
-        }
-        if (nowhereToPullFrom()) {
-            // The network reads an empty list as every source, so with none ticked nothing is asked at all.
-            return;
-        }
-        final List<String> sources = placeKeys();
-        final int offered = sources.size();
-        sources.removeAll(popupDeselected);
-        final boolean allSelected = sources.size() == offered;
-        final String destKey = (popupDestIndex > 0 && popupDestIndex - 1 < servers.size())
-                ? servers.get(popupDestIndex - 1).key() : "";
-        for (final NetworkItemEntry e : popupEntries) {
-            final long qty = Math.min(popupQty, e.total());
-            if (qty > 0) {
-                PacketDistributor.sendToServer(new NiSelectPayload(host, monitorPos, e.key(), qty,
-                        allSelected ? List.of() : sources, destKey, popupPriority));
-            }
-        }
-        closePopup();
-    }
-
-    private static String stepLabel(final int step) {
-        final String sign = step > 0 ? "+" : "-";
-        final int mag = Math.abs(step);
-        return sign + (mag >= 1000 ? mag / 1000 + "k" : Integer.toString(mag));
     }
 
     /** A number readout drawn as a field: the quantity a dialog is about. */
@@ -3421,253 +3401,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         public void render(final GuiGraphics g, final UiContext ctx) {
             ctx.skin().field(g, x(), y(), width(), height(), false);
             Draw.text(g, ctx.font(), text.get(), x() + 4, y() + (height() - 7) / 2, ctx.skin().text());
-        }
-    }
-
-    /** The request dialog's title: the one item's name, or how many items the dialog is for. */
-    private String requestTitle() {
-        if (popupEntry == null) {
-            return "";
-        }
-        return popupEntries.size() > 1 ? GameText.resolve(REQUEST_ITEMS.with(popupEntries.size()))
-                : popupEntry.name().getString();
-    }
-
-    /** The request dialog's second line: what is available of the one item, or the items' names. */
-    private String requestSubtitle() {
-        if (popupEntry == null) {
-            return "";
-        }
-        if (popupEntries.size() <= 1) {
-            return GameText.resolve(AVAILABLE.with(amount(popupEntry.key(), popupEntry.total())));
-        }
-        final StringBuilder names = new StringBuilder();
-        for (final NetworkItemEntry e : popupEntries) {
-            if (names.length() > 0) {
-                names.append(", ");
-            }
-            names.append(e.name().getString());
-        }
-        return names.toString();
-    }
-
-    /** The request/storage dialog: item, availability, quantity, and where the items go. */
-    private final class RequestPopup extends Popup {
-        /* The first of the places to pull from that shows: there is room for a few, and a network may have many. */
-        private int firstSource;
-        private final UiComponent header = add(new UiComponent() {
-            @Override
-            public void render(final GuiGraphics g, final UiContext ctx) {
-                if (popupEntry == null) {
-                    return;
-                }
-                DesktopItems.data(g, ctx.font(), popupEntry.key(), x(), y(), null);
-                final int nameW = popupStorage ? POPUP_W - 30 : POPUP_W - 64;
-                Draw.text(g, ctx.font(), Texts.clip(ctx.font(), requestTitle(), nameW), x() + 20, y() + 1,
-                        ctx.skin().text());
-                Draw.text(g, ctx.font(), Texts.clip(ctx.font(), requestSubtitle(), POPUP_W - 30), x() + 20, y() + 11,
-                        ctx.skin().dim());
-            }
-        });
-        private final Button adv = add(new Button(GameText.resolve(ADVANCED), NetworkInteractorApp.this::toggleAdvanced)
-                .setLabelScale(Texts.SMALL));
-        private final QuantityBox qty = add(new QuantityBox(
-                () -> GameText.resolve((popupEntries.size() > 1 ? QUANTITY_EACH : QUANTITY).with(popupQty))));
-        private final Button max = add(new Button(GameText.resolve(MAX), NetworkInteractorApp.this::maxQty)
-                .setLabelScale(Texts.SMALL));
-        private final Button[] steps = new Button[POPUP_STEPS.length];
-        private final Label prioLabel = add(new Label(GameText.resolve(PRIORITY), Label.Tone.DIM)
-                .setScale(Texts.SMALL));
-        private final Button prioDown = add(new Button("<", () -> stepPopupPriority(-1)).setLabelScale(Texts.SMALL));
-        private final UiComponent prioBox = add(new UiComponent() {
-            @Override
-            public void render(final GuiGraphics g, final UiContext ctx) {
-                ctx.skin().field(g, x(), y(), width(), height(), false);
-                final String text = GameText.resolve(popupPriority.text());
-                Texts.small(g, ctx.font(), text, x() + (width() - Texts.smallWidth(ctx.font(), text)) / 2, y() + 2,
-                        ctx.skin().text());
-            }
-        });
-        private final Button prioUp = add(new Button(">", () -> stepPopupPriority(1)).setLabelScale(Texts.SMALL));
-        private final Label pullLabel = add(new Label(GameText.resolve(PULL_FROM), Label.Tone.DIM)
-                .setScale(Texts.SMALL));
-        private final Panel sources = add(new Panel());
-        private final ScrollBar sourcesBar = add(new ScrollBar(this::lastFirstSource, () -> firstSource,
-                first -> firstSource = first));
-        private final Label noSources = add(new Label(GameText.resolve(ALL_SOURCES), Label.Tone.DIM)
-                .setScale(Texts.SMALL));
-        private final Label picked = add(new Label(() -> GameText.resolve(pickedLine()), Label.Tone.ACCENT)
-                .setScale(Texts.SMALL));
-        private final Label sendTo = add(new Label(GameText.resolve(SEND_TO), Label.Tone.DIM).setScale(Texts.SMALL));
-        private final ComputerPicker dest = add(new ComputerPicker(NetworkInteractorApp.this::destChoices,
-                () -> popupDestIndex, chosen -> popupDestIndex = chosen));
-        private final Button action = add(new Button(() -> GameText.resolve(popupDestIndex == 0 ? REQUEST : SEND),
-                NetworkInteractorApp.this::sendAdvancedRequest).setLabelScale(Texts.SMALL));
-        private final Button toInventory = add(new Button(GameText.resolve(TO_INVENTORY),
-                () -> popupAction(NiGridClickPayload.MODE_LOCAL_TO_INV)).setLabelScale(Texts.SMALL));
-        private final Button toNetwork = add(new Button(GameText.resolve(TO_NETWORK),
-                () -> popupAction(NiGridClickPayload.MODE_LOCAL_TO_NET)).setLabelScale(Texts.SMALL));
-        private final Button request = add(new Button(() -> GameText.resolve(popupCraftThere
-                ? InteractorFederation.CRAFT : REQUEST),
-                () -> popupAction(NiGridClickPayload.MODE_NET_TO_LOCAL)).setLabelScale(Texts.SMALL));
-        private final Button update = add(new Button(GameText.resolve(UpdatePopupTexts.OPEN),
-                NetworkInteractorApp.this::requestUpdatePressed).setLabelScale(Texts.SMALL));
-
-        private RequestPopup() {
-            super("", POPUP_W, POPUP_H);
-            for (int i = 0; i < POPUP_STEPS.length; i++) {
-                final int step = POPUP_STEPS[i];
-                steps[i] = add(new Button(stepLabel(step), () -> stepQty(step)).setLabelScale(Texts.SMALL));
-            }
-            setDim(InteractorPalette.get().popupDim());
-            setLayouter(p -> layout());
-            setOnClose(() -> {
-                popupEntry = null;
-                popupEntries.clear();
-                popupQty = 0;
-            });
-        }
-
-        /*
-         * The places the request may pull from: where the item lies, a database's table on a server each, once that
-         * is known for the one item asked; the network's servers otherwise.
-         */
-        private void rebuildSources() {
-            sources.clear();
-            final List<ItemRecipesPayload.Where> where = whereRows();
-            if (!where.isEmpty()) {
-                for (final ItemRecipesPayload.Where row : where) {
-                    final String key = sourceKey(row);
-                    sources.add(new Checkbox(() -> GameText.resolve(WHERE_SOURCE.with(row.table(), row.server(),
-                            row.qty())), () -> !popupDeselected.contains(key), () -> toggleSource(key))
-                            .setLabelScale(Texts.SMALL));
-                }
-                return;
-            }
-            for (final NetworkServersPayload.ServerEntry srv : servers) {
-                sources.add(new Checkbox(srv::name, () -> !popupDeselected.contains(srv.key()),
-                        () -> toggleSource(srv.key())).setLabelScale(Texts.SMALL));
-            }
-        }
-
-        private void layout() {
-            final int px = x();
-            final int py = y();
-            header.setBounds(px + 4, py + 4, POPUP_W - 8, 20);
-            // The servers and the level are this network's: a federated network's ask has neither.
-            final boolean across = tab == TAB_FEDERATED;
-            adv.setBounds(px + POPUP_W - 34, py + 4, 30, 11);
-            adv.setVisible(!popupStorage && !across);
-            qty.setBounds(px + 4, py + 27, POPUP_W - 44, 12);
-            max.setBounds(px + POPUP_W - 36, py + 27, 32, 12);
-            for (int i = 0; i < steps.length; i++) {
-                steps[i].setBounds(px + 4 + i * 23, py + 44, 22, 12);
-            }
-            // The scheduling level, on its own row under the quantity steppers, in both dialog modes.
-            prioLabel.setBounds(px + 4, py + 62, 50, 8);
-            prioDown.setBounds(px + 56, py + 60, 12, 12);
-            prioBox.setBounds(px + 70, py + 60, 40, 12);
-            prioUp.setBounds(px + 112, py + 60, 12, 12);
-            prioLabel.setVisible(!across);
-            prioDown.setVisible(!across);
-            prioBox.setVisible(!across);
-            prioUp.setVisible(!across);
-            // A card's work on the one item the dialog is for, beside the level, for what the network holds.
-            update.setBounds(px + 130, py + 60, POPUP_W - 134, 12);
-            update.setVisible(!popupStorage && !across && popupEntries.size() == 1 && popupEntry != null
-                    && popupEntry.key().isItem());
-            final boolean advanced = advancedShown();
-            pullLabel.setBounds(px + 4, py + 74, POPUP_W - 8, 8);
-            pullLabel.setVisible(advanced);
-            final int listY = py + 83;
-            sources.setBounds(px + 6, listY, POPUP_W - 12, ADV_ROWS * 10);
-            sources.setVisible(advanced && !sources.children().isEmpty());
-            final List<UiComponent> rows = sources.children();
-            firstSource = Math.max(0, Math.min(lastFirstSource(), firstSource));
-            final boolean scrolls = lastFirstSource() > 0;
-            for (int i = 0; i < rows.size(); i++) {
-                final int row = i - firstSource;
-                rows.get(i).setBounds(px + 6, listY + row * 10, POPUP_W - 12 - (scrolls ? SCROLLBAR_W + 2 : 0), 9);
-                rows.get(i).setVisible(row >= 0 && row < ADV_ROWS);
-            }
-            sourcesBar.setBounds(px + POPUP_W - 6 - SCROLLBAR_W, listY, SCROLLBAR_W, ADV_ROWS * 10);
-            sourcesBar.setVisible(advanced && scrolls);
-            noSources.setBounds(px + 17, listY, POPUP_W - 24, 8);
-            noSources.setVisible(advanced && servers.isEmpty() && whereRows().isEmpty());
-            // Under the tables picked, what they hold of the item against what was asked.
-            picked.setBounds(px + 6, listY + ADV_ROWS * 10 + 1, POPUP_W - 12, 8);
-            picked.setVisible(advanced && !whereRows().isEmpty());
-            final int destY = listY + ADV_ROWS * 10 + 12;
-            sendTo.setBounds(px + 4, destY, 60, 8);
-            dest.setBounds(px + 4, destY + 9, POPUP_W - 8, 12);
-            action.setBounds(px + 4, py + height() - 20, POPUP_W - 8, 16);
-            sendTo.setVisible(advanced);
-            dest.setVisible(advanced);
-            action.setVisible(advanced);
-            action.setEnabled(!advanced || !nowhereToPullFrom());
-            final int bw = (POPUP_W - 12) / 2;
-            toInventory.setBounds(px + 4, py + 76, bw, 18);
-            toNetwork.setBounds(px + 4 + bw + 4, py + 76, bw, 18);
-            request.setBounds(px + 4, py + 76, POPUP_W - 8, 18);
-            toInventory.setVisible(!advanced && popupStorage);
-            toInventory.setEnabled(popupHoldsItems());
-            toNetwork.setVisible(!advanced && popupStorage);
-            request.setVisible(!advanced && !popupStorage);
-        }
-
-        @Override
-        public boolean mouseClicked(final double mx, final double my, final int button) {
-            // A right-click, or a click outside the dialog box, dismisses it.
-            if (button == 1) {
-                close();
-                return true;
-            }
-            return super.mouseClicked(mx, my, button);
-        }
-
-        /* How far the places to pull from scroll: the first shown when the last is on the dialog's last row. */
-        private int lastFirstSource() {
-            return Math.max(0, sources.children().size() - ADV_ROWS);
-        }
-
-        @Override
-        public boolean mouseScrolled(final double mx, final double my, final double delta) {
-            // The wheel over the places to pull from moves them, unless the SEND TO list is dropped over them.
-            if (!dest.isOpen() && sources.visible() && sources.contains(mx, my) && lastFirstSource() > 0) {
-                firstSource = Math.max(0, Math.min(lastFirstSource(), firstSource + (delta > 0 ? -1 : 1)));
-                return true;
-            }
-            return super.mouseScrolled(mx, my, delta);
-        }
-
-        @Override
-        public boolean charTyped(final char c) {
-            // An open SEND TO list searches by what is typed; the quantity waits until it closes.
-            if (dest.isOpen()) {
-                return dest.charTyped(c);
-            }
-            if (c >= '0' && c <= '9') {
-                final long v = popupQty * 10 + (c - '0');
-                if (v <= MAX_TYPED_QTY) {
-                    popupQty = v;
-                }
-            }
-            return true; // the dialog captures all typing while it is open
-        }
-
-        @Override
-        public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-            if (dest.isOpen()) {
-                dest.keyPressed(key, scanCode, modifiers);
-                return true;
-            }
-            switch (key) {
-                case GLFW.GLFW_KEY_BACKSPACE -> popupQty /= 10;
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> popupConfirmed();
-                case GLFW.GLFW_KEY_ESCAPE -> close();
-                default -> { }
-            }
-            return true;
         }
     }
 
@@ -4076,6 +3809,15 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return String.format(Locale.ROOT, "%.1fM", n / 1_000_000.0);
     }
 
+    /* A count short enough for a cell: without its tenths when they are what makes it too wide. */
+    private static String cellCount(final Font font, final long n, final int width) {
+        final String shown = formatCount(n);
+        if (n < 1000 || Texts.smallWidth(font, shown) <= width) {
+            return shown;
+        }
+        return n < 1_000_000 ? n / 1000 + "k" : n / 1_000_000 + "M";
+    }
+
     /** A short amount with its unit where the unit is not obvious: items by the count, data by the millibucket. */
     private static String amount(final StorageKey key, final long n) {
         return key.isItem() ? formatCount(n) : GameText.resolve(MILLIBUCKETS.with(formatCount(n)));
@@ -4183,32 +3925,27 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** The request dialog's title: the item's name, or "Request N items" for a selection. */
     public String requestPopupTitle() {
-        return requestTitle();
+        return requestPopup.title();
     }
 
-    /** The centre of the request dialog's Request button (the plain, single-tab form). */
+    /** The centre of the request window's button that does what it says. */
     public int[] requestPopupSubmitCenter() {
-        return local(requestPopup.request.center());
-    }
-
-    /** The centre of the request dialog's Advanced button, which shows where the items come from and go. */
-    public int[] requestAdvancedCenter() {
-        return local(requestPopup.adv.center());
+        return requestSpot("act");
     }
 
     /** The centre of the request dialog's SEND TO picker. */
     public int[] destPickerCenter() {
-        return local(requestPopup.dest.center());
+        return local(requestPopup.dest().center());
     }
 
     /** Whether the SEND TO picker's list is open. */
     public boolean destPickerOpen() {
-        return requestPopup.dest.isOpen();
+        return requestPopup.dest().isOpen();
     }
 
     /** The names of the computers the open SEND TO list shows, narrowed by what was typed. */
     public List<String> destNames() {
-        return requestPopup.dest.shownNames();
+        return requestPopup.dest().shownNames();
     }
 
     /** The details (full name and address) of every computer SEND TO can choose, in its order. */
@@ -4222,13 +3959,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** The centre of the open SEND TO list's row of the computer named {@code name}. */
     public int[] destRowCenter(final String name) {
-        return local(requestPopup.dest.rowCenter(name));
+        return local(requestPopup.dest().rowCenter(name));
     }
 
     /** The name of the computer SEND TO has chosen. */
     public String destChosen() {
         final List<ComputerPicker.Choice> all = destChoices();
-        return all.get(Math.min(popupDestIndex, all.size() - 1)).name();
+        return all.get(Math.min(requestPopup.destIndex(), all.size() - 1)).name();
     }
 
     /** The names of the selected cells, in the order the active grid tab lists them. */
@@ -4351,11 +4088,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** Content-local centre of the Federated tab: a network this one is federated with. */
     public int[] federatedTabCenter() {
         return local(tabs.tabCenter(TAB_FEDERATED));
-    }
-
-    /** The centre of the storage dialog's To Inventory button. */
-    public int[] storagePopupToInventoryCenter() {
-        return local(requestPopup.toInventory.center());
     }
 
     /** Content-local centre of the Favourites tab (the starred one at the strip's right end). */

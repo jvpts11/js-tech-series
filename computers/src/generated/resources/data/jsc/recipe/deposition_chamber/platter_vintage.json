@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:aluminium_sheet"
+      "tag": "c:sheets/aluminium"
     },
     {
       "count": 1,
-      "item": "jscore:iron_dust"
+      "tag": "c:dusts/iron"
     }
   ],
   "outputs": [

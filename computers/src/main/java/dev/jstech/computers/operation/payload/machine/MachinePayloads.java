@@ -27,7 +27,9 @@ import dev.jstech.computers.integration.create.UplinkPayload;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.machine.RemoteComputerService;
+import dev.jstech.computers.machine.StartRefusal;
 import dev.jstech.computers.menu.AbstractAssemblyComputerMenu;
+import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.ImmersionTankMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.menu.NamedDeviceMenu;
@@ -59,6 +61,7 @@ import dev.jstech.computers.operation.payload.RenameSpeakerPayload;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.operation.payload.TestSoundPayload;
+import dev.jstech.computers.operation.payload.desktop.SharedDesktops;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -196,6 +199,7 @@ public final class MachinePayloads {
                 instanceof ServerRackBlockEntity rack) {
             // The bay switch is the server's power button, pressed by the player.
             Audio.at(level, menu.rackPos(), ComputingSounds.POWER_BUTTON);
+            StartRefusal.tell(player, rack.startRefusal(payload.slot()));
             rack.toggleBayPower(payload.slot());
         }
     }
@@ -327,6 +331,14 @@ public final class MachinePayloads {
             ScreenSessions.closeOthers(level, payload.rackPos(), player);
         }
         rack.setActiveChannel(payload.slot());
+        /*
+         * A server that is off puts nothing on the glass: the channels stay up with its row marked, where the
+         * monitor's own power button switches it on.
+         */
+        if (MonitorBlock.entryFor(rack, false) == MonitorBlock.Entry.NO_POWER) {
+            MonitorBlock.openKvmChannels(player, rack, payload.monitorPos());
+            return;
+        }
         // With the channel set, the rack answers as that machine: start its session.
         MonitorBlock.openSelectedChannel(
                 player, level, payload.monitorPos(), payload.rackPos());
@@ -335,6 +347,12 @@ public final class MachinePayloads {
     private static void handleMachinePower(final MachinePowerPayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
         if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
+            return;
+        }
+        if (computer instanceof ServerRackBlockEntity rack && !rack.isRunning()
+                && player.containerMenu instanceof MonitorSessionMenu session
+                && session.phase() == MonitorSessionMenu.Phase.KVM) {
+            powerAtChannels(rack, payload.action(), player, level, session.screenAddress());
             return;
         }
         /*
@@ -359,10 +377,47 @@ public final class MachinePayloads {
                     MonitorBlock.openPost(player, level, payload.monitorPos(), payload.hostPos());
                 }
             }
+            case MachinePowerPayload.ACTION_STAND_BY -> {
+                // Whoever else is at its desktop finds the screen dark too.
+                for (final ServerPlayer other : List.copyOf(level.getServer().getPlayerList().getPlayers())) {
+                    if (other.containerMenu instanceof DesktopMenu menu
+                            && menu.hostAddress().equals(payload.hostPos())) {
+                        other.closeContainer();
+                    }
+                }
+                computer.standBy();
+            }
             default -> {
-                // Logging off leaves the machine running; the screen is already closed.
+                /*
+                 * Logging off ends the session, its windows with it, and leaves the machine running; switching to
+                 * another person leaves the windows too. The screen is already closed either way, and whoever sits
+                 * at it next logs in again, through the greeter where the system has one.
+                 */
+                if (payload.action() == MachinePowerPayload.ACTION_LOG_OFF) {
+                    SharedDesktops.set(computer, level, payload.hostPos(), List.of());
+                }
+                if (computer.console() != null) {
+                    computer.console().setGreeted(false);
+                    computer.setChanged();
+                }
             }
         }
+    }
+
+    /*
+     * The monitor's power strip at a KVM Switch's channels, with the server they show switched off: its power button
+     * switches it on, and the channels stay up either way, its row saying how it stands.
+     */
+    private static void powerAtChannels(final ServerRackBlockEntity rack, final int action, final ServerPlayer player,
+                                        final ServerLevel level, final IHostAddress monitor) {
+        final int row = rack.shownRow();
+        if (action == MachinePowerPayload.ACTION_SHUTDOWN && rack.computerSlots().contains(row)) {
+            // The bay switch is the server's power button, pressed by the player.
+            Audio.at(level, rack.getBlockPos(), ComputingSounds.POWER_BUTTON);
+            StartRefusal.tell(player, rack.startRefusal(row));
+            rack.setBayPower(row, true);
+        }
+        MonitorBlock.openKvmChannels(player, rack, monitor);
     }
 
     /* The system's goodbye on the player's monitor, when it has one to say; true when it did. */

@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 4,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   ],
   "outputs": [

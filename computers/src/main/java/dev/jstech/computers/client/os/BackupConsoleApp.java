@@ -51,6 +51,7 @@ import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -351,6 +352,29 @@ public final class BackupConsoleApp implements IDesktopApp {
     @Override
     public void onRestored() {
         request();
+    }
+
+    /** The page, the backup looked at with the images ticked in it, and the job being written. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, this::selectTab)
+                .text("job", () -> this.editing, told -> this.editing = told)
+                .number("parts", () -> this.parts, told -> this.parts = told)
+                .number("where", () -> this.whereKind, told -> this.whereKind = told)
+                .coded("library", BackupJob.Target.CODEC, () -> this.libraryPick, told -> this.libraryPick = told)
+                .coded("drive", BackupJob.Target.CODEC, () -> this.drivePick, told -> this.drivePick = told)
+                .number("when", () -> this.whenKind, told -> this.whenKind = told)
+                .number("day", () -> this.day, told -> this.day = told)
+                .number("hour", () -> this.hour, told -> this.hour = told)
+                .coded("backup", UUIDUtil.STRING_CODEC, () -> this.chosen,
+                        told -> this.chosen = told == null ? BackupActionPayload.NONE : told)
+                .coded("images", UUIDUtil.STRING_CODEC.listOf(), () -> List.copyOf(this.images), told -> {
+                    this.images.clear();
+                    if (told != null) {
+                        this.images.addAll(told);
+                    }
+                })
+                .panel("page", this.root);
     }
 
     @Override

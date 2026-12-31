@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * An AutodeckCAD drawing: a structure drawn block by block in a box {@value #SIDE} blocks a side, each cell holding a
@@ -27,8 +28,10 @@ public final class AdkDrawing {
 
     private final List<String> blocks = new ArrayList<>();
     private final Map<Integer, Integer> cells = new LinkedHashMap<>();
-    private final Deque<List<Change>> undo = new ArrayDeque<>();
+    private final Deque<Action> undo = new ArrayDeque<>();
     private List<Change> action;
+    /* The cells picked when the action under way began, or, just after an Undo, when the one taken back did. */
+    private Set<Integer> picked = Set.of();
     private String name;
     private int layer;
     private boolean hideAbove = true;
@@ -146,7 +149,7 @@ public final class AdkDrawing {
     /** Ends the action under way, keeping it for Undo when it changed anything. */
     public void end() {
         if (this.action != null && !this.action.isEmpty()) {
-            this.undo.push(this.action);
+            this.undo.push(new Action(this.action, this.picked));
             while (this.undo.size() > UNDO_DEPTH) {
                 this.undo.removeLast();
             }
@@ -160,7 +163,9 @@ public final class AdkDrawing {
         if (this.undo.isEmpty()) {
             return false;
         }
-        final List<Change> last = this.undo.pop();
+        final Action taken = this.undo.pop();
+        final List<Change> last = taken.changes();
+        this.picked = taken.picked();
         for (int i = last.size() - 1; i >= 0; i--) {
             final Change change = last.get(i);
             if (change.kind() == null) {
@@ -170,6 +175,16 @@ public final class AdkDrawing {
             }
         }
         return true;
+    }
+
+    /** Says what is picked as the next action begins, so taking it back picks the same blocks again. */
+    public void picking(final Set<Integer> cells) {
+        this.picked = Set.copyOf(cells);
+    }
+
+    /** What was picked when the action last taken back began. */
+    public Set<Integer> pickedBefore() {
+        return this.picked;
     }
 
     /** How many blocks it holds. */
@@ -294,5 +309,9 @@ public final class AdkDrawing {
 
     /* A cell's key and what it held before, null when it was empty. */
     private record Change(int key, Integer kind) {
+    }
+
+    /* An action as Undo keeps it: what it changed, and what was picked when it began. */
+    private record Action(List<Change> changes, Set<Integer> picked) {
     }
 }

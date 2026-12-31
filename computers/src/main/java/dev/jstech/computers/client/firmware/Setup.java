@@ -11,10 +11,13 @@ import static dev.jstech.computers.client.FirmwareScreenTexts.NEEDS_HARDWARE;
 import static dev.jstech.computers.client.FirmwareScreenTexts.NO_INSTALLABLE;
 import static dev.jstech.computers.client.FirmwareScreenTexts.NO_INSTALLER_ON_MEDIUM;
 
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.hardware.AutoTune;
 import dev.jstech.computers.hardware.Overclock;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
+import dev.jstech.computers.operation.payload.FirmwareHouseState;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
+import dev.jstech.computers.operation.payload.firmware.FirmwareListingPayload;
 import dev.jstech.computers.os.InstallMode;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -60,6 +63,9 @@ public final class Setup {
     private @Nullable FirmwareStatePayload.Entry formatArmed;
     private String notice = "";
     private long noticeUntil;
+    private int held;
+    /* Whether what is being changed was told by the machine before what it runs at. */
+    private boolean told;
 
     private static final long NOTICE_LASTS = 5_000L;
     /** The ways out, as the exit page lists them. */
@@ -83,7 +89,7 @@ public final class Setup {
         final FirmwareStatePayload.Entry on = chosen();
         this.state = said;
         this.rows = said == null ? List.of() : BootOrder.of(said);
-        if (first) {
+        if (first && !this.told) {
             this.raid = currentRaid();
         }
         final int again = on == null ? -1 : BootOrder.indexOf(this.rows, on);
@@ -92,9 +98,37 @@ public final class Setup {
         final Overclock set = tuning == null ? null : new Overclock(tuning.clock(), tuning.millivolts());
         if (set != null && !set.equals(this.filledFrom)) {
             this.filledFrom = set;
-            this.clock = set.clock();
-            this.millivolts = set.millivolts();
+            // What somebody at it was changing already stands over what the machine runs at.
+            if (!first || !this.told) {
+                this.clock = set.clock();
+                this.millivolts = set.millivolts();
+            }
         }
+        if (said != null) {
+            this.face.told(this);
+        }
+    }
+
+    /** Declares what is chosen and changed on it, and what its face keeps: everybody at the machine sees it alike. */
+    public void shares(final SharedFields fields) {
+        fields.one("setup_page", () -> this.page, to -> {
+            if (to != null && this.face.pages().contains(to)) {
+                this.page = to;
+            }
+        }, SetupPage.values())
+                .number("setup_row", () -> this.selected, to -> this.selected = Math.max(0, to))
+                .number("setup_menu", () -> this.menuLine, to -> this.menuLine = Math.max(0, to))
+                .number("setup_tuning", () -> this.tuningLine, to -> this.tuningLine = Math.max(0, to))
+                .number("setup_exit", () -> this.exitLine,
+                        to -> this.exitLine = Math.clamp(to, 0, WAYS_OUT.size() - 1))
+                .number("setup_clock", () -> this.clock, to -> {
+                    this.clock = to;
+                    this.told |= this.state == null;
+                })
+                .number("setup_millivolts", () -> this.millivolts, to -> this.millivolts = to)
+                .one("setup_raid", () -> this.raid, to -> this.raid = to == null ? RaidMode.NONE : to,
+                        RaidMode.values());
+        this.face.shares(fields);
     }
 
     /** What the machine last said of itself; null until it has answered. */
@@ -209,6 +243,16 @@ public final class Setup {
             return;
         }
         if (!hasInstaller()) {
+            /*
+             * An installer the machine holds and cannot start is refused for its own reason, the one its row gives
+             * when it is chosen: "no installable system" was said with one listed right above it.
+             */
+            for (final FirmwareStatePayload.Entry row : this.rows) {
+                if (row.kind() == FirmwareStatePayload.KIND_MEDIA && row.installMode() >= 0 && !row.bootable()) {
+                    refuse(row);
+                    return;
+                }
+            }
             notice(NO_INSTALLABLE.text());
             return;
         }
@@ -218,6 +262,75 @@ public final class Setup {
 
     private int installTarget() {
         return this.state == null ? -1 : this.state.installTargetSlot();
+    }
+
+    // A maker's own firmware
+
+    /** What a maker's firmware reads of the machine besides; a PC's nothing before it has said. */
+    public FirmwareHouseState house() {
+        return this.state == null ? FirmwareHouseState.NONE : this.state.house();
+    }
+
+    /**
+     * Starts the machine from a device this once, going on from where it stands, or with its memory cleared first,
+     * which is through its self-test. A medium with an installer on it is installed from, and the network's systems are
+     * asked for, as {@link #start} does.
+     */
+    void startNow(final FirmwareStatePayload.Entry e, final boolean clear) {
+        if (e.kind() == FirmwareStatePayload.KIND_DISK && e.bootable()) {
+            this.link.onSystem(clear ? FirmwareActionPayload.ACTION_CLEAR_START
+                    : FirmwareActionPayload.ACTION_START_NOW, e);
+            return;
+        }
+        this.selected = Math.max(0, BootOrder.indexOf(this.rows, e));
+        start();
+    }
+
+    /** Why a device cannot be started, or empty when it can. */
+    String refusal(final FirmwareStatePayload.Entry e) {
+        if (e.bootable()) {
+            return "";
+        }
+        if (e.kind() == FirmwareStatePayload.KIND_MEDIA) {
+            return GameText.resolve(e.installMode() < 0 ? NO_INSTALLER_ON_MEDIUM.text()
+                    : NEEDS_HARDWARE.with(systemNameOf(e), e.note()));
+        }
+        return GameText.resolve(e.note().isEmpty() ? SetupTexts.NOTHING_ON_IT.text() : e.note());
+    }
+
+    /** Asks the machine for one of the firmware's actions about {@code ref}. */
+    void act(final int action, final long ref) {
+        this.link.act(action, ref, -1);
+    }
+
+    /** Asks for a folder of a disk, which the face is handed when it comes. */
+    void list(final int slot, final String folder) {
+        this.link.list(slot, folder);
+    }
+
+    /** Hands the face the folder it asked for. */
+    public void listed(final List<FirmwareListingPayload.Line> files) {
+        this.face.listed(files, this);
+    }
+
+    /** Has the machine start by itself, or stop at its own firmware every time. */
+    void autoBoot(final boolean on) {
+        act(FirmwareActionPayload.ACTION_AUTO_BOOT, on ? 1L : 0L);
+    }
+
+    void switchOff() {
+        this.link.switchOff();
+    }
+
+    /** Sets the array to a mode; whether it was, since a working one is only armed the first time it is asked for. */
+    boolean array(final RaidMode mode) {
+        if (mode != this.raid) {
+            this.raid = mode;
+            this.raidArmed = false;
+        }
+        final boolean changes = mode != currentRaid();
+        applyRaid();
+        return changes && !this.raidArmed;
     }
 
     /** Erases the chosen disk; asked twice, the first time only arms it. */
@@ -268,12 +381,7 @@ public final class Setup {
 
     /* Says in the footer why a device cannot be started. */
     private void refuse(final FirmwareStatePayload.Entry e) {
-        if (e.kind() == FirmwareStatePayload.KIND_MEDIA) {
-            notice(e.installMode() < 0 ? NO_INSTALLER_ON_MEDIUM.text()
-                    : NEEDS_HARDWARE.with(systemNameOf(e), e.note()));
-        } else {
-            notice(e.note().isEmpty() ? SetupTexts.NOTHING_ON_IT.text() : e.note());
-        }
+        notice(Text.literal(refusal(e)));
     }
 
     /* The system a medium carries, by its own name, asked of the registry rather than read out of the row. */
@@ -533,8 +641,19 @@ public final class Setup {
 
     // The keys
 
-    /** Takes a key; whether the setup had a use for it. */
+    /** The modifiers held with the key being taken, for a face with a line typed on it. */
+    int held() {
+        return this.held;
+    }
+
+    /** Takes a key pressed alone; whether the setup had a use for it. */
     public boolean key(final int key) {
+        return this.key(key, 0);
+    }
+
+    /** Takes a key pressed with {@code modifiers} held; whether the setup had a use for it. */
+    public boolean key(final int key, final int modifiers) {
+        this.held = modifiers;
         if (this.face.key(key, this)) {
             return true;
         }

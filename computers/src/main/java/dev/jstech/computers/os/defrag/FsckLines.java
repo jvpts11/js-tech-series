@@ -84,7 +84,7 @@ public final class FsckLines {
     public static List<String> summary(final DefragLook look, @Nullable final DefragState.Disk disk,
                                        final DefragState.Result result) {
         final List<String> out = new ArrayList<>();
-        final String drive = look.drive(result.disk());
+        final String drive = disk == null || disk.drive().isEmpty() ? look.drive(result.disk()) : disk.drive();
         final boolean linux = look == DefragLook.LINUX;
         final boolean modified = result.found() > 0L || result.badBefore() != result.badAfter();
         if (result.found() > 0L) {

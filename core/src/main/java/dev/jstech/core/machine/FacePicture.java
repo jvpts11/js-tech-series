@@ -19,6 +19,7 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A machine's face as a picture of its own (its mod drew it: the machine at work, its parts moving) and where on it
@@ -40,10 +41,13 @@ import java.util.Optional;
  * @param words   the words engraved on its parts
  * @param things  where what the work makes stands on each frame, drawn by the game
  * @param tray    the row of outputs under the face, a sorter's bins, when the machine has one
+ * @param story   whether its frames tell the work from its beginning to its end, a computer put together or filling
+ *                with its programs, so the machine shows the one its progress is at rather than going round them
  */
+@ApiStatus.Experimental
 public record FacePicture(int frames, int millis, Optional<String> plate, List<Port> ports, Meter meter, Box lcd,
                           Toggle toggle, List<Glass> glasses, List<Word> words, List<Thing> things,
-                          Optional<Tray> tray) {
+                          Optional<Tray> tray, boolean story) {
 
     /** How many frames stand in a row of the picture, so no side of it grows past what every graphics card takes. */
     public static final int COLUMNS = 8;
@@ -231,7 +235,8 @@ public record FacePicture(int frames, int millis, Optional<String> plate, List<P
             Glass.CODEC.listOf().fieldOf("glasses").forGetter(FacePicture::glasses),
             Word.CODEC.listOf().fieldOf("words").forGetter(FacePicture::words),
             Thing.CODEC.listOf().optionalFieldOf("things", List.of()).forGetter(FacePicture::things),
-            Tray.CODEC.optionalFieldOf("tray").forGetter(FacePicture::tray)).apply(i, FacePicture::new));
+            Tray.CODEC.optionalFieldOf("tray").forGetter(FacePicture::tray),
+            Codec.BOOL.optionalFieldOf("story", false).forGetter(FacePicture::story)).apply(i, FacePicture::new));
 
     public FacePicture {
         if (frames < 1 || millis < 1) {
@@ -242,6 +247,18 @@ public record FacePicture(int frames, int millis, Optional<String> plate, List<P
         glasses = List.copyOf(glasses);
         words = List.copyOf(words);
         things = List.copyOf(things);
+    }
+
+    /** A picture of the shape it had before one could tell a story: its frames go round. */
+    public FacePicture(final int frames, final int millis, final Optional<String> plate, final List<Port> ports,
+                       final Meter meter, final Box lcd, final Toggle toggle, final List<Glass> glasses,
+                       final List<Word> words, final List<Thing> things, final Optional<Tray> tray) {
+        this(frames, millis, plate, ports, meter, lcd, toggle, glasses, words, things, tray, false);
+    }
+
+    /** The frame of the story {@code share} of the way through the work, from 0 to 1: the idle one is never it. */
+    public int frameAt(final double share) {
+        return 1 + Math.clamp((long) Math.floor(share * this.frames), 0, this.frames - 1);
     }
 
     /** How many rows of frames the picture has. */

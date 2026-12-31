@@ -205,7 +205,7 @@ public final class NextgrePlanner {
         nodes.add(new NextgrePlanView.Node(-1, root, NextgrePlanView.ROOT, stepTitle(last),
                 plan.steps().size() == 1 ? NextgreTexts.ONE_STEP.text()
                         : NextgreTexts.IN_PARALLEL.with(plan.steps().size(), reckoning.lanes()), reckoning.total(),
-                NextgrePlanView.UNKNOWN, false, rootHints));
+                NextgrePlanView.UNKNOWN, false, rootHints, workOf(last, reckoning.own().get(root))));
         final Set<Integer> shown = new HashSet<>();
         shown.add(root);
         addChildren(nodes, 0, root, plan, shape, reckoning, in, contributions, shown);
@@ -213,7 +213,8 @@ public final class NextgrePlanner {
             nodes.add(new NextgrePlanView.Node(0, -1, NextgrePlanView.MISSING,
                     NextgreTexts.MISSING.with(name(missing.getKey()), missing.getValue()),
                     NextgreTexts.HELD_NOWHERE.text(), NextgrePlanView.UNKNOWN, NextgrePlanView.UNKNOWN, false,
-                    List.of()));
+                    List.of(), NextgrePlanView.Work.planned(missing.getKey().registryId().toString(),
+                    missing.getValue(), 0L, NextgrePlanView.UNKNOWN)));
         }
         return nodes;
     }
@@ -302,6 +303,7 @@ public final class NextgrePlanner {
         final int lanes = in.on(PARALLEL_STEPS) ? routing.capped(in.lanes()) : 1;
         final List<List<Long>> pullTimes = new ArrayList<>();
         final Set<Integer> learned = new HashSet<>();
+        final List<Long> ownTimes = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
             final long reckoned = reckonedTime(plan.steps().get(i), in);
             final long stated = statisticTime(plan.steps().get(i), in, reckoned);
@@ -309,6 +311,7 @@ public final class NextgrePlanner {
                 learned.add(i);
             }
             final long own = stated >= 0L ? stated : reckoned;
+            ownTimes.add(own);
             final List<Long> under = new ArrayList<>();
             for (final int child : shape.children().get(i)) {
                 under.add(whole[child]);
@@ -326,8 +329,8 @@ public final class NextgrePlanner {
         for (final long time : whole) {
             wholeTimes.add(time);
         }
-        return new Reckoning(List.copyOf(wholeTimes), pullTimes, lanes, routing, n == 0 ? 0L : whole[n - 1],
-                Set.copyOf(learned));
+        return new Reckoning(List.copyOf(ownTimes), List.copyOf(wholeTimes), pullTimes, lanes, routing,
+                n == 0 ? 0L : whole[n - 1], Set.copyOf(learned));
     }
 
     /* What a step takes on its own by the engine's own reckoning: what this network measured, or a fair guess. */
@@ -393,7 +396,8 @@ public final class NextgrePlanner {
             nodes.add(new NextgrePlanView.Node(parentNode, -1, NextgrePlanView.PULL,
                     NextgreTexts.PULL.with(name(pull.key()), pull.amount()),
                     NextgreTexts.FROM.with(String.join(", ", from.servers())), reckoning.pulls().get(step).get(p),
-                    NextgrePlanView.UNKNOWN, false, hints));
+                    NextgrePlanView.UNKNOWN, false, hints, NextgrePlanView.Work.planned(
+                    pull.key().registryId().toString(), pull.amount(), 0L, reckoning.pulls().get(step).get(p))));
         }
         for (final int child : shape.children().get(step)) {
             if (!shown.add(child) || nodes.size() >= NextgrePlanView.MAX_NODES) {
@@ -414,9 +418,15 @@ public final class NextgrePlanner {
             nodes.add(new NextgrePlanView.Node(parentNode, child,
                     under.isMachine() ? NextgrePlanView.MACHINE : NextgrePlanView.BENCH, stepTitle(under),
                     (under.isMachine() ? NextgreTexts.ON_A_MACHINE : NextgreTexts.AT_A_BENCH).with(under.runs()),
-                    reckoning.whole().get(child),NextgrePlanView.UNKNOWN, false, hints));
+                    reckoning.whole().get(child), NextgrePlanView.UNKNOWN, false, hints,
+                    workOf(under, reckoning.own().get(child))));
             addChildren(nodes, nodes.size() - 1, child, plan, shape, reckoning, in, contributions, shown);
         }
+    }
+
+    private static NextgrePlanView.Work workOf(final CraftPlanner.Step step, final long own) {
+        return NextgrePlanView.Work.planned(step.resultKey() == null ? "" : step.resultKey().registryId().toString(),
+                step.produced(), step.runs(), own);
     }
 
     private static Text stepTitle(final CraftPlanner.Step step) {
@@ -635,14 +645,15 @@ public final class NextgrePlanner {
     /**
      * The time reckoned for a plan.
      *
+     * @param own     each step's time by itself
      * @param whole   each step's time with what is under it
      * @param pulls   each step's pulls' times, in the order of its pulls
      * @param lanes   how many stages were reckoned to run at once
      * @param routing the routing it was reckoned with
      * @param total   the whole plan's
      */
-    public record Reckoning(List<Long> whole, List<List<Long>> pulls, int lanes, CraftRouting routing,
-                            long total, Set<Integer> learned) {
+    public record Reckoning(List<Long> own, List<Long> whole, List<List<Long>> pulls, int lanes,
+                            CraftRouting routing, long total, Set<Integer> learned) {
 
         /** Whether any step's time came from a statistic, such as a learned cost estimator. */
         public boolean anyLearned() {

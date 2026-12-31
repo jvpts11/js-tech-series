@@ -29,6 +29,7 @@ import dev.jstech.tests.clienttest.computers.BrowserClientTests;
 import dev.jstech.tests.clienttest.computers.BuilderNetworkClientTests;
 import dev.jstech.tests.clienttest.computers.BusModelClientTests;
 import dev.jstech.tests.clienttest.computers.BusWindowClientTests;
+import dev.jstech.tests.clienttest.computers.CabinetInsideClientTests;
 import dev.jstech.tests.clienttest.computers.CabinetItemClientTests;
 import dev.jstech.tests.clienttest.computers.CableLineClientTests;
 import dev.jstech.tests.clienttest.computers.CdeClientTests;
@@ -42,23 +43,29 @@ import dev.jstech.tests.clienttest.computers.CreateDevicesClientTests;
 import dev.jstech.tests.clienttest.computers.CrashPagesClientTests;
 import dev.jstech.tests.clienttest.computers.CreativeTabsClientTests;
 import dev.jstech.tests.clienttest.computers.DefragClientTests;
+import dev.jstech.tests.clienttest.computers.DesktopKeysClientTests;
 import dev.jstech.tests.clienttest.computers.DesktopMenuClientTests;
 import dev.jstech.tests.clienttest.computers.DeviceIconClientTests;
 import dev.jstech.tests.clienttest.computers.DeviceManagerClientTests;
 import dev.jstech.tests.clienttest.computers.DialUpClientTests;
 import dev.jstech.tests.clienttest.computers.DiskToolsClientTests;
 import dev.jstech.tests.clienttest.computers.DockStationClientTests;
+import dev.jstech.tests.clienttest.computers.DroidixClientTests;
 import dev.jstech.tests.clienttest.computers.EasyDiscCreatorClientTests;
+import dev.jstech.tests.clienttest.computers.EditorFacesClientTests;
 import dev.jstech.tests.clienttest.computers.EmiBridgeClientTests;
 import dev.jstech.tests.clienttest.computers.EraBuildClientTests;
 import dev.jstech.tests.clienttest.computers.ExaDevicesClientTests;
 import dev.jstech.tests.clienttest.computers.ExaRackClientTests;
+import dev.jstech.tests.clienttest.computers.FirmwareHouseClientTests;
 import dev.jstech.tests.clienttest.computers.FirmwareSetupClientTests;
 import dev.jstech.tests.clienttest.computers.FloorServerClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkedPlacesClientTests;
 import dev.jstech.tests.clienttest.computers.NotebookClientTests;
 import dev.jstech.tests.clienttest.computers.HolographicMonitorClientTests;
 import dev.jstech.tests.clienttest.computers.IoModuleClientTests;
+import dev.jstech.tests.clienttest.computers.MainframeModuleWindowClientTests;
+import dev.jstech.tests.clienttest.computers.ModuleBaysClientTests;
 import dev.jstech.tests.clienttest.computers.EraEndClientTests;
 import dev.jstech.tests.clienttest.computers.EraEverydayClientTests;
 import dev.jstech.tests.clienttest.computers.KubikiMusicClientTests;
@@ -85,7 +92,9 @@ import dev.jstech.tests.clienttest.computers.ExposureClientTests;
 import dev.jstech.tests.clienttest.computers.ExtendedCdDriveClientTests;
 import dev.jstech.tests.clienttest.computers.ColdkeyClientTests;
 import dev.jstech.tests.clienttest.computers.EtheraClientTests;
+import dev.jstech.tests.clienttest.computers.KnotClientTests;
 import dev.jstech.tests.clienttest.computers.OpenSoukClientTests;
+import dev.jstech.tests.clienttest.computers.SharedComputerClientTests;
 import dev.jstech.tests.clienttest.computers.ShopTerminalClientTests;
 import dev.jstech.tests.clienttest.computers.SystemProgramWindowsClientTests;
 import dev.jstech.tests.clienttest.computers.TabCompletionClientTests;
@@ -96,7 +105,12 @@ import dev.jstech.tests.clienttest.computers.FilesSyncClientTests;
 import dev.jstech.tests.clienttest.computers.KeptWorkClientTests;
 import dev.jstech.tests.clienttest.computers.FramesAutopilotClientTests;
 import dev.jstech.tests.clienttest.computers.FramesSevenTenClientTests;
+import dev.jstech.tests.clienttest.computers.FramesTaskManagerClientTests;
+import dev.jstech.tests.clienttest.computers.FramesElevenClientTests;
+import dev.jstech.tests.clienttest.computers.FramesServerClientTests;
+import dev.jstech.tests.clienttest.computers.FramesTwelveClientTests;
 import dev.jstech.tests.clienttest.computers.FramesXpStartClientTests;
+import dev.jstech.tests.clienttest.computers.SetupWizardClientTests;
 import dev.jstech.tests.clienttest.computers.FreeBsdClientTests;
 import dev.jstech.tests.clienttest.computers.FullJourneyClientTests;
 import dev.jstech.tests.clienttest.computers.GatewayManagerClientTests;
@@ -122,6 +136,7 @@ import dev.jstech.tests.clienttest.computers.RenameComputerClientTests;
 import dev.jstech.tests.clienttest.computers.ComputerPickerClientTests;
 import dev.jstech.tests.clienttest.computers.FramesFirewallClientTests;
 import dev.jstech.tests.clienttest.computers.FramesServicesClientTests;
+import dev.jstech.tests.clienttest.computers.LargeMachineClientTests;
 import dev.jstech.tests.clienttest.computers.LeftoverProgramsClientTests;
 import dev.jstech.tests.clienttest.computers.LinuxServerWindowsClientTests;
 import dev.jstech.tests.clienttest.computers.LiveInstallClientTests;
@@ -134,7 +149,7 @@ import dev.jstech.tests.clienttest.computers.MekanismClientTests;
 import dev.jstech.tests.clienttest.computers.MemberRunClientTests;
 import dev.jstech.tests.clienttest.computers.MemoryCrashClientTests;
 import dev.jstech.tests.clienttest.computers.MenuSwapCursorClientTests;
-import dev.jstech.tests.clienttest.computers.MessengerKeptClientTests;
+import dev.jstech.tests.clienttest.computers.MessengerClientTests;
 import dev.jstech.tests.clienttest.computers.MonitorClientTests;
 import dev.jstech.tests.clienttest.computers.MotionClientTests;
 import dev.jstech.tests.clienttest.computers.MsdClientTests;
@@ -147,21 +162,31 @@ import dev.jstech.tests.clienttest.computers.NetworkEventLogClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkInteractorClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkLinksClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkManagerClientTests;
+import dev.jstech.tests.clienttest.computers.NetworkManagerPagesClientTests;
 import dev.jstech.tests.clienttest.computers.PackagingLineClientTests;
 import dev.jstech.tests.clienttest.computers.GlassesClientTests;
 import dev.jstech.tests.clienttest.computers.PhoneAppClientTests;
+import dev.jstech.tests.clienttest.computers.PhoneStoreClientTests;
 import dev.jstech.tests.clienttest.computers.PortableAppsClientTests;
 import dev.jstech.tests.clienttest.computers.PortableCameraClientTests;
 import dev.jstech.tests.clienttest.computers.PortableClientTests;
 import dev.jstech.tests.clienttest.computers.PortableSettingsClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkServicesClientTests;
 import dev.jstech.tests.clienttest.computers.NetworkSharesClientTests;
+import dev.jstech.tests.clienttest.computers.BenchmarkClientTests;
+import dev.jstech.tests.clienttest.computers.ContraptionManagerClientTests;
+import dev.jstech.tests.clienttest.computers.InteractorRequestClientTests;
 import dev.jstech.tests.clienttest.computers.NextgreClientTests;
+import dev.jstech.tests.clienttest.computers.MonitorFacesClientTests;
+import dev.jstech.tests.clienttest.computers.NoticeFacesClientTests;
+import dev.jstech.tests.clienttest.computers.YourIqlClientTests;
 import dev.jstech.tests.clienttest.computers.OffscreenDesktopClientTests;
 import dev.jstech.tests.clienttest.computers.OpenWithClientTests;
 import dev.jstech.tests.clienttest.computers.OperationsLogClientTests;
 import dev.jstech.tests.clienttest.computers.OutOfMemoryClientTests;
 import dev.jstech.tests.clienttest.computers.PanelStylesClientTests;
+import dev.jstech.tests.clienttest.computers.ParadoxClientTests;
+import dev.jstech.tests.clienttest.computers.ParadoxFacesClientTests;
 import dev.jstech.tests.clienttest.computers.PatternEncoderClientTests;
 import dev.jstech.tests.clienttest.computers.PeripheralCableClientTests;
 import dev.jstech.tests.clienttest.computers.PortMarkClientTests;
@@ -173,14 +198,19 @@ import dev.jstech.tests.clienttest.computers.AutodeckClientTests;
 import dev.jstech.tests.clienttest.computers.QuantumComputerClientTests;
 import dev.jstech.tests.clienttest.computers.QuinceClassicsClientTests;
 import dev.jstech.tests.clienttest.computers.QuinceClientTests;
+import dev.jstech.tests.clienttest.computers.ReadySiteClientTests;
 import dev.jstech.tests.clienttest.computers.RackClientTests;
 import dev.jstech.tests.clienttest.computers.RackCrashClientTests;
 import dev.jstech.tests.clienttest.computers.RedstoneInterfaceClientTests;
+import dev.jstech.tests.clienttest.computers.LineSelectionClientTests;
+import dev.jstech.tests.clienttest.computers.RemotePictureClientTests;
+import dev.jstech.tests.clienttest.computers.TeamPeekerTypingClientTests;
 import dev.jstech.tests.clienttest.computers.RemoteWindowsClientTests;
 import dev.jstech.tests.clienttest.computers.ScannerClientTests;
 import dev.jstech.tests.clienttest.computers.ScansFolderClientTests;
 import dev.jstech.tests.clienttest.computers.ServerRouterClientTests;
 import dev.jstech.tests.clienttest.computers.SettingsAddressClientTests;
+import dev.jstech.tests.clienttest.computers.SettingsFacesClientTests;
 import dev.jstech.tests.clienttest.computers.SettingsPersonalizeClientTests;
 import dev.jstech.tests.clienttest.computers.SettingsScreenClientTests;
 import dev.jstech.tests.clienttest.computers.SettingsSharingClientTests;
@@ -194,6 +224,7 @@ import dev.jstech.tests.clienttest.computers.SoundfoundryVinylClientTests;
 import dev.jstech.tests.clienttest.computers.SourceBuildClientTests;
 import dev.jstech.tests.clienttest.computers.StartMenuFitClientTests;
 import dev.jstech.tests.clienttest.computers.StartScreenClientTests;
+import dev.jstech.tests.clienttest.computers.SubframeClientTests;
 import dev.jstech.tests.clienttest.computers.SupercomputerAppsClientTests;
 import dev.jstech.tests.clienttest.computers.SupercomputerJourneyClientTests;
 import dev.jstech.tests.clienttest.computers.SwapClientTests;
@@ -208,6 +239,7 @@ import dev.jstech.tests.clienttest.computers.TerminalSelectionClientTests;
 import dev.jstech.tests.clienttest.computers.TerminalWidthClientTests;
 import dev.jstech.tests.clienttest.computers.TouchMonitorClientTests;
 import dev.jstech.tests.clienttest.computers.TransitionDesktopsClientTests;
+import dev.jstech.tests.clienttest.computers.UnixDesktopsClientTests;
 import dev.jstech.tests.clienttest.computers.TrashClientTests;
 import dev.jstech.tests.clienttest.computers.UiSweepClientTests;
 import dev.jstech.tests.clienttest.computers.UnixClientTests;
@@ -233,6 +265,7 @@ import dev.jstech.tests.clienttest.core.CoreStateClientTests;
 import dev.jstech.tests.clienttest.core.DataRegistryClientTests;
 import dev.jstech.tests.clienttest.core.ComponentsClientTests;
 import dev.jstech.tests.clienttest.core.DataScreenClientTests;
+import dev.jstech.tests.clienttest.core.DialogKeyboardClientTests;
 import dev.jstech.tests.clienttest.core.MaterialsClientTests;
 import dev.jstech.tests.clienttest.core.NotificationsClientTests;
 import dev.jstech.tests.clienttest.core.SettingsKitClientTests;
@@ -267,6 +300,7 @@ import dev.jstech.tests.clienttest.core.TextSizeClientTests;
 import dev.jstech.tests.clienttest.core.CameraClientTests;
 import dev.jstech.tests.clienttest.core.KeyActionClientTests;
 import dev.jstech.tests.clienttest.core.EffectsClientTests;
+import dev.jstech.tests.clienttest.core.LightScenesClientTests;
 import dev.jstech.tests.clienttest.core.LightingClientTests;
 import dev.jstech.tests.clienttest.core.TerrainClientTests;
 import dev.jstech.tests.clienttest.core.OrePiecesClientTests;
@@ -320,6 +354,7 @@ import dev.jstech.tests.clienttest.series.CableDragClientTests;
 import dev.jstech.tests.clienttest.series.ClampMeterClientTests;
 import dev.jstech.tests.clienttest.series.EndScreenClientTests;
 import dev.jstech.tests.clienttest.series.EnergyConverterClientTests;
+import dev.jstech.tests.clienttest.series.PortableEnergyInterfaceClientTests;
 import dev.jstech.tests.clienttest.series.NetworkProbeClientTests;
 import dev.jstech.tests.clienttest.series.OverheadLinesClientTests;
 import dev.jstech.tests.clienttest.series.PipeClientTests;
@@ -330,6 +365,7 @@ import dev.jstech.tests.clienttest.series.ManualRecipeViewClientTests;
 import dev.jstech.tests.clienttest.series.ManualImmersionClientTests;
 import dev.jstech.tests.clienttest.series.ManualSiteClientTests;
 import dev.jstech.tests.clienttest.series.HeldModelsClientTests;
+import dev.jstech.tests.clienttest.series.MachineModelsClientTests;
 import dev.jstech.tests.clienttest.series.SeriesManualsClientTests;
 import dev.jstech.tests.clienttest.space.ClimbClientTests;
 import dev.jstech.tests.clienttest.space.CouchSleepClientTests;
@@ -417,6 +453,7 @@ public final class ClientTestSuite {
             BootSplashClientTests.class,
             StartScreenClientTests.class,
             ChromoOsClientTests.class,
+            DroidixClientTests.class,
             SoundMixerClientTests.class,
             MachineSoundClientTests.class,
             MainframeClientTests.class,
@@ -430,6 +467,7 @@ public final class ClientTestSuite {
             SoundfoundryVinylClientTests.class,
             SigmaEditorClientTests.class,
             SigmaConsoleClientTests.class,
+            CabinetInsideClientTests.class,
             CabinetItemClientTests.class,
             ChainMachineIconsClientTests.class,
             AssemblyScreensClientTests.class,
@@ -437,6 +475,9 @@ public final class ClientTestSuite {
             RackCoolingClientTests.class,
             ExaRackClientTests.class,
             IoModuleClientTests.class,
+            MainframeModuleWindowClientTests.class,
+            ModuleBaysClientTests.class,
+            SubframeClientTests.class,
             ExaDevicesClientTests.class,
             CduClientTests.class,
             FloorServerClientTests.class,
@@ -448,15 +489,24 @@ public final class ClientTestSuite {
             CrashPagesClientTests.class,
             CraftingChainClientTests.class,
             DesktopMenuClientTests.class,
+            DesktopKeysClientTests.class,
             DeviceManagerClientTests.class,
             DeviceIconClientTests.class,
             ExposureClientTests.class,
             FilesSyncClientTests.class,
             KeptWorkClientTests.class,
             FramesSevenTenClientTests.class,
+            FramesTaskManagerClientTests.class,
+            FramesElevenClientTests.class,
+            FramesServerClientTests.class,
+            FramesTwelveClientTests.class,
+            NoticeFacesClientTests.class,
+            MonitorFacesClientTests.class,
+            SetupWizardClientTests.class,
             FramesXpStartClientTests.class,
             StartMenuFitClientTests.class,
             TransitionDesktopsClientTests.class,
+            UnixDesktopsClientTests.class,
             CreativeTabsClientTests.class,
             RecipeViewClientTests.class,
             HudHologramClientTests.class,
@@ -475,6 +525,7 @@ public final class ClientTestSuite {
             ManualImmersionClientTests.class,
             SeriesManualsClientTests.class,
             HeldModelsClientTests.class,
+            MachineModelsClientTests.class,
             BookStylesClientTests.class,
             GuideScenesClientTests.class,
             BookPagesClientTests.class,
@@ -495,6 +546,11 @@ public final class ClientTestSuite {
             EraInstalledProgramsClientTests.class,
             EraNetworkedProgramsClientTests.class,
             MonitorFaceProgramsClientTests.class,
+            SharedComputerClientTests.class,
+            RemotePictureClientTests.class,
+            TeamPeekerTypingClientTests.class,
+            LineSelectionClientTests.class,
+            DialogKeyboardClientTests.class,
             RackConsolesClientTests.class,
             EraStorageFlowClientTests.class,
             EraServiceInstallClientTests.class,
@@ -542,6 +598,7 @@ public final class ClientTestSuite {
             EtheraClientTests.class,
             ColdkeyClientTests.class,
             OpenSoukClientTests.class,
+            KnotClientTests.class,
             ShopTerminalClientTests.class,
             SystemProgramWindowsClientTests.class,
             MachineScreensClientTests.class,
@@ -559,6 +616,7 @@ public final class ClientTestSuite {
             CableBlockClientTests.class,
             ClampMeterClientTests.class,
             EnergyConverterClientTests.class,
+            PortableEnergyInterfaceClientTests.class,
             PipeClientTests.class,
             EndScreenClientTests.class,
             NetworkProbeClientTests.class,
@@ -585,6 +643,7 @@ public final class ClientTestSuite {
             MachineLooksClientTests.class,
             ConnectedPacksClientTests.class,
             LightingClientTests.class,
+            LightScenesClientTests.class,
             EffectsClientTests.class,
             TerrainClientTests.class,
             OrePiecesClientTests.class,
@@ -641,6 +700,7 @@ public final class ClientTestSuite {
             PortableSettingsClientTests.class,
             PortableCameraClientTests.class,
             PhoneAppClientTests.class,
+            PhoneStoreClientTests.class,
             AddonApiClientTests.class,
             FramesAutopilotClientTests.class,
             GlassesClientTests.class,
@@ -661,6 +721,8 @@ public final class ClientTestSuite {
             OpenWithClientTests.class,
             OperationsLogClientTests.class,
             PanelStylesClientTests.class,
+            ParadoxClientTests.class,
+            ParadoxFacesClientTests.class,
             PatternEncoderClientTests.class,
             PrinterClientTests.class,
             DockStationClientTests.class,
@@ -668,17 +730,19 @@ public final class ClientTestSuite {
             SwapClientTests.class,
             PowerClientTests.class,
             PrebuilderClientTests.class,
+            LargeMachineClientTests.class,
             DefragClientTests.class,
             ServerRouterClientTests.class,
             AnchorCardClientTests.class,
             NetworkManagerClientTests.class,
+            NetworkManagerPagesClientTests.class,
             DialUpClientTests.class,
             BorderLinkClientTests.class,
             MediaPlayerClientTests.class,
             TeracoinWindowsClientTests.class,
             TeracoinMachinesClientTests.class,
             BackupConsoleClientTests.class,
-            MessengerKeptClientTests.class,
+            MessengerClientTests.class,
             ScannerClientTests.class,
             ScansFolderClientTests.class,
             ExtendedCdDriveClientTests.class,
@@ -692,6 +756,7 @@ public final class ClientTestSuite {
             UpdateBadgeClientTests.class,
             QuinceClientTests.class,
             BrowserClientTests.class,
+            ReadySiteClientTests.class,
             RemoteWindowsClientTests.class,
             BuilderNetworkClientTests.class,
             AdvancementTabsClientTests.class,
@@ -699,12 +764,18 @@ public final class ClientTestSuite {
             UpdateClientTests.class,
             IsmsClientTests.class,
             NextgreClientTests.class,
+            YourIqlClientTests.class,
+            InteractorRequestClientTests.class,
+            ContraptionManagerClientTests.class,
+            BenchmarkClientTests.class,
             ProphetClientTests.class,
             AutodeckClientTests.class,
             SettingsPersonalizeClientTests.class,
             SettingsScreenClientTests.class,
             SettingsSharingClientTests.class,
             SettingsAddressClientTests.class,
+            SettingsFacesClientTests.class,
+            EditorFacesClientTests.class,
             NameConflictClientTests.class,
             RenameComputerClientTests.class,
             ComputerPickerClientTests.class,
@@ -725,6 +796,7 @@ public final class ClientTestSuite {
             QuinceClassicsClientTests.class,
             ScreenPicturesClientTests.class,
             FirmwareSetupClientTests.class,
+            FirmwareHouseClientTests.class,
             WreckedMachineClientTests.class,
             UnixClientTests.class,
             UnixFreeBsdEditorsClientTests.class,

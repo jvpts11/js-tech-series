@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "tag": "jsc:integration/create/andesite_casing"
+    },
+    "M": {
+      "item": "jscore:electric_motor"
+    },
+    "c": {
+      "tag": "c:wires/copper"
+    },
+    "i": {
+      "tag": "c:ingots/copper"
+    },
+    "r": {
+      "tag": "c:dusts/redstone"
+    }
+  },
+  "pattern": [
+    "rir",
+    "cAc",
+    " M "
+  ],
+  "result": {
+    "count": 1,
+    "id": "jscore:portable_fe_interface"
+  }
+}

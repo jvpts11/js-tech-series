@@ -82,6 +82,10 @@ public final class DesktopLooks {
      * Adds a wallpaper, which every desktop then offers in its settings: the picture at
      * {@code textures/gui/wallpaper/<path>.png} of the id's namespace, 384 by 256, and one at {@code <path>_dark.png}
      * beside it for a desktop set to its dark theme, when there is one.
+     *
+     * <p>On monitors joined into a wide screen it hangs the picture of the same name in {@code wide/} beside them, 596
+     * by 256 with the usual picture as its middle; without one, the usual picture covers the glass and loses some of
+     * its top and foot.
      */
     public static void wallpaper(final ResourceLocation id) {
         WallpaperShelf.register(Objects.requireNonNull(id, "id"));

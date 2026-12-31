@@ -41,11 +41,13 @@ class MenuShellListingTest {
 
     @Test
     void write_keepsTheFilesBeforeTheTree() {
-        final MenuShellListing listing = new MenuShellListing("C:\\", true, false, List.of(), manyFolders(2_000),
+        // Each folder's line takes more than sixteen letters, so this many are more than a file holds.
+        final int folders = StoredFile.MOST_CHARS / 16;
+        final MenuShellListing listing = new MenuShellListing("C:\\", true, false, List.of(), manyFolders(folders),
                 manyEntries(40), List.of(), List.of());
         final MenuShellListing read = MenuShellListing.read(listing.write());
         assertEquals(40, read.entries().size(), "every file of the folder is listed");
-        assertTrue(read.tree().size() < 2_000, "and it is the far end of the tree that does not fit");
+        assertTrue(read.tree().size() < folders, "and it is the far end of the tree that does not fit");
     }
 
     @Test

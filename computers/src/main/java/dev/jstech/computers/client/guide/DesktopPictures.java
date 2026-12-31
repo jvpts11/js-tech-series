@@ -11,11 +11,17 @@ import dev.jstech.computers.client.os.IDesktopApp;
 import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.desktop.SettingsSnapshots;
+import dev.jstech.computers.os.DefaultPins;
+import dev.jstech.computers.os.DesktopEffects;
+import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.ProgramLoading;
 import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.api.client.IGuideBlockRenderer;
 import dev.jstech.core.client.gui.component.Draw;
@@ -26,7 +32,10 @@ import dev.jstech.core.gui.Tube;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
@@ -44,11 +53,19 @@ import org.jetbrains.annotations.Nullable;
  * such as {@code jsc:kde_plasma}), {@code "era"} (the machine's, whose looks a desktop takes: GNOME 2's and KDE 4's on
  * the Transition's), {@code "windows"}: each {@code {"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}}
  * on the glass, front-most last, an {@code "example"} filling the program with one of its own (the Network Manager's
- * {@code wireless} tab; {@code machine} fills Settings and the Task Manager with what the example machine of the
- * desktop's era says of itself), and {@code "wifi"}: the desktop's Wi-Fi picker open, {@code {"networks": [{"name":
- * "Workshop", "signal": 82, "secured": true, "known": false, "connected": false}], "picked": "Workshop", "stage":
- * "key", "typed": "tin-roof"}}, its stage {@code menu}, {@code list} or {@code key}. {@code "zoom"}, {@code "zoom_x"}
- * and {@code "zoom_y"} show a part of the desktop larger, such as the corner its Wi-Fi list opens in.
+ * {@code wireless} tab, a file manager's {@code quarry} folder; {@code machine} fills Settings and the Task Manager
+ * with what the example machine of the desktop's era says of itself, Settings on the {@code "page"} beside it, such as
+ * {@code sound}), and {@code "wifi"}: the desktop's Wi-Fi picker
+ * open, {@code {"networks": [{"name": "Workshop", "signal": 82, "secured": true, "known": false, "connected": false}],
+ * "picked": "Workshop", "stage": "key", "typed": "tin-roof"}}, its stage {@code menu}, {@code list} or {@code key}.
+ * {@code "programs"} names what is installed beside what the system comes with, {@code "pins"} what stands on its
+ * panel in place of what it comes with, and {@code "look"} the theme GNOME, KDE Plasma or Cinnamon wears, as a machine
+ * keeps it. On those three {@code "open"} shows a part of the panel out: {@code menu}, {@code everything} (GNOME's
+ * programs), {@code calendar}, {@code quick}, {@code notices} or {@code status}, with {@code "typed"} in the menu's
+ * search, and {@code "notices"} lists what has come, each {@code {"title": "Kai", "body": "on my way", "opens":
+ * "jsc:messenger"}} and, where it says who sends it and offers something, its {@code "from"} and {@code "action"}, the
+ * first of them up on the glass with {@code "notice_up": true}. {@code "zoom"}, {@code "zoom_x"} and {@code "zoom_y"}
+ * show a part of the desktop larger, such as the corner its Wi-Fi list opens in.
  */
 public final class DesktopPictures implements IGuideBlockRenderer {
 
@@ -68,6 +85,9 @@ public final class DesktopPictures implements IGuideBlockRenderer {
     /* The picture's pixels to each unit of the glass, as a monitor in the world draws it, and how near it is seen. */
     private static final int PIXELS_PER_UNIT = 2;
     private static final double NEAR = 0.0;
+    private static final int FULL = 100;
+    /* The desktops whose panel holds the programs a machine keeps there, and that wear one of several themes. */
+    private static final Set<PanelStyle> UNIX = EnumSet.of(PanelStyle.GNOME, PanelStyle.KDE, PanelStyle.CINNAMON);
 
     @Override
     public void draw(final GuiGraphics graphics, final Font font, final int x, final int y, final int width,
@@ -100,6 +120,15 @@ public final class DesktopPictures implements IGuideBlockRenderer {
         Draw.popScissor(graphics);
     }
 
+    /**
+     * The windows of a picture that stand empty, by the program each entry names: one that is not there, or that its
+     * desktop would not make. A picture with any is not what its manual means to show.
+     */
+    public List<String> emptyWindows(final CompoundTag data) {
+        final OffscreenDesktop desktop = this.pictures.kept(data.toString(), () -> this.build(data));
+        return desktop == null ? List.of(data.getString("system")) : desktop.emptyWindows();
+    }
+
     /* The desktop laid out round a monitor's glass, as a monitor in the world draws it, the glass on the picture. */
     private static void paint(final GuiGraphics graphics, final OffscreenDesktop desktop, final float partialTick) {
         if (graphics instanceof LiveGraphics live) {
@@ -130,6 +159,12 @@ public final class DesktopPictures implements IGuideBlockRenderer {
         // Drawn in the era the entry names; with none, in the Standard's looks, as a desktop no machine names one is.
         final OffscreenDesktop desktop = new OffscreenDesktop(host, host, system.id(), desktopId,
                 PictureMachine.ramMbOf(era), system.ramMb(), givenEra);
+        desktop.sizeFor(MonitorGlass.WIDTH + MonitorGlass.BESIDE, MonitorGlass.HEIGHT + MonitorGlass.ABOVE_AND_BELOW);
+        final DesktopEnvironmentDef shown = OsRegistry.getDesktop(desktopId);
+        final boolean unix = shown != null && UNIX.contains(shown.panelStyle());
+        if (unix || data.contains("programs") || data.contains("pins")) {
+            desktop.takeListing(listing(data, shown));
+        }
         final List<OpenWindow> windows = new ArrayList<>();
         int order = 0;
         for (final Tag one : data.getList("windows", Tag.TAG_COMPOUND)) {
@@ -156,11 +191,44 @@ public final class DesktopPictures implements IGuideBlockRenderer {
             } else if (!example.isEmpty()) {
                 programs.get(i).showExample(example);
             }
+            // A window of settings is turned to the page its entry names, whatever filled it.
+            final String page = given.getCompound(i).getString("page");
+            if (!page.isEmpty()) {
+                programs.get(i).showExample(page);
+            }
         }
         if (data.contains("wifi", Tag.TAG_COMPOUND)) {
             showWifi(desktop, data.getCompound("wifi"));
         }
+        final ListTag come = data.getList("notices", Tag.TAG_COMPOUND);
+        // The newest is listed first, so they come in from the last.
+        for (int i = come.size() - 1; i >= 0; i--) {
+            final CompoundTag notice = come.getCompound(i);
+            desktop.showNotice(notice.getString("from"), notice.getString("title"), notice.getString("body"),
+                    notice.getString("opens"), notice.getString("action"), i == 0 && data.getBoolean("notice_up"));
+        }
+        if (data.contains("open")) {
+            desktop.showShell(data.getString("open"), data.getString("typed"));
+        }
         return desktop;
+    }
+
+    /* What the machine of the picture says its desktop holds: its programs, its panel's and the theme it wears. */
+    private static DesktopFilesPayload listing(final CompoundTag data, @Nullable final DesktopEnvironmentDef desktop) {
+        return new DesktopFilesPayload(List.of(), "", data.getString("look"), MACHINE_NAME,
+                strings(data, "programs"), List.of(), List.of(),
+                new DesktopFilesPayload.Prefs(0, FULL, false, true, false, 0, DesktopEffects.ALL_ON), List.of(),
+                data.contains("pins") ? strings(data, "pins") : DefaultPins.of(desktop), List.of(), Map.of(), false,
+                Map.of(), (float) ProgramLoading.REFERENCE_MB_PER_SECOND, List.of());
+    }
+
+    private static List<String> strings(final CompoundTag data, final String key) {
+        final List<String> out = new ArrayList<>();
+        for (final Tag one : data.getList(key, Tag.TAG_STRING)) {
+            // A listing knows a program by its id's path, and an entry may name it whole.
+            out.add(one.getAsString().substring(one.getAsString().indexOf(':') + 1));
+        }
+        return out;
     }
 
     /* The desktop's Wi-Fi picker open as the entry says: the networks in reach, the one opened, how far along. */

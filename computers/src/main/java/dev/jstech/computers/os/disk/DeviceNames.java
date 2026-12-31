@@ -35,6 +35,19 @@ public final class DeviceNames {
         };
     }
 
+    /** The same on a machine whose disks a Linux calls {@code linux}, which tell the NVMe ones from the others. */
+    public static String partition(final Platform platform, final int disk, final int part, final LinuxDisks linux) {
+        return onLinux(platform) ? LinuxDisks.partition(linux.name(disk), part) : partition(platform, disk, part);
+    }
+
+    /** Whether a system names its disks as Linux does, which every one with no way of its own is taken to. */
+    public static boolean onLinux(final Platform platform) {
+        return switch (platform) {
+            case FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX, UNIX, QUINCE -> false;
+            default -> true;
+        };
+    }
+
     /** A drive with no partition of its own to name, whole: a disk never partitioned, a flash drive, a floppy. */
     public static String whole(final Platform platform, final int disk) {
         return switch (platform) {

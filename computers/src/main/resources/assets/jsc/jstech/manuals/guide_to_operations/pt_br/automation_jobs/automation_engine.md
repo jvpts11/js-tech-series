@@ -116,8 +116,8 @@ Se você marca uma hora para um backup no Console de Backup, isso também vira u
 > [!PROBLEM] Aparece "o gatilho do CREATE JOB precisa de um valor".
 > Escreva a duração ou a condição depois de EVERY ou de WHEN.
 
-> [!PROBLEM] Aparece "CREATE espera VIEW, PROCEDURE ou JOB".
-> Depois de CREATE vai uma dessas três palavras.
+> [!PROBLEM] Aparece a lista do que o CREATE cria: um DATABASE, uma TABLE, uma VIEW, uma PROCEDURE, um JOB e mais.
+> A palavra depois de CREATE não é nenhuma dessas. Para um job, escreva JOB.
 
 > [!PROBLEM] Aparece que CREATE JOB precisa de um nome e de um corpo AS, ou "esperava AS depois do nome de job".
 > Escreva CREATE JOB, o nome, depois AS e a instrução. O nome é uma palavra só.

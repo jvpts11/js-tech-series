@@ -6,10 +6,10 @@
       "item": "jsc:machine_casing"
     },
     "I": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     "N": {
-      "item": "jscore:nickel_ingot"
+      "tag": "c:ingots/nickel"
     }
   },
   "pattern": [

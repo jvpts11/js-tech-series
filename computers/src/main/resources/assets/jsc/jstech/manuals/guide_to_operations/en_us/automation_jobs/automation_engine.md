@@ -116,8 +116,8 @@ A backup you give an hour in the Backup Console is a job here too, named backup_
 > [!PROBLEM] It says "CREATE JOB trigger needs a value".
 > Write the duration or the condition after EVERY or WHEN.
 
-> [!PROBLEM] It says "CREATE expects VIEW, PROCEDURE, or JOB".
-> Write VIEW, PROCEDURE or JOB after CREATE.
+> [!PROBLEM] It lists what CREATE makes: a DATABASE, a TABLE, a VIEW, a PROCEDURE, a JOB and more.
+> The word after CREATE is none of them. For a job, write JOB.
 
 > [!PROBLEM] It says that CREATE JOB needs a name and an AS body, or "expected AS after the job name".
 > Write CREATE JOB, the name, then AS and the statement. The name is one word.

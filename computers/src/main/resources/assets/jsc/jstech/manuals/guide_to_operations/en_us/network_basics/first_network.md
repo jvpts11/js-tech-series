@@ -18,18 +18,19 @@ Here is the smallest network that does something useful: you put items in at a c
 2. A Server Rack and at least one server, built and with disks for its bays ([](jsc:server_racks)).
 3. A working computer for you: a Personal Computer with its system and a monitor ([](jsc:first_computer)).
 4. A router, the backbone cable and the access cable, all of one era ([](jsc:data_cables)).
-5. The install medium of a system for the Mainframe, such as MC-NET, a drive that reads it, and a monitor. You find systems on their discs in abandoned buildings ([](jsc:abandoned_buildings)), and a Programmer sells them ([](jsc:computer_villagers)).
+5. The install medium of a system for the Mainframe, such as MC-NET, and two modules of its era: an I/O Module, with a drive that reads the medium, and a Console Module, its screen ([](jsc:mainframe_modules)). You find systems on their discs in abandoned buildings ([](jsc:abandoned_buildings)), and a Programmer sells them ([](jsc:computer_villagers)).
 6. Energy for the Mainframe, the rack and the computer ([](jsc:power_supplies)).
 
 ## Building it
 
 1. Build the Mainframe and give it its parts.
 2. Bring it energy: lay a cable that brings energy, J's Energy or FE, against any face of it. The Server Rack and your Personal Computer take their energy the same way, on any face. A router and a repeater need none.
-3. Switch the Mainframe on with the power button on its sill, in the middle of its front. Install a system on it, as on any computer: a monitor on its graphics card, and the install medium in a drive joined to it ([](jsc:installing)). A Mainframe without a system runs nothing.
-4. Place the Server Rack, mount a server in it and put disks in the server's bays.
-5. Join the Mainframe and the rack with the backbone cable of their era: HBW in the Legacy, Fibre Optic in the Standard. The rack takes the backbone at its back. Fibre goes into the Mainframe only while it holds an Optical Network Card ([](jsc:expansion_cards)), and into the rack only through a Fibre Optic Interface mounted in it ([](jsc:rack_equipment)).
-6. Place a router, and join your Personal Computer to it with the access cable, Ethernet or Gigabit ([](jsc:routers)). The computer takes that cable at its back and on no other face. Run the backbone from the router to the Mainframe: of the data cables, the Mainframe takes only the backbone, so a small computer always reaches it through a router.
-7. At the computer, open the Network program ([](jsc:network_interactor)). Put items in, and they are stored on the servers' disks; ask for them back, and they come out.
+3. Dock the two modules on one side of the Mainframe, the I/O Module first, and use a peripheral cable on the Console Module, which joins them. The Mainframe needs a graphics card for the screen.
+4. Switch the Mainframe on with the power button on its sill, in the middle of its front. Put the install medium in the I/O Module, sit down at the Console Module, and install the system as on any computer ([](jsc:installing)). A Mainframe without a system runs nothing.
+5. Place the Server Rack, mount a server in it and put disks in the server's bays. Install a system on the server too: without one, it keeps nothing ([](jsc:storage_servers)).
+6. Join the Mainframe and the rack with the backbone cable of their era: HBW in the Legacy, Fibre Optic in the Standard. The rack takes the backbone at its back. Fibre goes into the Mainframe only while it holds an Optical Network Card ([](jsc:expansion_cards)), and into the rack only through a Fibre Optic Interface mounted in it ([](jsc:rack_equipment)).
+7. Place a router, and join your Personal Computer to it with the access cable, Ethernet or Gigabit ([](jsc:routers)). The computer takes that cable at its back and on no other face. Run the backbone from the router to the Mainframe: of the data cables, the Mainframe takes only the backbone, so a small computer always reaches it through a router.
+8. At the computer, open the Network program ([](jsc:network_interactor)). Put items in, and they are stored on the servers' disks; ask for them back, and they come out.
 
 The Mainframe joins every backbone cable that touches any side of its footprint, so a backbone can meet it on whichever side is nearest. Fibre is the one cable it takes only with the card.
 

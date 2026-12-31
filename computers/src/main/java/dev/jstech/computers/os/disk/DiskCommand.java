@@ -141,6 +141,34 @@ public record DiskCommand(Verb verb, int disk, long number, long amount, String 
         return path(Verb.SCRUB, disk, number, 0L, "");
     }
 
+    /**
+     * Makes a ZFS pool called {@code name} of {@code first}, mirrored on {@code second} when there is one: a whole disk
+     * is erased and given one partition over it all, a partition is formatted.
+     */
+    public static String pool(final String name, final ZfsPool.Member first, @Nullable final ZfsPool.Member second) {
+        return path(Verb.POOL, first.disk(), first.number(), 0L, second == null ? name
+                : name + LABEL_JOIN + second.disk() + LABEL_JOIN + second.number());
+    }
+
+    /** The name a {@link Verb#POOL} asks for. */
+    public String poolName() {
+        return this.word.split(String.valueOf(LABEL_JOIN), 2)[0];
+    }
+
+    /** The second member a {@link Verb#POOL} mirrors its pool on, or null for a pool on one disk. */
+    @Nullable
+    public ZfsPool.Member poolMirror() {
+        final String[] parts = this.word.split(String.valueOf(LABEL_JOIN), -1);
+        if (parts.length < 3) {
+            return null;
+        }
+        try {
+            return new ZfsPool.Member(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+        } catch (final NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** Has the machine start from the system on partition {@code number} of the disk the next time it starts. */
     public static String startup(final int disk, final int number) {
         return path(Verb.STARTUP, disk, number, 0L, "");
@@ -178,7 +206,7 @@ public record DiskCommand(Verb verb, int disk, long number, long amount, String 
     /** What a disk tool asks. */
     public enum Verb {
         LOOK, DELETE, CREATE, FORMAT, RESIZE, ACTIVE, CONVERT, TABLE, LABEL, SNAPSHOT, ROLLBACK, DESTROY, DEFAULT,
-        SCRUB, STARTUP;
+        SCRUB, STARTUP, POOL;
 
         /** Its word in a path. */
         public String word() {

@@ -9,7 +9,7 @@
       "item": "jscore:electric_motor"
     },
     "R": {
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     }
   },
   "pattern": [

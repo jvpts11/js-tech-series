@@ -19,6 +19,7 @@ Table: Where each command is offered
 | `gateway` | A computer with ports, for its Network Gateways |
 | `borderlink` | A WAN Gateway Computer with Nouvell BorderLink |
 | `msgsvc` | A server running the Messenger Service |
+| `miningpool`, `stakingpool` | A server running that pool |
 
 The Mainframe is the computer that coordinates a network ([](jsc:mainframes)). Its commands are there only while it is on a network.
 
@@ -102,6 +103,30 @@ msgsvc, at the prompt of the server that runs the Messenger Service, looks after
 
 ```command
 id: jsc:command/linux/msgsvc
+```
+
+## A server's pools
+
+A server that runs a Mining Pool or a Staking Pool is looked after from its own prompt, so it needs no desktop ([](jsc:mining_pools), [](jsc:staking)). miningpool alone says how the pool stands: its hashrate, its miners, its blocks and who asks to join. With a word after it, it changes the pool.
+
+Table: The words of miningpool
+
+| Type | What it does |
+| --- | --- |
+| `miningpool fee 2` | Sets the fee to 2 percent of each block. |
+| `miningpool owner <address>` | Pays the fee to that address. |
+| `miningpool name <name>` | Gives the pool another name. |
+| `miningpool open`, `miningpool closed` | Lets anybody in, or only those you accept. |
+| `miningpool accept <miner>`, `miningpool refuse <miner>` | Answers a miner that asks to join. |
+
+stakingpool takes status, fee, owner and name in the same way.
+
+```command
+id: jsc:command/linux/miningpool
+```
+
+```command
+id: jsc:command/linux/stakingpool
 ```
 
 ## If something goes wrong

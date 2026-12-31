@@ -33,7 +33,7 @@ Aging does not change the level you chose. Each tick, the Mainframe works out th
 
 ## Changing a priority
 
-1. Open the Processes tab of the Network Manager, and click the row of the Operation.
+1. Open the Operations page of the Network Manager, and click the row of the Operation.
 2. Press > to raise its level one step, or < to lower it.
 
 That works on the Mainframe, where the Network Manager runs. On any other computer, type iql SET PRIORITY HIGH FOR OPERATION and the start of its id ([](jsc:operation_life)).

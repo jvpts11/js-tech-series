@@ -21,6 +21,8 @@ final class PartsTexts {
     static final TextKey DISKS = TextKey.of("jsc.hologram.parts.disks", "Disks");
     static final TextKey POWER = TextKey.of("jsc.hologram.parts.power", "Power supply");
     static final TextKey COUNTED = TextKey.of("jsc.hologram.parts.counted", "%s x%s");
+    /** Over a machine the network cannot take apart: off, out of reach, or with nothing in it. */
+    static final TextKey NOT_KNOWN = TextKey.of("jsc.hologram.parts.not_known", "Its parts are not known now");
 
     private PartsTexts() {
     }

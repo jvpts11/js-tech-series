@@ -29,7 +29,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -47,13 +46,18 @@ import org.lwjgl.glfw.GLFW;
  */
 @TextHolder
 @PaletteHolder
-public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
+public final class TeamPeekerApp implements IMenuedApp, IRemoteViewer {
 
     private final IHostAddress host;
     private final Panel root = new Panel();
     private final TextField partner = new TextField(RemotePayload.MOST_TEXT);
     private final TextField code = new TextField(16);
     private final TextField licenceFile = new TextField(RemotePayload.MOST_TEXT);
+    /*
+     * The dialogs' fields in a panel of their own, never drawn: a field takes what is typed only while its panel has
+     * handed it the keyboard, and one standing in no panel could never be given it.
+     */
+    private final Panel dialogFields = new Panel();
     private final Checkbox control;
     private final Checkbox transfer;
     private final Button peek;
@@ -71,14 +75,16 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
     @Nullable
     private RemotePayload.LicenceLoaded licence;
     private String refusal = "";
-    private int left;
-    private int top;
     private int dialogX;
     private int dialogY;
+    private final DrawnDialog asking = new DrawnDialog(this::title, () -> open != Dialog.NONE, this::drawDialog,
+            () -> show(Dialog.NONE));
+    private final ProgramMenus menus = new ProgramMenus(this, "teampeeker").file(CONNECTION,
+            () -> List.of(ProgramMenus.item(PEEK, !this.partner.edit().isBlank(), this::askCode))).add(LICENCE,
+            () -> List.of(ProgramMenus.item(LOAD_LICENCE, true, () -> this.show(Dialog.LICENCE)))).help(HELP);
 
     static final TextKey TITLE = TextKey.of("jsc.teampeeker.title", "TeamPeeker");
     static final TextKey CONNECTION = TextKey.of("jsc.teampeeker.menu.connection", "Connection");
-    static final TextKey EXTRAS = TextKey.of("jsc.teampeeker.menu.extras", "Extras");
     static final TextKey HELP = TextKey.of("jsc.teampeeker.menu.help", "Help");
     static final TextKey LICENCE = TextKey.of("jsc.teampeeker.menu.licence", "Licence");
     static final TextKey LET_PEEK = TextKey.of("jsc.teampeeker.let_peek", "Let someone peek");
@@ -126,25 +132,38 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
 
     /* Every TeamPeeker open, each told what its own computer's server says. */
     private static final Set<TeamPeekerApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
-    private static final TextKey[] MENUS = {CONNECTION, EXTRAS, HELP, LICENCE};
-    private static final int LICENCE_MENU = 3;
+    /* The lines a refusal has in the code's dialog, between the field and the buttons. */
+    private static final int REFUSAL_LINES = 4;
     private static final ResourceLocation PROGRAM = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "teampeeker");
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/teampeeker",
             new Colours(0xFF0E6FD8, 0xFF0A3F7A, 0xFFEAF3FD, 0xFFF3F3F3, 0xFF1C1C1C, 0xFF6E6E6E, 0xFF2E9E44,
-                    0xFFF0B23A, 0xFFF0F8F0, 0xFFA8D5A8, 0x80000000, 0xFFC42B1C, 0xFFFFFFFF));
+                    0xFFF0B23A, 0xFFF0F8F0, 0xFFA8D5A8, 0xFFC42B1C, 0xFFFFFFFF));
+    /* The same on a system gone dark, whose own boxes and buttons stand on this page with light words. */
+    private static final Palette<Colours> DARK = Palettes.declare(JsComputers.MODID, "program/teampeeker_dark",
+            new Colours(0xFF3E93EC, 0xFFA9CDF5, 0xFF1D2733, 0xFF2B2B2B, 0xFFECECEC, 0xFFA6A6A6, 0xFF6CCB7F,
+                    0xFFF0B23A, 0xFF1E2E20, 0xFF3E6A44, 0xFFFF8A80, 0xFF202020));
 
     public TeamPeekerApp(final IHostAddress host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
-        root.add(partner);
+        // The one thing to type is the partner's name: the keyboard is in it, and Enter peeks as the button does.
+        root.focus(root.add(partner.setOnEnter(typed -> askCode())));
         this.control = root.add(new Checkbox(() -> GameText.resolve(CONTROL), () -> !files, () -> files = false))
                 .setBoxSize(TeamPeekerLayout.CHECK);
         this.transfer = root.add(new Checkbox(() -> GameText.resolve(TRANSFER), () -> files, () -> files = true))
                 .setBoxSize(TeamPeekerLayout.CHECK);
         this.peek = root.add(new Button(() -> GameText.resolve(PEEK), this::askCode).setPrimary(true));
+        dialogFields.add(code);
+        dialogFields.add(licenceFile);
         OPEN.add(this);
-        PacketDistributor.sendToServer(new RemotePayload.PeekCodeAsk(host, true));
+        /*
+         * A new code, as the program opens. A window made for a monitor's face in the world is the one already open
+         * drawn there: asking too, it changed the code each time the face was made, under whoever had been told it.
+         */
+        if (!OffscreenDesktop.drawingFace()) {
+            PacketDistributor.sendToServer(new RemotePayload.PeekCodeAsk(host, true));
+        }
     }
 
     /** What the server says of this computer's TeamPeeker, for every window open on it. */
@@ -168,7 +187,7 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
             if (app.host.equals(payload.via())) {
                 app.nag = payload;
                 app.nagUntil = System.currentTimeMillis() + payload.seconds() * 1000L;
-                app.open = Dialog.NAG;
+                app.show(Dialog.NAG);
             }
         }
     }
@@ -191,6 +210,22 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
         files = forFiles;
         code.set(typed);
         sendPeek();
+    }
+
+    /** Asks for the code of the partner {@code name}, as Peek at partner does, for the client tests. */
+    public void askCodeOf(final String name) {
+        partner.set(name);
+        askCode();
+    }
+
+    /** What the code's dialog holds as typed so far, for the client tests. */
+    public String codeTyped() {
+        return code.edit();
+    }
+
+    /** Whether the code's dialog is up saying why the last try was refused, for the client tests. */
+    public boolean refusalShown() {
+        return open == Dialog.CODE && !refusal.isEmpty();
     }
 
     /** The code this computer's TeamPeeker shows, empty before the server said, for the client tests. */
@@ -264,6 +299,13 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.one("dialog", () -> this.open, told -> this.open = told, Dialog.values())
+                .panel("typed", this.dialogFields)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
         RemoteBar.waitNoMore(this);
@@ -273,26 +315,27 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
     @Override
     public void onRestored() {
         OPEN.add(this);
-        PacketDistributor.sendToServer(new RemotePayload.PeekCodeAsk(host, true));
+        /*
+         * The code it had: the program went on running while nobody was at the screen, and a new code each time
+         * somebody sat down was not the one a partner had been told.
+         */
+        PacketDistributor.sendToServer(new RemotePayload.PeekCodeAsk(host, false));
     }
 
     @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                               final int h, final int mouseX, final int mouseY, final float partialTick) {
-        this.left = x;
-        this.top = y;
         final Text refused = RemoteBar.takeRefusal(host);
         if (refused != null) {
             refusal = GameText.resolve(refused);
+            if (open == Dialog.NONE) {
+                // Said where the code was typed, whole and with the code still there to type again.
+                show(Dialog.CODE);
+            }
         }
-        final Colours c = PALETTE.get();
+        final Colours c = colours();
         g.fill(x, y, x + w, y + h, c.ground());
         g.fill(x, y, x + w, y + TeamPeekerLayout.MENU_H, c.bar());
-        int mx = x + TeamPeekerLayout.PAD;
-        for (final TextKey menu : MENUS) {
-            Draw.text(g, font, GameText.resolve(menu), mx, y + 3, c.ink());
-            mx += font.width(GameText.resolve(menu)) + 11;
-        }
         final int mid = x + TeamPeekerLayout.MID;
         final int paneBottom = y + h - TeamPeekerLayout.STATUS_H;
         g.fill(x, y + TeamPeekerLayout.PANE_Y, mid, paneBottom, c.light());
@@ -312,7 +355,9 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
             Draw.text(g, font, Texts.clip(font, refusal, room), x + TeamPeekerLayout.PAD, sy, c.red());
         }
         Draw.text(g, font, lic, x + w - TeamPeekerLayout.PAD - font.width(lic), sy, licensed ? c.green() : c.dim());
-        root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
+        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
+        root.render(g, ctx);
+        menus.render(g, ctx, x, y, w, h);
     }
 
     @Override
@@ -326,13 +371,16 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
         if (open == Dialog.NONE) {
             return;
         }
-        final Colours c = PALETTE.get();
-        g.fill(x, y, x + width, y + height, c.veil());
-        final int dialogH = open == Dialog.LICENCE ? TeamPeekerLayout.LICENCE_H : TeamPeekerLayout.DIALOG_H;
-        dialogX = x + (width - TeamPeekerLayout.DIALOG_W) / 2;
-        dialogY = y + (height - dialogH) / 2;
-        skin.panel(g, dialogX, dialogY, TeamPeekerLayout.DIALOG_W, dialogH);
-        Draw.outline(g, dialogX, dialogY, TeamPeekerLayout.DIALOG_W, dialogH, c.blue());
+        asking.show(g, new UiContext(skin, font, mouseX, mouseY, 0F), TeamPeekerLayout.DIALOG_W,
+                open == Dialog.LICENCE ? TeamPeekerLayout.LICENCE_H : TeamPeekerLayout.DIALOG_H, x, y, width, height);
+    }
+
+    private void drawDialog(final GuiGraphics g, final UiContext ctx, final int x, final int y, final int width,
+                            final int height) {
+        final Colours c = colours();
+        final Font font = ctx.font();
+        dialogX = x;
+        dialogY = y;
         switch (open) {
             case CODE -> drawCode(g, font, c);
             case NAG -> drawNag(g, font, c);
@@ -348,26 +396,19 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
             dialogClicked(mouseX, mouseY, button);
             return;
         }
-        if (root.mouseClicked(mouseX, mouseY, button)) {
+        if (!menus.clicked(mouseX, mouseY, button) && root.mouseClicked(mouseX, mouseY, button)) {
             refusal = "";
-            return;
-        }
-        // The Licence menu opens the licence; the other menus' words are where the real one keeps its own.
-        if (mouseY >= top && mouseY < top + TeamPeekerLayout.MENU_H) {
-            int mx = left + TeamPeekerLayout.PAD;
-            for (int n = 0; n < MENUS.length; n++) {
-                final int mw = Minecraft.getInstance().font.width(GameText.resolve(MENUS[n]));
-                if (n == LICENCE_MENU && mouseX >= mx && mouseX < mx + mw) {
-                    open = Dialog.LICENCE;
-                }
-                mx += mw + 11;
-            }
         }
     }
 
     @Override
     public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
         root.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
     }
 
     @Override
@@ -388,17 +429,17 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         if (open == Dialog.NONE) {
-            return root.keyPressed(key, scanCode, modifiers);
+            return menus.keyPressed(key, scanCode, modifiers) || root.keyPressed(key, scanCode, modifiers);
         }
         if (key == GLFW.GLFW_KEY_ESCAPE) {
-            open = Dialog.NONE;
+            show(Dialog.NONE);
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ENTER) {
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             switch (open) {
                 case CODE -> sendPeek();
                 case LICENCE -> loadLicence(licenceFile.edit().strip());
-                default -> open = Dialog.NONE;
+                default -> show(Dialog.NONE);
             }
             return true;
         }
@@ -455,8 +496,13 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
         code.setBounds(tx, dialogY + 32, TeamPeekerLayout.DIALOG_W - 2 * TeamPeekerLayout.DIALOG_PAD,
                 TeamPeekerLayout.FIELD_H);
         code.render(g, new UiContext(skin, font, 0, 0, 0f));
-        wrap(g, font, GameText.component(CODE_HINT), tx, dialogY + 50,
-                TeamPeekerLayout.DIALOG_W - 2 * TeamPeekerLayout.DIALOG_PAD, c.dim(), 2);
+        final int room = TeamPeekerLayout.DIALOG_W - 2 * TeamPeekerLayout.DIALOG_PAD;
+        if (refusal.isEmpty()) {
+            wrap(g, font, GameText.component(CODE_HINT), tx, dialogY + 50, room, c.dim(), 2);
+        } else {
+            // Why the last try was refused, whole: the bar at the window's foot has room for half of it.
+            wrap(g, font, Component.literal(refusal), tx, dialogY + 50, room, c.red(), REFUSAL_LINES);
+        }
         buttons(g, font, c, GameText.resolve(OK), GameText.resolve(CANCEL));
     }
 
@@ -542,9 +588,10 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
             final int cy = dialogY + TeamPeekerLayout.LICENCE_H - TeamPeekerLayout.DIALOG_PAD
                     - TeamPeekerLayout.DIALOG_BUTTON_H + 2;
             if (inside(mouseX, mouseY, cx, cy, TeamPeekerLayout.DIALOG_BUTTON_W, TeamPeekerLayout.DIALOG_BUTTON_H)) {
-                open = Dialog.NONE;
+                show(Dialog.NONE);
                 return;
             }
+            dialogFields.focus(licenceFile);
             licenceFile.mouseClicked(mouseX, mouseY, button);
             return;
         }
@@ -556,14 +603,20 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
             if (open == Dialog.CODE) {
                 sendPeek();
             } else {
-                open = Dialog.NONE;
+                show(Dialog.NONE);
             }
         } else if (inside(mouseX, mouseY, second, by, TeamPeekerLayout.DIALOG_BUTTON_W,
                 TeamPeekerLayout.DIALOG_BUTTON_H)) {
-            open = open == Dialog.NAG ? Dialog.LICENCE : Dialog.NONE;
+            show(open == Dialog.NAG ? Dialog.LICENCE : Dialog.NONE);
         } else if (open == Dialog.CODE) {
+            dialogFields.focus(code);
             code.mouseClicked(mouseX, mouseY, button);
         }
+    }
+
+    /* TeamPeeker's colours, light or dark as the system is. */
+    private Colours colours() {
+        return (skin.isDark() ? DARK : PALETTE).get();
     }
 
     /* Peek at partner: the partner's code is asked first. */
@@ -572,11 +625,22 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
             return;
         }
         code.set("");
-        open = Dialog.CODE;
+        refusal = "";
+        show(Dialog.CODE);
+    }
+
+    /* Puts a dialog up, or none: the one with a field to fill opens with the keyboard in it. */
+    private void show(final Dialog next) {
+        open = next;
+        dialogFields.focus(next == Dialog.CODE ? code : next == Dialog.LICENCE ? licenceFile : null);
     }
 
     private void sendPeek() {
-        open = Dialog.NONE;
+        // A code is six digits: with none typed there is nothing to ask the partner, and the dialog stays.
+        if (open == Dialog.CODE && code.edit().isBlank()) {
+            return;
+        }
+        show(Dialog.NONE);
         refusal = "";
         if (!files) {
             RemoteBar.awaitIn(this);
@@ -630,10 +694,10 @@ public final class TeamPeekerApp implements IDesktopApp, IRemoteViewer {
 
     /**
      * TeamPeeker's colours: its blue and its dark blue, the left pane's light, the bars, the ink and the dim ink,
-     * the green of a good state, the amber of the warning, the licence box's ground and edge, the veil behind a
-     * dialog, the red of a refusal, and the window's ground.
+     * the green of a good state, the amber of the warning, the licence box's ground and edge, the red of a
+     * refusal, and the window's ground.
      */
     private record Colours(int blue, int dark, int light, int bar, int ink, int dim, int green, int amber,
-                           int okGround, int okEdge, int veil, int red, int ground) {
+                           int okGround, int okEdge, int red, int ground) {
     }
 }

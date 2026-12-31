@@ -524,6 +524,15 @@ public final class ThisPcApp implements IDesktopApp {
         }
     }
 
+    /** The page, what is picked on it, and the name being typed for a disk. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.on("devices", () -> this.onDevicesPage, this::showDevicesPage)
+                .text("selected", () -> this.selectedKey, told -> this.selectedKey = told)
+                .text("renaming", () -> this.volumeRenameKey, told -> this.volumeRenameKey = told)
+                .panel("page", this.root);
+    }
+
     @Override
     public void onClosed() {
         OPEN.remove(this);
@@ -621,11 +630,10 @@ public final class ThisPcApp implements IDesktopApp {
         final Text none = ThisPcTexts.NONE.text();
         return switch (line) {
             case 0 -> m.boardLabel().isEmpty() ? none : m.boardLabel();
-            case 1 -> m.cpuLabel().isEmpty() ? none
-                    : m.cpuCount() > 1 ? ThisPcPayload.COUNTED.with(m.cpuCount(), m.cpuLabel()) : m.cpuLabel();
+            case 1 -> m.cpuLabel().isEmpty() ? none : m.processors();
             case 2 -> m.cpuArch().isEmpty() ? none : m.cpuArch();
             case 3 -> m.ramMb() > 0 ? ThisPcTexts.MEMORY_VALUE.with(m.ramMb()) : none;
-            case 4 -> m.gpuCount() > 0 ? ThisPcTexts.GRAPHICS_VALUE.with(m.gpuCount(), m.vramMb()) : none;
+            case 4 -> m.gpuLabel().isEmpty() ? none : m.gpuLabel();
             case 5 -> m.psuLabel().isEmpty() ? none : m.psuLabel();
             case 6 -> m.peripherals().isEmpty() ? ThisPcTexts.NONE_LINKED.text() : m.peripherals();
             default -> (m.buildValid() ? ThisPcTexts.COMES_UP : ThisPcTexts.NOT_VALID).text();
@@ -998,9 +1006,10 @@ public final class ThisPcApp implements IDesktopApp {
                 DiskSpec.sizeLabel(about.diskUsedMb())));
     }
 
-    /** The graphics card as an About page shows it: "3072 MB VRAM", with no card count on it. */
+    /** The graphics as an About page shows them, by name. */
     private String graphicsLine() {
-        return GameText.resolve(ThisPcTexts.ABOUT_GRAPHICS_VALUE.with(data.machine().vramMb()));
+        final Text graphics = data.machine().gpuLabel();
+        return GameText.resolve(graphics.isEmpty() ? ThisPcTexts.NONE.text() : graphics);
     }
 
     /** Places the card and lays the page out top to bottom, telling it how tall the whole content is. */

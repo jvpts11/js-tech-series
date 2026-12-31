@@ -47,10 +47,23 @@ own chips carry memory in their package, unified with the graphics, and the Adva
 slots besides. Quince's machines have no drive bays. Their chips' figures (clock, power, cores, memory, graphics and
 efficiency) are estimates.
 
-Powering a Quince machine on while sneaking opens its firmware's start-up choices, as holding the key did: the
-Startup Manager from the Transition on, listing the volumes there are, and on the Advanced its options, which open the
-setup as far as quinceOS's recovery; Open Firmware's `ok` prompt on the Legacy. A Legacy machine started as usual shows
-the Happy Quince on Quince OS 9's grey.
+**The firmware is Quince's own in each generation,** and none of a PC's setups is ever on its glass. Powering a machine
+on while sneaking opens its start-up choices, as holding the key did, and so does DEL or F12 during its self-test:
+
+- **Vintage:** the Russet 128K has no setup at all. With nothing to start it shows a disk with a question on it, coming
+  and going, until it is given one.
+- **Legacy:** Open Firmware, white, with a prompt. `q-boot` goes on starting and `shut-down` switches off, as its banner
+  says; `printenv`, `setenv` (`auto-boot?`, `boot-device`), `devalias`, `dir`, which lists a disk's folders, `boot` with
+  a device (`hd:`, `hd1:`, `cd:`, `enet:`), `format`, `set-defaults` and `reset-all`. Started as usual the machine shows
+  the Happy Quince on Quince OS 9's grey.
+- **Transition and Standard:** the Startup Manager, with what can be started in a row on a Quince's grey, the disc and
+  the network among it. The arrow under the one picked starts it this once; with Control held, from then on.
+- **Advanced and Exa:** the chip's options, over the self-test, which open quinceOS's recovery. Its **Startup Disk** picks
+  what the machine starts from and whether it starts by itself, and its **Startup Security Utility** how strictly it
+  starts. A new machine comes with **Full Security**, which starts only the newest of Quince's systems that it can run;
+  **Reduced Security** starts the older ones too; **No Security** starts anything, Linux and a player's own system among
+  it. What it does not allow is listed with that reason and cannot be started or installed. A machine from a world saved
+  before there was any of this comes with No Security, so it goes on starting whatever it did.
 
 **How each system comes up**, on from what the firmware left on the glass: the Quince System with its box, *Welcome to
 Russet.*, over the checked grey; Quince OS 9 with its Platinum window, its bar, and the extensions coming in along the
@@ -102,6 +115,8 @@ Disk and memory in MB, estimates, as for every system ([Operating systems](opera
   Advanced. Unlike the rest of the mod, these looks keep the rounded corners and the gel buttons of the systems they
   parody. The Dock holds the system's programs, the Quince Store from the Standard, and the Trash at its end. Emptying
   the Trash asks first only on Quince OS 9.
+- **Limelight**, after Spotlight, is the search of Quince OS X and of quinceOS: the glass on the menu bar, or Control
+  and Space. It finds programs, documents and settings as the player types, and works out a sum.
 - **Its programs:** the Seeker, TextPad, Preview, **qTunes** (the music player), the browser of its day (**Mosaik**
   on Quince System, **Netscope Navigator** on Quince OS 9, **Safaro** from Quince OS X), the Terminal (from Quince
   OS X), System Preferences and the **QuinceTime Player**, Quince's name for the Media Player

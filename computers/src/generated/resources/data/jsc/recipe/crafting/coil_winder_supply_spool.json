@@ -6,10 +6,10 @@
       "item": "jsc:machine_casing"
     },
     "R": {
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     },
     "W": {
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "pattern": [

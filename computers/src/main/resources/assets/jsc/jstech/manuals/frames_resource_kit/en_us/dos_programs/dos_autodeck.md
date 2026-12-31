@@ -46,7 +46,7 @@ id: jsc:command/mc_dos/adk
 > [!PROBLEM] Esc does not leave, and the screen says "The drawing has changes: SAVE them, or press Esc again to leave".
 > Type SAVE, or press Esc again to leave without saving.
 
-> [!PROBLEM] The prompt says "command not found: adk".
+> [!PROBLEM] The prompt says "Bad command or file name" to adk.
 > Install AutodeckCAD on this computer first ([](jsc:programs)).
 
 > [!PROBLEM] A command that moves, copies or turns blocks says "Nothing is picked: SELECT blocks first, or shift-click them".

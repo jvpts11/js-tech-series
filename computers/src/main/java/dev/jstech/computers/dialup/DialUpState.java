@@ -8,11 +8,13 @@
 package dev.jstech.computers.dialup;
 
 import dev.jstech.computers.wan.PortSettings;
+import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What a system keeps about dial-up, on its disk as its dialer's settings are: the connections Dial-Up Networking
@@ -22,10 +24,16 @@ public final class DialUpState {
 
     private final List<DialUpConnection> connections = new ArrayList<>();
     private DialUpServer server = DialUpServer.OFF;
+    /* Why the last call dialled was turned down, until something that dialled it says so, and when; never saved. */
+    @Nullable
+    private Text refusal;
+    private long refusedAt;
 
     /** The most connections a system keeps. */
     public static final int MOST_CONNECTIONS = 16;
     private static final String TAG = "DialUp";
+    /* How long a refusal is news: whoever comes back to the window a minute later did not just dial. */
+    private static final int NEWS_TICKS = 1_200;
 
     /** The connections, in the order they were made. */
     public List<DialUpConnection> connections() {
@@ -64,6 +72,19 @@ public final class DialUpState {
 
     public void setServer(final DialUpServer now) {
         this.server = now == null ? DialUpServer.OFF : now;
+    }
+
+    /** Keeps why the call dialled last was turned down at the far end, for what dialled it to say. */
+    public void refused(final Text why, final long now) {
+        this.refusal = why;
+        this.refusedAt = now;
+    }
+
+    /** Why the call dialled last was turned down, said once and only while it is news; empty otherwise. */
+    public Text takeRefusal(final long now) {
+        final Text why = refusal;
+        refusal = null;
+        return why == null || now < refusedAt || now - refusedAt > NEWS_TICKS ? Text.EMPTY : why;
     }
 
     public void save(final CompoundTag tag) {

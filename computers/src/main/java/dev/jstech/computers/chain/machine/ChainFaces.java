@@ -29,6 +29,8 @@ public final class ChainFaces {
 
     /** The face the Optical Polisher shows while it draws fibre. */
     public static final String POLISHER_FIBRE = "optical_polisher_fibre";
+    /** The face the Prebuilder shows while it builds a rack server. */
+    public static final String PREBUILDER_SERVER = "prebuilder_server";
 
     private static final String FOLDER = "/dev/jstech/computers/chain/faces/";
     private static final Map<String, Optional<FacePicture>> READ = new HashMap<>();

@@ -66,6 +66,17 @@ public final class UnificationSettings {
             .comment("Whether what blocks, creatures and chests drop comes out as the item that stands for it, as "
                     + "what recipes make does.")
             .named("Unify drops");
+    /** Whether the copies replaced are left out of the creative inventory and the recipe viewers. */
+    public static final ConfigKey<Boolean> HIDE_COPIES = ConfigKey.flag(SECTION + ".hide_copies", true)
+            .comment("Whether the items another stands for are left out of the creative inventory, and so of the "
+                    + "recipe viewers' lists. They stay in the game: /give still gives them.")
+            .named("Hide the copies");
+    /** Whether the copies replaced turn into the item that stands for them where players come by them. */
+    public static final ConfigKey<Boolean> CONVERT_COPIES = ConfigKey.flag(SECTION + ".convert_copies", true)
+            .comment("Whether a copy turns into the item that stands for it, keeping what it holds, as it is thrown "
+                    + "or lies on the ground, as a container with it is opened, as it comes into a player's "
+                    + "inventory, and in what villagers buy and sell.")
+            .named("Turn copies into the item kept");
     /** Whether unification is left to Almost Unified. */
     public static final ConfigKey<Boolean> STEP_ASIDE = ConfigKey.flag(SECTION + ".step_aside", true)
             .comment("Whether the Core leaves unification to Almost Unified when it is installed. Off unifies with "
@@ -97,6 +108,8 @@ public final class UnificationSettings {
             .key(KEPT_ITEMS)
             .key(SKIPPED_RECIPES)
             .key(DROPS)
+            .key(HIDE_COPIES)
+            .key(CONVERT_COPIES)
             .key(STEP_ASIDE)
             .key(INTEGRATION_OFF)
             .build();

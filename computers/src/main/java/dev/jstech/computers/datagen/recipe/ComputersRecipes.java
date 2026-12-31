@@ -9,6 +9,7 @@ package dev.jstech.computers.datagen.recipe;
 
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.core.condition.SettingCondition;
+import dev.jstech.core.datagen.CommonIngredients;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -25,6 +26,11 @@ public final class ComputersRecipes extends RecipeProvider {
 
     public ComputersRecipes(final PackOutput output, final CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries);
+    }
+
+    @Override
+    protected void buildRecipes(final RecipeOutput output, final HolderLookup.Provider registries) {
+        super.buildRecipes(CommonIngredients.over(output, registries), registries);
     }
 
     @Override

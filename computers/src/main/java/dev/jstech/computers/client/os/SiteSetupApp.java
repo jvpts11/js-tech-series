@@ -23,6 +23,7 @@ import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.TextField;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -68,6 +69,8 @@ public final class SiteSetupApp implements IDesktopApp {
     private boolean service = true;
     private boolean sample = true;
     private boolean open = true;
+    /* Where the last page's address was drawn: a click on it opens the browser there. */
+    private int[] linkAt;
     @Nullable
     private SiteSetupPayload.Result result;
     @Nullable
@@ -177,7 +180,7 @@ public final class SiteSetupApp implements IDesktopApp {
         this.cancel = root.add(new Button(() -> GameText.resolve(CANCEL), () -> ActiveDesktop.closeWindowFor(this)));
         this.finish = root.add(new Button(() -> GameText.resolve(FINISH), this::finish).setPrimary(true));
         for (final BrowserKind kind : BrowserKind.values()) {
-            if (browser == null && ActiveDesktop.launches(kind.program())) {
+            if (browser == null && ActiveDesktop.launches(keyOf(kind))) {
                 browser = kind;
             }
         }
@@ -249,6 +252,14 @@ public final class SiteSetupApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.on("service", () -> this.service, told -> this.service = told)
+                .on("sample", () -> this.sample, told -> this.sample = told)
+                .on("open", () -> this.open, told -> this.open = told)
+                .panel("form", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN_SETUPS.remove(this);
     }
@@ -308,6 +319,12 @@ public final class SiteSetupApp implements IDesktopApp {
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        final int[] at = linkAt;
+        if (page == Page.DONE && at != null && mouseX >= at[0] && mouseX < at[0] + at[2] && mouseY >= at[1]
+                && mouseY < at[1] + at[3]) {
+            visit();
+            return;
+        }
         root.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -372,7 +389,9 @@ public final class SiteSetupApp implements IDesktopApp {
         final int lx = x + SiteSetupLayout.FACT_KEY_X;
         final int ly = y + SiteSetupLayout.LINK_Y;
         Draw.text(g, font, link, lx, ly, colours.link(), skin.panelBg(), TITLE_SCALE);
-        g.fill(lx, ly + 13, lx + (int) (font.width(link) * TITLE_SCALE), ly + 14, colours.link());
+        final int linkW = (int) (font.width(link) * TITLE_SCALE);
+        g.fill(lx, ly + 13, lx + linkW, ly + 14, colours.link());
+        linkAt = new int[] {lx, ly, linkW, 14};
         final String name = siteName();
         final String[][] facts = {
             {GameText.resolve(SERVICE_KEY), GameText.resolve((service ? AS_SERVICE : ONCE).with(name, site.pack()))},
@@ -383,8 +402,13 @@ public final class SiteSetupApp implements IDesktopApp {
         for (int row = 0; row < facts.length; row++) {
             final int fy = y + SiteSetupLayout.FACTS_Y + row * SiteSetupLayout.FACT;
             Draw.text(g, font, facts[row][0], lx, fy, colours.dim());
-            Draw.text(g, font, font.plainSubstrByWidth(facts[row][1], valueW), x + SiteSetupLayout.FACT_VALUE_X, fy,
-                    skin.text());
+            // One too long for the row is written smaller rather than cut.
+            if (font.width(facts[row][1]) > valueW) {
+                Texts.small(g, font, Texts.clip(font, facts[row][1], Texts.smallFits(valueW)),
+                        x + SiteSetupLayout.FACT_VALUE_X, fy + 1, skin.text());
+            } else {
+                Draw.text(g, font, facts[row][1], x + SiteSetupLayout.FACT_VALUE_X, fy, skin.text());
+            }
         }
         openBox.setBounds(lx, y + SiteSetupLayout.OPEN_Y, SiteSetupLayout.WIDTH - 2 * SiteSetupLayout.FACT_KEY_X,
                 SiteSetupLayout.BOX + 2);
@@ -431,12 +455,24 @@ public final class SiteSetupApp implements IDesktopApp {
     }
 
     private void finish() {
-        if (open && browser != null) {
-            final BrowserApp app = new BrowserApp(host, browser);
-            app.engine().go(link());
-            ActiveDesktop.openApp(browser.program(), app);
+        if (open) {
+            visit();
         }
         ActiveDesktop.closeWindowFor(this);
+    }
+
+    /* Opens this desktop's browser on the site, as the last page's address does on a click and Finish once asked. */
+    private void visit() {
+        if (browser != null) {
+            final BrowserApp app = new BrowserApp(host, browser);
+            app.engine().go(link());
+            ActiveDesktop.openApp(keyOf(browser), app);
+        }
+    }
+
+    /* The key a browser's launcher and its windows go by. */
+    private static String keyOf(final BrowserKind kind) {
+        return JsComputers.MODID + ":" + kind.program();
     }
 
     /* The port typed, or 0 while what is typed is no port. */

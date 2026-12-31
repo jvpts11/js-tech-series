@@ -7,7 +7,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:copper_plate"
+      "tag": "c:plates/copper"
     },
     {
       "count": 2,
@@ -15,11 +15,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:nickel_foil"
+      "tag": "c:foils/nickel"
     },
     {
       "count": 1,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     },
     {
       "count": 1,

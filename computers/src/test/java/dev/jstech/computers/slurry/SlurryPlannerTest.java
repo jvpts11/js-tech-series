@@ -57,7 +57,7 @@ class SlurryPlannerTest {
     }
 
     private static SlurryJob job(final int id, final JobKind kind, final int nodes, final JobState state) {
-        return new SlurryJob(id, kind, "", new NodeUuid(new UUID(0L, 1L)), nodes, 0, state, 1.0, 0.0, 0L, 0L, 0L, "",
-                Optional.empty());
+        return new SlurryJob(id, kind, "", new NodeUuid(new UUID(0L, 1L)), nodes, 0, 0, state, 1.0, 0.0, 0L, 0L, 0L,
+                "", Optional.empty());
     }
 }

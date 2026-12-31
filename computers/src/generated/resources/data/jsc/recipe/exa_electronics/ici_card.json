@@ -15,7 +15,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:titanium_plate"
+      "tag": "c:plates/titanium"
     },
     {
       "count": 4,
@@ -23,7 +23,7 @@
     },
     {
       "count": 1,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     }
   ],
   "outputs": [

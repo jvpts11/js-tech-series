@@ -275,6 +275,11 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     }
 
     @Override
+    protected boolean fillsServers() {
+        return false;
+    }
+
+    @Override
     protected void finish() {
         if (settled()) {
             return;

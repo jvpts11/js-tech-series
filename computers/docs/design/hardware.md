@@ -272,8 +272,8 @@ Slots come in four families, and a card goes in a slot of its own family:
 Along a family's generations, each has about twice the bandwidth of the one before. A card in a slot of its own
 generation or newer runs in full. A card in an older slot works, held back by the slot: half the bandwidth one
 generation behind, a quarter two behind, never less than an eighth. The cut applies to a graphics card's power on its
-queue and to its VRAM, and to how many machines a Cluster Interface Card installs on at once
-([Servers and racks](servers-and-racks.md)). The tooltip of a card held back by its slot says so.
+queue, never to its VRAM, which is on the card itself, and to how many machines a Cluster Interface Card installs on
+at once ([Servers and racks](servers-and-racks.md)). The tooltip of a card held back by its slot says so.
 
 ### Desktop effects and the Experience Index
 
@@ -291,6 +291,14 @@ for a machine:
 - the disk is worth 5.6 as a hard disk, 7.4 as an SSD and 7.9 as NVMe.
 
 The Task Manager and the System Monitor show the graphics card's part (VRAM in use, load).
+
+What a program draws keeps the card busy: a game, a player or a drawing program by its workload, a desktop put together
+on the card by its windows in sight, and a player's own program by the strokes on its canvases, which hold video memory
+as well. A workload is said against the middle card of the machine's era; a better card does it with less of itself and
+an older one with more, and when everything drawn asks more than the card has, the games on it go slower in proportion.
+The card's work draws watts and heats the machine beside the processors'. The task managers show each engine of it on its
+own (3D, Compute, Copy, Video Decode), what each process takes, and what the disk and the line really move each way: the
+machine's files, its programs starting, its downloads, its copies and the items the network's Operations carry.
 
 ### Compute cards
 
@@ -392,6 +400,10 @@ file (`WIN386.SWP` on Frames 95, `pagefile.sys` from Frames XP on). MC-DOS and M
   boards. Left out on purpose: the chipset's own link shared by the x1 slots and M.2, lane bifurcation, and M.2 slots
   that switch SATA ports off. On a board in the assembly screen, each slot's electrical width is printed under its
   start (X16, X8, X4, X1), the gold of a long slot only along its wired part.
+- **A server's graphics card.** Server boards have x8 slots and no longer one, and the systems with windows a server may
+  run need a card for their screen. Three small cards with an x8 edge are made for them, as the real houses sold beside
+  their servers: the **Sun XVR-300** (Transition, 128 MB, 24 W), the **Velocion FlarePro 2270** (Standard, 512 MB,
+  15 W) and the **Velocion FlarePro WX 2100** (Advanced, 2 GB, 35 W). They light a screen and do little else.
 - **Linked graphics cards**, by their real dates: 3dfx's SLI on the Voodoo2 (Tridex, Vintage); Envya's **SLX** (SLI,
   2004 to 2020); Atrion's, then Velocion's, **CrossWire** (CrossFire, 2005 to 2017, bridgeless over PCI Express from the
   R9 290 on); Envya's **EVLink** (NVLink: the Tessera datacenter cards and the RTX 2080, 2080 Ti and 3090). A linked

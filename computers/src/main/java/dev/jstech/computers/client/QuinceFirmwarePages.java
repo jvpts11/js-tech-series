@@ -24,9 +24,10 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * What the firmware of Quince's machines puts on the glass while they start (computers/docs/design/quince.md), as the
  * approved boot page drew it: the Russet 128K's Happy face on its grey and Open Firmware's, the fruit on the EFI's grey
- * with its spinner or on the black with its bar; the Sad Quince when the parts make no computer; the start-up choosers
- * a sneaking power-on opens, and Open Firmware's page of text. The pictures are the page's own pixels, drawn once by
- * its generator, and the words are the game's font, at the glass's size.
+ * with its spinner or on the black with its bar; the Sad Quince when the parts make no computer; the disk the Russet
+ * 128K asks with when it has nothing to start; and the Quince chip's start-up options, which a sneaking power-on opens.
+ * The pictures are the page's own pixels, drawn once by its generator, and the words are the game's font, at the
+ * glass's size.
  */
 @PaletteHolder
 public final class QuinceFirmwarePages {
@@ -38,8 +39,7 @@ public final class QuinceFirmwarePages {
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "firmware/quince",
             new Colours(0xFF9C9CA4, 0xFFBFBFBF, 0xFF303030, 0xFF000000, 0xFF3A3A3C, 0xFFF2F2F2,
                     0xFF000000, 0xFFFFFFFF, 0xFFBFBFBF, 0xFF3A3A3C, 0xFF1E1E20, 0xFFF2F2F2, 0xFF000000, 0xFFF2F2F2,
-                    0xFF3E4A5C, 0xFF1C222C, 0xFF52565E, 0xFF2A2C30, 0xFF000000,
-                    0xFFF2F2F2, 0x2EFFFFFF, 0xFFE8E8EC, 0xFFE8E8EC, 0xFF2A2A2E, 0xFF8A8A8F,
+                    0xFF000000, 0xFFF2F2F2, 0x2EFFFFFF, 0xFFE8E8EC, 0xFFE8E8EC, 0xFF2A2A2E, 0xFF8A8A8F,
                     0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFF1E1E20, 0xFFF2F2F2));
     private static final ResourceLocation HAPPY = picture("happy");
     private static final ResourceLocation SAD = picture("sad");
@@ -47,7 +47,6 @@ public final class QuinceFirmwarePages {
     private static final ResourceLocation FRUIT_WHITE = picture("fruit_white");
     private static final ResourceLocation SAD_FRUIT = picture("sad_fruit");
     private static final ResourceLocation DITHER = picture("dither");
-    private static final ResourceLocation DISK = picture("disk");
     private static final ResourceLocation DISK_FLAT = picture("disk_flat");
     private static final ResourceLocation GEAR = picture("gear");
     /* The Transition's spinner: twelve spokes, the lit one going round once a second. */
@@ -55,6 +54,25 @@ public final class QuinceFirmwarePages {
     private static final int TICKS_A_TURN = 20;
     /* How much of the bar under the white fruit is the firmware's: the system it starts fills the rest. */
     private static final float FIRMWARE_SHARE = 0.45F;
+    /* The disk the Russet 128K asks with, a pixel to a character, and the question on its label. */
+    private static final String[] FLOPPY = {"################.", "#..#########..##.", "#..#######.#..#.#",
+        "#..#######.#..#.#", "#..#######.#..#.#", "#..#########..#.#", "#..............##", "#...............#",
+        "#..###########..#", "#..#.........#..#", "#..#.........#..#", "#..#.........#..#", "#..#.........#..#",
+        "#..#.........#..#", "#..#.........#..#", "#..#.........#..#", "#################"};
+    /* The folder the later ones ask with. */
+    private static final String[] FOLDER = {"..######............", ".#......#...........", "#........##########.",
+        "#..................#", "#..................#", "#..................#", "#..................#",
+        "#..................#", "#..................#", "#..................#", "#..................#",
+        "#..................#", "#..................#", "#..................#", ".##################."};
+    private static final int FOLDER_ASK_Y = 5;
+    private static final String[] ASK = {".###.", "#...#", "....#", "..##.", "..#..", ".....", "..#.."};
+    /* How large its pixel is on the glass, where it stands from the middle, and where the question is on it. */
+    private static final int ASK_SCALE = 2;
+    private static final int ASK_DX = -17;
+    private static final int ASK_DY = -18;
+    private static final int ASK_X = 6;
+    private static final int ASK_Y = 9;
+    private static final int ASK_BLINK = 10;
 
     private QuinceFirmwarePages() {
     }
@@ -122,6 +140,66 @@ public final class QuinceFirmwarePages {
     }
 
     /**
+     * The Russet 128K with nothing to start from: it has no setup to open, so it shows a disk, asking, its question
+     * coming and going until it is given one.
+     */
+    public static void asking(final GuiGraphics g, final int x, final int y, final int ticks) {
+        final Colours c = COLOURS.get();
+        Draw.blended(() -> g.blit(DITHER, x, y, 0.0F, 0.0F, W, H, W, H));
+        g.pose().pushPose();
+        g.pose().translate(x + W / 2 + ASK_DX, y + H / 2 + ASK_DY, 0.0F);
+        g.pose().scale(ASK_SCALE, ASK_SCALE, 1.0F);
+        for (int row = 0; row < FLOPPY.length; row++) {
+            for (int col = 0; col < FLOPPY[row].length(); col++) {
+                g.fill(col, row, col + 1, row + 1, FLOPPY[row].charAt(col) == '#' ? c.askInk() : c.askPaper());
+            }
+        }
+        if (ticks / ASK_BLINK % 2 == 0) {
+            for (int row = 0; row < ASK.length; row++) {
+                for (int col = 0; col < ASK[row].length(); col++) {
+                    if (ASK[row].charAt(col) == '#') {
+                        g.fill(ASK_X + col, ASK_Y + row, ASK_X + col + 1, ASK_Y + row + 1, c.askInk());
+                    }
+                }
+            }
+        }
+        g.pose().popPose();
+    }
+
+    /**
+     * One of the Quinces between the two with nothing to start from: a folder with a question on it, coming and going,
+     * on the ground its start is on, until it is given a system or a key opens its choices.
+     */
+    public static void askingFolder(final GuiGraphics g, final int x, final int y, final QuinceStart start,
+                                    final Era era, final int ticks) {
+        final Colours c = COLOURS.get();
+        final boolean dark = start == QuinceStart.EFI
+                && HardwareEra.partsIndex(era) > HardwareEra.partsIndex(HardwareEra.TRANSITION);
+        final int ground = dark ? c.noBootPaperDark() : start == QuinceStart.EFI ? c.efiGrey() : c.legacyGround();
+        final int ink = dark ? c.noBootInkDark() : c.askInk();
+        g.fill(x, y, x + W, y + H, ground);
+        g.pose().pushPose();
+        g.pose().translate(x + W / 2 - FOLDER[0].length(), y + H / 2 - FOLDER.length, 0.0F);
+        g.pose().scale(ASK_SCALE, ASK_SCALE, 1.0F);
+        dots(g, FOLDER, 0, 0, ink);
+        if (ticks / ASK_BLINK % 2 == 0) {
+            dots(g, ASK, (FOLDER[0].length() - ASK[0].length()) / 2, FOLDER_ASK_Y, ink);
+        }
+        g.pose().popPose();
+    }
+
+    /* A picture written a pixel to a character, its marks drawn in {@code ink}. */
+    private static void dots(final GuiGraphics g, final String[] rows, final int left, final int top, final int ink) {
+        for (int row = 0; row < rows.length; row++) {
+            for (int col = 0; col < rows[row].length(); col++) {
+                if (rows[row].charAt(col) == '#') {
+                    g.fill(left + col, top + row, left + col + 1, top + row + 1, ink);
+                }
+            }
+        }
+    }
+
+    /**
      * The Sad Quince: the Russet 128K's face turned sad, white on black, with the fault under it (Open Firmware's
      * word along the foot); or the later firmwares' fruit with its crossed eyes, their words and the fault.
      */
@@ -153,27 +231,17 @@ public final class QuinceFirmwarePages {
     }
 
     /**
-     * A start-up chooser: the Startup Manager of EFI on the Transition's blue slate or the Standard's grey, or the
-     * Quince chip's Startup Options on black, with its gear last; the volumes in a row, the one picked lit, and under
-     * it its button.
+     * The Quince chip's Startup Options, on black: the volumes in a row and its gear last, the one picked lit, and
+     * under it its button.
      *
-     * @param names   the volumes' names, as many as the row holds
-     * @param options whether the last of them is the Startup Options' gear rather than a volume
+     * @param names the volumes' names, as many as the row holds, and then the gear's
      */
     public static void chooser(final GuiGraphics g, final Font font, final int x, final int y,
-                               final QuinceStart start, final Era era, final List<String> names,
-                               final boolean options, final int picked) {
+                               final List<String> names, final int picked) {
         final Colours c = COLOURS.get();
-        final boolean chip = start == QuinceStart.CHIP;
-        final boolean early = !chip && HardwareEra.partsIndex(era) <= HardwareEra.partsIndex(HardwareEra.TRANSITION);
-        if (chip) {
-            g.fill(x, y, x + W, y + H, c.chooserChip());
-            TextWall.centered(g, font, QuinceFirmwareTexts.of(QuinceFirmwareTexts.LOADING_OPTIONS), x + W / 2,
-                    y + QuinceStartLayout.OPTIONS_LINE_Y, c.optionsLine());
-        } else {
-            g.fillGradient(x, y, x + W, y + H, early ? c.chooserEarlyTop() : c.chooserLaterTop(),
-                    early ? c.chooserEarlyBottom() : c.chooserLaterBottom());
-        }
+        g.fill(x, y, x + W, y + H, c.chooserChip());
+        TextWall.centered(g, font, QuinceFirmwareTexts.of(QuinceFirmwareTexts.LOADING_OPTIONS), x + W / 2,
+                y + QuinceStartLayout.OPTIONS_LINE_Y, c.optionsLine());
         final int count = Math.min(names.size(), QuinceStartLayout.MOST_VOLUMES);
         for (int i = 0; i < count; i++) {
             final int cx = x + QuinceStartLayout.volumeCenterX(i, count);
@@ -184,7 +252,7 @@ public final class QuinceFirmwarePages {
                 frame(g, left, top, left + QuinceStartLayout.VOLUME_W, top + QuinceStartLayout.VOLUME_H,
                         c.pickFrame());
             }
-            final ResourceLocation icon = options && i == count - 1 ? GEAR : early ? DISK : DISK_FLAT;
+            final ResourceLocation icon = i == count - 1 ? GEAR : DISK_FLAT;
             final int half = QuinceStartLayout.ICON / 2;
             Draw.blended(() -> g.blit(icon, cx - half, y + QuinceStartLayout.ICON_CENTER_Y - half, 0.0F, 0.0F,
                     QuinceStartLayout.ICON, QuinceStartLayout.ICON, QuinceStartLayout.ICON, QuinceStartLayout.ICON));
@@ -196,23 +264,10 @@ public final class QuinceFirmwarePages {
         }
         final int cx = x + QuinceStartLayout.volumeCenterX(Math.min(picked, count - 1), count);
         final int by = y + QuinceStartLayout.BUTTON_TOP;
-        final String word = chip ? QuinceFirmwareTexts.of(QuinceFirmwareTexts.CONTINUE) : ">";
-        final int bw = chip ? TextWall.width(font, word) + QuinceStartLayout.BUTTON_PAD : QuinceStartLayout.ARROW_W;
+        final String word = QuinceFirmwareTexts.of(QuinceFirmwareTexts.CONTINUE);
+        final int bw = TextWall.width(font, word) + QuinceStartLayout.BUTTON_PAD;
         g.fill(cx - bw / 2, by, cx + bw / 2, by + QuinceStartLayout.BUTTON_H, c.buttonFill());
         TextWall.centered(g, font, word, cx, by + 3, c.buttonText());
-    }
-
-    /** Open Firmware's page: black text on white, the oldest lines scrolling off the top, the prompt at the foot. */
-    public static void openFirmware(final GuiGraphics g, final Font font, final int x, final int y,
-                                    final List<String> lines) {
-        final Colours c = COLOURS.get();
-        g.fill(x, y, x + W, y + H, c.ofGround());
-        final int first = Math.max(0, lines.size() - QuinceStartLayout.PAGE_LINES);
-        for (int i = first; i < lines.size(); i++) {
-            TextWall.draw(g, font, TextWall.clip(font, lines.get(i), W - 2 * QuinceStartLayout.PAGE_X),
-                    x + QuinceStartLayout.PAGE_X, y + QuinceStartLayout.PAGE_TOP + (i - first)
-                            * QuinceStartLayout.PAGE_ROW, c.ofInk());
-        }
     }
 
     private static ResourceLocation picture(final String name) {
@@ -291,15 +346,14 @@ public final class QuinceFirmwarePages {
     /**
      * The pages' colours: Open Firmware's start grey; the EFI's grey and its spinner; the black start and its bar;
      * the Sad Quince's ground and ink for the old firmwares, the Transition's grey, the Standard's dark and the chip's
-     * black; the choosers' slates, top and bottom, and the chip's black; the volumes' names, the pick and its frame,
-     * the button and its word, the Startup Options' line; Open Firmware's page; the no-boot box, light and dark.
+     * black; the Startup Options' black, the volumes' names, the pick and its frame, the button and its word, and their
+     * line; the paper and the ink of the disk that asks; the no-boot box, light and dark.
      */
     private record Colours(int legacyGround, int efiGrey, int spinnerInk, int black, int barTrack, int barFill,
                            int sadOldGround, int sadOldInk, int sadGreyGround, int sadGreyInk, int sadDarkGround,
-                           int sadDarkInk, int sadChipGround, int sadChipInk, int chooserEarlyTop,
-                           int chooserEarlyBottom, int chooserLaterTop, int chooserLaterBottom, int chooserChip,
-                           int chooserText, int pickFill, int pickFrame, int buttonFill, int buttonText,
-                           int optionsLine, int ofGround, int ofInk, int noBootPaperLight, int noBootInkLight,
-                           int noBootPaperDark, int noBootInkDark) {
+                           int sadDarkInk, int sadChipGround, int sadChipInk, int chooserChip, int chooserText,
+                           int pickFill, int pickFrame, int buttonFill, int buttonText, int optionsLine, int askPaper,
+                           int askInk, int noBootPaperLight, int noBootInkLight, int noBootPaperDark,
+                           int noBootInkDark) {
     }
 }

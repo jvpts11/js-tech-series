@@ -12,14 +12,18 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelNames;
-import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.os.nix.NixChange;
+import dev.jstech.computers.os.nix.NixGeneration;
+import dev.jstech.computers.os.nix.NixGenerations;
 import dev.jstech.core.jstechseries.tier.Era;
 import net.minecraft.resources.ResourceLocation;
+import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.NetworkReadService;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.OsDef;
@@ -40,8 +44,11 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.StringJoiner;
 
 /**
  * What each system has to say while it comes up, read off the machine it is coming up on.
@@ -257,6 +264,7 @@ public final class BootLines {
         final BootMenu.Builder out = new BootMenu.Builder(manager);
         final ResourceLocation runningId = machine.installedOsId();
         final ItemStack runningDisk = machine.systemDisk();
+        final LinuxDisks linux = DiskTools.linuxDisks(machine);
         int drive = 0;
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
             final ItemStack disk = machine.diskInSlot(slot);
@@ -264,7 +272,7 @@ public final class BootLines {
                 continue;
             }
             final int diskNumber = drive++;
-            final String device = "/dev/sd" + (char) ('a' + diskNumber);
+            final String device = linux.name(diskNumber);
             final PartitionEntry efi = efiOf(disk);
             boolean framesManagerListed = false;
             /*
@@ -283,7 +291,8 @@ public final class BootLines {
                     }
                     final boolean running = id.equals(runningId) && volume.stack() == runningDisk;
                     if (manager == BootManager.KICKMGR) {
-                        out.entry(manager.label(system.displayName(), device + partition, diskNumber, partition),
+                        out.entry(manager.label(system.displayName(), "/dev/"
+                                        + LinuxDisks.partition(device, partition), diskNumber, partition),
                                 slot, id.toString(), partition);
                     } else if (running) {
                         out.entry(Text.literal(system.displayName()), slot, id.toString(), partition);
@@ -291,12 +300,14 @@ public final class BootLines {
                         // Under UEFI GRUB reaches every Frames through their own manager, listed once.
                         if (!framesManagerListed) {
                             framesManagerListed = true;
-                            out.entry(BootManager.framesBootManager(device + efi.number()), slot, id.toString(),
+                            out.entry(BootManager.framesBootManager("/dev/"
+                                    + LinuxDisks.partition(device, efi.number())), slot, id.toString(),
                                     partition);
                         }
                         continue;
                     } else {
-                        out.entry(manager.label(system.displayName(), device + partition, diskNumber, partition),
+                        out.entry(manager.label(system.displayName(), "/dev/"
+                                        + LinuxDisks.partition(device, partition), diskNumber, partition),
                                 slot, id.toString(), partition);
                     }
                     if (running) {
@@ -340,8 +351,8 @@ public final class BootLines {
     }
 
     /*
-     * systemd-boot's list on a NixOS machine: every generation on the disk, the newest first and booted by itself, and
-     * the way into the firmware on the machines that reach it this way.
+     * systemd-boot's list on a NixOS machine: every generation on the disk, the newest first, the bar on the one it starts
+     * by itself, and the way into the firmware on the machines that reach it this way.
      */
     private static BootMenu generationsMenu(final IOsHost machine, final int countdownTicks) {
         final ResourceLocation running = machine.installedOsId();
@@ -350,23 +361,83 @@ public final class BootLines {
             return BootMenu.NONE;
         }
         final BootMenu.Builder out = new BootMenu.Builder(BootManager.SYSTEMD_BOOT);
-        final List<NixGenerations.Generation> generations = NixGenerations.on(machine.diskInSlot(slot));
+        final ItemStack disk = machine.diskInSlot(slot);
+        final List<NixGeneration> generations = NixGenerations.on(disk);
         // A machine installed before generations were kept still has its system to start.
         if (generations.isEmpty()) {
             out.entry(Text.literal(machine.installedOs() == null ? "" : machine.installedOs().displayName()), slot,
                     running.toString());
         }
-        // The newest ones fit, with a row kept for the firmware: the oldest fall off the list, never off the disk.
-        for (final NixGenerations.Generation generation
-                : generations.subList(0, Math.min(generations.size(), BootMenu.MOST_ENTRIES - 1))) {
-            out.entry(Text.literal(generation.label()), slot,
-                    NixGenerations.entryId(running.toString(), generation.number()));
+        /*
+         * The other systems on the machine's disks come after the generations, as systemd-boot lists the loaders it
+         * finds beside its own: a NixOS put beside another system leaves that one a line away, where before it could
+         * only be started from the firmware's menu.
+         */
+        final List<BootMenu.Entry> others = otherSystems(machine, running, machine.systemDisk());
+        // The newest ones fit, with rows kept for those and the firmware: the oldest fall off the list, not the disk.
+        final int room = Math.max(1, BootMenu.MOST_ENTRIES - 1 - others.size());
+        final int byItself = NixGenerations.startsBy(disk);
+        for (final NixGeneration generation : generations.subList(0, Math.min(generations.size(), room))) {
+            out.generation(Text.literal(NixGenerations.label(generation)), slot,
+                    NixGenerations.entryId(running.toString(), generation.number()),
+                    against(generations.getFirst(), generation));
+            if (generation.number() == byItself) {
+                out.defaultsToLast();
+            }
+        }
+        for (final BootMenu.Entry other : others) {
+            out.entry(other.label(), other.slot(), other.osId(), other.partition());
         }
         if (FirmwareKind.forEra(machine.installedEra() != null ? machine.installedEra() : HardwareEra.STANDARD)
                 == FirmwareKind.UEFI) {
             out.firmware(BootManager.SYSTEMD_BOOT.firmwareLabel());
         }
         return out.build(countdownTicks);
+    }
+
+    /* What {@code one} has that the newest has not, has otherwise, and lacks: a line for each, after its sign. */
+    private static List<String> against(final NixGeneration newest, final NixGeneration one) {
+        final Map<NixChange.How, StringJoiner> told = new EnumMap<>(NixChange.How.class);
+        if (newest.number() != one.number()) {
+            for (final NixChange change : NixChange.between(newest, one)) {
+                told.computeIfAbsent(change.how(), how -> new StringJoiner(", ", how.mark() + " ", ""))
+                        .add(change.what());
+            }
+        }
+        final List<String> out = new ArrayList<>();
+        for (final NixChange.How how : List.of(NixChange.How.WENT, NixChange.How.CHANGED, NixChange.How.CAME)) {
+            if (told.containsKey(how)) {
+                out.add(told.get(how).toString());
+            }
+        }
+        return out;
+    }
+
+    /*
+     * Every system this machine can start besides the one running, on every partition of every disk, each by its own
+     * name and where it is.
+     */
+    private static List<BootMenu.Entry> otherSystems(final IOsHost machine, final ResourceLocation running,
+                                                     @Nullable final ItemStack runningDisk) {
+        final List<BootMenu.Entry> others = new ArrayList<>();
+        for (int slot = 0; slot < machine.diskSlots(); slot++) {
+            final ItemStack disk = machine.diskInSlot(slot);
+            if (!DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                for (final ResourceLocation id : OsDisks.systemsOn(volume.stack()).ids()) {
+                    final OsDef system = OsRegistry.getOs(id);
+                    if (system == null || !machine.runsSystem(system)
+                            || id.equals(running) && volume.stack() == runningDisk) {
+                        continue;
+                    }
+                    others.add(new BootMenu.Entry(Text.literal(system.displayName()), slot, id.toString(),
+                            volume.partition().number()));
+                }
+            }
+        }
+        return others;
     }
 
     /**
@@ -433,7 +504,8 @@ public final class BootLines {
      */
     public static BootSequence shutdownFor(final IOsHost machine, final boolean restarting) {
         final OsDef system = machine.installedOs();
-        if (system == null) {
+        // A machine that never started its system, at its firmware or at its failure, has nobody to say goodbye.
+        if (system == null || machine.haltedAtPost()) {
             return BootSequence.NONE;
         }
         return switch (system.platform()) {
@@ -566,11 +638,12 @@ public final class BootLines {
         out.add("Linux version " + kernelOf(machine) + " (" + kernelArch(machine) + ")");
         out.add("CPU: " + cpuName(machine));
         out.add("Memory: " + machine.ramTotalMb() + " MB available");
+        final LinuxDisks linux = DiskTools.linuxDisks(machine);
         int drive = 0;
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
             final ItemStack disk = machine.diskInSlot(slot);
             if (DriveVolumes.isDisk(disk)) {
-                out.add("sd" + (char) ('a' + drive++) + ": " + disk.getHoverName().getString());
+                out.add(linux.name(drive++) + ": " + disk.getHoverName().getString());
             }
         }
         return out;

@@ -32,6 +32,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.CraftingRig;
 import dev.jstech.tests.testkit.computers.QuantumSite;
+import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.StorageNetworkFixture;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
@@ -144,6 +145,8 @@ public final class DeviceRulesGameTests {
     @GameTest(template = ARENA, timeoutTicks = 100)
     public static void floorServerAssembly_closesAsItsServerIsSwitchedOn(final GameTestHelper helper) {
         final FloorServerBlockEntity floor = placeFloorServer(helper);
+        // Built, since a server with nothing in it runs nothing and stays open whatever its switch says.
+        floor.getServers().setStackInSlot(FloorServerBlockEntity.SERVER_ROW, ServerStacks.defaultServer());
         final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(Vec3.atCenterOf(helper.absolutePos(AT).east()));
         floor.setBayPower(FloorServerBlockEntity.SERVER_ROW, false);

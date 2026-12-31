@@ -18,6 +18,7 @@ import dev.jstech.computers.operation.payload.network.ComputerWifiPayload;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.computers.wireless.WifiInReach;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.client.gui.component.UiContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,15 +45,15 @@ final class WifiPopup {
     private List<WifiInReach> networks = List.of();
     /* The network opened in the list, or asked a password for, by its id; empty for none. */
     private String picked = "";
-    private final StringBuilder password = new StringBuilder();
-    private final StringBuilder confirm = new StringBuilder();
+    private final TypedText password = new TypedText(NetworkWifi.MOST_PASSWORD);
+    private final TypedText confirm = new TypedText(NetworkWifi.MOST_PASSWORD);
     /* Whether XP's second key field has the typing rather than the first. */
     private boolean onConfirm;
     private boolean visible;
     private boolean remember = true;
     /* Quince OS 9's Choose network pop-up, dropped. */
     private boolean choosing;
-    private final StringBuilder search = new StringBuilder();
+    private final TypedText search = new TypedText(NetworkWifi.MOST_PASSWORD);
     private boolean searching;
     /* A join was sent, its answer not back yet. */
     private boolean waiting;
@@ -136,7 +137,7 @@ final class WifiPopup {
         this.picked = "";
         this.choosing = false;
         this.searching = false;
-        this.search.setLength(0);
+        this.search.clear();
         clearTyping();
         requestState();
     }
@@ -152,7 +153,7 @@ final class WifiPopup {
         this.networks = List.copyOf(networks);
         this.picked = picked;
         clearTyping();
-        this.password.append(typed);
+        this.password.set(typed);
         // Only GNOME 3 opens on a system menu first.
         this.stage = stage == Stage.MENU && look() != Look.GNOME3 ? Stage.LIST : stage;
     }
@@ -179,8 +180,8 @@ final class WifiPopup {
         waiting = false;
         if (!payload.refused().isEmpty() && payload.refused().equals(picked)) {
             wrong = true;
-            password.setLength(0);
-            confirm.setLength(0);
+            password.clear();
+            confirm.clear();
             onConfirm = false;
             stage = Stage.KEY;
             return;
@@ -195,7 +196,7 @@ final class WifiPopup {
 
     /** The networks the list shows: the strongest first, Plasma's narrowed to its search. */
     List<WifiInReach> shown() {
-        final String find = search.toString().toLowerCase(Locale.ROOT);
+        final String find = search.text().toLowerCase(Locale.ROOT);
         final List<WifiInReach> out = new ArrayList<>();
         for (final WifiInReach network : networks) {
             if (find.isEmpty() || network.name().toLowerCase(Locale.ROOT).contains(find)) {
@@ -301,7 +302,7 @@ final class WifiPopup {
     }
 
     /** A key while the picker is up; returns whether it took it. */
-    boolean keyPressed(final int key) {
+    boolean keyPressed(final int key, final int modifiers) {
         final Look look = look();
         if (look == null) {
             return false;
@@ -323,13 +324,6 @@ final class WifiPopup {
                 }
                 return true;
             }
-            case GLFW.GLFW_KEY_BACKSPACE -> {
-                final StringBuilder into = typingInto();
-                if (into != null && !into.isEmpty()) {
-                    into.setLength(into.length() - 1);
-                }
-                return true;
-            }
             case GLFW.GLFW_KEY_TAB -> {
                 if (stage == Stage.KEY && look == Look.XP) {
                     onConfirm = !onConfirm;
@@ -337,19 +331,27 @@ final class WifiPopup {
                 return true;
             }
             default -> {
-                return stage == Stage.KEY || searching;
+                final TypedText into = typingInto();
+                if (into != null) {
+                    // A password that is not shown never goes to the clipboard.
+                    if (into == search || visible) {
+                        into.press(key, modifiers);
+                    } else {
+                        into.pressHidden(key, modifiers);
+                    }
+                }
+                return key == GLFW.GLFW_KEY_BACKSPACE || into != null;
             }
         }
     }
 
     /** A character typed while the picker is up; returns whether it took it. */
     boolean typed(final char c) {
-        final StringBuilder into = typingInto();
+        final TypedText into = typingInto();
         if (into == null) {
             return false;
         }
-        if (c >= ' ' && c != 127 && into.length() < NetworkWifi.MOST_PASSWORD) {
-            into.append(c);
+        if (into.type(c)) {
             wrong = false;
             keysDiffer = false;
         }
@@ -508,13 +510,13 @@ final class WifiPopup {
         if (picked.isEmpty()) {
             return;
         }
-        if (look == Look.XP && !password.toString().equals(confirm.toString())) {
+        if (look == Look.XP && !password.text().equals(confirm.text())) {
             keysDiffer = true;
-            confirm.setLength(0);
+            confirm.clear();
             onConfirm = true;
             return;
         }
-        join(picked, password.toString());
+        join(picked, password.text());
     }
 
     private void join(final String network, final String key) {
@@ -558,8 +560,8 @@ final class WifiPopup {
     }
 
     private void clearTyping() {
-        password.setLength(0);
-        confirm.setLength(0);
+        password.clear();
+        confirm.clear();
         onConfirm = false;
         wrong = false;
         keysDiffer = false;
@@ -569,7 +571,7 @@ final class WifiPopup {
     }
 
     @Nullable
-    private StringBuilder typingInto() {
+    private TypedText typingInto() {
         if (stage == Stage.KEY) {
             return onConfirm ? confirm : password;
         }
@@ -583,7 +585,8 @@ final class WifiPopup {
     /* Where the icon a menu drops from stands on a desktop {@code sw} wide, as a click on it finds it. */
     private int iconX(final Look look, final int sw) {
         return switch (look) {
-            case GNOME2 -> desktop.transitionPanels().gnome2NetworkX(sw);
+            case GNOME2 -> desktop.javaDesktop() ? desktop.tray().networkX(sw, false)
+                    : desktop.transitionPanels().gnome2NetworkX(sw);
             case MENU_EXTRA, QUINCEOS -> QuinceBars.fanX(desktop.textFont(), 0, sw, QuinceBars.clock());
             default -> 0;
         };
@@ -600,7 +603,8 @@ final class WifiPopup {
         final int under = desktop.quince() ? QuinceBars.BAR_H : DesktopScreen.TASKBAR_H + 1;
         if (look == Look.GNOME2 || look.menu()) {
             originX = Math.max(2, Math.min(anchorX - 6, sw - geo.width() - 2));
-            originY = under;
+            // The Java Desktop's one panel is along the foot, so its menu opens upwards.
+            originY = desktop.javaDesktop() ? Math.max(2, tbY - 1 - geo.height()) : under;
             return;
         }
         originX = Math.max(2, sw - MARGIN - geo.width());
@@ -625,8 +629,8 @@ final class WifiPopup {
                 on = network;
             }
         }
-        return new WifiView(look, stage, list, opened, password.toString(), confirm.toString(), onConfirm, visible,
-                remember, desktop.wifiRadio(), wrong, keysDiffer, choosing, search.toString(), searching, asked, on,
+        return new WifiView(look, stage, list, opened, password, confirm, onConfirm, visible, remember,
+                desktop.wifiRadio(), wrong, keysDiffer, choosing, search, searching, asked, on,
                 desktop.prefs().skin(), desktop.quince() ? desktop.quinceShell().look() : QuinceLook.PULP);
     }
 

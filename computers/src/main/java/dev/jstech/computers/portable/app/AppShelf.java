@@ -31,9 +31,8 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 public final class AppShelf {
 
     private static final Map<Shelf, Read> READ = new HashMap<>();
-    /* How long what was read is good for, in ticks, and the most apps a store lists. */
+    /* How long what was read is good for, in ticks. */
     private static final long FRESH = 100L;
-    private static final int MOST_LISTED = 64;
 
     private AppShelf() {
     }
@@ -84,7 +83,7 @@ public final class AppShelf {
             served.onIt(level, shell -> {
                 for (final MirrorRepository player : MirrorDisk.players(shell)) {
                     for (final String name : new ArrayList<>(MirrorDisk.held(shell, player).keySet())) {
-                        if (!name.endsWith(mark) || out.containsKey(name) || out.size() >= MOST_LISTED) {
+                        if (!name.endsWith(mark) || out.containsKey(name)) {
                             continue;
                         }
                         final String text = MirrorDisk.readPackage(shell, player, name);

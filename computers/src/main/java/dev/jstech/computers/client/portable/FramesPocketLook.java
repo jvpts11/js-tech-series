@@ -45,15 +45,16 @@ public final class FramesPocketLook implements IMobileLook {
     private static final int MENU_ROW = 18;
     private static final int GRID_PITCH = 48;
     private static final int GRID_ROW = 40;
+    private static final int GRID_ICON = 20;
     /**
-     * Its colours, as the K0.11 pages drew them: the title bars of each year, the Start flag, the Today's grounds, its
+     * Its colours: the title bars of each year, the Start flag, the Today's grounds, its
      * lines and its words, the lock, the balloon, the menus, the soft keys' bars and the start's progress bar.
      */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/frames_pocket",
             new Colours(0xFFFFFFFF, 0xFF000000, 0xFF0A246A, 0xFF3A6EA5, 0xFF2C3E66, 0xFF05070C, 0xFFE8552C,
                     0xFF6BB33A, 0xFF2D8FD8, 0xFFF5B92E, 0xFF0D1E44, 0xFF1C3A78, 0xFF081430, 0xFFA8C0E8, 0xFF505050,
                     0xFFC8C8C8, 0xFF2A4A88, 0xFF7FB3E8, 0xFFD8ECFF, 0x14000000, 0x1EFFFFFF, 0xFFF0C040, 0xFFFFFBD8,
-                    0xFF8A8060, 0xFF404040, 0xFFC0C0C0, 0xFFE8ECF4, 0xFFD4D0C8, 0xFF808080, 0xFF3A3D44, 0xFF0C0D10,
+                    0xFF8A8060, 0xFF404040, 0xFFC0C0C0, 0xFFD4D0C8, 0xFF808080, 0xFF3A3D44, 0xFF0C0D10,
                     0xFF5A5E66, 0xFF2A5FC8));
 
     FramesPocketLook(final MobileSystem system, final MobileStyle style) {
@@ -140,7 +141,8 @@ public final class FramesPocketLook implements IMobileLook {
         final Ink colours = new Ink(ink, sub, line);
         final List<PortableAlert> unseen = f.unseen();
         y = todayItem(c, "network", MobileParts.say(MobileTexts.NETWORK_NAMED.with(MobileParts.network(f))),
-                f.link() == null ? MobileParts.say(PortableTexts.NO_ACCESS_POINT.text())
+                f.link() == null ? MobileParts.say(MobileParts.unlinked(
+                        f.session() == null ? null : f.session().device()).text())
                         : MobileParts.say(MobileTexts.LINKED.with(f.link().accessPoint())),
                 y, colours, false, MobileTap.open(MobileApp.NETWORK));
         y = todayItem(c, "alerts", MobileParts.count(unseen.size()),
@@ -261,38 +263,12 @@ public final class FramesPocketLook implements IMobileLook {
         }
     }
 
-    /* The Frames Marketplace: what the Mirror serves for the device, each free, to install or to open. */
+    /* The Frames Marketplace: what the Mirror serves for the device, each with a page of its own. */
     private void store(final MobileCanvas c, final MobileFrame f) {
-        final Colours k = COLOURS.get();
-        c.rect(0, 0, c.width(), c.height(), k.white());
         title(c, f, MobileTexts.say(MobileTexts.MARKETPLACE), false);
-        c.rect(0, TITLE_H, c.width(), 14, k.tabBar());
-        final String note = StoreShelf.note(f);
-        c.text(c.fit(!note.isEmpty() ? note : MobileTexts.say(f.mirror() ? MobileTexts.FROM_THE_MIRROR
-                : MobileTexts.MIRROR_OUT_OF_REACH), c.width() - 8, MobileCanvas.SMALL), 4, 17,
-                f.mirror() ? k.black() : k.grey(), MobileCanvas.SMALL);
-        final List<StoreShelf.Item> items = StoreShelf.all(f);
-        float y = TITLE_H + 16;
-        for (int n = f.scroll(); n < items.size() && y + 22 <= c.height() - BAR_H; n++) {
-            final StoreShelf.Item item = items.get(n);
-            final String word = MobileTexts.say(StoreShelf.word(item.does()));
-            final float bw = c.width(word, MobileCanvas.SMALL) + 8;
-            icon(c, item.glyph(), 4, y + 2);
-            c.text(c.fit(item.name(), c.width() - bw - 32, MobileCanvas.NORMAL), 24, y + 3, k.black(),
-                    MobileCanvas.NORMAL);
-            c.text(c.fit(item.byPlayer() ? item.maker() : MobileTexts.say(MobileTexts.FREE), c.width() - bw - 32,
-                    MobileCanvas.SMALL), 24, y + 13, k.grey(), MobileCanvas.SMALL);
-            if (item.tap() != null) {
-                final float bx = c.width() - bw - 4;
-                c.rect(bx, y + 6, bw, 11, k.ink());
-                c.rect(bx + 1, y + 7, bw - 2, 9, k.tabBar());
-                c.text(word, bx + bw / 2, y + 8.5F, k.ink(), MobileCanvas.SMALL, Align.CENTRE, false);
-                c.press(bx, y + 6, bw, 11, item.tap());
-            }
-            y += 24;
-            c.rect(4, y - 2, c.width() - 8, 1, k.legacyLine());
-        }
-        bar(c, MobileTexts.say(MobileTexts.DONE), null, MobileTap.BACK, null);
+        final PocketMarket.Keys keys = PocketMarket.paint(c, f, TITLE_H, c.height() - BAR_H,
+                FramesPocketLook::icon, kit);
+        bar(c, keys.left(), keys.right(), keys.leftTap(), keys.rightTap());
     }
 
     /* The Programs folder: every app on the device, an icon each, a row at a time. */
@@ -434,7 +410,7 @@ public final class FramesPocketLook implements IMobileLook {
         for (int n = 0; n < items.length; n++) {
             final float cx = 24 + (n % 3) * GRID_PITCH;
             final float cy = top + (n / 3) * GRID_ROW;
-            icon(c, items[n].glyph(), cx - 8, cy);
+            icon(c, items[n].glyph(), cx - GRID_ICON / 2.0F, cy - 3, GRID_ICON);
             c.text(c.fit(items[n].name(), GRID_PITCH - 2, MobileCanvas.SMALL), cx, cy + 19, ink, MobileCanvas.SMALL,
                     Align.CENTRE, false);
             if (items[n].tap() != null) {
@@ -444,11 +420,16 @@ public final class FramesPocketLook implements IMobileLook {
     }
 
     private static void icon(final MobileCanvas c, final String glyph, final float x, final float y) {
-        final int size = IconStyle.FRAMES_POCKET.size();
+        icon(c, glyph, x, y, IconStyle.FRAMES_POCKET.size());
+    }
+
+    /* The same {@code size} pixels square, as a program's page in the Marketplace shows it. */
+    private static void icon(final MobileCanvas c, final String glyph, final float x, final float y,
+                             final float size) {
         if (OwnIcons.draw(c, IconStyle.FRAMES_POCKET, glyph, x, y, size)) {
             return;
         }
-        c.picture(MobileArt.icon(IconStyle.FRAMES_POCKET, glyph), size * 2, size * 2, x, y, size, size);
+        IconStyle.FRAMES_POCKET.draw(c, glyph, x, y, size);
     }
 
     /* The first alarm that is on, by the time of the day it rings at, or that none is set. */
@@ -479,7 +460,7 @@ public final class FramesPocketLook implements IMobileLook {
                            int flagRed, int flagGreen, int flagBlue, int flagYellow, int ground, int todayTop,
                            int todayBottom, int paleBlue, int grey, int legacyLine, int darkLine, int skyTop,
                            int skyBottom, int lockLegacy, int lockDark, int padlock, int balloon, int balloonEdge,
-                           int menuEdge, int menuRule, int tabBar, int legacyBar, int keyboard, int barTop,
+                           int menuEdge, int menuRule, int legacyBar, int keyboard, int barTop,
                            int barBottom, int barKey, int progress) {
     }
 }

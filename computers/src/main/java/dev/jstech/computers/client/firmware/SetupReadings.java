@@ -39,6 +39,7 @@ import static dev.jstech.computers.client.FirmwareScreenTexts.NO_DISK;
 import static dev.jstech.computers.client.FirmwareScreenTexts.PSU_WORN;
 import static dev.jstech.computers.client.FirmwareScreenTexts.RAID_CONTROLLER;
 import static dev.jstech.computers.client.FirmwareScreenTexts.RAM_SLOTS;
+import static dev.jstech.computers.client.FirmwareScreenTexts.RAM_SOLDERED;
 import static dev.jstech.computers.client.FirmwareScreenTexts.UNCONFIGURED;
 
 import dev.jstech.computers.config.ComputersServerConfig;
@@ -86,7 +87,9 @@ final class SetupReadings {
             out.add(line(LABEL_ISA, ARCH_BITS.with(machine.cpuArch(), machine.cpuBits())));
             out.add(line(LABEL_CORES, CORES_AT.with(machine.cores(), machine.cpuMhz())));
         }
-        out.add(line(LABEL_MEMORY, RAM_SLOTS.with(machine.ramMb(), machine.ramModules(), machine.ramSlots())));
+        out.add(line(LABEL_MEMORY, machine.ramSlots() == 0 && machine.ramMb() > 0
+                ? RAM_SOLDERED.with(machine.ramMb())
+                : RAM_SLOTS.with(machine.ramMb(), machine.ramModules(), machine.ramSlots())));
         out.add(line(LABEL_BOARD, machine.boardName().isEmpty() ? NONE.text() : machine.boardName()));
         out.add(line(LABEL_HARDWARE_ERA, machine.eraLabel()));
         out.add(line(LABEL_BOOT_DISK, bootDisk(state)));

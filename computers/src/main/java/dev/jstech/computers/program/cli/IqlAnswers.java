@@ -29,6 +29,8 @@ final class IqlAnswers {
     private static final String ID_COLUMN = "id";
     /* The most letters of a cell a query's column shows, but for its last. */
     private static final int WIDEST_COLUMN = 24;
+    /* The spaces between one column and the next. */
+    private static final int COLUMN_GAP = 2;
     private static final Pattern LINE_BREAKS = Pattern.compile("\\s*\\R\\s*");
     private static final TextKey NO_ROWS = TextKey.of("jsc.cli.network.iql.no_rows", "no rows");
 
@@ -105,16 +107,56 @@ final class IqlAnswers {
     private static void table(final CliOutput out, final IqlTable table) {
         final int last = table.columns().size() - 1;
         final int[] widths = new int[last + 1];
+        int whole = 0;
         for (int at = 0; at <= last; at++) {
             widths[at] = table.columns().get(at).length();
             for (final List<Text> row : table.rows()) {
                 widths[at] = Math.max(widths[at], at < row.size() ? cell(row.get(at)).length() : 0);
             }
-            widths[at] = at == last ? widths[at] : Math.min(WIDEST_COLUMN, widths[at]);
+            // The last column is never cut, so it is not what decides whether the others are.
+            whole += at == last ? 0 : widths[at] + COLUMN_GAP;
+        }
+        /*
+         * Cut only when the columns before the last are wider together than the console: a job's schedule or a name a
+         * few letters past the limit was cut on a line that had room for all of it.
+         */
+        if (whole > out.width()) {
+            int cut = 0;
+            for (int at = 0; at < last; at++) {
+                widths[at] = Math.min(WIDEST_COLUMN, widths[at]);
+                cut += widths[at] + COLUMN_GAP;
+            }
+            if (cut > out.width()) {
+                rowByRow(out, table);
+                return;
+            }
         }
         out.header(lineOf(table.columns(), widths));
         for (final List<Text> row : table.rows()) {
             out.line(lineOf(row.stream().map(IqlAnswers::cell).toList(), widths));
+        }
+    }
+
+    /*
+     * A table with more columns than the console has room for however they are cut: a row at a time, each column on a
+     * line of its own, as a database's prompt turns a wide table on its side. Broken over the console's lines, its
+     * headings stood in three rows and no cell under its own.
+     */
+    private static void rowByRow(final CliOutput out, final IqlTable table) {
+        final List<String> columns = table.columns();
+        int widest = 0;
+        for (final String column : columns) {
+            widest = Math.max(widest, column.length());
+        }
+        int number = 0;
+        for (final List<Text> row : table.rows()) {
+            number++;
+            out.header("[" + number + "]");
+            for (int at = 0; at < columns.size() && at < row.size(); at++) {
+                final String column = columns.get(at);
+                out.line((column + " ".repeat(widest - column.length() + COLUMN_GAP) + cell(row.get(at)))
+                        .stripTrailing());
+            }
         }
     }
 
@@ -128,7 +170,7 @@ final class IqlAnswers {
         for (int at = 0; at < widths.length && at < cells.size(); at++) {
             final String cell = cells.get(at);
             final String shown = cell.length() > widths[at] ? cell.substring(0, widths[at]) : cell;
-            line.append(shown).append(" ".repeat(widths[at] - shown.length() + 2));
+            line.append(shown).append(" ".repeat(widths[at] - shown.length() + COLUMN_GAP));
         }
         return line.toString().stripTrailing();
     }

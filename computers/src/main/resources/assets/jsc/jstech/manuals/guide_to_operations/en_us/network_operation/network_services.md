@@ -22,7 +22,7 @@ Table: The services of a server bay
 | Predictive Cache | Keeps the bay's most-wanted items staged in memory, cutting read latency by 15%, or 20% with a forecasting model loaded. | Standard |
 | Integrity Monitor | Re-reads the bay after a hot swap, so the network index does not doubt it. | Standard |
 | Data Compressor | Packs the bay's items tighter: its drives hold a fifth more, and every read waits two ticks longer. | Standard |
-| Messenger Service | Keeps the network's conversations ([](jsc:messenger)). | Standard |
+| Messenger Service | Keeps the accounts, rooms and conversations of Messenger ([](jsc:messenger)). | Standard |
 | KnotHub | Keeps the source this network is still working on, revision by revision ([](jsc:knot_and_knothub)). | Standard |
 | Soundfoundry Server | Streams the music catalogue to every Soundfoundry on the network ([](jsc:soundfoundry)). | Standard |
 | OpenSouk | A marketplace website: items and files sold for Teracoin ([](jsc:opensouk)). | Standard |

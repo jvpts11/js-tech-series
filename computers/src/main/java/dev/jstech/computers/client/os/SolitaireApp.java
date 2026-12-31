@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.program.SolitaireGame;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
@@ -101,6 +102,9 @@ public final class SolitaireApp implements IDesktopApp {
     private Source lastClickSource = Source.NONE;
 
     private long startedMs = System.currentTimeMillis();
+    /** How many moves had been made when the machine was last told of the game, and how long it had gone on for. */
+    private int movesTold;
+    private int playedFor;
 
     public SolitaireApp() {
         newGame = root.add(new Button(GameText.resolve(SolitaireTexts.NEW_GAME), this::deal));
@@ -452,6 +456,38 @@ public final class SolitaireApp implements IDesktopApp {
         this.dragSource = Source.NONE;
         this.dragCount = 0;
         this.dragSuit = null;
+    }
+
+    /** The game as it stands, and how long it had been played for at its last move. */
+    @Override
+    public String saveState() {
+        if (game.moves() != this.movesTold) {
+            this.movesTold = game.moves();
+            this.playedFor = (int) ((System.currentTimeMillis() - startedMs) / 1000L);
+        }
+        return new KeptFields().put("table", game.write()).put("seconds", playedFor).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields kept = KeptFields.read(state);
+        final SolitaireGame left = SolitaireGame.read(kept.get("table"));
+        if (left == null) {
+            return;
+        }
+        this.game = left;
+        this.dragSource = Source.NONE;
+        this.dragCount = 0;
+        this.finishing = false;
+        this.movesTold = left.moves();
+        this.playedFor = Math.max(0, kept.number("seconds", 0));
+        this.startedMs = System.currentTimeMillis() - playedFor * 1000L;
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        restoreState(state);
+        return true;
     }
 
     /** The deal as it stands, for a look at what a click on the table did. */

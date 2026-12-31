@@ -85,6 +85,15 @@ final class ProcessSnapshotReader {
             }
             thread.wait = waitOf(written, byNumber);
             thread.restoreGivenUp(written.timedOut());
+            thread.runs = written.card().runs();
+            if (written.card().work() != null) {
+                if (!(value(written.card().work(), byNumber) instanceof Values.DelegateValue work)
+                        || work.chain().isEmpty()) {
+                    throw new SnapshotException("a thread computes nothing on the graphics card");
+                }
+                thread.card = new CardWork(work, Math.max(0, written.card().cells()),
+                        Math.max(0, written.card().next()));
+            }
             if (value(written.token(), byNumber) instanceof Values.Obj token) {
                 thread.token = token;
             }
@@ -137,6 +146,7 @@ final class ProcessSnapshotReader {
         }
         final Snapshot.ConsoleShot console = shot.console();
         process.console0().restore(console.lines(), console.written(), console.open());
+        process.glass().restore(console.glass());
         process.random().startFrom(console.random());
         process.input().restore(shot.input());
         callbacks.startFrom(shot.callbacks().dropped());

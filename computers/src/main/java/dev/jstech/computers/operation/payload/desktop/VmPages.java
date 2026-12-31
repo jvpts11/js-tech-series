@@ -119,7 +119,7 @@ public final class VmPages {
                     ? ProcessFigures.cpu(GUEST_BUSY_PERMILLE, guest.number() * 97, second) / 10 : 0;
             rows.add(new VmTablePayload.Row(guest.name(), guest.number(),
                     system == null ? guest.systemId() : system.displayName(), guest.vcpus(), guest.memoryMb(),
-                    guest.running(), Math.min(100, busy)));
+                    guest.running(), Math.min(100, busy), guest.running() ? Math.max(0L, now - guest.since()) : 0L));
         }
         return new VmTablePayload(hostPos, hypervisor.shown(), host, ledger.hostCores(), ledger.hostMb(),
                 ledger.keptCores(), ledger.keptMb(), ledger.freeCores(), ledger.freeMb(),

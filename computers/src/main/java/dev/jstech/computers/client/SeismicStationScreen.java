@@ -53,6 +53,9 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SeismicStationScreen extends AbstractComputerScreen<SeismicStationMenu> {
 
+    /* How far apart the two lines a value of the strip may take are. */
+    private static final int STRIP_PITCH = 8;
+
     public SeismicStationScreen(final SeismicStationMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title);
         this.imageWidth = SeismicStationLayout.WIDTH;
@@ -125,11 +128,20 @@ public class SeismicStationScreen extends AbstractComputerScreen<SeismicStationM
 
     private void stationBox(final GuiGraphics g, final int x, final int y, final SeismicStationBlockEntity station) {
         caption(g, x + LEFT_X, y + TOP_Y, COLUMN_W, TOP_H, SeismicTexts.THIS_STATION.text());
-        row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, 0), SeismicTexts.NAME.text(), station.hostname());
-        row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, 1), SeismicTexts.SHOWN_AS.text(), station.shown());
-        row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, 2), SeismicTexts.ADDRESS.text(), station.address());
-        row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, 3), SeismicTexts.AT.text(), station.getBlockPos().getX()
-                + " " + station.getBlockPos().getY() + " " + station.getBlockPos().getZ());
+        int line = 0;
+        row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, line++), SeismicTexts.NAME.text(), station.hostname());
+        // One nobody gave a name is shown by its own, which the row above says already.
+        if (!station.shown().isBlank()) {
+            row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, line++), SeismicTexts.SHOWN_AS.text(),
+                    station.shown());
+        }
+        // Its address is its hostname and its network's zone, too long to share a row with its caption.
+        row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, line++), SeismicTexts.ADDRESS.text(), "");
+        JsTechTheme.textS(g, font, font.plainSubstrByWidth(station.address(), (COLUMN_W - 12) * 4 / 3),
+                x + LEFT_X + 6, y + SeismicStationLayout.rowY(TOP_Y, line++), JsTechTheme.text());
+        row(g, x, y, LEFT_X, SeismicStationLayout.rowY(TOP_Y, line), SeismicTexts.AT.text(),
+                station.getBlockPos().getX() + " " + station.getBlockPos().getY() + " "
+                        + station.getBlockPos().getZ());
     }
 
     private void reachBox(final GuiGraphics g, final int x, final int y, final SeismicStationBlockEntity station,
@@ -204,6 +216,11 @@ public class SeismicStationScreen extends AbstractComputerScreen<SeismicStationM
                            final int mouseX, final int mouseY) {
         caption(g, x + RIGHT_X, y + MIDDLE_Y, COLUMN_W, MIDDLE_H, SeismicTexts.SURVEY.text());
         final int side = station.side();
+        // A survey nobody here can image is still recorded, and waits: worth knowing before the four minutes it takes.
+        final List<String[]> rows = station.machines();
+        final int goesTo = goesTo(station.machine(), rows);
+        final boolean unimaged = station.stage() == SeismicStationBlockEntity.IDLE && !station.networkName().isEmpty()
+                && (goesTo < 0 || !enough(rows.get(goesTo)));
         final Text said = station.networkName().isEmpty() ? SeismicTexts.NO_NETWORK.text() : switch (station.stage()) {
                     case SeismicStationBlockEntity.RECORDING -> SeismicTexts.RECORDING.with(station.strikes(),
                             SeismicReach.STRIKES);
@@ -211,18 +228,12 @@ public class SeismicStationScreen extends AbstractComputerScreen<SeismicStationM
                     case SeismicStationBlockEntity.IMAGING -> SeismicTexts.IMAGING.with(station.job(),
                             station.imaged() / 10);
                     case SeismicStationBlockEntity.DONE -> SeismicTexts.DONE.text();
-                    default -> SeismicTexts.IDLE.with(side, side);
+                    default -> unimaged ? SeismicTexts.NONE_ENOUGH.with(side, side)
+                            : SeismicTexts.IDLE.with(side, side);
                 };
         final String line = GameText.resolve(said);
-        final List<FormattedCharSequence> lines = font.split(Component.literal(line),
-                (COLUMN_W - 12) * 4 / 3);
-        for (int i = 0; i < Math.min(2, lines.size()); i++) {
-            g.pose().pushPose();
-            g.pose().translate(x + RIGHT_X + 6, y + SeismicStationLayout.rowY(MIDDLE_Y, i), 0);
-            g.pose().scale(0.75F, 0.75F, 1.0F);
-            Draw.text(g, font, lines.get(i), 0, 0, JsTechTheme.text());
-            g.pose().popPose();
-        }
+        twoLines(g, line, x + RIGHT_X + 6, y + SeismicStationLayout.rowY(MIDDLE_Y, 0), COLUMN_W - 12, ROW_PITCH,
+                unimaged ? JsTechTheme.amber() : JsTechTheme.text());
         final boolean over = hover(mouseX, mouseY, BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H);
         JsTechTheme.button(g, x + BUTTON_X, y + BUTTON_Y, BUTTON_W, BUTTON_H, over);
         final String word = GameText.resolve(station.surveying() ? SeismicTexts.STOP : SeismicTexts.START);
@@ -243,8 +254,21 @@ public class SeismicStationScreen extends AbstractComputerScreen<SeismicStationM
         for (int i = 0; i < 3; i++) {
             final int bx = x + SeismicStationLayout.stripX(i);
             caption(g, bx, y + STRIP_Y, STRIP_W, STRIP_H, captions[i]);
-            JsTechTheme.textS(g, font, font.plainSubstrByWidth(values[i], (STRIP_W - 8) * 4 / 3), bx + 4,
-                    y + STRIP_Y + CAPTION_DY + 11, JsTechTheme.text());
+            twoLines(g, values[i], bx + 4, y + STRIP_Y + CAPTION_DY + 9, STRIP_W - 8, STRIP_PITCH,
+                    JsTechTheme.text());
+        }
+    }
+
+    /* Writes {@code words} small in {@code w} pixels, over two lines when they do not fit on one. */
+    private void twoLines(final GuiGraphics g, final String words, final int x, final int y, final int w,
+                          final int pitch, final int ink) {
+        final List<FormattedCharSequence> lines = font.split(Component.literal(words), w * 4 / 3);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            g.pose().pushPose();
+            g.pose().translate(x, y + i * pitch, 0);
+            g.pose().scale(0.75F, 0.75F, 1.0F);
+            Draw.text(g, font, lines.get(i), 0, 0, ink);
+            g.pose().popPose();
         }
     }
 

@@ -1,0 +1,5 @@
+{
+  "type": "jscore:everywhere",
+  "features": "jscore:tree_clearing",
+  "step": "vegetal_decoration"
+}

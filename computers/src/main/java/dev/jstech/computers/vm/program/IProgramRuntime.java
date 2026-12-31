@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.vm.program;
 
+import dev.jstech.core.text.Text;
 import java.util.List;
 
 /**
@@ -120,6 +121,14 @@ public interface IProgramRuntime {
     /** The windows the program has open, in the order it opened them. */
     default List<Values.Obj> windows() {
         return List.of();
+    }
+
+    /**
+     * Why the program was stopped by an error, whose windows go on standing until somebody shuts them; empty while it
+     * runs, and for one that ended by itself.
+     */
+    default Text fallen() {
+        return Text.EMPTY;
     }
 
     /** Tells the program that another program has ended, so whatever of it waits on that one runs again. */

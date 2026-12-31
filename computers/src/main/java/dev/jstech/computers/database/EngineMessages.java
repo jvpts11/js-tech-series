@@ -8,6 +8,7 @@
 package dev.jstech.computers.database;
 
 import dev.jstech.computers.program.iql.query.IqlDialect;
+import dev.jstech.computers.program.iql.query.QueryTexts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -61,9 +62,19 @@ public final class EngineMessages {
         number(DatabaseTexts.STATEMENT_UNDONE, 3609, 1442, 4088);
         number(DatabaseTexts.RECOVERY_PENDING, 945, 1812, 1157);
         number(DatabaseTexts.NO_ENGINE, 17, 2003, 12541);
+        // What a query names that is not there: an object, a column or a function, and no mistake of its writing.
+        number(QueryTexts.NO_SUCH_TABLE, 208, 1146, 942);
+        number(QueryTexts.NO_SUCH_COLUMN, 207, 1054, 904);
+        number(QueryTexts.AMBIGUOUS_COLUMN, 209, 1052, 918);
+        number(QueryTexts.NO_SUCH_FUNCTION, 195, 1305, 904);
     }
 
     private EngineMessages() {
+    }
+
+    /** Whether the engines have a number of their own for {@code said}, which is then no mistake of the writing. */
+    public static boolean numbered(final Text said) {
+        return said instanceof Text.Translated translated && NUMBERS.containsKey(translated.key().key());
     }
 
     /** {@code said} as the engine of {@code dialect} says it: a refusal it numbers, numbered; the rest as it is. */

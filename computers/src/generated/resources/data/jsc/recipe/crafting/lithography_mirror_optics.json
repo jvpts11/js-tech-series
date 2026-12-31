@@ -6,10 +6,10 @@
       "item": "jsc:clean_room_casing"
     },
     "O": {
-      "item": "jscore:molybdenum_plate"
+      "tag": "c:plates/molybdenum"
     },
     "S": {
-      "item": "jscore:silicon_wafer"
+      "tag": "c:wafers/silicon"
     }
   },
   "pattern": [

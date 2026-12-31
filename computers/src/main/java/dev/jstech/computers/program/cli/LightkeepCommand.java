@@ -77,7 +77,7 @@ public final class LightkeepCommand implements ICliCommand {
         final String noun = ctx.argCount() > 0 ? ctx.arg(0).toLowerCase(Locale.ROOT) : "";
         final String verb = ctx.argCount() > 1 ? ctx.arg(1).toLowerCase(Locale.ROOT) : "status";
         if (!noun.equals("validator") || ctx.argCount() > 2) {
-            ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+            ctx.out().error(CliTexts.usageOf(name(), usage()));
             return;
         }
         switch (verb) {
@@ -85,7 +85,7 @@ public final class LightkeepCommand implements ICliCommand {
                 final List<ValidatorKeys.KeyFile> keys = console.keys();
                 console.client().setRunning(true);
                 console.changed();
-                ctx.out().ok(LightkeepTexts.STARTED.with(keys.size()));
+                ctx.out().ok(LightkeepTexts.STARTED.of(keys.size()));
                 if (keys.isEmpty()) {
                     ctx.out().line(new CliLine(LightkeepTexts.NO_KEYS.text(), CliStyle.WARN));
                 }
@@ -103,7 +103,7 @@ public final class LightkeepCommand implements ICliCommand {
                     ctx.out().line(line);
                 }
             }
-            default -> ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+            default -> ctx.out().error(CliTexts.usageOf(name(), usage()));
         }
     }
 }

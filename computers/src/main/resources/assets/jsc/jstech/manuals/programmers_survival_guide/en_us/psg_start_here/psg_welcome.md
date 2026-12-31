@@ -23,6 +23,6 @@ J's Computers is about computers: you build them from their parts, install their
 You do not have to walk all of it before you have a computer: a few things can be found in the world or bought from villagers ([](jsc:psg_shortcuts)). Finding one early is worth it: it shows you what you are working for.
 
 > [!DEFINE] Era
-> The generation of a computer's hardware. You start in the Vintage, the computers of about 1990; each era's bench and machines make the next era's. This guide is about the Vintage.
+> The generation of a computer's hardware. You start in the Vintage, the computers of about 1990; each era's bench and machines make the next era's. This guide walks you through the Vintage first, and then up from era to era ([](jsc:psg_climb)).
 
 > [!SEE] jsc:psg_power, jsc:psg_ores, jsc:psg_shortcuts

@@ -7,6 +7,10 @@
  */
 package dev.jstech.computers.os.boot;
 
+import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.os.SharedGlass;
+import java.util.EnumMap;
+import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -44,6 +48,13 @@ public final class BootPhases {
      * without a word about what had happened.
      */
     private boolean halted;
+    /*
+     * Standing at its firmware's own setup, a maker's prompt it was told to stop at or taken to by a key. It waits
+     * there as it does at a failure, but nothing that turns up takes it on: only the player does.
+     */
+    private boolean atFirmware;
+    /* The setup was told what to start: the self-test that follows ends by starting it, without stopping again. */
+    private boolean bootAsked;
 
     /*
      * Stopped at the boot manager's menu. Its clock is separate because a key stops it and the machine then
@@ -81,6 +92,18 @@ public final class BootPhases {
     private DiskCheck diskCheck = DiskCheck.NONE;
     /** The game time the system finished coming up, for how long it has been up; zero until it has. */
     private long upSince;
+    /* What was typed and chosen on the screens it has stood at since it was switched on or started over. */
+    private final Map<MonitorSessionMenu.Phase, SharedGlass> glasses = new EnumMap<>(MonitorSessionMenu.Phase.class);
+
+    /** What is typed and chosen on {@code screen} of the machine, a new start leaving nothing of it. */
+    public SharedGlass glass(final MonitorSessionMenu.Phase screen) {
+        return this.glasses.computeIfAbsent(screen, at -> new SharedGlass());
+    }
+
+    /** Forgets what was typed and chosen on {@code screen}: what comes up there next is another. */
+    public void wipeGlass(final MonitorSessionMenu.Phase screen) {
+        this.glasses.remove(screen);
+    }
 
     /** Whether the machine owes a power-on self-test or is in the middle of one. */
     public boolean needsPost() {
@@ -99,7 +122,10 @@ public final class BootPhases {
         this.postHeld = false;
         if (value) {
             this.halted = false;
+            this.atFirmware = false;
+            this.bootAsked = false;
             this.upSince = 0L;
+            this.glasses.clear();
             endDown();
             endMenu();
             endBoot();
@@ -204,9 +230,35 @@ public final class BootPhases {
         this.downTicksTotal = 0;
     }
 
-    /** Whether the machine is standing at the end of a self-test that found nothing to boot. */
+    /**
+     * Whether the machine is standing at the end of its self-test with no system coming up: it found nothing to boot,
+     * or it stands at its firmware's setup.
+     */
     public boolean halted() {
-        return this.halted;
+        return this.halted || this.atFirmware;
+    }
+
+    /** Leaves the machine at its firmware's setup, where it waits to be told what to start. */
+    public void standAtFirmware() {
+        this.halted = false;
+        this.atFirmware = true;
+    }
+
+    /** Whether it stands at its firmware's setup. */
+    public boolean atFirmware() {
+        return this.atFirmware;
+    }
+
+    /** The setup was told what to start: the self-test the machine is in goes on to it. */
+    public void bootPastFirmware() {
+        this.bootAsked = true;
+    }
+
+    /** Whether it was, asked once as the self-test ends. */
+    public boolean takeBootAsked() {
+        final boolean asked = this.bootAsked;
+        this.bootAsked = false;
+        return asked;
     }
 
     /** Leaves the machine at its own failure, where it waits for a key rather than for a clock. */
@@ -217,6 +269,7 @@ public final class BootPhases {
     /** A key was pressed at the failure: the machine goes on to whatever it can still be asked for. */
     public void resume() {
         this.halted = false;
+        this.atFirmware = false;
     }
 
     /** Whether the machine has yet to work out how long its self-test will take. */
@@ -371,8 +424,11 @@ public final class BootPhases {
          * self-test that found it and could send a machine that was just switched on past its new one.
          */
         this.halted = false;
+        this.atFirmware = false;
+        this.bootAsked = false;
         this.upSince = 0L;
         this.postHeld = false;
+        this.glasses.clear();
         endDown();
         endMenu();
         endBoot();

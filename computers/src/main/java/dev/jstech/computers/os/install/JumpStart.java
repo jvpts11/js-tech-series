@@ -89,7 +89,8 @@ public final class JumpStart {
             final OsDef serverSystem = server.installedOs();
             if (console == null || serverSystem == null || !INSTALL_SERVERS.containsKey(serverSystem.platform())
                     || console.settings().jumpStartSystem().isEmpty()
-                    || !names(console.settings().jumpStartClients(), client)) {
+                    || !names(console.settings().jumpStartClients(), client)
+                    && !names(console.settings().jumpStartClients(), called(machine))) {
                 continue;
             }
             final OsDef system = OsRegistry.getOs(ResourceLocation.tryParse(console.settings().jumpStartSystem()));
@@ -105,7 +106,30 @@ public final class JumpStart {
      * {@code hostname}: each is read as the hostname a machine called that has, so SunBox is sunbox.
      */
     public static boolean names(final List<String> clients, final String hostname) {
-        return clients.stream().anyMatch(client -> Hostnames.normalize(client).equals(hostname));
+        return !hostname.isEmpty()
+                && clients.stream().anyMatch(client -> Hostnames.normalize(client).equals(hostname));
+    }
+
+    /**
+     * The machine an install server's client {@code name} is, among the {@code computers} of its network by hostname:
+     * the one of that hostname, else the one a player called so that has no hostname of its own yet.
+     */
+    public static Optional<NetworkHosts.Host> clientNamed(final Map<String, NetworkHosts.Host> computers,
+                                                          final String name) {
+        final String wanted = Hostnames.normalize(name);
+        final NetworkHosts.Host host = computers.get(wanted);
+        return host != null || wanted.isEmpty() ? Optional.ofNullable(host) : computers.values().stream()
+                .filter(each -> each.osHost().filter(machine -> called(machine).equals(wanted)).isPresent())
+                .findFirst();
+    }
+
+    /*
+     * The hostname the name a player gave {@code machine} makes, empty once a hostname is set in its system. A machine
+     * with no system goes by an automatic one no player sees, and its name is the only one there is to type.
+     */
+    private static String called(final IOsHost machine) {
+        final ComputerConsoleState console = machine.console();
+        return console != null && !console.chosenHostname().isEmpty() ? "" : Hostnames.normalize(machine.customName());
     }
 
     /**

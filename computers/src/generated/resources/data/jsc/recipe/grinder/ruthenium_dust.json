@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:ruthenium_ingot"
+      "tag": "c:ingots/ruthenium"
     }
   ],
   "outputs": [

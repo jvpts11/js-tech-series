@@ -10,11 +10,15 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -114,14 +118,26 @@ final class ScreenfetchCommand implements ICliCommand {
         final List<Field> out = new ArrayList<>();
         out.add(new Field(OS, info.os() + " "
                 + KernelNames.architecture(ctx.computer().platform(), ctx.computer().processorBits(),
-                ctx.computer().processorIsa())));
+                ctx.computer().processorIsa(), ctx.computer().processorDesign())));
         out.add(new Field(KERNEL, info.kernel()));
         out.add(new Field(UPTIME, uptime(info.uptimeTicks())));
         out.add(new Field(PACKAGES, info.packages() + " (" + ctx.computer().packageManager().command() + ")"));
         out.add(new Field(SHELL, info.shell()));
         out.add(new Field(DESKTOP, info.desktop()));
-        out.add(new Field(CPU, info.cpu()));
-        out.add(new Field(RAM, info.ramMb() + " MB"));
+        /*
+         * The processor by its name and its cores before its clock, and the memory in use against all of it, as
+         * screenfetch gives them: a clock alone does not say which processor, nor a total how much of it is left.
+         */
+        final DeviceMap map = ctx.computer().devices();
+        final Set<String> processors = new LinkedHashSet<>();
+        if (map != null) {
+            map.processors().forEach(processor -> processors.add(processor.english()));
+        }
+        out.add(new Field(CPU, processors.isEmpty() ? info.cpu()
+                : String.join(", ", processors) + " (" + ctx.computer().cores() + ") @ "
+                + ClockWords.of(info.cpu(), "")));
+        out.add(new Field(RAM, Math.min(ctx.computer().memory().usedMb(), info.ramMb()) + " MB / " + info.ramMb()
+                + " MB"));
         out.add(new Field(DISK, info.diskUsedMb() + " MB / " + info.diskTotalMb() + " MB"));
         return out;
     }

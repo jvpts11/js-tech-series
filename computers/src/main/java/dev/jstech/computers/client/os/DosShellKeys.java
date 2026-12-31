@@ -612,6 +612,12 @@ public final class DosShellKeys implements TtyEditor.IKeys {
                 focus = Area.DRIVES;
                 switchDrive(listing.drives().get(index).letter());
             }
+        } else if (layout.inTree(column, row) && column == layout.leftWidth() - 1) {
+            focus = Area.TREE;
+            treeTop = barTo(treeTop, row - layout.topFirst(), layout.topRows(), tree.rows().size());
+        } else if (layout.inFiles(column, row) && column == layout.columns() - 1) {
+            focus = Area.FILES;
+            fileTop = barTo(fileTop, row - layout.topFirst(), layout.topRows(), files().size());
         } else if (layout.inTree(column, row)) {
             focus = Area.TREE;
             final int at = treeTop + row - layout.topFirst();
@@ -650,6 +656,18 @@ public final class DosShellKeys implements TtyEditor.IKeys {
                 }
             }
         }
+    }
+
+    /*
+     * Where a list goes from {@code first} as its bar is clicked at {@code at}, counted from its top: a row up or down
+     * on the arrows at its ends, and in between to the place clicked, the bar being the whole list.
+     */
+    private static int barTo(final int first, final int at, final int rows, final int count) {
+        final int last = Math.max(0, count - rows);
+        if (at == 0) {
+            return Math.max(0, first - 1);
+        }
+        return at >= rows - 1 ? Math.min(last, first + 1) : last * (at - 1) / Math.max(1, rows - 3);
     }
 
     private void menuKey(final int key, final boolean alt) {

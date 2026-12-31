@@ -9,6 +9,7 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.mirror.MirrorConsole;
 import dev.jstech.computers.os.PackageManagerKind;
+import dev.jstech.computers.os.nix.INixTools;
 import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.core.text.Text;
@@ -31,7 +32,6 @@ public interface ICliPackages {
     TextKey NO_MIRROR = TextKey.of("jsc.cli.packages.no_mirror", "could not resolve mirror://");
     TextKey UNABLE_TO_LOCATE = TextKey.of("jsc.cli.packages.unable_to_locate", "unable to locate package %s");
     TextKey NO_PORTS_TREE = TextKey.of("jsc.cli.packages.no_ports_tree", "this system keeps no ports tree");
-    TextKey NO_GENERATIONS = TextKey.of("jsc.cli.packages.no_generations", "this system keeps no generations");
     TextKey NO_TARGET = TextKey.of("jsc.cli.packages.no_target", "make: no target to make.");
     /** Two lines of a package manager's answer as one, the first over the second. */
     TextKey LINES = TextKey.of("jsc.cli.packages.lines", "%s\n%s");
@@ -200,11 +200,12 @@ public interface ICliPackages {
     }
 
     /**
-     * NixOS's nixos-rebuild: {@code switch} or {@code boot} builds the machine again from what it has installed and
-     * keeps the build as a new generation at boot; {@code list-generations} lists those kept.
+     * The tools of a machine that is made by its configuration, as NixOS's nixos-rebuild and the ones beside it use
+     * them; null on every other machine.
      */
-    default ICliComputer.OpResult nixosRebuild(final String action) {
-        return ICliComputer.OpResult.fail(NO_GENERATIONS);
+    @Nullable
+    default INixTools nix() {
+        return null;
     }
 
     /** Whether a network mirror is reachable from this computer right now. */

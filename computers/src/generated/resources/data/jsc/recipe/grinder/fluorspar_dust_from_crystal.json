@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:fluorspar_crystal"
+      "tag": "c:crystals/fluorspar"
     }
   ],
   "outputs": [

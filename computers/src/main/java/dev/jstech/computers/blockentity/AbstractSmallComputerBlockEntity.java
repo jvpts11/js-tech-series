@@ -35,13 +35,11 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * A small computer, one block: the Personal Computer, the Crafting Computer and the Cluster Management Computer. Its
@@ -63,8 +61,8 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
     private final DerivedInt assemblyPoweredUp = fields().derived("AssemblyPoweredUp", this::poweredUp).toMenu();
     private final DerivedInt assemblyFirmwareMissing =
             fields().derived("AssemblyFirmwareMissing", this::firmwareMissing).toMenu();
-    /* Made by a machine and never started since: its first start runs its self-test. */
-    private final BoolField neverStarted = fields().flag("NeverStarted", false).save();
+    /* What it carries of itself in its item: its parts, its name, whether it was never started. */
+    private final CarriedParts carried = new CarriedParts(fields());
     /** What the case's bays and front ports hold, and the trays of the drives in its bays. */
     private final CaseFront front = new CaseFront(this, fields());
     /** What its firmware was told to run its processors at, and the nitrogen in the pot over them. */
@@ -115,15 +113,15 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
 
     /** Whether it was made by a machine and never started since. */
     public boolean neverStarted() {
-        return neverStarted.get();
+        return carried.neverStarted();
     }
 
     /* Its first start is its self-test: from then on it is no longer a machine that never started. */
     @Override
     protected void tickBootPhases(final ServerLevel level) {
         super.tickBootPhases(level);
-        if (neverStarted.get() && isRunning()) {
-            neverStarted.set(false);
+        if (isRunning()) {
+            carried.started();
         }
         if (level.getGameTime() % A_SECOND == 0) {
             tickTuning(level);
@@ -192,6 +190,11 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
     /** Whether every processor in it has its clock open. */
     public boolean unlocked() {
         return MachineTuning.unlocked(processors());
+    }
+
+    /** How far under the fastest clock its processors hold at their present heat their settings are, in hundredths. */
+    public int overclockRoom() {
+        return tuning.room(processors(), thermal().celsius());
     }
 
     /** Whether the settings it last started with never came up, which its self-test says once. */
@@ -308,40 +311,20 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
     @Override
     protected void applyImplicitComponents(final DataComponentInput input) {
         super.applyImplicitComponents(input);
-        final ItemContainerContents parts = input.getOrDefault(ComputingComponents.ASSEMBLED_HARDWARE.get(),
-                ItemContainerContents.EMPTY);
-        final ItemStackHandler hardware = getHardware();
-        for (int slot = 0; slot < parts.getSlots() && slot < hardware.getSlots(); slot++) {
-            hardware.setStackInSlot(slot, parts.getStackInSlot(slot).copy());
-        }
+        carried.placed(input.getOrDefault(ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.EMPTY),
+                input.get(ComputingComponents.NEVER_STARTED.get()) != null, List.of(getHardware()));
         placedWithItsParts();
         final String name = input.get(ComputingComponents.COMPUTER_NAME.get());
         if (name != null && !name.isBlank()) {
             setCustomName(name);
         }
-        neverStarted.set(input.get(ComputingComponents.NEVER_STARTED.get()) != null);
     }
 
     /* As an item, it carries its parts, its name and whether it was never started. */
     @Override
     protected void collectImplicitComponents(final DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        final ItemStackHandler hardware = getHardware();
-        final List<ItemStack> parts = new ArrayList<>();
-        boolean any = false;
-        for (int slot = 0; slot < hardware.getSlots(); slot++) {
-            parts.add(hardware.getStackInSlot(slot).copy());
-            any |= !hardware.getStackInSlot(slot).isEmpty();
-        }
-        if (any) {
-            components.set(ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.fromItems(parts));
-        }
-        if (!customName().isEmpty()) {
-            components.set(ComputingComponents.COMPUTER_NAME.get(), customName());
-        }
-        if (neverStarted.get()) {
-            components.set(ComputingComponents.NEVER_STARTED.get(), Unit.INSTANCE);
-        }
+        carried.collect(components, customName(), List.of(getHardware()));
     }
 
     /** The power button pressed on the front: the button goes in for whoever sees the case. */
@@ -357,11 +340,6 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
     /** Takes the left side off the case, or puts it back. */
     public void toggleSidePanel() {
         sidePanelOff.set(!sidePanelOff.get());
-    }
-
-    /** Which hardware slot takes which part: the board's, the processor's, the memory's, and on. */
-    public ComputerHardwareLayout hardwareLayout() {
-        return layout();
     }
 
     /**

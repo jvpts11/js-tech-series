@@ -38,6 +38,10 @@
         },
         {
           "type": "minecraft:item",
+          "name": "jsc:gpu_sun_xvr_300"
+        },
+        {
+          "type": "minecraft:item",
           "name": "jsc:gpu_vertex_7300_gs"
         },
         {

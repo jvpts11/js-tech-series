@@ -12,6 +12,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.Notebooks;
 import dev.jstech.computers.blockentity.NotebookChargerBlockEntity;
 import dev.jstech.computers.menu.NotebookChargerMenu;
+import dev.jstech.computers.notebook.ChargerBrick;
 import dev.jstech.computers.notebook.NotebookCords;
 import dev.jstech.computers.notebook.NotebookParts;
 import dev.jstech.computers.notebook.NotebookTexts;
@@ -24,7 +25,9 @@ import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.GameText;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,13 +57,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class NotebookChargerBlock extends DeviceBlock {
 
     private final Era era;
+    /* The brick on the desk with its inlet behind it, by the way it faces. */
+    private final Map<Direction, VoxelShape> shapes;
 
     public static final MapCodec<NotebookChargerBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(),
             EraCodecs.CODEC.fieldOf("era").forGetter(NotebookChargerBlock::era)
     ).apply(i, NotebookChargerBlock::new));
-    /* The brick on the desk, a little longer than wide. */
-    private static final VoxelShape BRICK = Block.box(5.0, 0.0, 3.0, 11.0, 3.0, 13.0);
+    /* How far past the brick what is aimed at goes, so the smallest of them is not hard to hit. */
+    private static final double SPARE = 0.75;
 
     public NotebookChargerBlock(final Properties properties, final Era era) {
         super(properties, Device.of(() -> Notebooks.CHARGER_BE.get())
@@ -68,6 +73,7 @@ public final class NotebookChargerBlock extends DeviceBlock {
                 .opensMenu(NotebookChargerMenu::new)
                 .ports(FacePorts.builder().port(FaceRule.EVERY, SharedEnergy.LOW_VOLTAGE_LINE).build()));
         this.era = era;
+        this.shapes = shapes(ChargerBrick.of(era));
     }
 
     /** The face of a charger in {@code state} its power line comes in through: its back. */
@@ -117,7 +123,7 @@ public final class NotebookChargerBlock extends DeviceBlock {
     @Override
     protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos,
                                   final CollisionContext context) {
-        return BRICK;
+        return shapes.get(state.getValue(FACING));
     }
 
     /* It is drawn by its block entity: its brick, and its cord along the desk to the notebook it charges. */
@@ -129,5 +135,18 @@ public final class NotebookChargerBlock extends DeviceBlock {
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return CODEC;
+    }
+
+    private static Map<Direction, VoxelShape> shapes(final ChargerBrick brick) {
+        final Map<Direction, VoxelShape> out = new EnumMap<>(Direction.class);
+        final double wide = brick.halfWide() + SPARE;
+        final double front = brick.halfLong() + SPARE;
+        final double back = brick.halfLong() + ChargerBrick.INLET;
+        final double tall = brick.tall() + SPARE;
+        out.put(Direction.NORTH, Block.box(8.0 - wide, 0.0, 8.0 - front, 8.0 + wide, tall, 8.0 + back));
+        out.put(Direction.SOUTH, Block.box(8.0 - wide, 0.0, 8.0 - back, 8.0 + wide, tall, 8.0 + front));
+        out.put(Direction.WEST, Block.box(8.0 - front, 0.0, 8.0 - wide, 8.0 + back, tall, 8.0 + wide));
+        out.put(Direction.EAST, Block.box(8.0 - back, 0.0, 8.0 - wide, 8.0 + front, tall, 8.0 + wide));
+        return out;
     }
 }

@@ -8,6 +8,7 @@
 package dev.jstech.computers.os.media;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.os.InstallMode;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
@@ -42,7 +43,8 @@ public final class InstallerStacks {
 
     /**
      * Every disk of the installer of {@code os}, in the order it reads them: the one medium of most systems, or each
-     * of the floppies of one that comes on several, the Quince System's three among them.
+     * of the floppies of one that comes on several, the Quince System's three among them; then, for a system that also
+     * comes on a disc to be installed by hand from, that one.
      */
     public static List<ItemStack> disksOf(final OsDef os) {
         final int count = Math.max(1, os.installerStyle().disks().size());
@@ -52,7 +54,24 @@ public final class InstallerStacks {
             MediaItem.setPart(disk, part);
             disks.add(disk);
         }
+        final ItemStack byHand = byHand(os);
+        if (!byHand.isEmpty()) {
+            disks.add(byHand);
+        }
         return disks;
+    }
+
+    /**
+     * The second disc of a system that comes on two, as NixOS does: the one that starts at a prompt, from which it is
+     * installed by hand. An empty stack for a system that has none.
+     */
+    public static ItemStack byHand(final OsDef os) {
+        if (os.installMode() != InstallMode.GUIDED || LiveMedium.distroOf(os.id()) == null) {
+            return ItemStack.EMPTY;
+        }
+        final ItemStack disc = forSystem(os);
+        disc.set(ComputingComponents.MEDIA_BY_HAND.get(), Unit.INSTANCE);
+        return disc;
     }
 
     /**

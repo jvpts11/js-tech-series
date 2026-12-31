@@ -62,6 +62,10 @@
         },
         {
           "type": "minecraft:item",
+          "name": "jsc:gpu_flarepro_wx_2100"
+        },
+        {
+          "type": "minecraft:item",
           "name": "jsc:gpu_radiance_mi355x"
         },
         {

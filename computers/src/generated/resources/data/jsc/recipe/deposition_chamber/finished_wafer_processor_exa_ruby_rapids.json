@@ -11,7 +11,7 @@
   "inputs": [
     {
       "count": 4,
-      "item": "jscore:cobalt_nugget"
+      "tag": "c:nuggets/cobalt"
     },
     {
       "count": 1,
@@ -19,7 +19,7 @@
     },
     {
       "count": 4,
-      "item": "jscore:ruthenium_nugget"
+      "tag": "c:nuggets/ruthenium"
     }
   ],
   "outputs": [

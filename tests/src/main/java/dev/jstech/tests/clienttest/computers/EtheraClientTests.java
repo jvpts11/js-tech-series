@@ -126,7 +126,7 @@ public final class EtheraClientTests {
         ctx.thenServer(SETTLE, level -> {
             final TeracoinState state = TeracoinState.of(level.getServer());
             final StakingPool pool = StakingPools.of(level, rack(ctx, level).networkUuid()).getFirst();
-            pool.rename("ores-stake");
+            pool.rename("iron-stake");
             for (final long eta : new long[]{24, 16}) {
                 final TeracoinChain.Keys keys = state.ethera().createWallet(new SplittableRandom(eta));
                 credit(level, keys.address(), Trc.of(eta));

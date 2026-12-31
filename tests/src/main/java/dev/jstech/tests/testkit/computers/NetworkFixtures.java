@@ -130,13 +130,17 @@ public final class NetworkFixtures {
      */
     public static WanGatewayBlockEntity formRunningGateway(final GameTestHelper helper, final BlockPos origin,
                                                            final Direction facing) {
-        helper.setBlock(origin, ComputingModule.WAN_GATEWAY.get().defaultBlockState()
+        return formRunningGateway(TestWorldBuilder.forGameTest(helper), origin, facing);
+    }
+
+    /** The same in any world a test builds in, a client test's too. */
+    public static WanGatewayBlockEntity formRunningGateway(final TestWorldBuilder world, final BlockPos origin,
+                                                           final Direction facing) {
+        world.setBlock(origin, ComputingModule.WAN_GATEWAY.get().defaultBlockState()
                 .setValue(WanGatewayBlock.FACING, facing));
-        ComputingModule.WAN_GATEWAY.get().setPlacedBy(helper.getLevel(), helper.absolutePos(origin),
-                helper.getBlockState(origin), null, ItemStack.EMPTY);
-        if (!(helper.getBlockEntity(origin) instanceof WanGatewayBlockEntity gateway)) {
-            throw new IllegalStateException("no gateway at " + origin);
-        }
+        ComputingModule.WAN_GATEWAY.get().setPlacedBy(world.level(), world.absolute(origin),
+                world.level().getBlockState(world.absolute(origin)), null, ItemStack.EMPTY);
+        final WanGatewayBlockEntity gateway = world.blockEntity(origin, WanGatewayBlockEntity.class);
         TestWorldBuilder.installMainframeBuild(gateway, null);
         gateway.togglePower();
         return gateway;

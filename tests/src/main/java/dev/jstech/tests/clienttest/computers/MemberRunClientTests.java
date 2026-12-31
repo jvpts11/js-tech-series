@@ -91,7 +91,9 @@ public final class MemberRunClientTests {
                 })
                 .then(2, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SETTLE, "processes")
+                // The first click picks it, and what can be done to it stands along the foot.
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).processRowPoint(0)))
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).pointOf("see_operation")))
                 .thenWaitUntil(() -> manager(ctx).detailOpen(), SCREEN_WAIT, "the beam's detail to open")
                 .thenScreenshot(SETTLE, "detail")
                 .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).detailCancelPoint()))

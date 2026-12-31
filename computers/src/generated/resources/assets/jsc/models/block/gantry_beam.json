@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "jsc:block/chain/machine/gantry_beam_front",
+    "side": "jsc:block/chain/machine/gantry_beam_side",
+    "top": "jsc:block/chain/machine/gantry_beam_top"
+  }
+}

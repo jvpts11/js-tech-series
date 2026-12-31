@@ -271,22 +271,16 @@ final class IsmsMenus {
     }
 
     /**
-     * What the toolbar's database picker drops: the network's databases, the one in use marked, then the engine's own
-     * controls.
+     * What the toolbar's database picker drops: the network's databases, the one in use marked. Starting and stopping
+     * the engine is the server's menu, in the Object Explorer.
      */
-    List<ContextMenu.Item> server() {
+    List<ContextMenu.Item> databases() {
         final boolean on = app.connected();
         final List<ContextMenu.Item> out = new ArrayList<>();
         for (final String database : app.databaseNames()) {
             final String shown = database.equalsIgnoreCase(app.database()) ? "> " + database : database;
             out.add(new ContextMenu.Item(shown, on, () -> app.useDatabase(database)));
         }
-        out.add(ContextMenu.Item.separator());
-        out.add(item(IsmsTexts.REFRESH, true, app::askSchema));
-        out.add(ContextMenu.Item.separator());
-        out.add(item(IsmsTexts.START, true, () -> app.action(IsmsActionPayload.ENGINE_START, "", 0)));
-        out.add(item(IsmsTexts.STOP, on, () -> app.action(IsmsActionPayload.ENGINE_STOP, "", 0)));
-        out.add(item(IsmsTexts.RESTART, on, () -> app.action(IsmsActionPayload.ENGINE_RESTART, "", 0)));
         return out;
     }
 

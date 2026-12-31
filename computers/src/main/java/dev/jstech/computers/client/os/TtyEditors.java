@@ -46,6 +46,8 @@ public final class TtyEditors {
         register("litho", LithoKeys::new);
         // The Neural Manager takes it to show the network's AI, its keys opening a line for a statement.
         register("neuralmgr", NeuralKeys::new);
+        // Morton SysInfo takes it for its boxes, its index beside other machines' and its graph.
+        register("si", MortonKeys::new);
         // AutodeckCAD takes it on a computer with no desktop, drawing in the phosphor's green as the Vintage's did.
         register("adk", AutodeckKeys::new);
         // MC-DOS's DEFRAG takes it to draw its map of clusters in colour while it repairs a disk.

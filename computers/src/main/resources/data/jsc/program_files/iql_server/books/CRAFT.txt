@@ -1,0 +1,11 @@
+CRAFT: have the network make items
+
+  CRAFT quantity item [IF condition] [PRIORITY level]
+  CRAFT quantity PATTERN 'name'
+
+The network needs a Crafting Computer that holds the pattern of the item. What
+is made goes to the network's storage: take it with SELECT.
+
+Examples:
+  CRAFT 64 torch
+  CRAFT 64 torch IF qty < 64

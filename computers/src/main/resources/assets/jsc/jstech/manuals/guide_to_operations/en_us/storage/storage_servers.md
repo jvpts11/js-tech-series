@@ -34,8 +34,9 @@ You need a network whose Mainframe runs ([](jsc:first_network)), a Server Rack, 
 2. Hold the storage server and click the front of a Server Rack of its era or a newer one. It goes into the row under your crosshair, or, aimed elsewhere, into the first row that fits ([](jsc:server_racks)).
 3. Click the rack with an empty hand to open the rack screen, and put disks into the server's drive bays there ([](jsc:rack_drive_bays)).
 4. Bring energy to any block of the rack, and join the rack's back to the Mainframe's backbone cable ([](jsc:server_racks)).
+5. Install a system on one of its disks, such as MC-NET or a Linux ([](jsc:installing)). A computer with no system does not know how to keep anything, so the network puts nothing new on a server that has none.
 
-It worked when the STORAGE gauge of the Network program grows by the room of your disks ([](jsc:network_interactor)). A server needs no system to keep items.
+It worked when the STORAGE gauge of the Network program grows by the room of your disks ([](jsc:network_interactor)). What was on the disks before stays there, and you can always take it out, system or not.
 
 Each disk's tooltip says how much it holds, in items or in millibuckets of fluid. How many items that is depends on the disk's era as well as its size ([](jsc:items_as_data)).
 
@@ -76,7 +77,7 @@ making: jsc:exa_storage_server
 ## If something goes wrong
 
 > [!PROBLEM] The disks are in, and the network has no more room than before.
-> The server is not on the network. Check that it has all its parts, that its bay is switched on, that the rack has energy, and that its back is joined to the backbone ([](jsc:server_racks)).
+> The server has no system, or it is not on the network. Install a system on it first ([](jsc:installing)). Then check that it has all its parts, that its bay is switched on, that the rack has energy, and that its back is joined to the backbone ([](jsc:server_racks)).
 
 > [!PROBLEM] A slot says "Blocked - the chassis does not cable this slot".
 > That slot cannot hold a disk. Use another slot.

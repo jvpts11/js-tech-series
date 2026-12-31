@@ -47,9 +47,28 @@ Table: What apt prints for an install
 
 A remove prints the same first two lines. Then it prints "The following packages will be REMOVED:" and "After this operation, <MB> disk space will be freed."
 
+## What is installed here, with dpkg
+
+Under apt is dpkg, which keeps the list of what is installed on this computer. It fetches nothing, so it works with no network at all.
+
+Table: What dpkg answers
+
+| Command | What it does |
+| --- | --- |
+| `dpkg -l [pattern]` | Lists the packages installed, with their versions. A pattern such as gn\* lists only those. |
+| `dpkg -s <package>` | Tells of one package: its version, its size and what it is. |
+| `dpkg -L <package>` | Lists the files of a package. |
+| `dpkg -S <file>` | Says which package a file came with. |
+| `dpkg -r <package>` | Removes a package, as apt remove does. |
+| `dpkg --print-architecture` | Prints what packages here are built for, such as amd64 or arm64. |
+
+```command
+id: jsc:command/linux/dpkg
+```
+
 ## If something goes wrong
 
-> [!PROBLEM] command not found: apt
+> [!PROBLEM] bash: apt: command not found
 > This system uses another manager: dnf on Fedora ([](jsc:dnf)), pacman on Arch and CachyOS, emerge on Gentoo and nix-env on NixOS.
 
 > [!PROBLEM] E: could not resolve mirror:// - connect this computer to a network with a Mirror

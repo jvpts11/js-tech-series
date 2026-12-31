@@ -12,12 +12,12 @@ import java.util.List;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * A window of a computer's prompt that belongs to a mod's program, standing in a folder of its own, as each terminal
- * window on a desktop does.
+ * A terminal of a computer that belongs to a mod's program, standing in a folder of its own, as each terminal window on
+ * a desktop does. What runs in it takes nobody else's prompt, and nothing anybody else runs takes this one.
  *
- * <p>A computer has one keyboard. While something stands in front of its prompt, an installer or a program that
- * reads what is typed, no line reaches the shell from any window: {@link #type} hands the line to whatever stands
- * there, as at a real terminal, and {@link #busy} says so beforehand.
+ * <p>While something stands in front of this prompt, an installer or a program that reads what is typed, no line
+ * typed here reaches the shell: {@link #type} hands the line to whatever stands there, as at a real terminal, and
+ * {@link #busy} says so beforehand.
  *
  * <p>A line does what it would do typed by hand, so whatever writes lines by itself on a player's computer asks the
  * player first.
@@ -29,7 +29,7 @@ public interface IPrompt {
 
     /**
      * Types a line and answers with what it printed at once. What a tool the line left running prints afterwards goes
-     * on the computer's terminal, where {@link #terminal} reads it.
+     * on this terminal, where {@link #terminal} reads it.
      */
     CommandAnswer type(String line);
 
@@ -75,6 +75,6 @@ public interface IPrompt {
     /** Ctrl+C: stops what stands in front of the prompt, with whatever it had not finished left undone. */
     void interrupt();
 
-    /** The last lines the computer's terminal printed since it started, the oldest first. */
+    /** The last lines this terminal printed since the computer started, the oldest first. */
     List<CliLine> terminal();
 }

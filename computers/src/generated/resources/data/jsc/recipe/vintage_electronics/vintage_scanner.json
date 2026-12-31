@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:glass_pane"
+      "tag": "c:glass_panes/colorless"
     },
     {
       "count": 1,
-      "item": "jscore:glass_lens"
+      "tag": "c:lenses/glass"
     },
     {
       "type": "neoforge:components",
@@ -34,7 +34,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   ],
   "outputs": [

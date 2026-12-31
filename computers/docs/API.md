@@ -670,7 +670,9 @@ On the client:
 
 - `DesktopLooks.register(rl("lumen"), DesktopLooks.Frames.FLAT, () -> new DesktopLooks.Colours(...), wallpaper)` gives
   your desktop its window frames, its colours and its wallpaper, and `DesktopLooks.wallpaper(picture)` adds one more to
-  the list every desktop offers.
+  the list every desktop offers. The picture is `textures/gui/wallpaper/<path>.png`, 384 by 256. For monitors joined
+  into a wide screen, put one of the same name in `textures/gui/wallpaper/wide/`, 596 by 256 with the usual picture as
+  its middle; without it the usual one covers the glass and loses some of its top and foot.
 - `BootSplashes.register(rl("micro_os"), 0xFF101820, splash)` draws what your system comes up behind; the system says it
   has one with `OsDef.withSplash(rl("micro_os"))`.
 - `TrayPrograms.register(...)` puts an icon by the panel's clock, with its tip; a click opens its program.

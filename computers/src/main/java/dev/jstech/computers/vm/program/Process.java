@@ -88,6 +88,15 @@ public final class Process {
     private static final MemberId CLOSE_FILE = new MemberId(OpenFile.TYPE, "Close", List.of());
     /** Text, as a listing names its type. */
     private static final String TEXT = "string";
+    /*
+     * The type that answers a Blazar site's requests, built into every site with the rest of Blazar's runtime. What a
+     * request makes is that runtime's and not the page's, whose author never sees most of it, so the runtime lets go
+     * of it (computers/docs/design/internet.md); every other program frees what it makes by its own word.
+     */
+    private static final String SITE_HOST = "Blazar.Host";
+    /* They are looked for once a site took a quarter of the room it had, and a sixteenth of all of it at the least. */
+    private static final int SHARE_OF_ROOM = 4;
+    private static final int SHARE_OF_ALL = 16;
 
     private static final TextKey FAULT = TextKey.of("jsc.vm.process.fault",
             "the runtime could not carry this out (%s)");
@@ -100,6 +109,8 @@ public final class Process {
     private static final TextKey NO_THREAD_METHOD = TextKey.of("jsc.vm.process.no_thread_method",
             "there is no %s to run on the thread");
     private static final TextKey NO_THREAD = TextKey.of("jsc.vm.process.no_thread", "there is no thread here");
+    private static final TextKey NO_CARD = TextKey.of("jsc.vm.process.no_card",
+            "this machine has no graphics card that computes (ask Gpu.Available first)");
     private static final TextKey TOO_MANY_THREADS = TextKey.of("jsc.vm.process.too_many_threads",
             "a program has at most %s threads at once");
     private static final TextKey NO_WATCH_HANDLER = TextKey.of("jsc.vm.process.no_watch_handler",
@@ -122,6 +133,8 @@ public final class Process {
     private final ProgramRandom random = new ProgramRandom();
     /** What the instruction being carried out costs beyond itself, charged to the turn once it is done. */
     private int owed;
+    /** The dots it drew on its canvases since it was last asked, which the machine's graphics card draws. */
+    private long drawn;
     /** The process's threads, whose turn it is, and which of the waiting ones may run again. */
     private final ThreadScheduler scheduler = new ThreadScheduler();
     private final ProgramThread main = this.scheduler.main();
@@ -148,6 +161,11 @@ public final class Process {
         @Override
         public boolean typed() {
             return Process.this.input.has();
+        }
+
+        @Override
+        public boolean pressed() {
+            return Process.this.glass.waiting();
         }
     };
     /** The locks the threads hold, and the threads waiting for each. */
@@ -186,6 +204,8 @@ public final class Process {
     private String lastError = "";
     /** Whether a thread gave up its turn since the machine last asked, which a cooperative system waits for. */
     private boolean gaveUpTurn;
+    /** What the machine's graphics card is worth to a program in a tick, as the machine last said; 0 for none. */
+    private int cardWorth;
     /** Whether one of its threads is running instructions now, when it cannot be asked anything. */
     private boolean running;
     /** Who the program tells when something is said to it, and the Gateway it chose to reach through. */
@@ -197,6 +217,8 @@ public final class Process {
     /** The debugger attached to the program, or null for a program that is not being debugged, as almost none is. */
     private Debugger debugger;
     private Values.Obj self;
+    /* How much a site holds when what its requests left behind is next let go of; never, for any other program. */
+    private long tidyAt = Long.MAX_VALUE;
     /** The windows this program has open on the machine's desktop, and the numbers its windows and widgets get. */
     private final ProgramWindows windows;
 
@@ -292,6 +314,11 @@ public final class Process {
         return this.events;
     }
 
+    /** What the program holds itself by, or null while it never asked for it. */
+    Values.Obj ownToken() {
+        return this.self;
+    }
+
     /** Puts back the object the script runs on, for a process read out of a save. */
     void restoreScript(final Values.Obj restored) {
         this.script = restored;
@@ -304,6 +331,18 @@ public final class Process {
     /** Charges the instruction being carried out that much more, for what it asks beyond itself. */
     void charge(final int more) {
         this.owed += Math.max(0, more);
+    }
+
+    /** Counts that many dots drawn on one of its canvases. */
+    void drew(final long dots) {
+        this.drawn += Math.max(0L, dots);
+    }
+
+    /** How many dots it drew on its canvases since this was last asked. */
+    public long takeDrawn() {
+        final long since = this.drawn;
+        this.drawn = 0L;
+        return since;
     }
 
     /** The calls and values the program reaches in the world. */
@@ -331,6 +370,9 @@ public final class Process {
         this.events = new ProgramEvents(this);
         this.portEvents = new PortEvents(this, this.events);
         this.httpEvents = new HttpEvents(this, this.events);
+        if (program.type(SITE_HOST) != null) {
+            this.tidyAgain();
+        }
         if (!fresh) {
             return;
         }
@@ -509,7 +551,8 @@ public final class Process {
 
     /** Whether the program waits on its network: an Operation settling, its event log, a channel or a port. */
     public boolean listensToNetwork() {
-        return this.listeners.listensToNetwork() || this.ports.any() || this.http.any();
+        return !this.identity.over()
+                && (this.listeners.listensToNetwork() || this.ports.any() || this.http.any());
     }
 
     /**
@@ -627,9 +670,14 @@ public final class Process {
                 != null;
     }
 
-    /** Whether the program has {@code port} open, for connections or for single messages. */
+    /**
+     * Whether the program has {@code port} open, for connections or for single messages. One that stopped on a
+     * mistake or ended itself has none, however long it stays listed: it answers nothing any more, so whoever calls
+     * its port is refused, as by a port nobody has, and another program, or the same one run again, may open it.
+     */
     public boolean holdsPort(final int port, final boolean datagrams) {
-        return this.ports.holds(port, datagrams) || !datagrams && this.http.serves(port);
+        return !this.identity.over()
+                && (this.ports.holds(port, datagrams) || !datagrams && this.http.serves(port));
     }
 
     /** The ids of every connection the program holds or is opening, which its machine ends with it. */
@@ -639,6 +687,9 @@ public final class Process {
 
     /** The ports the program has open, for connections or, with {@code datagrams}, for single messages. */
     public List<Integer> openPorts(final boolean datagrams) {
+        if (this.identity.over()) {
+            return List.of();
+        }
         if (datagrams) {
             return List.copyOf(this.ports.bound().keySet());
         }
@@ -1038,6 +1089,7 @@ public final class Process {
         }
         if (!this.told && this.endedForGood()) {
             // A program that ends leaves no line half written: what it had open is a line of its own.
+            this.glass.handBack(this.console);
             this.console.close();
             this.closeOpenFiles();
             this.told = true;
@@ -1055,9 +1107,14 @@ public final class Process {
                 && this.waiting.isEmpty());
     }
 
-    /** Whether a thread can be given instructions right now. */
+    /* A thread with no call in progress has another where the main one has one waiting, or the card a cell left. */
+    private boolean goesOn(final ProgramThread thread) {
+        return thread.card != null ? this.nextCell(thread) : thread == this.main && this.take();
+    }
+
+    /** Whether a thread can be given the processor's instructions right now; what runs on the card has the card's. */
     private boolean runnable(final ProgramThread thread) {
-        if (thread.waiting()) {
+        if (thread.waiting() || thread.card != null) {
             return false;
         }
         return !thread.frames.isEmpty() || (thread == this.main && !this.waiting.isEmpty());
@@ -1071,7 +1128,7 @@ public final class Process {
         int used = 0;
         try {
             while (used < allowance && !this.identity.halted() && !thread.waiting() && !thread.yielded) {
-                if (thread.frames.isEmpty() && (thread != this.main || !this.take())) {
+                if (thread.frames.isEmpty() && !this.goesOn(thread)) {
                     break;
                 }
                 // A program being debugged stops before the line it was told to stop at, and spends nothing stopped.
@@ -1103,7 +1160,7 @@ public final class Process {
                 }
                 used += this.owed;
                 this.owed = 0;
-                if (thread.frames.isEmpty()) {
+                if (thread.frames.isEmpty() && (thread.card == null || !thread.card.more())) {
                     this.ended(thread);
                 }
             }
@@ -1182,6 +1239,54 @@ public final class Process {
 
     /** The lines typed at the terminal this process is in front of, waiting for the program to read them. */
     private final ProgramInput input = new ProgramInput();
+    /* The keys it reads one at a time, and the glass of the terminal while it draws on that by itself. */
+    private final ProgramGlass glass = new ProgramGlass();
+
+    /** The keys the program reads and the glass it draws on, for whoever shows its terminal. */
+    public ProgramGlass glass() {
+        return this.glass;
+    }
+
+    /** The glass of the terminal, the program's own from now on. */
+    SystemScreen takeGlass() {
+        return this.glass.takeOver(this.console);
+    }
+
+    /** Prints what the program says: among its lines, or where the cursor is on a glass of its own. */
+    void print(final String text) {
+        if (this.glass.drawing()) {
+            this.glass.print(text);
+        } else {
+            this.console.print(text);
+        }
+    }
+
+    /** Empties what the program printed, or its own glass. */
+    void clearConsole() {
+        if (this.glass.drawing()) {
+            this.glass.clear();
+        } else {
+            this.console.clear();
+        }
+    }
+
+    /** Waits for a key to be pressed, spending nothing until it is. */
+    void parkForKey() {
+        this.scheduler.await(this.current, IWait.KEY);
+    }
+
+    /**
+     * Hands the process a key pressed at the terminal it is in front of, a letter by its own code. A thread stopped on
+     * the read of a key carries on with it, and one reading a line on a glass of the program's own once Enter ends it.
+     */
+    public void offerKey(final int key) {
+        final String line = this.glass.pressed(key, this.waitingForInput());
+        if (line != null) {
+            this.offerShownInput(line);
+        } else {
+            this.scheduler.wakeKeyReaders();
+        }
+    }
 
     /**
      * Hands the process a typed line; a thread stopped on a read carries on with it.
@@ -1191,7 +1296,7 @@ public final class Process {
      * stands on its own.
      */
     public void offerInput(final String line) {
-        this.console.print((line == null ? "" : line) + "\n");
+        this.print((line == null ? "" : line) + "\n");
         offerShownInput(line);
     }
 
@@ -1323,6 +1428,11 @@ public final class Process {
         return this.windows.all();
     }
 
+    /** Why an error stopped the program, whose windows stand until somebody shuts them; empty for any other. */
+    public Text fallen() {
+        return this.identity.halted() ? this.identity.message() : Text.EMPTY;
+    }
+
     /** The window of that number, or null when the program has no such window open. */
     public Values.Obj windowOf(final long id) {
         return this.windows.of(id);
@@ -1360,23 +1470,120 @@ public final class Process {
 
     /** Starts a thread on the body a delegate holds, and hands back what the program holds it by. */
     Values.Obj spawn(final Object body, final int line) {
+        final Frame first = this.bodyOf(body, line);
+        final ProgramThread made = this.scheduler.start();
+        this.host.reached(ProgramMilestone.THREAD_STARTED);
+        made.frames.push(first);
+        this.charge(START_COST);
+        return this.tokenFor(made, line);
+    }
+
+    /* The first call of a thread that runs what a delegate holds, once there is room for one more thread. */
+    private Frame bodyOf(final Object body, final int line) {
         if (!(body instanceof Values.DelegateValue delegate) || delegate.chain().isEmpty()) {
             throw new Halt(Halt.Reason.NO_OBJECT, line, NO_THREAD_BODY.text());
         }
         final Values.Bound bound = delegate.chain().getFirst();
-        final MethodImage method =
-                this.program.method(bound.owner(), bound.method(), bound.parameters());
+        final MethodImage method = this.program.method(bound.owner(), bound.method(), bound.parameters());
         if (method == null || !method.hasCode()) {
             throw new Halt(Halt.Reason.NO_SUCH_MEMBER, line, NO_THREAD_METHOD.with(bound.method()));
         }
         if (this.scheduler.threads().size() >= CallDispatch.MOST_THREADS) {
             throw new Halt(Halt.Reason.REFUSED, line, TOO_MANY_THREADS.with(CallDispatch.MOST_THREADS));
         }
+        return new Frame(method, bound.target());
+    }
+
+    // the graphics card
+
+    /** What the machine's graphics card is worth to its programs in a tick, in instructions; 0 for none it computes on. */
+    public void cardWorth(final int instructions) {
+        this.cardWorth = instructions;
+    }
+
+    /** Whether something of the program runs on the graphics card, or waits its turn there. */
+    public boolean onCard() {
+        for (final ProgramThread thread : this.scheduler.threads()) {
+            if (thread.card != null) {
+                return !this.identity.over();
+            }
+        }
+        return false;
+    }
+
+    /** Puts what a delegate holds to work on the card over that many cells, and hands back the thread it does it on. */
+    Values.Obj startOnCard(final Object cells, final Object body, final int line) {
+        // Asked for the checks alone: every cell makes a call of its own.
+        this.bodyOf(body, line);
+        if (this.cardWorth <= 0) {
+            throw new Halt(Halt.Reason.REFUSED, line, NO_CARD.text());
+        }
         final ProgramThread made = this.scheduler.start();
-        this.host.reached(ProgramMilestone.THREAD_STARTED);
-        made.frames.push(new Frame(method, bound.target()));
+        made.card = new CardWork((Values.DelegateValue) body, Math.max(0, Numbers.toInt(cells)), 0);
         this.charge(START_COST);
         return this.tokenFor(made, line);
+    }
+
+    /**
+     * Whether a {@code Gpu.Run} is still to wait: the first time it puts the card to work, and from then on it waits
+     * for that to end.
+     */
+    boolean cardWaits(final Frame frame, final int count, final int line) {
+        final ProgramThread mine = this.current;
+        if (mine.runs == 0) {
+            final Values.Obj token = this.startOnCard(frame.peek(1), frame.peek(), line);
+            mine.runs = this.threadId(token, line);
+        }
+        if (this.thread(mine.runs) == null) {
+            mine.runs = 0;
+            return false;
+        }
+        this.scheduler.await(mine, new IWait.Join(mine.runs, 0L));
+        return true;
+    }
+
+    /**
+     * Runs what the program has on the card for up to {@code budget} instructions, which are the card's and no
+     * processor's, and says how many it used.
+     */
+    public int stepCard(final int budget) {
+        if (budget <= 0 || this.identity.over() || this.debugger != null && this.debugger.paused()) {
+            return 0;
+        }
+        final List<ProgramThread> working = new ArrayList<>();
+        for (final ProgramThread thread : this.scheduler.threads()) {
+            if (thread.card != null && !thread.waiting()) {
+                working.add(thread);
+            }
+        }
+        int used = 0;
+        try {
+            for (final ProgramThread thread : working) {
+                used += this.run(thread, Math.max(1, budget / working.size()));
+                if (thread.frames.isEmpty() && !thread.card.more()) {
+                    this.end(thread);
+                }
+            }
+        } catch (final Halt halt) {
+            this.halt(halt);
+        } catch (final RuntimeException | StackOverflowError fault) {
+            this.halt(this.fault(fault, 0));
+        }
+        return used;
+    }
+
+    /* Begins the call for the next cell of what a thread computes on the card; false once every cell had its own. */
+    private boolean nextCell(final ProgramThread thread) {
+        final CardWork card = thread.card;
+        if (!card.more()) {
+            return false;
+        }
+        final Values.Bound bound = card.work.chain().getFirst();
+        final Frame frame = new Frame(this.program.method(bound.owner(), bound.method(), bound.parameters()),
+                bound.target());
+        CallDispatch.fill(frame, List.of(card.next++));
+        thread.frames.push(frame);
+        return true;
     }
 
     /** Ends a thread other than the main one: it lets go of what it locked and wakes whoever joined it. */
@@ -1556,8 +1763,29 @@ public final class Process {
         return this.events.handlerFor(self, name);
     }
 
+    /*
+     * Lets go of what a site's answered requests left behind: the writer a page was rendered through, the form read,
+     * and every text put together on the way. It is done between two calls, when nothing of the program is half way,
+     * and only once enough was taken since the last time, so its cost stays a share of what the requests themselves
+     * cost; the program is charged for going through what it reaches.
+     */
+    private void tidy() {
+        if (this.heap.used() < this.tidyAt) {
+            return;
+        }
+        final Set<Object> reached = HeapReach.of(this);
+        this.heap.keepOnly(reached);
+        this.charge(reached.size() / Heap.LOOKS_AN_INSTRUCTION);
+        this.tidyAgain();
+    }
+
+    private void tidyAgain() {
+        this.tidyAt = this.heap.used() + Math.max(this.heap.budget() / SHARE_OF_ALL, this.heap.free() / SHARE_OF_ROOM);
+    }
+
     // Starts the next call that was waiting on the main thread, if there is one and it has nothing else to do.
     private boolean take() {
+        this.tidy();
         final Frame next = this.waiting.poll();
         if (next == null) {
             return false;
@@ -1600,6 +1828,9 @@ public final class Process {
         final Text said = halt.reason() == Halt.Reason.ACCESS_VIOLATION
                 ? this.host.accessViolation(halt.text()) : halt.text();
         this.identity.halt(said);
+        // Whoever has a window of it before them is shown that nothing answers there any more.
+        this.windows.all().forEach(UiWidgets::touch);
+        this.glass.handBack(this.console);
         this.console.close();
         this.console.write(said);
         if (halt.reason() == Halt.Reason.STACK_DEPTH) {
@@ -1624,12 +1855,12 @@ public final class Process {
     // putting it away and back
 
     /**
-     * Writes the whole process down: what it has allocated, what each thread was doing, and where each
-     * of its calls had got to.
+     * Writes the whole process down: what it can still reach of what it has allocated, what each thread was doing,
+     * and where each of its calls had got to.
      *
-     * <p>Two names for one object come back as two names for one object, because everything still held,
-     * and anything freed that something written still reaches, is written under a number and every
-     * reference is written as that number.
+     * <p>Two names for one object come back as two names for one object, because everything the program can still
+     * reach, and anything freed that something written still reaches, is written under a number and every reference
+     * is written as that number. What it holds and can reach no more is counted, line by line, and not written.
      */
     public Snapshot save() {
         return ProcessSnapshotWriter.write(this);
@@ -1650,10 +1881,11 @@ public final class Process {
         if (close == null) {
             return;
         }
-        for (final Object held : this.heap.live()) {
-            if (OpenFile.isOpen(held)) {
+        // Of its files alone: a program that never freed what it made ends without all of that being gone through.
+        for (final Values.Obj file : List.copyOf(this.heap.files())) {
+            if (OpenFile.isOpen(file)) {
                 try {
-                    close.call(bytes -> { }, held, new Object[0], 0);
+                    close.call(bytes -> { }, file, new Object[0], 0);
                 } catch (final Halt notWritten) {
                     this.console.write(notWritten.text());
                 }

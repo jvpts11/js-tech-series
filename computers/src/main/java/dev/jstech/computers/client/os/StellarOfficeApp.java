@@ -11,8 +11,12 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.os.KeptFields;
+import dev.jstech.computers.writing.TextSearch;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
@@ -27,10 +31,15 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -41,12 +50,14 @@ import org.lwjgl.glfw.GLFW;
  */
 @PaletteHolder
 @TextHolder
-public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IReader {
+public final class StellarOfficeApp implements IMenuedApp, CodeFileReplies.IReader {
 
     private final IHostAddress host;
     private final FileDialog dialog;
     private final PrintDialog printDialog;
     private final ContextMenu context = new ContextMenu(120, 11);
+    private final ProgramMenus menus = new ProgramMenus(this, "stellaroffice").add(FILE, this::fileLines)
+            .add(EDIT, this::editLines).add(FORMAT, this::formatLines).help(HELP);
     private final List<Paragraph> paragraphs = new ArrayList<>();
     private int row;
     private int col;
@@ -57,6 +68,19 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     /* The documents the machine is writing, the oldest first: its answer marks saved only what was really sent. */
     private final Deque<String> saving = new ArrayDeque<>();
     private String status = "";
+    /* What Undo goes back to and what Redo brings back, the nearest last. */
+    private final Deque<Kept> undo = new ArrayDeque<>();
+    private final Deque<Kept> redo = new ArrayDeque<>();
+    private Run run = Run.NONE;
+    /* Whether the whole document is chosen. */
+    private boolean all;
+    /* The strip that finds words, the words last found, and how many times they are in the document. */
+    private final Panel findStrip = new Panel();
+    private final TextField needle = findStrip.add(new TextField(64));
+    private boolean finding;
+    @Nullable
+    private Found found;
+    private String findCount = "";
     private int sizeAt = 1;
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("stellaroffice");
@@ -85,18 +109,22 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     private static final char FIELD = '\u001F';
     /* The alignments in the order the format bar shows them. */
     private static final List<Align> ALIGNS = List.of(Align.values());
-    /** The Writer's colours: the grey around the page, the page, its ink, the ruler. */
+    /* The strip that finds words: how tall it is, and how wide the field in it. */
+    private static final int FIND_H = 15;
+    private static final int FIND_W = 130;
+    /* How many changes Undo goes back over. */
+    private static final int UNDO_DEPTH = 60;
+    /** The Writer's colours: the grey around the page, the page, its ink, the ruler, what is chosen. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/stellaroffice",
-            new Colours(0xFF808080, 0xFFFFFFFF, 0xFF000000, 0xFFF4F4F0, 0xFF606060));
+            new Colours(0xFF808080, 0xFFFFFFFF, 0xFF000000, 0xFFF4F4F0, 0xFF606060, 0xFFB4C8E8));
 
     private static final TextKey TITLE = TextKey.of("jsc.stellaroffice.title", "%s - StellarOffice 6.0 Writer");
     private static final TextKey FILE = TextKey.of("jsc.stellaroffice.file", "File");
     private static final TextKey EDIT = TextKey.of("jsc.stellaroffice.edit", "Edit");
-    private static final TextKey VIEW = TextKey.of("jsc.stellaroffice.view", "View");
-    private static final TextKey INSERT = TextKey.of("jsc.stellaroffice.insert", "Insert");
     private static final TextKey FORMAT = TextKey.of("jsc.stellaroffice.format", "Format");
-    private static final TextKey TOOLS = TextKey.of("jsc.stellaroffice.tools", "Tools");
-    private static final TextKey WINDOW = TextKey.of("jsc.stellaroffice.window", "Window");
+    private static final TextKey BOLD = TextKey.of("jsc.stellaroffice.bold", "Bold");
+    private static final TextKey ITALIC = TextKey.of("jsc.stellaroffice.italic", "Italic");
+    private static final TextKey UNDERLINE = TextKey.of("jsc.stellaroffice.underline", "Underline");
     private static final TextKey HELP = TextKey.of("jsc.stellaroffice.help", "Help");
     private static final TextKey NEW = TextKey.of("jsc.stellaroffice.new", "New");
     private static final TextKey OPEN = TextKey.of("jsc.stellaroffice.open", "Open...");
@@ -107,6 +135,8 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     private static final TextKey CUT = TextKey.of("jsc.stellaroffice.cut", "Cut Paragraph");
     private static final TextKey COPY = TextKey.of("jsc.stellaroffice.copy", "Copy Paragraph");
     private static final TextKey PASTE = TextKey.of("jsc.stellaroffice.paste", "Paste");
+    private static final TextKey NOTHING_TO_UNDO = TextKey.of("jsc.stellaroffice.nothing_to_undo", "Nothing to undo.");
+    private static final TextKey NOTHING_TO_REDO = TextKey.of("jsc.stellaroffice.nothing_to_redo", "Nothing to redo.");
     private static final TextKey PROGRAM = TextKey.of("jsc.stellaroffice.program", "StellarOffice 6.0");
     private static final TextKey DISCARD_CHANGES = TextKey.of("jsc.stellaroffice.discard_changes",
             "This document has changes that are not saved. Go on and lose them?");
@@ -164,13 +194,8 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     @Override
     public void onContent(final String file, final String content, final boolean exists) {
         this.path = file;
-        this.paragraphs.clear();
-        for (final String line : content.split("\n", -1)) {
-            paragraphs.add(Paragraph.parse(line));
-        }
-        if (paragraphs.isEmpty()) {
-            paragraphs.add(new Paragraph());
-        }
+        read(content);
+        forgetSteps();
         row = paragraphs.size() - 1;
         col = paragraphs.get(row).words.length();
         dirty = false;
@@ -204,12 +229,6 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         lastH = height;
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : menus()) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 9;
-        }
         renderToolbars(g, font, x, y + MENU_H, width);
         final int rulerY = y + MENU_H + TOOLBAR_H + FORMAT_H;
         g.fill(x + 1, rulerY, x + width - 1, rulerY + RULER_H, c.ruler());
@@ -217,19 +236,35 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
             g.fill(tx, rulerY + (((tx - x) / 4) % 5 == 0 ? 2 : 4), tx + 1, rulerY + RULER_H - 1, c.rulerInk());
         }
         final int areaTop = rulerY + RULER_H;
-        final int areaBottom = y + height - STATUS_H;
+        final int statusY = y + height - STATUS_H;
+        final int areaBottom = finding ? statusY - FIND_H : statusY;
         g.fill(x + 1, areaTop, x + width - 1, areaBottom, c.around());
         final int pageX = x + 30;
         final int pageW = width - 60;
         g.fill(pageX, areaTop + 5, pageX + pageW, areaBottom, c.page());
         renderPage(g, font, c, pageX + PAGE_MARGIN, areaTop + 12, pageW - PAGE_MARGIN * 2, areaBottom - 2);
-        skin.statusBar(g, x, areaBottom, width, STATUS_H);
+        skin.statusBar(g, x, statusY, width, STATUS_H);
         final String words = status.isEmpty() ? GameText.resolve(STATUS.with(GameText.resolve(current().style.label)))
                 : status;
-        Draw.text(g, font, Texts.clip(font, words, width - 8), x + 4, areaBottom + 2, skin.text());
-        if (context.isOpen()) {
-            context.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
+        Draw.text(g, font, Texts.clip(font, words, width - 8), x + 4, statusY + 2, skin.text());
+        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
+        if (finding) {
+            renderFind(g, ctx, x, areaBottom, width);
         }
+        menus.render(g, ctx, x, y, width, height);
+        if (context.isOpen()) {
+            context.render(g, ctx);
+        }
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return context.isOpen() || menus.isOpen() || finding || all;
     }
 
     @Override
@@ -238,22 +273,17 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
             context.mouseClicked(mouseX, mouseY, button);
             return;
         }
-        final Font font = Minecraft.getInstance().font;
-        if (mouseY < lastY + MENU_H) {
-            int mx = lastX + 4;
-            for (final TextKey menu : menus()) {
-                final int w = font.width(GameText.resolve(menu));
-                if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                    final List<ContextMenu.Item> items = menuItems(menu);
-                    if (!items.isEmpty()) {
-                        context.open(items, mx - 2, lastY + MENU_H, lastX, lastY, lastW, lastH);
-                    }
-                    return;
-                }
-                mx += w + 9;
-            }
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
+        if (finding) {
+            if (findStrip.mouseClicked(mouseX, mouseY, button)) {
+                return;
+            }
+            // A press on the page gives it the keyboard back.
+            finding = mouseY < lastY + MENU_H + TOOLBAR_H + FORMAT_H;
+        }
+        final Font font = Minecraft.getInstance().font;
         final int toolY = lastY + MENU_H;
         if (mouseY < toolY + TOOLBAR_H) {
             clickToolbar(mouseX);
@@ -267,62 +297,34 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         if (context.isOpen()) {
             return context.keyPressed(key, scanCode, modifiers);
         }
-        final boolean ctrl = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
-        final Paragraph p = current();
-        if (ctrl && key == GLFW.GLFW_KEY_S) {
-            save();
-        } else if (ctrl && key == GLFW.GLFW_KEY_B) {
-            p.bold = !p.bold;
-            dirty = true;
-        } else if (ctrl && key == GLFW.GLFW_KEY_I) {
-            p.italic = !p.italic;
-            dirty = true;
-        } else if (ctrl && key == GLFW.GLFW_KEY_U) {
-            p.underline = !p.underline;
-            dirty = true;
-        } else if (ctrl && key == GLFW.GLFW_KEY_P) {
-            print();
-        } else if (ctrl && key == GLFW.GLFW_KEY_X) {
-            cut();
-        } else if (ctrl && key == GLFW.GLFW_KEY_C) {
-            copy();
-        } else if (ctrl && key == GLFW.GLFW_KEY_V) {
-            paste();
-        } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-            breakParagraph();
-        } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
-            backspace();
-        } else if (key == GLFW.GLFW_KEY_DELETE) {
-            delete();
-        } else if (key == GLFW.GLFW_KEY_LEFT) {
-            moveLeft();
-        } else if (key == GLFW.GLFW_KEY_RIGHT) {
-            moveRight();
-        } else if (key == GLFW.GLFW_KEY_UP && row > 0) {
-            row--;
-            col = Math.min(col, current().words.length());
-        } else if (key == GLFW.GLFW_KEY_DOWN && row < paragraphs.size() - 1) {
-            row++;
-            col = Math.min(col, current().words.length());
-        } else if (key == GLFW.GLFW_KEY_HOME) {
-            col = 0;
-        } else if (key == GLFW.GLFW_KEY_END) {
-            col = p.words.length();
-        } else {
-            return false;
+        if (menus.keyPressed(key, scanCode, modifiers)) {
+            return true;
+        }
+        if (finding && findKey(key, scanCode, modifiers)) {
+            return true;
         }
         status = "";
-        return true;
+        return (modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && commandKey(key) || writingKey(key);
     }
 
     @Override
     public boolean charTyped(final char c) {
+        if (finding) {
+            return findStrip.charTyped(c);
+        }
         if (c < ' ' || c == FIELD) {
             return false;
         }
+        if (all) {
+            clearChosen();
+            run = Run.TYPING;
+        } else {
+            step(Run.TYPING);
+        }
         current().words.insert(col, c);
         col++;
-        dirty = true;
+        // A word at a time is what is taken back, not everything typed since the caret last moved.
+        run = c == ' ' ? Run.NONE : Run.TYPING;
         status = "";
         return true;
     }
@@ -335,6 +337,304 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
     @Override
     public void onClosed() {
         CodeFileReplies.forget(this);
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return dirty;
+    }
+
+    /** The document as it is written, saved or not, the file it is of, and where in it the caret is. */
+    @Override
+    public String saveState() {
+        return new KeptFields().put("path", path).put("changed", dirty).put("row", row).put("column", col)
+                .put("top", topParagraph).put("document", written()).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields kept = KeptFields.read(state);
+        if (!kept.has("path")) {
+            return;
+        }
+        if (!kept.has("document")) {
+            // Too long to be told whole: the file it came from says the rest.
+            openFile(kept.get("path"));
+            return;
+        }
+        read(kept.get("document"));
+        this.path = kept.get("path");
+        this.dirty = kept.on("changed");
+        this.row = Math.max(0, Math.min(paragraphs.size() - 1, kept.number("row", 0)));
+        this.col = Math.max(0, Math.min(current().words.length(), kept.number("column", 0)));
+        this.topParagraph = Math.max(0, Math.min(paragraphs.size() - 1, kept.number("top", 0)));
+    }
+
+    /** Whoever writes here too keeps the caret in the paragraph it was in, wherever that is by now. */
+    @Override
+    public boolean followState(final String state) {
+        final String before = written();
+        final String[] had = before.split("\n", -1);
+        final int mine = row;
+        final int along = col;
+        final int from = topParagraph;
+        restoreState(state);
+        if (!written().equals(before)) {
+            // Somebody else wrote: taking back what was done here would take their words away with it.
+            forgetSteps();
+        }
+        if (!OffscreenDesktop.drawingFace()) {
+            final String[] now = written().split("\n", -1);
+            final int moved = now.length - had.length;
+            // What was put in or taken out above the caret moves it, and what is below it does not.
+            final boolean above = mine < had.length && mine < now.length && !had[mine].equals(now[mine])
+                    && mine + moved >= 0 && mine + moved < now.length && had[mine].equals(now[mine + moved]);
+            this.row = Math.max(0, Math.min(paragraphs.size() - 1, above ? mine + moved : mine));
+            this.col = Math.min(along, current().words.length());
+            this.topParagraph = Math.max(0, Math.min(paragraphs.size() - 1, above ? from + moved : from));
+        }
+        return true;
+    }
+
+    /* What a key does with Control held, whatever is written; whether it does anything. */
+    private boolean commandKey(final int key) {
+        switch (key) {
+            case GLFW.GLFW_KEY_N -> unlessUnsaved(this::newDocument);
+            case GLFW.GLFW_KEY_O -> chooseOpen();
+            case GLFW.GLFW_KEY_S -> save();
+            case GLFW.GLFW_KEY_P -> print();
+            case GLFW.GLFW_KEY_B -> turn(BOLD);
+            case GLFW.GLFW_KEY_I -> turn(ITALIC);
+            case GLFW.GLFW_KEY_U -> turn(UNDERLINE);
+            case GLFW.GLFW_KEY_X -> cut();
+            case GLFW.GLFW_KEY_C -> copy();
+            case GLFW.GLFW_KEY_V -> paste();
+            case GLFW.GLFW_KEY_A -> chooseAll();
+            case GLFW.GLFW_KEY_F -> openFind();
+            case GLFW.GLFW_KEY_Z -> undo();
+            case GLFW.GLFW_KEY_Y -> redo();
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* The keys that write and move the caret; whether the key is one of them. */
+    private boolean writingKey(final int key) {
+        switch (key) {
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                if (!clearChosen()) {
+                    step(Run.NONE);
+                }
+                breakParagraph();
+            }
+            case GLFW.GLFW_KEY_BACKSPACE -> {
+                if (!clearChosen()) {
+                    step(Run.DELETING);
+                    backspace();
+                }
+            }
+            case GLFW.GLFW_KEY_DELETE -> {
+                if (!clearChosen()) {
+                    step(Run.DELETING);
+                    delete();
+                }
+            }
+            case GLFW.GLFW_KEY_LEFT -> {
+                letGo();
+                moveLeft();
+            }
+            case GLFW.GLFW_KEY_RIGHT -> {
+                letGo();
+                moveRight();
+            }
+            case GLFW.GLFW_KEY_UP -> moveTo(row - 1, col);
+            case GLFW.GLFW_KEY_DOWN -> moveTo(row + 1, col);
+            case GLFW.GLFW_KEY_HOME -> moveTo(row, 0);
+            case GLFW.GLFW_KEY_END -> moveTo(row, Integer.MAX_VALUE);
+            case GLFW.GLFW_KEY_ESCAPE -> {
+                if (!all) {
+                    return false;
+                }
+                letGo();
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* Puts the caret in a paragraph, or as near as the document goes. */
+    private void moveTo(final int paragraph, final int along) {
+        letGo();
+        if (paragraph >= 0 && paragraph < paragraphs.size()) {
+            row = paragraph;
+            col = Math.min(along, current().words.length());
+        }
+    }
+
+    private void chooseAll() {
+        letGo();
+        all = true;
+    }
+
+    /* Nothing is chosen any more, and what is typed next is taken back apart from what was typed before. */
+    private void letGo() {
+        all = false;
+        found = null;
+        run = Run.NONE;
+    }
+
+    /* Takes the whole document away when it is chosen, for what is typed in its place; whether it was. */
+    private boolean clearChosen() {
+        if (!all) {
+            return false;
+        }
+        step(Run.NONE);
+        paragraphs.clear();
+        paragraphs.add(new Paragraph());
+        row = 0;
+        col = 0;
+        return true;
+    }
+
+    /*
+     * Keeps the document as it is ahead of a change, for Undo. Letters typed, or deleted, one after another are one
+     * change; anything else is one of its own.
+     */
+    private void step(final Run kind) {
+        final boolean goesOn = kind != Run.NONE && kind == run;
+        letGo();
+        run = kind;
+        dirty = true;
+        if (!goesOn) {
+            remember(undo);
+            redo.clear();
+        }
+    }
+
+    private void undo() {
+        goBack(undo, redo, NOTHING_TO_UNDO);
+    }
+
+    private void redo() {
+        goBack(redo, undo, NOTHING_TO_REDO);
+    }
+
+    private void remember(final Deque<Kept> steps) {
+        steps.addLast(new Kept(written(), row, col));
+        while (steps.size() > UNDO_DEPTH) {
+            steps.removeFirst();
+        }
+    }
+
+    private void goBack(final Deque<Kept> from, final Deque<Kept> other, final TextKey nothing) {
+        final Kept last = from.pollLast();
+        if (last == null) {
+            status = GameText.resolve(nothing);
+            return;
+        }
+        remember(other);
+        letGo();
+        read(last.document());
+        row = Math.min(last.row(), paragraphs.size() - 1);
+        col = Math.min(last.col(), current().words.length());
+        dirty = true;
+    }
+
+    /* The document in place of the one shown, a line to a paragraph. */
+    private void read(final String document) {
+        paragraphs.clear();
+        for (final String line : document.split("\n", -1)) {
+            paragraphs.add(Paragraph.parse(line));
+        }
+    }
+
+    /* The strip that finds words, along the page's foot. */
+
+    private void openFind() {
+        letGo();
+        finding = true;
+        findCount = "";
+        findStrip.focus(needle);
+        needle.selectAll();
+    }
+
+    /* A key while the strip is up: Enter goes to the next one, with Shift the one before, and Escape puts it away. */
+    private boolean findKey(final int key, final int scanCode, final int modifiers) {
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            finding = false;
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            find((modifiers & GLFW.GLFW_MOD_SHIFT) != 0);
+            return true;
+        }
+        // Only what Control does to the document reaches it from here, so nothing typed in the strip changes the page.
+        return findStrip.keyPressed(key, scanCode, modifiers) || (modifiers & GLFW.GLFW_MOD_CONTROL) == 0;
+    }
+
+    private void find(final boolean back) {
+        final String words = needle.edit();
+        final StringBuilder text = new StringBuilder();
+        int caret = 0;
+        for (int i = 0; i < paragraphs.size(); i++) {
+            if (i == row) {
+                caret = text.length() + col;
+            }
+            text.append(paragraphs.get(i).words).append('\n');
+        }
+        final String whole = text.toString();
+        final int at = back ? TextSearch.previous(whole, words, caret - words.length(), false)
+                : TextSearch.next(whole, words, caret, false);
+        letGo();
+        if (at == TextSearch.NOWHERE) {
+            findCount = words.isEmpty() ? "" : GameText.resolve(EditorTexts.NONE_FOUND);
+            return;
+        }
+        final int total = TextSearch.count(whole, words, false);
+        findCount = GameText.resolve((total == 1 ? EditorTexts.ONE_MATCH : EditorTexts.MATCHES).with(total));
+        row = (int) whole.substring(0, at).chars().filter(c -> c == '\n').count();
+        final int from = at - (whole.lastIndexOf('\n', at - 1) + 1);
+        col = from + words.length();
+        found = new Found(row, from, col);
+    }
+
+    private void renderFind(final GuiGraphics g, final UiContext ctx, final int x, final int y, final int width) {
+        final Font font = ctx.font();
+        final String caption = GameText.resolve(EditorMenuTexts.FIND_LABEL);
+        g.fill(x, y, x + width, y + FIND_H, skin.windowBg());
+        Draw.text(g, font, caption, x + 4, y + 4, skin.text());
+        final int left = x + 4 + font.width(caption) + 4;
+        needle.setBounds(left, y + 2, Math.min(FIND_W, x + width - 4 - left), FIND_H - 3);
+        findStrip.render(g, ctx);
+        final int after = left + needle.width() + 6;
+        Draw.text(g, font, Texts.clip(font, findCount, x + width - 4 - after), after, y + 4, skin.dim());
+    }
+
+    /* The letters of a paragraph that are chosen, from and to; null when none are. */
+    @Nullable
+    private int[] marked(final int paragraph) {
+        if (all) {
+            return new int[] {0, paragraphs.get(paragraph).words.length()};
+        }
+        return found != null && found.row() == paragraph ? new int[] {found.from(), found.to()} : null;
+    }
+
+    /* What a style, a weight or an alignment is given to: every paragraph when all is chosen, or the caret's. */
+    private List<Paragraph> chosen() {
+        return all ? List.copyOf(paragraphs) : List.of(current());
+    }
+
+    /* Changes how the chosen paragraphs look, which stay chosen for the next change. */
+    private void dress(final Consumer<Paragraph> how) {
+        final boolean whole = all;
+        final List<Paragraph> which = chosen();
+        step(Run.NONE);
+        which.forEach(how);
+        all = whole;
     }
 
     private Paragraph current() {
@@ -365,21 +665,22 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         printDialog.show(PrintDialog.Document.text(name(), ActiveDesktop.windowName(KEY), out.toString()));
     }
 
-    /* Cut and Copy take the paragraph the cursor is in, as nothing smaller can be picked out here. */
+    /* Cut and Copy take the whole document when it is chosen, and otherwise the paragraph the cursor is in. */
     private void cut() {
         copy();
-        if (current().words.isEmpty()) {
+        if (clearChosen() || current().words.isEmpty()) {
             return;
         }
+        step(Run.NONE);
         current().words.setLength(0);
         col = 0;
-        dirty = true;
     }
 
     private void copy() {
+        final String words = chosen().stream().map(p -> p.words).collect(Collectors.joining("\n"));
         // An empty paragraph has nothing to copy, and would only throw away what was copied before.
-        if (!current().words.isEmpty()) {
-            Minecraft.getInstance().keyboardHandler.setClipboard(current().words.toString());
+        if (!words.isEmpty()) {
+            Minecraft.getInstance().keyboardHandler.setClipboard(words);
         }
     }
 
@@ -388,6 +689,9 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         final String text = Minecraft.getInstance().keyboardHandler.getClipboard();
         if (text == null || text.isEmpty()) {
             return;
+        }
+        if (!clearChosen()) {
+            step(Run.NONE);
         }
         for (int i = 0; i < text.length(); i++) {
             final char c = text.charAt(i);
@@ -406,6 +710,11 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         final Paragraph next = new Paragraph();
         next.words.append(p.words.substring(col));
         next.style = p.style == Style.LIST ? Style.LIST : Style.DEFAULT;
+        // Bold, italic, underline and the alignment go on into the next paragraph, until they are let go.
+        next.bold = p.bold;
+        next.italic = p.italic;
+        next.underline = p.underline;
+        next.align = p.align;
         p.words.setLength(col);
         paragraphs.add(row + 1, next);
         row++;
@@ -525,31 +834,16 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
 
     private void clickFormat(final Font font, final double mouseX) {
         final double rx = mouseX - lastX;
-        final Paragraph p = current();
         if (rx >= 4 && rx < 74) {
-            final List<ContextMenu.Item> styles = new ArrayList<>();
-            for (final Style style : Style.values()) {
-                styles.add(new ContextMenu.Item(GameText.resolve(style.label), true, () -> {
-                    current().style = style;
-                    dirty = true;
-                }));
-            }
-            context.open(styles, lastX + 4, lastY + MENU_H + TOOLBAR_H + FORMAT_H, lastX, lastY, lastW, lastH);
+            context.open(styleLines(), lastX + 4, lastY + MENU_H + TOOLBAR_H + FORMAT_H, lastX, lastY, lastW, lastH);
         } else if (rx >= 148 && rx < 174) {
             sizeAt = (sizeAt + 1) % SIZES.length;
         } else if (rx >= 180 && rx < 222) {
             final int which = (int) ((rx - 180) / 14);
-            if (which == 0) {
-                p.bold = !p.bold;
-            } else if (which == 1) {
-                p.italic = !p.italic;
-            } else {
-                p.underline = !p.underline;
-            }
-            dirty = true;
+            turn(which == 0 ? BOLD : which == 1 ? ITALIC : UNDERLINE);
         } else if (rx >= 228 && rx < 228 + 14 * ALIGNS.size()) {
-            p.align = ALIGNS.get((int) ((rx - 228) / 14));
-            dirty = true;
+            final Align align = ALIGNS.get((int) ((rx - 228) / 14));
+            dress(p -> p.align = align);
         }
     }
 
@@ -570,6 +864,7 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
             final List<String> lines = wrap(font, prefix + p.words, (int) (w / scale));
             // Where the cursor stands in the paragraph as drawn, its list dash counted.
             final int cursorAt = col + prefix.length();
+            final int[] mark = marked(i);
             int consumed = 0;
             for (int l = 0; l < lines.size(); l++) {
                 // A line that would cross the page's foot is not drawn over the status bar.
@@ -582,9 +877,17 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
                 g.pose().pushPose();
                 g.pose().translate(lx, ty, 0);
                 g.pose().scale(scale, scale, 1F);
-                Draw.text(g, font, line, 0, 0, c.ink());
+                if (mark != null) {
+                    final int markFrom = Math.clamp(mark[0] + prefix.length() - consumed, 0, line.length());
+                    final int markTo = Math.clamp(mark[1] + prefix.length() - consumed, 0, line.length());
+                    g.fill(font.width(line.substring(0, markFrom)), -1, font.width(line.substring(0, markTo)), 9,
+                            c.chosen());
+                }
+                final Component words = p.italic ? Component.literal(line).withStyle(ChatFormatting.ITALIC)
+                        : Component.literal(line);
+                Draw.text(g, font, words, 0, 0, c.ink());
                 if (p.bold || p.style == Style.HEADING) {
-                    Draw.text(g, font, line, 1, 0, c.ink());
+                    Draw.text(g, font, words, 1, 0, c.ink());
                 }
                 if (p.underline || p.style == Style.SUBHEADING) {
                     g.fill(0, 9, font.width(line), 10, c.ink());
@@ -620,6 +923,14 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         path = "";
         dirty = false;
         status = "";
+        forgetSteps();
+    }
+
+    /* Another document has come: nothing done to the one before it is to be taken back. */
+    private void forgetSteps() {
+        letGo();
+        undo.clear();
+        redo.clear();
     }
 
     private void chooseOpen() {
@@ -665,31 +976,52 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         return out.toString();
     }
 
-    private List<TextKey> menus() {
-        return List.of(FILE, EDIT, VIEW, INSERT, FORMAT, TOOLS, WINDOW, HELP);
+    /* Turns the bold, the italic or the underline of the paragraph the cursor is in. */
+    private void turn(final TextKey what) {
+        final Paragraph first = current();
+        final boolean on = !(what == BOLD ? first.bold : what == ITALIC ? first.italic : first.underline);
+        dress(p -> {
+            if (what == BOLD) {
+                p.bold = on;
+            } else if (what == ITALIC) {
+                p.italic = on;
+            } else {
+                p.underline = on;
+            }
+        });
     }
 
-    private List<ContextMenu.Item> menuItems(final TextKey menu) {
-        if (menu == FORMAT) {
-            final List<ContextMenu.Item> styles = new ArrayList<>();
-            for (final Style style : Style.values()) {
-                styles.add(new ContextMenu.Item(GameText.resolve(style.label), true, () -> {
-                    current().style = style;
-                    dirty = true;
-                }));
-            }
-            return styles;
+    private List<ContextMenu.Item> styleLines() {
+        final List<ContextMenu.Item> out = new ArrayList<>();
+        for (final Style style : Style.values()) {
+            out.add(new ContextMenu.Item(GameText.resolve(style.label), true, () -> dress(p -> p.style = style)));
         }
-        if (menu == EDIT) {
-            final boolean words = !current().words.isEmpty();
-            return List.of(new ContextMenu.Item(GameText.resolve(CUT), words, this::cut),
-                    new ContextMenu.Item(GameText.resolve(COPY), words, this::copy),
-                    new ContextMenu.Item(GameText.resolve(PASTE), true, this::paste));
+        return out;
+    }
+
+    private List<ContextMenu.Item> formatLines() {
+        final List<ContextMenu.Item> out = styleLines();
+        out.add(ContextMenu.Item.separator());
+        for (final TextKey what : List.of(BOLD, ITALIC, UNDERLINE)) {
+            out.add(ProgramMenus.item(what, true, () -> turn(what)));
         }
-        if (menu != FILE) {
-            // The Writer has nothing under its other menus, and each showing the file commands said otherwise.
-            return List.of();
-        }
+        return out;
+    }
+
+    private List<ContextMenu.Item> editLines() {
+        final boolean words = all || !current().words.isEmpty();
+        return List.of(ProgramMenus.item(EditorMenuTexts.UNDO, !undo.isEmpty(), this::undo),
+                ProgramMenus.item(EditorMenuTexts.REDO, !redo.isEmpty(), this::redo),
+                ContextMenu.Item.separator(),
+                ProgramMenus.item(CUT, words, this::cut),
+                ProgramMenus.item(COPY, words, this::copy),
+                ProgramMenus.item(PASTE, true, this::paste),
+                ProgramMenus.item(EditorMenuTexts.SELECT_ALL, true, this::chooseAll),
+                ContextMenu.Item.separator(),
+                ProgramMenus.item(EditorMenuTexts.FIND, true, this::openFind));
+    }
+
+    private List<ContextMenu.Item> fileLines() {
         return List.of(new ContextMenu.Item(GameText.resolve(NEW), true, () -> unlessUnsaved(this::newDocument)),
                 new ContextMenu.Item(GameText.resolve(OPEN), true, this::chooseOpen),
                 new ContextMenu.Item(GameText.resolve(SAVE), true, this::save),
@@ -815,7 +1147,22 @@ public final class StellarOfficeApp implements IDesktopApp, CodeFileReplies.IRea
         }
     }
 
+    /* What the last change was, for letters typed or deleted one after another to be taken back together. */
+    private enum Run {
+        NONE,
+        TYPING,
+        DELETING
+    }
+
+    /* The document as it was before a change, and where the caret stood in it. */
+    private record Kept(String document, int row, int col) {
+    }
+
+    /* Words found: the paragraph they are in, and the letters of it they are from and to. */
+    private record Found(int row, int from, int to) {
+    }
+
     /** The Writer's colours. */
-    public record Colours(int around, int page, int ink, int ruler, int rulerInk) {
+    public record Colours(int around, int page, int ink, int ruler, int rulerInk, int chosen) {
     }
 }

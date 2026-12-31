@@ -81,8 +81,8 @@ public sealed interface IAdkCommand {
     record Project() implements IAdkCommand {
     }
 
-    /** Save the drawing to its file. */
-    record Save() implements IAdkCommand {
+    /** Save the drawing to its file, or, when {@code name} is typed after it, to one of that name beside it. */
+    record Save(String name) implements IAdkCommand {
     }
 
     /** Export the drawing (another drawing file, a Create schematic). */

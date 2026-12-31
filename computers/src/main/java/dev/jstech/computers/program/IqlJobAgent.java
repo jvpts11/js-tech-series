@@ -136,7 +136,13 @@ public final class IqlJobAgent {
     public void ran(final MainframeBlockEntity mainframe, final ServerLevel level, final String jobName,
                     final IqlEngine.Outcome outcome) {
         if (outcome.ok()) {
-            stopped.remove(keyOf(jobName));
+            /*
+             * Only a run that came to its end ran whole. One left at a WAIT has not yet: forgetting here why the last
+             * one stopped, the same reason was written again each time the job fired and stopped after its WAIT.
+             */
+            if (!mainframe.waitsFor(IqlEngine.jobActor(jobName))) {
+                stopped.remove(keyOf(jobName));
+            }
         } else if (mainframe.runningEngine() != null
                 && !outcome.message().equals(stopped.put(keyOf(jobName), outcome.message()))) {
             NetworkEvents.record(level, mainframe.networkUuid(), EventLevel.WARN, mainframe.nodeUuid(),

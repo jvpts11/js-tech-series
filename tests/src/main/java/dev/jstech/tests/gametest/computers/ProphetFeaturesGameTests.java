@@ -336,6 +336,9 @@ public final class ProphetFeaturesGameTests {
                             "EXPLAIN QUERY item, qty FROM items WHERE qty > 1");
                     helper.assertTrue(plan.ok() && plan.table().columns().equals(NearData.PLAN_COLUMNS),
                             "the plan is answered; said " + plan.message());
+                    final IqlEngine.Outcome brief = query(helper, net, "EXPLAIN QUERY items WHERE qty > 1");
+                    helper.assertTrue(brief.ok() && brief.table().columns().equals(NearData.PLAN_COLUMNS),
+                            "and so is the short form's; said " + brief.message());
                     ok(helper, net, "DROP EXTENSION nearscan");
                 })
                 .thenSucceed();

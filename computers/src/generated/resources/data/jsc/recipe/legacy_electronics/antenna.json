@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:copper_rod"
+      "tag": "c:rods/copper"
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   ],
   "outputs": [

@@ -1,0 +1,12 @@
+SELECT: bring items to this computer
+
+  SELECT [quantity] item [FROM server] [WHERE condition] [IF condition]
+         [ORDER BY column] [LIMIT n] [PRIORITY level]
+
+The items land in the local storage of the computer that asked. With no
+quantity, or with ALL, it brings everything the network holds of the item.
+
+Examples:
+  SELECT 64 iron_ingot
+  SELECT ALL cobblestone FROM alpha
+  SELECT 16 torch IF qty > 64 PRIORITY HIGH

@@ -6,7 +6,8 @@
     "footprint": 9,
     "max_y": 180,
     "min_y": 55,
-    "slope": 4
+    "search": 2,
+    "slope": 10
   },
   "foundation": {
     "Name": "minecraft:dirt"
@@ -14,5 +15,6 @@
   "spawn_overrides": {},
   "start_pool": "jsc:abandoned/abandoned_house",
   "step": "surface_structures",
-  "terrain_adaptation": "beard_thin"
+  "terrain_adaptation": "beard_thin",
+  "treeless": true
 }

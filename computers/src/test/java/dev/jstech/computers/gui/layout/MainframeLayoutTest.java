@@ -8,6 +8,7 @@
 package dev.jstech.computers.gui.layout;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
@@ -44,6 +45,31 @@ class MainframeLayoutTest {
         final AssemblyGeometry.Box ops = geo.operations();
         assertTrue(ops != null && ops.y() >= geo.caseBox().y() + geo.caseBox().h(), "the strip sits under the case");
         assertTrue(ops.y() + ops.h() <= geo.inventoryY(), "the strip ends above the inventory");
+    }
+
+    @Test
+    void mainPartition_isTheOneThatStillHasAProcessor() {
+        final AssemblyGeometry geo = MainframeLayout.geometry();
+        final List<Integer> left = geo.seats(AssemblyGeometry.SeatKind.CPU).stream()
+                .filter(seat -> MainframeLayout.partitionFrames(geo, 0).getFirst().x() + 1 <= seat.x()
+                        && seat.x() < MainframeLayout.partitionFrames(geo, 1).getFirst().x())
+                .map(AssemblyGeometry.Seat::index).toList();
+        assertEquals(0, MainframeLayout.mainPartition(geo, seat -> true));
+        assertEquals(0, MainframeLayout.mainPartition(geo, left::contains));
+        assertEquals(1, MainframeLayout.mainPartition(geo, seat -> !left.contains(seat)));
+        assertEquals(0, MainframeLayout.mainPartition(geo, seat -> false));
+    }
+
+    @Test
+    void standsBy_wantsAProcessorAndMemoryInTheOtherPartition() {
+        final AssemblyGeometry geo = MainframeLayout.geometry("hyperdome");
+        final AssemblyGeometry.Box second = MainframeLayout.partitionFrames(geo, 1).getLast();
+        final List<Integer> secondsMemory = geo.seats(SeatKind.RAM).stream().filter(seat -> holds(second, seat))
+                .map(Seat::index).toList();
+        assertFalse(MainframeLayout.standsBy(geo, seat -> false, seat -> false), "nothing in it");
+        assertFalse(MainframeLayout.standsBy(geo, seat -> true, seat -> !secondsMemory.contains(seat)),
+                "no memory for the second");
+        assertTrue(MainframeLayout.standsBy(geo, seat -> true, secondsMemory::contains));
     }
 
     @Test

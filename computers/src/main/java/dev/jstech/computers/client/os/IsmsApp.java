@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.RunIqlPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.program.Programs;
@@ -129,6 +130,8 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /** The program's id, whose window the desktop keeps with the machine. */
     public static final String KEY = Programs.ISMS.toString();
+    /* The letters kept free, of what the computer keeps of a window, for how the studio is looked at. */
+    private static final int VIEW_ROOM = 200;
     private static final int TAB_ROOM = 18;
     private static final int DOUBLE_CLICK_MS = 400;
     private static final long ACTIVITY_MS = 500L;
@@ -276,25 +279,47 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         askSchema();
     }
 
+    /** The queries, each with what is written in it, the one in front, the database and the panes shown. */
     @Override
     public String saveState() {
-        return IsmsKeptTabs.write(keptTabs(), OpenWindow.STATE_MAX);
+        final IsmsDocument doc = current();
+        return KeptFields.read(IsmsKeptTabs.write(keptTabs(), OpenWindow.STATE_MAX - VIEW_ROOM))
+                .put("front", doc == null ? -1 : queryTabs().indexOf(doc)).put("database", database)
+                .put("explorer", explorerShown).put("properties", propertiesShown).put("results", resultsShown)
+                .write();
     }
 
     @Override
     public void restoreState(final String state) {
-        for (final IsmsKeptTabs.Tab tab : IsmsKeptTabs.read(state)) {
-            if (!tab.recovery().isEmpty()) {
-                recovering.put(tab.recovery(), tab.path());
-                openPath(tab.recovery());
-            } else if (!tab.unsaved() && !tab.path().isEmpty()) {
-                openPath(tab.path());
-            } else {
-                final IsmsDocument doc = openNew("", tab.text());
-                doc.path = tab.path();
-                doc.dirty = tab.unsaved();
+        IsmsKeptTabs.read(state).forEach(this::openKept);
+        if (!KeptFields.inOwnWords(state)) {
+            showKept(KeptFields.read(state));
+        }
+    }
+
+    /** Follows the queries as somebody else writes them; what each brought is there for whoever ran it. */
+    @Override
+    public boolean followState(final String state) {
+        final List<IsmsKeptTabs.Tab> told = IsmsKeptTabs.read(state);
+        final List<IsmsDocument> mine = queryTabs();
+        // A file still on its way counts as a tab of its own, as it does to whoever is told of this window.
+        final int here = keptTabs().size();
+        for (int i = 0; i < Math.min(told.size(), mine.size()); i++) {
+            final IsmsKeptTabs.Tab tab = told.get(i);
+            final IsmsDocument doc = mine.get(i);
+            doc.path = tab.path();
+            doc.dirty = tab.unsaved();
+            if ((tab.unsaved() || tab.path().isEmpty()) && tab.recovery().isEmpty()
+                    && !doc.code.text().equals(tab.text())) {
+                doc.code.document().follow(tab.text());
             }
         }
+        for (int i = mine.size() - 1; i >= told.size(); i--) {
+            drop(mine.get(i));
+        }
+        told.stream().skip(here).forEach(this::openKept);
+        showKept(KeptFields.read(state));
+        return true;
     }
 
     @Override
@@ -1335,6 +1360,41 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         saving.add(new PendingSave(path, content, doc, after, quiet));
     }
 
+    private List<IsmsDocument> queryTabs() {
+        return docs.stream().filter(IsmsDocument::isQuery).toList();
+    }
+
+    /* A tab the computer kept, or somebody else opened: read from its file, or there at once with what is in it. */
+    private void openKept(final IsmsKeptTabs.Tab tab) {
+        if (!tab.recovery().isEmpty()) {
+            recovering.put(tab.recovery(), tab.path());
+            openPath(tab.recovery());
+        } else if (!tab.unsaved() && !tab.path().isEmpty()) {
+            openPath(tab.path());
+        } else {
+            final IsmsDocument doc = openNew("", tab.text());
+            doc.path = tab.path();
+            doc.dirty = tab.unsaved();
+        }
+    }
+
+    /* The query in front, the database and the panes, as the window told them. */
+    private void showKept(final KeptFields told) {
+        final List<IsmsDocument> queryTabs = queryTabs();
+        final int front = told.number("front", -1);
+        if (front >= 0 && front < queryTabs.size()) {
+            active = docs.indexOf(queryTabs.get(front));
+        }
+        if (!told.get("database").isEmpty()) {
+            database = told.get("database");
+        }
+        if (told.has("explorer")) {
+            explorerShown = told.on("explorer");
+            propertiesShown = told.on("properties");
+            resultsShown = told.on("results");
+        }
+    }
+
     /*
      * The query tabs as the computer keeps them with the window, and after them the files still to be read into one: a
      * studio brought back on the panel reads none until it is shown, and left again it must not have forgotten them.
@@ -1364,8 +1424,8 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
      * that is already gone.
      */
     private void keepLongQueries() {
-        final List<IsmsDocument> open = docs.stream().filter(IsmsDocument::isQuery).toList();
-        for (final int index : IsmsKeptTabs.tooLong(keptTabs(), OpenWindow.STATE_MAX)) {
+        final List<IsmsDocument> open = queryTabs();
+        for (final int index : IsmsKeptTabs.tooLong(keptTabs(), OpenWindow.STATE_MAX - VIEW_ROOM)) {
             if (index >= open.size()) {
                 // One still to be read is in its file already.
                 break;
@@ -1575,7 +1635,7 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         if (pickerW >= 40) {
             final int pickerX = x;
             toolbar.add(new ToolButton(picker, x, pickerW, true, false, true, Icon.NONE,
-                    () -> context.open(menus.server(), originX + pickerX,
+                    () -> context.open(menus.databases(), originX + pickerX,
                             originY + IsmsLayout.BODY_Y, originX, originY, width, height)));
             x += pickerW + IsmsLayout.BUTTON_GAP;
             toolbar.add(separator(x));

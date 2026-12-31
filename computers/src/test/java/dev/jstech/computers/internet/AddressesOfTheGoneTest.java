@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class AddressesOfTheGoneTest {
 
     private static final long RUN_OUT = NetworkAddressing.LEASE_TICKS + 1;
-    private static final CertificateBook.Authority ORES = new CertificateBook.Authority("Ores Network Root CA",
+    private static final CertificateBook.Authority AUTHORITY = new CertificateBook.Authority("Iron Network Root CA",
             "node", "srv-8c53c1", 1L);
 
     @Test
@@ -89,9 +89,9 @@ class AddressesOfTheGoneTest {
 
     /* An authority that keeps its most, every certificate for ninety days from the first. */
     private static CertificateBook full() {
-        CertificateBook book = CertificateBook.EMPTY.withAuthority(ORES);
+        CertificateBook book = CertificateBook.EMPTY.withAuthority(AUTHORITY);
         for (int i = 0; i < CertificateBook.MOST_CERTIFICATES; i++) {
-            book = book.issued(List.of("n" + i + ".ores.com"), Certificate.Validity.DAYS_90, 1L).orElseThrow();
+            book = book.issued(List.of("n" + i + ".iron.com"), Certificate.Validity.DAYS_90, 1L).orElseThrow();
         }
         return book;
     }

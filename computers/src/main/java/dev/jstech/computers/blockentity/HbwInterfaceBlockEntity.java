@@ -69,7 +69,10 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity implements IIdent
     public static final int SLOT_EMPTY = 1;
     public static final int SLOT_UNDER_RATED = 2;
     public static final int SLOT_OFFLINE = 3;
+    /** The first of the codes of a slot that counts for crafts: this and its coprocessor's model. */
     public static final int SLOT_OK_BASE = 4;
+    /** What the Cluster Manager is told of a slot that would count for crafts, while a job holds its node. */
+    public static final int SLOT_IN_JOB = 64;
 
     /** Upper bound on cable blocks the fabric survey visits; nodes past it are not discovered. */
     private static final int MAX_SURVEY_STEPS = 256;

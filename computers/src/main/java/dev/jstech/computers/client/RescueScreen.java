@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.gui.layout.RescueLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
@@ -89,6 +90,7 @@ public final class RescueScreen extends AbstractComputerScreen<MonitorSessionMen
         if (shown != null && !shown.said().isEmpty()) {
             this.stage = Stage.TOOLS;
         }
+        share(this.host, MonitorSessionMenu.Phase.RESCUE, this::shares);
     }
 
     /** How a machine's session stands, as the server said it. */
@@ -123,6 +125,7 @@ public final class RescueScreen extends AbstractComputerScreen<MonitorSessionMen
             onClose();
             return true;
         }
+        touched();
         switch (stage) {
             case BOOT -> bootKey(key);
             case MEMTEST -> {
@@ -138,6 +141,7 @@ public final class RescueScreen extends AbstractComputerScreen<MonitorSessionMen
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        touched();
         final int x = (int) mouseX - leftPos;
         final int y = (int) mouseY - topPos;
         if (stage == Stage.BOOT && x >= RescueLayout.MENU_X && x < RescueLayout.MENU_X + RescueLayout.MENU_W) {
@@ -185,9 +189,24 @@ public final class RescueScreen extends AbstractComputerScreen<MonitorSessionMen
         if (stage == Stage.BOOT && countFrom > 0L && now - countFrom >= COUNT_MS) {
             choice = 0;
             choose();
+            touched();
         } else if (stage == Stage.STARTING && now - stageFrom >= STARTING_MS) {
             stage = Stage.TOOLS;
+            touched();
         }
+    }
+
+    /* The stage it is at and what is chosen on it, the same for everybody at the machine. */
+    private void shares(final SharedFields fields) {
+        fields.one("stage", () -> stage, to -> {
+            stage = to == null ? Stage.BOOT : to;
+            stageFrom = System.currentTimeMillis();
+        }, Stage.values())
+                .on("counting", () -> countFrom > 0L, to -> countFrom = to ? System.currentTimeMillis() : 0L)
+                .number("choice", () -> choice, to -> choice = Math.clamp(to, 0, RescueLayout.MENU_ROWS - 1))
+                .number("tool", () -> tool, to -> tool = Math.clamp(to, 0, RescueLayout.TOOLS - 1))
+                .number("disk", () -> disk, to -> disk = Math.max(0, to))
+                .on("on_disks", () -> onDisks, to -> onDisks = to);
     }
 
     private void bootKey(final int key) {

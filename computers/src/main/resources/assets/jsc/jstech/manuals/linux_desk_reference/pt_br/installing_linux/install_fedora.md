@@ -21,7 +21,7 @@ Table: As perguntas do instalador do Fedora
 | Cópia | Progresso | Espere as etapas, do ambiente de instalação até o nome do host. |
 | Fim | Concluído! | Tire a mídia de instalação e aperte ENTER para reiniciar. |
 
-O instalador já preenche o que consegue: o primeiro disco com espaço para o sistema, e o nome que o computador já tem. Por isso o hub pode não ter nada pendente, e aí só vale conferir a área de trabalho. Sem Mirror na rede, a única opção dela é "Nenhuma, somente o terminal".
+O instalador já preenche o que consegue: o primeiro disco com espaço para o sistema, e o nome que o computador já tem. Por isso o hub pode não ter nada pendente, e aí só vale conferir a área de trabalho. Elas vêm no disco, então dá para ter uma mesmo sem rede.
 
 A dica embaixo do hub diz "Faça uma escolha entre as opções acima ['b' para começar a instalação, 'q' para sair, 'r' para atualizar]:". O Q sai, como o F3, enquanto nada foi gravado no disco. O R não muda nada, porque a página já está sempre atualizada. Nas páginas do disco e da área de trabalho, o C volta para o hub, como o ENTER.
 
@@ -43,7 +43,7 @@ Deu certo quando o computador liga pelo próprio disco ([](jsc:first_boot)).
 > Alguma pergunta ainda está com [!]. Abra ela pelo número, responda e aperte B de novo.
 
 > [!PROBLEM] A página Seleção de programas não mostra nenhuma área de trabalho.
-> Nenhum Mirror responde. Instale sem, e depois da primeira inicialização coloque uma com dnf install gnome ([](jsc:dnf)).
+> O computador é mais antigo do que todas elas, ou o instalador veio pela rede, de um Mirror que não tem nenhuma. Instale pelo disco, ou coloque uma depois da primeira inicialização com dnf install gnome ([](jsc:dnf)).
 
 > [!PROBLEM] O Q não sai.
 > A cópia já começou, e não dá para largar no meio. Espere ela terminar.

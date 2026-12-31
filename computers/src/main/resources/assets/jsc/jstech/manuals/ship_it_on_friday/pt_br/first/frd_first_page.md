@@ -8,16 +8,16 @@ order: 773
 
 ```listing
 @page "/"
-<title>Ores and More</title>
-<h1>Ores and More</h1>
+<title>Coal and More</title>
+<h1>Coal and More</h1>
 <p>The network holds @Network.Stock().Count kinds of item.</p>
 ```
 
-1. No Virtual Studio, abra Arquivo, Novo Projeto..., e escolha Aplicativo Web Blazar. Dê o nome de Ores.
+1. No Virtual Studio, abra Arquivo, Novo Projeto..., e escolha Aplicativo Web Blazar. Dê o nome de Coal.
 2. Veja o que ele criou, na {{table}}.
 3. Abra `Pages/Index.blz`, apague o que está lá e escreva a página do exemplo.
 4. Aperte Compilar. A saída diz quantos componentes ele leu, e quanto da memória do servidor cada visita vai gastar.
-5. No menu Projeto, abra Instalar como serviço... Escolha um servidor, dê ao serviço o nome ores, coloque para escutar na porta 80 e aperte Instalar.
+5. No menu Projeto, abra Instalar como serviço... Escolha um servidor, dê ao serviço o nome coal, coloque para escutar na porta 80 e aperte Instalar.
 6. Vá até outro computador, abra o navegador dele e digite o nome do servidor.
 
 Table: O que tem na pasta

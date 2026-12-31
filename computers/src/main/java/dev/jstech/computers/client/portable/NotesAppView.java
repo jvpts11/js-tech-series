@@ -39,6 +39,9 @@ final class NotesAppView implements IMobileAppView {
     private static final int CARET_MS = 530;
     private static final float LINE_H = 9;
     private static final float SIDE = 5;
+    private static final float BUBBLE_ROW = 14;
+    /* The rows kept at an open note's foot, for the tip or what the last thing done came to. */
+    private static final int FOOT_ROWS = 2;
     /* qOS's dark bubble and its words, and the tint of a line picked, over any family's page. */
     private static final Palette<Bubble> BUBBLE = Palettes.declare(JsComputers.MODID, "mobile/notes",
             new Bubble(0xFF2B2B2E, 0xFFFFFFFF, 0x503E91FF));
@@ -51,10 +54,13 @@ final class NotesAppView implements IMobileAppView {
     @Override
     @Nullable
     public PortableActionPayload ask(final UUID device, final MobileAppState state) {
-        // An open note with changes is kept as it is written, so the device and Continuity hold its words.
+        /*
+         * An open note with changes is kept as it is written, a new one from its first words, so the device and
+         * Continuity hold them.
+         */
         final MobileAppState.NoteDraft draft = state.draftIfChanged();
-        if (draft != null && draft.number() >= 0) {
-            state.saved(draft.number());
+        if (draft != null) {
+            state.noteSent();
             return PortableActionPayload.texted(device, Action.NOTE_SAVE, draft.title(), draft.text(),
                     draft.number());
         }
@@ -76,14 +82,21 @@ final class NotesAppView implements IMobileAppView {
      * from the system.
      */
     static void flush(final UUID device, final MobileAppState state) {
+        final PortableNotesPayload.Fresh fresh = PortableApps.freshNote(device);
+        if (fresh != null) {
+            state.numbered(fresh.asked(), fresh.number());
+        }
         final MobileAppState.NoteDraft draft = state.takeUnsaved();
         if (draft != null) {
             PacketDistributor.sendToServer(draft.empty()
                     ? PortableActionPayload.numbered(device, Action.NOTE_DELETE, "", draft.number())
                     : PortableActionPayload.texted(device, Action.NOTE_SAVE, draft.title(), draft.text(),
                             draft.number()));
-            PacketDistributor.sendToServer(PortableActionPayload.numbered(device, Action.NOTE_OPEN, "", -1L));
             state.askSoon();
+        }
+        // A save opens its note on the device, so what was closed is said to be closed after it, never before.
+        if (!state.noteOpen() && (state.takeNoteLeft() || draft != null)) {
+            PacketDistributor.sendToServer(PortableActionPayload.numbered(device, Action.NOTE_OPEN, "", -1L));
         }
     }
 
@@ -99,14 +112,17 @@ final class NotesAppView implements IMobileAppView {
         }
         final boolean pocket = kit.picksBeforeOpening();
         final float listEnd = pocket ? page.bottom() : page.bottom() - 22;
-        for (final PortableNotesPayload.Note note : notes) {
-            if (y + kit.rowPitch() > listEnd) {
-                break;
-            }
+        final int rows = Math.max(1, (int) ((listEnd - y) / kit.rowPitch()));
+        final int from = page.firstRow(notes.size(), rows);
+        for (int n = from; n < notes.size() && n < from + rows; n++) {
+            final PortableNotesPayload.Note note = notes.get(n);
             y = kit.row(c, y, null, note.title(), MobileTexts.say(NotesMusicTexts.DAY.with(note.day())), Tone.DIM,
                     MobileTap.run(() -> open(page, note)), false);
         }
-        final MobileTap fresh = MobileTap.run(() -> page.state().newNote());
+        final MobileTap fresh = MobileTap.run(() -> {
+            page.session().scrolling().top();
+            page.state().newNote();
+        });
         if (pocket) {
             page.keys(new IAppKit.Entry(MobileTexts.say(NotesMusicTexts.NEW), fresh), List.of(), -1);
         } else {
@@ -133,41 +149,50 @@ final class NotesAppView implements IMobileAppView {
             share(page, view, top);
             return;
         }
+        // The note as rows of the glass, each of the line it is part of: a long line takes as many as it wraps to.
+        final List<Row> rows = new ArrayList<>();
+        for (int n = 0; n < lines.length; n++) {
+            for (final String part : lines[n].isEmpty() ? List.of("")
+                    : c.wrap(lines[n], w - 2 * SIDE, MobileCanvas.SMALL)) {
+                rows.add(new Row(n, part));
+            }
+        }
         float y = top + 4;
+        final int fit = Math.max(1, (int) ((page.bottom() - FOOT_ROWS * LINE_H - y) / LINE_H));
+        final int scrolled = page.firstRow(rows.size(), fit);
+        // What is being written is at its end, which is brought into sight as it is written.
+        final int from = state.takeNoteTyped() ? page.toLastRow(rows.size(), fit) : scrolled;
         int picked = -1;
         float pickedY = y;
-        for (int n = 0; n < lines.length; n++) {
-            final List<String> wrapped = lines[n].isEmpty() ? List.of("") : c.wrap(lines[n], w - 2 * SIDE,
-                    MobileCanvas.SMALL);
-            final float h = wrapped.size() * LINE_H;
-            if (y + h > page.bottom() - 10) {
-                break;
+        for (int n = from; n < rows.size() && n < from + fit; n++) {
+            final Row row = rows.get(n);
+            final int line = row.line();
+            if (state.noteLine() == line || state.noteLine() == MobileAppState.ALL_LINES) {
+                c.rect(SIDE - 1, y - 1, w - 2 * SIDE + 2, LINE_H, BUBBLE.get().picked());
+                picked = line;
+                pickedY = y + LINE_H;
             }
-            final boolean on = state.noteLine() == n || state.noteLine() == MobileAppState.ALL_LINES;
-            if (on) {
-                c.rect(SIDE - 1, y - 1, w - 2 * SIDE + 2, h, BUBBLE.get().picked());
-                picked = n;
-                pickedY = y + h;
-            }
-            for (int k = 0; k < wrapped.size(); k++) {
-                c.text(wrapped.get(k), SIDE, y + k * LINE_H, kit.ink(Tone.TEXT), MobileCanvas.SMALL, Align.LEFT,
-                        n == 0);
-            }
-            final int line = n;
-            c.press(0, y - 1, w, h, MobileTap.run(() -> state.pickLine(state.noteLine() == line ? -1 : line)));
-            y += h;
+            c.text(row.words(), SIDE, y, kit.ink(Tone.TEXT), MobileCanvas.SMALL, Align.LEFT, line == 0);
+            c.press(0, y - 1, w, LINE_H, MobileTap.run(() -> state.pickLine(state.noteLine() == line ? -1 : line)));
+            y += LINE_H;
         }
-        if (state.typing() == MobileAppState.Field.NOTE && (Util.getMillis() / CARET_MS) % 2 == 0) {
-            final String last = lines[lines.length - 1];
-            final List<String> wrapped = last.isEmpty() ? List.of("") : c.wrap(last, w - 2 * SIDE,
-                    MobileCanvas.SMALL);
-            final float cx = SIDE + c.width(wrapped.getLast(), MobileCanvas.SMALL) + 1;
+        if (state.typing() == MobileAppState.Field.NOTE && from + fit >= rows.size()
+                && (Util.getMillis() / CARET_MS) % 2 == 0) {
+            final float cx = SIDE + c.width(rows.getLast().words(), MobileCanvas.SMALL) + 1;
             c.rect(cx, y - LINE_H, 1, LINE_H - 1, kit.ink(Tone.ACCENT));
         }
         if (picked >= 0 || state.noteLine() == MobileAppState.ALL_LINES) {
             bubble(page, view, Math.min(pickedY + 6, page.bottom() - 30));
         } else {
-            kit.note(c, page.bottom() - 9, MobileTexts.say(NotesMusicTexts.TAP_A_LINE), Tone.DIM);
+            // What the last thing done came to, a note shared among them, before the tip.
+            final boolean said = view != null && !view.note().isEmpty();
+            final List<String> foot = c.wrap(MobileTexts.say(said ? view.note() : NotesMusicTexts.TAP_A_LINE.text()),
+                    w - 2 * SIDE, MobileCanvas.SMALL);
+            final float footY = page.bottom() - foot.size() * LINE_H;
+            c.rect(0, footY - 2, w, page.bottom() - footY + 2, kit.ink(Tone.SURFACE));
+            for (int n = 0; n < foot.size(); n++) {
+                kit.note(c, footY + n * LINE_H, foot.get(n), said ? Tone.ACCENT : Tone.DIM);
+            }
         }
     }
 
@@ -185,21 +210,30 @@ final class NotesAppView implements IMobileAppView {
             return;
         }
         final boolean dark = family(page) == MobileFamily.QOS;
-        float wide = bubbleWidth(c, entries);
-        // A narrow screen leaves the last words off, Select all first, so the bubble never runs past its edge.
-        while (wide > c.width() - 4 && entries.size() > 2) {
-            entries.removeLast();
-            wide = bubbleWidth(c, entries);
+        // On a narrow screen the words that do not fit the first row go on a second, so none is ever out of reach.
+        final List<IAppKit.Entry> second = new ArrayList<>();
+        while (bubbleWidth(c, entries) > c.width() - 4 && entries.size() > 1) {
+            second.addFirst(entries.removeLast());
         }
+        final float wide = Math.max(bubbleWidth(c, entries), second.isEmpty() ? 0 : bubbleWidth(c, second));
         final float x = Math.max(2, (c.width() - wide) / 2);
+        final float tall = second.isEmpty() ? BUBBLE_ROW : 2 * BUBBLE_ROW;
+        final float top = Math.min(y, page.bottom() - tall - 2);
         final int ground = dark ? BUBBLE.get().ground() : kit.ink(Tone.SURFACE);
         final int ink = dark ? BUBBLE.get().ink() : kit.ink(Tone.TEXT);
-        c.rounded(x, y, wide, 14, 5, ground, dark ? null : kit.ink(Tone.LINE));
-        float at = x + 5;
+        c.rounded(x, top, wide, tall, 5, ground, dark ? null : kit.ink(Tone.LINE));
+        bubbleRow(c, entries, x + 5, top, ink);
+        bubbleRow(c, second, x + 5, top + BUBBLE_ROW, ink);
+    }
+
+    /* A row of the bubble's words from {@code x}, each touched to do what it says. */
+    private static void bubbleRow(final MobileCanvas c, final List<IAppKit.Entry> entries, final float x,
+                                  final float y, final int ink) {
+        float at = x;
         for (final IAppKit.Entry entry : entries) {
             final float ew = c.width(entry.label(), MobileCanvas.SMALL);
             c.text(entry.label(), at, y + 3, ink, MobileCanvas.SMALL, Align.LEFT, false);
-            c.press(at - 4, y, ew + 8, 14, entry.tap());
+            c.press(at - 4, y, ew + 8, BUBBLE_ROW, entry.tap());
             at += ew + 8;
         }
     }
@@ -278,6 +312,7 @@ final class NotesAppView implements IMobileAppView {
 
     /* Opens a note, which the device is told is open: Continuity hands that one to a computer. */
     private static void open(final AppPage page, final PortableNotesPayload.Note note) {
+        page.session().scrolling().top();
         page.state().openNote(note.number(), note.title(), note.text());
         page.send(PortableActionPayload.numbered(page.device(), Action.NOTE_OPEN, "", note.number()));
     }
@@ -289,6 +324,10 @@ final class NotesAppView implements IMobileAppView {
     private static String count(final int notes) {
         return notes == 1 ? MobileTexts.say(NotesMusicTexts.ONE_NOTE)
                 : MobileTexts.say(NotesMusicTexts.NOTES.with(notes));
+    }
+
+    /* A row of the glass an open note is written on: the line of the note it is part of, and its words. */
+    private record Row(int line, String words) {
     }
 
     /** qOS's dark bubble, its words, and the tint over a line picked. */

@@ -31,7 +31,7 @@ The installer's pages are pale cards, with one question to a page. Each page is 
 
 ## What is its own
 
-Its look is Modern: a dark taskbar, centred along the bottom of the screen, and a Start menu that floats above it, with a search box and a pinned grid of programs.
+Its look is Modern: a dark taskbar, centred along the bottom of the screen, and a Start menu that floats above it, with a search box, your pinned programs and the files you opened last ([](jsc:start_menus)). The menu of the right button is a pale card. On a file, it has what is done most, such as Rename and Delete, beside one another at its head, each with a small picture.
 
 The file program is called File Explorer, as on Frames 10, but it has a command bar instead of a ribbon: New, then Cut, Copy, Paste, Rename, Share and Delete as pictures, then Sort, View and Filter. Its home is Home, with a Gallery, and its This PC lists the drives only ([](jsc:file_explorer)).
 

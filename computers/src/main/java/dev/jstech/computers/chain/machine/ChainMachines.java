@@ -302,13 +302,37 @@ public final class ChainMachines {
                 .shape("abc,dee", "#ff,eeg", "eee,eee")
                 .legend("a=item_outlet,b=prebuilder_case_lift,c=item_inlet,d=power_entry,e=machine_casing,"
                         + "f=prebuilder_robot_arm,g=prebuilder_parts_tray")
-                .works(PrebuilderBlockEntity::new).declare();
+                .works(PrebuilderBlockEntity::small).declare();
         machine("preinstaller").named("Preinstaller").step(10, 1_000)
                 .slots(PreinstallerBlockEntity.INPUTS, 1, 0, 0, 0, 0)
                 .shape("ab,cd", "#e,fg")
                 .legend("a=item_outlet,b=preinstaller_cradle,c=power_entry,d=item_inlet,e=preinstaller_console,"
                         + "f=preinstaller_disk_dock,g=preinstaller_board_fixture")
-                .works(PreinstallerBlockEntity::new).declare();
+                .works(PreinstallerBlockEntity::small).declare();
+        // The same two for the computers of several blocks, seven wide, five tall and six deep, the machine worked on
+        // in the open space of their middle: two heavy arms and a scanner's bar; two towers and the head that plugs in.
+        machine("large_prebuilder").named("Large Prebuilder").step(20, 3_000)
+                .slots(PrebuilderBlockEntity.INPUTS, 1, 0, 0, 0, 0)
+                .shape("aaaaaaa,aabbbaa,aabbbaa,aacccaa,aacccaa,aacccaa",
+                        "#e...ea,d.....d,d.....d,d.....d,.......,pa...oi",
+                        "a.....a,d.....d,d.....d,d.....d,.......,aa...aa",
+                        "a.....a,.......,.......,.......,.......,aaaaaaa",
+                        "fffffff,a.....a,a.....a,aagggaa,a.....a,aaaaaaa")
+                .legend("a=machine_casing,b=chassis_dock,c=assembly_rail,d=kitting_table,e=heavy_robot_arm,"
+                        + "f=gantry_beam,g=scanner_bar,i=item_inlet,o=item_outlet,p=power_entry")
+                .madeOf("chassis_dock")
+                .works(PrebuilderBlockEntity::large).declare();
+        machine("large_preinstaller").named("Large Preinstaller").step(14, 3_000)
+                .slots(PreinstallerBlockEntity.INPUTS, 1, 0, 0, 0, 0)
+                .shape("aaaaaaa,aabbbaa,aabbbaa,aabbbaa,aaaaaaa,aaaaaaa",
+                        "#....ll,a.....a,a.....a,o.....a,i.....a,pa...aa",
+                        "t....mm,a.....a,a.....a,a.....a,a.....a,aa...aa",
+                        "t....mm,a.....a,a..h..a,a.....a,a.....a,aaaaaaa",
+                        "aaaaaaa,a.....a,aaahaaa,a.....a,a.....a,aaaaaaa")
+                .legend("a=machine_casing,b=chassis_dock,l=disc_lift,m=media_library,t=console_tower,h=plug_head,"
+                        + "i=item_inlet,o=item_outlet,p=power_entry")
+                .madeOf("console_tower")
+                .works(PreinstallerBlockEntity::large).declare();
         // The Legacy's book factory and the only printer of books, with a Queue tab of its own; its draw is an estimate.
         machine("large_scale_printer").named("Large Scale Printer").step(2, 2_000)
                 .slots(LargeScalePrinterBlockEntity.INPUTS, LargeScalePrinterBlockEntity.OUTPUTS, 0, 0, 0, 0)
@@ -440,12 +464,16 @@ public final class ChainMachines {
     }
 
     /**
-     * The block of {@code machine}'s own that its terminal is made of, with the Machine Terminal: the first of its
-     * blocks no other machine is built of, as a Plasma Etcher's etch chamber.
+     * The block of {@code machine}'s own that its terminal is made of, with the Machine Terminal: the one its line in
+     * the table names, or the first of its blocks no other machine is built of, as a Plasma Etcher's etch chamber.
      *
-     * @throws IllegalStateException for a machine built only of blocks other machines have too
+     * @throws IllegalStateException for a machine built only of blocks other machines have too, naming none
      */
     public static String keyBlock(final ChainMachine machine) {
+        final String named = DECLARED.get(machine.id()).madeOf();
+        if (!named.isEmpty()) {
+            return named;
+        }
         for (final String block : machine.legend().values()) {
             final long builtOf = DECLARED.values().stream()
                     .filter(other -> other.machine().legend().containsValue(block)).count();
@@ -488,11 +516,12 @@ public final class ChainMachines {
     /*
      * A machine as declared: its record, its terminal, its terminal's type, its formed model, the kinds of recipe it
      * works, the products its repeated ports are bound to and the letters of its ports bound by role (see
-     * ChainMachines.products and ChainMachines.roles).
+     * ChainMachines.products and ChainMachines.roles), and the block its terminal is made of, empty to work it out.
      */
     private record Declared(ChainMachine machine, BlockEntry<ChainMachineTerminalBlock> terminal,
                             DeferredHolder<BlockEntityType<?>, BlockEntityType<ChainMachineBlockEntity>> type,
-                            ResourceLocation model, List<Worked> worked, PortProducts products, Set<Character> roles) {
+                            ResourceLocation model, List<Worked> worked, PortProducts products, Set<Character> roles,
+                            String madeOf) {
     }
 
     /* Declares one machine, a step at a time as its line in the table reads. */
@@ -513,6 +542,8 @@ public final class ChainMachines {
         private IEntityMaker entity = ChainMachineBlockEntity::new;
         private PortProducts products = PortProducts.NONE;
         private final Set<Character> roles = new LinkedHashSet<>();
+        /* The block its terminal is made of, where that is not the first no other machine has. */
+        private String madeOf = "";
         /* What an earlier version built at a letter's place, which one standing since then still has. */
         private final Map<Character, String> older = new LinkedHashMap<>();
 
@@ -549,6 +580,12 @@ public final class ChainMachines {
          */
         Builder older(final char letter, final String block) {
             this.older.put(letter, block);
+            return this;
+        }
+
+        /* Its terminal is the Machine Terminal over {@code block}, one no other machine's terminal is made of. */
+        Builder madeOf(final String block) {
+            this.madeOf = block;
             return this;
         }
 
@@ -665,7 +702,7 @@ public final class ChainMachines {
                     CONTENT.blockEntity(machine.terminalPath(), (pos, state) -> maker.make(machine, pos, state),
                             terminal);
             DECLARED.put(id, new Declared(machine, terminal, type, model, worked.apply(machine, terminal), products,
-                    Set.copyOf(roles)));
+                    Set.copyOf(roles), madeOf));
         }
 
         /*

@@ -10,18 +10,27 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.gui.CdePalette;
 import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.gui.DroidixStyle;
+import dev.jstech.computers.gui.UnixStyle;
+import dev.jstech.computers.gui.UnixTheme;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.SolarixFamily;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.time.GameCalendar;
 import java.util.Locale;
+import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * How the machine's owner chose its desktop should look, and the skin that dresses it: the accent, the brightness,
@@ -48,6 +57,14 @@ final class DesktopPrefs {
     private String wallpaper = "";
     /** CDE's palette and the backdrop of each workspace, worn while one is chosen. */
     private CdeStyle cdeStyle = CdeStyle.DEFAULT;
+    /** Droidix's theme, light, Night Light and widgets, and whether it was dark when the skin was last made. */
+    private DroidixStyle droidixStyle = DroidixStyle.DEFAULT;
+    /** The theme, tone and colour GNOME, KDE Plasma or Cinnamon wears, and what its panel's colours give the rest. */
+    private UnixStyle unixStyle = UnixStyle.DEFAULT;
+    @Nullable
+    private UnixInk unixPanel;
+    @Nullable
+    private DesktopTheme unixTheme;
     private OsSkin skin;
     /** The system's visual effects the owner switched off on its settings page, and how long the rest take. */
     private DesktopEffects effects = DesktopEffects.ALL_ON;
@@ -82,8 +99,25 @@ final class DesktopPrefs {
      * Frames desktops alone.
      */
     void rebuildSkin() {
-        OsSkin base = desktop.panelStyle() == PanelStyle.CDE
-                ? OsSkin.motif(cdeStyle.scheme()) : OsSkin.forDesktop(desktopId, era());
+        if (desktop.panelStyle() == PanelStyle.DROIDIX) {
+            final boolean dark = droidixDark();
+            this.skin = (dark ? OsSkin.DROIDIX : OsSkin.DROIDIX_DAY)
+                    .withIcons(OsSkin.DROIDIX_ICONS)
+                    .withAccent(DroidixInk.accentOf(droidixStyle.light(),
+                            droidixStyle.light() == DroidixStyle.Light.WALLPAPER ? WallpaperFrost.of(desktop) : null,
+                            dark));
+            return;
+        }
+        final ServerLook server = desktop.serverLook();
+        OsSkin base = desktop.panelStyle() == PanelStyle.CDE ? OsSkin.motif(cdeStyle.scheme())
+                : server != null ? server.skin() : OsSkin.forDesktop(desktopId, lookEra());
+        if (base.unixInk() != null) {
+            this.skin = OsSkin.unix(unixInk(base.unixInk().desk(), unixStyle.theme()))
+                    .withIcons(IconLooks.of(desktopId, desktop.platform()));
+            this.unixPanel = null;
+            this.unixTheme = null;
+            return;
+        }
         if (darkMode) {
             base = base.darkVariant();
         }
@@ -130,8 +164,9 @@ final class DesktopPrefs {
         this.effects = choice == null ? DesktopEffects.ALL_ON : choice;
         if (effects.basic() != wasBasic) {
             rebuildSkin();
-            // Frames 7 said so in its notification area when it dropped to Basic, once, when it happened.
-            if (effects.basic() && skin.form() == OsSkin.Form.AERO) {
+            // Frames 7 said so in its notification area when it dropped to Basic, once, when it happened. A server
+            // never wore the glass, so nothing of it changes.
+            if (effects.basic() && skin.form() == OsSkin.Form.AERO && desktop.serverLook() == null) {
                 desktop.notices().showBalloon(GameText.resolve(DesktopTexts.BASIC_SCHEME),
                         GameText.resolve(DesktopTexts.BASIC_SCHEME_BODY));
             }
@@ -178,6 +213,100 @@ final class DesktopPrefs {
         PacketDistributor.sendToServer(new SetSettingPayload(desktop.hostPos(), "cdestyle", cdeStyle.encoded()));
     }
 
+    /** The look GNOME, KDE Plasma or Cinnamon has here, as the machine keeps it. */
+    UnixStyle unixStyle() {
+        return unixStyle;
+    }
+
+    /** Takes the look the machine keeps, as its listing brings it; the skin follows at the next rebuild. */
+    void takeUnixStyle(final UnixStyle style) {
+        this.unixStyle = style;
+    }
+
+    /** Puts a look on the desktop and has the machine keep it. */
+    void keepUnixStyle(final UnixStyle style) {
+        this.unixStyle = style;
+        rebuildSkin();
+        PacketDistributor.sendToServer(new SetSettingPayload(desktop.hostPos(), "unixstyle", style.encoded()));
+    }
+
+    /** The colours of the panel and the menu, which may wear another theme than the windows. */
+    UnixInk unixPanel() {
+        if (unixPanel == null) {
+            final UnixInk windows = Objects.requireNonNull(skin.unixInk(), "a desktop with a theme");
+            unixPanel = unixStyle.panel() == UnixTheme.SYSTEM ? windows : unixInk(windows.desk(), unixStyle.panel());
+        }
+        return unixPanel;
+    }
+
+    /** The colours of the panel, the menu and the desktop's names, for what every desktop draws alike. */
+    DesktopTheme unixTheme() {
+        if (unixTheme == null) {
+            unixTheme = DesktopTheme.unix(unixPanel());
+        }
+        return unixTheme;
+    }
+
+    /** Whether a Night Light is on over the screen now: Droidix's by its hours, GNOME's while it is asked for. */
+    boolean warm() {
+        return desktop.panelStyle() == PanelStyle.DROIDIX ? droidixStyle.warmAt(minuteOfDay() / MINUTES_PER_HOUR)
+                : skin.unixInk() != null && unixStyle.warm();
+    }
+
+    /** Makes the skin again when the sun has gone down or come up over a desktop that follows it. */
+    void followTheSun() {
+        final UnixInk ink = skin.unixInk();
+        if (ink != null && !ink.glass() && ink.dark() != unixStyle.darkAt(minuteOfDay() / MINUTES_PER_HOUR, system())) {
+            rebuildSkin();
+        }
+    }
+
+    /** The colours this desktop would have in another style: what a theme is picked by. */
+    UnixInk inkFor(final UnixStyle style) {
+        final UnixInk worn = Objects.requireNonNull(skin.unixInk(), "a desktop with a theme");
+        return UnixInk.of(worn.desk(), era(), style.theme().on(system()), darkIn(style),
+                style.accent() == UnixStyle.NO_ACCENT ? accent : 0xFF << 24 | style.accent());
+    }
+
+    /** Whether this desktop would be dark in that style, at this hour. */
+    boolean darkIn(final UnixStyle style) {
+        return style.darkAt(minuteOfDay() / MINUTES_PER_HOUR, system());
+    }
+
+    /* {@code theme} as it is on this system, at this hour, in the colour picked for it. */
+    private UnixInk unixInk(final UnixInk.Desk desk, final UnixTheme theme) {
+        final int picked = unixStyle.accent() == UnixStyle.NO_ACCENT ? accent : 0xFF << 24 | unixStyle.accent();
+        return UnixInk.of(desk, era(), theme.on(system()), unixStyle.darkAt(minuteOfDay() / MINUTES_PER_HOUR,
+                system()), picked);
+    }
+
+    private String system() {
+        final ResourceLocation os = desktop.osId();
+        return os == null ? "" : os.getPath();
+    }
+
+    /** Droidix's look as this desktop wears it. */
+    DroidixStyle droidixStyle() {
+        return droidixStyle;
+    }
+
+    /** Whether Droidix is dark now, which on a machine that follows the sun changes with the hour. */
+    boolean droidixDark() {
+        return droidixStyle.darkAt(minuteOfDay() / MINUTES_PER_HOUR);
+    }
+
+    /** Takes the look the machine keeps, as its listing brings it; the skin follows at the next rebuild. */
+    void takeDroidixStyle(final DroidixStyle style) {
+        this.droidixStyle = style;
+    }
+
+    /** Puts a look on the desktop and has the machine keep it. */
+    void keepDroidixStyle(final DroidixStyle style) {
+        this.droidixStyle = style;
+        rebuildSkin();
+        PacketDistributor.sendToServer(new SetSettingPayload(desktop.hostPos(), "droidixstyle", style.encoded()));
+    }
+
     /**
      * The host computer's hardware era, read from its block entity so the skin and the monitor frame match the
      * chassis. Never null: a host that cannot name an era yet (a rack whose unit the client has not received) gets
@@ -193,6 +322,16 @@ final class DesktopPrefs {
         }
         final Era given = desktop.givenEra();
         return given != null ? given : HardwareEra.STANDARD;
+    }
+
+    /**
+     * The era the desktop's look goes by. A Linux distribution brings the GNOME of the machine's own time; a Solarix
+     * came with one GNOME for each version of it, and has that one on whatever machine it runs.
+     */
+    Era lookEra() {
+        final OsDef system = OsRegistry.getOs(desktop.osId());
+        return system == null || system.platform() != Platform.SOLARIX ? era()
+                : SolarixFamily.deskEra(system.familyRank(), era());
     }
 
     /** The world's time of day as the taskbar clock shows it, in the format the owner chose (dayTime 0 is 06:00). */

@@ -7,11 +7,14 @@
  */
 package dev.jstech.computers.integration.create;
 
+import dev.jstech.computers.contraption.IContraptionBody;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Makes J's Computers' blocks that are Create's own kinds, the kinetic Rotational Interface and Scanner, and their
@@ -42,6 +45,12 @@ final class CreateDevices {
     /** Create's trains as the Station Monitors read and steer them. */
     static IStations stations() {
         return new CreateStations();
+    }
+
+    /** The contraption an entity is, or null for any other. */
+    @Nullable
+    static IContraptionBody contraption(final Entity mover) {
+        return CreateBody.of(mover);
     }
 
     /** Create's logistics network as the Logistics Uplinks reach it. */

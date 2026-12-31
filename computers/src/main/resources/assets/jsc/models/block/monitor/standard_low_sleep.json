@@ -1,0 +1,6 @@
+{
+  "parent": "jsc:block/monitor/standard_low",
+  "textures": {
+    "button": "jsc:block/monitor/standard_button_sleep"
+  }
+}

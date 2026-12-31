@@ -114,6 +114,22 @@ public final class CommandGuidePages {
         return kin;
     }
 
+    /**
+     * The same as a system's own {@code man} reads them: without the network appliance's pages on any other system.
+     * The appliance's commands are printed together, in the one entry about the appliance, so a Unix whose word it
+     * shares, {@code install} for one, opened a manual about another machine's prompt; left with no page, its man
+     * prints the command's own instead.
+     */
+    public static List<String> manPagesOf(final Platform platform, final String name) {
+        final List<String> pages = new ArrayList<>();
+        for (final String page : pagesOf(platform, name)) {
+            if (platform == Platform.MC_NET || platformOf(page) != Platform.MC_NET) {
+                pages.add(page);
+            }
+        }
+        return pages;
+    }
+
     /** The id of the page of a command of that family of systems. */
     public static String id(final Platform platform, final String name) {
         return PREFIX + platform.serializedName() + "/" + name;

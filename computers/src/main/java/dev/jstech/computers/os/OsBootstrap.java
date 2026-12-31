@@ -184,7 +184,7 @@ public final class OsBootstrap {
              */
             OsDef.mediaInstalled(rl("frames_12"), OsCapability.FULL_DESKTOP, HardwareEra.EXA, rl("nt"), 32_768,
                     Platform.FRAMES, "Frames 12", Optional.of(rl("frames_12")), SoftwareHouse.MIDSOFT)
-                    .withRam(16_384).withInstaller(InstallerStyle.FRAMES_11).withRank(6),
+                    .withRam(16_384).withInstaller(InstallerStyle.FRAMES_12).withRank(6),
             /*
              * Frames' Itanium editions, which run on the Itanic alone: XP's 64-bit edition and Server 2003 with XP's
              * desktop, Server 2008 with Frames 7's. Each sits where its desktop's edition does in the line, so a
@@ -197,11 +197,12 @@ public final class OsBootstrap {
             OsDef.mediaInstalled(rl("frames_server_2003"), OsCapability.FULL_DESKTOP, HardwareEra.LEGACY, rl("nt"),
                     4_096, Platform.FRAMES, "Frames Server 2003", Optional.of(rl("frames_xp")),
                     SoftwareHouse.MIDSOFT).withRam(256).withInstaller(InstallerStyle.FRAMES_XP).withRank(2)
-                    .withIsas(Isas.IA_64),
+                    .withIsas(Isas.IA_64).withPackages(rl("manage_your_server"))
+                    .withSplash(BootSplash.FRAMES_SERVER_2003),
             OsDef.mediaInstalled(rl("frames_server_2008"), OsCapability.FULL_DESKTOP, HardwareEra.TRANSITION,
                     rl("nt"), 16_384, Platform.FRAMES, "Frames Server 2008", Optional.of(rl("frames_7")),
                     SoftwareHouse.MIDSOFT).withRam(1_024).withInstaller(InstallerStyle.FRAMES_7).withRank(3)
-                    .withIsas(Isas.IA_64),
+                    .withIsas(Isas.IA_64).withPackages(rl("initial_configuration")),
 
             /*
              * Linux distributions: all on the Linux kernel, all boot to a bash TTY until a desktop environment
@@ -210,16 +211,18 @@ public final class OsBootstrap {
              * credited to its own house, the way the machines are credited to their makers.
              * A distribution's own share is its base system at the TTY; the desktop package it installs
              * weighs on top of it (the desktop environments below say how much).
+             * Each runs on the processors its real one was released for at some time: Debian on nearly all of them,
+             * Mint and CachyOS on the x86 alone.
              */
             OsDef.linuxDistro(rl("ubuntu"), 8_192, "Ubuntu", ShellKind.BASH, PackageManagerKind.APT,
-                    InstallMode.GUIDED, SoftwareHouse.AXIOMATIC).withRam(48).withInstaller(InstallerStyle.UBUNTU),
-            // Debian and Fedora had builds for the Itanic, as Debian Circle's and Red Cap's real ones did.
+                    InstallMode.GUIDED, SoftwareHouse.AXIOMATIC).withRam(48).withInstaller(InstallerStyle.UBUNTU)
+                    .withIsas(Isas.X86, Isas.POWERPC, Isas.SPARC_V9, Isas.ARM32, Isas.ARM64),
             OsDef.linuxDistro(rl("debian"), 4_096, "Debian", ShellKind.BASH, PackageManagerKind.APT,
                     InstallMode.GUIDED, SoftwareHouse.DEBIAN_CIRCLE).withRam(24).withInstaller(InstallerStyle.DEBIAN)
-                    .withIsas(Isas.X86, Isas.IA_64),
+                    .withIsas(Isas.X86, Isas.M68K, Isas.POWERPC, Isas.SPARC_V7, Isas.ARM32, Isas.ARM64, Isas.IA_64),
             OsDef.linuxDistro(rl("fedora"), 8_192, "Fedora", ShellKind.BASH, PackageManagerKind.DNF,
                     InstallMode.GUIDED, SoftwareHouse.RED_CAP).withRam(48).withInstaller(InstallerStyle.FEDORA)
-                    .withIsas(Isas.X86, Isas.IA_64),
+                    .withIsas(Isas.X86, Isas.POWERPC, Isas.ARM32, Isas.ARM64, Isas.IA_64),
             /*
              * NixOS (computers/docs/design/operating-systems.md), from the Transition, its real first releases of
              * 2006: immutable and declarative, the whole machine in one file, its generations listed at boot to roll
@@ -227,7 +230,9 @@ public final class OsBootstrap {
              */
             OsDef.terminalSystem(rl("nixos"), rl("linux"), Platform.LINUX, TRANSITION, 6_144, "NixOS",
                     ShellKind.BASH, PackageManagerKind.NIX, InstallMode.GUIDED, SoftwareHouse.NIX_COMMONS)
-                    .withRam(96).withInstaller(InstallerStyle.CALAMARES_NIXOS).withPackages(rl("gnome")),
+                    .withRam(96).withInstaller(InstallerStyle.CALAMARES_NIXOS)
+                    .withPackages(rl("gnome"), rl("vim"))
+                    .withIsas(Isas.X86_64, Isas.ARM64),
             /*
              * CachyOS, from the Advanced: Arch's packages built again for the newer x86-64 levels, which run faster on
              * a processor that has them; KDE Plasma laid down with it, and fish for its shell.
@@ -237,9 +242,11 @@ public final class OsBootstrap {
                     .withRam(96).withInstaller(InstallerStyle.CALAMARES_CACHYOS)
                     .withPackages(rl("kde_plasma"), rl("cachyos_hello")),
             OsDef.linuxDistro(rl("arch"), 2_048, "Arch Linux", ShellKind.ZSH, PackageManagerKind.PACMAN,
-                    InstallMode.LIVE_MANUAL, SoftwareHouse.ARCH_COLLECTIVE).withRam(12),
+                    InstallMode.LIVE_MANUAL, SoftwareHouse.ARCH_COLLECTIVE).withRam(12)
+                    .withIsas(Isas.X86, Isas.ARM32, Isas.ARM64),
             OsDef.linuxDistro(rl("gentoo"), 4_096, "Gentoo", ShellKind.BASH, PackageManagerKind.EMERGE,
-                    InstallMode.SOURCE, SoftwareHouse.GENTOO_FOUNDRY).withRam(12),
+                    InstallMode.SOURCE, SoftwareHouse.GENTOO_FOUNDRY).withRam(12)
+                    .withIsas(Isas.X86, Isas.M68K, Isas.POWERPC, Isas.SPARC_V8, Isas.ARM32, Isas.ARM64, Isas.IA_64),
             /*
              * Linux Mint (computers/docs/design/operating-systems.md): the one distribution that comes up at its
              * desktop, from the Standard (the era of Cinnamon) on, because its installer lays Cinnamon down with
@@ -259,7 +266,8 @@ public final class OsBootstrap {
             OsDef.terminalSystem(rl("freebsd"), rl("freebsd"), Platform.FREEBSD, HardwareEra.LEGACY, 2_048,
                     "FreeBSD", ShellKind.SH, PackageManagerKind.PKG, InstallMode.GUIDED,
                     SoftwareHouse.DAEMON_FOUNDATION)
-                    .withRam(16).withInstaller(InstallerStyle.BSD_INSTALL),
+                    .withRam(16).withInstaller(InstallerStyle.BSD_INSTALL)
+                    .withIsas(Isas.X86, Isas.POWERPC, Isas.SPARC_V9, Isas.ARM32, Isas.ARM64, Isas.IA_64),
             /*
              * OpenBSD (computers/docs/design/operating-systems.md): the proactively secure Unix, at 7.5 and no
              * other, from the Legacy. The smallest of the Unixes that take packages, at its terminal until a
@@ -268,7 +276,8 @@ public final class OsBootstrap {
             OsDef.terminalSystem(rl("openbsd"), rl("openbsd"), Platform.OPENBSD, HardwareEra.LEGACY, 1_024,
                     "OpenBSD", ShellKind.KSH, PackageManagerKind.PKG_ADD, InstallMode.GUIDED,
                     SoftwareHouse.BLOWFISH_PROJECT)
-                    .withRam(12).withInstaller(InstallerStyle.OPENBSD),
+                    .withRam(12).withInstaller(InstallerStyle.OPENBSD)
+                    .withIsas(Isas.X86, Isas.M68K, Isas.POWERPC, Isas.SPARC_V7, Isas.ARM32, Isas.ARM64),
             /*
              * NetBSD (computers/docs/design/operating-systems.md): in the Legacy like the other BSDs, and "of course it
              * runs NetBSD": one medium with a port for every instruction set the mod has, the installer finding the
@@ -332,7 +341,7 @@ public final class OsBootstrap {
              */
             OsDef.terminalSystem(rl("nonstop_os"), rl("nsk"), Platform.NONSTOP, TRANSITION, 8_192,
                     "NonStop OS J06.14", ShellKind.TACL, PackageManagerKind.NONE, InstallMode.GUIDED,
-                    SoftwareHouse.PAKARD).withRam(1_024).withIsas(Isas.IA_64),
+                    SoftwareHouse.PAKARD).withRam(1_024).withInstaller(InstallerStyle.NONSTOP).withIsas(Isas.IA_64),
             /*
              * UNIX System V: the one system of the first age that runs several programs at once, in ten
              * megabytes of disk and two of memory. It has no Mirror to install from, only media, which is the
@@ -383,11 +392,11 @@ public final class OsBootstrap {
              * same apps as the Droidix phones and tablets, from the one Droidix Store, on the Exa's ARM and x86 alike.
              */
             OsDef.desktopSystem(rl("droidix"), rl("linux"), Platform.DROIDIX, HardwareEra.EXA, 16_384, "Droidix",
-                            ShellKind.SH, PackageManagerKind.NONE, SoftwareHouse.DOODLE)
-                    .withRam(4_096).withInstaller(InstallerStyle.PLAIN).withIsas(Isas.ARM64, Isas.X86_64)
+                            ShellKind.SH, PackageManagerKind.DROIDIX_STORE, SoftwareHouse.DOODLE)
+                    .withRam(4_096).withInstaller(InstallerStyle.DROIDIX).withIsas(Isas.ARM64, Isas.X86_64)
                     .withSplash(BootSplash.DROIDIX)
-                    // Chromo is its house's browser, laid down with the system as any phone of it has it.
-                    .withPackages(rl("chromo")),
+                    // Its house's browser, the Messenger and the wallet, laid down with it as any phone of it has them.
+                    .withPackages(rl("chromo"), rl("messenger"), rl("crypto_wallet")),
             /*
              * ChromoOS, Doodle's light system for small notebooks and, as ChromoOS Flex, for any PC
              * (computers/docs/design/operating-systems.md): from the Standard, on x86-64 and ARM64 alike, a desktop of
@@ -446,6 +455,10 @@ public final class OsBootstrap {
      */
     private static final Set<Platform> LATER_DESKTOPS = Set.of(Platform.FRAMES, Platform.LINUX, Platform.FREEBSD,
             Platform.OPENBSD, Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX, Platform.QUINCE);
+    /** The same with Droidix, whose Store has the player of songs. */
+    private static final Set<Platform> LATER_DESKTOPS_AND_DROIDIX = Set.of(Platform.FRAMES, Platform.LINUX,
+            Platform.FREEBSD, Platform.OPENBSD, Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX, Platform.QUINCE,
+            Platform.DROIDIX);
     private static final Set<Platform> LINUX_ONLY = Set.of(Platform.LINUX);
     /**
      * Where CDE runs: on UNIX, Solarix and PK-UX, the Unix workstations it was written for, and on the BSDs and the
@@ -475,6 +488,9 @@ public final class OsBootstrap {
             Platform.OPENBSD, Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX, Platform.QUINCE);
     /** Where the disk tool that repairs runs: the Frames' Defrag, and Quince's Disk First Aid and Disk Utility. */
     private static final Set<Platform> FRAMES_AND_QUINCE = Set.of(Platform.FRAMES, Platform.QUINCE);
+    /** Where Mosaik is: the Frames, the Quince System, and the X11 desktops it was born on, a Sun's and NetBSD's. */
+    private static final Set<Platform> MOSAIK_SYSTEMS = Set.of(Platform.FRAMES, Platform.QUINCE, Platform.SOLARIX,
+            Platform.NETBSD);
     /** What only Quince's own systems run: its viewer, its music, its browser, its store and its server tool. */
     private static final Set<Platform> QUINCE_ONLY = Set.of(Platform.QUINCE);
     /** Where Netscope and Fireferret ran: the Frames, the Unix systems, the Linux desktops, the Quince. */
@@ -513,7 +529,7 @@ public final class OsBootstrap {
     private static final List<ResourceLocation> FRAMES_APPS = List.of(
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("device_manager"), rl("help_viewer"),
-            rl("defrag"), rl("disk_management"), rl("media_player"), rl("frames_services"),
+            rl("defrag"), rl("disk_management"), rl("media_player"), rl("frames_services"), rl("event_viewer"),
             rl("dial_up_networking"), rl("internet_expedition"), rl("remote_desktop_connection"));
     /** Frames 95's, with its Printers folder and Netscope Navigator. */
     private static final List<ResourceLocation> FRAMES_95_APPS = List.of(
@@ -526,7 +542,7 @@ public final class OsBootstrap {
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("megashell"), rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("device_manager"),
             rl("help_viewer"), rl("defrag"), rl("disk_management"), rl("media_player"), rl("frames_firewall"),
-            rl("frames_services"), rl("remote_desktop_connection"));
+            rl("frames_services"), rl("event_viewer"), rl("remote_desktop_connection"));
     /** Frames 7's, with Fireferret. */
     private static final List<ResourceLocation> FRAMES_7_APPS = plus(MEGASHELL_FRAMES_APPS, rl("fireferret"));
     /** Frames 10's to 12's, with Ledge. */
@@ -537,7 +553,7 @@ public final class OsBootstrap {
      * real ones are.
      */
     private static final Set<ResourceLocation> FRAMES_TOOLS = Set.of(rl("defrag"), rl("disk_management"),
-            rl("media_player"), rl("printers"), rl("frames_firewall"), rl("frames_services"),
+            rl("media_player"), rl("printers"), rl("frames_firewall"), rl("frames_services"), rl("event_viewer"),
             rl("dial_up_networking"));
 
     /**
@@ -556,11 +572,11 @@ public final class OsBootstrap {
 
     /** OpenWindows' DeskSet: the File Manager, the Command Tool, the Text Editor, the Calculator and Properties. */
     private static final List<ResourceLocation> OPENWINDOWS_APPS = List.of(rl("files"), rl("command_prompt"),
-            rl("editor"), rl("calculator"), rl("settings"), rl("help_viewer"));
+            rl("editor"), rl("calculator"), rl("settings"), rl("help_viewer"), rl("mosaik"));
 
-    /** What CTWM brings up on NetBSD: xterm, top, xedit, xcalc and xman, X's own clients. */
+    /** What CTWM brings up on NetBSD: xterm, top, xedit, xcalc and xman, X's own clients, and Mosaik. */
     private static final List<ResourceLocation> CTWM_APPS = List.of(rl("command_prompt"), rl("system_monitor"),
-            rl("editor"), rl("calculator"), rl("help_viewer"));
+            rl("editor"), rl("calculator"), rl("help_viewer"), rl("mosaik"));
 
     /**
      * What Droidix on the PC comes with: the Store's apps of the network, the files, the settings, its own, and its
@@ -568,7 +584,7 @@ public final class OsBootstrap {
      */
     private static final List<ResourceLocation> DROIDIX_APPS = List.of(rl("network"), rl("files"), rl("settings"),
             rl("calculator"), rl("messenger"), rl("crypto_wallet"), rl("your_phone"), rl("help_viewer"),
-            rl("chromo"));
+            rl("chromo"), rl("editor"), rl("media_player"), rl("droidix_store"), rl("droidix_network"));
 
     /**
      * What ChromoOS comes with: Chromo, Files, Messenger, the Calculator, the network, the notes, the wallet, Settings,
@@ -583,8 +599,8 @@ public final class OsBootstrap {
     /** What CDE bundles: the same, its Workstation Info, which no other desktop has, its Audio and Netscope. */
     private static final List<ResourceLocation> CDE_APPS = List.of(
             rl("network"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
-            rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("workstation_info"),
-            rl("help_viewer"), rl("media_player"), rl("netscope"), rl("vnc_viewer"));
+            rl("system_monitor"), rl("task_manager"), rl("calculator"), rl("network_manager"),
+            rl("workstation_info"), rl("help_viewer"), rl("media_player"), rl("netscope"), rl("vnc_viewer"));
 
     /**
      * What the Quince System bundles: the Seeker, TextPad, the Calculator, its Control Panels, its About box, the
@@ -608,22 +624,22 @@ public final class OsBootstrap {
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("preview"), rl("qtunes"),
             rl("safaro"), rl("quince_store"), rl("help_viewer"), rl("defrag"), rl("media_player"),
-            rl("system_profiler"), rl("screen_sharing"));
+            rl("system_profiler"), rl("quince_console"), rl("screen_sharing"));
 
     /** What Quince OS X Server bundles: Quince OS X's, and Server Admin for the services it runs. */
     private static final List<ResourceLocation> QUINCE_SERVER_APPS = List.of(
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("preview"), rl("qtunes"),
             rl("safaro"), rl("quince_store"), rl("help_viewer"), rl("defrag"), rl("server_admin"),
-            rl("media_player"), rl("system_profiler"), rl("screen_sharing"));
+            rl("media_player"), rl("system_profiler"), rl("quince_console"), rl("screen_sharing"));
 
     private static final Map<ResourceLocation, TextKey> QUINCE_CLASSIC_NAMES = Map.of(
-            rl("files"), DesktopNames.QUINCE_FILES, rl("editor"), DesktopNames.QUINCE_EDITOR,
+            rl("files"), DesktopNames.QUINCE_FILES, rl("editor"), DesktopNames.QUINCE_SIMPLE_TEXT,
             rl("settings"), DesktopNames.QUINCE_CONTROL_PANELS, rl("this_pc"), DesktopNames.QUINCE_ABOUT,
             rl("help_viewer"), DesktopNames.QUINCE_HELP_CENTER, rl("media_player"), DesktopNames.QUINCE_MEDIA_PLAYER);
 
     private static final Map<ResourceLocation, TextKey> QUINCE_OS_9_NAMES = Map.of(
-            rl("files"), DesktopNames.QUINCE_FILES, rl("editor"), DesktopNames.QUINCE_EDITOR,
+            rl("files"), DesktopNames.QUINCE_FILES, rl("editor"), DesktopNames.QUINCE_SIMPLE_TEXT,
             rl("settings"), DesktopNames.QUINCE_CONTROL_PANELS, rl("this_pc"), DesktopNames.QUINCE_ABOUT,
             rl("help_viewer"), DesktopNames.QUINCE_HELP_CENTER, rl("defrag"), DesktopNames.QUINCE_DISK_FIRST_AID,
             rl("media_player"), DesktopNames.QUINCE_MEDIA_PLAYER);
@@ -648,50 +664,61 @@ public final class OsBootstrap {
             // Frames 95 and XP call the machine My Computer.
             new DesktopEnvironmentDef(rl("frames_95"), "Frames 95", PanelStyle.FRAMES_95, FRAMES_95_APPS,
                     Map.of(rl("device_manager"), DesktopNames.FRAMES_95_SYSTEM, rl("help_viewer"),
-                            DesktopNames.FRAMES_95_HELP, rl("this_pc"), DesktopNames.MY_COMPUTER),
-                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+                            DesktopNames.FRAMES_95_HELP, rl("this_pc"), DesktopNames.MY_COMPUTER, rl("editor"),
+                            DesktopNames.NOTEPAD, rl("command_prompt"), DesktopNames.FRAMES_95_PROMPT, rl("settings"),
+                            DesktopNames.FRAMES_7_CONTROL_PANEL), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             new DesktopEnvironmentDef(rl("frames_xp"), "Frames XP", PanelStyle.FRAMES_XP, FRAMES_APPS, Map.of(
                     rl("help_viewer"), DesktopNames.FRAMES_XP_HELP, rl("media_player"),
-                    DesktopNames.FRAMES_MEDIA_PLAYER, rl("this_pc"), DesktopNames.MY_COMPUTER),
-                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+                    DesktopNames.FRAMES_MEDIA_PLAYER, rl("this_pc"), DesktopNames.MY_COMPUTER, rl("editor"),
+                    DesktopNames.NOTEPAD, rl("settings"), DesktopNames.FRAMES_7_CONTROL_PANEL), SoftwareHouse.MIDSOFT,
+                    FRAMES_TOOLS),
             // Frames 7 calls the machine Computer, and keeps its settings in a Control Panel of categories.
             new DesktopEnvironmentDef(rl("frames_7"), "Frames 7", PanelStyle.FRAMES_7, FRAMES_7_APPS, Map.of(
                     rl("this_pc"), DesktopNames.FRAMES_7_COMPUTER, rl("settings"), DesktopNames.FRAMES_7_CONTROL_PANEL,
                     rl("help_viewer"), DesktopNames.FRAMES_7_HELP, rl("media_player"),
-                    DesktopNames.FRAMES_MEDIA_PLAYER), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+                    DesktopNames.FRAMES_MEDIA_PLAYER, rl("editor"), DesktopNames.NOTEPAD), SoftwareHouse.MIDSOFT,
+                    FRAMES_TOOLS),
             /*
              * Frames 10 named its file manager after what it explores, and the machine This PC, as 11 still does; both
              * call their Defrag Optimize Drives.
              */
             new DesktopEnvironmentDef(rl("frames_10"), "Frames 10", PanelStyle.FRAMES_10, LEDGE_FRAMES_APPS, Map.of(
                     rl("files"), DesktopNames.FILE_EXPLORER, rl("help_viewer"), DesktopNames.GET_HELP,
-                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES, rl("media_player"), DesktopNames.FRAMES_MEDIA_PLAYER),
-                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES, rl("media_player"), DesktopNames.FRAMES_MEDIA_PLAYER,
+                    rl("editor"), DesktopNames.NOTEPAD), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             new DesktopEnvironmentDef(rl("frames_11"), "Frames 11", PanelStyle.FRAMES_11, LEDGE_FRAMES_APPS, Map.of(
                     rl("files"), DesktopNames.FILE_EXPLORER, rl("help_viewer"), DesktopNames.GET_HELP,
-                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES, rl("editor"), DesktopNames.NOTEPAD),
+                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             // Frames 12 is drawn in the shell of 11, which it keeps; Autopilot in its taskbar is its own.
             new DesktopEnvironmentDef(rl("frames_12"), "Frames 12", PanelStyle.FRAMES_11, LEDGE_FRAMES_APPS, Map.of(
                     rl("files"), DesktopNames.FILE_EXPLORER, rl("help_viewer"), DesktopNames.GET_HELP,
-                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
-            new DesktopEnvironmentDef(rl("kde_plasma"), "KDE Plasma", PanelStyle.KDE, KDE_APPS, Map.of(
-                    rl("files"), DesktopNames.KDE_FILES, rl("editor"), DesktopNames.KDE_EDITOR,
-                    rl("command_prompt"), DesktopNames.KDE_TERMINAL, rl("calculator"), DesktopNames.KDE_CALCULATOR,
-                    rl("system_monitor"), DesktopNames.KDE_MONITOR, rl("settings"), DesktopNames.KDE_SETTINGS,
-                    rl("this_pc"), DesktopNames.KDE_THIS_PC, rl("help_viewer"), DesktopNames.KDE_HELP,
-                    rl("media_player"), DesktopNames.KDE_MEDIA_PLAYER, rl("disks"), DesktopNames.KDE_DISKS),
+                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES, rl("editor"), DesktopNames.NOTEPAD),
+                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+            new DesktopEnvironmentDef(rl("kde_plasma"), "KDE Plasma", PanelStyle.KDE, KDE_APPS, Map.ofEntries(
+                    Map.entry(rl("files"), DesktopNames.KDE_FILES), Map.entry(rl("editor"), DesktopNames.KDE_EDITOR),
+                    Map.entry(rl("command_prompt"), DesktopNames.KDE_TERMINAL),
+                    Map.entry(rl("calculator"), DesktopNames.KDE_CALCULATOR),
+                    Map.entry(rl("system_monitor"), DesktopNames.KDE_MONITOR),
+                    Map.entry(rl("task_manager"), DesktopNames.KDE_PROCESSES),
+                    Map.entry(rl("settings"), DesktopNames.KDE_SETTINGS),
+                    Map.entry(rl("this_pc"), DesktopNames.KDE_THIS_PC),
+                    Map.entry(rl("help_viewer"), DesktopNames.KDE_HELP),
+                    Map.entry(rl("media_player"), DesktopNames.KDE_MEDIA_PLAYER),
+                    Map.entry(rl("disks"), DesktopNames.KDE_DISKS)),
                     SoftwareHouse.KDE_GUILD, MEDIA_IN_MENU),
             new DesktopEnvironmentDef(rl("gnome"), "GNOME", PanelStyle.GNOME, GNOME_APPS, Map.of(
                     rl("files"), DesktopNames.GNOME_FILES, rl("editor"), DesktopNames.GNOME_EDITOR,
                     rl("command_prompt"), DesktopNames.GNOME_TERMINAL, rl("calculator"), DesktopNames.GNOME_CALCULATOR,
                     rl("system_monitor"), DesktopNames.GNOME_MONITOR, rl("settings"), DesktopNames.GNOME_SETTINGS,
-                    rl("this_pc"), DesktopNames.GNOME_THIS_PC, rl("media_player"), DesktopNames.GNOME_MEDIA_PLAYER),
+                    rl("this_pc"), DesktopNames.GNOME_THIS_PC, rl("media_player"), DesktopNames.GNOME_MEDIA_PLAYER,
+                    rl("task_manager"), DesktopNames.PROCESSES),
                     SoftwareHouse.GNOME_TRUST, MEDIA_IN_MENU),
             new DesktopEnvironmentDef(rl("cinnamon"), "Cinnamon", PanelStyle.CINNAMON, BUILTIN_APPS, Map.of(
                     rl("files"), DesktopNames.CINNAMON_FILES, rl("editor"), DesktopNames.CINNAMON_EDITOR,
                     rl("command_prompt"), DesktopNames.CINNAMON_TERMINAL,
                     rl("calculator"), DesktopNames.CINNAMON_CALCULATOR,
-                    rl("system_monitor"), DesktopNames.CINNAMON_MONITOR,
+                    rl("system_monitor"), DesktopNames.CINNAMON_MONITOR, rl("task_manager"), DesktopNames.PROCESSES,
                     rl("settings"), DesktopNames.CINNAMON_SETTINGS, rl("this_pc"), DesktopNames.CINNAMON_THIS_PC,
                     rl("media_player"), DesktopNames.CINNAMON_MEDIA_PLAYER),
                     SoftwareHouse.SPEARMINT, MINT_TOOLS),
@@ -703,24 +730,32 @@ public final class OsBootstrap {
             new DesktopEnvironmentDef(rl("cde"), "CDE", PanelStyle.CDE, CDE_APPS, Map.of(
                     rl("files"), DesktopNames.CDE_FILES, rl("editor"), DesktopNames.CDE_EDITOR,
                     rl("command_prompt"), DesktopNames.CDE_TERMINAL, rl("calculator"), DesktopNames.CDE_CALCULATOR,
-                    rl("system_monitor"), DesktopNames.CDE_MONITOR, rl("settings"), DesktopNames.CDE_SETTINGS,
+                    rl("system_monitor"), DesktopNames.CDE_MONITOR, rl("task_manager"), DesktopNames.CDE_PROCESSES,
+                    rl("settings"), DesktopNames.CDE_SETTINGS,
                     rl("help_viewer"), DesktopNames.CDE_HELP, rl("media_player"), DesktopNames.CDE_MEDIA_PLAYER),
                     SoftwareHouse.OPEN_DESK_CONSORTIUM, MEDIA_IN_MENU),
             // OpenWindows on Solarix 2: OPEN LOOK's desk, its DeskSet named as Sun named it.
             new DesktopEnvironmentDef(rl("openwindows"), "OpenWindows", PanelStyle.OPEN_LOOK, OPENWINDOWS_APPS,
                     Map.of(rl("files"), DesktopNames.OW_FILES, rl("command_prompt"), DesktopNames.OW_TERMINAL,
                             rl("editor"), DesktopNames.OW_EDITOR, rl("calculator"), DesktopNames.OW_CALCULATOR,
-                            rl("settings"), DesktopNames.OW_SETTINGS, rl("help_viewer"), DesktopNames.OW_HELP),
+                            rl("settings"), DesktopNames.OW_SETTINGS, rl("help_viewer"), DesktopNames.OW_HELP,
+                            rl("task_manager"), DesktopNames.OW_PROCESSES),
                     SoftwareHouse.SUN_MESOSYSTEMS, Set.copyOf(OPENWINDOWS_APPS)),
             // CTWM on NetBSD: X's clients under its window manager.
             new DesktopEnvironmentDef(rl("ctwm"), "CTWM", PanelStyle.CTWM, CTWM_APPS,
                     Map.of(rl("command_prompt"), DesktopNames.CTWM_TERMINAL, rl("system_monitor"),
                             DesktopNames.CTWM_MONITOR, rl("editor"), DesktopNames.CTWM_EDITOR, rl("calculator"),
-                            DesktopNames.CTWM_CALCULATOR, rl("help_viewer"), DesktopNames.CTWM_HELP),
+                            DesktopNames.CTWM_CALCULATOR, rl("help_viewer"), DesktopNames.CTWM_HELP,
+                            rl("task_manager"), DesktopNames.PROCESSES),
                     SoftwareHouse.FLAGSTAFF_FOUNDATION, Set.copyOf(CTWM_APPS)),
             // Droidix on the PC: its shelf and launcher, with the Droidix Store's apps a PC has.
             new DesktopEnvironmentDef(rl("droidix"), "Droidix", PanelStyle.DROIDIX, DROIDIX_APPS,
-                    Map.of(rl("help_viewer"), DesktopNames.DROIDIX_HELP),
+                    Map.of(rl("help_viewer"), DesktopNames.DROIDIX_HELP, rl("editor"), DesktopNames.DROIDIX_EDITOR,
+                            rl("media_player"), DesktopNames.DROIDIX_MEDIA_PLAYER, rl("network"),
+                            DesktopNames.DROIDIX_ITEMS, rl("crypto_wallet"), DesktopNames.DROIDIX_WALLET,
+                            rl("messenger"), DesktopNames.DROIDIX_MESSENGER, rl("chromo"),
+                            DesktopNames.DROIDIX_CHROMO, rl("droidix_store"), DesktopNames.DROIDIX_STORE,
+                            rl("droidix_network"), DesktopNames.DROIDIX_NETWORK),
                     SoftwareHouse.DOODLE, Set.copyOf(DROIDIX_APPS)),
             // ChromoOS keeps no app on its wallpaper: they are on the shelf and in the launcher.
             new DesktopEnvironmentDef(rl("chromo_os"), "ChromoOS", PanelStyle.CHROMO, CHROMO_APPS, Map.of(
@@ -854,6 +889,11 @@ public final class OsBootstrap {
                     .named("Services").described("The services the computer runs, the system's and those installed"
                             + " with sc: start, stop and restart them, and set how each starts.")
                     .withHouse(SoftwareHouse.MIDSOFT),
+            // Frames' Event Viewer, from Frames XP on, as eventvwr opens it.
+            ProgramSpec.of(rl("event_viewer"), "eventvwr", true, FRAMES_ONLY, 0, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Event Viewer").described("What the system wrote down: each start, why the computer went"
+                            + " down, its services, the programs installed and who came in over the network.")
+                    .withHouse(SoftwareHouse.MIDSOFT),
             /*
              * CDE's own answer to "what is this machine": who is at it, the system and the hardware. Only CDE
              * bundles it, on every system CDE stands on; the command is named the way CDE named its tools.
@@ -877,7 +917,7 @@ public final class OsBootstrap {
                     .named("Settings").described("Change how this computer looks and behaves."),
             ProgramSpec.of(rl("files"), "files", true, DESKTOPS_AND_DROIDIX, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Files").described("Browse, open and organise the files on this computer's disks."),
-            ProgramSpec.of(rl("editor"), "editor", true, DESKTOPS, 0, ProgramKind.APP, 0, HostScope.ANY)
+            ProgramSpec.of(rl("editor"), "editor", true, DESKTOPS_AND_DROIDIX, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Editor").described("Write and edit text files."),
             /*
              * The Command Prompt ships with every computer that has somewhere to put it: a terminal on MC-DOS,
@@ -1045,8 +1085,8 @@ public final class OsBootstrap {
                     .named("System Monitor").described("Live load, memory and running work on this machine."),
             ProgramSpec.of(rl("calculator"), "calc", true, DESKTOPS_AND_DROIDIX, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Calculator").described("A calculator."),
-            // The Network Manager is pre-installed but exclusive to the Mainframe, and needs Frames XP or newer.
-            ProgramSpec.of(rl("network_manager"), "netmgr", true, DESKTOPS, 0, ProgramKind.APP, 2, HostScope.MAINFRAME)
+            // The Network Manager comes with every desktop, and only on the Mainframe.
+            ProgramSpec.of(rl("network_manager"), "netmgr", true, DESKTOPS, 0, ProgramKind.APP, 0, HostScope.MAINFRAME)
                     .named("Network Manager")
                     .described("The Mainframe's control room: nodes, storage and operations across the network.")
                     .withHouse(SoftwareHouse.JSC),
@@ -1076,7 +1116,8 @@ public final class OsBootstrap {
              * its image sequences, the mod's video: a folder of pictures shown in the order of their names
              * (computers/docs/design/programs.md).
              */
-            ProgramSpec.of(rl("media_player"), "media", true, DESKTOPS, 0, ProgramKind.APP, 0, HostScope.ANY)
+            ProgramSpec.of(rl("media_player"), "media", true, DESKTOPS_AND_DROIDIX, 0, ProgramKind.APP, 0,
+                            HostScope.ANY)
                     .named("Media Player")
                     .described("Plays the songs on this computer, and a folder of pictures as a film.")
                     .withRam(8),
@@ -1097,28 +1138,32 @@ public final class OsBootstrap {
                     .named("Quince System Profiler")
                     .described("The computer, its processor and speed, AltiVec and its memory.")
                     .withHouse(SoftwareHouse.QUINCE),
+            ProgramSpec.of(rl("quince_console"), "console", true, QUINCE_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Console").described("What the system wrote down, from this startup and the ones before"
+                            + " it: why the computer went down, its services and its programs.")
+                    .withHouse(SoftwareHouse.QUINCE),
             // The browsers of the eras, each bundled where its real one shipped (computers/docs/design/internet.md).
-            ProgramSpec.of(rl("mosaik"), "mosaik", true, FRAMES_AND_QUINCE, 2, ProgramKind.APP, 0, HostScope.ANY)
+            ProgramSpec.of(rl("mosaik"), "mosaik", true, MOSAIK_SYSTEMS, 2, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Mosaik").described("Browse the World Wide Web: pages of words and links, on a grey page.")
                     .withEra(VINTAGE).withHouse(SoftwareHouse.SUPERCRAFTING_CENTER).withRam(2),
             ProgramSpec.of(rl("netscope"), "netscape", true, BROWSER_SYSTEMS, 8, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Netscope Navigator").described("Browse the web, its sites and its secure pages.")
                     .withEra(LEGACY).withHouse(SoftwareHouse.NETSCOPE).withRam(12),
-            ProgramSpec.of(rl("internet_expedition"), "iexplore", true, FRAMES_ONLY, 10, ProgramKind.APP, 0,
-                            HostScope.ANY)
+            ProgramSpec.of(rl("internet_expedition"), "expedition", true, FRAMES_ONLY, 10, ProgramKind.APP,
+                            0, HostScope.ANY)
                     .named("Internet Expedition").described("Browse the web, the Midsoft Network its start.")
                     .withEra(LEGACY).withHouse(SoftwareHouse.MIDSOFT).withRam(16),
-            ProgramSpec.of(rl("fireferret"), "firefox", true, BROWSER_SYSTEMS, 30, ProgramKind.APP, 0,
+            ProgramSpec.of(rl("fireferret"), "fireferret", true, BROWSER_SYSTEMS, 30, ProgramKind.APP, 0,
                             HostScope.ANY)
                     .named("Fireferret").described("Browse the web in tabs.")
                     .withEra(TRANSITION).withHouse(SoftwareHouse.FIREFERRET_FOUNDATION).withRam(48),
-            ProgramSpec.of(rl("chromo"), "chrome", false, CHROMO_SYSTEMS, 120, ProgramKind.APP, 0, HostScope.ANY)
+            ProgramSpec.of(rl("chromo"), "chromo", false, CHROMO_SYSTEMS, 120, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Chromo").described("Browse the web, fast, a tab to each site.")
                     .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.DOODLE).withRam(96),
-            ProgramSpec.of(rl("safaro"), "safari", true, QUINCE_ONLY, 40, ProgramKind.APP, 0, HostScope.ANY)
+            ProgramSpec.of(rl("safaro"), "safaro", true, QUINCE_ONLY, 40, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Safaro").described("Browse the web, the address in the middle of the toolbar.")
                     .withEra(TRANSITION).withHouse(SoftwareHouse.QUINCE).withRam(40),
-            ProgramSpec.of(rl("ledge"), "msedge", true, FRAMES_ONLY, 150, ProgramKind.APP, 0, HostScope.ANY)
+            ProgramSpec.of(rl("ledge"), "ledge", true, FRAMES_ONLY, 150, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Ledge").described("Browse the web, Midsoft's browser of today.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.MIDSOFT).withRam(96),
             /*
@@ -1167,6 +1212,16 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("quince_store"), "store", true, QUINCE_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Quince Store").described("Get the programs the network's Mirror serves, all for free.")
                     .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.QUINCE),
+            // The Droidix Store on a PC: the apps the network's Mirror serves it, as its phones' store does theirs.
+            ProgramSpec.of(rl("droidix_store"), "droidix-store", true, Set.of(Platform.DROIDIX), 0, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("Droidix Store").described("Get the apps the network's Mirror serves, all for free.")
+                    .withMinEra(HardwareEra.EXA).withEra(HardwareEra.EXA).withHouse(SoftwareHouse.DOODLE),
+            // And its Network: every machine of the network and how busy it is, from any PC on it.
+            ProgramSpec.of(rl("droidix_network"), "droidix-network", true, Set.of(Platform.DROIDIX), 0,
+                            ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Droidix Network").described("Every machine of the network: which are up, and how busy.")
+                    .withMinEra(HardwareEra.EXA).withEra(HardwareEra.EXA).withHouse(SoftwareHouse.DOODLE),
             ProgramSpec.of(rl("server_admin"), "serveradmin", true, QUINCE_ONLY, 0, ProgramKind.APP, 0,
                             HostScope.MAINFRAME)
                     .named("Server Admin").described("Start and stop the services this Mainframe runs.")
@@ -1198,6 +1253,16 @@ public final class OsBootstrap {
                             HostScope.ANY)
                     .named("CachyOS Hello").described("Keep CachyOS up to date, and find your way around it.")
                     .withEra(ADVANCED).withHouse(SoftwareHouse.CACHY_WORKS),
+            // What the two Frames servers open on, each laid down with its own.
+            ProgramSpec.of(rl("manage_your_server"), "mys", true, FRAMES_ONLY, 2, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Manage Your Server")
+                    .described("What this server does for the network, and the way to look after each of it.")
+                    .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.MIDSOFT),
+            ProgramSpec.of(rl("initial_configuration"), "oobe", true, FRAMES_ONLY, 2, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("Initial Configuration Tasks")
+                    .described("What to set on a new server, beside how it is set now.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.MIDSOFT),
             // Calamares, the installer NixOS's and CachyOS's live desktops offer, opening over the session as Mint's.
             ProgramSpec.of(rl("calamares"), "calamares", true, LINUX_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Installer").described("Install the system on this computer's disk.")
@@ -1289,6 +1354,41 @@ public final class OsBootstrap {
                     .described("Explain NextgreIQL's plans, watch what each step takes, and tune its planner.")
                     .withMinEra(LEGACY).withEra(STANDARD).withHouse(SoftwareHouse.NEXTGRE).withRam(96)
                     .requiring(ProgramRequirement.engine(rl("nextgreiql"), "7.0")),
+            ProgramSpec.of(rl("youriql_workbench"), "youriql-workbench", false, DESKTOPS, 112, ProgramKind.APP, 2,
+                            HostScope.ANY)
+                    .named("YourIQL Workbench")
+                    .described("Query YourIQL, change its rows in the grid, and draw a schema's tables as a model to"
+                            + " send to the server.")
+                    .withMinEra(TRANSITION).withEra(STANDARD).withHouse(SoftwareHouse.PROPHET).withRam(128)
+                    .requiring(ProgramRequirement.engine(rl("youriql"), "5.0")),
+            // The program of diagrams: what a factory makes, a database, a network, a server room, jobs and classes.
+            ProgramSpec.of(rl("visual_paradox"), "paradox", false, DESKTOPS, 96, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Visual Paradox")
+                    .described("Draw what you want made and how fast, and have the machines counted and loaded; draw"
+                            + " databases, networks, server rooms, automation and programs too.")
+                    .withMinEra(LEGACY).withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(96),
+            // What moves in the world: Create's contraptions and trains, Create Aeronautics' ships, the Core's own.
+            ProgramSpec.of(rl("contraption_manager"), "contraptions", false, DESKTOPS, 72, ProgramKind.APP, 2,
+                            HostScope.ANY)
+                    .named("Contraption Manager")
+                    .described("Find every ship, train and crane your network reaches, see what is aboard, and work"
+                            + " it from a panel with rules of its own.")
+                    .withMinEra(LEGACY).withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(64),
+            // The benchmarks, one for each age: MC-DOS's index, Frames' four games, and every desktop's scores after.
+            ProgramSpec.of(rl("morton_sysinfo"), "si", false, DOS_AND_FRAMES, 2, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Morton SysInfo")
+                    .described("Shows what the machine is and how many times an IMB PC XT, and whether its clock"
+                            + " holds.")
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.MORTON).withRam(1),
+            ProgramSpec.of(rl("threedmarc"), "3dmarc", false, FRAMES_ONLY, 90, ProgramKind.APP, 1, HostScope.ANY)
+                    .named("3DMarc 2001")
+                    .described("Plays four games as fast as the graphics card draws them, and scores it.")
+                    .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.FUTUREMARC).withRam(48),
+            ProgramSpec.of(rl("nerdbench"), "nerdbench", false, DESKTOPS, 140, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Nerdbench 6")
+                    .described("Scores the processor and the graphics against the same machine at its own settings,"
+                            + " and tells with a stress test whether an overclock holds.")
+                    .withMinEra(TRANSITION).withEra(STANDARD).withHouse(SoftwareHouse.GIBBON_LABS).withRam(96),
             // The Crafting Manager installs only on a Crafting Computer -> Frames XP or newer.
             ProgramSpec.of(rl("crafting_manager"), "craftmgr", false, DESKTOPS, 128, ProgramKind.APP, 2,
                             HostScope.CRAFTING_COMPUTER)
@@ -1318,7 +1418,8 @@ public final class OsBootstrap {
                     .withEra(STANDARD).withHouse(SoftwareHouse.JSC).withRam(96),
             // The supercomputer's uses (servers-and-racks.md): the world's weather worked out ahead, on any desktop of
             // Frames 7 and later; the Seismic Viewer the same; Slurry, the job queue a supercomputer's nodes run.
-            ProgramSpec.of(rl("weather"), "weather", false, DESKTOPS, 24, ProgramKind.APP, 3, HostScope.ANY)
+            ProgramSpec.of(rl("weather"), "weather", false, DESKTOPS_AND_DROIDIX, 24, ProgramKind.APP, 3,
+                            HostScope.ANY)
                     .named("Weather")
                     .described("The world's weather days ahead, each spell with how sure it is: as far as the"
                             + " computer that works it out sees.")
@@ -1389,7 +1490,7 @@ public final class OsBootstrap {
                     .named("Paint").described("Draw a picture, and hang it on the desktop.")
                     .withEra(LEGACY).withHouse(SoftwareHouse.BELLWETHER_LABS).withRam(32),
             // Soundfoundry: the music player, in a skin of its own that looks the same on any desktop of its age.
-            ProgramSpec.of(rl("soundfoundry"), "soundfoundry", false, LATER_DESKTOPS, 4, ProgramKind.APP, 0,
+            ProgramSpec.of(rl("soundfoundry"), "soundfoundry", false, LATER_DESKTOPS_AND_DROIDIX, 4, ProgramKind.APP, 0,
                             HostScope.ANY)
                     .named("Soundfoundry")
                     .described("Play the songs on this computer, and bring more from your own.")
@@ -1408,12 +1509,13 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("messenger_service"), "msgsvc", false, ALL_PLATFORMS, 48, ProgramKind.SERVICE, 2,
                             HostScope.SERVER)
                     .named("Messenger Service")
-                    .described("Keeps the network's conversations. It grows on the disk as it keeps them, and in"
-                            + " memory as more people have the messenger open.")
+                    .described("Keeps the network's accounts, rooms and conversations. It grows on the disk as it"
+                            + " keeps them, and in memory as more people have the messenger open.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.MIDSOFT).withRam(8),
-            ProgramSpec.of(rl("messenger"), "messenger", false, DESKTOPS_AND_DROIDIX, 48, ProgramKind.APP, 2,
+            ProgramSpec.of(rl("messenger"), "messenger", false, DESKTOPS_AND_DROIDIX, 48, ProgramKind.APP, 0,
                             HostScope.ANY)
-                    .named("Midsoft Messenger").described("Talk to whoever else is on this network.")
+                    .named("Midsoft Messenger")
+                    .described("Talk to your friends and in rooms, on this network and on the ones it trusts.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.MIDSOFT).withRam(32),
             // Teracoin's software, by Blockwright: the wallet, the panel of the pools, the miner and the pool.
             ProgramSpec.of(rl("crypto_wallet"), "wallet", false, DESKTOPS_AND_DROIDIX, 32, ProgramKind.APP, 2,
@@ -1814,11 +1916,13 @@ public final class OsBootstrap {
     private static final List<ProgramSpec> READY_SITES = List.of(
             site(ReadySite.HOMEPAGE).named("Steve's Home Page")
                     .described("Website · animated pictures, a hit counter, a guestbook"),
-            site(ReadySite.PORTAL).named("Ores Portal").described("Website · news, weather, links, a search box"),
+            site(ReadySite.PORTAL).named("Overworld Portal")
+                    .described("Website · news, weather, links, a search box"),
             site(ReadySite.BOARD).named("Miners Board").described("Website · forums, threads, members"),
             site(ReadySite.BLOG).named("Mining Log").described("Website · posts, comments, archives"),
-            site(ReadySite.WIKI).named("OresWiki").described("Website · pages, history, a talk page"),
-            site(ReadySite.SUPPLY).named("Ores Supply").described("Website · a shop on the network's stock"),
+            site(ReadySite.WIKI).named("BlockWiki").described("Website · pages, history, a talk page"),
+            site(ReadySite.SUPPLY).named("Overworld Supply")
+                    .described("Website · a shop on the network's stock"),
             site(ReadySite.STATUS).named("Factory Status")
                     .described("Website · a dashboard of machines and Operations"),
             site(ReadySite.MIRROR_PAGE).named("Mirror Front Page")

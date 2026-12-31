@@ -47,7 +47,7 @@ final class CraftingManagerTexts {
     static final TextKey PLACE_COUNT = TextKey.of("jsc.crafting_manager.place_count", "%s of %s");
     static final TextKey BENCH_RECIPES = TextKey.of("jsc.crafting_manager.bench_recipes", "%s · bench recipes");
     static final TextKey KIND_NOTE = TextKey.of("jsc.crafting_manager.kind_note",
-            "Bench recipes go into a card's ROM; machine and pipeline recipes into an interface.");
+            "Bench recipes go into a card, machine and pipeline recipes into an interface.");
     /* The crafting cable runs on past what the computer follows: the machines beyond drop out of reach. */
     static final TextKey CABLE_CUT = TextKey.of("jsc.crafting_manager.cable_cut",
             "Cable past %s blocks: machines beyond it are out of reach");

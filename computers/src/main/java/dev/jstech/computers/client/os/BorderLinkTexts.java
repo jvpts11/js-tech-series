@@ -39,7 +39,8 @@ public final class BorderLinkTexts {
     public static final TextKey NO_CARD = TextKey.of("jsc.borderlink.no_card", "no card");
     public static final TextKey UP = TextKey.of("jsc.borderlink.up", "UP");
     public static final TextKey DOWN = TextKey.of("jsc.borderlink.down", "DOWN");
-    public static final TextKey NO_LINK = TextKey.of("jsc.borderlink.no_link", "NO LINK");
+    public static final TextKey NO_LINK = TextKey.of("jsc.borderlink.not_linked", "IDLE");
+    public static final TextKey DIALLING = TextKey.of("jsc.borderlink.dialling", "Dialling %s...");
     public static final TextKey ICI = TextKey.of("jsc.borderlink.ici", "ICI");
     public static final TextKey PORT_ICI = TextKey.of("jsc.borderlink.port_ici",
             "Port %s: Interdimensional Communication Interface");
@@ -123,7 +124,8 @@ public final class BorderLinkTexts {
 
     public static Text where(final BorderLinkStatePayload.Port port) {
         if (!port.up()) {
-            return LINE_IS_DOWN.text();
+            // Where the line stops says more than that it is down: a gap in a long one is looked for there.
+            return port.gap().isEmpty() ? LINE_IS_DOWN.text() : port.gap();
         }
         return port.wanMode() == WanMode.FEDERATION ? FAR_NETWORK.with(port.network()) : THIS_NETWORK.text();
     }

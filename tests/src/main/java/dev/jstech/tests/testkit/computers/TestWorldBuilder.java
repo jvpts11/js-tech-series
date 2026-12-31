@@ -15,6 +15,7 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.ComputerHardwareLayout;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
+import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
@@ -25,6 +26,7 @@ import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.install.SetupTiming;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.cable.CableBlock;
 import dev.jstech.testkit.gametest.ScenarioBuilder;
 import net.minecraft.core.BlockPos;
@@ -56,6 +58,9 @@ public final class TestWorldBuilder extends ScenarioBuilder {
 
     /** The Network OS id installed on every test Mainframe: the minimal OS that enables orchestration. */
     public static final ResourceLocation NETWORK_OS = ResourceLocation.fromNamespaceAndPath("jsc", "mc_net");
+    /** What a rack's servers run, and what one with drives too small for it does. */
+    private static final ResourceLocation SERVER_OS = ResourceLocation.fromNamespaceAndPath("jsc", "debian");
+    private static final ResourceLocation SMALL_SERVER_OS = ResourceLocation.fromNamespaceAndPath("jsc", "mc_dos");
 
     /**
      * What the base's desktop machines run: Frames 11, put straight on the disk. Their boards are Standard ones, on
@@ -284,9 +289,51 @@ public final class TestWorldBuilder extends ScenarioBuilder {
      * fixture that needs network storage must populate the bay too.
      */
     public static void mountDefaultServer(final ServerRackBlockEntity rack, final int slot) {
+        mountBareServer(rack, slot);
+        giveSystem(rack, slot);
+    }
+
+    /** The same with no system on it, as a player mounts one: a network keeps nothing on it until it has one. */
+    public static void mountBareServer(final ServerRackBlockEntity rack, final int slot) {
         rack.getServers().setStackInSlot(slot, ServerStacks.defaultServer());
         rack.insertDrive(slot, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1)));
         rack.insertDrive(slot, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1)));
+    }
+
+    /** Wipes the drives of the server in {@code row}, its system with them, for a test that puts on its own. */
+    public static void takeSystem(final IServerHost host, final int row) {
+        final IOsHost server = host.unitHost(row);
+        if (server == null) {
+            throw new IllegalStateException("no server in row " + row);
+        }
+        for (int slot = 0; slot < server.diskSlots(); slot++) {
+            if (DriveVolumes.isDisk(server.diskInSlot(slot))) {
+                server.formatDisk(slot);
+            }
+        }
+    }
+
+    /** As {@link #giveSystem}, on the last of its drives, for a test that pulls the first ones. */
+    public static void giveSystemOnLastDrive(final IServerHost host, final int row) {
+        final IOsHost server = host.unitHost(row);
+        int last = -1;
+        for (int slot = 0; server != null && slot < server.diskSlots(); slot++) {
+            last = DriveVolumes.isDisk(server.diskInSlot(slot)) ? slot : last;
+        }
+        if (last < 0 || !server.installOs(SERVER_OS, last)) {
+            throw new IllegalStateException("no system goes on the server in row " + row);
+        }
+    }
+
+    /**
+     * Puts a system on the server mounted in {@code row}, without which a network keeps nothing on it: Debian, or
+     * MC-DOS where the drives are too small for it.
+     */
+    public static void giveSystem(final IServerHost host, final int row) {
+        final IOsHost server = host.unitHost(row);
+        if (server == null || !server.installOs(SERVER_OS) && !server.installOs(SMALL_SERVER_OS)) {
+            throw new IllegalStateException("no system goes on the server in row " + row);
+        }
     }
 
     /** Places a Server Rack (default orientation) and seeds it with the default server. */

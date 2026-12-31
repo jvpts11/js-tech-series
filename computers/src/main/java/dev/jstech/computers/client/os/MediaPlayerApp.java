@@ -37,6 +37,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The Media Player: every desktop's player of the computer's songs and of its image sequences, a folder of pictures
@@ -57,6 +58,7 @@ public final class MediaPlayerApp implements IDesktopApp {
     private final FileDialog dialog;
     private final ContextMenu menu = new ContextMenu(MENU_W, MENU_ITEM_H);
     private final MediaPlayerPainter painter;
+    private final DrawnDialog asking;
     private final List<Hit> hits = new ArrayList<>();
     private OsSkin skin = OsSkin.fallback();
     @Nullable
@@ -89,6 +91,8 @@ public final class MediaPlayerApp implements IDesktopApp {
     private int lastH;
 
     /** Pictures a second at first, and the slowest and fastest the options allow. */
+    /** The library's page of videos and pictures, among a player's views. */
+    static final int PICTURES_VIEW = 2;
     static final int DEFAULT_FPS = 12;
     static final int SLOWEST = 1;
     static final int FASTEST = 20;
@@ -97,6 +101,8 @@ public final class MediaPlayerApp implements IDesktopApp {
     /** The program's id, as the desktop opens it. */
     public static final String PROGRAM = "jsc:media_player";
     private static final int MENU_W = 120;
+    private static final int DIALOG_W = 200;
+    private static final int DIALOG_H = 51;
     private static final int MENU_ITEM_H = 12;
     private static final long ASK_MS = 1_000L;
     private static final long ASK_LIBRARY_MS = 10_000L;
@@ -113,6 +119,8 @@ public final class MediaPlayerApp implements IDesktopApp {
         this.frames = new MediaFrames(host);
         this.dialog = new FileDialog(host, this);
         this.painter = new MediaPlayerPainter(this);
+        this.asking = new DrawnDialog(() -> refused.isEmpty() ? GameText.resolve(MediaPlayerTexts.SPEED_TITLE) : name(),
+                () -> !refused.isEmpty() || speedOpen, this.painter::paintDialog, () -> speed(MediaPlayerPainter.DONE));
         OPEN.add(this);
         askLibrary("");
     }
@@ -139,6 +147,16 @@ public final class MediaPlayerApp implements IDesktopApp {
                 app.took(payload);
             }
         }
+    }
+
+    /** Whether a player open on the machine at {@code host} plays a film now, which its graphics card decodes. */
+    static boolean playsFilm(final IHostAddress host) {
+        for (final MediaPlayerApp app : OPEN) {
+            if (app.host.equals(host) && app.filming() && app.running()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Routes a picture to the open players that asked for it. */
@@ -179,14 +197,35 @@ public final class MediaPlayerApp implements IDesktopApp {
         return closing;
     }
 
+    /** What plays, at which picture of it, and how it is shown. The songs are the machine's, which tells of them. */
     @Override
-    public String saveState() {
-        // Only what is on: a sequence or a video left for a song would play over that song when the window came back.
-        return fps + ";" + (mode == Mode.SEQUENCE ? sequence.folder() : "");
+    public void shares(final SharedFields fields) {
+        fields.number("fps", () -> fps, told -> fps = Math.clamp(told, SLOWEST, FASTEST))
+                // Only what is on: a sequence or a video left for a song would play over that song.
+                .text("plays", () -> mode == Mode.SEQUENCE ? sequence.folder() : "", told -> {
+                    if (told.isEmpty()) {
+                        toSongs();
+                    } else {
+                        open(told);
+                    }
+                })
+                .on("running", () -> running, told -> {
+                    running = told;
+                    lastTick = Util.getMillis();
+                })
+                // While it runs each screen turns its pictures by its own clock, from where the other's was.
+                .number("frame", () -> running ? -1 : frame, told -> {
+                    if (told >= 0) {
+                        frame = Math.min(told, Math.max(0, sequence.frames().size() - 1));
+                    }
+                })
+                .number("view", () -> view, told -> view = told)
+                .on("filled", () -> filled, told -> filled = told);
     }
 
+    /** The speed and the folder were kept in words of their own before the machine kept the rest with them. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         final int semi = state.indexOf(';');
         try {
             fps = Math.max(SLOWEST, Math.min(FASTEST, Integer.parseInt(semi < 0 ? state : state.substring(0, semi))));
@@ -272,7 +311,7 @@ public final class MediaPlayerApp implements IDesktopApp {
     @Override
     public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                             final int height, final int mouseX, final int mouseY) {
-        painter.paintModal(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+        asking.show(g, new UiContext(skin, font, mouseX, mouseY, 0f), DIALOG_W, DIALOG_H, x, y, width, height);
     }
 
     @Override
@@ -310,7 +349,25 @@ public final class MediaPlayerApp implements IDesktopApp {
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        return menu.isOpen() && menu.keyPressed(key, scanCode, modifiers);
+        if (menu.isOpen()) {
+            return menu.keyPressed(key, scanCode, modifiers);
+        }
+        if (modalActive()) {
+            return false;
+        }
+        final boolean control = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
+        switch (key) {
+            case GLFW.GLFW_KEY_SPACE -> playPause();
+            case GLFW.GLFW_KEY_LEFT -> along(-1, control);
+            case GLFW.GLFW_KEY_RIGHT -> along(1, control);
+            default -> {
+                if (!control || key != GLFW.GLFW_KEY_O) {
+                    return false;
+                }
+                chooseFile();
+            }
+        }
+        return true;
     }
 
     /** The dialog this player opens files with, which the desktop shows as its own window. */
@@ -602,6 +659,8 @@ public final class MediaPlayerApp implements IDesktopApp {
         mode = Mode.SEQUENCE;
         endFilm();
         sequence = one;
+        // The players with a library show what plays on its pictures' page, whichever one was in front.
+        view = PICTURES_VIEW;
         if (one.film() != null) {
             playFilm(one);
         }
@@ -700,6 +759,15 @@ public final class MediaPlayerApp implements IDesktopApp {
         }
         if (!all.isEmpty()) {
             play(all.get(Math.floorMod(at + by, all.size())));
+        }
+    }
+
+    /* An arrow goes along what plays, and with Control to what plays before or after it. */
+    private void along(final int by, final boolean control) {
+        if (control) {
+            step(by);
+        } else {
+            jump(by);
         }
     }
 

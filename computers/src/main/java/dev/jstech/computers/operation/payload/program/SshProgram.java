@@ -19,6 +19,7 @@ import dev.jstech.computers.program.tty.IPlayedOnce;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.program.tty.ITtySink;
 import dev.jstech.computers.program.tty.TtyQuestion;
+import dev.jstech.computers.vm.program.ProgramGlass;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -107,6 +108,17 @@ public final class SshProgram implements ITtyProcess, IPlayedOnce {
     public TtyQuestion asking() {
         return over || !process.waitingForInput() ? null
                 : new TtyQuestion(CliLine.plain(process.openLine()), false);
+    }
+
+    @Override
+    @Nullable
+    public ProgramGlass glass() {
+        return over ? null : process.glass();
+    }
+
+    @Override
+    public void pressed(final int key) {
+        process.offerKey(key);
     }
 
     /* The program writes the question and its answer down on one line itself, so nothing is printed here. */

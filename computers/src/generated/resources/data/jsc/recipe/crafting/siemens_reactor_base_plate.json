@@ -9,7 +9,7 @@
       "item": "jsc:transformer"
     },
     "W": {
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "pattern": [

@@ -17,10 +17,12 @@ import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.persistence.SaveLayout;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.HolderLookup;
@@ -107,6 +109,32 @@ public final class PortableDevices extends SavedData {
         return state != null && changed(state.install(app));
     }
 
+    /** Puts the version {@code version} of {@code app} on the device {@code id}, over an older one if it has it. */
+    public boolean installFromStore(final UUID id, final MobileApp app, final String version) {
+        final PortableState state = devices.get(id);
+        return state != null && changed(state.installFromStore(app, version));
+    }
+
+    /**
+     * Changes what the device {@code id} keeps of its store as {@code change} does, which answers whether anything
+     * changed. How far an app has come is told apart from the rest, so nothing else is told again for it.
+     */
+    public boolean store(final UUID id, final Predicate<PortableStoreKept> change) {
+        final PortableState state = devices.get(id);
+        return state != null && changed(change.test(state.store()));
+    }
+
+    /** How many devices have {@code app} on them, one of the systems' own. */
+    public Map<MobileApp, Integer> installs() {
+        final Map<MobileApp, Integer> installs = new EnumMap<>(MobileApp.class);
+        for (final PortableState state : devices.values()) {
+            for (final MobileApp app : state.installed()) {
+                installs.merge(app, 1, Integer::sum);
+            }
+        }
+        return installs;
+    }
+
     /** Keeps the wallet {@code address}, spent with {@code key}, on the device {@code id}; false when it has one. */
     public boolean keepWallet(final UUID id, final String address, final String key) {
         final PortableState state = devices.get(id);
@@ -142,7 +170,18 @@ public final class PortableDevices extends SavedData {
      */
     public boolean own(final UUID id, final Predicate<OwnApps> change, final boolean told) {
         final PortableState state = devices.get(id);
-        return state != null && (told ? shown(state, change.test(state.own())) : changed(change.test(state.own())));
+        if (state == null) {
+            return false;
+        }
+        final Set<String> before = Set.copyOf(state.own().ids());
+        final boolean changed = change.test(state.own());
+        // An app that is new here goes after the icons that were on its home already.
+        for (final String app : state.own().ids()) {
+            if (!before.contains(app)) {
+                state.comesLast(app);
+            }
+        }
+        return told ? shown(state, changed) : changed(changed);
     }
 
     /** Gives the device {@code id} an alert; false when it has no state yet or its settings keep that app quiet. */

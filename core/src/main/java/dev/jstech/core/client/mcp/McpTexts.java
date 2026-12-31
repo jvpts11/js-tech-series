@@ -61,6 +61,9 @@ public final class McpTexts {
             "Sent to the server as the player's own command; what it answers comes in the chat.");
     public static final TextKey NO_WORLD = TextKey.of("jscore.mcp.no_world", "No world is open.");
     public static final TextKey NO_SCREEN = TextKey.of("jscore.mcp.no_screen", "No screen is open.");
+    /* What the screen is called. */
+    public static final TextKey SCREEN_IN_THE_WAY = TextKey.of("jscore.mcp.screen_in_the_way",
+            "A screen is open (%s), and nothing in the world is used or broken until it is closed: screen_close.");
     /* The block used. */
     public static final TextKey NOTHING_OPENED = TextKey.of("jscore.mcp.nothing_opened",
             "Using %s opened no screen.");

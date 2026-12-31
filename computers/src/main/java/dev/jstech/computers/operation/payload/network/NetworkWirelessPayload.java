@@ -27,12 +27,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param password its password
  * @param asks     whether it asks for the password
  * @param points   the access points of the network that are loaded
+ * @param devices  what is on the network through them now
  */
 public record NetworkWirelessPayload(IHostAddress hostPos, String name, String password, boolean asks,
-                                     List<Point> points) implements CustomPacketPayload {
-
-    /** The most access points a tab lists. */
-    public static final int MOST_POINTS = 64;
+                                     List<Point> points, List<Device> devices) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<NetworkWirelessPayload> TYPE = new CustomPacketPayload.Type<>(
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "network_wireless"));
@@ -59,17 +57,47 @@ public record NetworkWirelessPayload(IHostAddress hostPos, String name, String p
                 Point::new);
     }
 
+    /**
+     * Something on the network through the air.
+     *
+     * @param name    whose it is and what it is, or a computer's hostname
+     * @param kind    what kind of machine it is, as the node list numbers them
+     * @param era     its era's id
+     * @param point   the access point it is on, by its name
+     * @param blocks  how far from it, in blocks
+     * @param speed   what it gets there, in items a tick
+     * @param battery its battery, in percent; -1 for a computer on the mains
+     */
+    public record Device(String name, int kind, String era, String point, int blocks, int speed, int battery) {
+
+        // Hand-written because the field count is past what StreamCodec.composite overloads accept.
+        public static final StreamCodec<RegistryFriendlyByteBuf, Device> STREAM_CODEC = StreamCodec.of(
+                (buf, device) -> {
+                    buf.writeUtf(device.name);
+                    buf.writeVarInt(device.kind);
+                    buf.writeUtf(device.era);
+                    buf.writeUtf(device.point);
+                    buf.writeVarInt(device.blocks);
+                    buf.writeVarInt(device.speed);
+                    buf.writeVarInt(device.battery + 1);
+                },
+                buf -> new Device(buf.readUtf(), buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readVarInt(),
+                        buf.readVarInt(), buf.readVarInt() - 1));
+    }
+
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkWirelessPayload> STREAM_CODEC =
             StreamCodec.composite(
                     IHostAddress.STREAM_CODEC, NetworkWirelessPayload::hostPos,
                     ByteBufCodecs.stringUtf8(NetworkWifi.MOST_NAME), NetworkWirelessPayload::name,
                     ByteBufCodecs.stringUtf8(NetworkWifi.MOST_PASSWORD), NetworkWirelessPayload::password,
                     ByteBufCodecs.BOOL, NetworkWirelessPayload::asks,
-                    Point.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_POINTS)), NetworkWirelessPayload::points,
+                    Point.STREAM_CODEC.apply(ByteBufCodecs.list()), NetworkWirelessPayload::points,
+                    Device.STREAM_CODEC.apply(ByteBufCodecs.list()), NetworkWirelessPayload::devices,
                     NetworkWirelessPayload::new);
 
     public NetworkWirelessPayload {
-        points = List.copyOf(points.size() > MOST_POINTS ? points.subList(0, MOST_POINTS) : points);
+        points = List.copyOf(points);
+        devices = List.copyOf(devices);
     }
 
     @Override

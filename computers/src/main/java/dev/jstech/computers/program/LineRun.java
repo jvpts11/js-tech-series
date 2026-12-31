@@ -49,9 +49,25 @@ public final class LineRun {
         lines.add(line);
     }
 
+    /** That it printed {@code line} over the one that many from the last, 1 being the last itself. */
+    public void redrawn(final CliLine line, final int fromLast) {
+        if (end == End.GOING && fromLast > 1 && fromLast <= lines.size()) {
+            wrong |= line.style() == CliStyle.ERROR;
+            lines.set(lines.size() - fromLast, line);
+        } else {
+            line(line, true);
+        }
+    }
+
     /** The same, for lines on their way to the terminals. */
     public void lines(final List<WireLine> printed) {
-        printed.forEach(each -> line(each.toLine(), each.over()));
+        for (final WireLine each : printed) {
+            if (each.over()) {
+                redrawn(each.toLine(), each.fromLast());
+            } else {
+                line(each.toLine(), false);
+            }
+        }
     }
 
     /** That it is over; how it ended is said once. */
@@ -86,6 +102,14 @@ public final class LineRun {
                 LineRun.this.line(line, true);
                 if (out != null) {
                     out.redraw(line);
+                }
+            }
+
+            @Override
+            public void redraw(final CliLine line, final int fromLast) {
+                LineRun.this.redrawn(line, fromLast);
+                if (out != null) {
+                    out.redraw(line, fromLast);
                 }
             }
         };

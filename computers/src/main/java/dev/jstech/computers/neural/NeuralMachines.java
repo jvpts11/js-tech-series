@@ -9,6 +9,8 @@ package dev.jstech.computers.neural;
 
 import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.TokenShares;
+import dev.jstech.computers.ai.TokensPerTick;
+import dev.jstech.computers.ai.WorkRing;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.RackUnitHost;
 import dev.jstech.computers.internet.NetworkHosts;
@@ -94,37 +96,29 @@ public final class NeuralMachines {
 
     /**
      * What {@link #free} answers, for a LOAD of the model with id {@code loading}: a copy of it already on
-     * {@code found} gives its place up to the new one, so what that copy takes counts as free.
+     * {@code found} gives its place up to the new one, so what that copy takes counts as free. What the monitors and
+     * the windows of the machine hold does not, and the conversations there make way.
      */
     public static Offload freeFor(final NeuralState state, final ServerLevel level, final NetworkUuid network,
                                   final Found found, @Nullable final UUID loading) {
-        long usedVram = 0L;
-        long usedMemory = 0L;
-        for (final NodeUuid node : pool(level, network, found)) {
-            final boolean here = node.equals(found.machine().node());
-            for (final NeuralState.Loaded loaded : state.loaded(node)) {
-                if (here && loaded.model().id().equals(loading)) {
-                    continue;
-                }
-                usedVram += loaded.offload().vramBytes();
-                if (here) {
-                    usedMemory += loaded.offload().memoryBytes();
-                }
-            }
-        }
-        return new Offload(Math.max(0L, found.machine().vramBytes() - usedVram),
-                Math.max(0L, found.machine().memoryBytes() - usedMemory));
+        return CardAccount.freeFor(state, level, found, loading);
     }
 
-    /** Says {@code found} worked at full this tick: its accelerators draw their watts and heat it. */
-    public static void worked(final Found found) {
+    /**
+     * Says {@code found} made {@code tokens} this tick out of the {@code most} it can, 0 for all it can do: its
+     * accelerators draw their watts, heat it and show on every screen by how hard that works them.
+     */
+    public static void worked(final Found found, final long now, final long tokens, final long most) {
+        final int busy = most <= 0L ? WorkRing.WHOLE : TokensPerTick.busyMilli(tokens, most);
+        MachineWork.mark(found.machine().node(), now, tokens, busy);
+        final double share = (double) busy / WorkRing.WHOLE;
         if (found.os() instanceof RackUnitHost unit) {
-            unit.rack().reportLoad(unit.row(), 1.0);
+            unit.rack().reportLoad(unit.row(), share);
             if (found.machine().drivesWafer()) {
                 unit.rack().reportWaferWork();
             }
         } else if (found.host().block() instanceof AbstractComputerBlockEntity computer) {
-            computer.reportLoad(1.0);
+            computer.reportLoad(share);
         }
     }
 
@@ -138,19 +132,23 @@ public final class NeuralMachines {
         return minutes <= MINUTES_SAID ? minutes + " min" : minutes / 60L + " h";
     }
 
-    /* The machines whose video memory one shares: the AI Servers of a rack a GPU Interconnect Switch joins. */
-    private static List<NodeUuid> pool(final ServerLevel level, final NetworkUuid network, final Found found) {
-        if (!(found.os() instanceof RackUnitHost unit) || !found.machine().aiServer()
+    /**
+     * The machines whose video memory {@code found} shares, itself among them: the AI Servers of a rack a GPU
+     * Interconnect Switch joins; itself alone for any other.
+     */
+    public static List<Found> pooledWith(final ServerLevel level, final Found found) {
+        final NetworkUuid network = found.os().networkUuid();
+        if (!(found.os() instanceof RackUnitHost unit) || !found.machine().aiServer() || network == null
                 || !unit.rack().holdsUnit(RackUnitItem.Kind.GPU_SWITCH)) {
-            return List.of(found.machine().node());
+            return List.of(found);
         }
-        final List<NodeUuid> out = new ArrayList<>();
+        final List<Found> out = new ArrayList<>();
         for (final Found other : on(level, network)) {
             if (other.os() instanceof RackUnitHost peer && peer.rack() == unit.rack() && other.machine().aiServer()) {
-                out.add(other.machine().node());
+                out.add(other);
             }
         }
-        return out;
+        return out.isEmpty() ? List.of(found) : out;
     }
 
     /**

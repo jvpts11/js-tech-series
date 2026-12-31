@@ -50,8 +50,8 @@ public final class SettingsAddressClientTests {
 
     private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu");
     private static final String GNOME = "jsc:gnome";
-    private static final ResourceLocation FRAMES_XP =
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_xp");
+    private static final ResourceLocation FRAMES_11 =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_11");
 
     private SettingsAddressClientTests() {
     }
@@ -87,7 +87,10 @@ public final class SettingsAddressClientTests {
                 })
                 .thenScreenshot(2, "leased")
                 // A fixed address, typed over the lease the field starts with.
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).addressChoiceCenter(1)))
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("address.source")))
+                .thenWaitUntil(() -> settings(ctx).listPoint("Fixed address") != null, SCREEN_WAIT,
+                        "where the address comes from to drop its list")
+                .then(0, () -> ctx.clickDesktop(settings(ctx).listPoint("Fixed address")))
                 .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).addressFieldCenter(ADDRESS_BOX)))
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_A, GLFW.GLFW_MOD_CONTROL))
                 .then(SETTLE, () -> ctx.type(fixed[0]))
@@ -119,7 +122,10 @@ public final class SettingsAddressClientTests {
                 .thenWaitUntil(() -> notice(ctx).contains("gateway"), SCREEN_WAIT, "the page to refuse the gateway")
                 .thenScreenshot(2, "refused-gateway")
                 // Back to the Mainframe's leases.
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).addressChoiceCenter(0)))
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).at("address.source")))
+                .thenWaitUntil(() -> settings(ctx).listPoint("From the Mainframe") != null, SCREEN_WAIT,
+                        "where the address comes from to drop its list again")
+                .then(0, () -> ctx.clickDesktop(settings(ctx).listPoint("From the Mainframe")))
                 .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).addressApplyCenter()))
                 .thenWaitUntil(() -> !shown(ctx).fixed(), SCREEN_WAIT, "the computer to lease its address again")
                 .thenServer(0, level -> {
@@ -133,7 +139,7 @@ public final class SettingsAddressClientTests {
     @ClientTest(timeoutTicks = 1600)
     public static void frames_showsTheAddressAndTheUsersPages(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
-                    world.buildCraftingNetwork().cc().installOs(FRAMES_XP);
+                    world.buildCraftingNetwork().cc().installOs(FRAMES_11);
                     world.placeMonitor(MONITOR, Direction.EAST);
                 })
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)

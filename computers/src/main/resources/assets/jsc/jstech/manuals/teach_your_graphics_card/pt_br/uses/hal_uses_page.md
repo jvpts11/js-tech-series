@@ -22,6 +22,6 @@ O Prophet Database busca por vetor. Crie o índice com CREATE VECTOR INDEX items
 
 A Tallas HX1 é uma placa com um modelo gravado no próprio silício, com até nove bilhões de parâmetros. A aba Modelos do programa de litografia grava as máscaras a partir do arquivo do modelo, numa estação da era Exa. Ela roda esse modelo rápido e gastando pouco, e nunca mais aprende nada nem muda de ideia, como certos tios ([](jsc:tallas_hx1)).
 
-Quando um Rack de IA não basta, um supercomputador também treina: sbatch train, seguido do nome do modelo e do dataset ([](jsc:slurry)).
+Quando um Rack de IA não basta, um supercomputador também treina: sbatch train, seguido do nome do modelo e do caminho do arquivo do dataset ([](jsc:slurry)).
 
 > [!SEE] jsc:ai_forecasts, jsc:vector_search, jsc:tallas_hx1

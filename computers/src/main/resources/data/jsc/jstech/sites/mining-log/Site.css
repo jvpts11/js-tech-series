@@ -1,0 +1,144 @@
+body {
+    margin: 0;
+    background: #e6e2d6;
+    color: #303030;
+}
+a {
+    color: #b84a2a;
+    text-decoration: none;
+}
+/* The page, a sheet on the desk. */
+.sheet {
+    max-width: 960px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-left: 4px solid #cfc9b8;
+    border-right: 4px solid #cfc9b8;
+}
+.head {
+    background: url(/dusk.pix) no-repeat;
+    background-size: cover;
+    padding: 34px 26px 20px 26px;
+    min-height: 112px;
+    color: #ffffff;
+}
+.head h1 {
+    font-size: 30px;
+    font-weight: normal;
+    margin: 0;
+    text-shadow: 1px 1px #1a1420;
+}
+.head p {
+    color: #ffe8d0;
+    margin: 6px 0 0 0;
+}
+.nav {
+    display: flex;
+    background: linear-gradient(#5a7a3a, #3a5a22);
+    padding: 0 16px;
+}
+.nav a {
+    color: #ffffff;
+    padding: 5px 12px;
+}
+.nav .here {
+    background: #26401a;
+}
+.columns {
+    display: flex;
+}
+.posts {
+    flex: 3;
+    padding: 14px 18px;
+}
+.side {
+    flex: 1;
+    background: #f4f1e8;
+    padding: 12px 14px;
+    font-size: 14px;
+}
+.side h2 {
+    color: #2a4a1a;
+    font-size: 16px;
+    font-weight: normal;
+    border-bottom: 1px solid #b8c8a0;
+    margin: 0 0 6px 0;
+    padding-bottom: 2px;
+}
+.side p {
+    margin: 0 0 14px 0;
+}
+.me {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+.title {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.date {
+    border: 1px solid #c8c0ac;
+    text-align: center;
+    width: 46px;
+}
+.date b {
+    display: block;
+    background: #b84a2a;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: normal;
+    padding: 1px;
+}
+.date span {
+    display: block;
+    font-size: 19px;
+    padding: 2px;
+}
+.title h2 {
+    color: #2a4a1a;
+    font-size: 21px;
+    font-weight: normal;
+    margin: 0;
+}
+.by {
+    color: #8a8474;
+    font-size: 14px;
+}
+.story {
+    display: flex;
+    gap: 14px;
+    margin: 12px 0;
+}
+.photo {
+    border: 1px solid #a09880;
+    width: 200px;
+    height: 122px;
+}
+.foot {
+    border-top: 1px solid #dcd6c6;
+    padding: 8px 0;
+    margin-bottom: 14px;
+    color: #3a5a22;
+    font-size: 14px;
+}
+.tag {
+    display: inline-block;
+    background: #eae6da;
+    color: #6a6452;
+    padding: 2px 8px;
+    margin-left: 8px;
+}
+.comment {
+    background: #f4f1e8;
+    border-left: 4px solid #b8c8a0;
+    padding: 6px 10px;
+    margin: 6px 0;
+}
+button {
+    background: #5a7a3a;
+    color: #ffffff;
+    border: 1px solid #3a5a22;
+    padding: 3px 12px;
+}

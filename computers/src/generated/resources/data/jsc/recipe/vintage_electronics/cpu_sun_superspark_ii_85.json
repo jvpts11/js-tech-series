@@ -14,7 +14,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:copper_plate"
+      "tag": "c:plates/copper"
     },
     {
       "count": 2,
@@ -22,7 +22,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:tin_nugget"
+      "tag": "c:nuggets/tin"
     },
     {
       "count": 1,

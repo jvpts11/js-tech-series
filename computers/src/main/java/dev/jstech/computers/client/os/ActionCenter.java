@@ -12,6 +12,7 @@ import dev.jstech.computers.os.OsMotions;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.motion.Motion;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.palette.Palette;
@@ -21,9 +22,7 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
 
 /**
  * Frames 10's Action Center: a dark pane down the right edge of the screen, the notices the machine raised since the
@@ -102,11 +101,11 @@ final class ActionCenter {
             }
             final boolean hot = lmx >= x + PAD && lmx < x + W - PAD && lmy >= y && lmy < y + CARD_H;
             g.fill(x + PAD, y, x + W - PAD, y + CARD_H, hot ? c.cardHot() : c.card());
-            Draw.text(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(notice.title(), W - 2 * PAD - 34),
+            Draw.text(g, desktop.textFont(), Texts.clip(desktop.textFont(), notice.title(), W - 2 * PAD - 34),
                     x + PAD + 4, y + 4, c.ink());
             Draw.text(g, desktop.textFont(), notice.time(), x + W - PAD - 4 - desktop.textFont().width(notice.time()),
                     y + 4, c.dim());
-            Draw.text(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(notice.body(), W - 2 * PAD - 8),
+            Draw.text(g, desktop.textFont(), Texts.clip(desktop.textFont(), notice.body(), W - 2 * PAD - 8),
                     x + PAD + 4, y + 15, c.dim());
             y += CARD_H + 3;
         }
@@ -119,18 +118,25 @@ final class ActionCenter {
             final boolean hot = lmx >= qx && lmx < qx + qw && lmy >= qy && lmy < qy + QUICK_H;
             g.fill(qx, qy, qx + qw, qy + QUICK_H, lit ? desktop.prefs().skin().accent() : hot ? c.quickHot()
                     : c.quick());
-            // A quick action's name runs onto a second line, as on the real tiles, rather than losing its end.
-            final List<FormattedCharSequence> lines = desktop.textFont().split(
-                    Component.literal(GameText.resolve(QUICK.get(i))), Texts.smallFits(qw - 3));
+            // A quick action's name runs onto a second line, as on the real tiles, and no word of it is broken.
+            final String name = GameText.resolve(QUICK.get(i));
+            final float times = scaleOf(name, qw - 3);
+            final List<String> lines = TextTable.wrap(name, (int) ((qw - 3) / times), desktop.textFont()::width);
             final int shown = Math.min(2, lines.size());
             for (int line = 0; line < shown; line++) {
-                g.pose().pushPose();
-                g.pose().translate(qx + 2, qy + QUICK_H - 8 * (shown - line), 0);
-                g.pose().scale(Texts.SMALL, Texts.SMALL, 1.0F);
-                Draw.text(g, desktop.textFont(), lines.get(line), 0, 0, c.ink());
-                g.pose().popPose();
+                Texts.scaled(g, desktop.textFont(), lines.get(line), qx + 2, qy + QUICK_H - 8 * (shown - line), times,
+                        c.ink());
             }
         }
+    }
+
+    /* The small letters, or smaller ones where the longest word of a name would not fit a tile whole in those. */
+    private float scaleOf(final String name, final int room) {
+        int widest = 1;
+        for (final String word : name.split(" ")) {
+            widest = Math.max(widest, desktop.textFont().width(word));
+        }
+        return Math.min(Texts.SMALL, (float) room / (widest + 1));
     }
 
     /**
@@ -161,10 +167,7 @@ final class ActionCenter {
             if (my >= y && my < y + CARD_H) {
                 desktop.notices().forget(notice);
                 if (!notice.opens().isEmpty()) {
-                    final IDesktopApp app = desktop.opener().openedByHand(notice.opens());
-                    if (app != null) {
-                        desktop.wm().open(notice.opens(), app);
-                    }
+                    desktop.opener().openFromNotice(notice.opens());
                     close();
                 }
                 return true;

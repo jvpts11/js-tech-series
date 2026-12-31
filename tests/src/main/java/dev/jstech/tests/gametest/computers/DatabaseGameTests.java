@@ -10,6 +10,9 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.advancement.Acting;
+import dev.jstech.computers.ai.Architecture;
+import dev.jstech.computers.ai.ModelFile;
+import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.database.Database;
@@ -17,16 +20,20 @@ import dev.jstech.computers.database.DatabaseStore;
 import dev.jstech.computers.database.DbTable;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
+import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.IsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.iql.IqlPayloads;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.uuid.NodeUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -36,6 +43,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -53,6 +61,9 @@ public final class DatabaseGameTests {
     private static final int SETTLE = 10;
     private static final int ROWS = 64;
     private static final int STOCK = 200;
+    /* A small embedding model: its parameters and the window it reads. */
+    private static final long PARAMETERS = 1_000_000L;
+    private static final int WINDOW = 512;
     private static final BlockPos RACK = new BlockPos(3, 2, 2);
 
     private DatabaseGameTests() {
@@ -75,6 +86,43 @@ public final class DatabaseGameTests {
                     refused(helper, mainframe, "TRUNCATE DATABASE master", "nor emptied");
                     ok(helper, mainframe, "DROP DATABASE shop");
                     helper.assertTrue(database(helper, mainframe, "shop") == null, "and it is gone");
+                })
+                .thenSucceed();
+    }
+
+    /** A column that references another table's takes only what is there, and what it needs does not go. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void references_holdBothTablesToEachOther(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE quarry");
+                    ok(helper, mainframe, "USE quarry");
+                    ok(helper, mainframe, "CREATE TABLE people (who TEXT PRIMARY KEY, since INT)");
+                    refused(helper, mainframe, "CREATE TABLE orders (id INT PRIMARY KEY, who TEXT REFERENCES nobody(who))",
+                            "a table that is not there");
+                    refused(helper, mainframe, "CREATE TABLE orders (id INT PRIMARY KEY, n INT REFERENCES people(since))",
+                            "a column two rows may share");
+                    ok(helper, mainframe, "CREATE TABLE orders (id INT PRIMARY KEY, who TEXT NOT NULL"
+                            + " REFERENCES people(who), state TEXT DEFAULT 'open')");
+                    ok(helper, mainframe, "INSERT INTO people VALUES ('mira', 121)");
+                    ok(helper, mainframe, "INSERT INTO orders (id, who) VALUES (1, 'mira')");
+                    refused(helper, mainframe, "INSERT INTO orders (id, who) VALUES (2, 'kai')", "nobody of that name");
+                    refused(helper, mainframe, "UPDATE orders SET who = 'kai' WHERE id = 1", "nor changed to one");
+                    refused(helper, mainframe, "DELETE FROM people WHERE who = 'mira'", "an order needs them");
+                    refused(helper, mainframe, "UPDATE people SET who = 'noor' WHERE who = 'mira'", "under that name");
+                    refused(helper, mainframe, "DROP TABLE people", "while another table references it");
+                    ok(helper, mainframe, "UPDATE people SET since = 122 WHERE who = 'mira'");
+                    final IsmsSchemaPayload.DbTable orders = IqlPayloads.ismsSchema(helper.getLevel(), mainframe, 1)
+                            .databases().stream().filter(db -> db.name().equals("quarry")).findFirst().orElseThrow()
+                            .tables().stream().filter(table -> table.name().equals("orders")).findFirst()
+                            .orElseThrow();
+                    helper.assertValueEqual(orders.referenceOf(1), "people(who)", "a tool is told what it references");
+                    helper.assertValueEqual(orders.defaultOf(2), "'open'", "and its default, as IQL writes it");
+                    ok(helper, mainframe, "DELETE FROM orders WHERE id = 1");
+                    ok(helper, mainframe, "DELETE FROM people WHERE who = 'mira'");
+                    ok(helper, mainframe, "DROP TABLE orders");
+                    ok(helper, mainframe, "DROP TABLE people");
                 })
                 .thenSucceed();
     }
@@ -478,6 +526,49 @@ public final class DatabaseGameTests {
                     ok(helper, mainframe, "ALTER INDEX ores_alike REBUILD");
                     ok(helper, mainframe, "DROP INDEX ores_alike");
                     refused(helper, mainframe, "DROP INDEX ores_alike", "it is gone");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * What the manual teaches, from its first line: an index over the network's own items, made with nothing in use,
+     * and the query that finds what is most like a diamond pickaxe among what the servers hold.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void vectorIndex_overTheNetworksItemsFindsWhatIsAlike(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        final ResourceLocation prophet = NetworkEngines.PROPHET_DATABASE.program();
+        final String alike = "QUERY item, qty FROM items ORDER BY VECTOR_DISTANCE(item, 'diamond_pickaxe')"
+                + " FETCH FIRST 2 ROWS ONLY";
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    mainframe.installEngine(prophet);
+                    mainframe.activateEngine(prophet);
+                    for (final Item item : List.of(Items.COBBLESTONE, Items.BREAD, Items.DIAMOND_PICKAXE,
+                            Items.DIAMOND_AXE)) {
+                        rack(helper).getServerStorage(0).insert(item, 1);
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.runningEngine() instanceof ProphetEngine,
+                        "the Prophet Database runs"))
+                .thenExecute(() -> {
+                    ok(helper, mainframe, "CREATE VECTOR INDEX items_vec ON items (item) USING MODEL 'items-embed'");
+                    helper.assertFalse(query(mainframe, alike).ok(), "with its model loaded nowhere, no item has one");
+                    final NodeUuid node = mainframe.nodeUuid();
+                    final ModelFile model = new ModelFile(UUID.randomUUID(), "items-embed", "item:minecraft:book",
+                            "#d6f2f2", Architecture.TRANSFORMER, PARAMETERS, WINDOW,
+                            List.of(new ModelFile.Known("minecraft:diamond", 9_000, 1_024L,
+                                    ModelFile.Use.GENERATES)), 3_072L, 0L, "", ModelFile.WRITTEN, List.of());
+                    NeuralState.of(helper.getLevel().getServer()).load(node, new NeuralState.Loaded(
+                            mainframe.networkUuid(), node, "models/items-embed.mdl", model, Offload.NONE));
+                })
+                .thenWaitUntil(() -> {
+                    final IqlEngine.Outcome found = query(mainframe, alike);
+                    helper.assertTrue(found.ok(), "with its model loaded the query runs: " + found.said().english());
+                    final List<String> items = found.table().rows().stream()
+                            .map(row -> row.getFirst().english()).toList();
+                    helper.assertTrue(items.size() == 2 && items.get(0).contains("diamond_pickaxe")
+                            && items.get(1).contains("diamond_axe"), "the most alike first: " + items);
                 })
                 .thenSucceed();
     }

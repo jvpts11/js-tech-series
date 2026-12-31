@@ -57,16 +57,12 @@ final class InstallerScreenTexts {
     static final TextKey NO_SYSTEM = TextKey.of("jsc.installer.screen.no_system", "no system");
 
     // The partitions and the free space, as Frames XP's text phase lists them.
-    static final TextKey XP_INTRO_KEYS = TextKey.of("jsc.installer.screen.xp_intro_keys",
-            "Use the UP and DOWN keys to select an item in the list.");
-    static final TextKey XP_INTRO_SET_UP = TextKey.of("jsc.installer.screen.xp_intro_set_up",
-            "- To set up %s on the selected item, press ENTER.");
-    static final TextKey XP_INTRO_DELETE = TextKey.of("jsc.installer.screen.xp_intro_delete",
-            "- To delete the selected partition, press D.");
     static final TextKey XP_DISK_LINE = TextKey.of("jsc.installer.screen.xp_disk_line",
             "%s MB Disk %s at Id 0 on bus 0 on atapi [%s]");
     static final TextKey XP_PARTITION = TextKey.of("jsc.installer.screen.xp_partition", "Partition%s [%s]");
-    static final TextKey XP_PARTITION_FREE = TextKey.of("jsc.installer.screen.xp_partition_free", "(%s MB free)");
+    static final TextKey XP_PARTITION_NAMED = TextKey.of("jsc.installer.screen.xp_partition_named",
+            "Partition%s (%s) [%s]");
+    static final TextKey XP_PARTITION_FREE = TextKey.of("jsc.installer.screen.xp_partition_free", "%s MB free");
     static final TextKey XP_UNPARTITIONED = TextKey.of("jsc.installer.screen.xp_unpartitioned",
             "Unpartitioned space");
     static final TextKey XP_UNKNOWN = TextKey.of("jsc.installer.screen.xp_unknown", "Unknown");
@@ -127,11 +123,7 @@ final class InstallerScreenTexts {
     static final TextKey FORMAT_ASK = TextKey.of("jsc.installer.screen.format_ask", "Format Partition %s of Disk %s?");
     static final TextKey EVERY_FILE_ON_IT = TextKey.of("jsc.installer.screen.every_file_on_it",
             "Every file and item on it is lost.");
-    static final TextKey DELETE_KEYS = TextKey.of("jsc.installer.screen.delete_keys",
-            "Y = delete       N = cancel");
-    static final TextKey FORMAT_KEYS = TextKey.of("jsc.installer.screen.format_keys",
-            "Y = format       N = cancel");
-    /* The graphical Setups ask the same with two buttons. */
+    /* The two buttons it is answered with. */
     static final TextKey ASK_OK = TextKey.of("jsc.installer.screen.ask_ok", "OK");
 
     // Ubuntu's guided storage.
@@ -180,6 +172,8 @@ final class InstallerScreenTexts {
             "The Mirror on %s answers. Choose a desktop to install");
     static final TextKey MIRROR_SECOND = TextKey.of("jsc.installer.screen.mirror_second",
             "with %s, or none to boot to the terminal.");
+    static final TextKey MEDIUM_DESKTOPS = TextKey.of("jsc.installer.screen.medium_desktops",
+            "This medium carries these desktops. Choose one to install");
     static final TextKey NO_MIRROR = TextKey.of("jsc.installer.screen.no_mirror",
             "No Mirror answers, so it comes up at its terminal.");
     static final TextKey TERMINAL_ONLY_CHOICE =

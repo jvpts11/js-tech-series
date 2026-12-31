@@ -1,7 +1,7 @@
 ---
 kind: manual
 style: jsc:linux_desk_reference
-chapters: [jsc:fedora_debian_ubuntu, jsc:linux_mint, jsc:shell, jsc:unix_desktops, jsc:terminal_editors, jsc:finding_help]
+chapters: [jsc:fedora_debian_ubuntu, jsc:linux_mint, jsc:nixos_system, jsc:shell, jsc:unix_desktops, jsc:terminal_editors, jsc:finding_help]
 cover: [$ _, Guia de, Referência, "do Linux: Fedora, Debian e Ubuntu", Fica aberto do lado da máquina]
 priority: 50
 ---

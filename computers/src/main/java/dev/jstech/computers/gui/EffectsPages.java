@@ -25,14 +25,6 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class EffectsPages {
 
-    /**
-     * The Settings pages a system's effects page is reached from, by the index the window lists them at: the same
-     * numbers as the window's own page constants, which a client test of each page's way in holds them to.
-     */
-    public static final int FROM_PERSONALIZE = 0;
-    public static final int FROM_SYSTEM = 1;
-    public static final int FROM_DISPLAY = 5;
-
     /** Frames XP's three presets and the custom choice, the radio buttons over its list. */
     public static final int PRESET_CHOOSE = 0;
     public static final int PRESET_APPEARANCE = 1;
@@ -46,8 +38,6 @@ public final class EffectsPages {
             "Animate windows when minimizing and restoring");
 
     // Frames XP, Performance Options.
-    static final TextKey PERFORMANCE_OPTIONS = TextKey.of("jsc.settings.effects.performance_options",
-            "Performance Options");
     static final TextKey XP_NOTE = TextKey.of("jsc.settings.effects.xp_note",
             "Select the settings you want to use for the appearance and performance of Frames on this computer.");
     static final TextKey LET_CHOOSE = TextKey.of("jsc.settings.effects.let_choose",
@@ -74,7 +64,6 @@ public final class EffectsPages {
             "Turn off all unnecessary animations (when possible)");
 
     // Frames 10, Personalize > Effects.
-    static final TextKey EFFECTS_10 = TextKey.of("jsc.settings.effects.effects_10", "Personalize > Effects");
     static final TextKey EFFECTS_10_NOTE = TextKey.of("jsc.settings.effects.effects_10_note",
             "How Frames looks and moves. A weak graphics card turns both off by itself.");
     static final TextKey TRANSPARENCY_EFFECTS = TextKey.of("jsc.settings.effects.transparency_effects",
@@ -85,16 +74,12 @@ public final class EffectsPages {
             "Off: windows open, close and minimize at once, the live tiles stop turning");
 
     // Frames 11, Personalize > Visual effects.
-    static final TextKey VISUAL_EFFECTS_11 = TextKey.of("jsc.settings.effects.visual_effects_11",
-            "Personalize > Visual effects");
     static final TextKey ANIMATION_EFFECTS = TextKey.of("jsc.settings.effects.animation_effects",
             "Animation effects");
     static final TextKey ANIMATION_EFFECTS_NOTE = TextKey.of("jsc.settings.effects.animation_effects_note",
             "Windows open, close and minimize with motion, flyouts slide");
 
     // Plasma, Workspace behavior.
-    static final TextKey WORKSPACE_BEHAVIOR = TextKey.of("jsc.settings.effects.workspace_behavior",
-            "Workspace behavior");
     static final TextKey ANIMATION_SPEED = TextKey.of("jsc.settings.effects.animation_speed", "Animation speed:");
     static final TextKey SLOW = TextKey.of("jsc.settings.effects.slow", "Slow");
     static final TextKey INSTANT = TextKey.of("jsc.settings.effects.instant", "Instant");
@@ -104,7 +89,6 @@ public final class EffectsPages {
     static final TextKey SLIDING_POPUPS = TextKey.of("jsc.settings.effects.sliding_popups", "Sliding popups");
 
     // KDE 2 and 3, Window Behavior.
-    static final TextKey WINDOW_BEHAVIOR = TextKey.of("jsc.settings.effects.window_behavior", "Window Behavior");
     static final TextKey ANIMATE_MIN_RESTORE_KDE = TextKey.of("jsc.settings.effects.animate_min_restore_kde",
             "Animate minimize and restore");
     static final TextKey FAST = TextKey.of("jsc.settings.effects.fast", "Fast");
@@ -114,12 +98,10 @@ public final class EffectsPages {
     static final TextKey DISABLE = TextKey.of("jsc.settings.effects.disable", "Disable");
 
     // GNOME 1, the panel's properties.
-    static final TextKey PANEL = TextKey.of("jsc.settings.effects.panel", "Panel");
     static final TextKey WIREFRAME = TextKey.of("jsc.settings.effects.wireframe",
             "Wireframe when minimizing (window manager)");
 
     // GNOME, Personalize > Effects.
-    static final TextKey EFFECTS_GNOME = TextKey.of("jsc.settings.effects.effects_gnome", "Personalize > Effects");
     static final TextKey REDUCE_ANIMATION = TextKey.of("jsc.settings.effects.reduce_animation", "Reduce Animation");
     static final TextKey REDUCE_ANIMATION_NOTE = TextKey.of("jsc.settings.effects.reduce_animation_note",
             "Windows and the overview appear at once");
@@ -148,11 +130,10 @@ public final class EffectsPages {
     private static final List<Integer> KDE_SPEEDS = List.of(200, 175, 150, 125, 100, 80, 60, 40, 20);
     private static final List<Integer> CINNAMON_SPEEDS = List.of(140, 100, 60);
 
-    public static final Page FRAMES_95 = new Page(FROM_DISPLAY, EFFECTS, EFFECTS, Footer.OK_CANCEL_APPLY,
-            List.of(new Heading(VISUAL_EFFECTS), new Check(ANIMATE_MIN_RESTORE, OsMotions.MINIMIZE)));
+    public static final Page FRAMES_95 = new Page(List.of(new Heading(VISUAL_EFFECTS),
+            new Check(ANIMATE_MIN_RESTORE, OsMotions.MINIMIZE)));
 
-    public static final Page FRAMES_XP = new Page(FROM_SYSTEM, PERFORMANCE_OPTIONS, PERFORMANCE_OPTIONS,
-            Footer.OK_CANCEL_APPLY, List.of(new Heading(VISUAL_EFFECTS), new Note(XP_NOTE),
+    public static final Page FRAMES_XP = new Page(List.of(new Heading(VISUAL_EFFECTS), new Note(XP_NOTE),
             new Presets(List.of(LET_CHOOSE, BEST_APPEARANCE, BEST_PERFORMANCE, CUSTOM),
                     List.of(OsMotions.MINIMIZE, OsMotions.MENUS, OsMotions.TOOLTIPS, OsMotions.ICON_SHADOWS)),
             new Check(ANIMATE_MIN_MAX, OsMotions.MINIMIZE), new Check(FADE_SLIDE_MENUS, OsMotions.MENUS),
@@ -162,8 +143,7 @@ public final class EffectsPages {
      * Frames 7's Performance Options, its boxes those of 7's own list that move something here, with the switch
      * Ease of Access kept over all of them at the foot: ticked, every animation stops.
      */
-    public static final Page FRAMES_7 = new Page(FROM_SYSTEM, PERFORMANCE_OPTIONS, PERFORMANCE_OPTIONS,
-            Footer.OK_CANCEL_APPLY, List.of(new Heading(VISUAL_EFFECTS), new Note(XP_NOTE),
+    public static final Page FRAMES_7 = new Page(List.of(new Heading(VISUAL_EFFECTS), new Note(XP_NOTE),
             new Presets(List.of(LET_CHOOSE, BEST_APPEARANCE, BEST_PERFORMANCE, CUSTOM),
                     List.of(OsMotions.MINIMIZE, OsMotions.GLASS, OsMotions.MENUS, OsMotions.TOOLTIPS,
                             OsMotions.ICON_SHADOWS)),
@@ -173,38 +153,35 @@ public final class EffectsPages {
             new Check(TURN_OFF_ANIMATIONS, OsMotions.ANIMATIONS, true)));
 
     /* Frames 10's Effects under Personalize: transparency and animations, a switch each. */
-    public static final Page FRAMES_10 = new Page(FROM_PERSONALIZE, EFFECTS, EFFECTS_10, Footer.NONE,
-            List.of(new Note(EFFECTS_10_NOTE), new Toggle(TRANSPARENCY_EFFECTS, null, OsMotions.TRANSPARENCY, false),
-                    new Toggle(PLAY_ANIMATIONS, PLAY_ANIMATIONS_NOTE, OsMotions.ANIMATIONS, false)));
+    public static final Page FRAMES_10 = new Page(List.of(new Note(EFFECTS_10_NOTE),
+            new Toggle(TRANSPARENCY_EFFECTS, null, OsMotions.TRANSPARENCY, false),
+            new Toggle(PLAY_ANIMATIONS, PLAY_ANIMATIONS_NOTE, OsMotions.ANIMATIONS, false)));
 
-    public static final Page FRAMES_11 = new Page(FROM_PERSONALIZE, VISUAL_EFFECTS, VISUAL_EFFECTS_11, Footer.NONE,
-            List.of(new Toggle(ANIMATION_EFFECTS, ANIMATION_EFFECTS_NOTE, OsMotions.ANIMATIONS, false)));
+    public static final Page FRAMES_11 = new Page(List.of(new Toggle(ANIMATION_EFFECTS, ANIMATION_EFFECTS_NOTE,
+            OsMotions.ANIMATIONS, false)));
 
-    public static final Page PLASMA = new Page(FROM_PERSONALIZE, WORKSPACE_BEHAVIOR, WORKSPACE_BEHAVIOR,
-            Footer.NONE, List.of(new Slider(ANIMATION_SPEED, SLOW, INSTANT, PLASMA_SPEEDS),
+    public static final Page PLASMA = new Page(List.of(new Slider(ANIMATION_SPEED, SLOW, INSTANT, PLASMA_SPEEDS),
             new Heading(DESKTOP_EFFECTS), new Check(SCALE, OsMotions.SCALE), new Check(SQUASH, OsMotions.SQUASH),
             new Check(SLIDING_POPUPS, OsMotions.SLIDING_POPUPS)));
 
-    public static final Page KDE_CLASSIC = new Page(FROM_PERSONALIZE, WINDOW_BEHAVIOR, WINDOW_BEHAVIOR, Footer.NONE,
-            List.of(new Check(ANIMATE_MIN_RESTORE_KDE, OsMotions.MINIMIZE),
-                    new Slider(ANIMATION_SPEED, SLOW, FAST, KDE_SPEEDS), new Heading(EFFECTS),
-                    new Check(GUI_EFFECTS, OsMotions.GUI_EFFECTS),
-                    new Choice(MENU_EFFECT, OsMotions.MENUS, ANIMATE, DISABLE)));
+    public static final Page KDE_CLASSIC = new Page(List.of(new Check(ANIMATE_MIN_RESTORE_KDE, OsMotions.MINIMIZE),
+            new Slider(ANIMATION_SPEED, SLOW, FAST, KDE_SPEEDS), new Heading(EFFECTS),
+            new Check(GUI_EFFECTS, OsMotions.GUI_EFFECTS),
+            new Choice(MENU_EFFECT, OsMotions.MENUS, ANIMATE, DISABLE)));
 
-    public static final Page GNOME_CLASSIC = new Page(FROM_PERSONALIZE, PANEL, PANEL, Footer.OK_APPLY_CLOSE,
-            List.of(new Check(WIREFRAME, OsMotions.WIREFRAME)));
+    public static final Page GNOME_CLASSIC = new Page(List.of(new Check(WIREFRAME, OsMotions.WIREFRAME)));
 
-    public static final Page GNOME = new Page(FROM_PERSONALIZE, EFFECTS, EFFECTS_GNOME, Footer.NONE,
-            List.of(new Toggle(REDUCE_ANIMATION, REDUCE_ANIMATION_NOTE, OsMotions.ANIMATIONS, true)));
+    public static final Page GNOME = new Page(List.of(new Toggle(REDUCE_ANIMATION, REDUCE_ANIMATION_NOTE,
+            OsMotions.ANIMATIONS, true)));
 
-    public static final Page CINNAMON = new Page(FROM_PERSONALIZE, EFFECTS, EFFECTS, Footer.NONE,
-            List.of(new Heading(ENABLE_EFFECTS), new Toggle(WINDOW_EFFECTS, null, OsMotions.EFFECTS, false),
-                    new Toggle(DIALOG_EFFECTS, null, OsMotions.DIALOGS, false),
-                    new Toggle(MENU_EFFECTS, null, OsMotions.MENUS, false), new Heading(CUSTOMIZE),
-                    new SpeedChoice(EFFECTS_SPEED, List.of(SLOW, NORMAL, FAST), CINNAMON_SPEEDS),
-                    new Choice(OPENING, OsMotions.MAP, TRADITIONAL, NONE),
-                    new Choice(CLOSING, OsMotions.CLOSE, TRADITIONAL, NONE),
-                    new Choice(MINIMIZING, OsMotions.MINIMIZE, TRADITIONAL, NONE)));
+    public static final Page CINNAMON = new Page(List.of(new Heading(ENABLE_EFFECTS),
+            new Toggle(WINDOW_EFFECTS, null, OsMotions.EFFECTS, false),
+            new Toggle(DIALOG_EFFECTS, null, OsMotions.DIALOGS, false),
+            new Toggle(MENU_EFFECTS, null, OsMotions.MENUS, false), new Heading(CUSTOMIZE),
+            new SpeedChoice(EFFECTS_SPEED, List.of(SLOW, NORMAL, FAST), CINNAMON_SPEEDS),
+            new Choice(OPENING, OsMotions.MAP, TRADITIONAL, NONE),
+            new Choice(CLOSING, OsMotions.CLOSE, TRADITIONAL, NONE),
+            new Choice(MINIMIZING, OsMotions.MINIMIZE, TRADITIONAL, NONE)));
 
     /** Every page, for whatever checks them all. */
     public static final List<Page> ALL = List.of(FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10, FRAMES_11, PLASMA,
@@ -231,21 +208,8 @@ public final class EffectsPages {
         };
     }
 
-    /** The buttons along a page's foot, as its system's dialog had them, or none where changes took at once. */
-    public enum Footer {
-        NONE, OK_CANCEL_APPLY, OK_APPLY_CLOSE
-    }
-
-    /**
-     * One system's effects page.
-     *
-     * @param parent the Settings page it is reached from, which stays lit in the list while it is open
-     * @param entry  the button on that page that opens it, named as the system named the place
-     * @param title  the page's own title
-     * @param footer the buttons along its foot
-     * @param rows   what it holds, top to bottom
-     */
-    public record Page(int parent, TextKey entry, TextKey title, Footer footer, List<IRow> rows) {
+    /** One system's effects page: what it holds, top to bottom. */
+    public record Page(List<IRow> rows) {
 
         public Page {
             rows = List.copyOf(rows);

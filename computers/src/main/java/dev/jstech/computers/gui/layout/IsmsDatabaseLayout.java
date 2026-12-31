@@ -21,11 +21,11 @@ public final class IsmsDatabaseLayout {
     /** The room left round a dialog inside the studio's window. */
     public static final int MARGIN = 8;
     /** The column of pages on a dialog's left. */
-    public static final int PAGES_W = 64;
+    public static final int PAGES_W = 76;
     /** A line of text, and a row of a table or of servers. */
     public static final int ROW_H = 10;
     /** The label before a field: "Database name:", "Keep its log on:". */
-    public static final int LABEL_W = 74;
+    public static final int LABEL_W = 86;
     /** The most servers New Database lists; more say how many more. */
     public static final int MOST_SERVERS = 4;
     /** The rows of the files table New Database and Database Properties show at most. */
@@ -36,8 +36,8 @@ public final class IsmsDatabaseLayout {
     public static final int NOTE_LINES = 2;
     /** The width of a column of usage beside a server's box: what it holds now. */
     public static final int USAGE_X = 112;
-    /** The files table's columns, from its left: logical name, type, server, size, growth, path. */
-    public static final int[] FILE_COLUMNS = {0, 48, 96, 140, 172, 218};
+    /* The files table's columns, in thousandths of it: logical name, type, server, size, growth, path. */
+    private static final int[] FILE_COLUMNS = {0, 170, 325, 470, 580, 740};
     /** Database Properties: the label of a fact and where its value starts. */
     public static final int FACT_W = 84;
     /** Database Properties: the bar of what fills the files. */
@@ -58,6 +58,11 @@ public final class IsmsDatabaseLayout {
     public static final String AWAY = "away";
 
     private IsmsDatabaseLayout() {
+    }
+
+    /** Where column {@code column} of a files table {@code w} wide starts; its right edge for one past the last. */
+    public static int fileColumn(final int column, final int w) {
+        return column >= FILE_COLUMNS.length ? w : w * FILE_COLUMNS[column] / 1000;
     }
 
     /** The left edge of a dialog's content, past its pages. */
@@ -137,9 +142,9 @@ public final class IsmsDatabaseLayout {
         return awayY(files) + ROW_H * 2 + IsmsLayout.DIALOG_PAD + IsmsLayout.FIELD_H + IsmsLayout.DIALOG_PAD;
     }
 
-    /** Where Database Properties' files table sits, under its five facts. */
+    /** Where Database Properties' files table sits, under its five facts and its own "Database files:" label. */
     public static int propertiesFilesY() {
-        return IsmsLayout.DIALOG_TITLE_H + IsmsLayout.DIALOG_PAD + 5 * ROW_H + 4;
+        return IsmsLayout.DIALOG_TITLE_H + IsmsLayout.DIALOG_PAD + 5 * ROW_H + 4 + ROW_H;
     }
 
     /** Where the bar of what fills the files sits, under its label. */

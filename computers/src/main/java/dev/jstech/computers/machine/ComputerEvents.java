@@ -13,6 +13,9 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.work.MachineActivity;
+import dev.jstech.computers.program.Programs;
+import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -42,6 +45,8 @@ public final class ComputerEvents {
     public static void program(final IOsHost host, final String program, final boolean installed) {
         final ResourceLocation id = ResourceLocation.tryParse(program);
         if (id != null) {
+            final ProgramSpec spec = Programs.get(id);
+            MachineJournals.program(host, spec == null ? Text.literal(id.getPath()) : spec.name().text(), installed);
             tell(host, computer -> installed ? new ComputerEvent.ProgramInstalled(computer, id)
                     : new ComputerEvent.ProgramRemoved(computer, id));
         }
@@ -62,6 +67,7 @@ public final class ComputerEvents {
         }
         for (final ResourceLocation opened : has) {
             if (!had.contains(opened)) {
+                MachineActivity.started(host, opened);
                 events.add(computer -> new ComputerEvent.ProgramOpened(computer, opened));
             }
         }

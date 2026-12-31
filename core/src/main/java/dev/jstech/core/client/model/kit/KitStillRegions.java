@@ -15,7 +15,10 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.jstech.core.client.light.LightCubes;
+import dev.jstech.core.light.LightCube;
 import dev.jstech.core.model.BakedGeometry;
+import dev.jstech.core.model.ModelPose;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -91,7 +94,11 @@ final class KitStillRegions {
         }
         final long section = SectionPos.asLong(pos);
         final Region region = REGIONS.computeIfAbsent(section, key -> new Region(SectionPos.of(key).origin()));
-        return region.take(entity, new Thing(still, facing, light, overlay, stand));
+        poses.pushPose();
+        stand.accept(poses);
+        final LightCube cube = LightCubes.on(poses.last().pose(), still.bounds(), light);
+        poses.popPose();
+        return region.take(entity, new Thing(still, facing, light, cube, overlay, stand));
     }
 
     /** Lets the shapes go once no pack draws the world, or the world is another. On the render thread, each frame. */
@@ -163,15 +170,17 @@ final class KitStillRegions {
      * @param still   what stands still of it
      * @param facing  what of its block turns it
      * @param light   the light on it
+     * @param cube    the light of the lamps around it on each of its sides, or none
      * @param overlay the colour over it
      * @param stand   stands its model in its block
      */
-    private record Thing(KitModel still, Object facing, int light, int overlay, Consumer<PoseStack> stand) {
+    private record Thing(KitModel still, Object facing, int light, @Nullable LightCube cube, int overlay,
+                         Consumer<PoseStack> stand) {
 
         /* Whether it would be laid as {@code other} is: how it is stood follows from the way it faces. */
         private boolean alike(final Thing other) {
             return this.still == other.still && this.light == other.light && this.overlay == other.overlay
-                    && Objects.equals(this.facing, other.facing);
+                    && Objects.equals(this.cube, other.cube) && Objects.equals(this.facing, other.facing);
         }
     }
 
@@ -287,8 +296,9 @@ final class KitStillRegions {
             final float size = KitRenderer.PIXEL * this.thing.still().scale();
             poses.scale(size, size, size);
             KitRenderer.emit(corners, poses.last(), this.part.vertices(), this.part.vertices().length,
-                    this.part.glow() ? LightTexture.FULL_BRIGHT : this.thing.light(), this.thing.overlay(),
-                    TextureFrames.STILL, 0);
+                    this.part.glow() ? LightTexture.FULL_BRIGHT : this.thing.light(),
+                    this.part.glow() ? null : this.thing.cube(), this.thing.overlay(), TextureFrames.STILL, 0,
+                    ModelPose.UNTINTED);
         }
     }
 }

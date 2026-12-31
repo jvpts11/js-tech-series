@@ -30,6 +30,8 @@ public final class SystemProcesses {
     public static final int FRAMES_SYSTEM_PID = 4;
     /** What Frames' System process is called. */
     public static final String FRAMES_SYSTEM_NAME = "System";
+    /** What NonStop OS's first process is called: the monitor each processor runs. */
+    public static final String NONSTOP_MONITOR = "monitor";
 
     /** Where the services are numbered from: past the kernel's own threads, as on a machine that has just come up. */
     private static final int FIRST_SERVICE_PID = 300;
@@ -63,6 +65,9 @@ public final class SystemProcesses {
         if (platform == Platform.FRAMES) {
             return FRAMES_SYSTEM_NAME;
         }
+        if (platform == Platform.NONSTOP) {
+            return NONSTOP_MONITOR;
+        }
         return platform == Platform.LINUX && !openRc(platform, packages) ? "systemd" : "init";
     }
 
@@ -76,6 +81,9 @@ public final class SystemProcesses {
 
     /** Where the first process's file is on a {@code platform} system: Frames' kernel, or a Unix's init. */
     public static String initFile(final Platform platform) {
+        if (platform == Platform.NONSTOP) {
+            return "/G/system/system/" + NONSTOP_MONITOR;
+        }
         return platform == Platform.FRAMES ? FRAMES_DIR + "kernel.exe" : INIT_FILE;
     }
 

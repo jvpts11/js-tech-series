@@ -11,16 +11,17 @@ import dev.jstech.computers.backup.BackupJobs;
 import dev.jstech.computers.datacenter.RackTraffic;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.knot.KnotHub;
+import dev.jstech.computers.messenger.MessengerBook;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.ComputerConsoleState;
-import dev.jstech.computers.program.KnotRepository;
-import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.SoundfoundryListeners;
 import dev.jstech.computers.rack.RaidMode;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.teracoin.MiningPool;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
 import java.util.function.Supplier;
@@ -124,6 +125,12 @@ public interface IServerHost {
     /** Turns the switch of the server at {@code slot} over. */
     void toggleBayPower(int slot);
 
+    /** Why the server at {@code slot}, switched off, would not come up if switched on; null when it would. */
+    @Nullable
+    default Text startRefusal(final int slot) {
+        return null;
+    }
+
     /**
      * Throws the switch of the server at {@code slot} to {@code on}; whether it is now as asked, which a server the
      * host has no energy for, or whose supply failed, does not come to.
@@ -156,9 +163,9 @@ public interface IServerHost {
     /** Forgets what {@code program}, uninstalled from the server at {@code slot}, kept. */
     void serviceUninstalled(int slot, ResourceLocation program);
 
-    /** The messages the server at {@code slot} keeps, or null when it runs no messenger. */
+    /** What the server at {@code slot} keeps for the Messenger, or null when that place holds no server. */
     @Nullable
-    MessengerLog messengerAt(int slot);
+    MessengerBook messengerAt(int slot);
 
     /** The mining pool the server at {@code slot} runs, or null for none. */
     @Nullable
@@ -170,7 +177,7 @@ public interface IServerHost {
 
     /** The repositories the server at {@code slot} keeps, or null when it runs no KnotHub. */
     @Nullable
-    KnotRepository knotAt(int slot);
+    KnotHub knotAt(int slot);
 
     /** The listeners of the server at {@code slot}, or null when it runs no Soundfoundry server. */
     @Nullable

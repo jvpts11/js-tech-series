@@ -3,10 +3,10 @@
   "category": "building",
   "key": {
     "B": {
-      "item": "minecraft:brick"
+      "tag": "c:bricks/normal"
     },
     "I": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     }
   },
   "pattern": [

@@ -1,12 +1,12 @@
 {
-  "accent": "#FF8AB4F8",
-  "dim": "#FF9AA0A6",
-  "fieldBg": "#FF2A2F33",
-  "listHover": "#FF2A2F33",
-  "listSelect": "#FF2D3E5C",
-  "listSelectText": "#FFD2E3FC",
-  "text": "#FFE8EAED",
-  "titleText": "#FFE8EAED",
-  "windowBg": "#FF202124",
-  "windowBorder": "#FF3C4043"
+  "accent": "#FFC3CC93",
+  "dim": "#FFA5A294",
+  "fieldBg": "#FF2F2F27",
+  "listHover": "#FF23231D",
+  "listSelect": "#FF434A21",
+  "listSelectText": "#FFE2EAB9",
+  "text": "#FFE8E5D8",
+  "titleText": "#FFE2EAB9",
+  "windowBg": "#FF1B1B16",
+  "windowBorder": "#FF45443A"
 }

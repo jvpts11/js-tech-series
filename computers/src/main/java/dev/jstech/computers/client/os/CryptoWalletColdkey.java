@@ -42,7 +42,7 @@ final class CryptoWalletColdkey {
     private long signedUntil;
 
     private static final ResourceLocation DEVICE = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
-            "textures/item/vaultis_coldkey_held.png");
+            "textures/model/coldkey/vaultis_coldkey_held.png");
     /* The device drawn at 8 pixels a texel: 16 texels by 9, its buttons at texels 2.5 and 7.5 of its top edge. */
     private static final int UNIT = 8;
     /** The device's size as the dialogs draw it. */
@@ -65,8 +65,9 @@ final class CryptoWalletColdkey {
         this.answer = answer;
         popup = new Popup(() -> GameText.resolve(CryptoWalletColdkeyTexts.TITLE), POPUP_W, POPUP_H)
                 .setLayouter(this::layout);
-        waiting = popup.add(new Button(() -> GameText.resolve(CryptoWalletColdkeyTexts.WAITING), () -> {
-        }).setPrimary(true));
+        // Signed, there is nothing left to wait for: the button closes the dialog the little while it is still up.
+        waiting = popup.add(new Button(() -> GameText.resolve(signedUntil > 0L ? CryptoWalletColdkeyTexts.CLOSE
+                : CryptoWalletColdkeyTexts.WAITING), this::closeSigned).setPrimary(true));
         cancel = popup.add(new Button(GameText.resolve(CryptoWalletTexts.CANCEL), this::reject));
     }
 
@@ -171,8 +172,19 @@ final class CryptoWalletColdkey {
     }
 
     private void reject() {
-        answer.accept(REJECT);
+        // A send already signed is on its way: closing the dialog is all that is left to do.
+        if (signedUntil <= 0L) {
+            answer.accept(REJECT);
+        }
+        signedUntil = 0L;
         popup.close();
+    }
+
+    private void closeSigned() {
+        if (signedUntil > 0L) {
+            signedUntil = 0L;
+            popup.close();
+        }
     }
 
     private int deviceX() {

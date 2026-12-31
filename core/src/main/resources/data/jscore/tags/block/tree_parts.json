@@ -1,0 +1,16 @@
+{
+  "values": [
+    "#minecraft:logs",
+    "#minecraft:leaves",
+    "minecraft:vine",
+    "minecraft:cocoa",
+    "minecraft:bee_nest",
+    "minecraft:mangrove_roots",
+    "minecraft:mangrove_propagule",
+    "minecraft:bamboo",
+    "minecraft:bamboo_sapling",
+    "minecraft:brown_mushroom_block",
+    "minecraft:red_mushroom_block",
+    "minecraft:mushroom_stem"
+  ]
+}

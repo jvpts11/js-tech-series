@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 
 class ShellLocationsTest {
 
-    private static final int ANA = 7;
-    private static final int BRUNO = 8;
+    private static final int ONE = 7;
+    private static final int OTHER = 8;
 
     private ShellLocations locations;
 
@@ -32,65 +32,82 @@ class ShellLocationsTest {
 
     @Test
     void moveTo_keepsOnlySoManyWindows() {
-        for (int session = 1; session <= ShellLocations.MOST_WINDOWS + 1; session++) {
-            locations.moveTo(locations.window(ANA, session), at('C', "notes"));
+        for (int terminal = 1; terminal <= ShellLocations.MOST_WINDOWS + 1; terminal++) {
+            locations.moveTo(terminal, at('C', "notes"));
         }
-        assertNull(locations.spotOf(locations.window(ANA, 1)), "the window longest unused is let go");
-        assertNotNull(locations.spotOf(locations.window(ANA, 2)), "and the others stay");
-        assertNotNull(locations.spotOf(locations.window(ANA, ShellLocations.MOST_WINDOWS + 1)));
+        assertNull(locations.spotOf(1), "the window longest unused is let go");
+        assertNotNull(locations.spotOf(2), "and the others stay");
+        assertNotNull(locations.spotOf(ShellLocations.MOST_WINDOWS + 1));
     }
 
     @Test
-    void moveTo_tellsTwoPlayersWindowsOfOneNumberApart() {
-        locations.moveTo(locations.window(ANA, 1), at('C', "ana"));
-        locations.moveTo(locations.window(BRUNO, 1), at('C', "bruno"));
-        assertEquals("ana", locations.where(locations.window(ANA, 1), null).storagePath());
-        assertEquals("bruno", locations.where(locations.window(BRUNO, 1), null).storagePath());
+    void moveTo_tellsTwoTerminalsApart() {
+        locations.moveTo(ONE, at('C', "one"));
+        locations.moveTo(OTHER, at('C', "other"));
+        assertEquals("one", locations.where(ONE, null).storagePath());
+        assertEquals("other", locations.where(OTHER, null).storagePath());
     }
 
     @Test
-    void window_withNobodyTypingIsTheOneLastTypedIn() {
-        locations.moveTo(locations.window(ANA, 1), at('C', "ana"));
-        locations.moveTo(locations.window(BRUNO, 1), at('C', "bruno"));
-        locations.window(ANA, 1);
-        assertEquals("ana", locations.where(locations.window(0, 1), null).storagePath());
-    }
-
-    @Test
-    void window_numberedNoughtIsTheMachinesOwnPromptForEverybody() {
-        locations.moveTo(locations.window(ANA, 0), at('C', "shared"));
-        assertEquals("shared", locations.where(locations.window(BRUNO, 0), null).storagePath());
+    void moveTo_atThePromptMovesTheCommandLine() {
+        locations.moveTo(AtTerminal.PROMPT, at('C', "shared"));
         assertEquals("shared", locations.dir());
+        assertEquals("shared", locations.where(ONE, null).storagePath(), "a window that has not moved is there too");
     }
 
     @Test
     void switchDrive_inAWindowLeavesThePromptWhereItWas() {
-        locations.switchDrive(locations.window(ANA, 1), 'd');
-        assertEquals('D', locations.where(locations.window(ANA, 1), null).drive());
-        assertEquals('C', locations.where(ShellLocations.Window.PROMPT, null).drive());
-        assertEquals('C', locations.where(locations.window(BRUNO, 1), null).drive());
+        locations.switchDrive(ONE, 'd');
+        assertEquals('D', locations.where(ONE, null).drive());
+        assertEquals('C', locations.where(AtTerminal.PROMPT, null).drive());
+        assertEquals('C', locations.where(OTHER, null).drive());
     }
 
     @Test
     void megashell_isOfOneWindowAndItsCmdReturnsToIt() {
-        final ShellLocations.Window window = locations.window(ANA, 1);
-        locations.enterMegashell(window, true);
-        assertTrue(locations.megashell(window) && locations.megashellWindow(window));
-        assertFalse(locations.megashell(locations.window(BRUNO, 1)), "another player's window of that number is not");
-        locations.cmdInMegashell(window);
-        assertFalse(locations.megashell(window));
-        assertTrue(locations.returnsToMegashell(window));
-        locations.backToMegashell(window);
-        assertTrue(locations.megashellWindow(window), "back in it as it was, a window of its own");
-        locations.leaveMegashell(window);
-        assertFalse(locations.megashell(window));
+        locations.enterMegashell(ONE, true);
+        assertTrue(locations.megashell(ONE) && locations.megashellWindow(ONE));
+        assertFalse(locations.megashell(OTHER), "another terminal is not in it");
+        locations.cmdInMegashell(ONE);
+        assertFalse(locations.megashell(ONE));
+        assertTrue(locations.returnsToMegashell(ONE));
+        locations.backToMegashell(ONE);
+        assertTrue(locations.megashellWindow(ONE), "back in it as it was, a window of its own");
+        locations.leaveMegashell(ONE);
+        assertFalse(locations.megashell(ONE));
+    }
+
+    @Test
+    void end_forgetsOneWindowAlone() {
+        locations.moveTo(ONE, at('D', "notes"));
+        locations.moveTo(OTHER, at('D', "notes"));
+        locations.end(ONE);
+        assertNull(locations.spotOf(ONE));
+        assertNotNull(locations.spotOf(OTHER));
+    }
+
+    @Test
+    void restore_putsAShellBackAsItWasKept() {
+        locations.moveTo(ONE, at('D', "notes"));
+        locations.enterMegashell(ONE, true);
+        locations.cmdInMegashell(ONE);
+        locations.enterNixShell(ONE, List.of("jsc:snake"));
+        locations.enterNixShell(ONE, List.of("jsc:paint"));
+        final List<ShellLocations.Kept> kept = locations.kept(List.of(ONE, OTHER));
+        assertEquals(1, kept.size(), "a terminal with nothing of its own is not written down");
+        final ShellLocations again = new ShellLocations();
+        kept.forEach(again::restore);
+        assertEquals("notes", again.where(ONE, null).storagePath());
+        assertTrue(again.returnsToMegashell(ONE));
+        assertEquals(List.of("jsc:paint"), again.leaveNixShell(ONE), "the last one started is left first");
+        assertEquals(List.of("jsc:snake"), again.leaveNixShell(ONE));
     }
 
     @Test
     void clear_forgetsEveryWindow() {
-        locations.moveTo(locations.window(ANA, 1), at('D', "notes"));
+        locations.moveTo(ONE, at('D', "notes"));
         locations.clear();
-        assertEquals(DosPath.Location.root('C'), locations.where(locations.window(ANA, 1), null));
+        assertEquals(DosPath.Location.root('C'), locations.where(ONE, null));
     }
 
     private static DosPath.Location at(final char drive, final String folder) {

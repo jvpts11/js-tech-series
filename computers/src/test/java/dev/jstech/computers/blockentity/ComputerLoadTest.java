@@ -41,6 +41,19 @@ class ComputerLoadTest {
     }
 
     @Test
+    void drawing_isTheMachinesLoadUntilToldAnotherAndNoneOfWhatItsProcessorsShow() {
+        final ComputerLoad load = new ComputerLoad();
+        load.drawing(1_000);
+        assertEquals(0.5, load.turn());
+        assertEquals(0.5, load.turn(), "the card goes on drawing with nobody saying so again");
+        assertEquals(0.0, load.shown(), "the processors did nothing");
+        load.report(0.75);
+        assertEquals(0.75, load.turn(), "the busier of the two is how hard the machine works");
+        load.drawing(0);
+        assertEquals(0.0, load.turn());
+    }
+
+    @Test
     void report_holdsAShareAboveAllToAll() {
         final ComputerLoad load = new ComputerLoad();
         load.report(2.5);

@@ -169,7 +169,7 @@ public final class NetworkServicesPayloads {
         if (shown == null) {
             return new NetworkServicesPayload.Engine("", "", "", "", host, NetworkServicesPayload.ENGINE_NONE, "", 0,
                     List.of(), mainframe.indexedTypes(), mainframe.indexedServers(), 0L, mainframe.plansToday(),
-                    inFlight, role, orchestratorName, successorName);
+                    inFlight, role, orchestratorName, successorName, mainframe.madeToLend());
         }
         final byte state = replacing != null ? NetworkServicesPayload.ENGINE_REPLACING
                 : mainframe.runningEngine() != null ? NetworkServicesPayload.ENGINE_RUNNING
@@ -189,7 +189,7 @@ public final class NetworkServicesPayloads {
                 clip(vendorOf(shown, mainframe.installedEngines().getOrDefault(shown, ""))), host, state,
                 clip(def == null ? "" : def.dialect()), spec == null ? 0 : spec.ramMb(), capabilities,
                 mainframe.indexedTypes(), mainframe.indexedServers(), mainframe.engineUpTicks(),
-                mainframe.plansToday(), inFlight, role, orchestratorName, successorName);
+                mainframe.plansToday(), inFlight, role, orchestratorName, successorName, mainframe.madeToLend());
     }
 
     private static NetworkServicesPayload.Replacement replacementOf(final MainframeBlockEntity mainframe,

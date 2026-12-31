@@ -38,8 +38,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * Writes the Core's underground as the datapack files the game reads: the features of the veins and of the reservoirs
  * and their placements; the biome modifier {@code jscore:veins}, which adds the veins to every biome and stands them in
  * for the game's scattered iron, copper and gold and, when the server tries, for other mods' scattered ores of the
- * common ores tag; a {@code jscore:everywhere} that adds the reservoirs to every biome, before the ores; and the biome
- * modifier {@code jscore:creatures}, which adds where the creatures of the data appear, though they live above ground.
+ * common ores tag; a {@code jscore:everywhere} that adds the reservoirs to every biome, before the ores; and two that
+ * are above ground: the one that clears the trees out of the structures that stand treeless, and the biome modifier
+ * {@code jscore:creatures}, which adds where the creatures of the data appear.
  */
 public final class UndergroundProvider extends DatapackBuiltinEntriesProvider {
 
@@ -48,6 +49,8 @@ public final class UndergroundProvider extends DatapackBuiltinEntriesProvider {
             "reservoirs");
     private static final ResourceLocation CREATURES = ResourceLocation.fromNamespaceAndPath(JsCore.MODID,
             "creatures");
+    private static final ResourceLocation TREE_CLEARING = ResourceLocation.fromNamespaceAndPath(JsCore.MODID,
+            "tree_clearing");
     /* The game's scattered iron, copper and gold, overworld and Nether. */
     private static final List<ResourceKey<PlacedFeature>> COVERED = List.of(OrePlacements.ORE_IRON_UPPER,
             OrePlacements.ORE_IRON_MIDDLE, OrePlacements.ORE_IRON_SMALL, OrePlacements.ORE_COPPER,
@@ -70,6 +73,8 @@ public final class UndergroundProvider extends DatapackBuiltinEntriesProvider {
                             NoneFeatureConfiguration.INSTANCE));
                     context.register(configured(RESERVOIRS), new ConfiguredFeature<>(CoreFeatures.RESERVOIRS.get(),
                             NoneFeatureConfiguration.INSTANCE));
+                    context.register(configured(TREE_CLEARING), new ConfiguredFeature<>(
+                            CoreFeatures.TREE_CLEARING.get(), NoneFeatureConfiguration.INSTANCE));
                 })
                 .add(Registries.PLACED_FEATURE, context -> {
                     final HolderGetter<ConfiguredFeature<?, ?>> configured =
@@ -78,6 +83,8 @@ public final class UndergroundProvider extends DatapackBuiltinEntriesProvider {
                             List.of()));
                     context.register(placed(RESERVOIRS), new PlacedFeature(
                             configured.getOrThrow(configured(RESERVOIRS)), List.of()));
+                    context.register(placed(TREE_CLEARING), new PlacedFeature(
+                            configured.getOrThrow(configured(TREE_CLEARING)), List.of()));
                 })
                 .add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, context -> {
                     final HolderGetter<PlacedFeature> features = context.lookup(Registries.PLACED_FEATURE);
@@ -88,6 +95,10 @@ public final class UndergroundProvider extends DatapackBuiltinEntriesProvider {
                     context.register(modifier(RESERVOIRS), (BiomeModifier) new EverywhereBiomeModifier(
                             HolderSet.direct(features.getOrThrow(placed(RESERVOIRS))),
                             GenerationStep.Decoration.UNDERGROUND_STRUCTURES));
+                    // Last of what grows, so there is no tree left to come; the snow falls after, on the roofs too.
+                    context.register(modifier(TREE_CLEARING), (BiomeModifier) new EverywhereBiomeModifier(
+                            HolderSet.direct(features.getOrThrow(placed(TREE_CLEARING))),
+                            GenerationStep.Decoration.VEGETAL_DECORATION));
                     context.register(modifier(CREATURES), (BiomeModifier) CreaturesBiomeModifier.INSTANCE);
                 });
     }

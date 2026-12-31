@@ -3,10 +3,10 @@
   "category": "building",
   "key": {
     "I": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     "Z": {
-      "item": "jscore:zinc_ingot"
+      "tag": "c:ingots/zinc"
     }
   },
   "pattern": [

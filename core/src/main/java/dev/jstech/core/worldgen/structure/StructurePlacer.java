@@ -8,12 +8,15 @@
 package dev.jstech.core.worldgen.structure;
 
 import java.util.Optional;
+import java.util.function.Predicate;
+import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -25,7 +28,8 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * its own rules say (where the land suits it, sunk, worn, on foundations), built into the chunks it covers, and known
  * to the world afterwards: its start and its references kept in those chunks, so the instruments find it, what it
  * remembers is kept ({@link StructureStates}), and a settlement grows ({@link Settlements}). The game's own command
- * builds the blocks and forgets the structure; this keeps it. Its biomes are not asked: the caller chose the place.
+ * builds the blocks wherever it is told, whatever the land, and forgets the structure; this keeps both the structure
+ * and its rules. Its biomes are not asked: the caller chose the place.
  *
  * <pre>{@code
  * StructurePlacer.place(level, rl("crashed_probe"), new ChunkPos(player.blockPosition()))
@@ -34,6 +38,9 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * }</pre>
  */
 public final class StructurePlacer {
+
+    /* Any biome does, as the caller chose the place; a structure of the Core's kind knows by it who is asking. */
+    static final Predicate<Holder<Biome>> ANY_BIOME = biome -> true;
 
     private StructurePlacer() {
     }
@@ -53,7 +60,7 @@ public final class StructurePlacer {
         final ChunkGenerator generator = level.getChunkSource().getGenerator();
         final StructureStart start = structure.generate(level.registryAccess(), generator,
                 generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(),
-                level.getSeed(), at, 0, level, biome -> true);
+                level.getSeed(), at, 0, level, ANY_BIOME);
         if (!start.isValid()) {
             return Optional.empty();
         }

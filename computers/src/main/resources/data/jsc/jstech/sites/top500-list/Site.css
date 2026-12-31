@@ -1,0 +1,114 @@
+body {
+    margin: 0;
+    background: #ffffff;
+    color: #202a3a;
+    font-size: 14px;
+}
+a {
+    text-decoration: none;
+}
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    background: #12233f;
+    color: #9ab0d0;
+    padding: 0 28px;
+}
+.logo {
+    color: #ffffff;
+    font-size: 26px;
+    padding: 9px 20px 9px 0;
+}
+.logo span {
+    color: #f0a030;
+}
+.bar a {
+    color: #9ab0d0;
+    padding: 12px 0;
+}
+.bar .here {
+    color: #ffffff;
+    border-bottom: 3px solid #f0a030;
+}
+.day {
+    margin-left: auto;
+}
+.first {
+    background: url(/machines.pix) #0a142c no-repeat;
+    background-size: cover;
+}
+.shade {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(10, 20, 44, 0.7);
+    color: #c8d8f0;
+    padding: 18px 28px;
+}
+.place {
+    background: #f0b840;
+    border: 1px solid #ffe090;
+    color: #6a4400;
+    font-size: 32px;
+    text-align: center;
+    width: 50px;
+    padding: 6px 0;
+}
+.shade h1 {
+    color: #ffffff;
+    font-size: 26px;
+    font-weight: normal;
+    margin: 0 0 6px 0;
+}
+.speed {
+    margin-left: auto;
+    text-align: right;
+}
+.speed b {
+    display: block;
+    color: #ffd070;
+    font-size: 26px;
+    font-weight: normal;
+    margin-bottom: 6px;
+}
+table {
+    width: 96%;
+    margin: 8px auto;
+}
+th {
+    background: #eef2f8;
+    color: #40526e;
+    font-weight: normal;
+    text-align: left;
+    padding: 5px 8px;
+}
+td {
+    padding: 6px 8px;
+}
+tr:nth-child(even) td {
+    background: #f8fafd;
+}
+.rank {
+    color: #12233f;
+    font-size: 21px;
+}
+.name {
+    color: #0b57d0;
+}
+.site {
+    color: #5a6a82;
+}
+.power {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.power div {
+    background: #3a78d8;
+    height: 12px;
+}
+.note {
+    color: #5a6a82;
+    padding: 6px 28px 20px 28px;
+}

@@ -23,6 +23,13 @@ import java.util.List;
  */
 public final class GridLayout {
 
+    /*
+     * The long dash of a sentence. The game's font draws it longer than a cell, over the letter after it, so on a grid
+     * it is the line that is as long as the cell.
+     */
+    private static final int LONG_DASH = 0x2014;
+    private static final int LINE = 0x2500;
+
     private GridLayout() {
     }
 
@@ -37,7 +44,8 @@ public final class GridLayout {
         for (final GridSpan<S> span : row) {
             final S style = span.style();
             final int[] codePoints = span.text().codePoints().toArray();
-            for (final int codePoint : codePoints) {
+            for (final int written : codePoints) {
+                final int codePoint = written == LONG_DASH && !metrics.inCellFont(written) ? LINE : written;
                 final int x = cell * cellWidth;
                 cell++;
                 if (codePoint == ' ' || Character.isISOControl(codePoint)) {

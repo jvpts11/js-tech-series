@@ -47,12 +47,14 @@ public record DiskReport(List<Disk> disks, String error) {
         final StringBuilder out = new StringBuilder();
         for (final Disk disk : this.disks) {
             out.append(String.join(TAB, DISK, Integer.toString(disk.index()), Integer.toString(disk.slot()),
-                    clean(disk.model()), Long.toString(disk.sizeMb()), disk.scheme().serializedName())).append('\n');
+                    clean(disk.model()), Long.toString(disk.sizeMb()), disk.scheme().serializedName(), disk.linux()))
+                    .append('\n');
             for (final Part part : disk.parts()) {
                 out.append(String.join(TAB, PART, Integer.toString(part.number()), Long.toString(part.startMb()),
                         Long.toString(part.sizeMb()), Long.toString(part.usedMb()), part.fs(), clean(part.label()),
                         part.role().serializedName(), Boolean.toString(part.active()),
-                        Boolean.toString(part.mounted()), clean(part.system()), clean(part.letter()))).append('\n');
+                        Boolean.toString(part.mounted()), clean(part.system()), clean(part.letter()),
+                        clean(part.folder()))).append('\n');
                 for (final Snap snap : part.snapshots()) {
                     out.append(String.join(TAB, SNAP, Integer.toString(part.number()),
                             Integer.toString(snap.number()), Long.toString(snap.takenAt()),
@@ -86,15 +88,17 @@ public record DiskReport(List<Disk> disks, String error) {
         int index = -1;
         int slot = -1;
         String model = "";
+        String linux = "";
         long sizeMb = 0L;
         PartitionScheme scheme = PartitionScheme.MBR;
         for (final String line : text.split("\n")) {
             final String[] f = line.split(TAB, -1);
             if (f.length >= 6 && DISK.equals(f[0])) {
                 if (parts != null) {
-                    disks.add(new Disk(index, slot, model, sizeMb, scheme, joined(parts, snaps, pools)));
+                    disks.add(new Disk(index, slot, model, sizeMb, scheme, joined(parts, snaps, pools), linux));
                 }
                 index = number(f[1]);
+                linux = f.length >= 7 ? f[6] : LinuxDisks.cabled(index);
                 slot = number(f[2]);
                 model = f[3];
                 sizeMb = big(f[4]);
@@ -105,7 +109,7 @@ public record DiskReport(List<Disk> disks, String error) {
             } else if (f.length >= 11 && PART.equals(f[0]) && parts != null) {
                 parts.add(new Part(number(f[1]), big(f[2]), big(f[3]), big(f[4]), f[5], f[6],
                         PartitionRole.byName(f[7]), Boolean.parseBoolean(f[8]), Boolean.parseBoolean(f[9]), f[10])
-                        .lettered(f.length >= 12 ? f[11] : ""));
+                        .lettered(f.length >= 12 ? f[11] : "").keeping(f.length >= 13 ? f[12] : ""));
             } else if (f.length >= 8 && SNAP.equals(f[0])) {
                 snaps.computeIfAbsent(number(f[1]), key -> new ArrayList<>()).add(new Snap(number(f[2]), f[7],
                         big(f[3]), big(f[4]), big(f[5]), Boolean.parseBoolean(f[6])));
@@ -117,7 +121,7 @@ public record DiskReport(List<Disk> disks, String error) {
             }
         }
         if (parts != null) {
-            disks.add(new Disk(index, slot, model, sizeMb, scheme, joined(parts, snaps, pools)));
+            disks.add(new Disk(index, slot, model, sizeMb, scheme, joined(parts, snaps, pools), linux));
         }
         return new DiskReport(disks, error);
     }
@@ -131,6 +135,20 @@ public record DiskReport(List<Disk> disks, String error) {
             }
         }
         return null;
+    }
+
+    /**
+     * The number of the disk a Linux's name for it, or for a partition of it, stands for ({@code sda},
+     * {@code /dev/nvme0n1p1}); -1 when it stands for none of these.
+     */
+    public int linuxIndexOf(final String device) {
+        final String name = LinuxDisks.diskOf(device);
+        for (final Disk disk : this.disks) {
+            if (disk.linux().equals(name)) {
+                return disk.index();
+            }
+        }
+        return -1;
     }
 
     /** Why the last change was refused, or null when it was not. */
@@ -184,11 +202,24 @@ public record DiskReport(List<Disk> disks, String error) {
      * @param sizeMb how big it is, in megabytes
      * @param scheme how its table is written
      * @param parts  its partitions, in the order they lie
+     * @param linux  what a Linux calls it: {@code sda}, {@code nvme0n1}
      */
-    public record Disk(int index, int slot, String model, long sizeMb, PartitionScheme scheme, List<Part> parts) {
+    public record Disk(int index, int slot, String model, long sizeMb, PartitionScheme scheme, List<Part> parts,
+                       String linux) {
 
         public Disk {
             parts = List.copyOf(parts);
+        }
+
+        /** A disk on a cable, which a Linux calls by its letter. */
+        public Disk(final int index, final int slot, final String model, final long sizeMb,
+                    final PartitionScheme scheme, final List<Part> parts) {
+            this(index, slot, model, sizeMb, scheme, parts, LinuxDisks.cabled(index));
+        }
+
+        /** Partition {@code number} of it as a Linux calls it: {@code sda1}, {@code nvme0n1p1}. */
+        public String linux(final int number) {
+            return LinuxDisks.partition(this.linux, number);
         }
 
         /** Its table as the tools see it. */
@@ -241,33 +272,46 @@ public record DiskReport(List<Disk> disks, String error) {
      * @param mounted whether the running system has it in use: its own, or a swap it swaps to
      * @param system  the system on it by the name a person reads, or empty
      * @param letter  the letter the machine gives its volume ({@code "E"}), or empty for one it gives none
+     * @param folder  the folder of the running system that is kept on it ({@code home}), or empty for none
      */
     public record Part(int number, long startMb, long sizeMb, long usedMb, String fs, String label,
                        PartitionRole role, boolean active, boolean mounted, String system, List<Snap> snapshots,
-                       @Nullable Pool pool, String letter) {
+                       @Nullable Pool pool, String letter, String folder) {
 
         public Part {
             snapshots = List.copyOf(snapshots);
             letter = letter == null ? "" : letter;
+            folder = folder == null ? "" : folder;
         }
 
         /** A partition with no snapshots, in no ZFS pool, and given no letter. */
         public Part(final int number, final long startMb, final long sizeMb, final long usedMb, final String fs,
                     final String label, final PartitionRole role, final boolean active, final boolean mounted,
                     final String system) {
-            this(number, startMb, sizeMb, usedMb, fs, label, role, active, mounted, system, List.of(), null, "");
+            this(number, startMb, sizeMb, usedMb, fs, label, role, active, mounted, system, List.of(), null, "", "");
         }
 
         /** The same partition, with its snapshots and its place in a pool. */
         public Part with(final List<Snap> kept, @Nullable final Pool in) {
             return new Part(this.number, this.startMb, this.sizeMb, this.usedMb, this.fs, this.label, this.role,
-                    this.active, this.mounted, this.system, kept, in, this.letter);
+                    this.active, this.mounted, this.system, kept, in, this.letter, this.folder);
+        }
+
+        /** The same partition, with that folder of the running system on it. */
+        public Part keeping(final String name) {
+            return new Part(this.number, this.startMb, this.sizeMb, this.usedMb, this.fs, this.label, this.role,
+                    this.active, this.mounted, this.system, this.snapshots, this.pool, this.letter, name);
         }
 
         /** The same partition, at the letter the machine gives its volume. */
         public Part lettered(final String given) {
             return new Part(this.number, this.startMb, this.sizeMb, this.usedMb, this.fs, this.label, this.role,
-                    this.active, this.mounted, this.system, this.snapshots, this.pool, given);
+                    this.active, this.mounted, this.system, this.snapshots, this.pool, given, this.folder);
+        }
+
+        /** Whether the running system is on it, swaps to it or keeps a folder on it, so it is not taken from under it. */
+        public boolean inUse() {
+            return this.mounted || !this.folder.isEmpty();
         }
 
         /** Its snapshot named {@code name}, or null. */

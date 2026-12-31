@@ -256,10 +256,11 @@ public final class WreckedMachineGameTests {
                     helper.setBlock(DRIVE, ComputingModule.CD_DRIVE.get());
                     final ItemStack disc = new ItemStack(ComputingModule.CD_ROM.get());
                     MediaItem.setKind(disc, MediaKind.OS_INSTALL);
-                    MediaItem.setPayload(disc, FRAMES_11);
+                    MediaItem.setPayload(disc, FRAMES_XP);
                     ((MediaReaderBlockEntity) helper.getBlockEntity(DRIVE)).mediaSlot().setStackInSlot(0, disc);
                 })
-                .thenWaitUntil(() -> helper.assertFalse(computer.haltedAtPost(), "the disc lets the machine go on"))
+                .thenWaitUntil(() -> helper.assertFalse(computer.haltedAtPost(),
+                        "a disc this machine can start from lets it go on"))
                 .thenExecute(() -> helper.assertTrue(!computer.booting() && !computer.atBootMenu(),
                         "on to the disc, never into the system whose folder is gone"))
                 .thenSucceed();

@@ -32,11 +32,12 @@ public final class KitGlows {
 
     /**
      * Reports a glowing part drawn at {@code at} in {@code level}, which casts light of {@code light} (0 for none)
-     * in {@code colour} ({@code 0xRRGGBB}).
+     * in {@code colour} ({@code 0xRRGGBB}) and is {@code size} blocks at its longest, as big as its glow is.
      */
-    public static void report(final Level level, final Vec3 at, final int light, final int colour) {
+    public static void report(final Level level, final Vec3 at, final int light, final int colour,
+                              final float size) {
         if (level instanceof ClientLevel client && filling.size() < MOST) {
-            filling.add(new Glowing(client, at, light, colour));
+            filling.add(new Glowing(client, at, light, colour, size));
         }
     }
 
@@ -58,7 +59,8 @@ public final class KitGlows {
      * @param at     where it is
      * @param light  the light it casts, 0 for none
      * @param colour its colour, {@code 0xRRGGBB}
+     * @param size   how long its longest side is, in blocks
      */
-    record Glowing(ClientLevel level, Vec3 at, int light, int colour) {
+    record Glowing(ClientLevel level, Vec3 at, int light, int colour, float size) {
     }
 }

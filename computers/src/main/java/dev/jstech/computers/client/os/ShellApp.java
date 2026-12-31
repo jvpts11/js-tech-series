@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RunProgramPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.Programs;
@@ -18,6 +21,7 @@ import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.MegashellShell;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -43,6 +47,9 @@ public final class ShellApp implements IDesktopApp {
 
     /** The rows a terminal opens with. */
     private static final int ROWS = 24;
+
+    /** What stands between a window's name and what runs in it. */
+    private static final String BETWEEN = " - ";
 
     private final ShellView view;
     private OsSkin skin = OsSkin.fallback();
@@ -84,16 +91,17 @@ public final class ShellApp implements IDesktopApp {
         }
         this.host = host;
         /*
-         * A shell greets the player with the system it belongs to. On this family the desktop and the system are
-         * the same thing by the same name, so the desktop is where the name comes from; a Unix terminal opens on
-         * a bare prompt and greets nobody, and Megashell greets in its own words, from the machine.
+         * A shell greets the player with the system it belongs to, by the system's own name: the 64 bit XP and the
+         * servers wear another system's desktop. A Unix terminal opens on a bare prompt and greets nobody, and
+         * Megashell greets in its own words, from the machine.
          */
-        this.view = new ShellView(host, posix, chrome == null || posix || megashell ? "" : chrome.displayName())
-                .asOwnWindow();
+        final OsDef system = ClientHosts.at(host) instanceof IOsHost machine ? machine.installedOs() : null;
+        this.view = new ShellView(host, posix, chrome == null || posix || megashell ? ""
+                : system == null ? chrome.displayName() : system.displayName()).asOwnWindow();
         if (megashell) {
             this.view.asMegashell();
         }
-        this.view.setOnIdle(this::typeNext);
+        this.view.setOnIdle(this::typeNext).setOnLeft(() -> ActiveDesktop.closeWindowFor(this));
     }
 
     /** A Megashell window: the Frames' second shell, beside the Command Prompt from Frames 7 on. */
@@ -112,13 +120,18 @@ public final class ShellApp implements IDesktopApp {
         PacketDistributor.sendToServer(new RunProgramPayload(this.host, path, this.view.session()));
     }
 
+    /** Opens a file of the desktop's in the terminal's own editor {@code verb}; false when this one cannot now. */
+    public boolean openIn(final String verb, final String path) {
+        return this.view.openIn(verb, path);
+    }
+
     /**
      * Types lines here one after the other, the next only once the machine has answered the one
      * before, the way a studio hands the shell a job it cannot do itself.
      */
     public void typeLines(final List<String> typed) {
         this.lines.addAll(typed);
-        if (!this.view.busy()) {
+        if (this.view.free()) {
             typeNext();
         }
     }
@@ -144,12 +157,12 @@ public final class ShellApp implements IDesktopApp {
     }
 
     /**
-     * An editor that has the terminal uses Escape for its own modes, and a line Tab has changed is taken back with it,
-     * so neither closes the desktop.
+     * An editor that has the terminal uses Escape for its own modes, a line Tab has changed is taken back with it, and
+     * a program that reads the keyboard by itself has it as any key, so none of them closes the desktop.
      */
     @Override
     public boolean wantsEscape() {
-        return this.view.editing() || this.view.completing();
+        return this.view.editing() || this.view.completing() || this.view.keyByKey();
     }
 
     /** What is on the command line now, typed or put there by Tab or the arrow keys. */
@@ -181,7 +194,14 @@ public final class ShellApp implements IDesktopApp {
 
     @Override
     public String title() {
-        return this.title;
+        // On the Frames a prompt's window says what runs in it, after its own name or the one title gave it.
+        final String called = this.view.named().isEmpty() ? this.title : this.view.named();
+        return this.running().isEmpty() ? called : called + BETWEEN + this.running();
+    }
+
+    /* What runs in front of a Frames terminal; the terminals of the other systems keep to their own name. */
+    private String running() {
+        return this.skin.frames() ? this.view.running() : "";
     }
 
     /* A terminal opens eighty columns by twenty-four rows, as terminals do; a desktop too small for that shrinks it. */
@@ -214,6 +234,22 @@ public final class ShellApp implements IDesktopApp {
     @Override
     public void onClosed() {
         this.view.release();
+    }
+
+    /** What was printed while nobody looked, or by whoever else was at the machine, is on the terminal there. */
+    @Override
+    public void onRestored() {
+        this.view.reopen();
+    }
+
+    /** The terminal is the machine's; what is typed at it and the editor that has it are shared as they stand. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("term", this.view::session, this.view::attach)
+                .text("named", this.view::named, this.view::showNamed)
+                .text("typing", this.view::shownTyping, this.view::showTyping)
+                .text("editor", this.view::shownEditor, this.view::showEditor)
+                .text("text", this.view::editorText, this.view::showEditorText);
     }
 
     @Override
@@ -255,6 +291,11 @@ public final class ShellApp implements IDesktopApp {
     @Override
     public boolean charTyped(final char c) {
         return this.view.charTyped(c);
+    }
+
+    @Override
+    public void filesDropped(final List<Path> files) {
+        this.view.filesDropped(files);
     }
 
     @Override

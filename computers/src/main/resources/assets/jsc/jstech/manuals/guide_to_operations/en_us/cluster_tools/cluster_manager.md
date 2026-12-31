@@ -29,7 +29,7 @@ Table: The parts of the window
 | Part | What it does |
 | --- | --- |
 | Top tabs | Inventory, Jobs, Images, Monitoring, Alerts and, once the network has a research group, Research ([](jsc:server_groups)). |
-| Inventory | Its GROUPS down the left: every machine, the supercomputers, the datacenter sections, the standalone servers, the AI clusters and the groups you make. A cluster shows its own tabs on the right; a group of servers shows its servers and the form that adds one. |
+| Inventory | Its GROUPS down the left: every machine, the supercomputers, the datacenter sections, the standalone servers and the groups you make. A section with AI Racks in it carries the mark AI. A cluster shows its own tabs on the right; a group of servers shows its servers and the form that adds one. |
 | Supercomputer tabs | NODES, CLUSTER MAP and QUEUE. |
 | Datacenter tabs | SERVERS, INVENTORY and DIAGNOSTICS. |
 | Footer buttons | SYSTEM ALL, PROGRAM ALL, ALL ON or ALL OFF, and CANCEL JOB, explained below. |
@@ -55,7 +55,7 @@ Open INVENTORY to see what the section holds. The hint in the inventory says tha
 
 ## Names
 
-Press RENAME and type a name. An empty name goes back to the default. Supercomputers are named SC-1, SC-2 and onward, in the order the network registered them. A section takes its router's name and the face it sits on, such as Router · NORTH.
+Press RENAME and type a name. An empty name goes back to the default. Supercomputers are named SC-1, SC-2 and onward, in the order the network registered them. A section takes its router's name and the number on the tag of its face, DC1 to DC5, such as Router · DC1.
 
 ## Node states
 

@@ -6,7 +6,7 @@
       "item": "minecraft:iron_bars"
     },
     "I": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     "P": {
       "item": "jscore:iron_gas_pipe"

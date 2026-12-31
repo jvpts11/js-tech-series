@@ -29,7 +29,7 @@ Os sistemas seguintes vêm em uma mídia só: o Quince OS 9 e o Quince OS X em C
 
 ## O quinceOS e a recuperação dele
 
-Num computador com um chip da própria Quince, aperte Opções na tela de inicialização. Ela abre a recuperação do quinceOS, com três coisas: Reinstalar o quinceOS coloca uma cópia nova do sistema no disco, Utilitário de Disco confere o disco de inicialização com os Primeiros Socorros, e Disco de Inicialização escolhe por qual disco o computador liga.
+Num computador com um chip da própria Quince, aperte Opções na tela de inicialização. Ela abre a recuperação do quinceOS, com quatro coisas: Reinstalar o quinceOS coloca uma cópia nova do sistema no disco, Utilitário de Disco confere o disco de inicialização com os Primeiros Socorros, Disco de Inicialização escolhe por qual disco o computador liga, e Segurança da Inicialização diz quais sistemas ele pode iniciar ([](jsc:house_firmware)).
 
 > [!DEFINE] Recuperação
 > Os utilitários que o quinceOS abre em Opções, na tela de inicialização.

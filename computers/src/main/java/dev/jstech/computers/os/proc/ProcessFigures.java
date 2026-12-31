@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.proc;
 
+import dev.jstech.computers.os.SystemProcesses;
 import java.util.List;
 
 /**
@@ -19,6 +20,15 @@ public final class ProcessFigures {
     /** What a share at rest wanders between, in hundredths of itself. */
     private static final int LEAST_PERCENT = 60;
     private static final int SPREAD_PERCENT = 80;
+    /* How long a process takes to go from one figure of its memory to the next, and how far apart they are at most. */
+    private static final int BREATH_SECONDS = 6;
+    private static final int BREATH_SPREAD = 41;
+    /* The same of the slower movement, as a program takes on work and lets go of it. */
+    private static final int SWELL_SECONDS = 40;
+    private static final int SWELL_SPREAD = 141;
+    /* A process moves something about one second in so many, and how far from each other two such seconds may be. */
+    private static final int BURST_EVERY = 3;
+    private static final int BURST_SPREAD_PERCENT = 120;
     /* A Unix numbers its processes from its init up; Frames' numbers are multiples of four. */
     private static final int FRAMES_STEP = 4;
     private static final int FRAMES_FIRST = 96;
@@ -51,6 +61,54 @@ public final class ProcessFigures {
         return Math.min(PERMILLE, basePermille * (LEAST_PERCENT + roll) / 100);
     }
 
+    /**
+     * What a process that moves {@code baseKbps} on the average moves in {@code second}, on the disk or on the network:
+     * nothing in most seconds and a good deal in some, as a real one reads what it needs and is quiet until it needs
+     * more. {@code sort} tells one kind of traffic from another, so a process does not do both at once.
+     */
+    public static int burst(final int baseKbps, final int pid, final long second, final int sort) {
+        if (baseKbps <= 0 || Math.floorMod(mix(pid * 31 + sort, second), BURST_EVERY) != 0) {
+            return 0;
+        }
+        final int roll = Math.floorMod(mix(pid * 31 + sort, second * 7L + 3L), BURST_SPREAD_PERCENT + 1);
+        return (int) Math.min(Integer.MAX_VALUE,
+                (long) baseKbps * BURST_EVERY * (100 - BURST_SPREAD_PERCENT / 2 + roll) / 100L);
+    }
+
+    /**
+     * What a process of {@code baseKb} holds in {@code second}: more and less as it works, a little from one
+     * {@value #BREATH_SECONDS} seconds to the next as a real one's memory breathes, and some more over the
+     * {@value #SWELL_SECONDS} in which it takes on work and lets go of it; never by more than a tenth of it.
+     */
+    public static long memoryKb(final long baseKb, final int pid, final long second) {
+        final long moved = between(pid, second, BREATH_SECONDS, BREATH_SPREAD, 31L)
+                + between(pid, second, SWELL_SECONDS, SWELL_SPREAD, 57L);
+        return Math.max(0L, baseKb + baseKb * moved / PERMILLE);
+    }
+
+    /*
+     * A figure that goes evenly from one roll to the next every so many seconds, each within half of {@code spread} of
+     * nothing, each process at its own moment.
+     */
+    private static int between(final int pid, final long second, final int every, final int spread, final long sort) {
+        final long at = second + Math.floorMod(pid, every);
+        final long roll = Math.floorDiv(at, (long) every);
+        final int step = (int) Math.floorMod(at, (long) every);
+        final int from = Math.floorMod(mix(pid, roll * sort), spread);
+        final int to = Math.floorMod(mix(pid, (roll + 1L) * sort), spread);
+        return from + (to - from) * step / every - spread / 2;
+    }
+
+    /** How many threads a process of {@code memKb} runs: a few for a small one, a hundred for a browser. */
+    public static int threads(final int pid, final long memKb) {
+        return 1 + Math.floorMod(mix(pid, 7L), 9) + (int) Math.min(120L, memKb / 6_144L);
+    }
+
+    /** How many handles a process of {@code memKb} holds open: files, windows and the rest. */
+    public static int handles(final int pid, final long memKb) {
+        return 60 + Math.floorMod(mix(pid, 11L), 180) + (int) Math.min(2_600L, memKb / 256L);
+    }
+
     /** A share under a priority: the scheduler gives a higher one more and a lower one less. */
     public static int withPriority(final int sharePermille, final Priority priority) {
         return Math.min(PERMILLE, sharePermille * priority.weightPercent() / 100);
@@ -72,6 +130,10 @@ public final class ProcessFigures {
             next += gap * step;
             if (next >= keptFrom && next <= keptTo) {
                 next += ((keptTo - keptFrom) / step + 1) * step;
+            }
+            // A number a service keeps for itself is left to it, whether that service runs or not.
+            if (SystemProcesses.serviceIndex(next) >= 0) {
+                next += step;
             }
             out[i] = next;
         }

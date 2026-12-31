@@ -33,7 +33,7 @@ id: jsc:command/mc_net/miner
 
 ## The Mining Computer
 
-The Mining Computer is a mining rig: an open frame that holds a mining board, a processor, memory, one power supply, one disk and graphics cards on risers, all in view. The Transition's stands in one block and takes 4 cards; the Standard's, the Advanced's and the Exa's are two blocks wide and take 6, 8 and 8. It is a real computer, with no monitor needed: you reach it by ssh ([](jsc:remote_access)) or watch it in the Mining Panel.
+The Mining Computer is a mining rig: an open frame of three decks, all in view. The lowest holds its power supplies, up to four; the middle one its mining board, with the processor and the memory, and its disk; and the graphics cards stand over them on risers. The Transition's stands in one block and takes 4 cards; the Standard's, the Advanced's and the Exa's are two blocks wide and take 6, 8 and 8. It is a real computer, with no monitor needed: you reach it by ssh ([](jsc:remote_access)) or watch it in the Mining Panel.
 
 ```scene
 {"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}, {"state": "jsc:mining_computer_exa[facing=south]", "x": 9, "y": 0, "z": 0}], "caption": "The Mining Computers of the Transition, the Standard, the Advanced and the Exa. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
@@ -42,7 +42,7 @@ The Mining Computer is a mining rig: an open frame that holds a mining board, a 
 The rig turns its front to you as you place it. The second block of a rig from the Standard on stands on your left as you face its front, so leave that block clear: with anything in the way, nothing is placed, and particles show what blocks it. Every block of the rig takes energy, the access cable of its era or an older one, and a peripheral cable, on any face ([](jsc:power_supplies)).
 
 1. Place the Mining Computer and open it.
-2. Put in the mining board of its era, a processor, memory, a power supply, a disk, and a riser of its era for each card it will carry.
+2. Put in the mining board of its era, a processor, memory, a disk, a riser of its era for each card it will carry, and a power supply in the first place, on the left. Add more supplies if the cards need them.
 3. Switch it off. With a graphics card in your hand, aim at a free riser and use it to seat the card. Sneak with an empty hand to take a card out.
 4. Switch it on, with a monitor and the drive you install from on its peripheral cable, and install a system and the miner ([](jsc:installing)).
 5. Set the payout address at its prompt, with miner --address.
@@ -51,6 +51,27 @@ The rig turns its front to you as you place it. The second block of a rig from t
 It worked when the screen says MINING where it said it was on, and HASHRATE shows what its cards make. After that, take the monitor away if you like.
 
 A riser takes the cards of its era or older. On a riser a card mines at its full power: mining ignores the slot's cut.
+
+### Its four power supplies
+
+A rig works with one supply, and takes three more beside it when its cards ask for more watts than one gives. Their watts add up. The rig shares its cards among the supplies in it, in order from the left: with four supplies and eight cards, the first feeds cards 1 and 2, the second cards 3 and 4, and so on. The first supply also feeds the board, with the processor, the memory and the disk.
+
+Each supply has a colour: orange, blue, red and green, from the left. The cables to its cards wear that colour, on the rig and on the assembly screen, and so do the lamps of their risers.
+
+Table: What happens to the cards
+
+| When | What stops |
+| --- | --- |
+| A supply is taken out or fails | The cards it feeds, and no others |
+| The cards ask a supply for more watts than it gives | The cards it feeds, and no others |
+| The first supply is taken out, fails or cannot hold its load | The whole rig |
+| You put a supply back in its place | Nothing: its cards start again |
+
+A supply you take out of a running rig does not pass its cards to the others, so none of them is overloaded. Switch the rig off, and it shares the cards again among the supplies that are left.
+
+The assembly screen shows under each supply its watts and how much of them it gives, and SUPPLIES says how many of the four work. Rest the mouse on it to read what each one gives. When one gives nothing, the word at the top right names it, as in SUPPLY 3; the small screen of the Standard's, the Advanced's and the Exa's rigs says so too.
+
+Supplies wear out one by one, each by the watts it gives ([](jsc:power_supplies)).
 
 ## The ASICs
 
@@ -119,6 +140,12 @@ making: jsc:asic_forge_a2
 
 > [!PROBLEM] A card will not seat on a riser.
 > Switch the rig off, aim at a free riser, and check the card is of the riser's era or older.
+
+> [!PROBLEM] The rig's screen says SUPPLY 2, and some cards are off.
+> That supply is out, has failed, or its cards ask for more watts than it gives. Rest the mouse on SUPPLIES to see which. Put a new supply in its place, or take off a card it feeds.
+
+> [!PROBLEM] The rig does not start, and its draw is over what its supply gives.
+> The first supply feeds the board and its share of the cards. Put in another supply, so that it has fewer cards to feed, or a stronger one in the first place.
 
 > [!PROBLEM] The miner says it has no address to pay.
 > Give it one: miner --address and your wallet's address, or the address in the ASIC's window.

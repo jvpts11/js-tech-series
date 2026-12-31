@@ -8,6 +8,8 @@ O Virtual Studio é a oficina para programar em Sigma#, tudo numa janela só. Ne
 
 Ele é um programa instalável, da Midsoft, e roda do Frames XP em diante. Vem num DVD: procure nas construções abandonadas da era Standard ([](jsc:abandoned_buildings)), ou compre de um Programador Especialista ([](jsc:computer_villagers)). Se a sua rede tem um Mirror com ele, pckmgr install virtualstudio também resolve ([](jsc:programs)). São 512 MB de espaço livre no disco. De memória, ele ocupa 256 MB num computador Legacy enquanto está aberto, e mais a cada era nova.
 
+Dos dois jeitos, o instalador pergunta com o que você vai trabalhar: programas em Sigma#, trabalhos da rede, sites Blazar, serviços HTTP, apps de telefone, jogos. Marque o que for usar. A janela de Novo Projeto só oferece o que você marcou, e abrir o instalador de novo acrescenta o resto ([](jsc:programs)).
+
 Não precisa de mais nada: ele compila sozinho, mesmo sem um compilador instalado, e o que ele compila roda pelo nome.
 
 ## Abrindo o seu trabalho
@@ -66,9 +68,13 @@ Table: As páginas das Propriedades
 2. Ler o resultado: Compilação bem-sucedida, ou Falha na compilação, com o número de erros.
 3. Apertar Iniciar para rodar o projeto de inicialização, com a memória que ele pede. O [[Ctrl]]+[[F5]] roda sem o depurador, e o [[F5]] roda com ele ([](jsc:sigma_debugging)).
 
-Cada programa compilado vai para a pasta `bin\Debug` ou `bin\Release` do projeto dele, conforme a caixa ao lado de Iniciar. Limpar Solução apaga tudo o que os projetos compilaram, nas duas pastas, e Recompilar Solução limpa e compila de novo. Um projeto do tipo Pacote empacota cada projeto que está nas referências dele. Se não houver nenhum, o Virtual Studio avisa que não tem o que empacotar e pede uma referência.
+Cada programa compilado vai para a pasta `bin\Debug` ou `bin\Release` do projeto dele, conforme a caixa ao lado de Iniciar. Compilar leva o tempo que os processadores do computador precisam ([](jsc:sigma_compile)). Enquanto isso, a barra do pé fica roxa e vai enchendo, o Gerenciador de Soluções marca com um visto cada arquivo que já passou e com um quadrado o que está sendo compilado, e o Cancelar compilação fica no lugar do Iniciar.
+
+Um projeto que não mudou desde a última compilação fica como está, e uma biblioteca usada por outros também, então a próxima compilação é mais curta. Limpar Solução apaga tudo o que os projetos compilaram, nas duas pastas, e Recompilar Solução compila todos de novo, tenham mudado ou não. Um projeto do tipo Pacote empacota cada projeto que está nas referências dele. Se não houver nenhum, o Virtual Studio avisa que não tem o que empacotar e pede uma referência.
 
 Um Projeto Vazio só compila uma biblioteca, então o Iniciar não tem o que rodar. Mas se o projeto tem um Main, uma barra em cima do editor avisa e oferece Torná-lo um Aplicativo de console. Aperte, e ele vira um programa que o Iniciar roda.
+
+Em um projeto Blazar, ao abrir uma folha de estilo como a Site.css, aparece uma prévia ao lado do código: uma das páginas do site, do jeito que um navegador mostraria com a folha que você está escrevendo. No lugar dos seus dados ficam palavras de exemplo. A prévia usa a última página que você olhou, e a roda do mouse rola ela ([](jsc:styling_a_site)).
 
 ```table
 {"caption": "As teclas do Virtual Studio", "heads": ["Tecla", "O que faz"], "rows": [[{"literal": "Ctrl+Shift+N"}, {"words": "Abre o assistente Novo Projeto."}], [{"literal": "Ctrl+Shift+B"}, {"words": "Compila a solução."}], [{"literal": "Ctrl+S"}, {"words": "Salva o arquivo."}], [{"literal": "Ctrl+F"}, {"words": "Procura um texto."}], [{"literal": "Ctrl+G"}, {"words": "Vai até uma linha."}], [{"literal": "F5"}, {"words": "Compila o projeto de inicialização e roda com o depurador, ou continua depois de um ponto de parada."}], [{"literal": "Ctrl+F5"}, {"words": "Compila o projeto de inicialização e roda sem o depurador."}], [{"literal": "Ctrl+W"}, {"words": "Fecha a aba atual."}], [{"literal": "Ctrl+."}, {"words": "Implementa uma interface."}], [{"literal": "Ctrl+`"}, {"words": "Abre o terminal, pronto para digitar."}], [{"literal": "Ctrl+Space"}, {"words": "Mostra as sugestões, se elas estiverem ligadas."}]]}

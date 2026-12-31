@@ -1,0 +1,19 @@
+{
+  "accent": "#FF2A7AF0",
+  "bar": "#60000000",
+  "barInk": "#FFF2F2F4",
+  "button": "#FFC4C4CC",
+  "card": "#FFFFFFFF",
+  "cardEdge": "#FFD8D8DE",
+  "close": "#FFFF5F56",
+  "dim": "#FF6A6A70",
+  "edge": "#FF5A5A62",
+  "foot": "#FF0C0D11",
+  "ink": "#FF1C1C20",
+  "line": "#FFD0D0D6",
+  "ring": "#FFA0A0A8",
+  "shade": "#70000000",
+  "title": "#FF2A2A2E",
+  "top": "#FF20222A",
+  "window": "#FFF2F2F5"
+}

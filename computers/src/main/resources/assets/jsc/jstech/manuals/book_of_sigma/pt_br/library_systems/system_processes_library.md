@@ -19,7 +19,7 @@ Table: Membros de Processes
 | `Processes.Yield()` | Passa o resto da vez para o próximo programa. |
 | `Processes.Current` | O próprio processo que está perguntando. |
 
-O que tem dentro de um Process e de um ProcessInfo está em [](jsc:programs_and_processes) e [](jsc:computer_info).
+Um ProcessInfo tem quatro valores: Id, Name, State e HeldBytes. Se você escrever ele inteiro, com Console.PrintLine(info), sai só o nome do tipo, como em qualquer classe. Escreva o valor que você quer, como info.Name. Tem mais sobre ele e sobre o Process em [](jsc:computer_info) e [](jsc:programs_and_processes).
 
 Para saber quanto espaço tem no disco do sistema e na memória da máquina, use estes membros:
 

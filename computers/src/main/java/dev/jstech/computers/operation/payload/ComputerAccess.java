@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.advancement.Acting;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.mainframe.ConsoleModuleBlockEntity;
@@ -359,8 +359,8 @@ public final class ComputerAccess {
         if (litNear(player, machine, address)) {
             return true;
         }
-        if (machine instanceof MainframeBlockEntity mainframe) {
-            for (final ConsoleModuleBlockEntity console : mainframe.modules().of(ConsoleModuleBlockEntity.class)) {
+        if (machine instanceof AbstractModularCabinetBlockEntity cabinet) {
+            for (final ConsoleModuleBlockEntity console : cabinet.modules().of(ConsoleModuleBlockEntity.class)) {
                 if (litNear(player, console, address)) {
                     return true;
                 }

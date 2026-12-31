@@ -199,11 +199,23 @@ public final class InstallerLayout {
         }
         sb.append("Runs on: ").append(facts.platforms()).append('\n');
         sb.append("Installs on: ").append(facts.host()).append("\n\n");
-        sb.append("To install, run ").append(setupName(format, facts))
-                .append(", or open This PC and press Install.\n");
+        // Read on whatever system the disc is in, so each way to install says where it is the way.
+        if (facts.system()) {
+            sb.append("To install, start the computer from this disc.\n");
+        } else {
+            sb.append("To install from this disc:\n");
+            if (!facts.linux()) {
+                sb.append("  on Frames, run ").append(setupName(format, facts))
+                        .append(", or open This PC and press Install\n");
+            }
+            sb.append("  at any prompt, type install ").append(facts.packageId()).append('\n');
+        }
         sb.append("Package id: ").append(facts.packageId()).append('\n');
-        for (final String command : facts.installCommands()) {
-            sb.append("  ").append(command).append('\n');
+        if (!facts.installCommands().isEmpty()) {
+            sb.append("To install from the network's Mirror instead:\n");
+            for (final String command : facts.installCommands()) {
+                sb.append("  ").append(command).append('\n');
+            }
         }
         return sb.toString();
     }

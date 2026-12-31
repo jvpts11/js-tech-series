@@ -63,6 +63,7 @@ public final class PortableState {
     private final PortableSongs songs = new PortableSongs();
     private final PortableTuner tuner = new PortableTuner();
     private final OwnApps own = new OwnApps();
+    private final PortableStoreKept store = new PortableStoreKept();
     /* Its settings, what its lock asks for, what its apps spent of its battery, and its Clock's alarms and timers. */
     private final PortableSettings settings = new PortableSettings();
     private final PortableLock lock = new PortableLock();
@@ -169,8 +170,14 @@ public final class PortableState {
         }
         settings.forget(id);
         use.forget(id);
+        store.forget(id);
         version++;
         return true;
+    }
+
+    /** What it keeps of its store: the apps on their way, their versions and which are on its memory card. */
+    public PortableStoreKept store() {
+        return store;
     }
 
     /** What its settings are set to. */
@@ -224,7 +231,7 @@ public final class PortableState {
             taken += PortableStorage.pictureWeight(model, picture.media().bytes());
         }
         return new PortableStorage.Room(items, taken, PortableStorage.pictureWeight(model, songs.bytes()),
-                own.weight(model));
+                own.weight(model) + store.weight(model, installed));
     }
 
     /** How much of its room is taken, in thousandths of an item. */
@@ -320,6 +327,7 @@ public final class PortableState {
         state.songs.load(tag.getCompound("Music"));
         state.tuner.read(tag.getCompound("Tuner"));
         state.own.load(tag.getCompound("Own"));
+        state.store.read(tag.getCompound("Store"));
         state.settings.load(tag.getCompound("Settings"));
         state.lock.load(tag.getCompound("Lock"));
         state.use.load(tag.getCompound("Use"));
@@ -373,6 +381,7 @@ public final class PortableState {
         }
         settings.forget(app.serializedName());
         use.forget(app.serializedName());
+        store.forget(app.serializedName());
         version++;
         return true;
     }
@@ -393,6 +402,28 @@ public final class PortableState {
         if (!app.runsOn(model) || !installed.add(app)) {
             return false;
         }
+        this.comesLast(app.serializedName());
+        version++;
+        return true;
+    }
+
+    /**
+     * Gives the app that goes by {@code id}, new on the device, the last place on its home, every other icon keeping
+     * the one it has.
+     */
+    void comesLast(final String id) {
+        settings.arrange(HomeOrder.with(HomeOrder.of(installed, own.ids(), settings.order()), id));
+    }
+
+    /** Installs {@code app} as the store has it now, or puts that version over the one on it; false when it cannot. */
+    boolean installFromStore(final MobileApp app, final String its) {
+        if (!app.runsOn(model) || installed.contains(app) && store.version(app).equals(its)) {
+            return false;
+        }
+        if (installed.add(app)) {
+            this.comesLast(app.serializedName());
+        }
+        store.version(app, its);
         version++;
         return true;
     }
@@ -618,6 +649,7 @@ public final class PortableState {
         tag.put("Music", music);
         tag.put("Tuner", tuner.write());
         tag.put("Own", own.write());
+        tag.put("Store", store.write());
         final CompoundTag set = new CompoundTag();
         settings.save(set);
         tag.put("Settings", set);

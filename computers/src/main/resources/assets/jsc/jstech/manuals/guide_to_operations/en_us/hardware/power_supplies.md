@@ -75,7 +75,7 @@ Table: How long a supply lasts at full load
 
 Heat halves these lives: a computer slowed down by its heat, or in a rack that runs too hot, wears its supply twice as fast ([](jsc:cooling)).
 
-The wear shows as a bar under the supply, as an item's durability does, and it stays on the supply when you take it out. From 80% worn the supply is degraded, and you are warned at every boot; at 100% it fails, and the computer goes dark until you put in a new one. The 3000P and the Exa's ServerPSUs have two units: one can fail, and the other carries the load. A server can turn the wear off: psu_failures, under [hardware] in the same file.
+The wear shows as a bar under the supply, as an item's durability does, and it stays on the supply when you take it out. From 80% worn the supply is degraded, and you are warned at every boot; at 100% it fails, and the computer goes dark until you put in a new one. Do not throw the failed one away: the Crusher breaks it down into iron dust and copper nuggets, sometimes with aluminium and tin, and twice as much from a supply of two units. The 3000P and the Exa's ServerPSUs have two units: one can fail, and the other carries the load. A server can turn the wear off: psu_failures, under [hardware] in the same file.
 
 ## If something goes wrong
 

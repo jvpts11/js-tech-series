@@ -16,7 +16,7 @@ Table: Comandos que você talvez procure
 | --- | --- |
 | `su, useradd, usermod, adduser` | Não existem outros usuários. Todo comando roda como player. |
 | `chmod, chown` | Os arquivos não têm permissões para mudar. |
-| `journalctl` | Para um serviço seu, digite systemctl status e o nome dele: as últimas linhas que ele escreveu aparecem embaixo. |
+| `journalctl`, no Gentoo | Digite last para ver quando o computador esteve ligado e como desligou ([](jsc:system_log)). |
 | `systemctl`, no Gentoo | Os serviços do Gentoo são do OpenRC: use rc-service, rc-update e rc-status ([](jsc:root_and_services)). |
 | `ifconfig` | Digite ip ([](jsc:internet_commands)). |
 | `shutdown, poweroff` | Use o botão de energia do computador. Para reiniciar, digite reboot. |
@@ -34,10 +34,10 @@ Quando um comando não existe, o shell diz "comando não encontrado" com a palav
 
 ## Se algo der errado
 
-> [!PROBLEM] comando não encontrado: chmod
+> [!PROBLEM] bash: chmod: comando não encontrado
 > Neste mundo os arquivos não têm permissões para mudar.
 
-> [!PROBLEM] comando não encontrado: vim
+> [!PROBLEM] bash: vim: comando não encontrado
 > Esse comando é de um programa que não está instalado. Instale com o seu gerenciador de pacotes ([](jsc:apt), [](jsc:dnf)).
 
 > [!PROBLEM] comando não encontrado, para um comando que outra página mostra.

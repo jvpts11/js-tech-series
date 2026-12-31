@@ -87,6 +87,10 @@ public final class GasCylinderItem extends Item {
         if (block == null || tank == null || tank.tanks() == 0
                 || !(context.isSecondaryUseActive() ? wouldEmpty(tank, block) : wouldFill(tank, block))) {
             // With no gas to move, the click is the block's own: a machine with an empty tank still opens.
+            if (level.isClientSide() && context.getPlayer() != null && !context.isSecondaryUseActive()
+                    && block != null && tank != null && tank.tanks() > 0 && wouldEmpty(tank, block)) {
+                context.getPlayer().displayClientMessage(GameText.component(CylinderTexts.SNEAK_TO_EMPTY), true);
+            }
             return InteractionResult.PASS;
         }
         if (!level.isClientSide()) {

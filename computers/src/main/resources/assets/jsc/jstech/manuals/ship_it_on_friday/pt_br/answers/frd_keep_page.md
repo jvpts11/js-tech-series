@@ -10,7 +10,7 @@ Os pedidos são da loja, e não de quem está olhando. Para isso, coloque no pro
 using System.*;
 using System.Collections.*;
 
-namespace Ores;
+namespace Coal;
 
 class Orders {
     static List<string> all = new List<string>();
@@ -24,7 +24,7 @@ class Orders {
 }
 ```
 
-O `namespace` é o nome do projeto, e o `@using Ores` no começo de uma página traz para ela o que está lá dentro. A página anterior já tinha pedido isso, na esperança.
+O `namespace` é o nome do projeto, e o `@using Coal` no começo de uma página traz para ela o que está lá dentro. A página anterior já tinha pedido isso, na esperança.
 
 O que é `static` ali existe uma vez só, para todas as visitas. Ele guarda os últimos 100 pedidos, porque uma lista que só cresce é uma conta que ainda não chegou.
 
@@ -32,7 +32,7 @@ Agora dê uma página para ele, `Pages/Orders.blz`:
 
 ```listing
 @page "/orders"
-@using Ores
+@using Coal
 <title>Orders</title>
 <h1>Orders</h1>
 <ul>@foreach (string line in Orders.All()) {<li>@line</li>}</ul>

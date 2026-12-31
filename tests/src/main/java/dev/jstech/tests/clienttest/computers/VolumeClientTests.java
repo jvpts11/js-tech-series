@@ -51,6 +51,8 @@ public final class VolumeClientTests {
     private static final BlockPos RIGHT_SPEAKER = new BlockPos(5, 2, 3);
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 2);
     private static final String SETTINGS = "Settings";
+    /** The sound's slider among GNOME's quick settings. */
+    private static final String QUICK_VOLUME = "slider.volume";
     private static final String FRAMES_11_CHIME = ComputingSounds.FRAMES_11_STARTUP.id().toString();
 
     private VolumeClientTests() {
@@ -108,8 +110,20 @@ public final class VolumeClientTests {
     }
 
     @ClientTest(timeoutTicks = 2400)
-    public static void gnome_dropsItsSystemMenuFromTheTopBar(final ClientTestContext ctx) {
-        opensItsOwn(ctx, "ubuntu", "jsc:gnome", false, "SYSTEM_MENU", "gnome-volume");
+    public static void gnome_setsItInTheQuickSettingsOfItsTopBar(final ClientTestContext ctx) {
+        final AbstractComputerBlockEntity[] machine = new AbstractComputerBlockEntity[1];
+        booted(ctx, machine, "ubuntu", "jsc:gnome", false, false)
+                .then(SETTLE, () -> clickAt(ctx, desktop(ctx).speakerPoint()))
+                .thenWaitUntil(() -> desktop(ctx).unixPoint(QUICK_VOLUME) != null, SCREEN_WAIT,
+                        "the signs of the top bar open the quick settings, the volume among them")
+                .then(SETTLE, () -> ctx.clickDesktop(desktop(ctx).unixPoint(QUICK_VOLUME)))
+                .thenWaitUntilServer(level -> Math.abs(settings(machine).volume() - 50) <= 6, SCREEN_WAIT,
+                        "a click on the middle of its slider sets the volume",
+                        level -> "volume " + settings(machine).volume())
+                .then(0, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(4, "gnome-volume")
+                .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .thenAssert(2, () -> desktop(ctx).unixPoint(QUICK_VOLUME) == null, "Escape puts them away");
     }
 
     @ClientTest(timeoutTicks = 2400)

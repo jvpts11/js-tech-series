@@ -137,8 +137,16 @@ public final class WanFederation {
     }
 
     /**
-     * What the network at the far end of {@code path} is called where a player sees it: by its last gateway, the one
-     * the line ends in; empty while that gateway's chunk is not loaded.
+     * What the network at the far end of {@code path} is called where a player sees it: by the name its players gave
+     * it, or, for one they named nothing, by the gateway the line ends in.
+     */
+    public static String farNetworkName(final ServerLevel level, final FederationPath path) {
+        return NetworkNames.of(level.getServer(), path.target()).orElseGet(() -> farName(level, path));
+    }
+
+    /**
+     * The gateway the line of {@code path} ends in, by its name; empty while its chunk is not loaded. A call's far
+     * end is a modem, so there it is the network's own name.
      */
     public static String farName(final ServerLevel level, final FederationPath path) {
         final FederationEdge last = path.out().getLast();

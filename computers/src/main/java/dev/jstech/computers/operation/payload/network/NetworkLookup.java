@@ -10,10 +10,15 @@ package dev.jstech.computers.operation.payload.network;
 import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.rack.SeatedComputers;
+import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.Loaded;
@@ -24,6 +29,8 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Finds the Mainframe of a network and the names shown for the network, its servers and its computers.
@@ -45,6 +52,22 @@ public final class NetworkLookup {
         }
         return Loaded.blockEntity(level, BlockPos.of(pos.get())) instanceof MainframeBlockEntity mf
                 ? mf : null;
+    }
+
+    /**
+     * The Mainframe whose network the computer at {@code host} shows: itself when it is one, whose Network Manager
+     * asks, or its network's when it runs Droidix, whose Network does; null for any other.
+     */
+    @Nullable
+    static MainframeBlockEntity shownBy(final ServerLevel level, final IHostAddress host) {
+        final BlockEntity at = Hosts.at(level, host);
+        if (at instanceof MainframeBlockEntity mf) {
+            return mf;
+        }
+        final OsDef system = at instanceof IOsHost machine ? machine.installedOs() : null;
+        return system != null && system.platform() == Platform.DROIDIX
+                && at instanceof IComputerTerminalHost terminal && terminal.networkUuid() != null
+                ? resolveMainframe(level, terminal.networkUuid()) : null;
     }
 
     public static String pcLabel(final PersonalComputerBlockEntity pc, final NodeUuid node) {

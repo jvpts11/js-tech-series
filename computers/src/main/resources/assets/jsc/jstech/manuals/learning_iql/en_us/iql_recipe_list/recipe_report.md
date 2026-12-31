@@ -43,7 +43,7 @@ Table: The tables you can read
 | --- | --- |
 | `items` | `item, qty, server, tag, enchant` |
 | `servers` | `name, used, free, era` |
-| `disks` | `disk, server, tier, size, used` |
+| `disks` | `disk, server, tier, size, used, free` |
 | `operations` | `id, verb, state, item, moved, requested, priority, by, day, query` |
 | `recipes` | `recipe, where, machine, chance` |
 | `computers` | `name, kind, era, state, os` |
@@ -60,7 +60,7 @@ A job can run a query too, but it throws the rows away, so a job gives you no re
 > The view was not saved, or it has another name. Type iql QUERY views to see the ones you have, or type the CREATE VIEW line again.
 
 > [!PROBLEM] The reply reads "the network's engine keeps no views or procedures".
-> The network runs NextgreIQL, or an old YourIQL. Type the query itself each time, keep it in a file of the studio, or change the engine ([](jsc:engine_services)).
+> The network runs a YourIQL from before version 5.0 of it. Type the query itself each time, keep it in a file of the studio, or change the engine ([](jsc:engine_services)).
 
 > [!PROBLEM] The reply reads "IQL recursion too deep (a procedure, a view or a trigger running itself?)".
 > The view calls itself. Remove the reference to the view's own name.

@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.audio.SoundOutput;
+import dev.jstech.computers.notebook.PowerMode;
 import java.util.Locale;
 import java.util.Set;
 import org.jetbrains.annotations.Nullable;
@@ -39,6 +40,15 @@ public enum SettingKey {
 
     DARKMODE("darkmode", (s, v) -> choose(v, Set.of("on", "true", "dark"), Set.of("off", "false", "light"),
             s::setDarkMode)),
+
+    /** {@code saver}, {@code balanced} or {@code best}: how a notebook spends its battery. */
+    POWERMODE("powermode", (s, v) -> {
+        final PowerMode mode = PowerMode.of(v);
+        if (mode != null) {
+            s.setPowerMode(mode);
+        }
+        return mode != null;
+    }),
 
     /** {@code <effect> on} or {@code <effect> off}: one of the system's visual effects, by its name. */
     EFFECT("effect", (s, v) -> {
@@ -103,7 +113,10 @@ public enum SettingKey {
         return true;
     }),
 
-    AUTOOPEN("autoopen", (s, v) -> choose(v, Set.of("on", "true"), Set.of("off", "false"), s::setRemovableAutoOpen)),
+    /** Whether Frames 12's assistant is on, where the machine can run it. */
+    AUTOPILOT("autopilot", (s, v) -> choose(v, Set.of("on", "true"), Set.of("off", "false"), s::setAutopilot)),
+
+    AUTOOPEN("autoopen",(s, v) -> choose(v, Set.of("on", "true"), Set.of("off", "false"), s::setRemovableAutoOpen)),
 
     REMOTE("remote", (s, v) -> choose(v, Set.of("on", "true"), Set.of("off", "false"), s::setRemoteAllowed)),
 

@@ -154,6 +154,13 @@ public final class SoftwareSourcesApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("section", () -> this.page, told -> this.page = told)
+                .number("line", () -> this.line, told -> this.line = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

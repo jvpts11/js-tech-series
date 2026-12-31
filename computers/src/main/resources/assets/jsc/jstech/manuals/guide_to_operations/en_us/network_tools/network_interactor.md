@@ -27,8 +27,8 @@ Items travel in two steps. What you ask of the network comes into the local stor
 ## Putting items in and taking them out
 
 1. On the Network tab, pick up a stack from the inventory at the foot of the window and click the grid with it, or hold [[Shift]] and click the stack. It goes to the network, and shows in the grid. A right-click puts in one item instead of the whole stack.
-2. To get something back, click its cell twice, type how many you want and press Request. It arrives in the local storage of this computer.
-3. On the Local tab, click it twice and press To Inventory. It is yours.
+2. To get something back, click its cell twice, type how many you want and press Take. It arrives in the local storage of this computer.
+3. On the Local tab, click it twice, leave To inventory chosen and press Move. It is yours.
 
 On the Local tab, a stack you drop on the grid stays on this computer's disks instead. An empty container works as in the world: hold an empty bucket and right-click a fluid on the grid to fill it.
 
@@ -62,19 +62,34 @@ Table: Tabs of the Network window
 | Operations | The network's Operations, running ones first. | No operations on the network. |
 | Favourites | The items you have starred. | Nothing starred yet. |
 
-Press [[F]] on an item, or its star in the details, to star it. The status card on the Status tab shows the network's state. Its header says This network, and then Mainframe online or Mainframe offline. Below it, a STORAGE gauge shows the disk space in use and the items held. Then come the counts of item types, servers, craftable items and favourites, and the count of Operations running.
+Press [[Ctrl+Shift+F]] on an item, or its star in the details, to star it. The status card on the Status tab shows the network's state. Its header says This network, and then Mainframe online or Mainframe offline. Below it, a STORAGE gauge shows the disk space in use and the items held. Then come the counts of item types, servers, craftable items and favourites, and the count of Operations running.
 
-## The request dialog
+## The request window
 
-One click on an item selects it, and two clicks open its dialog; [[Enter]] opens it too. Hold [[Ctrl]] or [[Shift]], or drag a box over the grid, to select several. On the Network tab, Request asks the network to put the items into the local storage of this computer. On the Local tab, To Inventory takes items out of local storage into your inventory, as far as your inventory has room. To Network sends items from local storage to the network, and anything the network does not take comes back to local storage.
+One click on an item selects it, and two clicks open its window; [[Enter]] opens it too. Hold [[Ctrl]] or [[Shift]], or drag a box over the grid, to select several. The window is the same for this network, for a federated one and for this computer's own disks. The buttons along its top choose what you want done.
 
-The quantity buttons move the amount by 1, 10, 100 or 1,000, up or down, and Max takes the most allowed. You can also type digits, and [[Backspace]] deletes the last one. With several items chosen, each item is asked for the quantity, or what the network holds of it if that is less.
+Table: What the request window does
 
-Under PRIORITY, the arrows move the [priority](jsc:priorities) of the request a level at a time: LOW, MED-, MED, MED+ and HIGH. It starts at MED, the default.
+| On the tab | Button | What it does |
+| --- | --- | --- |
+| Network | Take | Brings items into a computer's local storage. |
+| Network | Craft | Opens the Craft window, with the plan. |
+| Network | Lock | Holds items by hand: nothing else on the network takes them until you let go. |
+| Federated | Take | Brings items from the other network. |
+| Federated | Craft there | Has the other network craft some. They stay there. |
+| Federated | Send ours | Sends items of this network to the other one. |
+| Local | To inventory | Takes items out of this computer's disks into your inventory. |
+| Local | To network | Sends items from this computer's disks to the network. |
 
-Fluids and chemicals cannot go into your inventory. A request of a fluid fills the empty containers kept in this computer's local storage first, an empty bucket becoming a full one, and you take those out as any item.
+Type how many, or use the slider, or the buttons beside it, for one item, a stack, half of what there is or all of it. Beside the number it says how many stacks that is. With several items chosen, each is asked for the quantity, or what there is of it if that is less.
 
-Adv opens an advanced panel, where you choose where the items come from and where they go. For one item, PULL FROM lists where it lies: each row a table of a database on a server, as master.items · srv-1, with how many lie there. Untick the rows you leave out, and the line under them says how many the rows picked hold and how many can come. An item a table of items holds is let go from that table as the request takes it ([](jsc:databases_items)). SEND TO chooses this computer or another of the network: the items then arrive in that computer's local storage.
+Under PULL FROM is every place the item lies in: a server, the table of a database it is in, and how many are there ([](jsc:databases_items)). The network picks the best by itself, and the column at the right shows how many each gives. Tick a place yourself to take from that one, and press The best way to leave it to the network again. A place you cannot take from is greyed out.
+
+SEND TO chooses this computer or another of the network, and the items then arrive in that one's local storage. With this computer chosen, tick "And from there into my inventory" and they come on to you by themselves, as long as you are within 32 blocks of it; what does not fit in your inventory stays in the local storage. PRIORITY puts the request ahead of others or behind them: Low, Medium or High. The other levels are for programs and jobs ([](jsc:priorities)).
+
+The box under them says when it all arrives, over which cable, and how busy that cable is. Also as IQL copies the statement that asks for the same, to put in a job or a program ([](jsc:what_operations_are)). More has the rest: Update... for one item, and Let go for what you locked.
+
+Fluids and chemicals cannot go into your inventory. A request of a fluid fills the empty containers kept in this computer's local storage first, an empty bucket becoming a full one, and you take those out as any item. Whatever the network, or the other one, has no room for comes back to where it was.
 
 ## Searching, filtering and sorting
 
@@ -88,23 +103,25 @@ Table: Keys on the grid
 | --- | --- |
 | `Arrow keys` | Move the dotted cell. |
 | `Shift` | With an arrow, extends the selection. |
-| `Enter` | Opens the dialog for the selected items. |
-| `C` | Opens the Craft dialog for the cell's item, if it can be crafted. |
-| `F` | Stars or unstars the selection. If all are starred, all are unstarred. |
+| `Enter` | Opens the dialog for the selected items. In it, [[Enter]] asks for them, and [[Shift]]+[[Enter]] asks for them into your inventory. |
+| `Ctrl+Shift+R` | Opens the request window for the selected items, from anywhere in the window. |
+| `Ctrl+Shift+C` | Opens the Craft dialog for the cell's item, if it can be crafted. |
+| `Ctrl+Shift+F` | Stars or unstars the selection. If all are starred, all are unstarred. |
 | `Ctrl+A` | Selects every item of the tab. |
-| `/` | Moves to the search field. |
+| `Ctrl+Tab` | Goes to the next tab, and with Shift to the one before. |
+| `/`, or any letter | Moves to the search field. |
 
 ## Crafting
 
 The Crafting tab lists the items the network can craft from its [patterns](jsc:pattern_encoders). A pattern is the recipe the network knows, and a [Crafting Computer](jsc:crafting_computers) loads them.
 
-Press [[C]], or [[Enter]] on a craftable item, to open the Craft dialog. It shows a plan: the recipe it uses, the machines and stages, and what each input costs in stock. Craft makes the whole amount, Partial makes what can be made now, and [[Enter]] makes the whole amount too. The Prio button changes the priority. What is made goes to the network's storage, and you request it from there ([](jsc:asking_for_a_craft)).
+Press [[Ctrl+Shift+C]], or [[Enter]] on a craftable item, to open the Craft dialog. It shows a plan: the recipe it uses, the machines and stages, and what each input costs in stock. Craft makes the whole amount, Partial makes what can be made now, and [[Enter]] makes the whole amount too. The Prio button changes the priority. What is made goes to the network's storage, and you request it from there ([](jsc:asking_for_a_craft)).
 
 When an item can be made in more than one way, up to three recipe cards sit side by side. [[Left]] and [[Right]] change the card, and the computer remembers the choice for each item. The estimate, marked EST, shows a time, or EST -- while the plan is still being worked out.
 
 ## Updating an item
 
-The dialog of a single item also has an Update... button. It opens a window with three tabs: Enchant, Smelt and Repair. A tab is greyed out when this computer has no card for it, or when the item does not take it. The cards are the personal-use cards of the [Workshop](jsc:workshop). The window closes once the network has taken the update.
+For a single item, More in its request window has Update... It opens a window with three tabs: Enchant, Smelt and Repair. A tab is greyed out when this computer has no card for it, or when the item does not take it. The cards are the personal-use cards of the [Workshop](jsc:workshop). The window closes once the network has taken the update.
 
 ## Operations
 
@@ -142,7 +159,7 @@ Table: Buttons of an Operation
 
 When this network is federated with another through [WAN Gateway Computers](jsc:wan_gateways), the Federated tab shows that network's items in a view of their own, never mixed with this network's. Its card says over which port and line it is reached, what this network may do there, and what is on it. With several, a list on the toolbar chooses one of them, or All networks together, and the details of an item then say which network holds it.
 
-Request takes items from that network into the local storage of this computer, and Craft there has it craft something, which stays on that network. Drop a stack on its grid to send it there. The far network decides which of these it allows, in its own gateway's BorderLink, and each crosses the line as an Operation. On the Operations tab its row says which network it went to, and its details say where it has got to.
+Open an item there and the request window says whose it is, what the other network lets yours do, and the line it comes over, with how long it takes. Take, Craft there and Send ours each cross that line as an Operation. You may also drop a stack on its grid to send it. The far network decides which of these it allows, in its own gateway's BorderLink, and what it does not allow is crossed out in the window. What lies in one of its database tables can be seen, and not taken. On the Operations tab the row says which network it went to, and its details say where it has got to.
 
 Orders also use federated networks on their own. When an order is short of items, the network fills the lack from the federated networks whose gateways let it fill orders there, has what none holds made on one that crafts for its orders, and keeps its overflow on one that lets it. These rows read FETCH and STORE on the Operations tab ([](jsc:wan_gateways)). A send to a network with no room takes out only what fits, and the row says why when it fails.
 
@@ -154,8 +171,8 @@ Orders also use federated networks on their own. When an order is short of items
 > [!PROBLEM] The Network tab says Nothing on the network.
 > The network's disks hold nothing yet. Put items on the network first.
 
-> [!PROBLEM] You pressed Request, and nothing is in your inventory.
-> Requested items stop in the local storage of this computer. Open the Local tab, and take them out with To Inventory.
+> [!PROBLEM] You pressed Take, and nothing is in your inventory.
+> Requested items stop in the local storage of this computer. Open the Local tab, and take them out with To inventory.
 
 > [!PROBLEM] The Crafting tab says No patterns on the network.
 > No Crafting Computer holds a pattern yet. Load .craft files on a Crafting Computer.
@@ -168,5 +185,8 @@ Orders also use federated networks on their own. When an order is short of items
 
 > [!PROBLEM] The Federated tab says the far network does not let this one see its items.
 > Its own gateway decides that. Turn on See our items for this network's port, in that gateway's BorderLink.
+
+> [!PROBLEM] The blue button is greyed out.
+> The line over it says why: the places you ticked hold less than you asked for, or the other network does not let yours do that.
 
 > [!SEE] jsc:mc_net, jsc:what_a_network_is, jsc:states_and_queues, jsc:crafting_computers

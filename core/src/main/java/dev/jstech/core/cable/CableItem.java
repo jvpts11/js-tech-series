@@ -11,6 +11,7 @@ import dev.jstech.core.blockentity.ClientUpdates;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.connect.RelativeFace;
+import dev.jstech.core.multiblock.MultiblockPorts;
 import dev.jstech.core.overhead.OverheadLines;
 import dev.jstech.core.protection.Protection;
 import dev.jstech.core.text.GameText;
@@ -226,12 +227,14 @@ public final class CableItem extends Item {
         final BlockState state = level.getBlockState(clicked);
         final Connection line = type().line();
         if (player == null || !(state.getBlock() instanceof IFaceConnector device)
-                || !device.lines().contains(line.line()) || device.accepts(state, side, line)) {
+                || !device.lines().contains(line.line())
+                || device.accepts(state, side, line) && MultiblockPorts.meets(level, clicked, side, true)) {
             return;
         }
         final Optional<Direction> facing = RelativeFace.facingOf(state);
         for (final Direction face : Direction.values()) {
-            if (facing.isPresent() && device.accepts(state, face, line)) {
+            if (facing.isPresent() && device.accepts(state, face, line)
+                    && MultiblockPorts.meets(level, clicked, face, true)) {
                 player.displayClientMessage(GameText.component(CableTexts.WRONG_SIDE.with(
                         GameText.of(state.getBlock().getName()),
                         CableTexts.sideName(RelativeFace.of(facing.get(), face)).text())), true);

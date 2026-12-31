@@ -31,7 +31,7 @@ class ProcessCallsTest {
     }
 
     @Test
-    void bindings_waitOnlyInTheCallsThatReadALineWaitForAThreadOrAProgramOrCallHttp() {
+    void bindings_waitOnlyInTheCallsThatReadTheKeyboardWaitForAThreadOrAProgramOrCallHttp() {
         final Set<String> waiting = new HashSet<>();
         for (final ProcessCalls.Binding binding : ProcessCalls.all()) {
             if (binding.waiting() != null) {
@@ -40,10 +40,10 @@ class ProcessCallsTest {
         }
         assertEquals(Set.of("Console.ReadLine()", "Console.ReadInt()", "Console.ReadLong()", "Console.ReadDouble()",
                 "Console.ReadBool()", "Console.Read()", "Console.Scan(out int)", "Console.Scan(out long)",
-                "Console.Scan(out double)", "Console.Scan(out string)", "Console.Scan(out char)", "Thread.Join()",
-                "Thread.Join(long)", "Process.Wait()", "Process.Wait(long)", "Http.Get(string)",
-                "Http.Post(string, string)", "Http.Put(string, string)", "Http.Patch(string, string)",
-                "Http.Delete(string)", "Http.Head(string)", "Http.Options(string)",
+                "Console.Scan(out double)", "Console.Scan(out string)", "Console.Scan(out char)", "Console.ReadKey()",
+                "Thread.Join()", "Thread.Join(long)", "Gpu.Run(int, Action<int>)", "Process.Wait()",
+                "Process.Wait(long)", "Http.Get(string)", "Http.Post(string, string)", "Http.Put(string, string)",
+                "Http.Patch(string, string)", "Http.Delete(string)", "Http.Head(string)", "Http.Options(string)",
                 "Http.Send(string, string, string, List<string>, bool)"), waiting);
     }
 

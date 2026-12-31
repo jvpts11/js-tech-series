@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -34,6 +35,8 @@ public final class StandingPartsAim {
 
     /** How far along the look each sample is taken, in blocks: under a block, so no block the look crosses is missed. */
     private static final double STEP = 0.25;
+    /** How far from its block's middle a use may land, by a hair less than the server allows. */
+    private static final double FARTHEST = 0.999;
 
     private StandingPartsAim() {
     }
@@ -90,9 +93,22 @@ public final class StandingPartsAim {
                     ? new BlockHitResult(look.eye, look.facing, pos.immutable(), true) : null;
             if (hit != null && hit.getLocation().distanceToSqr(look.eye) < look.nearest) {
                 look.nearest = hit.getLocation().distanceToSqr(look.eye);
-                look.part = new BlockHitResult(hit.getLocation(), hit.getDirection(), pos.immutable(), false);
+                look.part = new BlockHitResult(within(hit.getLocation(), pos), hit.getDirection(), pos.immutable(),
+                        false);
             }
         }
+    }
+
+    /*
+     * {@code location} brought back to where the server still takes a use of the block at {@code pos}: it refuses one
+     * farther than a block from the block's middle, half a block out of it. A part reaches its block, so the point
+     * straight back from where a look meets a part farther out is still in the part.
+     */
+    private static Vec3 within(final Vec3 location, final BlockPos pos) {
+        final Vec3 middle = Vec3.atCenterOf(pos);
+        return new Vec3(middle.x + Mth.clamp(location.x - middle.x, -FARTHEST, FARTHEST),
+                middle.y + Mth.clamp(location.y - middle.y, -FARTHEST, FARTHEST),
+                middle.z + Mth.clamp(location.z - middle.z, -FARTHEST, FARTHEST));
     }
 
     /* The look of one frame: from the eye to the end of the reach, and the nearest thing found on it so far. */

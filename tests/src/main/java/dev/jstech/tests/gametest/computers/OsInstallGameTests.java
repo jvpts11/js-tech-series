@@ -396,7 +396,7 @@ public final class OsInstallGameTests {
             helper.fail("no rack at " + pos);
             return;
         }
-        TestWorldBuilder.mountDefaultServer(rack, 0);
+        TestWorldBuilder.mountBareServer(rack, 0);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final IOsHost unit = rack.unitHost(0);
@@ -437,8 +437,8 @@ public final class OsInstallGameTests {
             helper.fail("no rack at " + pos);
             return;
         }
-        TestWorldBuilder.mountDefaultServer(rack, 0);
-        TestWorldBuilder.mountDefaultServer(rack, 1);
+        TestWorldBuilder.mountBareServer(rack, 0);
+        TestWorldBuilder.mountBareServer(rack, 1);
         rack.getServers().setStackInSlot(2, new ItemStack(ComputingModule.KVM_SWITCH.get()));
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
@@ -461,7 +461,7 @@ public final class OsInstallGameTests {
             helper.fail("no rack at " + pos);
             return;
         }
-        TestWorldBuilder.mountDefaultServer(rack, 0);
+        TestWorldBuilder.mountBareServer(rack, 0);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final IOsHost unit = rack.unitHost(0);

@@ -40,6 +40,7 @@ public final class SigmaTextWindows {
     /** The windows open, the one in front last, by program and window. */
     private final Map<String, UiWindowPayload> open = new LinkedHashMap<>();
     private final SigmaUiState ui = new SigmaUiState();
+    private final ProgramKeys keys = new ProgramKeys();
     /** Where each widget of the window in front was drawn, in cells, at the last frame. */
     private final Map<Long, UiLayout.Rect> where = new HashMap<>();
     /**
@@ -111,9 +112,10 @@ public final class SigmaTextWindows {
             this.ui.closePopup();
             return;
         }
-        final boolean known = this.open.containsKey(key);
-        this.open.put(key, payload);
-        if (!known) {
+        final UiWindowPayload had = this.open.get(key);
+        // A sheet of letters comes with only the rows that changed, and the rest are the ones it had.
+        this.open.put(key, payload.addedTo(had));
+        if (had == null) {
             this.ui.focused = 0;
         }
         for (final UiWindowPayload.Widget widget : payload.widgets()) {
@@ -346,6 +348,7 @@ public final class SigmaTextWindows {
                 }
             }
             case "ListBox", "LogView" -> this.lines(s, widget, r, focused, widget.rows());
+            case "TextGrid" -> SigmaLetters.onto(s, widget, r.x(), r.y(), r.w(), r.h());
             case "Table" -> this.table(s, widget, r, focused);
             case "TreeView" -> this.tree(s, widget, r, focused);
             // A tool bar on a screen of letters: each button its words between brackets, its picture left out.
@@ -667,7 +670,21 @@ public final class SigmaTextWindows {
             return true;
         }
         final UiWindowPayload.Widget focused = this.widget(window, this.ui.focused);
-        return focused != null && this.widgetKey(window, focused, key);
+        if (focused == null) {
+            return window.keys() && this.keys.pressed(key, modifiers, this.teller(window));
+        }
+        return this.widgetKey(window, focused, key);
+    }
+
+    /** A key let go at the terminal; true when the windows took it. */
+    public boolean keyReleased(final int key) {
+        final UiWindowPayload window = this.front();
+        return window != null && this.keys.released(key, this.teller(window));
+    }
+
+    /* Tells the program of a window what the keyboard did at it. */
+    private ProgramKeys.ITold teller(final UiWindowPayload window) {
+        return (kind, code) -> this.send(window, kind, 0L, "", code);
     }
 
     /** A character typed at the terminal; true when the windows took it. */
@@ -684,6 +701,9 @@ public final class SigmaTextWindows {
         }
         final UiWindowPayload.Widget focused = this.widget(window, this.ui.focused);
         if (focused == null) {
+            if (window.keys()) {
+                this.keys.typed(c, this.teller(window));
+            }
             return true;
         }
         switch (focused.kind()) {
@@ -772,6 +792,8 @@ public final class SigmaTextWindows {
                 }
             }
             case "Slider" -> this.send(window, "number", hit.id(), "", sliderValue(hit, column - r.x(), r.w()));
+            case "TextGrid" -> PacketDistributor.sendToServer(new UiEventPayload(this.host, window.program(),
+                    window.window(), hit.id(), "click", "", column - r.x(), row - r.y()));
             case "RadioGroup" -> {
                 int at = r.x();
                 for (int i = 0; i < hit.rows().size(); i++) {
@@ -1078,7 +1100,12 @@ public final class SigmaTextWindows {
         if (was != null && was.id() != id && "NumberBox".equals(was.kind())) {
             this.commit(window, was);
         }
+        final boolean moved = this.ui.focused != id;
         this.ui.focused = id;
+        final UiWindowPayload.Widget now = moved ? this.widget(window, id) : null;
+        if (now != null && ("TextBox".equals(now.kind()) || "TextArea".equals(now.kind()))) {
+            this.send(window, "focus", id, "", 0);
+        }
     }
 
     @Nullable

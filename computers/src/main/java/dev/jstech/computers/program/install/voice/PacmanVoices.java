@@ -196,17 +196,24 @@ public final class PacmanVoices {
         return script.effect(installed).done();
     }
 
+    /** The same, asking before it goes on. */
+    public static TtyScript install(final List<Package> packages, final int readTicks, final int fetchTicks,
+                                    final int writeTicks, final Runnable installed) {
+        return install(packages, true, readTicks, fetchTicks, writeTicks, installed);
+    }
+
     /**
      * Installing named packages inside the new system, where the question is really asked.
      *
+     * @param ask        whether it asks before it goes on, which {@code --noconfirm} spares
      * @param readTicks  how long the ones the disc has take to read off it
      * @param fetchTicks how long the others take to come down from the Mirror
      * @param writeTicks how long the machine's disk takes to write them all out
      */
-    public static TtyScript install(final List<Package> packages, final int readTicks, final int fetchTicks,
-                                    final int writeTicks, final Runnable installed) {
+    public static TtyScript install(final List<Package> packages, final boolean ask, final int readTicks,
+                                    final int fetchTicks, final int writeTicks, final Runnable installed) {
         final TtyScript.Builder script = TtyScript.script();
-        transaction(script, packages, true, new Ticks(readTicks, fetchTicks, writeTicks), LATER_HOOKS, "");
+        transaction(script, packages, ask, new Ticks(readTicks, fetchTicks, writeTicks), LATER_HOOKS, "");
         return script.effect(installed).done();
     }
 

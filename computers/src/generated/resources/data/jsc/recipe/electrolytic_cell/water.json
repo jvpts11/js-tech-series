@@ -10,7 +10,7 @@
   "catalysts": [
     {
       "count": 1,
-      "item": "jscore:caustic_soda_dust"
+      "tag": "c:dusts/caustic_soda"
     }
   ],
   "fluid_inputs": [

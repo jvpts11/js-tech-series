@@ -9,10 +9,7 @@ package dev.jstech.computers.internet.web;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 /**
  * Reads the simple HTML the servers' programs write into a {@link WebPage} (computers/docs/design/internet.md):
@@ -22,7 +19,7 @@ import java.util.Map;
  *
  * <p>Pure: one read per instance, nothing of the game.
  */
-public final class HtmlReader {
+public final class HtmlReader implements HtmlTokens.ISink {
 
     private final List<WebBlock> blocks = new ArrayList<>();
     private final List<WebPage.Form> forms = new ArrayList<>();
@@ -40,7 +37,6 @@ public final class HtmlReader {
     private int itemNumber;
     private int form = -1;
     private boolean inTitle;
-    private String skipping = "";
     private StringBuilder pre;
     private List<WebBlock.Table.Row> rows;
     private List<List<WebInline>> cells;
@@ -64,12 +60,29 @@ public final class HtmlReader {
     private HtmlReader() {
     }
 
-    /** The page that HTML writes. */
+    /** The page that HTML writes, whatever it says of how it looks. */
     public static WebPage read(final String html) {
         final HtmlReader reader = new HtmlReader();
         final String source = html == null ? "" : html.length() > MOST_CHARS ? html.substring(0, MOST_CHARS) : html;
-        reader.walk(source);
-        return new WebPage(collapse(reader.title.toString()).strip(), reader.blocks, reader.forms);
+        HtmlTokens.walk(source, reader);
+        reader.finish();
+        return new WebPage(collapse(reader.title.toString()).strip(), reader.blocks, reader.forms, null);
+    }
+
+    /**
+     * The page that HTML writes as a browser that knows {@code look} has it: with the look the page gives itself, or as
+     * the browser draws any other when it gives itself none that the browser knows.
+     *
+     * @param sheets the text of the sheets the page asks for, one after another
+     */
+    public static WebPage read(final String html, final String sheets, final WebLook look) {
+        final PageTree tree = PageTree.read(html);
+        return tree.dressed(look) ? PageDresser.dress(tree, sheets, look) : read(html);
+    }
+
+    /** The addresses of the style sheets that HTML asks for, as it writes them. */
+    public static List<String> sheets(final String html) {
+        return PageTree.read(html).sheets();
     }
 
     /** Text with its character references written out: {@code &amp;}, {@code &lt;}, {@code &#38;} and the rest. */
@@ -98,80 +111,13 @@ public final class HtmlReader {
 
     // reading
 
-    private void walk(final String html) {
-        int i = 0;
-        while (i < html.length()) {
-            if (!skipping.isEmpty()) {
-                // a script's or a style's text is read raw up to its closing tag, whatever it holds
-                i = pastClosing(html, i);
-                skipping = "";
-            } else if (html.charAt(i) != '<') {
-                final int next = html.indexOf('<', i);
-                final int end = next < 0 ? html.length() : next;
-                characters(decode(html.substring(i, end)));
-                i = end;
-            } else if (html.startsWith("<!--", i)) {
-                final int end = html.indexOf("-->", i + 4);
-                i = end < 0 ? html.length() : end + 3;
-            } else if (!opensTag(html, i)) {
-                characters("<");
-                i++;
-            } else {
-                final int end = tagEnd(html, i);
-                if (end < 0) {
-                    characters(decode(html.substring(i)));
-                    break;
-                }
-                tag(Tag.parse(html.substring(i + 1, end)));
-                i = end + 1;
-            }
-        }
-        finish();
+    /** A script or a style: never shown on a page without a look. */
+    @Override
+    public void raw(final HtmlTag tag, final String held) {
     }
 
-    /* Whether the '<' at {@code at} starts a tag, as a browser tells it from a "less than" written in the text. */
-    private static boolean opensTag(final String html, final int at) {
-        final char next = at + 1 < html.length() ? html.charAt(at + 1) : ' ';
-        return next >= 'a' && next <= 'z' || next >= 'A' && next <= 'Z' || next == '/' || next == '!' || next == '?';
-    }
-
-    /*
-     * Where the tag that starts at {@code from} ends, a '>' inside a quoted value being part of the value; -1 when it
-     * is never closed. A value whose quote is never closed ends the tag at its first '>', so the page after it shows.
-     */
-    private static int tagEnd(final String html, final int from) {
-        char quote = 0;
-        boolean valueNext = false;
-        for (int i = from + 1; i < html.length(); i++) {
-            final char c = html.charAt(i);
-            if (quote != 0) {
-                if (c == quote) {
-                    quote = 0;
-                }
-            } else if (c == '>') {
-                return i;
-            } else if (valueNext && (c == '"' || c == '\'')) {
-                quote = c;
-                valueNext = false;
-            } else if (!Character.isWhitespace(c)) {
-                valueNext = c == '=';
-            }
-        }
-        return quote == 0 ? -1 : html.indexOf('>', from);
-    }
-
-    /* Where the text after the tag that closes what is skipped starts; the page's end when it is never closed. */
-    private int pastClosing(final String html, final int from) {
-        final String closing = "</" + skipping;
-        final int end = html.toLowerCase(Locale.ROOT).indexOf(closing, from);
-        if (end < 0) {
-            return html.length();
-        }
-        final int close = html.indexOf('>', end);
-        return close < 0 ? html.length() : close + 1;
-    }
-
-    private void characters(final String chars) {
+    @Override
+    public void text(final String chars) {
         if (inTitle) {
             title.append(chars);
         } else if (capture != null) {
@@ -199,7 +145,8 @@ public final class HtmlReader {
         }
     }
 
-    private void tag(final Tag tag) {
+    @Override
+    public void tag(final HtmlTag tag) {
         if (tag.closing()) {
             close(tag.name());
         } else {
@@ -207,10 +154,9 @@ public final class HtmlReader {
         }
     }
 
-    private void open(final Tag tag) {
+    private void open(final HtmlTag tag) {
         switch (tag.name()) {
             case "title" -> inTitle = true;
-            case "script", "style" -> skipping = tag.name();
             case "h1", "h2", "h3", "h4", "h5", "h6" -> {
                 closeBlock();
                 mode = Mode.HEADING;
@@ -447,22 +393,15 @@ public final class HtmlReader {
         text.setLength(0);
     }
 
-    private void picture(final Tag tag) {
+    private void picture(final HtmlTag tag) {
         flushText();
         inlines.add(new WebInline.Picture(tag.attribute("src"), tag.attribute("alt"), number(tag.attribute("width")),
-                number(tag.attribute("height"))));
+                number(tag.attribute("height")), links.isEmpty() ? "" : links.peek()));
         spaced = false;
     }
 
-    private void input(final Tag tag) {
-        final String type = tag.attribute("type").toLowerCase(Locale.ROOT);
-        final WebInline.Field.Kind kind = switch (type) {
-            case "password" -> WebInline.Field.Kind.PASSWORD;
-            case "hidden" -> WebInline.Field.Kind.HIDDEN;
-            case "checkbox", "radio" -> WebInline.Field.Kind.CHECKBOX;
-            case "submit", "button", "image", "reset" -> WebInline.Field.Kind.SUBMIT;
-            default -> WebInline.Field.Kind.TEXT;
-        };
+    private void input(final HtmlTag tag) {
+        final WebInline.Field.Kind kind = WebInline.Field.Kind.ofInput(tag.attribute("type"));
         String value = tag.attribute("value");
         if (kind == WebInline.Field.Kind.SUBMIT && value.isEmpty()) {
             value = "Submit";
@@ -472,7 +411,7 @@ public final class HtmlReader {
         field(kind, tag.attribute("name"), value, tag.has("checked"), List.of(), size(tag));
     }
 
-    private void option(final Tag tag) {
+    private void option(final HtmlTag tag) {
         if (capture == null || !"select".equals(capture.tag.name())) {
             return;
         }
@@ -512,7 +451,7 @@ public final class HtmlReader {
         spaced = false;
     }
 
-    private static int size(final Tag tag) {
+    private static int size(final HtmlTag tag) {
         final int given = number(tag.attribute("size"));
         final int cols = number(tag.attribute("cols"));
         return given > 0 ? given : cols > 0 ? cols : TEXT_FIELD_SIZE;
@@ -606,92 +545,19 @@ public final class HtmlReader {
         CELL
     }
 
-    /* A tag: its name in lower case, whether it closes one, and its attributes by their names in lower case. */
-    private record Tag(String name, boolean closing, Map<String, String> attributes) {
-
-        static Tag parse(final String inside) {
-            String body = inside.strip();
-            final boolean closing = body.startsWith("/");
-            if (closing) {
-                body = body.substring(1).strip();
-            }
-            if (body.endsWith("/")) {
-                body = body.substring(0, body.length() - 1);
-            }
-            int i = 0;
-            while (i < body.length() && !Character.isWhitespace(body.charAt(i))) {
-                i++;
-            }
-            final String name = body.substring(0, i).toLowerCase(Locale.ROOT);
-            return new Tag(name, closing, attributes(body.substring(i)));
-        }
-
-        String attribute(final String key) {
-            return attributes.getOrDefault(key, "");
-        }
-
-        boolean has(final String key) {
-            return attributes.containsKey(key);
-        }
-
-        /* key="value", key='value', key=value, or a key alone. */
-        private static Map<String, String> attributes(final String rest) {
-            final Map<String, String> out = new HashMap<>();
-            int i = 0;
-            final int n = rest.length();
-            while (i < n) {
-                while (i < n && Character.isWhitespace(rest.charAt(i))) {
-                    i++;
-                }
-                final int keyStart = i;
-                while (i < n && rest.charAt(i) != '=' && !Character.isWhitespace(rest.charAt(i))) {
-                    i++;
-                }
-                final String key = rest.substring(keyStart, i).toLowerCase(Locale.ROOT);
-                while (i < n && Character.isWhitespace(rest.charAt(i))) {
-                    i++;
-                }
-                String value = "";
-                if (i < n && rest.charAt(i) == '=') {
-                    i++;
-                    while (i < n && Character.isWhitespace(rest.charAt(i))) {
-                        i++;
-                    }
-                    final char quote = i < n ? rest.charAt(i) : ' ';
-                    if (quote == '"' || quote == '\'') {
-                        final int close = rest.indexOf(quote, i + 1);
-                        final int end = close < 0 ? n : close;
-                        value = rest.substring(i + 1, end);
-                        i = Math.min(n, end + 1);
-                    } else {
-                        final int start = i;
-                        while (i < n && !Character.isWhitespace(rest.charAt(i))) {
-                            i++;
-                        }
-                        value = rest.substring(start, i);
-                    }
-                }
-                if (!key.isEmpty()) {
-                    out.put(key, decode(value));
-                }
-            }
-            return out;
-        }
-    }
-
     /*
      * A field whose words come between its tags: a button's label, a text area's text, a list's options (each sent by
      * its words, as the simple pages write them).
      */
     private static final class Capture {
 
-        private final Tag tag;
+        private final HtmlTag tag;
         private final StringBuilder text = new StringBuilder();
         private final List<String> labels = new ArrayList<>();
-        private Tag option;
+        private HtmlTag option;
         private String chosen = "";
 
-        private Capture(final Tag tag) {
+        private Capture(final HtmlTag tag) {
             this.tag = tag;
         }
 

@@ -46,10 +46,14 @@ id: jsc:command/frames/where
 
 start runs a command and gives you the prompt back at once, while the command goes on. It is for work that takes a while, such as start interac craft 64 chest. The machine takes the started commands in turn, and each holds 1 MB of memory while it runs.
 
-That is on MC-DOS. In the window of a Frames desktop, start opens programs in their windows, as run does ([](jsc:programs_by_name)). There, open a second Command Prompt and let the long command run in the first.
-
 ```command
 id: jsc:command/mc_dos/start
+```
+
+On Frames it does more. start with a program opens it in its window, with a file it opens the file in the program for its kind, and with a folder it opens the folder ([](jsc:programs_by_name)). Any other line runs by itself, as on MC-DOS, and start with nothing after it opens a second Command Prompt.
+
+```command
+id: jsc:command/frames/start
 ```
 
 ## at and the schedule

@@ -9,9 +9,11 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.nix.INixTools;
 import dev.jstech.computers.program.cli.man.ManPage;
 import dev.jstech.computers.program.cli.sh.ShLine;
 import dev.jstech.computers.program.cli.sh.ShRunner;
+import dev.jstech.computers.program.cli.sh.ShSteps;
 import dev.jstech.computers.program.cli.sh.ShWord;
 import dev.jstech.computers.program.install.LiveLine;
 import dev.jstech.computers.program.job.JobWhen;
@@ -25,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -48,14 +51,15 @@ public final class CliShell {
     private static final TextKey NOT_FOUND_TRY_APROPOS = TextKey.of("jsc.cli.shell.not_found_try_apropos",
             "%s: not found. Try: apropos <word>, or man intro");
     private static final TextKey KSH_NOT_FOUND = TextKey.of("jsc.cli.shell.ksh_not_found", "ksh: %s: not found");
-    /* Frames says it in the words of its own command interpreter, which never pointed at a help. */
-    private static final TextKey BAD_COMMAND = TextKey.of("jsc.cli.shell.bad_command", "Bad command or file name");
-    private static final TextKey NOT_RECOGNIZED = TextKey.of("jsc.cli.shell.not_recognized",
-            "'%s' is not recognized as an internal or external command,");
-    private static final TextKey OPERABLE_PROGRAM = TextKey.of("jsc.cli.shell.operable_program",
-            "operable program or batch file.");
+    /* The word Frames' programs are run with on a Linux. */
+    private static final String FRAMER = "framer";
+    /* What a shell ends a line with that it could not read, and one whose command it did not find. */
+    private static final int SYNTAX_STATUS = 2;
+    private static final int NOT_FOUND_STATUS = 127;
     private static final TextKey NO_JOB_MEMORY =
             TextKey.of("jsc.cli.shell.no_job_memory", "the machine has no memory left for another job");
+    /* What leaves a shell started inside another. */
+    private static final Set<String> LEAVES = Set.of("exit", "logout");
     private static final TextKey SYNTAX_ERROR = TextKey.of("jsc.cli.shell.syntax_error",
             "syntax error near unexpected token `%s'");
     private static final TextKey NO_JOBS = TextKey.of("jsc.cli.shell.no_jobs", "this machine keeps no jobs");
@@ -133,6 +137,11 @@ public final class CliShell {
         if (computer.megashell()) {
             return MegashellShell.run(this, line, computer);
         }
+        // A shell nix-shell started is left by its exit, and what it had goes with it.
+        final INixTools nix = LEAVES.contains(line.strip()) ? computer.nix() : null;
+        if (nix != null && nix.leaveShell()) {
+            return new Response(List.of(new CliLine("exit", CliStyle.PLAIN)), false);
+        }
         // The exit of a cmd started from Megashell goes back to that Megashell.
         if (computer.returnsToMegashell() && line.strip().equalsIgnoreCase("exit")) {
             computer.backToMegashell();
@@ -141,9 +150,59 @@ public final class CliShell {
         return prompt(line, computer);
     }
 
-    /** Runs a line at the prompt itself, the Command Prompt's way on the Frames, whatever shell stands over it. */
+    /**
+     * Runs a line at the prompt itself, the Command Prompt's way on the Frames, whatever shell stands over it. A line
+     * with several commands on it is taken apart first, each family's shell by its own marks, and every one of them
+     * comes back here when its turn does.
+     */
     Response prompt(final String line, final ICliComputer computer) {
+        // Megashell has read its line's marks itself: what it hands on is one command, whatever letters are in it.
+        final Response marked = computer.megashell() ? null : DosPrompt.run(this, line, computer);
+        if (marked != null) {
+            return marked;
+        }
+        final Response several = several(line, computer);
+        if (several != null) {
+            return several;
+        }
         final CliOutput out = new CliOutput(width);
+        final Response said = one(line, computer, out);
+        if (!line.isBlank()) {
+            final boolean complained = said.lines().stream().anyMatch(each -> each.style() == CliStyle.ERROR);
+            computer.setExitStatus(out.status() != 0 ? out.status() : complained ? 1 : 0);
+        }
+        return said;
+    }
+
+    /* Runs a Unix line of several commands, or gives null for a line of one, and for another family's prompt. */
+    @Nullable
+    private Response several(final String line, final ICliComputer computer) {
+        if (computer.shellFamily() != ShellFamily.POSIX || computer.liveInstall() != null) {
+            return null;
+        }
+        final ShSteps read = ShSteps.of(line, word -> {
+            final ICliCommand command = find(word, computer);
+            return command != null && command.takesLineAsStatement() && command.available(computer);
+        });
+        if (read.simple()) {
+            return null;
+        }
+        if (!read.badToken().isEmpty()) {
+            final CliOutput out = new CliOutput(width);
+            out.error(SYNTAX_ERROR.with(read.badToken()));
+            computer.setExitStatus(SYNTAX_STATUS);
+            return new Response(out.lines(), false);
+        }
+        final List<CommandChain.IChained> commands = new ArrayList<>(read.steps().size());
+        for (final ShSteps.Step step : read.steps()) {
+            commands.add(worked -> step.join() == ShSteps.Join.IF_WORKED && !worked
+                    || step.join() == ShSteps.Join.IF_FAILED && worked ? null : run(step.text(), computer));
+        }
+        return CommandChain.run(computer, commands);
+    }
+
+    /* Runs one command, or a row of them with pipes between. */
+    private Response one(final String line, final ICliComputer computer, final CliOutput out) {
         /*
          * What the machine has to say for itself is said before whatever the player typed (an empty Enter
          * included), the way a shell shows a finished job ahead of the next prompt.
@@ -194,10 +253,10 @@ public final class CliShell {
         final String word = tokens.get(0);
         // A bare drive qualifier like "D:" switches the current drive (DOS-style), not a command.
         if (tokens.size() == 1 && word.length() == 2 && word.charAt(1) == ':'
-                && Character.isLetter(word.charAt(0))) {
+                && Character.isLetter(word.charAt(0)) && computer.shellFamily() == ShellFamily.DOS) {
             final ICliComputer.FsResult switched = computer.changeDrive(word.charAt(0));
             if (!switched.ok()) {
-                out.error(switched.message());
+                out.error(DosPrompt.noDrive(switched.message(), computer));
             }
             return new Response(out.lines(), false);
         }
@@ -232,13 +291,19 @@ public final class CliShell {
             // The setup on an installer's medium, run by its path as the disc's own README says to.
             final String setup = computer.setupAt(word);
             if (setup != null) {
-                final ICliComputer.OpResult started = computer.install(setup);
+                final ICliComputer.OpResult started = computer.setup(setup, args);
                 if (started.ok()) {
                     out.ok(started.message());
                 } else {
                     out.error(started.message());
                 }
                 return new Response(out.lines(), false);
+            }
+            // Framer given a program runs that program, as its path alone would; its window is for its settings.
+            if (FRAMER.equals(word) && !args.isEmpty()
+                    && (computer.windowNamed(word) != null || computer.windowsWithoutDesktop(word))) {
+                final String given = restAfter(line.strip(), word).strip();
+                return run(args.getFirst().indexOf('/') >= 0 ? given : "./" + given, computer);
             }
             final Response ranByName = ByNameProgram.tryRun(word, args, computer, out);
             if (ranByName != null) {
@@ -253,6 +318,10 @@ public final class CliShell {
          * A program the machine has, which only shows itself in windows, on a system with no desktop to show them;
          * also where another system has a verb of that name, as UNIX has its own Snake.
          */
+        final ITtyProcess setup = unresolved && computer.windowsWithoutDesktop(word) ? computer.siteSetup(word) : null;
+        if (setup != null) {
+            return new Response(out.lines(), false, null, setup);
+        }
         if (unresolved && computer.windowsWithoutDesktop(word)) {
             out.error(CANNOT_OPEN_DISPLAY.with(word));
             out.dim(NO_DESKTOP);
@@ -269,6 +338,7 @@ public final class CliShell {
          * program under either.
          */
         if (unresolved) {
+            out.fail(NOT_FOUND_STATUS);
             if (computer.platform() == Platform.FREEBSD || computer.platform() == Platform.NETBSD) {
                 out.error(NOT_FOUND_TRY_APROPOS.with(word));
             } else if (computer.platform() == Platform.OPENBSD) {
@@ -278,15 +348,10 @@ public final class CliShell {
                 out.line(CliTexts.PROGRAM_NOT_FOUND.with(word));
             } else if (computer.megashell()) {
                 MegashellShell.notRecognized(out, word);
-            } else if (computer.platform() == Platform.FRAMES && computer.osEdition() <= 1) {
-                // Frames 95's COMMAND.COM never named what it did not find.
-                out.error(BAD_COMMAND);
-            } else if (computer.platform() == Platform.FRAMES) {
-                // cmd's own two lines, from Frames XP on.
-                out.error(NOT_RECOGNIZED.with(word));
-                out.error(OPERABLE_PROGRAM);
+            } else if (computer.shellFamily() == ShellFamily.DOS) {
+                DosPrompt.notRecognized(out, word, computer);
             } else {
-                out.error(CliTexts.NOT_FOUND.with(word));
+                out.error(CliTexts.notFound(computer.platform(), word));
                 out.dim(TRY_HELP);
             }
             return new Response(out.lines(), false);
@@ -315,8 +380,14 @@ public final class CliShell {
          */
         final String handedOn = command instanceof IRunsTheRest runner && asTyped
                 ? runner.lineToRun(typedLine.substring(word.length()).strip()) : null;
+        final Text refused = handedOn == null ? null : ((IRunsTheRest) command).refuses(computer);
+        if (refused != null) {
+            out.error(refused);
+            return new Response(out.lines(), false);
+        }
         if (handedOn != null) {
             final Response ran = run(handedOn, computer);
+            out.fail(computer.exitStatus());
             final List<CliLine> lines = new ArrayList<>(out.lines());
             lines.addAll(ran.lines());
             return new Response(lines, ran.clearScreen(), ran.handOver(), ran.started());
@@ -476,6 +547,12 @@ public final class CliShell {
          */
         @Nullable
         String lineToRun(String typedAfter);
+
+        /** Why this computer does not let its account run it, or null when it does. */
+        @Nullable
+        default Text refuses(final ICliComputer computer) {
+            return null;
+        }
     }
 
     public interface IHandOver {
@@ -518,6 +595,9 @@ public final class CliShell {
 
         /** What a hand-over is under when it opens a program's window rather than an editor. */
         public static final String WINDOW = "window";
+
+        /** What it is under when the shell is over, which closes the terminal window it stood in. */
+        public static final String CLOSE = "close";
     }
 
     /**

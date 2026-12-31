@@ -128,6 +128,35 @@ public final class IqlCallsGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Server=mainframe means the network's own Mainframe whatever its hostname, so a program written elsewhere connects
+     * unchanged; a computer that truly goes by that name is found first, and the refusal says which name to write.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void iql_connectReadsMainframeAsTheNetworksOwn(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = cabled(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + PROPAGATE, () -> {
+                    if (!(helper.getBlockEntity(new BlockPos(1, 2, 2)) instanceof MainframeBlockEntity mainframe)) {
+                        throw new IllegalStateException("no Mainframe at (1,2,2)");
+                    }
+                    helper.assertTrue(mainframe.console().setChosenHostname("network-b"), "the Mainframe is renamed");
+                    helper.assertTrue(ask(pc.services(), statement("Connect", TEXT), "Server=mainframe")
+                            instanceof Values.Obj, "the word reaches the network's own Mainframe");
+                    helper.assertTrue(ask(pc.services(), statement("Connect", TEXT), "Server=network-b")
+                            instanceof Values.Obj, "and so does its hostname");
+                    helper.assertTrue(pc.console().setChosenHostname("mainframe"), "the computer takes the word");
+                    try {
+                        ask(pc.services(), statement("Connect", TEXT), "Server=mainframe");
+                        helper.fail("a computer truly named mainframe is the one the name means");
+                    } catch (final Halt refused) {
+                        helper.assertTrue(refused.getMessage().contains("which is network-b"),
+                                "the refusal names the Mainframe; got " + refused.getMessage());
+                    }
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA)
     public static void iql_stopsAProgramOnAComputerWithNoCable(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper)

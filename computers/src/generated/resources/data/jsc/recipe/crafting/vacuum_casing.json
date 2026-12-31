@@ -3,10 +3,10 @@
   "category": "building",
   "key": {
     "C": {
-      "item": "minecraft:copper_ingot"
+      "tag": "c:ingots/copper"
     },
     "S": {
-      "item": "jscore:stainless_steel_plate"
+      "tag": "c:plates/stainless_steel"
     }
   },
   "pattern": [

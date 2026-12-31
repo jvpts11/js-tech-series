@@ -18,6 +18,11 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.host.NotebookId;
+import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.knot.IKnotFiles;
+import dev.jstech.computers.knot.KnotFolder;
+import dev.jstech.computers.knot.KnotHub;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.notebook.NotebookCatalogue;
 import dev.jstech.computers.operation.DataHandoff;
@@ -26,9 +31,8 @@ import dev.jstech.computers.operation.payload.KnotStatePayload;
 import dev.jstech.computers.operation.payload.NetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.NiGridClickPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkInteractorPayload;
-import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFilesystem;
-import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.program.KnotAtMachine;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.remote.RemoteAccess;
@@ -192,21 +196,31 @@ public final class OwnScreenGameTests {
                         && computer.networkUuid() != null, "the computer is on its network, with a monitor"))
                 .thenExecuteAfter(SETTLE, () -> {
                     net.rack().consoleOf(0).install(Programs.KNOT_HUB.toString());
-                    helper.assertTrue(net.rack().knotAt(0).commitAll(Map.of(FILE, "committed"), "ada", "first", 0L)
-                            > 0, "the hub keeps the file");
-                    DiskFilesystem.mkdirs(computer.systemDisk(), "app", FilesystemKind.HIERARCHICAL);
-                    helper.assertValueEqual(DiskFilesystem.write(computer.systemDisk(), FILE, FileType.TXT, EDITED,
-                            Long.MAX_VALUE, FilesystemKind.HIERARCHICAL), DiskFilesystem.WriteResult.OK, "the edit");
+                    final KnotHub hub = net.rack().knotAt(0);
+                    hub.create("ada", "app", new KnotHub.Start("", true, false, true, true), 0L);
+                    final KnotHub.Repo repo = hub.repo("ada", "app");
+                    final String name = FILE.substring(FILE.lastIndexOf('/') + 1);
+                    KnotHub.commit(repo.shelf(), KnotFolder.MAIN, Map.of(name, "first"), "ada", 0L, "first");
+                    final IKnotFiles files = new KnotAtMachine(computer, helper.getLevel(), "ada").files("app");
+                    final KnotFolder folder = KnotFolder.make(files);
+                    final String address = "http://" + HostIndex.nodeOf(helper.getLevel(), computer.networkUuid(),
+                            net.rack().unitHost(0).nodeUuid()).map(NetworkHosts.Host::hostname).orElse("")
+                            + "/ada/app";
+                    folder.remote("origin", address);
                     final ServerPlayer player = at(helper, "knot-pull");
                     try {
                         player.containerMenu = desktop(helper, player, computer.hostAddress());
-                        send(player, new KnotActionPayload(computer.hostAddress(), monitor(helper),
-                                KnotActionPayload.PULL, new KnotActionPayload.Where("app", "app"), "", "", 0,
-                                List.of()));
+                        final KnotActionPayload pull = new KnotActionPayload(computer.hostAddress(), monitor(helper),
+                                KnotActionPayload.PULL, "app", "", "", List.of("origin"));
+                        send(player, pull);
+                        helper.assertValueEqual(files.read(name), "first", "the first pull brings the file");
+                        KnotHub.commit(repo.shelf(), KnotFolder.MAIN, Map.of(name, "committed"), "ada", 1L, "next");
+                        files.write(name, EDITED);
+                        send(player, pull);
                         final KnotStatePayload answer = sent(player, KnotStatePayload.class);
                         helper.assertTrue(answer != null, "Knot answers");
-                        helper.assertValueEqual(answer.hub().service().note().english(),
-                                KnotStatePayload.WOULD_OVERWRITE.with("notes.txt").english(), "what it says");
+                        helper.assertTrue(answer.note().english().contains(name), "it names the file; it says "
+                                + answer.note().english());
                         helper.assertValueEqual(DiskFilesystem.read(computer.systemDisk(), FILE).orElse(""), EDITED,
                                 "the file");
                     } finally {

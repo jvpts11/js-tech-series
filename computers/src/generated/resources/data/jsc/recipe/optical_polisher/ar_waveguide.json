@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 2,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     {
       "count": 1,
-      "item": "jscore:titanium_sheet"
+      "tag": "c:sheets/titanium"
     }
   ],
   "outputs": [

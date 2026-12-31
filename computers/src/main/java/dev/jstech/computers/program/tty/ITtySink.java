@@ -25,4 +25,14 @@ public interface ITtySink {
 
     /** The same line again, changed: drawn over the last one printed rather than under it. */
     void redraw(CliLine line);
+
+    /**
+     * The same for the line that many from the last, 1 being the last itself: how a tool with several bars going at
+     * once moves one of them. A place that draws over its last line alone shows only that one moving.
+     */
+    default void redraw(final CliLine line, final int fromLast) {
+        if (fromLast <= 1) {
+            this.redraw(line);
+        }
+    }
 }

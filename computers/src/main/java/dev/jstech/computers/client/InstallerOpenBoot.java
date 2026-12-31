@@ -46,8 +46,8 @@ final class InstallerOpenBoot implements IOwnInstallerPage {
     static final TextKey REBOOTING = TextKey.of("jsc.installer.openboot.rebooting",
             "Rebooting with command: boot net - install");
     static final TextKey DEVICE = TextKey.of("jsc.installer.openboot.device",
-            "Boot device: /pci@1f,4000/network@1,1  File and args: - install");
-    static final TextKey KERNEL = TextKey.of("jsc.installer.openboot.kernel", "%s Version Generic 64-bit");
+            "Boot device: %s  File and args: - install");
+    static final TextKey KERNEL = TextKey.of("jsc.installer.openboot.kernel", "%s Version Generic %s-bit");
     static final TextKey CONFIGURING = TextKey.of("jsc.installer.openboot.configuring", "Configuring devices...");
     static final TextKey BOOTPARAMS = TextKey.of("jsc.installer.openboot.bootparams",
             "Using RPC Bootparams for network configuration information.");
@@ -63,6 +63,10 @@ final class InstallerOpenBoot implements IOwnInstallerPage {
     static final TextKey DONE = TextKey.of("jsc.installer.openboot.done",
             "Install complete. The system boots from its disk.");
 
+    /* Where the firmware finds its network: on the PCI bus of the 64-bit machines, on the SBus of those before. */
+    private static final String PCI_NETWORK = "/pci@1f,4000/network@1,1";
+    private static final String SBUS_NETWORK = "/iommu/sbus/ledma@f,400010/le@f,c00000";
+    private static final int WIDE = 64;
     /* The mark at the top left, an eight-pointed sun, a cell to a character. */
     private static final String[] MARK = {"#..#..#", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.",
         "#..#..#"};
@@ -119,7 +123,7 @@ final class InstallerOpenBoot implements IOwnInstallerPage {
     }
 
     @Override
-    public boolean key(final int key) {
+    public boolean key(final int key, final int modifiers) {
         return false;
     }
 
@@ -145,7 +149,8 @@ final class InstallerOpenBoot implements IOwnInstallerPage {
                 + hex.substring(4), hex)));
         out.add("");
         final List<String> boot = List.of(GameText.resolve(PROMPT), GameText.resolve(REBOOTING),
-                GameText.resolve(DEVICE), GameText.resolve(KERNEL.with(flow.systemName())),
+                GameText.resolve(DEVICE.with(m.bits() >= WIDE ? PCI_NETWORK : SBUS_NETWORK)),
+                GameText.resolve(KERNEL.with(flow.systemName(), m.bits())),
                 GameText.resolve(CONFIGURING), GameText.resolve(BOOTPARAMS), GameText.resolve(SEARCHING),
                 GameText.resolve(RULES), GameText.resolve(PROFILE.with(flow.computerName())),
                 GameText.resolve(PREINSTALL));

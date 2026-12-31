@@ -198,7 +198,7 @@ final class MainframeCrafts {
         if (!canCraft(demand)) {
             return null;
         }
-        final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
+        final Map<StorageKey, Long> stock = mainframe.networkIndex().planningStock(null);
         /*
          * A cell that accepts a tag is settled here, against what the network holds right now, so the planner
          * and the craft itself only ever see exact items.
@@ -234,13 +234,21 @@ final class MainframeCrafts {
     NetworkCraftOperation plannedCraft(final StorageKey key, final long demand, final CraftPlanner.Plan plan,
                                        final String requesterLabel, @Nullable final CraftingPattern extraPattern,
                                        final CraftRouting routing) {
+        return plannedCraft(UUID.randomUUID(), key, demand, plan, requesterLabel, extraPattern, routing);
+    }
+
+    /** The same, run under the id {@code id}: that of the order it was asked for as, which it goes on under. */
+    @Nullable
+    NetworkCraftOperation plannedCraft(final UUID id, final StorageKey key, final long demand,
+                                       final CraftPlanner.Plan plan, final String requesterLabel,
+                                       @Nullable final CraftingPattern extraPattern, final CraftRouting routing) {
         if (!canCraft(demand) || plan.steps().isEmpty()
                 || !(mainframe.getLevel() instanceof ServerLevel serverLevel)) {
             return null;
         }
         final NetworkCraftOperation operation = new NetworkCraftOperation(
                 serverLevel, mainframe.networkUuid(), key, demand, plan, mainframe.networkIndex(),
-                UUID.randomUUID(), craftingComputers(), supercomputers(),
+                id, craftingComputers(), supercomputers(),
                 requesterLabel, extraPattern, mainframe, routing);
         mainframe.takeOn(operation);
         return operation;
@@ -262,10 +270,12 @@ final class MainframeCrafts {
             return null;
         }
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
+        // What was held for the request being made stays the request's own under the craft it becomes.
+        mainframe.networkIndex().handLocks().keepSpending(pending.operationId());
         // Short where the engine finds no plan, the core plans on what the federated networks give its orders too.
         final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
         if (!offer.isEmpty()) {
-            final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
+            final Map<StorageKey, Long> stock = mainframe.networkIndex().planningStock(pending.operationId());
             final List<CraftingPattern> patterns = resolvedPatterns(stock);
             final List<ProcessingPattern> machines = processingPatterns();
             pending.fallBackOn(new FederatedSupply.Fallback(patterns, machines, stock, offer));
@@ -274,7 +284,9 @@ final class MainframeCrafts {
         mainframe.takeOn(pending);
         final Runnable plan = () -> {
             if (!pending.isDone()) {
-                pending.start(mainframe.dispatch(), capture.get(), delivered);
+                // The engine reads the stock as the order does: what was held for it is there for it to plan on.
+                pending.start(mainframe.dispatch(),
+                        mainframe.networkIndex().handLocks().spendingAs(pending.operationId(), capture), delivered);
             }
         };
         if (ask == null) {
@@ -395,7 +407,7 @@ final class MainframeCrafts {
         } else if (chosen.multi().isPresent()) {
             op = pipeline(chosen.multi().get(), demand, label);
         } else {
-            op = planAsync(key, demand, partial, label, chosen.bench().orElse(null), null);
+            op = planAsync(key, demand, partial, label, chosen.bench().orElse(null));
         }
         settle(op, onSettle);
         return op;
@@ -405,30 +417,45 @@ final class MainframeCrafts {
     @Nullable
     PendingCraftOperation planAsync(final StorageKey key, final long demand, final boolean partial,
                                     final String label, @Nullable final CraftingPattern bench) {
-        return planAsync(key, demand, partial, label, bench, null);
+        return planAsync(UUID.randomUUID(), key, demand, partial, label, bench, null);
     }
 
     /**
-     * Plans a recursive craft on a virtual thread. Where the player picked how the result itself is made, {@code
-     * bench} or {@code machine}, that is the only way the plan makes it; everything under it, and the result where
-     * nobody picked, is made the first way that covers it.
+     * Plans the rest of the order {@code id} again after a restart, as an order is planned, making what it can of it:
+     * under the id it always had, which whoever waits for it, pauses it or stops it still knows it by.
+     */
+    @Nullable
+    PendingCraftOperation planAgain(final UUID id, final StorageKey key, final long demand, final String label) {
+        return planAsync(id, key, demand, true, label, null, null);
+    }
+
+    /**
+     * Plans a recursive craft on a virtual thread, under the id {@code id}. Where the player picked how the result
+     * itself is made, {@code bench} or {@code machine}, that is the only way the plan makes it; everything under it,
+     * and the result where nobody picked, is made the first way that covers it.
      *
      * <p>The request shows at once as a pending craft; when the plan lands, the real craft takes over with the
      * level and the settle callback given meanwhile. Nothing comes back only where nothing on the network makes it
      * at all, or no craft can run here.
      */
     @Nullable
-    private PendingCraftOperation planAsync(final StorageKey key, final long demand, final boolean partial,
-                                            final String label, @Nullable final CraftingPattern bench,
+    private PendingCraftOperation planAsync(final UUID id, final StorageKey key, final long demand,
+                                            final boolean partial, final String label,
+                                            @Nullable final CraftingPattern bench,
                                             @Nullable final ProcessingPattern machine) {
         if (!canCraft(demand) || !anythingMakes(key)) {
             return null;
         }
         final List<ProcessingPattern> machines = CraftPlanning.machinesFor(key, bench, machine, processingPatterns());
-        final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
+        final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label, id);
+        /*
+         * What was held for the request being made is the request's own: it plans on it as on what is free, and goes
+         * on spending it under the craft it becomes. Read as missing, it was brought from a federated network again.
+         */
+        mainframe.networkIndex().handLocks().keepSpending(pending.operationId());
+        final Map<StorageKey, Long> stock = mainframe.networkIndex().planningStock(pending.operationId());
         final List<CraftingPattern> patterns = BenchRecipes.resolveAll(mainframe.getLevel(),
                 CraftPlanning.benchesFor(key, bench, machine, patterns()), stock);
-        final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
         pending.fallBackOn(fallback(patterns, machines, stock));
         pending.shareOutBy(BranchPlanner.of(mainframe, patterns, machines, stock));
         mainframe.takeOn(pending);
@@ -443,7 +470,7 @@ final class MainframeCrafts {
          */
         ask.thenPlan(() -> !pending.isDone(), () -> {
             if (!pending.isDone()) {
-                final Map<StorageKey, Long> now = mainframe.networkIndex().snapshot();
+                final Map<StorageKey, Long> now = mainframe.networkIndex().planningStock(pending.operationId());
                 final List<CraftingPattern> settled = BenchRecipes.resolveAll(mainframe.getLevel(),
                         CraftPlanning.benchesFor(key, bench, machine, patterns()), now);
                 pending.fallBackOn(fallback(settled, machines, now));
@@ -485,9 +512,9 @@ final class MainframeCrafts {
                 // It counts what was asked for, which may be what the machine gives beside its result, or by chance.
                 return machineRun(machine, demand, label, null, key);
             }
-            return planAsync(key, demand, partial, label, null, machine);
+            return planAsync(UUID.randomUUID(), key, demand, partial, label, null, machine);
         }
-        return planAsync(key, demand, partial, label, null, picked ? machine : null);
+        return planAsync(UUID.randomUUID(), key, demand, partial, label, null, picked ? machine : null);
     }
 
     /* Whether {@code demand} takes more than one run of {@code machine} and more than one machine runs it. */

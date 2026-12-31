@@ -7,6 +7,7 @@
  */
 package dev.jstech.industrial.datagen;
 
+import dev.jstech.core.datagen.CommonIngredients;
 import dev.jstech.industrial.tool.HandTools;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
@@ -27,6 +28,11 @@ public class JsIndustrialRecipeProvider extends RecipeProvider {
     public JsIndustrialRecipeProvider(final PackOutput output,
                                       final CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries);
+    }
+
+    @Override
+    protected void buildRecipes(final RecipeOutput output, final HolderLookup.Provider registries) {
+        super.buildRecipes(CommonIngredients.over(output, registries), registries);
     }
 
     @Override

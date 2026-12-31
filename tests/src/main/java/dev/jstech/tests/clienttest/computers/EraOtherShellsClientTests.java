@@ -195,7 +195,7 @@ public final class EraOtherShellsClientTests {
     @Nullable
     private static String clearCommand(final ServerCliComputer cli) {
         for (final String name : List.of("clear", "cls")) {
-            for (final ICliCommand command : CliCommands.all()) {
+            for (final ICliCommand command : CliCommands.commandsFor(cli.shellFamily())) {
                 if (command.name().equals(name) && command.available(cli)) {
                     return name;
                 }
@@ -256,15 +256,18 @@ public final class EraOtherShellsClientTests {
             }
             if (ticks++ % 4 == 0) {
                 /*
-                 * Besides the keys, the two programs no key alone leaves: ee's menu first, whose first entry leaves
-                 * the editor and whose first answer keeps what was typed, and last the line the old vi wants.
+                 * Besides the keys, the programs no key alone leaves: ee's menu first, whose first entry leaves the
+                 * editor and whose first answer keeps what was typed; then the letter a pager is left by, and last the
+                 * line the old vi wants, which would leave the pager half way and type its rest at the prompt.
                  */
-                final int next = key++ % (LEAVE_KEYS.length + 2);
+                final int next = key++ % (LEAVE_KEYS.length + 3);
                 if (next == 0) {
                     ctx.key(GLFW.GLFW_KEY_ESCAPE);
                     ctx.key(GLFW.GLFW_KEY_ENTER);
                     ctx.key(GLFW.GLFW_KEY_ENTER);
                 } else if (next == LEAVE_KEYS.length + 1) {
+                    ctx.type("q");
+                } else if (next == LEAVE_KEYS.length + 2) {
                     ctx.type(":q!");
                     ctx.key(GLFW.GLFW_KEY_ENTER);
                 } else {

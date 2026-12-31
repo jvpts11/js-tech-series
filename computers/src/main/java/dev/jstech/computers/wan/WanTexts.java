@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.wan;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -18,6 +19,11 @@ import dev.jstech.core.text.TextKey;
 @TextHolder
 public final class WanTexts {
 
+    /** What a port says of a line that reaches no gateway: none is plugged in, or where the one there stops. */
+    public static final TextKey NO_LINE = TextKey.of("jsc.wan.no_line", "no line is plugged into its back");
+    public static final CountText LINE_ENDS = new CountText(
+            TextKey.of("jsc.wan.line_ends_one", "its line ends %s cable away, at %s %s %s"),
+            TextKey.of("jsc.wan.line_ends", "its line ends %s cables away, at %s %s %s"));
     public static final TextKey IN_TRANSIT = TextKey.of("jsc.wan.op.in_transit", "In transit on the %s: %s of %s here");
     public static final TextKey THROUGH = TextKey.of("jsc.wan.op.through", "Through %s, which relays it: %s lines");
     public static final TextKey NOT_LOADED = TextKey.of("jsc.wan.op.not_loaded",

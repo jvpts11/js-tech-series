@@ -9,6 +9,8 @@ package dev.jstech.computers.client.os;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * How one {@link OsSkin.Form} draws a window and the controls in it: its shapes, and the colours of its own palette
@@ -20,7 +22,7 @@ import net.minecraft.client.gui.GuiGraphics;
  */
 sealed interface IFormChrome permits BevelChrome, LunaChrome, AeroChrome, MetroChrome, FlatChrome, Kde2Chrome,
         Gnome1Chrome, OxygenChrome, ClearlooksChrome, MotifFormChrome, QuinceChrome, PlayerChrome, OpenLookChrome,
-        CtwmChrome {
+        CtwmChrome, DroidixChrome, UnixChrome, AutopilotChrome {
 
     /** The form this chrome draws. */
     OsSkin.Form form();
@@ -82,6 +84,17 @@ sealed interface IFormChrome permits BevelChrome, LunaChrome, AeroChrome, MetroC
      */
     default void titleGlow(final GuiGraphics g, final int x, final int y, final int textW) {
         // Most forms write the title straight on their bar.
+    }
+
+    /**
+     * Writes the window's name on its bar, {@code w} wide from ({@code x}, {@code y}), for a form with a hand of its
+     * own for it, with the program's {@code icon} from the set {@code icons} where it has one there and, on a form that
+     * says what a window is {@code about} under its name, those words. False for most, whose names are written alike.
+     */
+    default boolean title(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                          final String title, final String about, @Nullable final ResourceLocation icon,
+                          final String icons, final boolean active) {
+        return false;
     }
 
     /** Whether this is a dark variant of its form; only the flat form has one. */
@@ -150,5 +163,36 @@ sealed interface IFormChrome permits BevelChrome, LunaChrome, AeroChrome, MetroC
     /** How dark each layer of a window's shadow is, as an alpha. */
     default int shadowStrength() {
         return 0x12;
+    }
+
+    /** How tall a window's title bar is. */
+    default int titleHeight() {
+        return DesktopWindow.TITLE_H;
+    }
+
+    /** The same for a window that says what it is {@code about}, which one form writes under its name. */
+    default int titleHeight(final boolean about) {
+        return titleHeight();
+    }
+
+    /** How large the program's icon is on the bar. */
+    default int titleIcon() {
+        return DesktopWindow.ICON;
+    }
+
+    /** Whether a window's name on its bar, with an arrow after it, opens a menu of what may be done with it. */
+    default boolean titleMenu() {
+        return false;
+    }
+
+    /** Whether a window has a mark in its corner to be stretched by. */
+    default boolean grip() {
+        return true;
+    }
+
+    /** What is drawn round a window once its program has been: nothing for most, whose frame is under it. */
+    default void windowEdge(final GuiGraphics g, final OsSkin skin, final int x, final int y, final int w, final int h,
+                            final boolean active) {
+        // Most forms draw their whole frame before the program.
     }
 }

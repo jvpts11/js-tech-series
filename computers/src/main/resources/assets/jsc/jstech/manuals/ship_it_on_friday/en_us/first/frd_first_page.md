@@ -8,16 +8,16 @@ This is all of it:
 
 ```listing
 @page "/"
-<title>Ores and More</title>
-<h1>Ores and More</h1>
+<title>Coal and More</title>
+<h1>Coal and More</h1>
 <p>The network holds @Network.Stock().Count kinds of item.</p>
 ```
 
-1. In Virtual Studio, open File, New Project, and pick Blazar Web App. Call it Ores.
+1. In Virtual Studio, open File, New Project, and pick Blazar Web App. Call it Coal.
 2. Look at what it made, in {{table}}.
 3. Open `Pages/Index.blz`, take out what is there, and type the page above.
 4. Press Build. The output says how many components it read, and how much of a server's memory a visitor will take.
-5. Open the Project menu, and then Install as Service... Pick a server, name the service ores, listen on port 80, and press Install.
+5. Open the Project menu, and then Install as Service... Pick a server, name the service coal, listen on port 80, and press Install.
 6. Walk to another computer, open its browser, and type the server's name.
 
 Table: What is in the folder

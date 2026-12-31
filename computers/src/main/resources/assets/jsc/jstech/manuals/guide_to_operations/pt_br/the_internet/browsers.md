@@ -7,7 +7,7 @@ icon: jsc:personal_computer
 
 É com um navegador que você abre os sites da rede: os que um programa em Sigma# serve ([](jsc:web_and_certificates)), os prontos e os feitos com Blazar que rodam em um servidor ([](jsc:websites)), e os sites de qualquer rede federada com a sua. Ele não chega à internet de fora do jogo. Toda página vem de um computador do mundo, então alguém precisa colocar um site no ar antes de ter o que navegar.
 
-Quase toda área de trabalho já vem com o navegador da época dela, que abre na sua página inicial. Só o Chromo é instalado, pelo disco dele ou pelo nome `chrome` ([](jsc:programs)).
+Quase toda área de trabalho já vem com o navegador da época dela, que abre na sua página inicial. Só o Chromo é instalado, pelo disco dele ou pelo nome `chrome` ([](jsc:programs)). A página inicial lista os sites que respondem na sua rede e nas federadas, então ela fica vazia até alguém colocar o primeiro no ar.
 
 Table: Os navegadores
 
@@ -22,6 +22,8 @@ Table: Os navegadores
 | Ledge | Frames 10 a 12 | Sim |
 
 Um celular e um tablet também têm navegador ([](jsc:portable_apps)).
+
+A mesma página não fica igual em todos. O Mosaik mostra textos, imagens e links, sem cor nenhuma. O Netscope e o Internet Expedition já conhecem páginas e tabelas coloridas. Do Fireferret em diante, o navegador mostra o site com o estilo todo ([](jsc:styling_a_site)).
 
 > [!DEFINE] Mosaik
 > O primeiro navegador com imagens: páginas cinza de texto e links, sem HTTPS.
@@ -46,7 +48,7 @@ Um celular e um tablet também têm navegador ([](jsc:portable_apps)).
 
 ## Como abrir uma página
 
-1. Digite na barra de endereços o hostname de um computador, o nome completo com o domínio da rede, um nome criado no DNS da rede, ou o endereço em número. Depois de uma barra vai o caminho, como em `portal.ores.net/news`.
+1. Digite na barra de endereços o hostname de um computador, o nome completo com o domínio da rede, um nome criado no DNS da rede, ou o endereço em número. Depois de uma barra vai o caminho, como em `portal.iron-works.com/news`.
 2. Aperte [[Enter]], ou o botão Ir do navegador.
 3. Clique em um link sublinhado para seguir ele. Voltar e Avançar passam pelas páginas que você já viu, Recarregar pede a página de novo, e Página inicial volta para o começo.
 

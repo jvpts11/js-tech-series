@@ -19,9 +19,14 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.SoftwareHouse;
+import dev.jstech.computers.os.SystemReleases;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.os.parts.InstalledCopy;
+import dev.jstech.computers.os.parts.ProgramPart;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.cli.WifiBsdCommands;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -261,26 +266,65 @@ public final class ProgramFilesProjection {
     private static void frames(final IOsHost host, final OsDef os, final List<InstallerLayout.Entry> out) {
         // The system's own folders and files are SystemTree's, added after; its programs are here.
         out.add(dir(SYSTEM));
+        // What only one edition lays down is on the machines it was laid on, among what is installed.
+        final Set<ResourceLocation> ofOneEdition = new HashSet<>();
+        OsRegistry.oses().forEach(edition -> ofOneEdition.addAll(edition.packages()));
         // What every edition ships with lives with the system, the way notepad always has.
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.preinstalled() && spec.platforms().contains(Platform.FRAMES)) {
+            if (spec.preinstalled() && spec.platforms().contains(Platform.FRAMES)
+                    && !ofOneEdition.contains(spec.id())) {
                 out.add(file(SYSTEM + "/" + spec.commandName() + ".exe", FileType.EXE));
             }
         }
         for (final ProgramSpec spec : installed(host)) {
-            /*
-             * A program written for an older generation than the system goes where a system of the
-             * day put programs made for the one before it; a 32 bit edition, which has no such folder, keeps every
-             * program in its one Program Files.
-             */
-            final boolean older = spec.era() != null && os.minEra() != null
-                    && !spec.era().isAtLeast(os.minEra()) && FramesTree.of(os).hasOlderProgramFiles();
-            final String folder = (older ? PROGRAM_FILES_X86 : PROGRAM_FILES) + "/" + spec.displayName();
+            final String folder = folderOf(host, spec);
+            // One put somewhere of the player's own choosing brings the folders on the way there with it.
+            for (int slash = folder.indexOf('/'); slash > 0; slash = folder.indexOf('/', slash + 1)) {
+                final String above = folder.substring(0, slash);
+                if (!above.equals(PROGRAM_FILES) && !above.equals(PROGRAM_FILES_X86)
+                        && out.stream().noneMatch(entry -> entry.path().equalsIgnoreCase(above))) {
+                    out.add(dir(above));
+                }
+            }
             out.add(dir(folder));
             out.add(file(folder + "/" + spec.commandName() + ".exe", FileType.EXE));
             out.add(file(folder + "/readme.txt", FileType.TXT));
             out.add(file(folder + "/uninstall.exe", FileType.EXE));
+            // The files of each part that was put in, for a program that comes in parts and was asked which.
+            final InstalledCopy copy = host.console().copyOf(spec.id().toString());
+            if (copy.sizeMb() > 0) {
+                for (final ProgramPart part : ProgramParts.of(spec.id().toString())) {
+                    if (copy.has(part.id()) && !part.bringsProgram()) {
+                        part.files().forEach(name -> out.add(file(folder + "/" + name, FileType.ofPath(name))));
+                    }
+                }
+            }
         }
+    }
+
+    /**
+     * The folder a program is in on {@code host}'s system disk, from the volume's root: the one its setup was asked
+     * for, or the usual one. Empty on a system that keeps no folder for each program.
+     */
+    public static String folderOf(final IOsHost host, final ProgramSpec spec) {
+        final OsDef os = host.installedOs();
+        if (os == null || os.platform() != Platform.FRAMES) {
+            return "";
+        }
+        final ComputerConsoleState console = host.console();
+        final String chosen = console == null ? "" : console.copyOf(spec.id().toString()).folder();
+        return chosen.isEmpty() ? usualFolder(os, spec) : chosen;
+    }
+
+    /**
+     * Where that Frames puts a program nobody chose a folder for. A program written for an older generation than the
+     * system goes where a system of the day put programs made for the one before it; a 32 bit edition, which has no
+     * such folder, keeps every program in its one Program Files.
+     */
+    public static String usualFolder(final OsDef os, final ProgramSpec spec) {
+        final boolean older = spec.era() != null && os.minEra() != null
+                && !spec.era().isAtLeast(os.minEra()) && FramesTree.of(os).hasOlderProgramFiles();
+        return (older ? PROGRAM_FILES_X86 : PROGRAM_FILES) + "/" + spec.displayName();
     }
 
     private static void linux(final IOsHost host, final OsDef os, final List<InstallerLayout.Entry> out) {
@@ -436,8 +480,12 @@ public final class ProgramFilesProjection {
         final Set<String> names = Set.copyOf(List.of(spec.commandName().toLowerCase(Locale.ROOT),
                 McDosTree.nameOf(spec.commandName()).toLowerCase(Locale.ROOT),
                 spec.displayName().toLowerCase(Locale.ROOT)));
+        final String folder = folderOf(host, spec).toLowerCase(Locale.ROOT);
         // A file of the program is named after it, or lies in a folder that is: its notes and its uninstaller too.
         return RemovedFiles.restoreWhere(disk, path -> {
+            if (!folder.isEmpty() && path.startsWith(folder + "/")) {
+                return true;
+            }
             for (final String part : path.split("/")) {
                 final int dot = part.lastIndexOf('.');
                 if (names.contains(part) || dot > 0 && names.contains(part.substring(0, dot))) {
@@ -488,9 +536,7 @@ public final class ProgramFilesProjection {
                     + FramesTree.of(os).home().replace('/', '\\') + ".\n");
         }
         if (path.equals("etc/os-release")) {
-            return Optional.of("NAME=\"" + os.displayName() + "\"\nVERSION=\"" + ProgramVersions.of(os.id()) + "\"\n"
-                    + "ID=" + os.id().getPath() + "\nPRETTY_NAME=\"" + os.displayName() + " "
-                    + ProgramVersions.of(os.id()) + "\"\n");
+            return Optional.of(SystemReleases.file(os.id().getPath(), os.displayName()));
         }
         if (path.equals("etc/rc.conf")) {
             // What the startup scripts read, which is this machine: its name, its network, and its services.
@@ -498,7 +544,8 @@ public final class ProgramFilesProjection {
             final boolean cron = console == null || console.settings().cronEnabled();
             final boolean sshd = console != null && console.settings().remoteAllowed();
             return Optional.of("hostname=\"" + Installers.hostName(host) + "\"\n"
-                    + (host.networkAttached() ? "ifconfig_em0=\"DHCP\"\n" : "")
+                    + (host.networkAttached() ? "ifconfig_" + WifiBsdCommands.wired(os.platform()) + "=\"DHCP\"\n"
+                            : "")
                     + "cron_enable=\"" + (cron ? "YES" : "NO") + "\"\n"
                     + "sshd_enable=\"" + (sshd ? "YES" : "NO") + "\"\n"
                     + "dumpdev=\"AUTO\"\n");
@@ -516,8 +563,8 @@ public final class ProgramFilesProjection {
             return Optional.of("is:2:initdefault:\nco:234:respawn:/etc/getty console console\n");
         }
         for (final ProgramSpec spec : installed(host)) {
-            final String frames = "/" + spec.displayName() + "/readme.txt";
-            if (path.endsWith(frames) && (path.startsWith(PROGRAM_FILES) || path.startsWith(PROGRAM_FILES_X86))
+            final String folder = folderOf(host, spec);
+            if (!folder.isEmpty() && path.equals(folder + "/readme.txt")
                     || path.equals(readmeUnder(LINUX_SHARE, spec))
                     || path.equals(readmeUnder(FREEBSD_SHARE, spec))
                     || path.equals(readmeUnder(SYSV_SHARE, spec))

@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 16,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 4,
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     },
     {
       "count": 4,
@@ -19,7 +19,7 @@
     },
     {
       "count": 8,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     },
     {
       "type": "neoforge:components",

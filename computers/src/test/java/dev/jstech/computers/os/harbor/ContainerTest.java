@@ -21,6 +21,8 @@ class ContainerTest {
         final Container shop = new Container(Container.idFor("shop", 1), "shop", "webshop:2.1", 1024, "8080:80",
                 true, 1_200L, 0);
         assertEquals(Optional.of(shop), Container.parse(shop.serialised()));
+        final Container own = new Container("1f3a9c", "till", "shop:1.0", 512, "9090:80", true, 1_200L, 0, 1_004, true);
+        assertEquals(Optional.of(own), Container.parse(own.serialised()));
     }
 
     @Test
@@ -55,7 +57,7 @@ class ContainerTest {
         final Container killed = shop.stopped(40L, Container.KILLED);
         assertFalse(killed.running());
         assertEquals(Container.KILLED, killed.exitCode());
-        assertTrue(killed.started(80L).running());
+        assertTrue(killed.started(80L, 0).running());
     }
 
     @Test

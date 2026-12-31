@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 4,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 2,
-      "item": "minecraft:glass_pane"
+      "tag": "c:glass_panes/colorless"
     },
     {
       "count": 4,
@@ -15,7 +15,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     },
     {
       "count": 1,

@@ -24,6 +24,8 @@ final class MonitorTexts {
             "The computer has no video output: install a graphics card");
     static final TextKey AT_CAPACITY = TextKey.of("block.jsc.monitor.at_capacity",
             "The computer's video outputs are all in use");
+    static final TextKey SEEN_ON_ITS_CONSOLE = TextKey.of("block.jsc.monitor.seen_on_its_console",
+            "%s takes no monitor: dock a Console Module on its side, beside its I/O Module");
     static final TextKey NO_POWER = TextKey.of("block.jsc.monitor.no_power", "No signal - the computer is powered off");
     /* Switched on with parts that do not make a computer: it only beeps, and its assembly screen shows them. */
     static final TextKey BUILD_INCOMPLETE = TextKey.of("block.jsc.monitor.build_incomplete",

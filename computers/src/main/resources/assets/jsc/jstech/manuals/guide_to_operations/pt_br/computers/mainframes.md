@@ -24,7 +24,7 @@ Tudo o que o Mainframe precisa pode entrar por qualquer face de qualquer bloco d
 
 1. Clicar no gabinete para abrir a tela de montagem e colocar as peças: uma placa-mãe MTX da era dele, uma fonte, pelo menos um processador com o cooler, memória, um disco e uma placa de vídeo.
 2. Levar energia até ele, com qualquer cabo que traga energia ([](jsc:power_supplies)).
-3. Ligar o monitor dele com um Cabo Periférico, ou encostar o monitor no gabinete ([](jsc:monitors)).
+3. Dar uma tela a ele: encaixar um Módulo de E/S e um Módulo de Console num dos lados, e usar um Cabo Periférico no Módulo de Console ([](jsc:mainframe_modules)). O Quince Mainframe não aceita módulos, então nele você encosta um monitor, ou liga um com o Cabo Periférico ([](jsc:monitors)).
 4. Apertar o botão de energia e instalar um sistema num dos discos dele, como o MC-NET, do mesmo jeito que em qualquer computador ([](jsc:installing), [](jsc:mc_net)). Até lá, ele não aceita nenhuma Operação: recusa cada uma e diz por quê.
 5. Ligar ele aos roteadores e aos racks com o cabo backbone da era dele, ou de uma era mais antiga ([](jsc:first_network)). O cabo de acesso ele não aceita: leve os cabos de acesso dos seus computadores até um roteador, e o backbone do roteador até o Mainframe.
 
@@ -107,7 +107,7 @@ Table: Os Mainframes dos fabricantes
 
 Todos eles, menos o Mainframe IMB Exa, têm hardware fechado: cada um só aceita as placas da própria linha, e nenhum outro Mainframe aceita essas placas. O Hyperdome também aceita as placas mais novas da linha dele: o da Legacy aceita a cell sx2000, da Transition, e o Hyperdome 2 aceita a cell i4, da Standard, e a i6, da Advanced. Só que os processadores e a memória seguem sempre a era da placa, então uma cell sx2000 usa processadores e memória da Transition. No Starflare, os módulos UltraSPARK ficam de pé em conectores próprios na placa, e o Quince Mainframe roda os sistemas da Quince, como o Quince OS X Server.
 
-O Hyperdome não tem a chave FAILOVER porque a reserva já está dentro dele. O gabinete é dividido em duas partições, e a tela mostra as duas: quando o sistema da primeira cai, a segunda traz o Mainframe de volta sozinha depois de 5 segundos.
+O Hyperdome não tem a chave FAILOVER porque a reserva já está dentro dele. O gabinete é dividido em duas partições, a metade esquerda da placa e a direita. A segunda só vira reserva, e só aparece na tela, quando tem um processador e memória dela. Aí, quando o sistema da primeira cai, a segunda traz o Mainframe de volta sozinha depois de 5 segundos.
 
 ## Como fazer
 

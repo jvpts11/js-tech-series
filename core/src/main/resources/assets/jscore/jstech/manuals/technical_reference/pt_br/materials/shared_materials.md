@@ -56,4 +56,4 @@ No criativo, todos os materiais em uso estão na aba J's Tech.
 > Nenhum mod seu usa ela, então ela não existe no seu jogo. As receitas que o seu visualizador mostra são todas as que tem.
 
 > [!PROBLEM] O lingote de outro mod não sai mais da receita dele.
-> Quando vários mods fazem o mesmo material, um item só vale por todos: primeiro o do jogo, depois o do J's Core. Todas as receitas passam a fazer e a pedir esse, então nada seu se perde. O servidor ajusta isso no `jstech-unification.toml`.
+> Quando vários mods fazem o mesmo material, um item só vale por todos: primeiro o do jogo, depois o do J's Core. Todas as receitas passam a fazer e a pedir esse, então nada seu se perde. Os outros somem do inventário do criativo e do seu visualizador de receitas, e um que você tenha na mão ou pegue do chão vira sozinho o que ficou. O servidor ajusta tudo isso no `jstech-unification.toml`.

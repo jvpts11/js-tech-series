@@ -13,6 +13,7 @@ import dev.jstech.computers.neural.SpokenModels;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
@@ -96,6 +97,14 @@ public final class LanguageModels {
     }
 
     /**
+     * Every language model a computer of the network may talk to: the ones loaded on its own machines, then the ones of
+     * the networks it reaches that let its programs call their servers. Which network each is on, its computer says.
+     */
+    public static List<LoadedLanguageModel> reachable(final INetwork network) {
+        return SpokenModels.reachable(network);
+    }
+
+    /**
      * Holds the tokens of one conversation with {@code loaded}; empty when the machine has no room for one more, or
      * the model is not there any more.
      *
@@ -103,5 +112,20 @@ public final class LanguageModels {
      */
     public static Optional<ITokenLease> hold(final LoadedLanguageModel loaded, final String holder) {
         return SpokenModels.hold(loaded, holder);
+    }
+
+    /**
+     * Holds the tokens of an answer to {@code talk}, which the machine keeps on its cards from then on: beside the
+     * weights while there is room, waiting in its memory while the ones spoken in since need the room, until it is
+     * forgotten here, the model is let go or the machine goes off. Say how long it is as it grows with
+     * {@link ITokenLease#reaches}; whatever the machine let go of it reads again, so nothing said is ever lost.
+     */
+    public static Optional<ITokenLease> hold(final LoadedLanguageModel loaded, final ModelConversation talk) {
+        return SpokenModels.hold(loaded, talk);
+    }
+
+    /** Gives back what the conversation {@code id} takes on whatever machine holds it: it was cleared, or deleted. */
+    public static void forget(final INetwork network, final UUID id) {
+        SpokenModels.forget(network, id);
     }
 }

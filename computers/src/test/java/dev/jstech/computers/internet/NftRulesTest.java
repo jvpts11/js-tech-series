@@ -74,6 +74,17 @@ class NftRulesTest {
         assertEquals(Firewall.OPEN, firewall);
     }
 
+    @Test
+    void apply_takesTheTableEveryGuideAddsFirstAndRefusesAnother() {
+        final Firewall firewall = apply(Firewall.OPEN, "add table inet filter");
+
+        assertEquals(Firewall.OPEN, firewall);
+        final NftRules.Applied other = NftRules.apply(Firewall.OPEN, List.of("add", "table", "ip", "nat"), OWN);
+        assertFalse(other.error().isEmpty(), "a table the machine cannot keep is refused");
+        assertEquals(List.of("table inet filter"),
+                NftRules.apply(Firewall.OPEN, List.of("list", "tables"), OWN).listed());
+    }
+
     private static Firewall apply(final Firewall firewall, final String command) {
         final NftRules.Applied applied = NftRules.apply(firewall, List.of(command.split(" ")), OWN);
         assertTrue(applied.error().isEmpty(), applied.error());

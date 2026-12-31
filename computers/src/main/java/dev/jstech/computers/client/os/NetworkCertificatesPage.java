@@ -21,6 +21,7 @@ import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,11 +58,17 @@ final class NetworkCertificatesPage {
     private int selected = -1;
     private int chosenValidity = NO_LIMIT;
     private int chosenServer = -1;
+    /* Whether a certificate was asked for whose answer has not come: the dialog stays up until it does. */
+    private boolean issuing;
+    /* Why the certificate asked for was refused, said in the dialog, with what was typed still in it. */
+    private Text issueRefusal = Text.EMPTY;
 
     /* The lengths the dialog offers, in its order, and the one it starts on: no limit, as the mock shows it. */
     private static final List<Certificate.Validity> VALIDITIES = List.of(Certificate.Validity.DAYS_90,
             Certificate.Validity.DAYS_365, Certificate.Validity.NO_LIMIT);
     private static final int NO_LIMIT = 2;
+    /* A refusal has the note's lines and the one under them, which the dialog has room for over its buttons. */
+    private static final int REFUSAL_LINES = NetworkAddressingLayout.ISSUE_NOTE_LINES + 1;
     private static final TableCells.Columns COLUMNS = new TableCells.Columns(NetworkAddressingLayout::certColumnX,
             width -> NetworkAddressingLayout.certColumns(), NetworkAddressingLayout.PAD, 0);
     /* What the page calls each state. */
@@ -87,7 +94,8 @@ final class NetworkCertificatesPage {
             issueLabels.add(issueDialog.add(new Label(GameText.resolve(label))));
         }
         forField = issueDialog.add(new TextField(Certificate.MOST_NAME));
-        alsoField = issueDialog.add(new TextField(Certificate.MOST_NAME));
+        alsoField = issueDialog.add(new TextField(Certificate.MOST_NAME)
+                .setPlaceholder(GameText.resolve(NetworkAddressingTexts.ALSO_HINT)));
         final List<Supplier<String>> lengths = List.of(() -> GameText.resolve(NetworkAddressingTexts.DAYS_90),
                 () -> GameText.resolve(NetworkAddressingTexts.DAYS_365),
                 () -> GameText.resolve(NetworkAddressingTexts.NO_LIMIT));
@@ -116,8 +124,25 @@ final class NetworkCertificatesPage {
 
     /** Lets go of what was picked and of the dialogs, as the page is left. */
     void leave() {
+        issuing = false;
         issueDialog.close();
         setupDialog.close();
+    }
+
+    /**
+     * What the server answered to the last thing done on the tab: a certificate asked for was issued, and its dialog
+     * goes, or was refused, and the dialog stays to say why with what was typed still in it.
+     */
+    void answered(final Text notice) {
+        if (!issuing) {
+            return;
+        }
+        issuing = false;
+        if (notice.english().isEmpty()) {
+            issueDialog.close();
+        } else {
+            issueRefusal = notice;
+        }
     }
 
     /** The dialog open over the page, or null for none. */
@@ -138,14 +163,17 @@ final class NetworkCertificatesPage {
         }
         open.renderIn(g, ctx, x, y, width, height);
         if (open == issueDialog) {
-            // The note under the lengths: what a certificate with no limit means.
+            // The note under the lengths: what a certificate with no limit means, or why the last one was refused.
             final int top = issueDialog.contentTop();
-            final List<String> note = TextWrap.lines(ctx.font(), GameText.resolve(
-                    NetworkAddressingTexts.ISSUE_NOTE), issueDialog.width() - 2 * NetworkAddressingLayout.PAD);
-            for (int i = 0; i < note.size() && i < NetworkAddressingLayout.ISSUE_NOTE_LINES; i++) {
+            final boolean refused = !issueRefusal.english().isEmpty();
+            final List<String> note = TextWrap.lines(ctx.font(), refused ? GameText.resolve(issueRefusal)
+                    : GameText.resolve(NetworkAddressingTexts.ISSUE_NOTE),
+                    issueDialog.width() - 2 * NetworkAddressingLayout.PAD);
+            final int most = refused ? REFUSAL_LINES : NetworkAddressingLayout.ISSUE_NOTE_LINES;
+            for (int i = 0; i < note.size() && i < most; i++) {
                 Draw.text(g, ctx.font(), note.get(i), issueDialog.x() + NetworkAddressingLayout.PAD,
                         NetworkAddressingLayout.issueNoteY(top) + i * NetworkAddressingLayout.LINE_H,
-                        ctx.skin().dim());
+                        refused ? view.refusalColour() : ctx.skin().dim());
             }
         } else if (!picker.isOpen()) {
             final int top = setupDialog.contentTop();
@@ -217,13 +245,15 @@ final class NetworkCertificatesPage {
             }
             final boolean valid = Certificate.State.VALID.id().equals(cert.state());
             final boolean expired = Certificate.State.EXPIRED.id().equals(cert.state());
-            cell(g, f, x, w, 0, rowY + 2, cert.forName(), skin.text());
-            cell(g, f, x, w, 1, rowY + 2, GameText.resolve(NetworkAddressingTexts.DAY.with(cert.issued())),
-                    skin.text());
+            // On the picked row its state is read in the row's own colour: red or green is lost on the selection.
+            final int ink = skin.listRowText(i == selected);
+            cell(g, f, x, w, 0, rowY + 2, cert.forName(), ink);
+            cell(g, f, x, w, 1, rowY + 2, GameText.resolve(NetworkAddressingTexts.DAY.with(cert.issued())), ink);
             cell(g, f, x, w, 2, rowY + 2, cert.expires() < 0 ? GameText.resolve(NetworkAddressingTexts.NEVER)
-                    : GameText.resolve(NetworkAddressingTexts.DAY.with(cert.expires())), skin.text());
+                    : GameText.resolve(NetworkAddressingTexts.DAY.with(cert.expires())), ink);
             cell(g, f, x, w, 3, rowY + 2, GameText.resolve(STATE_WORDS.getOrDefault(cert.state(),
-                    NetworkAddressingTexts.VALID)), valid ? validColour : expired ? badColour : skin.dim());
+                    NetworkAddressingTexts.VALID)), i == selected ? ink : valid ? validColour : expired ? badColour
+                    : skin.dim());
         }
         view.noticeLine(g, f, x, y + NetworkAddressingLayout.certsNoticeY(certs.size()), w, skin.text());
         view.note(g, f, x, y + NetworkAddressingLayout.certsNoteY(certs.size()), w, NetworkAddressingTexts.CERTS_NOTE,
@@ -299,17 +329,27 @@ final class NetworkCertificatesPage {
     }
 
     private void openIssue() {
-        forField.sync("");
-        alsoField.sync("");
+        forField.set("");
+        alsoField.set("");
         chosenValidity = NO_LIMIT;
+        issuing = false;
+        issueRefusal = Text.EMPTY;
         issueDialog.open();
         issueDialog.focus(forField);
     }
 
+    /*
+     * Asks for the certificate and leaves the dialog up until the server says whether it was issued: closed at once, a
+     * refusal lost everything typed and was said in one cut line under the window.
+     */
     private void issue() {
+        if (issuing) {
+            return;
+        }
+        issuing = true;
+        issueRefusal = Text.EMPTY;
         view.act("cert_issue", forField.edit().strip(), alsoField.edit().strip(),
                 String.valueOf(VALIDITIES.get(chosenValidity).days()));
-        issueDialog.close();
     }
 
     private void setUp() {

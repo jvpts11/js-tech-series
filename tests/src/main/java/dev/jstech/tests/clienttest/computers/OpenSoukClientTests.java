@@ -75,7 +75,7 @@ public final class OpenSoukClientTests {
     private static final String WALLET = "jsc:crypto_wallet";
     private static final String PASSWORD = "secret1";
     private static final String PIN = "4821";
-    private static final String NETWORK = "Ores Network";
+    private static final String NETWORK = "Iron Network";
 
     private OpenSoukClientTests() {
     }
@@ -316,7 +316,7 @@ public final class OpenSoukClientTests {
         final String text = kind == SoukSite.Kind.ITEM ? "From the mesa mine, clean. 3 stacks more on request." : "";
         return site.list(seller, kind, title, text, Trc.of(trc), new SoukSite.Goods(encoded, count,
                 kind == SoukSite.Kind.FILE ? "plans.blz" : "", kind == SoukSite.Kind.FILE ? "text" : "", 0), 3L,
-                new SoukSite.Origin("", "Ores Supply"));
+                new SoukSite.Origin("", "Overworld Supply"));
     }
 
     /* Noor's other orders, as the approved page shows them: delivered, a file, held, and waiting at a terminal. */
@@ -331,7 +331,7 @@ public final class OpenSoukClientTests {
             if (listing.kind() == SoukSite.Kind.FILE) {
                 site.filePaid(order.id());
             } else if (listing.kind() == SoukSite.Kind.ITEM) {
-                site.atTerminal(order.id(), "Ores Supply, lobby");
+                site.atTerminal(order.id(), "Overworld Supply, lobby");
             }
         }
         SoukState.of(level.getServer()).noteChanges();

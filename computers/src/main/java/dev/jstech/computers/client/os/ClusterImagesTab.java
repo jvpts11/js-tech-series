@@ -11,18 +11,16 @@ import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.HINT_Y;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.IMAGES_COLUMNS;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.IMAGES_HINT_X;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.IMAGES_PITCH;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.IMAGES_ROWS;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.INSTALL_W;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.LEFT;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.MACHINES;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.MACHINE_BAR_W;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.MACHINE_BAR_X;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.REMOVE_X;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.SERVERS_HEADER;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.SERVERS_ROW0;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.SMALL_BUTTON_W;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.TITLE_SCALE;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.TITLE_Y;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.UPDATE_X;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.columns;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.imagesRows;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.len;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.machine;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.right;
@@ -30,6 +28,7 @@ import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.row;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.under;
 
 import dev.jstech.computers.cluster.GroupInstalls;
+import dev.jstech.computers.cluster.ManagedServers;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireCluster;
 import dev.jstech.computers.operation.payload.SupercomputerAppReplyPayload;
@@ -102,15 +101,17 @@ final class ClusterImagesTab implements IClusterTab {
         final int r = right(width);
         final String title = GameText.resolve(ClusterSectionTexts.IMAGES_TITLE);
         kit.title(title, LEFT, TITLE_Y);
-        kit.text(ClusterSectionTexts.IMAGES_HINT, Math.max(IMAGES_HINT_X, LEFT + kit.titleWidth(title) + len(12)),
-                HINT_Y, c.dim());
-        kit.header(LEFT, r, SERVERS_HEADER, IMAGES_COLUMNS, HEADERS);
+        final int hintX = Math.max(IMAGES_HINT_X, LEFT + kit.titleWidth(title) + len(12));
+        kit.words(GameText.resolve(ClusterSectionTexts.IMAGES_HINT), hintX, HINT_Y, r - hintX, c.dim());
+        final int[] col = columns(IMAGES_COLUMNS, LEFT, width);
+        kit.header(LEFT, r, SERVERS_HEADER, col, HEADERS);
         final List<String[]> packages = ClusterRows.of(reply, "I");
         if (chosen.isEmpty() && !packages.isEmpty()) {
             chosen = key(packages.getFirst());
         }
-        scroll = Math.max(0, Math.min(scroll, packages.size() - IMAGES_ROWS));
-        final int shown = Math.min(IMAGES_ROWS, packages.size() - scroll);
+        final int fits = imagesRows(height, ClusterRows.first(reply, "L") != null);
+        scroll = Math.max(0, Math.min(scroll, packages.size() - fits));
+        final int shown = Math.min(fits, packages.size() - scroll);
         String[] picked = null;
         for (int i = 0; i < shown; i++) {
             final String[] p = packages.get(scroll + i);
@@ -121,30 +122,32 @@ final class ClusterImagesTab implements IClusterTab {
                 picked = p;
             }
             kit.row(LEFT, r, y, () -> chosen = key);
-            final int[] col = IMAGES_COLUMNS;
-            kit.text(kit.clip(ClusterRows.word(p, I_NAME), col[1] - col[0] - len(6)), col[0], y, c.ink());
-            kit.text(GameText.resolve(SYSTEM.equals(ClusterRows.word(p, I_KIND)) ? ClusterSectionTexts.KIND_SYSTEM
-                    : ClusterSectionTexts.KIND_PROGRAM), col[1], y, c.ink());
-            kit.text(kit.clip(ClusterRows.word(p, I_VERSION), col[3] - col[2] - len(6)), col[2], y, c.ink());
-            kit.text(kit.clip(ClusterRows.word(p, I_FROM), col[4] - col[3] - len(6)), col[3], y, c.ink());
+            kit.words(ClusterRows.word(p, I_NAME), col[0], y, col[1] - col[0] - len(6), c.ink());
+            kit.words(GameText.resolve(SYSTEM.equals(ClusterRows.word(p, I_KIND)) ? ClusterSectionTexts.KIND_SYSTEM
+                    : ClusterSectionTexts.KIND_PROGRAM), col[1], y, col[2] - col[1] - len(6), c.ink());
+            kit.words(ClusterRows.word(p, I_VERSION), col[2], y, col[3] - col[2] - len(6), c.ink());
+            kit.words(ClusterRows.word(p, I_FROM), col[3], y, col[4] - col[3] - len(6), c.ink());
             kit.text(ClusterKit.size(ClusterRows.number(p, I_SIZE)), col[4], y, c.ink());
         }
         final int buttons = under(SERVERS_ROW0, IMAGES_PITCH, shown, 6);
         final String[] p = picked;
         final boolean program = p != null && !SYSTEM.equals(ClusterRows.word(p, I_KIND));
-        kit.button(LEFT, buttons, INSTALL_W, GameText.resolve(ClusterSectionTexts.INSTALL), true, p != null,
+        int next = kit.button(LEFT, buttons, GameText.resolve(ClusterSectionTexts.INSTALL), true, p != null,
                 () -> openTargets(p, GroupInstalls.Mode.INSTALL));
-        kit.button(UPDATE_X, buttons, SMALL_BUTTON_W, GameText.resolve(ClusterSectionTexts.UPDATE), false,
-                p != null, () -> openTargets(p, GroupInstalls.Mode.UPDATE));
-        kit.button(REMOVE_X, buttons, SMALL_BUTTON_W, GameText.resolve(ClusterSectionTexts.REMOVE), false, program,
+        next = kit.button(next, buttons, GameText.resolve(ClusterSectionTexts.UPDATE), false, p != null,
+                () -> openTargets(p, GroupInstalls.Mode.UPDATE));
+        kit.button(next, buttons, GameText.resolve(ClusterSectionTexts.REMOVE), false, program,
                 () -> openTargets(p, GroupInstalls.Mode.REMOVE));
         final int line = under(SERVERS_ROW0, IMAGES_PITCH, shown, 44);
         kit.hline(LEFT, r, line, c.line());
-        run(kit, shown, line, r);
+        run(kit, shown, line, width);
     }
 
     @Override
     public String statusLeft() {
+        if (reply == null) {
+            return GameText.resolve(ClusterManagerTexts.REACHING);
+        }
         final List<String[]> mirrors = ClusterRows.of(reply, "R");
         if (mirrors.isEmpty()) {
             return GameText.resolve(ClusterSectionTexts.NO_MIRROR);
@@ -181,8 +184,9 @@ final class ClusterImagesTab implements IClusterTab {
     }
 
     /* The run under way: what it puts where, how, and its last machines with how far each is. */
-    private void run(final ClusterKit kit, final int shown, final int line, final int r) {
+    private void run(final ClusterKit kit, final int shown, final int line, final int width) {
         final ClusterKit.Colours c = kit.c();
+        final int wide = right(width) - LEFT;
         final String[] run = ClusterRows.first(reply, "L");
         if (run == null) {
             return;
@@ -196,21 +200,22 @@ final class ClusterImagesTab implements IClusterTab {
             case UPDATE -> ClusterSectionTexts.UPDATING_ON;
             case REMOVE -> ClusterSectionTexts.REMOVING_FROM;
         };
-        kit.title(kit.clip(GameText.resolve(title.with(what, where)), r - LEFT), LEFT, line + len(10));
+        kit.title(kit.clip(GameText.resolve(title.with(what, where)), Math.round(wide / TITLE_SCALE)), LEFT,
+                line + len(10));
         final String card = GameText.resolve(ClusterSectionTexts.THE_CARD);
         final String from = ClusterRows.word(run, 4);
         final String lanes = ClusterRows.word(run, 8);
-        kit.text(kit.clip(GameText.resolve((system ? ClusterSectionTexts.BOOT_HOW_1
-                : ClusterSectionTexts.PACKAGE_HOW_1).with(from)), r - LEFT), LEFT, line + len(38), c.dim());
-        kit.text(kit.clip(GameText.resolve((system ? ClusterSectionTexts.BOOT_HOW_2
-                : ClusterSectionTexts.PACKAGE_HOW_2).with(lanes, card)), r - LEFT), LEFT, line + len(54), c.dim());
+        kit.words(GameText.resolve((system ? ClusterSectionTexts.BOOT_HOW_1
+                : ClusterSectionTexts.PACKAGE_HOW_1).with(from)), LEFT, line + len(38), wide, c.dim());
+        kit.words(GameText.resolve((system ? ClusterSectionTexts.BOOT_HOW_2
+                : ClusterSectionTexts.PACKAGE_HOW_2).with(lanes, card)), LEFT, line + len(54), wide, c.dim());
         final List<String[]> machines = machinesOfFirstRun();
         final int first = Math.max(0, machines.size() - MACHINES);
         for (int i = first; i < machines.size(); i++) {
             final String[] m = machines.get(i);
-            final int[] at = machine(shown, i - first);
+            final int[] at = machine(shown, i - first, width);
             final int permille = ClusterRows.number(m, 2);
-            kit.text(kit.clip(ClusterRows.word(m, 1), MACHINE_BAR_X - len(4)), at[0], at[1], c.ink());
+            kit.words(ManagedServers.shortName(ClusterRows.word(m, 1)), at[0], at[1], MACHINE_BAR_X - len(4), c.ink());
             kit.bar(at[0] + MACHINE_BAR_X, at[1] + len(2), MACHINE_BAR_W, permille,
                     permille >= 1000 ? c.green() : c.blue());
         }

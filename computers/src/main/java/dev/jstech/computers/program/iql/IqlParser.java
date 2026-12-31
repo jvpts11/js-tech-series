@@ -731,8 +731,15 @@ public final class IqlParser {
      */
     private void validateOptions(final IqlVerb verb, final IqlOptions options) {
         if (verb != IqlVerb.LOCK && options.saysLockOnly()) {
+            /*
+             * The word named is the one that was written. A name straight after ON is most often a network written
+             * without the word NETWORK, and was answered with a FOR nobody had typed.
+             */
+            if (!options.memoryOn().isEmpty() && !options.inMemory()) {
+                throw IqlError.of(IqlError.ON_NEEDS_NETWORK, options.memoryOn());
+            }
             throw IqlError.of(IqlError.LOCK_ONLY, options.inMemory() ? "IN MEMORY"
-                    : !options.lockName().isEmpty() ? "AS" : "FOR");
+                    : !options.lockName().isEmpty() ? "AS" : !options.forNetwork().isEmpty() ? "FOR NETWORK" : "FOR");
         }
         if ((!options.memoryOn().isEmpty() || !options.forNetwork().isEmpty()) && !options.inMemory()) {
             throw IqlError.of(IqlError.MEMORY_ON_ONLY);

@@ -187,8 +187,21 @@ public final class ShopTrade {
         book.log(new ShopBook.Sale(dayTime / DAY_TICKS, dayTime % DAY_TICKS, terminal.terminalName(), false,
                 String.join(", ", what), items, total, wallet.get().address()));
         ShopsState.of(server).noteChanges();
+        shownOnColdkey(terminal, chains.chain().balance(wallet.get().address()));
         terminal.setChanged();
         return Result.DONE;
+    }
+
+    /* The Coldkey in the terminal's slot, if one is, shows what its wallet holds once the trade is done. */
+    private static void shownOnColdkey(final CryptoShopTerminalBlockEntity terminal, final long balance) {
+        final ItemStack stick = terminal.stick().getStackInSlot(0);
+        if (stick.getItem() instanceof ColdkeyItem) {
+            // A copy goes back in the slot, so whoever has the terminal's window open is sent the change.
+            final ItemStack told = stick.copy();
+            if (Coldkeys.saw(told, balance)) {
+                terminal.stick().setStackInSlot(0, told);
+            }
+        }
     }
 
     /**
@@ -252,6 +265,7 @@ public final class ShopTrade {
         book.log(new ShopBook.Sale(dayTime / DAY_TICKS, dayTime % DAY_TICKS, terminal.terminalName(), true,
                 String.join(", ", what), items, total, wallet.get().address()));
         ShopsState.of(server).noteChanges();
+        shownOnColdkey(terminal, chains.chain().balance(wallet.get().address()));
         terminal.setChanged();
         return Result.DONE;
     }

@@ -14,6 +14,8 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceFamily;
+import dev.jstech.computers.os.QuinceStart;
+import dev.jstech.computers.os.disk.DiskMarks;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.SystemLayout;
@@ -54,6 +56,11 @@ public final class SystemIntegrity {
             TextKey.of("jsc.boot.system_integrity.no_interpreter", "Bad or missing command interpreter");
     private static final TextKey NON_SYSTEM = TextKey.of("jsc.boot.system_integrity.non_system",
             "Non-System disk or disk error. Replace and press any key when ready");
+    // What the first sector of a partitioned disk says when no system is behind it.
+    private static final TextKey MISSING_SYSTEM = TextKey.of("jsc.boot.system_integrity.missing_system",
+            "Missing operating system");
+    private static final TextKey NOT_ALLOWED = TextKey.of("jsc.boot.system_integrity.not_allowed",
+            "Startup Security does not allow %s");
     private static final TextKey REPAIR_FROM_SETUP = TextKey.of("jsc.boot.system_integrity.repair_from_setup",
             "Put in an installation medium and press F10 to install over it.");
     private static final TextKey REPAIR_BY_BOOTING = TextKey.of("jsc.boot.system_integrity.repair_by_booting",
@@ -100,7 +107,7 @@ public final class SystemIntegrity {
         final OsDef os = machine.installedOs();
         final ItemStack disk = machine.systemDisk();
         if (os == null || disk == null || disk.isEmpty()) {
-            return FINE;
+            return halfInstalled(machine) ? new Result(State.NO_SYSTEM, MISSING_SYSTEM.text(), "") : FINE;
         }
         /*
          * A system built for another processor is no system this machine can find, whole as it is: a disk carried
@@ -108,6 +115,10 @@ public final class SystemIntegrity {
          */
         if (!machine.runsSystem(os)) {
             return new Result(State.NO_SYSTEM, Text.EMPTY, "");
+        }
+        // A Quince chip set to start less than what is on its disk says so, and starts none of it.
+        if (!machine.firmwareStarts(os)) {
+            return new Result(State.NO_SYSTEM, NOT_ALLOWED.with(os.displayName()), "");
         }
         // Verified Boot puts back everything but the kernel as the system comes up, so only that one stops the start.
         if (VerifiedBoot.guards(os)) {
@@ -143,6 +154,24 @@ public final class SystemIntegrity {
             return new Result(State.NO_LOADER, complaintOf(os), loader);
         }
         return levelOf(machine, os, disk);
+    }
+
+    /*
+     * Whether a machine with no system holds a disk a copy was cut short on: a table and part of the files, and
+     * nothing that starts. A BIOS reads such a disk's first sector, finds no system behind it and says so in the
+     * words that sector carries; the later firmwares list no entry for it and say what they say of an empty disk.
+     */
+    private static boolean halfInstalled(final IOsHost machine) {
+        if (machine.installing() != null || machine.quinceStart() != QuinceStart.NONE
+                || !BootRunner.beepsAfterSelfTest(machine.installedEra())) {
+            return false;
+        }
+        for (int slot = 0; slot < machine.diskSlots(); slot++) {
+            if (DiskMarks.halfInstalled(machine.diskInSlot(slot))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /*

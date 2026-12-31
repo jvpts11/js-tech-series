@@ -24,9 +24,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param line     the line as it stands
  * @param caret    how many of its characters are before the caret
  * @param question the number the answer carries back
+ * @param guest    the virtual machine whose console the window is, empty for one of the machine itself
  */
-public record CompleteLinePayload(IHostAddress hostPos, int session, String line, int caret, int question)
-        implements CustomPacketPayload {
+public record CompleteLinePayload(IHostAddress hostPos, int session, String line, int caret, int question,
+                                  String guest) implements CustomPacketPayload {
 
     /** The longest line any prompt takes. */
     public static final int MAX_LEN = DesktopShellRunPayload.MAX_LEN;
@@ -41,7 +42,14 @@ public record CompleteLinePayload(IHostAddress hostPos, int session, String line
                     ByteBufCodecs.stringUtf8(MAX_LEN), CompleteLinePayload::line,
                     ByteBufCodecs.VAR_INT, CompleteLinePayload::caret,
                     ByteBufCodecs.VAR_INT, CompleteLinePayload::question,
+                    ByteBufCodecs.stringUtf8(DesktopShellRunPayload.MOST_GUEST), CompleteLinePayload::guest,
                     CompleteLinePayload::new);
+
+    /** One asked at a window of the machine itself. */
+    public CompleteLinePayload(final IHostAddress hostPos, final int session, final String line, final int caret,
+                               final int question) {
+        this(hostPos, session, line, caret, question, "");
+    }
 
     @Override
     public Type<CompleteLinePayload> type() {

@@ -75,6 +75,8 @@ public record WalletStatePayload(IHostAddress hostPos, Chain chain, Current curr
     public static final int NOTE_NOT_COPIED = 29;
     /** A Coldkey signs each payment on its buttons, so it pays for no print. */
     public static final int NOTE_COLDKEY_NO_PRINTS = 30;
+    /** The address typed has a letter of it wrong. */
+    public static final int NOTE_MISTYPED = 31;
     /** The most validators and pools sent. */
     public static final int MOST_VALIDATORS = 32;
     public static final int MOST_POOLS = 16;

@@ -17,8 +17,8 @@ class HttpUrlTest {
 
     @Test
     void parse_readsTheSchemeComputerPortAndTarget() {
-        assertEquals(Optional.of(new HttpUrl(false, "shop.oresnetwork.com", 8080, "/items/3?q=1")),
-                HttpUrl.parse("http://shop.oresnetwork.com:8080/items/3?q=1"));
+        assertEquals(Optional.of(new HttpUrl(false, "shop.ironnetwork.com", 8080, "/items/3?q=1")),
+                HttpUrl.parse("http://shop.ironnetwork.com:8080/items/3?q=1"));
         assertEquals(Optional.of(new HttpUrl(true, "shop", 443, "/")), HttpUrl.parse("https://shop"));
         assertEquals(Optional.of(new HttpUrl(false, "10.24.0.10", 80, "/")), HttpUrl.parse("10.24.0.10"));
     }
@@ -44,21 +44,21 @@ class HttpUrlTest {
 
     @Test
     void text_writesTheUrlBackAsTheAddressBarShowsIt() {
-        assertEquals("https://shop.oresnetwork.com/items?q=1",
-                HttpUrl.parse("https://shop.oresnetwork.com:443/items?q=1").orElseThrow().text());
+        assertEquals("https://shop.ironnetwork.com/items?q=1",
+                HttpUrl.parse("https://shop.ironnetwork.com:443/items?q=1").orElseThrow().text());
         assertEquals("http://shop:8080/", HttpUrl.parse("shop:8080").orElseThrow().text());
     }
 
     @Test
     void resolve_followsEveryKindOfLink() {
-        final HttpUrl page = HttpUrl.parse("http://wiki.oresnetwork.com/pages/federation/rights?x=1").orElseThrow();
-        assertEquals("http://wiki.oresnetwork.com/pages/federation/names", resolved(page, "names"));
-        assertEquals("http://wiki.oresnetwork.com/pages/main", resolved(page, "../main"));
-        assertEquals("http://wiki.oresnetwork.com/history", resolved(page, "/history"));
-        assertEquals("http://wiki.oresnetwork.com/pages/federation/rights?page=2", resolved(page, "?page=2"));
-        assertEquals("https://shop.oresnetwork.com/", resolved(page, "https://shop.oresnetwork.com"));
-        assertEquals("http://board.oresnetwork.com/index", resolved(page, "//board.oresnetwork.com/index"));
-        assertEquals("http://wiki.oresnetwork.com/pages/federation/names", resolved(page, "names#joining"));
+        final HttpUrl page = HttpUrl.parse("http://wiki.ironnetwork.com/pages/federation/rights?x=1").orElseThrow();
+        assertEquals("http://wiki.ironnetwork.com/pages/federation/names", resolved(page, "names"));
+        assertEquals("http://wiki.ironnetwork.com/pages/main", resolved(page, "../main"));
+        assertEquals("http://wiki.ironnetwork.com/history", resolved(page, "/history"));
+        assertEquals("http://wiki.ironnetwork.com/pages/federation/rights?page=2", resolved(page, "?page=2"));
+        assertEquals("https://shop.ironnetwork.com/", resolved(page, "https://shop.ironnetwork.com"));
+        assertEquals("http://board.ironnetwork.com/index", resolved(page, "//board.ironnetwork.com/index"));
+        assertEquals("http://wiki.ironnetwork.com/pages/federation/names", resolved(page, "names#joining"));
     }
 
     @Test

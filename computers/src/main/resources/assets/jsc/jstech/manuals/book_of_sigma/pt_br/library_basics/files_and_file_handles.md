@@ -146,10 +146,10 @@ Table: Os modos do File.Open
 > Confira o caminho, ou use o File.TryRead, que pergunta antes e não para o programa.
 
 > [!PROBLEM] O Write ou o Append devolve falso.
-> O disco está cheio, a unidade está sem disco, ou o nome não é um que essa unidade aceite. Se for uma pasta compartilhada, ela pode estar aberta só para leitura. E um arquivo guarda no máximo 32.767 caracteres: quando o primeiro encher, comece outro.
+> O disco está cheio, a unidade está sem disco, ou o nome não é um que essa unidade aceite. Se for uma pasta compartilhada, ela pode estar aberta só para leitura. E um arquivo guarda no máximo 1.048.576 caracteres: quando o primeiro encher, comece outro.
 
-> [!PROBLEM] O Write devolve falso para um arquivo que termina em .log, .ini, .sh ou .dat.
-> Esses tipos de arquivo são do sistema, ou dos programas que criam eles, e um programa seu não pode gravar neles. O mesmo vale para imagens, músicas e programas compilados. Use outro final, como .txt, .csv ou .cfg, ou um que você inventar.
+> [!PROBLEM] O Write devolve falso para um arquivo que termina em .dat, ou para um que é do sistema.
+> Um programa pode gravar os seus próprios arquivos .log, .ini e .sh, mas não os que são do sistema, como os que ficam nas pastas dele. Também não pode gravar um .dat, uma imagem, uma música ou um programa compilado, porque nada disso é texto. Use outro nome, ou outro final, como .txt, .csv ou .cfg.
 
 > [!PROBLEM] O Delete devolve falso para um arquivo .dat.
 > Um arquivo .dat representa os itens guardados no disco. Tire eles de lá pelo Interactor de Rede ([](jsc:network_interactor)).
@@ -164,7 +164,7 @@ Table: Os modos do File.Open
 > Confira se o modo está na {{table:-1}}, se o caminho não está em branco, e se o arquivo existe, no caso do modo r. Também há um limite de arquivos abertos ao mesmo tempo por programa: 8 em uma máquina Vintage, 20 em uma Legacy, e 64 nas outras eras. Feche os que você não precisa mais. O Program.LastError() diz qual foi o motivo.
 
 > [!PROBLEM] O programa para no Close, com uma mensagem sobre o arquivo.
-> Não deu para gravar o texto, e a mensagem diz por quê: o disco está cheio, ou o final do nome é um dos que são do sistema.
+> Não deu para gravar o texto, e a mensagem diz por quê: o disco está cheio, ou o arquivo é um dos que são do sistema.
 
 > [!PROBLEM] O programa para e diz que o arquivo foi aberto com "r", que não escreve.
 > Abra o arquivo em um modo que escreva, como w, a ou r+.

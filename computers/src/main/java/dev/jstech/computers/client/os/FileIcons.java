@@ -57,6 +57,10 @@ public final class FileIcons {
         public static final Kind ENCH = new Kind("ench");
         public static final Kind MAP = new Kind("map");
         public static final Kind BLZ = new Kind("blz");
+        /** A model's weights, the data one is trained on, and a training stopped half way to go on from. */
+        public static final Kind MODEL = new Kind("model");
+        public static final Kind DATASET = new Kind("dataset");
+        public static final Kind CHECKPOINT = new Kind("checkpoint");
     }
 
     private FileIcons() {
@@ -86,27 +90,28 @@ public final class FileIcons {
         // Every kind of file is named here, so a new one cannot be added without its icon being chosen.
         return switch (FileType.of(lower)) {
             case IQL -> Kind.IQL;
-            // A dataset is data; a model is its weights, binary; a checkpoint a saved state, as a backup is.
-            case DAT, DS -> Kind.DAT;
-            case MDL -> Kind.BIN;
-            case CKPT -> Kind.BUNDLE;
+            case DAT -> Kind.DAT;
+            case DS -> Kind.DATASET;
+            case MDL -> Kind.MODEL;
+            case CKPT -> Kind.CHECKPOINT;
             case EXE, SH -> Kind.EXE;
             case PKG -> Kind.PKG;
             case INF, INI -> Kind.INF;
             case BIN, SYS, FON, DLL -> Kind.BIN;
             // A licence is a program's settings its maker sealed.
-            case CFG, LIC -> Kind.CFG;
+            case CFG, LIC, WALLET -> Kind.CFG;
             case LOG -> Kind.LOG;
             case CRAFT -> Kind.CRAFT;
             // An archive, or a backup, is a thing with other things inside it, which is what the parcel stands for.
             case CPK, APK, QPA, CAB, SLN, SGSPROJ, SGPROJ, ARK, BAK -> Kind.BUNDLE;
             // A drawing is a picture of what is to be built, which the picture's icon stands for.
-            case PIX, PNG, MP4, ADK -> Kind.IMAGE;
+            case PIX, PNG, MP4, ADK, MWB, VPX -> Kind.IMAGE;
+            case CSS -> Kind.SOURCE;
             case OGG, WAV -> Kind.AUDIO;
             case BOOK -> Kind.BOOK;
             case ENCH -> Kind.ENCH;
             case MAP -> Kind.MAP;
-            case TXT, CSV, CMD, SGS, SG, ASM, OTHER -> Kind.DOC;
+            case TXT, RTF, CSV, CMD, SGS, SG, ASM, OTHER -> Kind.DOC;
         };
     }
 

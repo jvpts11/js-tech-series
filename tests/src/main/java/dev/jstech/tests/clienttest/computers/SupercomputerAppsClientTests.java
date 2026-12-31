@@ -22,6 +22,8 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.SeismicViewerApp;
 import dev.jstech.computers.client.os.WeatherApp;
+import dev.jstech.computers.cluster.ClusterBook;
+import dev.jstech.computers.gui.layout.ClusterSectionsLayout;
 import dev.jstech.computers.gui.layout.SeismicStationLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
@@ -71,6 +73,8 @@ public final class SupercomputerAppsClientTests {
     private static final String CLUSTER_MANAGER = Programs.CLUSTER_MANAGER.toString();
     /* Inventory, Jobs, Images, Monitoring and Alerts; Research only with J's Industrial. */
     private static final String[] SECTIONS = {"inventory", "jobs", "images", "monitoring", "alerts"};
+    /* The rows "New group..." stands under: every machine, and the one section. */
+    private static final int NEW_GROUP_AFTER = 2;
 
     private SupercomputerAppsClientTests() {
     }
@@ -136,7 +140,39 @@ public final class SupercomputerAppsClientTests {
     /** Each tab of the reworked Cluster Manager, a datacenter section on its network. */
     @ClientTest(timeoutTicks = 3000)
     public static void clusterManager_showsEachOfItsTabs(final ClientTestContext ctx) {
-        ClientTestContext steps = ctx.thenBuild(0, world -> {
+        ClientTestContext steps = managerOpen(ctx);
+        for (int i = 0; i < SECTIONS.length; i++) {
+            final int tab = i;
+            steps = steps.then(SETTLE * 2, () -> ctx.clickDesktop(manager(ctx).sectionPoint(tab)))
+                    .then(SETTLE * 6, () -> ctx.mc().getToasts().clear())
+                    .thenScreenshot(SETTLE, "cluster-manager-" + SECTIONS[tab]);
+        }
+    }
+
+    /**
+     * What is typed last in one of the Cluster Manager's dialogs is sent by its OK: the button takes the keyboard from
+     * the field, which keeps its text only then, before it reads it.
+     */
+    @ClientTest(timeoutTicks = 3000)
+    public static void clusterManager_sendsWhatWasTypedLastInADialog(final ClientTestContext ctx) {
+        managerOpen(ctx)
+                .then(SETTLE * 2, () -> ctx.clickDesktop(manager(ctx).pointNear(ClusterSectionsLayout.LEFT,
+                        ClusterSectionsLayout.newGroupButton(NEW_GROUP_AFTER))))
+                .thenWaitUntil(() -> manager(ctx).asking(), SCREEN_WAIT, "\"New group...\" to open its dialog")
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).fieldPoint(0)))
+                .then(SETTLE, () -> ctx.type("Compute"))
+                // The OK is the leftmost of the dialog's two buttons, along its foot.
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).pointNear(0, ClusterSectionsLayout.HEIGHT)))
+                .thenWaitUntil(() -> !manager(ctx).asking(), SCREEN_WAIT, "OK to close the dialog")
+                .thenWaitUntilServer(level -> ClusterBook.groups(level.getServer(), mainframe(ctx, level)
+                                .networkUuid()).containsKey("Compute"), WAIT, "the group typed to be made",
+                        level -> "groups " + ClusterBook.groups(level.getServer(), mainframe(ctx, level)
+                                .networkUuid()).keySet());
+    }
+
+    /* The Cluster Manager open and maximized on a computer whose network has one datacenter section. */
+    private static ClientTestContext managerOpen(final ClientTestContext ctx) {
+        return ctx.thenBuild(0, world -> {
                     world.placeRunningMainframe(MAINFRAME);
                     world.setBlock(CABLE_A, ComputingModule.HBW_CABLE);
                     world.setBlock(CABLE_B, ComputingModule.HBW_CABLE);
@@ -167,12 +203,6 @@ public final class SupercomputerAppsClientTests {
                         .buttonCentre(DesktopWindow.BUTTON_MAXIMIZE)))
                 .thenWaitUntil(() -> manager(ctx).clustersKnown() == 1, SCREEN_WAIT,
                         "the manager to know the section");
-        for (int i = 0; i < SECTIONS.length; i++) {
-            final int tab = i;
-            steps = steps.then(SETTLE * 2, () -> ctx.clickDesktop(manager(ctx).sectionPoint(tab)))
-                    .then(SETTLE * 6, () -> ctx.mc().getToasts().clear())
-                    .thenScreenshot(SETTLE, "cluster-manager-" + SECTIONS[tab]);
-        }
     }
 
     /* The manager built as a Standard desktop computer with the Fabric Host Adapter and a disk for its system. */

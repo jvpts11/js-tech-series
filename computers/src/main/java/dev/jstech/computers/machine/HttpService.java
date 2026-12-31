@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.cluster.ClusterAlerts;
 import dev.jstech.computers.internet.CertificateBook;
 import dev.jstech.computers.internet.HttpHeaders;
 import dev.jstech.computers.internet.HttpRefusal;
@@ -135,6 +136,9 @@ public final class HttpService implements IHttpRequester {
         final HttpUrl to = parsed.get();
         final PortRoutes.Found found = PortRoutes.route(level, caller.network(), caller.self(), caller.wireless(),
                 to.host(), to.port(), PortProtocol.TCP);
+        if (found.unknown() && WebSearch.named(to.host())) {
+            return searched(level, caller, program, receiver, method, to);
+        }
         final PortRoutes.Route route = found.route();
         final MachinePrograms there = route == null ? null : PortService.programsOf(route.host());
         final List<String> sent = HttpHeaders.withHost(headers, to.hostHeader(), body);
@@ -147,14 +151,56 @@ public final class HttpService implements IHttpRequester {
             final HttpDelivery built = BuiltInSites.answer(level, route.host(), port, method, to.target(), sent,
                     body);
             if (built != null) {
+                met(level, route, own, false);
                 return HttpTraffic.answered(level.getServer(), caller.programs(), program, receiver, found.ticks(),
                         method, to.host(), port, built.status(), HttpHeaders.withLength(built.headers(),
                                 built.body()), built.body());
             }
         }
-        return HttpTraffic.request(level.getServer(), caller.programs(), program, receiver, there,
+        final long id = HttpTraffic.request(level.getServer(), caller.programs(), program, receiver, there,
                 found.portOr(to.port()), found.ticks(), method, to.target(), sent, body, found.from(), to.host(),
                 to.secure(), own, refusal.text(), refusal.kind());
+        if (route != null) {
+            HttpTraffic.whenMet(id, full -> met(level, route, own, full));
+        }
+        return id;
+    }
+
+    /*
+     * A request to the search engine, which is on no machine: a window's page comes once the sites it asks have said
+     * what they are, and a program, which needs its request's number now, gets what is known of them already.
+     */
+    private static long searched(final ServerLevel level, final Caller caller, final int program,
+                                 @Nullable final HttpAnswer.IReceiver receiver, final String method,
+                                 final HttpUrl to) {
+        final WebSearch.IAsk ask = (url, taker) -> send(level, caller, 0, taker, "GET", url, "", List.of(), false);
+        if (receiver == null) {
+            return delivered(level, caller, program, null, method, to,
+                    WebSearch.atOnce(level, caller.network(), to, ask));
+        }
+        WebSearch.answer(level, caller.network(), to, ask,
+                page -> delivered(level, caller, program, receiver, method, to, page));
+        return 0L;
+    }
+
+    private static long delivered(final ServerLevel level, final Caller caller, final int program,
+                                  @Nullable final HttpAnswer.IReceiver receiver, final String method,
+                                  final HttpUrl to, final HttpDelivery page) {
+        return HttpTraffic.answered(level.getServer(), caller.programs(), program, receiver, 1, method, to.host(),
+                to.port(), page.status(), page.headers(), page.body());
+    }
+
+    /*
+     * Tells the network the request went to how it was met there, for its Cluster Manager's alerts: a site with no room
+     * for the browser, or a caller of another network answered.
+     */
+    private static void met(final ServerLevel level, final PortRoutes.Route route, final boolean own,
+                            final boolean full) {
+        if (full) {
+            ClusterAlerts.siteFull(level, route.network(), route.host(), route.port(), route.from());
+        } else if (!own) {
+            ClusterAlerts.calledIn(level, route.network(), route.host(), route.port(), route.from());
+        }
     }
 
     /*

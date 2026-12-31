@@ -26,11 +26,16 @@ import net.minecraft.resources.ResourceLocation;
  * <p>{@code columns} is how wide the window's glass is. It travels with the line because the machine lays
  * its answer out in columns and has no glass of its own to measure: told nothing, it writes to the width a
  * monitor has, and a narrower window then folds every wide line in half.
+ *
+ * <p>{@code guest} is the virtual machine whose console the window is, empty for a window of the computer itself. It
+ * is said on every line, so one typed at a guest that has stopped is for nobody, and never for its server.
  */
-public record DesktopShellRunPayload(IHostAddress hostPos, String line, int session, int columns)
+public record DesktopShellRunPayload(IHostAddress hostPos, String line, int session, int columns, String guest)
         implements CustomPacketPayload {
 
     public static final int MAX_LEN = 512;
+    /** The longest name of a guest that travels. */
+    public static final int MOST_GUEST = 64;
 
     /** The width the machine writes to when the one asking has not said, which is what a monitor holds. */
     public static final int DEFAULT_COLUMNS = 80;
@@ -43,6 +48,12 @@ public record DesktopShellRunPayload(IHostAddress hostPos, String line, int sess
 
     public DesktopShellRunPayload {
         columns = columns <= 0 ? DEFAULT_COLUMNS : Math.clamp(columns, LEAST_COLUMNS, MOST_COLUMNS);
+    }
+
+    /** A line from a window of the computer itself. */
+    public DesktopShellRunPayload(final IHostAddress hostPos, final String line, final int session,
+                                  final int columns) {
+        this(hostPos, line, session, columns, "");
     }
 
     /** A line from a window that has not said how wide it is. */
@@ -64,6 +75,7 @@ public record DesktopShellRunPayload(IHostAddress hostPos, String line, int sess
                     ByteBufCodecs.stringUtf8(MAX_LEN), DesktopShellRunPayload::line,
                     ByteBufCodecs.VAR_INT, DesktopShellRunPayload::session,
                     ByteBufCodecs.VAR_INT, DesktopShellRunPayload::columns,
+                    ByteBufCodecs.stringUtf8(MOST_GUEST), DesktopShellRunPayload::guest,
                     DesktopShellRunPayload::new);
 
     @Override

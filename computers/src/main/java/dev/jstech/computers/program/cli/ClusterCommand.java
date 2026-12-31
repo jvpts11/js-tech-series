@@ -10,6 +10,7 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.IOsHost;
@@ -212,12 +213,28 @@ public final class ClusterCommand implements ICliCommand {
     }
 
     private static Named find(final ClusterManagementComputerBlockEntity cmc, final String name) {
-        for (final Named c : clusters(cmc)) {
+        final List<Named> all = clusters(cmc);
+        for (final Named c : all) {
             if (c.name().equalsIgnoreCase(name)) {
                 return c;
             }
         }
+        for (final Named c : all) {
+            if (nameByFacing(c).equalsIgnoreCase(name)) {
+                return c;
+            }
+        }
         return null;
+    }
+
+    /*
+     * What a section with no name of its own was called before it went by its face's number: by the way the face looks,
+     * Router · EAST. A script written then still names it so.
+     */
+    private static String nameByFacing(final Named one) {
+        final int cut = one.name().lastIndexOf(ServerRouterBlockEntity.SECTION_OF);
+        return one.ref().face() == null || cut < 0 ? one.name() : one.name().substring(0, cut)
+                + ServerRouterBlockEntity.SECTION_OF + one.ref().face().getName().toUpperCase(Locale.ROOT);
     }
 
     private static void list(final CliContext ctx, final ClusterManagementComputerBlockEntity cmc) {

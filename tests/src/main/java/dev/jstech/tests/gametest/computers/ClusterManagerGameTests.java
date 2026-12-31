@@ -195,7 +195,7 @@ public final class ClusterManagerGameTests {
 
     private static void mountServers(final ServerRackBlockEntity rack, final int servers) {
         for (int row = 0; row < servers; row++) {
-            TestWorldBuilder.mountDefaultServer(rack, row);
+            TestWorldBuilder.mountBareServer(rack, row);
         }
     }
 
@@ -384,7 +384,7 @@ public final class ClusterManagerGameTests {
                             + sections.size());
                     final SectionRef section = sections.get(0);
                     helper.assertTrue(section.routerPos().equals(helper.absolutePos(ROUTER))
-                                    && section.face() == Direction.EAST && section.label().equals("Router · EAST"),
+                                    && section.face() == Direction.EAST && section.label().equals("Router · DC2"),
                             "the section carries its router, face and label; got " + section.label());
                     helper.assertTrue(manager.sectionAt(helper.absolutePos(ROUTER), Direction.EAST) != null
                                     && manager.sectionAt(helper.absolutePos(ROUTER), Direction.SOUTH) == null,
@@ -464,7 +464,7 @@ public final class ClusterManagerGameTests {
                         throw new IllegalStateException("no router at " + ROUTER);
                     }
                     final HbwInterfaceBlockEntity hub = manager.supercomputers().get(0);
-                    helper.assertTrue(manager.datacenterSections().get(0).label().equals("Router · EAST")
+                    helper.assertTrue(manager.datacenterSections().get(0).label().equals("Router · DC2")
                                     && ClusterManagementComputerBlockEntity.supercomputerName(hub, 0).equals("SC-1"),
                             "unnamed clusters go by router and face, or by number");
                     router.setSectionName(Direction.EAST, "Cold aisle");
@@ -486,7 +486,7 @@ public final class ClusterManagerGameTests {
                                     && "Kraken".equals(hub.saveWithoutMetadata(registries).getString("CustomName")),
                             "both names are written with their blocks");
                     router.setSectionName(Direction.EAST, "");
-                    helper.assertTrue(manager.datacenterSections().get(0).label().equals("Router · EAST"),
+                    helper.assertTrue(manager.datacenterSections().get(0).label().equals("Router · DC2"),
                             "an empty name goes back to the default");
                 })
                 .thenSucceed();

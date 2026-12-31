@@ -197,7 +197,7 @@ final class WifiLinuxArt {
         Draw.text(g, f, say(WifiTexts.PASSWORD), 20, field.y() + 4, c.gnome3Ink());
         g.fill(field.x(), field.y(), field.right(), field.bottom(), c.gnome3Well());
         Draw.outline(g, field.x(), field.y(), field.w(), field.h(), v.skin().accent());
-        WifiArt.fieldText(g, f, field, WifiArt.shown(v.password(), v.visible()), c.gnome3Ink(), true);
+        WifiArt.fieldText(g, f, field, v.password(), v.visible(), c.gnome3Ink(), true);
         final Rect show = d.show();
         WifiArt.box(g, show.x(), show.y(), v.visible(), c.gnome3Off(), c.gnome3Well(), c.gnome3Ink());
         Draw.text(g, f, say(WifiTexts.SHOW_PASSWORD), show.x() + 13, show.y() + 1, c.gnome3Ink());
@@ -277,7 +277,7 @@ final class WifiLinuxArt {
         if (v.search().isEmpty() && !v.searching()) {
             Draw.text(g, f, say(WifiTexts.PLASMA_SEARCH), search.x() + 3, search.y() + 3, c.plasmaDim());
         } else {
-            WifiArt.fieldText(g, f, search, v.search(), c.plasmaInk(), v.searching());
+            WifiArt.fieldText(g, f, search, v.search(), true, c.plasmaInk(), v.searching());
         }
         WifiArt.toggle(g, geo.part(Part.RADIO), v.radio(), accent, c.plasmaOff(), c.knob());
         empty(g, f, v, 12, 36, c.plasmaDim());
@@ -310,7 +310,7 @@ final class WifiLinuxArt {
                 final Rect field = row.field();
                 g.fill(field.x(), field.y(), field.right(), field.bottom(), c.plasmaField());
                 Draw.outline(g, field.x(), field.y(), field.w(), field.h(), accent);
-                WifiArt.fieldText(g, f, field, WifiArt.shown(v.password(), v.visible()), c.plasmaInk(), true);
+                WifiArt.fieldText(g, f, field, v.password(), v.visible(), c.plasmaInk(), true);
                 final Rect eye = row.eye();
                 Draw.outline(g, eye.x(), eye.y() + 2, eye.w(), eye.h() - 4, v.visible() ? accent : c.plasmaInk());
                 g.fill(eye.x() + 4, eye.y() + 4, eye.x() + 6, eye.y() + 6, v.visible() ? accent : c.plasmaInk());
@@ -361,7 +361,7 @@ final class WifiLinuxArt {
         final OsSkin s = v.skin();
         Draw.text(g, f, say(label), labelX, r.y() + 2, s.text());
         s.field(g, r.x(), r.y(), r.w(), r.h(), true);
-        WifiArt.fieldText(g, f, r, WifiArt.shown(v.password(), v.visible()), s.text(), true);
+        WifiArt.fieldText(g, f, r, v.password(), v.visible(), s.text(), true);
     }
 
     private static void checkbox(final GuiGraphics g, final Font f, final OsSkin s, final Rect r,

@@ -81,22 +81,30 @@ public final class SessionFaces {
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, SessionFaces::onLeave);
     }
 
-    /** Draws the face of the monitor at {@code monitor}, whose machine is in the session {@code picture} says. */
-    public static void paint(final GuiGraphics g, final IMonitorPicture.Session picture, final BlockPos monitor,
-                             final float partialTick) {
+    /**
+     * Draws the face of the monitor at {@code monitor}, whose machine is in the session {@code picture} says, into a
+     * picture that wide: these screens are of one width, and stand in the middle of a wider one.
+     */
+    public static void paint(final GuiGraphics g, final int width, final IMonitorPicture.Session picture,
+                             final BlockPos monitor, final float partialTick) {
         Shown shown = SHOWN.get(monitor);
-        if (shown == null || !shown.picture().equals(picture)) {
+        if (shown == null || !shown.picture.sameAs(picture)) {
             final AbstractComputerScreen<?> screen = build(picture, monitor);
             if (screen == null) {
                 return;
             }
+            screen.showShared(picture.shown());
             shown = new Shown(picture, screen);
             SHOWN.put(monitor.immutable(), shown);
+        } else if (!shown.picture.shown().equals(picture.shown())) {
+            // The same screen, with something typed or chosen on it since: it goes on from where it is.
+            shown.picture = picture;
+            shown.screen().showShared(picture.shown());
         }
         shown.paintedAt = ticks;
         // The screen lays itself out round the glass, as on a game window; the glass falls on the picture.
         if (g instanceof LiveGraphics live) {
-            live.shift(-AROUND_X / 2, -AROUND_Y / 2);
+            live.shift((width - shown.screen().glassWidth()) / 2 - AROUND_X / 2, -AROUND_Y / 2);
         }
         shown.screen().paintFace(g, partialTick);
     }
@@ -211,17 +219,13 @@ public final class SessionFaces {
     /** One face drawn by a screen: the session it was built for, the screen, and the tick it was last drawn at. */
     private static final class Shown {
 
-        private final IMonitorPicture.Session picture;
         private final AbstractComputerScreen<?> screen;
+        private IMonitorPicture.Session picture;
         private long paintedAt;
 
         Shown(final IMonitorPicture.Session picture, final AbstractComputerScreen<?> screen) {
             this.picture = picture;
             this.screen = screen;
-        }
-
-        IMonitorPicture.Session picture() {
-            return picture;
         }
 
         AbstractComputerScreen<?> screen() {

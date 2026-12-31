@@ -7,22 +7,27 @@
  */
 package dev.jstech.computers.client.os;
 
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ABOVE_SIZE;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ABOVE_X;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ABOVE_Y;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.DEPTH_BOTTOM;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.CAPTION_DY;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.DEPTH_TOP;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.PANEL_TITLE_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SHOW_PITCH;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SHOW_Y;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SIDE_H;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SHOW_ROW0;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SIDE_W;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SIDE_X;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SIDE_Y;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SLICES_PANEL_X;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SLIDER_W;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SWATCH;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.YELLOW_DY;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.aboveSize;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.depthBottom;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.len;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.right;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.showRows;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.showY;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.sideH;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.slicesPanelX;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.operation.payload.SupercomputerAppReplyPayload;
@@ -65,13 +70,22 @@ final class SeismicSlices {
     private String paintedAbove = "";
     private boolean dragging;
     private int dragDepth = Integer.MIN_VALUE;
+    /* The ore the list of those to show starts at. */
+    private int firstKind;
+    /* Where the last frame put things, which a press on it is measured against. */
+    private int sideTall = 1;
+    private int aboveWide = 1;
+    private int panelX;
+    private int depthEnd;
+    private int showTop;
+    private int showFits = 1;
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/seismic_slices",
-            new Colours(0xFF000000, 0xFF0078D7, 0xFFE6E6E6, 0xFFDADBDC, 0xFFFFCC33, 0xFFD9D9D9, 0xFFF7F8FA,
-                    0xFFFFFFFF, 0xFF161616, 0xFF7A7A7A, 0xFF4E4E54));
+            new Colours(0xFFFFCC33, 0xFFD9D9D9, 0xFFF7F8FA, 0xFFFFFFFF, 0xFF161616, 0xFF7A7A7A, 0xFF4E4E54));
     /* The top of the deep rock: below it the stone is deepslate. */
     private static final int DEEP = 0;
     private static final int TICK = 4;
+    private static final int LABEL_H = 9;
     private static final int[] TICKS = {0, 1, 2};
 
     /** Takes a slice the computer answered: the side or the view from above, by its axis. */
@@ -92,6 +106,7 @@ final class SeismicSlices {
         aboveReply = null;
         paintedSide = "";
         paintedAbove = "";
+        firstKind = 0;
     }
 
     /** The height the view from above cuts at, as the slider is being moved, or {@code depth} when it is not. */
@@ -99,47 +114,69 @@ final class SeismicSlices {
         return dragging && dragDepth != Integer.MIN_VALUE ? dragDepth : depth;
     }
 
-    void render(final GuiGraphics g, final Font font, final int x, final int y, final SurveyView survey,
-                final int depth, final int sideAt, final Set<String> hidden, final OsSkin skin) {
-        final Colours c = PALETTE.get();
+    /**
+     * Draws them in the window's content at {@code x, y}, {@code width} by {@code height}; what a name has no room to
+     * say goes into {@code cut}.
+     */
+    void render(final GuiGraphics g, final Font font, final int x, final int y, final int width, final int height,
+                final SurveyView survey, final int depth, final int sideAt, final Set<String> hidden,
+                final OsSkin skin, final CutWords cut) {
+        final int accent = Tones.of(skin).accent();
         paint(survey, hidden);
+        sideTall = sideH(height);
+        aboveWide = aboveSize(width, height);
+        panelX = slicesPanelX(width, height);
+        depthEnd = depthBottom(height);
+        showTop = showY(height);
+        showFits = showRows(height);
         final int shownDepth = shownDepth(depth);
-        // The side, through one z: its heights on the left, its x under it.
+        // The side, through one z: its heights on the left, its x and what it is under it.
         final int sx = x + SIDE_X;
         final int sy = y + SIDE_Y;
-        side.draw(g, sx, sy, SIDE_W, SIDE_H);
-        g.renderOutline(sx - 1, sy - 1, SIDE_W + 2, SIDE_H + 2, c.frame());
-        final int depthRow = sy + (survey.top() - shownDepth) * SIDE_H / survey.layers();
-        g.fill(sx, depthRow, sx + SIDE_W, depthRow + 1, c.blue());
+        side.draw(g, sx, sy, SIDE_W, sideTall);
+        g.renderOutline(sx - 1, sy - 1, SIDE_W + 2, sideTall + 2, skin.dim());
+        final int depthRow = sy + (survey.top() - shownDepth) * sideTall / survey.layers();
+        g.fill(sx, depthRow, sx + SIDE_W, depthRow + 1, accent);
         for (final int y0 : new int[] {survey.top(), 0, SurveyView.BOTTOM}) {
-            final int row = sy + (survey.top() - y0) * SIDE_H / survey.layers();
+            final int row = sy + (survey.top() - y0) * sideTall / survey.layers();
             final String label = GameText.resolve(SeismicViewerTexts.EDGE_Y.with(y0));
-            g.fill(sx - TICK, row, sx, row + 1, c.frame());
+            g.fill(sx - TICK, row, sx, row + 1, skin.dim());
             Draw.text(g, font, label, sx - TICK - 2 - font.width(label), row - 4, skin.dim());
         }
-        xTicks(g, font, survey, sx, sy + SIDE_H, SIDE_W, skin);
-        Draw.text(g, font, GameText.resolve(SeismicViewerTexts.SIDE_CAPTION.with(sideAt)), sx + SIDE_W + 4,
-                sy + SIDE_H - 8, skin.text());
+        xTicks(g, font, survey, sx, sy + sideTall, SIDE_W, skin);
+        cut.draw(g, font, GameText.resolve(SeismicViewerTexts.SIDE_CAPTION.with(sideAt)), sx,
+                sy + sideTall + CAPTION_DY, ABOVE_X - SIDE_X - 6, skin.text());
         // From above, at one height: its z on the right, its x under it, the side's cut in yellow.
         final int ax = x + ABOVE_X;
         final int ay = y + ABOVE_Y;
-        above.draw(g, ax, ay, ABOVE_SIZE, ABOVE_SIZE);
-        g.renderOutline(ax - 1, ay - 1, ABOVE_SIZE + 2, ABOVE_SIZE + 2, c.frame());
-        final int cut = ay + (sideAt - survey.z0()) * ABOVE_SIZE / survey.side();
-        g.fill(ax, cut, ax + ABOVE_SIZE, cut + 1, c.yellow());
+        above.draw(g, ax, ay, aboveWide, aboveWide);
+        g.renderOutline(ax - 1, ay - 1, aboveWide + 2, aboveWide + 2, skin.dim());
+        final int line = ay + (sideAt - survey.z0()) * aboveWide / survey.side();
+        g.fill(ax, line, ax + aboveWide, line + 1, PALETTE.get().yellow());
         for (final int t : TICKS) {
             final int z = survey.z0() + t * (survey.side() - 1) / 2;
-            final int row = ay + t * ABOVE_SIZE / 2;
-            g.fill(ax + ABOVE_SIZE, row, ax + ABOVE_SIZE + TICK, row + 1, c.frame());
-            Draw.text(g, font, Integer.toString(z), ax + ABOVE_SIZE + TICK + 2, row - 4, skin.dim());
+            final int row = ay + t * aboveWide / 2;
+            g.fill(ax + aboveWide, row, ax + aboveWide + TICK, row + 1, skin.dim());
+            // Small, as the x under the pictures: far from the world's middle a z has six signs of its own.
+            Texts.small(g, font, Integer.toString(z), ax + aboveWide + TICK + 2, row - 3, skin.dim());
         }
-        xTicks(g, font, survey, ax, ay + ABOVE_SIZE, ABOVE_SIZE, skin);
+        xTicks(g, font, survey, ax, ay + aboveWide, aboveWide, skin);
         TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.ABOVE_CAPTION.with(shownDepth)), ax,
-                ay + ABOVE_SIZE + len(22), skin.text());
-        Texts.small(g, font, GameText.resolve(SeismicViewerTexts.YELLOW_LINE), ax, ay + ABOVE_SIZE + len(38),
+                ay + aboveWide + CAPTION_DY, skin.text());
+        Texts.small(g, font, GameText.resolve(SeismicViewerTexts.YELLOW_LINE), ax, ay + aboveWide + YELLOW_DY,
                 skin.dim());
         depthSlider(g, font, x, y, survey, shownDepth, skin);
-        filters(g, font, x, y, survey, hidden, skin);
+        filters(g, font, x, y, right(width), survey, hidden, skin, cut);
+    }
+
+    /** Whether the pointer is over the ores to show, whose list the wheel moves. */
+    boolean overFilters(final double mx, final double my, final int x, final int y) {
+        return mx >= x + panelX && my >= y + showTop;
+    }
+
+    /** Moves the ores to show by {@code step}. */
+    void scrollFilters(final int step) {
+        firstKind = Math.max(0, firstKind + step);
     }
 
     /**
@@ -153,18 +190,18 @@ final class SeismicSlices {
             dragDepth = depthAt(my, y, survey);
             return true;
         }
-        if (in(mx, my, x + SIDE_X, y + SIDE_Y, SIDE_W, SIDE_H)) {
-            toDepth.accept(survey.top() - (int) ((my - y - SIDE_Y) * survey.layers() / SIDE_H));
+        if (in(mx, my, x + SIDE_X, y + SIDE_Y, SIDE_W, sideTall)) {
+            toDepth.accept(survey.top() - (int) ((my - y - SIDE_Y) * survey.layers() / sideTall));
             return true;
         }
-        if (in(mx, my, x + ABOVE_X, y + ABOVE_Y, ABOVE_SIZE, ABOVE_SIZE)) {
-            toSide.accept(survey.z0() + (int) ((my - y - ABOVE_Y) * survey.side() / ABOVE_SIZE));
+        if (in(mx, my, x + ABOVE_X, y + ABOVE_Y, aboveWide, aboveWide)) {
+            toSide.accept(survey.z0() + (int) ((my - y - ABOVE_Y) * survey.side() / aboveWide));
             return true;
         }
-        for (int i = 0; i < Math.min(6, survey.kinds().size()); i++) {
-            final int rowY = y + SHOW_Y + len(26) + i * SHOW_PITCH;
-            if (in(mx, my, x + SLICES_PANEL_X, rowY - 2, len(150), SHOW_PITCH)) {
-                toggle.accept(i);
+        for (int i = 0; i < Math.min(showFits, survey.kinds().size() - firstKind); i++) {
+            final int rowY = y + showTop + SHOW_ROW0 + i * SHOW_PITCH;
+            if (in(mx, my, x + panelX, rowY - 2, len(150), SHOW_PITCH)) {
+                toggle.accept(firstKind + i);
                 return true;
             }
         }
@@ -201,16 +238,16 @@ final class SeismicSlices {
         int wy;
         int wz;
         String id;
-        if (in(mx, my, x + ABOVE_X, y + ABOVE_Y, ABOVE_SIZE, ABOVE_SIZE) && aboveReply != null) {
-            final int col = (int) ((mx - x - ABOVE_X) * survey.side() / ABOVE_SIZE);
-            final int row = (int) ((my - y - ABOVE_Y) * survey.side() / ABOVE_SIZE);
+        if (in(mx, my, x + ABOVE_X, y + ABOVE_Y, aboveWide, aboveWide) && aboveReply != null) {
+            final int col = (int) ((mx - x - ABOVE_X) * survey.side() / aboveWide);
+            final int row = (int) ((my - y - ABOVE_Y) * survey.side() / aboveWide);
             wx = survey.x0() + col;
             wy = depth;
             wz = survey.z0() + row;
             id = idAt(aboveReply, col, row);
-        } else if (in(mx, my, x + SIDE_X, y + SIDE_Y, SIDE_W, SIDE_H) && sideReply != null) {
+        } else if (in(mx, my, x + SIDE_X, y + SIDE_Y, SIDE_W, sideTall) && sideReply != null) {
             final int col = (int) ((mx - x - SIDE_X) * survey.side() / SIDE_W);
-            final int row = (int) ((my - y - SIDE_Y) * survey.layers() / SIDE_H);
+            final int row = (int) ((my - y - SIDE_Y) * survey.layers() / sideTall);
             wx = survey.x0() + col;
             wy = survey.top() - row;
             wz = sideAt;
@@ -298,61 +335,69 @@ final class SeismicSlices {
     /* The depth slider: its track, the heights along it, and the depth on its knob. */
     private void depthSlider(final GuiGraphics g, final Font font, final int x, final int y, final SurveyView survey,
                              final int depth, final OsSkin skin) {
-        final Colours c = PALETTE.get();
-        final int px = x + SLICES_PANEL_X;
+        final Tones c = Tones.of(skin);
+        final int px = x + panelX;
         TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.DEPTH), px, y + PANEL_TITLE_Y,
                 skin.text());
         final int top = y + DEPTH_TOP;
-        final int bottom = y + DEPTH_BOTTOM;
+        final int bottom = y + depthEnd;
         g.fill(px, top, px + SLIDER_W, bottom, c.track());
         g.renderOutline(px, top, SLIDER_W, bottom - top, c.line());
+        final int knob = top + (survey.top() - depth) * (bottom - top) / survey.layers();
         for (final int y0 : new int[] {survey.top(), 0, SurveyView.BOTTOM}) {
             final int row = top + (survey.top() - y0) * (bottom - top) / survey.layers();
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.EDGE_Y.with(y0)), px + SLIDER_W + 6, row - 4,
-                    skin.dim());
+            // The depth's own number stands in for a mark it lies over.
+            if (Math.abs(row - knob) > LABEL_H) {
+                Draw.text(g, font, GameText.resolve(SeismicViewerTexts.EDGE_Y.with(y0)), px + SLIDER_W + 6, row - 4,
+                        skin.dim());
+            }
         }
-        final int knob = top + (survey.top() - depth) * (bottom - top) / survey.layers();
-        g.fill(px - 3, knob - 2, px + SLIDER_W + 3, knob + 2, c.blue());
+        g.fill(px - 3, knob - 2, px + SLIDER_W + 3, knob + 2, c.accent());
         Draw.text(g, font, GameText.resolve(SeismicViewerTexts.EDGE_Y.with(depth)), px + SLIDER_W + 6, knob - 4,
-                c.blue());
+                skin.text());
     }
 
-    /* The ores to show, each ticked or not, its colour and its name. */
-    private static void filters(final GuiGraphics g, final Font font, final int x, final int y,
-                                final SurveyView survey, final Set<String> hidden, final OsSkin skin) {
-        final Colours c = PALETTE.get();
-        final int px = x + SLICES_PANEL_X;
-        TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.SHOW), px, y + SHOW_Y, skin.text());
-        for (int i = 0; i < Math.min(6, survey.kinds().size()); i++) {
-            final String kind = survey.kinds().get(i);
-            final int rowY = y + SHOW_Y + len(26) + i * SHOW_PITCH;
+    /* The ores to show, each ticked or not, its colour and its name; as many as fit, the wheel over them for more. */
+    private void filters(final GuiGraphics g, final Font font, final int x, final int y, final int right,
+                         final SurveyView survey, final Set<String> hidden, final OsSkin skin, final CutWords cut) {
+        final Tones c = Tones.of(skin);
+        final int px = x + panelX;
+        final int kinds = survey.kinds().size();
+        firstKind = Math.max(0, Math.min(firstKind, kinds - showFits));
+        TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.SHOW), px, y + showTop, skin.text());
+        final int nameX = px + 2 * SWATCH + 9;
+        final int nameW = x + right - nameX - (kinds > showFits ? SeismicListBar.ROOM : 0);
+        SeismicListBar.draw(g, x + right, y + showTop + SHOW_ROW0, showFits * SHOW_PITCH, kinds, showFits, firstKind,
+                c.track(), c.accent());
+        for (int i = 0; i < Math.min(showFits, kinds - firstKind); i++) {
+            final String kind = survey.kinds().get(firstKind + i);
+            final int rowY = y + showTop + SHOW_ROW0 + i * SHOW_PITCH;
             g.renderOutline(px, rowY, SWATCH, SWATCH, skin.dim());
             if (!hidden.contains(kind)) {
-                g.fill(px + 2, rowY + 2, px + SWATCH - 2, rowY + SWATCH - 2, c.blue());
+                g.fill(px + 2, rowY + 2, px + SWATCH - 2, rowY + SWATCH - 2, c.accent());
             }
             g.fill(px + SWATCH + 4, rowY, px + 2 * SWATCH + 4, rowY + SWATCH, SeismicOres.colour(kind));
-            Draw.text(g, font, SeismicOres.name(kind), px + 2 * SWATCH + 9, rowY, skin.text());
+            cut.draw(g, font, SeismicOres.name(kind), nameX, rowY, nameW, skin.text());
         }
     }
 
     /* The x of a slice's left edge, middle and right edge, under it. */
     private static void xTicks(final GuiGraphics g, final Font font, final SurveyView survey, final int left,
                                final int bottom, final int width, final OsSkin skin) {
-        final Colours c = PALETTE.get();
         for (final int t : TICKS) {
             final int xx = left + t * width / 2;
             final String label = grouped(survey.x0() + t * (survey.side() - 1) / 2);
-            g.fill(xx, bottom, xx + 1, bottom + TICK, c.frame());
+            g.fill(xx, bottom, xx + 1, bottom + TICK, skin.dim());
             Texts.small(g, font, label, xx - Texts.smallWidth(font, label) / 2, bottom + TICK + 1, skin.dim());
         }
     }
 
     private boolean inSlider(final double mx, final double my, final int x, final int y) {
-        return in(mx, my, x + SLICES_PANEL_X - 4, y + DEPTH_TOP - 3, SLIDER_W + 8, DEPTH_BOTTOM - DEPTH_TOP + 6);
+        return in(mx, my, x + panelX - 4, y + DEPTH_TOP - 3, SLIDER_W + 8, depthEnd - DEPTH_TOP + 6);
     }
 
-    private static int depthAt(final double my, final int y, final SurveyView survey) {
-        final double share = (my - y - DEPTH_TOP) / (double) (DEPTH_BOTTOM - DEPTH_TOP);
+    private int depthAt(final double my, final int y, final SurveyView survey) {
+        final double share = (my - y - DEPTH_TOP) / Math.max(1, depthEnd - DEPTH_TOP);
         return Math.max(SurveyView.BOTTOM, Math.min(survey.top(),
                 survey.top() - (int) Math.round(Math.max(0.0, Math.min(1.0, share)) * (survey.layers() - 1))));
     }
@@ -400,8 +445,7 @@ final class SeismicSlices {
         return String.format(Locale.ROOT, "%,d", n);
     }
 
-    /* The slices' colours: the frames, the slider, the side's cut, the unknown's hatching and the rock and air. */
-    private record Colours(int frame, int blue, int track, int line, int yellow, int hatchA, int hatchB, int sky,
-                           int cave, int stone, int deepslate) {
+    /* The slices' own colours: the side's cut, the unknown's hatching and the rock and the air. */
+    private record Colours(int yellow, int hatchA, int hatchB, int sky, int cave, int stone, int deepslate) {
     }
 }

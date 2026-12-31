@@ -13,6 +13,7 @@ import dev.jstech.computers.vm.listing.Shape;
 import dev.jstech.computers.vm.program.HttpDelivery;
 import dev.jstech.computers.vm.program.InputSent;
 import dev.jstech.computers.vm.program.Process;
+import dev.jstech.computers.vm.program.ProgramGlass;
 import dev.jstech.computers.vm.program.SettledOperation;
 import dev.jstech.computers.vm.program.SnapshotException;
 import dev.jstech.computers.vm.program.Values;
@@ -62,6 +63,26 @@ final class SigmaProgram implements IMachineRuntime {
     @Override
     public int step(final int budget) {
         return this.paced(budget);
+    }
+
+    @Override
+    public long takeDrawn() {
+        return this.process.takeDrawn();
+    }
+
+    @Override
+    public boolean onCard() {
+        return this.process.onCard();
+    }
+
+    @Override
+    public void cardWorth(final int instructions) {
+        this.process.cardWorth(instructions);
+    }
+
+    @Override
+    public int stepCard(final int budget) {
+        return this.process.stepCard(budget);
     }
 
     /* Its pace follows the part of it in swap, on top of what a translator leaves it. */
@@ -220,6 +241,22 @@ final class SigmaProgram implements IMachineRuntime {
     }
 
     @Override
+    public ProgramGlass glass() {
+        return this.process.glass();
+    }
+
+    /** One a debugger holds is never midway: whoever steps through it wants to see each thing as it is drawn. */
+    @Override
+    public boolean midway() {
+        return !this.debugged() && this.process.state() == Process.State.RUNNING;
+    }
+
+    @Override
+    public void offerKey(final int key) {
+        this.process.offerKey(key);
+    }
+
+    @Override
     public void offerShownInput(final String line) {
         this.process.offerShownInput(line);
     }
@@ -344,6 +381,11 @@ final class SigmaProgram implements IMachineRuntime {
     @Override
     public List<Values.Obj> windows() {
         return this.process.windows();
+    }
+
+    @Override
+    public Text fallen() {
+        return this.process.fallen();
     }
 
     @Override

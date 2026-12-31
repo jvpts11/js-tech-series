@@ -268,7 +268,9 @@ public final class TerminalPayloads {
                 : mainframe.networkOperations().pull(key, payload.quantity(), dest.handler(), dest.label(), sources);
         if (op != null) {
             op.abortWhen(dest.gone()); // nothing more is taken out once the machine it lands in is gone
-            op.onSettle(() -> sendSnapshot(player, level, net));
+            final Runnable after = () -> sendSnapshot(player, level, net);
+            op.onSettle(payload.destKind() == TerminalSelectPayload.DEST_INVENTORY ? HandOn.whenHere(player, level,
+                    host, payload.hostPos(), payload.monitorPos(), key, op, after) : after);
         }
     }
 

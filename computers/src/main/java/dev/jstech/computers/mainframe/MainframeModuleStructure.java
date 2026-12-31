@@ -55,6 +55,12 @@ public final class MainframeModuleStructure {
      */
     public static BlockPos place(final BlockPos mainframe, final Direction facing, final MainframeSide side,
                                  final int n) {
-        return mainframe.relative(side.toward(facing), MAINFRAME_HALF + n);
+        return place(mainframe, facing, side, n, MAINFRAME_HALF);
+    }
+
+    /** The same along a cabinet that stands out {@code half} blocks on each side of its origin: none a Subframe's. */
+    public static BlockPos place(final BlockPos cabinet, final Direction facing, final MainframeSide side,
+                                 final int n, final int half) {
+        return cabinet.relative(side.toward(facing), half + n);
     }
 }

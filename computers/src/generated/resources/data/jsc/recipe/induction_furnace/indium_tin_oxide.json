@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 9,
-      "item": "jscore:indium_ingot"
+      "tag": "c:ingots/indium"
     },
     {
       "count": 1,
-      "item": "jscore:tin_ingot"
+      "tag": "c:ingots/tin"
     }
   ],
   "outputs": [

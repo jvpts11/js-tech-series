@@ -208,7 +208,7 @@ final class UplinkInventory implements IItemHandler, INetworkView {
             final NetworkStorage there = NetworkStorage.of(level, farNetwork);
             final MainframeBlockEntity farMainframe = DataWires.mainframeOf(level, farNetwork);
             final boolean takes = path.allows(WanRight.TAKE);
-            final String name = WanFederation.farName(level, path);
+            final String name = WanFederation.farNetworkName(level, path);
             for (final Map.Entry<StorageKey, Long> held : there.query().entrySet()) {
                 final StorageKey key = held.getKey();
                 if (!key.isItem() || held.getValue() <= 0L || !uplink.shows(key)) {

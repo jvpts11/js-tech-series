@@ -479,7 +479,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_blog"
+                  "Value": "jsc:blockwiki"
                 }
               },
               "function": "minecraft:set_components"
@@ -503,7 +503,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_wiki"
+                  "Value": "jsc:mining_log"
                 }
               },
               "function": "minecraft:set_components"

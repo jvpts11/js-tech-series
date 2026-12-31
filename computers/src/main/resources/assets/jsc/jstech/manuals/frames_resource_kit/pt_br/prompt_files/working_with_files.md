@@ -47,6 +47,19 @@ Em todos eles, um nome com espaço vai entre aspas duplas.
 
 O dir lista a pasta que você indicar, ou a pasta em que você está. Cada linha mostra quando aquilo foi gravado pela última vez, o tamanho e o nome. Uma pasta tem <DIR> no lugar do tamanho, e um arquivo somente leitura tem [RO] depois do nome. A última linha conta os arquivos e as pastas e dá o tamanho total em mB, que é um milésimo do espaço de um item. Uma pasta vazia responde Arquivo Não Encontrado. Com um asterisco, o dir lista só o que combina: dir \*.txt.
 
+A {{table}} mostra as opções que mudam a lista. Elas vão antes ou depois da pasta, e dá para usar várias juntas: dir /S /B \*.txt.
+
+Table: As opções do dir
+
+| Opção | O que faz |
+| --- | --- |
+| `/S` | Lista também as pastas de dentro, uma depois da outra. |
+| `/B` | Mostra os nomes e mais nada. |
+| `/W` | Mostra os nomes lado a lado. |
+| `/P` | Para a cada tela, até você apertar uma tecla. |
+| `/A:D` | Lista só as pastas. Com /A:-D, só os arquivos. |
+| `/O:N` | Coloca a lista em ordem de nome. S é para o tamanho, D para a data, E para a extensão e G para as pastas primeiro; um traço antes da letra inverte a ordem. |
+
 ```command
 id: jsc:command/mc_dos/dir
 ```
@@ -85,7 +98,7 @@ O del apaga um arquivo e diz "excluído" e o nome dele. No prompt não existe li
 id: jsc:command/mc_dos/del
 ```
 
-O copy copia um arquivo, ou uma pasta inteira dentro da mesma unidade. Se o destino é uma pasta, a cópia vai para dentro dela com o mesmo nome. De uma unidade para outra ele só copia arquivos, e quando dá certo diz "1 arquivo(s) copiado(s)." Ele nunca grava por cima de um arquivo que já existe. Um arquivo que outro computador compartilha pode ser copiado pelo nome de rede dele, mas não movido ([](jsc:shared_folders)).
+O copy copia um arquivo, ou uma pasta inteira dentro da mesma unidade. Se o destino é uma pasta, a cópia vai para dentro dela com o mesmo nome. Um asterisco copia todos os arquivos que combinam: copy \*.txt C:\\NOTES. De uma unidade para outra ele só copia arquivos, e quando dá certo diz "1 arquivo(s) copiado(s)." Se já existe um arquivo com aquele nome, o copy e o move perguntam "Substituir NOME? (Sim/Não/Todos)" antes de gravar por cima, e um /Y no fim da linha já responde que sim. Um arquivo que outro computador compartilha pode ser copiado pelo nome de rede dele, mas não movido ([](jsc:shared_folders)).
 
 ```command
 id: jsc:command/mc_dos/copy
@@ -137,6 +150,20 @@ id: jsc:command/mc_dos/67ark
 id: jsc:command/mc_dos/knot
 ```
 
+## Pastas inteiras, no Frames
+
+O xcopy copia os arquivos de uma pasta para outra, e cria a outra se ela não existir. Com /S ele leva também as pastas de dentro, até de uma unidade para outra, onde o copy só levaria arquivos. xcopy C:\\WORK D:\\WORK /S guarda uma segunda cópia de um projeto inteiro. Se já existir um arquivo com o mesmo nome, ele pergunta antes; o /Y responde sim para todos.
+
+```command
+id: jsc:command/frames/xcopy
+```
+
+O robocopy faz a mesma coisa, do Frames 7 em diante, e troca o que já está lá sem você precisar pedir.
+
+```command
+id: jsc:command/frames/robocopy
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] NOME: arquivos .dat são somente leitura (use o Interator de Rede para acessar itens)
@@ -157,8 +184,8 @@ id: jsc:command/mc_dos/knot
 > [!PROBLEM] Diretórios não são suportados nesta unidade.
 > Essa unidade é plana e não tem pastas. Crie a pasta em outra.
 
-> [!PROBLEM] NOME: já existe um arquivo com esse nome
-> Escolha outro nome, ou apague o arquivo antigo antes. Dentro da mesma unidade, o copy diz "O sistema não pode encontrar o arquivo especificado." pelo mesmo motivo.
+> [!PROBLEM] O arquivo não pode ser copiado para ele mesmo.
+> Os dois nomes da linha são o mesmo arquivo. Dê à cópia outro nome, ou outra pasta.
 
 > [!PROBLEM] NOME: o destino é somente leitura
 > Copie ou mova o arquivo para uma pasta em que você possa gravar.

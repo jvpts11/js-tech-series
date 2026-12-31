@@ -145,7 +145,7 @@ id: jsc:command/linux/vim
 > The colon command is not one of the table of colon commands. Check its spelling.
 
 > [!PROBLEM] The bottom row says Too long to save.
-> The text is more than 32,767 characters, so the file keeps its old content. Make the text shorter, or split it into more than one file.
+> The text is more than 1,048,576 characters, so the file keeps its old content. Make the text shorter, or split it into more than one file.
 
 > [!PROBLEM] You type 3 and then dd, and only one line goes.
 > Counts are not supported here. Type dd once for each line.

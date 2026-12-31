@@ -233,8 +233,9 @@ public final class NextgreGameTests {
                             NextgreTexts.BAD_PARALLEL.text());
                     expectRefused(helper, query(helper, net, CRAFT_PLANKS + " PREFER SOURCE 'Nowhere'"),
                             NextgreTexts.NO_SERVER.with("Nowhere"));
-                    expectRefused(helper, query(helper, net, "EXPLAIN QUERY items"),
+                    expectRefused(helper, query(helper, net, "EXPLAIN COUNT cobblestone"),
                             NextgreTexts.EXPLAINS_ONLY.text());
+                    helper.assertTrue(query(helper, net, "EXPLAIN QUERY items").ok(), "a QUERY's short form has a plan");
                     expectRefused(helper, query(helper, net, "EXPLAIN"), NextgreTexts.EXPLAIN_NEEDS.text());
                     helper.assertTrue(crafts(net.mainframe()).isEmpty(), "and nothing runs");
                     helper.assertTrue(query(helper, net, "QUERY items").ok(), "the language's core still answers");

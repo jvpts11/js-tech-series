@@ -15,7 +15,7 @@
     },
     {
       "count": 2,
-      "item": "jscore:aluminium_nugget"
+      "tag": "c:nuggets/aluminium"
     }
   ],
   "matter_inputs": [

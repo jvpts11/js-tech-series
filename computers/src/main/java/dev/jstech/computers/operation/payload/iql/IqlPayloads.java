@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.iql;
 
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.client.os.DatabaseTools;
 import dev.jstech.computers.client.os.IsmsApp;
 import dev.jstech.computers.client.os.IsmsProfilerApp;
 import dev.jstech.computers.client.os.ProphetDeveloperApp;
@@ -18,6 +19,7 @@ import dev.jstech.computers.database.DatabaseFiles;
 import dev.jstech.computers.database.DatabaseStore;
 import dev.jstech.computers.database.DbColumn;
 import dev.jstech.computers.database.DbTable;
+import dev.jstech.computers.program.iql.query.IqlType;
 import dev.jstech.computers.engine.ICraftPlanning;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
@@ -36,6 +38,7 @@ import dev.jstech.computers.operation.payload.IsmsTracePayload;
 import dev.jstech.computers.operation.payload.RequestIsmsSchemaPayload;
 import dev.jstech.computers.operation.payload.RunIqlPayload;
 import dev.jstech.computers.operation.payload.operations.OperationsPayloads;
+import dev.jstech.computers.operation.payload.studio.StudioBuilds;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.IqlEngine;
@@ -135,6 +138,8 @@ public final class IqlPayloads {
                 ClientPayloadHandlers.onMainThread(IqlPayloads::handlePlan));
         registrar.playToClient(IsmsTracePayload.TYPE, IsmsTracePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(IqlPayloads::handleTrace));
+        // The studio that builds programs, beside the one that runs statements.
+        StudioBuilds.register(registrar);
     }
 
     /**
@@ -217,7 +222,13 @@ public final class IqlPayloads {
                 final List<String> columns = new ArrayList<>();
                 final List<String> types = new ArrayList<>();
                 final List<String> flags = new ArrayList<>();
+                final List<String> references = new ArrayList<>();
+                final List<String> defaults = new ArrayList<>();
                 if (table.items()) {
+                    DbTable.ITEM_COLUMNS.forEach(column -> {
+                        references.add("");
+                        defaults.add("");
+                    });
                     columns.addAll(DbTable.ITEM_COLUMNS);
                     types.add("ITEM");
                     types.add("INT");
@@ -231,6 +242,10 @@ public final class IqlPayloads {
                     flags.add((key ? IsmsSchemaPayload.DbTable.KEY : "")
                             + (key || column.notNull() ? IsmsSchemaPayload.DbTable.NOT_NULL : "")
                             + (column.unique() ? IsmsSchemaPayload.DbTable.UNIQUE : ""));
+                    references.add(column.references() == null ? "" : column.references().shown());
+                    defaults.add(column.defaultValue() == null ? "" : column.type() == IqlType.INT
+                            || column.type() == IqlType.REAL || column.type() == IqlType.BOOL
+                            ? column.defaultValue().shown() : "'" + column.defaultValue().shown() + "'");
                 }
                 final List<String> triggers = new ArrayList<>();
                 for (final Database.Trigger trigger : database.triggersOn(table.name(),
@@ -248,7 +263,7 @@ public final class IqlPayloads {
                     }
                 });
                 tables.add(new IsmsSchemaPayload.DbTable(table.name(), table.items(), columns, types, triggers,
-                        indexes, table.rowCount(), flags));
+                        indexes, table.rowCount(), flags, references, defaults));
             }
             final List<String> dedicated = new ArrayList<>();
             for (final UUID server : database.servers()) {
@@ -402,6 +417,7 @@ public final class IqlPayloads {
     private static void handleIqlResult(final IqlResultPayload payload, final Player player) {
         IsmsApp.accept(payload);
         ProphetDeveloperApp.accept(payload);
+        DatabaseTools.accept(payload);
     }
 
     private static void handleRequestSchema(final RequestIsmsSchemaPayload payload, final ServerPlayer player,
@@ -415,6 +431,7 @@ public final class IqlPayloads {
         IsmsApp.acceptSchema(payload);
         IsmsProfilerApp.acceptSchema(payload);
         ProphetDeveloperApp.acceptSchema(payload);
+        DatabaseTools.acceptSchema(payload);
     }
 
     private static void handleAction(final IsmsActionPayload payload, final ServerPlayer player,

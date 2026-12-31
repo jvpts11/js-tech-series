@@ -20,6 +20,7 @@ import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.util.DeclarationError;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -138,6 +139,11 @@ public final class HardwareRegistry {
     /** The power supply {@code stack} is, or null when it is none. */
     public static @Nullable PsuSpec psu(final ItemStack stack) {
         return of(stack, Kind.POWER_SUPPLY, PsuSpec.class);
+    }
+
+    /** Every power supply there is, any mod's, one of each, in the order of the game's items. */
+    public static List<ItemStack> supplies() {
+        return BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(stack -> psu(stack) != null).toList();
     }
 
     /** The expansion card {@code stack} is, a graphics card among them, or null when it is none. */

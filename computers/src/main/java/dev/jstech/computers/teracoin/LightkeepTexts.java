@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.teracoin;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -63,8 +64,10 @@ public final class LightkeepTexts {
             "Lightkeep is not running: lightkeep validator start");
     public static final TextKey NO_KEYS = TextKey.of("jsc.lightkeep.no_keys",
             "No validator key files here: the Crypto Wallet writes one beside the wallet that staked 32 ETA.");
-    public static final TextKey STARTED = TextKey.of("jsc.lightkeep.started",
-            "Lightkeep signs in the background while this computer is on, for %s validator keys.");
+    public static final CountText STARTED = new CountText(TextKey.of("jsc.lightkeep.started.one",
+            "Lightkeep signs in the background while this computer is on, for %s validator key."),
+            TextKey.of("jsc.lightkeep.started.many",
+                    "Lightkeep signs in the background while this computer is on, for %s validator keys."));
     public static final TextKey STOPPED = TextKey.of("jsc.lightkeep.stopped",
             "Lightkeep stopped: its validators miss their epochs until it runs again.");
     public static final TextKey PRE_MERGE = TextKey.of("jsc.lightkeep.pre_merge",

@@ -10,6 +10,7 @@ package dev.jstech.computers.os.autopilot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,11 +30,37 @@ public final class AutopilotIntents {
     private static final List<String> PC_WORDS = List.of("processor", "cpu", "memory", "ram", "this pc", "specs",
             "neural", "npu");
     private static final List<String> OPEN_WORDS = List.of("open ", "launch ", "start ", "run ");
+    private static final List<String> INSTALL_WORDS = List.of("install ", "download ");
+    private static final List<String> TIME_WORDS = List.of("what time", "the time", "what day", "the date",
+            "today s date");
+    /* What is only said to be civil before a request and after one: "hey Autopilot, could you ... for me, please?". */
+    private static final Pattern CIVIL_BEFORE = Pattern.compile("^(?:(?:hey|hi|hello|ok|okay)\\b[,!]?\\s*)?"
+            + "(?:autopilot\\b[,:!]?\\s*)?(?:(?:please|kindly)\\s+)?(?:(?:can|could|would|will) you\\s+"
+            + "|i(?:'d| would) like (?:you )?to\\s+|i (?:want|need) (?:you )?to\\s+|let(?:'s| me)\\s+)?"
+            + "(?:(?:please|just)\\s+)*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CIVIL_AFTER = Pattern.compile(
+            "(?:[\\s,]+(?:please|for me|right now|now|thanks|thank you))*[\\s.!?]*$", Pattern.CASE_INSENSITIVE);
+    /* Where a request goes on to ask for a program: "dark mode on and open Paint". */
+    private static final Pattern CLAUSES = Pattern.compile(
+            "\\s*(?:,|\\band\\b|\\bthen\\b)\\s*(?:then\\s+)?(?=(?:open|launch|start|run|install|download)\\s)",
+            Pattern.CASE_INSENSITIVE);
+    /* What is said round a program's name: "the calculator app", "up my Paint window". */
+    private static final Pattern ROUND_A_NAME = Pattern.compile(
+            "^(?:(?:up|the|my|an?)\\s+)+|\\s+(?:app|application|program|window)$", Pattern.CASE_INSENSITIVE);
     private static final List<String> NEGATIONS = List.of("off", "disable", "no", "without", "stop", "exit");
     /* What turns a request around, "don't turn off dark mode", as its words read once the marks are taken out. */
     private static final List<String> REFUSALS = List.of("don t", "dont", "do not", "never");
     /* What parts the words of a request: anything not a letter or a digit. */
     private static final Pattern WORD_BREAK = Pattern.compile("[^a-z0-9]+");
+    /* What asks about a file: "what is notes.txt?", "tell me about C:\Users\Dev\Pictures". A name has a dot or a slash. */
+    private static final Pattern OF_A_FILE = Pattern.compile("^(?:what(?:'s|\\s+is|\\s+are)?(?:\\s+(?:in|inside))?"
+            + "|tell me (?:about|what is in)|describe|explain|summari[sz]e|about)\\s+(?:the\\s+)?(?:file\\s+|folder\\s+)?"
+            + "[\"']?((?:[^\"]*[\\\\/][^\"]*)|(?:[^\"\\\\/]*\\.[A-Za-z0-9]{1,8}))[\"']?$", Pattern.CASE_INSENSITIVE);
+    /* A folder to be made: "make a folder called tools on the desktop", "create a new folder in Documents". */
+    private static final Pattern NEW_FOLDER = Pattern.compile("^(?:make|create|add)\\s+(?:me\\s+)?(?:an?\\s+|the\\s+)?"
+            + "(?:new\\s+)?(?:folder|directory)(?:\\s+(?:called|named)?\\s*[\"']?(?!(?:on|in|inside|into|under)\\s)"
+            + "(.+?)[\"']?)?(?:\\s+(?:on|in|inside|into|under)\\s+(?:the\\s+|my\\s+)?(.+?))?[.\\s]*$",
+            Pattern.CASE_INSENSITIVE);
     private static final String SCREENSHOT = "screenshot";
     private static final String HELP_WORD = "help";
     /* What comes before a folder: "move them to Pictures", "put them in Pictures". */
@@ -51,12 +78,20 @@ public final class AutopilotIntents {
         DARK_OFF,
         /** Move the screenshots from the Desktop and Downloads into a folder; its argument is the folder. */
         MOVE_SCREENSHOTS,
+        /** Make a folder; its argument is where, a slash, and what it is called, either of them empty when unsaid. */
+        MAKE_FOLDER,
         /** Say how much room is left on the disk. */
         FREE_SPACE,
         /** Say what the computer is: its processor, its memory and its neural processor. */
         ABOUT_PC,
+        /** Say what a file is, or a folder; its argument is where it is, or its name alone. */
+        ABOUT_FILE,
+        /** Say what hour and what day it is in the world. */
+        TIME,
         /** Open a program; its argument is the program's name as it was asked for. */
         OPEN,
+        /** Install a program from the network, once told yes; its argument is the program's name as asked for. */
+        INSTALL,
         /** Say what it can do, when it found nothing it can. */
         HELP
     }
@@ -67,14 +102,32 @@ public final class AutopilotIntents {
 
     /** Everything that request asks for, in the order it asks; what it can do, said, when it asks for nothing known. */
     public static List<Intent> parse(final String request) {
-        final String said = request.toLowerCase(Locale.ROOT).trim();
+        // Where a file is may hold any word there is, so one asked about is asked about alone.
+        final Matcher file = OF_A_FILE.matcher(plainly(request));
+        if (file.matches()) {
+            return List.of(new Intent(Kind.ABOUT_FILE, file.group(1).trim().replace('\\', '/')));
+        }
+        final List<Intent> byName = new ArrayList<>();
+        final StringBuilder rest = new StringBuilder();
+        for (final String clause : CLAUSES.split(plainly(request))) {
+            // What a folder or a program is called is read for nothing else: "open Memory" asks nothing of the memory.
+            final Intent folder = folderAsked(plainly(clause));
+            final Intent named = folder == null ? programAsked(plainly(clause)) : folder;
+            if (named == null) {
+                rest.append(rest.isEmpty() ? "" : " and ").append(clause);
+            } else {
+                byName.add(named);
+            }
+        }
+        final String asked = rest.toString();
+        final String said = asked.toLowerCase(Locale.ROOT).trim();
         final List<Intent> found = new ArrayList<>();
         final Kind mode = modeAsked(said);
         if (mode != null) {
             found.add(new Intent(mode, ""));
         }
         if (said.contains(SCREENSHOT)) {
-            found.add(new Intent(Kind.MOVE_SCREENSHOTS, folderAfterTo(request)));
+            found.add(new Intent(Kind.MOVE_SCREENSHOTS, folderAfterTo(asked)));
         }
         if (containsAny(said, SPACE_WORDS)) {
             found.add(new Intent(Kind.FREE_SPACE, ""));
@@ -82,12 +135,10 @@ public final class AutopilotIntents {
         if (containsAny(said, PC_WORDS)) {
             found.add(new Intent(Kind.ABOUT_PC, ""));
         }
-        for (final String open : OPEN_WORDS) {
-            if (said.startsWith(open)) {
-                found.add(new Intent(Kind.OPEN, request.trim().substring(open.length()).trim()));
-                break;
-            }
+        if (containsAny(said, TIME_WORDS)) {
+            found.add(new Intent(Kind.TIME, ""));
         }
+        found.addAll(byName);
         if (found.isEmpty()) {
             found.add(new Intent(Kind.HELP, ""));
         }
@@ -118,6 +169,39 @@ public final class AutopilotIntents {
             folder = folder.substring(0, folder.length() - 1);
         }
         return folder;
+    }
+
+    /* The request without what is only said to be civil. */
+    private static String plainly(final String request) {
+        return CIVIL_AFTER.matcher(CIVIL_BEFORE.matcher(request.trim()).replaceFirst("")).replaceFirst("");
+    }
+
+    /* The folder a part of a request asks to be made, or null when it asks for none. */
+    @Nullable
+    private static Intent folderAsked(final String clause) {
+        final Matcher asked = NEW_FOLDER.matcher(clause);
+        if (!asked.matches()) {
+            return null;
+        }
+        final String name = asked.group(1) == null ? "" : asked.group(1).trim();
+        final String where = asked.group(2) == null ? "" : asked.group(2).trim().replace('\\', '/');
+        return new Intent(Kind.MAKE_FOLDER, where + "/" + name);
+    }
+
+    /* The program a part of a request asks to be opened or installed, or null when it asks for something else. */
+    @Nullable
+    private static Intent programAsked(final String clause) {
+        final String said = clause.toLowerCase(Locale.ROOT);
+        for (final Kind kind : List.of(Kind.OPEN, Kind.INSTALL)) {
+            for (final String word : kind == Kind.OPEN ? OPEN_WORDS : INSTALL_WORDS) {
+                // "Start dark mode" is about the mode, and is read with the rest.
+                if (said.startsWith(word) && modeAsked(said) == null) {
+                    return new Intent(kind, ROUND_A_NAME.matcher(clause.substring(word.length()).trim())
+                            .replaceAll("").trim());
+                }
+            }
+        }
+        return null;
     }
 
     /* Where what follows the last of those words in a request starts, or -1 when it has none of them. */

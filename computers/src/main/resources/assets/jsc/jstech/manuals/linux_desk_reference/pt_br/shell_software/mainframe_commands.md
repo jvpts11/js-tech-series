@@ -19,6 +19,7 @@ Table: Onde cada comando existe
 | `gateway` | Num computador com portas, para os Gateways de Rede ligados nele |
 | `borderlink` | Num Computador Gateway WAN com o Nouvell BorderLink |
 | `msgsvc` | Num servidor que roda o Serviço de Mensagens |
+| `miningpool`, `stakingpool` | Num servidor que roda aquele pool |
 
 O Mainframe é o computador que coordena a rede ([](jsc:mainframes)). Os comandos dele só existem enquanto ele está em uma.
 
@@ -102,6 +103,30 @@ O msgsvc cuida das conversas que o Serviço de Mensagens guarda, no prompt do se
 
 ```command
 id: jsc:command/linux/msgsvc
+```
+
+## Os pools de um servidor
+
+Um servidor que roda um Mining Pool ou um Staking Pool é cuidado pelo próprio prompt, então não precisa de área de trabalho ([](jsc:mining_pools), [](jsc:staking)). miningpool sozinho diz como o pool está: a taxa de hash, os mineradores, os blocos e quem está pedindo para entrar. Com uma palavra depois, ele muda o pool.
+
+Table: As palavras do miningpool
+
+| Digite | O que ele faz |
+| --- | --- |
+| `miningpool fee 2` | Coloca a taxa em 2 por cento de cada bloco. |
+| `miningpool owner <endereço>` | Paga a taxa para esse endereço. |
+| `miningpool name <nome>` | Dá outro nome ao pool. |
+| `miningpool open`, `miningpool closed` | Deixa qualquer um entrar, ou só quem você aceitar. |
+| `miningpool accept <minerador>`, `miningpool refuse <minerador>` | Responde a um minerador que pediu para entrar. |
+
+O stakingpool aceita status, fee, owner e name, do mesmo jeito.
+
+```command
+id: jsc:command/linux/miningpool
+```
+
+```command
+id: jsc:command/linux/stakingpool
 ```
 
 ## Se algo der errado

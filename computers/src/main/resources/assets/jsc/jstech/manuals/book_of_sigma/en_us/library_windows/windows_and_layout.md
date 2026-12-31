@@ -68,8 +68,32 @@ Table: Window members
 | `Window.Close()` | Closes the window. |
 | `Window.Add(widget, x, y, width, height)` | Places a widget at an exact place in the window. |
 | `Window.OnClose` | The event that runs when the window closes. |
+| `Window.RoomWidth, Window.RoomHeight` | How much room there is inside the window as it stands now. Version 3. |
+| `Window.OnResize` | The event that runs when the player pulls the window to another size. Version 3. |
+| `Window.OnKey(method)` | Runs the method with each key pressed in the window, by its number. Version 3. |
+| `Window.IsDown(key)` | Yes or no: is that key held down now? Version 3. |
 
 An event runs a method of yours when something happens. You add the method with +=, as press.OnClick += Pressed; does ([](jsc:sigma_delegates_events)).
+
+## Keys in a window
+
+OnKey hands your method the number of each key: a letter's own code, or one of the names in Keys, such as Keys.Left ([](jsc:system_screen_library)). It takes the method in brackets, not with +=.
+
+```listing
+window.OnKey(Pressed);
+
+void Pressed(int key) {
+    if (key == Keys.Left) { x = x - 1; }
+}
+```
+
+For a game, where a key held down should go on working, ask Window.IsDown at every tick instead. A box of text that has the keyboard keeps the keys for itself. [[Esc]] and the keys pressed with [[Ctrl]] or [[Alt]] stay with the desktop, and never reach the program.
+
+## A window and its room
+
+A screen may have less room than you asked for: a desktop is about 512 by 280 at its usual size, and a player can make a window smaller. A window that is taller than the desktop opens as tall as it can, and scrolls. A program that would rather fit in reads Window.RoomWidth and Window.RoomHeight, and does it again at OnResize.
+
+When an error stops a program, its window stays open and says so, with the error, in the words of the computer's own system. The button on it closes the window.
 
 ## Rows and columns
 

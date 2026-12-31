@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
 import dev.jstech.computers.os.edit.project.SolutionFile;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
@@ -58,8 +59,9 @@ final class VirtualStudioWizard {
     /** The system's file window, for choosing where the solution goes. */
     private final FileDialog dialog;
     private final Supplier<OsSkin> skin;
-    private final Popup templates = new Popup(GameText.resolve(VirtualStudioTexts.CREATE_PROJECT), 302, 172)
-            .setLayouter(this::layoutTemplates);
+    /* Both pages are one box: the same size, so Next and Create stand in one place, and up until it is answered. */
+    private final Popup templates = new Popup(GameText.resolve(VirtualStudioTexts.CREATE_PROJECT), PAGE_W, PAGE_H)
+            .setLayouter(this::layoutTemplates).setCloseOnOutsideClick(false);
     private final TextField templateSearch = new TextField(32);
     private final ListView<ProjectTemplate.Offer> templateList;
     private final ScrollBar templateBar;
@@ -69,8 +71,9 @@ final class VirtualStudioWizard {
     private final Button templatePlatform;
     private final Button templateNext;
     private final Button templateBack;
-    private final Popup configure = new Popup(GameText.resolve(VirtualStudioTexts.CONFIGURE_TITLE), 240, 124)
-            .setLayouter(this::layoutConfigure);
+    private final Label templateMore;
+    private final Popup configure = new Popup(GameText.resolve(VirtualStudioTexts.CONFIGURE_TITLE), PAGE_W, PAGE_H)
+            .setLayouter(this::layoutConfigure).setCloseOnOutsideClick(false);
     private final TextField projectName = new TextField(32);
     private final TextField locationField = new TextField(64);
     private final Button browse;
@@ -86,6 +89,9 @@ final class VirtualStudioWizard {
     /** Where the wizard puts the solution: the machine's program folder until the player picks another. */
     private String location = CodeWorkspace.HOME;
 
+    /* How big the wizard is, on either of its pages. */
+    private static final int PAGE_W = 302;
+    private static final int PAGE_H = 172;
     /** A template row: its title, what it is, and its tags, one under the other. */
     private static final int TEMPLATE_ROW_H = 28;
     private static final int RECENT_ROW_H = 19;
@@ -131,6 +137,7 @@ final class VirtualStudioWizard {
         this.templateBack.setEnabled(false);
         this.templateNext = this.templates.add(new Button(GameText.resolve(VirtualStudioTexts.NEXT), this::toConfigure)
                 .setPrimary(true));
+        this.templateMore = this.templates.add(new Label(VirtualStudioWizard::moreShapes, Label.Tone.DIM));
         this.templates.add(new Button(GameText.resolve(StudioTexts.CANCEL), this.templates::close));
         // The second page: the template chosen, the names, and where it all goes.
         this.configure.add(new Label(() -> GameText.resolve(this.chosen.title())));
@@ -243,8 +250,8 @@ final class VirtualStudioWizard {
     private static FileIcons.Kind iconOf(final ProjectTemplate template) {
         return switch (template) {
             case CONSOLE_APP -> FileIcons.Kind.PROGRAM;
-            case DESKTOP_APP -> FileIcons.Kind.EXE;
-            case SCRIPT, SERVICE -> FileIcons.Kind.SOURCE;
+            case DESKTOP_APP, GAME -> FileIcons.Kind.EXE;
+            case SCRIPT, SERVICE, HTTP_SERVICE -> FileIcons.Kind.SOURCE;
             case CLASS_LIBRARY -> FileIcons.Kind.BUNDLE;
             case PACKAGE -> FileIcons.Kind.PKG;
             case OPERATING_SYSTEM -> FileIcons.Kind.BIN;
@@ -268,12 +275,24 @@ final class VirtualStudioWizard {
                 textX, y + 10, ctx.skin().dim());
     }
 
+    private static boolean installed(final ProjectTemplate.Offer template) {
+        final String workload = template.template().workload();
+        return workload.isEmpty() || ActiveDesktop.hasPart(ProgramParts.VIRTUAL_STUDIO, workload);
+    }
+
+    /* What the foot of the list says when the studio was set up without some kind of work, which has more shapes. */
+    private static String moreShapes() {
+        return ProjectTemplate.Offer.all().stream().allMatch(VirtualStudioWizard::installed) ? ""
+                : GameText.resolve(VirtualStudioTexts.MORE_SHAPES);
+    }
+
     /** The templates that fit what was typed and the three filters, each in every language it comes in. */
     private List<ProjectTemplate.Offer> matchingTemplates() {
         final List<ProjectTemplate.Offer> out = new ArrayList<>();
         final String typed = this.templateSearch.edit().toLowerCase(Locale.ROOT).trim();
         for (final ProjectTemplate.Offer template : ProjectTemplate.Offer.all()) {
-            if (!template.template().isKind(this.kindFilter)) {
+            // The shapes of a kind of work the studio was set up without are not there.
+            if (!installed(template) || !template.template().isKind(this.kindFilter)) {
                 continue;
             }
             if (!this.languageFilter.isEmpty() && !template.tags().contains(this.languageFilter)) {
@@ -515,6 +534,7 @@ final class VirtualStudioWizard {
         this.templateBar.setBounds(rx + rw - SCROLL_W, y, SCROLL_W, bottom - y);
         final int by = p.bottom() - 14;
         c.get(c.size() - 1).setBounds(x, by, 40, 11);
+        this.templateMore.setBounds(x + 46, by + 2, p.right() - 86 - x - 46, 9);
         this.templateBack.setBounds(p.right() - 82, by, 36, 11);
         this.templateNext.setBounds(p.right() - 42, by, 38, 11);
     }
@@ -550,7 +570,8 @@ final class VirtualStudioWizard {
 
     /** The templates used lately on this machine, for the wizard's left pane. */
     private List<ProjectTemplate.Offer> recentTemplates() {
-        return new ArrayList<>(RECENT_TEMPLATES.getOrDefault(this.host, new ArrayDeque<>()));
+        return RECENT_TEMPLATES.getOrDefault(this.host, new ArrayDeque<>()).stream()
+                .filter(VirtualStudioWizard::installed).toList();
     }
 
     private void pickRecent(final int index) {

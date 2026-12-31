@@ -1,10 +1,9 @@
 {
   "bandInk": "#FFFFFFFF",
   "border": "#FF000000",
-  "hoverInk": "#FFFFFFFF",
   "light": "#FFFFFFFF",
+  "litInk": "#FFFFFFFF",
   "powerMark": "#FFC03030",
   "powerStem": "#FFFFFFFF",
-  "ruleDark": "#FF808080",
-  "ruleLight": "#FFFFFFFF"
+  "shade": "#FF808080"
 }

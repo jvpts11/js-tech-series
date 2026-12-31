@@ -370,6 +370,31 @@ public final class MirrorServerApp implements IDesktopApp {
         this.skin = osSkin;
     }
 
+    /** The repository open and where it is read, and the dialogs up over it. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.text("repository", () -> this.open, told -> {
+            if (told.isEmpty()) {
+                this.open = "";
+            } else {
+                this.openRepository(told);
+            }
+        })
+                .number("section", () -> this.sectionAt, told -> this.sectionAt = Math.max(0, told))
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told))
+                .number("missing", () -> this.missingScroll, told -> this.missingScroll = Math.max(0, told))
+                .number("into", () -> this.intoAt,
+                        told -> this.intoAt = Math.floorMod(told, MirrorRepositories.ALL.size()))
+                .on("drive", () -> this.drive, told -> this.drive = told)
+                .number("computer", () -> this.computerAt, told -> this.computerAt = Math.max(0, told))
+                .on("others_sync", () -> this.othersMaySync, told -> this.othersMaySync = told)
+                .dialog("new", this.newRepository)
+                .dialog("restore", this.restore)
+                .dialog("upload", this.upload)
+                .dialog("sync", this.syncFrom)
+                .panel("page", this.root);
+    }
+
     @Override
     public void onClosed() {
         OPEN.remove(this);
@@ -649,15 +674,18 @@ public final class MirrorServerApp implements IDesktopApp {
         final MirrorPayload.Tape tape = v.tape();
         Draw.text(g, font, GameText.resolve(TAPE_IN.with(tape.label(), tape.slot())), x, y, skin.text());
         y += POPUP_ROW - 4;
-        Draw.text(g, font, GameText.resolve(TAPE_HOLDS.with(tape.name(), tape.packages())), x, y, skin.dim());
+        final boolean everything = MirrorRepositories.EVERYTHING.equals(tape.repository());
+        final String name = everything ? GameText.resolve(MirrorConsoleTexts.EVERYTHING) : tape.name();
+        Draw.text(g, font, GameText.resolve(TAPE_HOLDS.with(name, tape.packages())), x, y, skin.dim());
         y += POPUP_ROW;
         int held = 0;
         for (final MirrorPayload.Repo repo : v.repositories()) {
-            if (repo.id().equals(tape.repository())) {
-                held = repo.held();
+            if (repo.id().equals(tape.repository())
+                    || everything && MirrorRepositories.ALL.stream().anyMatch(one -> one.id().equals(repo.id()))) {
+                held += repo.held();
             }
         }
-        Draw.text(g, font, GameText.resolve(TAPE_INTO.with(tape.name(), percent(held, tape.packages()))), x, y,
+        Draw.text(g, font, GameText.resolve(TAPE_INTO.with(name, percent(held, tape.packages()))), x, y,
                 skin.text());
         y += POPUP_ROW - 4;
         Draw.text(g, font, GameText.resolve(TAPE_AFTER), x, y, PALETTE.get().complete());

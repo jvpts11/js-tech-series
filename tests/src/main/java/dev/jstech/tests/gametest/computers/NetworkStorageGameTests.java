@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -23,6 +24,7 @@ import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.PartSheets;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -160,17 +162,67 @@ public final class NetworkStorageGameTests {
         }
         rackBe.getServers().setStackInSlot(0, ServerStacks.defaultServer());
         rackBe.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500)));
+        TestWorldBuilder.giveSystem(rackBe, 0);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
                     final NetworkUuid net = mainframe.networkUuid();
                     helper.assertTrue(net != null, "mainframe owns a network");
                     final NetworkStorage ns = NetworkStorage.of(helper.getLevel(), net);
+                    // The system and the share its volume keeps of itself come out of the drive's 2,000 items.
+                    final long room = ns.capacity();
+                    helper.assertTrue(room > 1_500L && room < 2_000L, "the drive less its system; got " + room);
                     final int stored = ns.insert(new ItemStack(Items.COBBLESTONE, 2_500));
-                    helper.assertTrue(stored == 2_000,
-                            "INSERT must cap at the 2,000-item disk capacity; stored " + stored);
-                    helper.assertTrue(ns.count(Items.COBBLESTONE) == 2_000,
-                            "network should hold exactly 2,000; got " + ns.count(Items.COBBLESTONE));
+                    helper.assertTrue(stored == room, "INSERT must cap at the disk's " + room + "; stored " + stored);
+                    helper.assertTrue(ns.count(Items.COBBLESTONE) == room,
+                            "network should hold exactly " + room + "; got " + ns.count(Items.COBBLESTONE));
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * A server with no system has nothing to say where a thing goes: what its drives hold from before is read and
+     * taken out, nothing new is put on them, and the INSERTs turned away are one row that says why and how often.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void serverWithNoSystem_keepsNothingNewAndGivesWhatItHolds(final GameTestHelper helper) {
+        final BlockPos rack = new BlockPos(3, 2, 2);
+        final MainframeBlockEntity mainframe = placeRunningMainframe(helper, new BlockPos(1, 2, 2));
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(rack, ComputingModule.SERVER_RACK.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
+        if (!(helper.getBlockEntity(rack) instanceof ServerRackBlockEntity rackBe)) {
+            helper.fail("no server rack");
+            return;
+        }
+        final StorageKey stone = StorageKey.of(Items.COBBLESTONE);
+        final ItemStack drive = new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500));
+        new LocalStore(List.of(drive), () -> { }).insert(stone, 100L);
+        rackBe.getServers().setStackInSlot(0, ServerStacks.defaultServer());
+        rackBe.insertDrive(0, drive);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 2, () -> {
+                    final NetworkStorage ns = NetworkStorage.of(helper.getLevel(), mainframe.networkUuid());
+                    helper.assertTrue(ns.count(Items.COBBLESTONE) == 100L, "what it holds is on the network");
+                    helper.assertTrue(ns.capacity() == ns.used(), "and it has room for no more: " + ns.capacity());
+                    helper.assertTrue(ns.insert(new ItemStack(Items.COBBLESTONE, 10)) == 0, "nothing new goes on it");
+                    helper.assertTrue(ns.select(stone, 40L, (key, amount, simulate) -> amount) == 40L,
+                            "and what is there comes out");
+                    mainframe.submitNetworkInsert(stone, 5L, "test");
+                    mainframe.submitNetworkInsert(stone, 5L, "test");
+                    mainframe.submitNetworkInsert(stone, 5L, "test");
+                })
+                .thenWaitUntil(() -> {
+                    final List<OperationRecord> refused = mainframe.recentOperations().stream()
+                            .filter(row -> row.status() == OperationRecord.STATUS_FAILED).toList();
+                    helper.assertTrue(refused.size() == 1, "one row for the three, not " + refused.size());
+                    helper.assertTrue(refused.getFirst().cause().key().startsWith("jsc.operation.failure.no_system")
+                            && refused.getFirst().cause().arguments().getLast().equals("3"),
+                            "which says why and how often: " + refused.getFirst().cause());
+                })
+                .thenExecute(() -> TestWorldBuilder.giveSystem(rackBe, 0))
+                .thenExecuteAfter(2, () -> helper.assertTrue(NetworkStorage.of(helper.getLevel(),
+                        mainframe.networkUuid()).insert(new ItemStack(Items.COBBLESTONE, 10)) == 10,
+                        "with a system on it, it keeps what comes"))
                 .thenSucceed();
     }
 
@@ -195,20 +247,22 @@ public final class NetworkStorageGameTests {
         rackBe.getServers().setStackInSlot(0, ServerStacks.defaultServer());
         final ItemStack drive = new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500));
         rackBe.insertDrive(0, drive);
+        TestWorldBuilder.giveSystem(rackBe, 0);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
                     final NetworkStorage ns = NetworkStorage.of(helper.getLevel(), mainframe.networkUuid());
+                    final long before = ns.usedMb();
                     final long nameplate = PartSheets.disk(drive.getItem()).capacityMb();
                     helper.assertTrue(ns.capacityMb() == nameplate,
                             "the network is as big as the drive's label says; got " + ns.capacityMb()
                                     + " against " + nameplate);
-                    helper.assertTrue(ns.usedMb() == 0L, "and empty; got " + ns.usedMb());
+                    helper.assertTrue(ns.used() == 0L, "and empty; got " + ns.used());
 
                     ns.insert(new ItemStack(Items.COBBLESTONE, 960));
                     final long perItem = EraStorage.mbPerItem(PartSheets.disk(drive.getItem()).era());
-                    helper.assertTrue(ns.usedMb() == 960L * perItem,
-                            "960 items take 960 times what one costs on that drive; got " + ns.usedMb());
-                    helper.assertTrue(ns.used() == 960L && ns.capacity() == 2_000L,
+                    helper.assertTrue(ns.usedMb() - before == 960L * perItem,
+                            "960 items take 960 times what one costs on that drive; got " + (ns.usedMb() - before));
+                    helper.assertTrue(ns.used() == 960L && ns.capacity() > 1_500L && ns.capacity() < 2_000L,
                             "while the item count stays a count; got " + ns.used() + " of " + ns.capacity());
                 })
                 .thenSucceed();

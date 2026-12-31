@@ -89,7 +89,8 @@ final class PackageRun implements ITtyProcess, IPlayedOnce {
 
     @Override
     public boolean over() {
-        return this.tool == null && this.left.isEmpty();
+        // The last package is still being set up after it has begun: the manager is not done until it is.
+        return this.tool == null && this.left.isEmpty() && !this.computer.settingUp();
     }
 
     /* Lets go of what the package at hand left running once it is over, so the next can begin. */

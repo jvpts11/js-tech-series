@@ -356,7 +356,7 @@ final class StandardFace implements ISetupFace {
         c.fill(0, 238, W, 18, u.well());
         final String warning = setup.warning();
         if (!warning.isEmpty()) {
-            c.text(warning, 10, 243, W - 20, u.gold());
+            c.footer(warning, 10, 243, W - 20, u.gold());
             return;
         }
         SetupPaint.keys(c, setup, 243, 94, List.of(

@@ -64,7 +64,7 @@ class PackedListingTest {
 
     @Test
     void opened_ofOneThatWouldFillTheMemory_isEmpty() {
-        final String most = "a".repeat(1 << 20);
+        final String most = "a".repeat(1 << 23);
 
         assertEquals(most, PackedListing.opened(PackedListing.packed(most)));
         assertEquals("", PackedListing.opened(PackedListing.packed(most + "a")), "a byte more than a listing may be");

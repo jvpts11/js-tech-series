@@ -291,7 +291,8 @@ a tick through J's Core's converters):
 | Air Separation Unit | 10 | 3 | Ceramic Kiln | 20 | 3 |
 | Siemens Reactor | 60 | 5 | Coil Winder | 4 | 0.5 |
 | Optical Polisher | 10 | 1 | Display Line | 30 | 3 |
-| Prebuilder | 10 | 1 | Preinstaller | 10, + 1 for every 100 MB written | 1 |
+| Prebuilder | 2, + 0.5 for every part | 1 | Preinstaller | 10, + 1 for every 100 MB written | 1 |
+| Large Prebuilder | 2, + 0.5 for every part | 3 | Large Preinstaller | 14, + 1 for every 100 MB written | 3 |
 | Hybrid Bonder | 20 | 4 | Fibre Draw Tower | 20 | 5 |
 
 The Coke Oven needs no energy: it burns part of its own coal, as a real one does. The Advanced's extreme ultraviolet
@@ -486,12 +487,13 @@ assembling a computer by hand works as it does today.
   self-test). Placed, it is the assembled computer, switched off and owing its first self-test.
 - It shows its work: the computer's own case rises on its lift with its open side to the front, the mod's own parts
   stand on two trays, and two robot arms take turns putting them, one at a time, into the seats where the computer
-  draws them; done, the computer comes down and leaves on the right (about 10 seconds a computer, an estimate). Its
+  draws them; done, the computer comes down and leaves on the right (about half a second a part, an estimate). Its
   blocks are the Case Lift, two Robot Arms and the Parts Tray, with its terminal.
 - It builds every computer that is one block: the Personal Computer, the Crafting Computer, the Cluster Management
-  Computer, the small computers to come, and every rack server chassis. The Mainframe and the other big blocks are
-  assembled where they stand. A rack server is built before the player's eyes too: its chassis lies open on the table,
-  and the arms bring its board, its processors, its memory, its cards, its supply and its disks to their places.
+  Computer, the small computers to come, and every rack server chassis. The machines of several blocks are the Large
+  Prebuilder's, or are assembled by hand where they stand. A rack server is built before the player's eyes too: its
+  chassis lies open on the table, and the arms bring its board, its processors, its memory, its cards, its supply and
+  its disks to their places.
 - What a case has no room for, such as a memory module more than its board takes, stays among the inputs for the next
   computer and stops nothing; a part no rule of the case takes is refused, and it says why.
 - It takes the Crafting Interface, so the network orders computers like any other craft. Its window is the machine
@@ -522,6 +524,31 @@ because the first computer already needs it.
 - It takes the Crafting Interface, so the network prepares machines on its own.
 - Motherboards from the creative tab, from loot and from trades already carry their firmware.
 
+### The Large Prebuilder and the Large Preinstaller
+
+The same two for the machines of several blocks, of the Vintage too, since a Mainframe exists from then on. Each is a
+7x5x6 multiblock whose middle is left open: the machine it works on rolls out there from the housing at its back, on a
+pallet as wide as the machine.
+
+- **The Large Prebuilder** builds a Mainframe, a Subframe with both its supplies, a WAN Gateway, a Floor Server with
+  its drives, and the Mainframe's modules that hold parts (Storage, Card Expansion and Memory Expansion), each by the
+  rules of its own window and of every era. Its 16 slots of parts take up to eight of one part each, as many as a
+  Mainframe has banks of memory.
+- What comes out is **one item, the machine with its parts inside**, listed in its tooltip. Placed, it stands
+  assembled, switched off and owing its first self-test. Broken, a machine of several blocks still gives its cabinet
+  and its parts apart: only a machine's work puts them in one item.
+- Its two arms are the small one's at twice the size. They bring the parts from the kitting tables one at a time,
+  sticks of memory two at a time, and what does not fit on the tables is brought up as they empty. A lamp of the sign
+  over the shutter comes on for each share of the parts that is in, and a scanner passes over the finished machine
+  before it rolls back.
+- **The Large Preinstaller** takes a Mainframe, a Subframe or a WAN Gateway with its parts inside and writes its
+  firmware, its system and its programs from the media in its eight slots, by the same rules as the small one. A head
+  comes down from a bridge and plugs into the machine; a lift brings the disc from the shelves to the reader; the
+  console names the machine and shows the three bars and which disks have been written.
+- Their blocks are the Gantry Beam, two Heavy Robot Arms, the Kitting Tables, the Assembly Rails, the Chassis Docks and
+  the Scanner Bar; and the Media Library, the Disc Lifts, the Plug Head, the Console Towers and the same Chassis Docks.
+- Both take the Crafting Interface, so the network orders whole Mainframes.
+
 ### Abandoned buildings
 
 Twenty-one kinds of building lie abandoned across the Overworld, on land. Each is of one of the eras that building may
@@ -533,8 +560,11 @@ batteries are charged again. The bank stands with no cable to it in sight: the b
 ruins, with their loot in chests and inside the broken machines (parts in the cases, boxed software on the shelves,
 media, cables, whole computers, manuals).
 
-The spacing is the average distance, in chunks, between two buildings of the same kind (estimates); all of them
-together give about one building every 190 blocks, most of them the small common ones.
+The spacing is the side, in chunks, of the squares the world is cut into for each kind (estimates), each square with a
+place for one building at the most. The sea has none, and on land from half to three quarters of the squares do: the
+rest have no ground level enough near their place, or a larger building or a village beside it, which a building keeps
+clear of. The hyperscale campus, which asks for the most level ground, stands in about a quarter of them. All of
+them together give about one building every 230 blocks of land, most of them the small common ones.
 
 | Building | Eras | Spacing | What is there |
 | --- | --- | ---: | --- |
@@ -686,7 +716,7 @@ networked_village_chance = 0.1           # the share of the villages built round
 
 [structures.datacenter]                  # one table per building
 enabled = true
-spacing = 112                            # chunks between two of them, on average
+spacing = 112                            # one place for it in each square of this many chunks a side
 eras = ["legacy", "transition", "standard", "advanced"]
 ```
 

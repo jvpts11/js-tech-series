@@ -7,51 +7,41 @@
  */
 package dev.jstech.computers.client.os;
 
-import dev.jstech.computers.gui.layout.RemoteTabLayout;
-import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
-import dev.jstech.core.client.gui.component.Button;
-import dev.jstech.core.client.gui.component.Checkbox;
-import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.TextField;
-import dev.jstech.core.client.gui.component.Texts;
-import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * System Properties' Remote tab (computers/docs/design/programs.md): whether the computer takes remote connections,
- * who may connect, whether its screen is shared over VNC, and who is on it now. Nothing is written until OK, as in the
- * real dialog; Cancel leaves it as it was.
+ * who may connect, whether its screen is shared over VNC, and who is on it now. Nothing is written until OK or Apply,
+ * as in the real dialog; Cancel leaves it as it was.
  */
 @TextHolder
 final class RemoteTabPage {
 
-    private final IHostAddress host;
-    private final Runnable close;
-    private final TextField users = new TextField(RemotePayload.MOST_TEXT);
+    private final MachineSettings machine;
+    /** How the computer stood when the tab was last filled from it. */
     @Nullable
     private RemotePayload.Access access;
+    /** The field the names are typed in, once it was drawn. */
+    @Nullable
+    private TextField users;
+    /** The names as the computer told them, or as they were last typed. */
+    private String names = "";
     private boolean allow;
     private boolean vnc;
     private boolean onlyThese;
-    /* Whether OK was pressed with only some users chosen and none of them named, which the page says. */
+    /** Whether OK was pressed with only some users chosen and none of them named, which the page says. */
     private boolean unnamed;
-    /* Once the player changes anything, an answer arriving later does not undo it. */
+    /** Once the player changes anything, an answer arriving later does not undo it. */
     private boolean edited;
-    private int left;
-    private int top;
-    private int width;
 
     static final TextKey REMOTE_TITLE = TextKey.of("jsc.system_properties.remote.title", "Remote Desktop");
     static final TextKey ALLOW = TextKey.of("jsc.system_properties.remote.allow",
@@ -64,141 +54,106 @@ final class RemoteTabPage {
     static final TextKey ANYONE_HERE = TextKey.of("jsc.system_properties.remote.anyone_here",
             "Anyone on its network");
     static final TextKey ANYONE_SUB = TextKey.of("jsc.system_properties.remote.anyone_sub",
-            "and its federated networks, by port 3389");
+            "The networks federated with it count too, by port 3389.");
+    static final TextKey ONLY = TextKey.of("jsc.system_properties.remote.only", "Only these users:");
     static final TextKey ONLY_SUB = TextKey.of("jsc.system_properties.remote.only_sub",
-            "only these users, by name, with commas between");
+            "names, with commas between");
     static final TextKey NO_NAMES = TextKey.of("jsc.system_properties.remote.no_names",
             "Type at least one name, or choose Anyone.");
     static final TextKey VNC_TITLE = TextKey.of("jsc.system_properties.remote.vnc_title", "Screen sharing (VNC)");
-    static final TextKey VNC = TextKey.of("jsc.system_properties.remote.vnc",
-            "Share this screen: both see and use the same screen");
+    static final TextKey VNC = TextKey.of("jsc.system_properties.remote.vnc", "Share this screen");
+    static final TextKey VNC_TOLD = TextKey.of("jsc.system_properties.remote.vnc_told",
+            "Both see and use the same screen.");
     static final TextKey NOW_NONE = TextKey.of("jsc.system_properties.remote.now_none", "Now: no one is connected");
     static final TextKey NOW_ONE = TextKey.of("jsc.system_properties.remote.now_one",
             "Now: 1 session, %s from %s since %s");
     static final TextKey NOW_MANY = TextKey.of("jsc.system_properties.remote.now_many",
             "Now: %s sessions, the first %s from %s since %s");
-    static final TextKey OK = TextKey.of("jsc.system_properties.remote.ok", "OK");
-    static final TextKey CANCEL = TextKey.of("jsc.system_properties.remote.cancel", "Cancel");
 
-    RemoteTabPage(final IHostAddress host, final Runnable close) {
-        this.host = host;
-        this.close = close;
-        users.setOnEdit(() -> {
-            edited = true;
-            onlyThese = true;
-            unnamed = false;
+    RemoteTabPage(final MachineSettings machine) {
+        this.machine = machine;
+    }
+
+    /** Whether something was changed that OK or Apply would write. */
+    boolean edited() {
+        return this.edited || this.users != null && !this.users.edit().equals(this.names);
+    }
+
+    /** Fills the tab's page. */
+    void draw(final SettingsPage page) {
+        this.machine.askAccess();
+        this.take(this.machine.access());
+        page.head(PagePen.say(REMOTE_TITLE));
+        page.flip("remote.allow", PagePen.say(ALLOW), PagePen.say(HINT), this.allow, on -> {
+            this.allow = on;
+            this.edited = true;
         });
-    }
-
-    /** Asks the computer how it stands. */
-    void ask() {
-        PacketDistributor.sendToServer(new RemotePayload.AccessAsk(host));
-    }
-
-    /** How the computer stands, as it answered. */
-    void accept(final RemotePayload.Access payload) {
-        if (!payload.host().equals(host)) {
-            return;
+        page.space(4);
+        final String network = this.access == null || this.access.network().isEmpty() ? PagePen.say(ANYONE_HERE)
+                : PagePen.say(ANYONE.with(this.access.network()));
+        page.pick("remote.who", PagePen.say(WHO), null, List.of(network, PagePen.say(ONLY)), this.onlyThese ? 1 : 0,
+                to -> {
+                    this.onlyThese = to == 1;
+                    this.unnamed = false;
+                    this.edited = true;
+                });
+        this.users = page.field("remote.users", "", this.names, PagePen.say(ONLY_SUB), RemotePayload.MOST_TEXT,
+                this.onlyThese, typed -> {
+                    this.names = typed;
+                    this.unnamed = false;
+                    this.edited = true;
+                });
+        if (this.unnamed) {
+            page.say(PagePen.say(NO_NAMES));
+        } else if (!this.onlyThese) {
+            page.note(PagePen.say(ANYONE_SUB));
         }
-        this.access = payload;
-        if (!edited) {
-            allow = payload.allow();
-            vnc = payload.vnc();
-            onlyThese = !payload.users().isEmpty();
-            users.sync(String.join(", ", payload.users()));
-        }
+        page.space(5);
+        page.head(PagePen.say(VNC_TITLE));
+        page.flip("remote.vnc", PagePen.say(VNC), PagePen.say(VNC_TOLD), this.vnc, on -> {
+            this.vnc = on;
+            this.edited = true;
+        });
+        page.space(4);
+        page.say(this.now());
     }
 
-    /** Whether the computer's answer has come, for the client tests. */
-    boolean answered() {
-        return access != null;
-    }
-
-    /** Puts the tab's boxes, field and buttons on {@code page}, laid out from {@code (x, y)}. */
-    void build(final Panel page, final int x, final int y, final int w, final int h) {
-        page.add(new Checkbox(() -> GameText.resolve(ALLOW), () -> allow, () -> {
-            allow = !allow;
-            edited = true;
-        })).setBoxSize(RemoteTabLayout.CHECK).setBounds(x, y + RemoteTabLayout.ALLOW_Y, w, RemoteTabLayout.CHECK);
-        page.add(users).setBounds(x + RemoteTabLayout.FIELD_X + 8, y + RemoteTabLayout.ONLY_Y + 1,
-                w - RemoteTabLayout.FIELD_X - 12, RemoteTabLayout.FIELD_H);
-        page.add(new Checkbox(() -> GameText.resolve(VNC), () -> vnc, () -> {
-            vnc = !vnc;
-            edited = true;
-        })).setBoxSize(RemoteTabLayout.CHECK).setBounds(x, y + RemoteTabLayout.VNC_Y, w, RemoteTabLayout.CHECK);
-        page.add(new Button(GameText.resolve(OK), this::confirm).setPrimary(true)).setBounds(
-                x + RemoteTabLayout.buttonX(w, 1), y + RemoteTabLayout.buttonY(h), RemoteTabLayout.BUTTON_W,
-                RemoteTabLayout.BUTTON_H);
-        page.add(new Button(GameText.resolve(CANCEL), close)).setBounds(x + RemoteTabLayout.buttonX(w, 0),
-                y + RemoteTabLayout.buttonY(h), RemoteTabLayout.BUTTON_W, RemoteTabLayout.BUTTON_H);
-    }
-
-    /** Draws the tab's words and its two rows of who may connect. */
-    void draw(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y, final int w) {
-        this.left = x;
-        this.top = y;
-        this.width = w;
-        title(g, font, skin, GameText.resolve(REMOTE_TITLE), x, y, w);
-        final List<FormattedCharSequence> hint = font.split(GameText.component(HINT), w - 14);
-        for (int line = 0; line < hint.size() && line < RemoteTabLayout.HINT_LINES; line++) {
-            Draw.text(g, font, hint.get(line), x + 14, y + RemoteTabLayout.HINT_Y + line * RemoteTabLayout.LINE,
-                    skin.dim());
-        }
-        Draw.text(g, font, GameText.resolve(WHO), x, y + RemoteTabLayout.WHO_Y, skin.text());
-        final String network = access == null || access.network().isEmpty() ? GameText.resolve(ANYONE_HERE)
-                : GameText.resolve(ANYONE.with(access.network()));
-        row(g, skin, x, y + RemoteTabLayout.ROW_Y, w, RemoteTabLayout.ROW_H, !onlyThese);
-        Draw.text(g, font, Texts.clip(font, network, w - 8), x + 4, y + RemoteTabLayout.ROW_Y + 2, skin.text());
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(ANYONE_SUB), w - 8), x + 4,
-                y + RemoteTabLayout.ROW_Y + 11, skin.dim());
-        row(g, skin, x, y + RemoteTabLayout.ONLY_Y, w, RemoteTabLayout.ONLY_H, onlyThese);
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(unnamed ? NO_NAMES : ONLY_SUB), w - 12),
-                x + RemoteTabLayout.FIELD_X + 8, y + RemoteTabLayout.ONLY_Y + 2 + RemoteTabLayout.FIELD_H,
-                unnamed ? skin.text() : skin.dim());
-        title(g, font, skin, GameText.resolve(VNC_TITLE), x, y + RemoteTabLayout.VNC_TITLE_Y, w);
-        Draw.text(g, font, Texts.clip(font, now(), w), x, y + RemoteTabLayout.NOW_Y, skin.accent());
-    }
-
-    /** A click on the page: on a row of who may connect, that row is chosen. */
-    void click(final double mouseX, final double mouseY) {
-        if (mouseX < left || mouseX >= left + width) {
-            return;
-        }
-        if (mouseY >= top + RemoteTabLayout.ROW_Y && mouseY < top + RemoteTabLayout.ROW_Y + RemoteTabLayout.ROW_H) {
-            onlyThese = false;
-            unnamed = false;
-            edited = true;
-        } else if (mouseY >= top + RemoteTabLayout.ONLY_Y
-                && mouseY < top + RemoteTabLayout.ONLY_Y + RemoteTabLayout.ONLY_H) {
-            onlyThese = true;
-            edited = true;
-        }
-    }
-
-    /** Ticks Allow and OKs, for the client tests. */
-    void allowAndConfirm() {
-        allow = true;
-        edited = true;
-        confirm();
-    }
-
-    /*
-     * OK: written to the computer, then the window closes. With only some users chosen and none named the window stays
-     * and says so: a computer told of no names lets in anyone, which is the other choice.
+    /**
+     * Writes what was chosen to the computer; whether it could. With only some users chosen and none named it says so
+     * and writes nothing: a computer told of no names lets in anyone, which is the other choice.
      */
-    private void confirm() {
-        if (onlyThese && names().isEmpty()) {
-            unnamed = true;
-            return;
+    boolean write() {
+        final List<String> named = this.named();
+        if (this.onlyThese && named.isEmpty()) {
+            this.unnamed = true;
+            return false;
         }
-        PacketDistributor.sendToServer(new RemotePayload.SetAccess(host, allow, onlyThese ? names() : List.of(), vnc));
-        close.run();
+        PacketDistributor.sendToServer(new RemotePayload.SetAccess(this.machine.host(), this.allow,
+                this.onlyThese ? named : List.of(), this.vnc));
+        this.names = String.join(", ", named);
+        this.unnamed = false;
+        this.edited = false;
+        return true;
     }
 
-    /* The names typed in the field, without blanks. */
-    private List<String> names() {
+    /** What the computer answered, kept back while the player is in the middle of changing it. */
+    private void take(@Nullable final RemotePayload.Access told) {
+        if (told == null || told.equals(this.access)) {
+            return;
+        }
+        this.access = told;
+        if (!this.edited()) {
+            this.allow = told.allow();
+            this.vnc = told.vnc();
+            this.onlyThese = !told.users().isEmpty();
+            this.names = String.join(", ", told.users());
+        }
+    }
+
+    /** The names typed, without blanks. */
+    private List<String> named() {
         final List<String> out = new ArrayList<>();
-        for (final String name : users.edit().split(",")) {
+        for (final String name : (this.users == null ? this.names : this.users.edit()).split(",")) {
             final String trimmed = name.strip();
             if (!trimmed.isEmpty() && out.size() < RemotePayload.MOST_USERS) {
                 out.add(trimmed);
@@ -207,34 +162,16 @@ final class RemoteTabPage {
         return out;
     }
 
-    /* Who is on the computer now, as the tab's last line says it. */
+    /** Who is on the computer now, as the tab's last line says it. */
     private String now() {
-        if (access == null || access.sessions().isEmpty()) {
-            return GameText.resolve(NOW_NONE);
+        if (this.access == null || this.access.sessions().isEmpty()) {
+            return PagePen.say(NOW_NONE);
         }
-        final RemotePayload.SessionLine first = access.sessions().getFirst();
+        final RemotePayload.SessionLine first = this.access.sessions().getFirst();
         final String since = String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(first.since()),
                 GameCalendar.minuteOf(first.since()));
-        return access.sessions().size() == 1 ? GameText.resolve(NOW_ONE.with(first.who(), first.from(), since))
-                : GameText.resolve(NOW_MANY.with(access.sessions().size(), first.who(), first.from(), since));
-    }
-
-    /* A section's title with a rule running after it, as the dialog groups its boxes. */
-    private static void title(final GuiGraphics g, final Font font, final OsSkin skin, final String words,
-                              final int x, final int y, final int w) {
-        Draw.text(g, font, words, x, y, skin.text());
-        final int after = x + font.width(words) + 4;
-        if (after < x + w) {
-            g.fill(after, y + 4, x + w, y + 5, skin.edge());
-        }
-    }
-
-    /* A row of who may connect, filled when it is the one chosen. */
-    private static void row(final GuiGraphics g, final OsSkin skin, final int x, final int y, final int w,
-                            final int h, final boolean chosen) {
-        if (chosen) {
-            g.fill(x, y, x + w, y + h, skin.listSelect());
-        }
-        Draw.outline(g, x, y, w, h, skin.edge());
+        return this.access.sessions().size() == 1
+                ? PagePen.say(NOW_ONE.with(first.who(), first.from(), since))
+                : PagePen.say(NOW_MANY.with(this.access.sessions().size(), first.who(), first.from(), since));
     }
 }

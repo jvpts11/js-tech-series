@@ -82,8 +82,8 @@ public final class AutomationEngineGameTests {
     }
 
     /*
-     * NextgreIQL and Prophet keep no views or procedures, yet the Automation Engine's jobs are made and fire on them as
-     * on the Midsoft IQL Server: a job is the Automation Engine's whichever engine plans the network's work.
+     * The Automation Engine's jobs are made and fire on NextgreIQL and Prophet as on the Midsoft IQL Server: a job is
+     * the Automation Engine's whichever engine plans the network's work.
      */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void jobs_areMadeAndFireOnNextgreAndProphet(final GameTestHelper helper) {

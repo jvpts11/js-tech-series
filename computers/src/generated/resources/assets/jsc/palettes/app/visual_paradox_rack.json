@@ -1,0 +1,16 @@
+{
+  "body": "#FF2A2F38",
+  "cooling": "#FF3A6A86",
+  "gap": "#FFD4E8DA",
+  "hole": "#FF14181E",
+  "ink": "#FFFFFFFF",
+  "lamp": "#FF5AFF8A",
+  "leaf": "#FF1A5A34",
+  "leafDim": "#FF3A7A54",
+  "network": "#FF5A4A78",
+  "planned": "#FFE8F4EC",
+  "power": "#FF6A5A3A",
+  "rows": "#FF5A7A9A",
+  "server": "#FF4A5668",
+  "watts": "#FFC8D2DE"
+}

@@ -12,6 +12,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.NetworkViewPayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -34,7 +35,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @PaletteHolder
 @TextHolder
-public final class ServicewardApp implements IDesktopApp {
+public final class ServicewardApp implements IMenuedApp {
 
     private final IHostAddress host;
     private final Consumer<NetworkViewPayload> listener = this::onView;
@@ -42,8 +43,11 @@ public final class ServicewardApp implements IDesktopApp {
     private NetworkViewPayload view;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
+    private final ProgramMenus menus = new ProgramMenus(this, "serviceward").file(FILE, List::of)
+            .add(VIEW, () -> List.of(ProgramMenus.refresh(this::ask),
+                    ProgramMenus.item(CLEAR_EVENTS, !this.events.isEmpty(), this.events::clear))).help(HELP);
 
-    private static final int MENU_H = 11;
+    private static final int MENU_H = ProgramMenus.HEIGHT;
     private static final int TREE_W = 128;
     private static final int ROW_H = 11;
     private static final int MOST_EVENTS = 16;
@@ -55,7 +59,7 @@ public final class ServicewardApp implements IDesktopApp {
     private static final TextKey TITLE = TextKey.of("jsc.serviceward.title", "Serviceward Manager");
     private static final TextKey FILE = TextKey.of("jsc.serviceward.file", "File");
     private static final TextKey VIEW = TextKey.of("jsc.serviceward.view", "View");
-    private static final TextKey ACTIONS = TextKey.of("jsc.serviceward.actions", "Actions");
+    private static final TextKey CLEAR_EVENTS = TextKey.of("jsc.serviceward.clear_events", "Clear the events");
     private static final TextKey HELP = TextKey.of("jsc.serviceward.help", "Help");
     private static final TextKey CLUSTERS = TextKey.of("jsc.serviceward.clusters", "Clusters");
     private static final TextKey PACKAGES = TextKey.of("jsc.serviceward.packages", "Packages");
@@ -112,12 +116,18 @@ public final class ServicewardApp implements IDesktopApp {
             ask();
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, VIEW, ACTIONS, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
-        }
+        page(g, font, x, y, width, height);
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
+    }
+
+    /* The cluster's tree, its packages and its events. */
+    private void page(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                      final int height) {
         final int top = y + MENU_H + 2;
         skin.field(g, x + 2, top, TREE_W, y + height - top - 2, false);
         if (view == null) {

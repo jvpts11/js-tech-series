@@ -82,24 +82,19 @@ final class MediaPlayerPainter {
     }
 
     /** Draws the dialog that is up: the refusal of a recording with no sound card, or the speed of the pictures. */
-    void paintModal(final GuiGraphics g, final UiContext ctx, final int x, final int y, final int w, final int h) {
-        final int dw = Math.min(w - 16, 200);
-        final int dh = 62;
-        final int dx = x + (w - dw) / 2;
-        final int dy = y + (h - dh) / 2;
-        ctx.skin().panel(g, dx, dy, dw, dh);
-        g.fill(dx, dy, dx + dw, dy + LINE, ctx.skin().accent());
+    void paintDialog(final GuiGraphics g, final UiContext ctx, final int dx, final int top, final int dw,
+                     final int high) {
+        // Its places are measured from the top of its window's bar.
+        final int dy = top - LINE;
+        final int dh = high + LINE;
         final Font font = ctx.font();
         final int ok = font.width(GameText.resolve(MediaPlayerTexts.OK)) + 16;
         if (!app.refused().isEmpty()) {
-            Texts.scaled(g, font, app.name(), dx + PAD, dy + 2, SMALL, PALETTE.get().white());
             round(g, dx + 14, dy + 26, 7, PALETTE.get().red());
             Draw.text(g, font, "x", dx + 12, dy + 21, PALETTE.get().white());
             wrapped(g, font, GameText.resolve(MediaPlayerTexts.NO_CARD.with(app.refused())), dx + 26, dy + 15,
                     dw - 30, ctx.skin().text());
         } else {
-            Texts.scaled(g, font, GameText.resolve(MediaPlayerTexts.SPEED_TITLE), dx + PAD, dy + 2, SMALL,
-                    PALETTE.get().white());
             Draw.text(g, font, GameText.resolve(MediaPlayerTexts.SPEED_LINE.with(app.fps())), dx + PAD + 22,
                     dy + 22, ctx.skin().text());
             box(g, ctx, dx + PAD, dy + 19, BUTTON + 2, BUTTON + 2, MediaPlayerApp.Kind.SPEED, SLOWER);
@@ -321,7 +316,8 @@ final class MediaPlayerPainter {
             video(g, ctx, mx, y + PAD, mw, bottom - y - PAD * 2, false);
         } else {
             final TextKey heading = app.view() == 2 ? MediaPlayerTexts.VIDEO_LIBRARY : app.view() == 3
-                    ? MediaPlayerTexts.PLAY_QUEUE : MediaPlayerTexts.MUSIC_LIBRARY;
+                    ? MediaPlayerTexts.PLAY_QUEUE : app.view() == 0 ? MediaPlayerTexts.HOME
+                    : MediaPlayerTexts.MUSIC_LIBRARY;
             Draw.text(g, ctx.font(), GameText.resolve(heading), mx, y + 5, ctx.skin().text());
             cards(g, ctx, mx, y + 20, mw, bottom - y - 24);
         }

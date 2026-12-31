@@ -6,7 +6,7 @@ order: 482
 
 A running program has limits. They stop one program from taking all of a computer's memory or all of its time, and one computer from slowing the whole server. Most programs never come near them: this page is for the day one of yours does. Most limits are fixed. Two of the time limits can be changed in the server's settings.
 
-Memory is the first limit. Each program has a heap: the memory it holds for the objects it makes, such as text and lists. Every object counts against the memory the program was given, until the program lets it go with dispose ([](jsc:sigma_dispose)). Without --heap, a program gets 1 MB. The most you can give it is 64 MB.
+Memory is the first limit. Each program has a heap: the memory it holds for the objects it makes, such as text and lists. Every object counts against the memory the program was given, until the program lets it go with dispose ([](jsc:sigma_dispose)). Without --heap, a program gets what its computer gives, from 1 MB on a Vintage to 32 MB on an Exa ([](jsc:sigma_compile)). The most you can give it is 64 MB.
 
 {{table}} shows the limits of memory.
 
@@ -14,7 +14,7 @@ Table: Memory
 
 | Limit | Value | What happens past it |
 | --- | --- | --- |
-| Memory given to a program with --heap | 1 MB by default, 64 MB at most | A larger number is cut down to 64 MB. |
+| Memory given to a program with --heap | 1 to 32 MB by default, by the computer's era; 64 MB at most | A larger number is cut down to 64 MB. |
 | What a process takes besides its heap | Nothing on a Vintage or Legacy computer; 2 MB on a Transition one, 4 MB on a Standard one, 8 MB on an Advanced one, 16 MB on an Exa one | It counts against the computer's free memory. |
 | Memory free on the computer | The computer's memory, less what is in use | It depends on the system, as told below. |
 | Text in the heap | 16 bytes, plus 2 bytes for each character | It counts against the heap. |
@@ -25,7 +25,7 @@ Table: Memory
 
 When a program asks for memory the computer does not have free, what happens is up to the system. MC-DOS, MC-NET and the classic Quince systems refuse the program, and the prompt says it will not fit. A Unix system ends the program that holds the most, until there is room. Quince OS X and the ones after it stop and ask you which program to end. And Frames goes down on its blue screen, so on Frames look at the free memory before you start something big ([](jsc:memory)).
 
-The two time limits a server can change are in jscomputers-server.toml, in the server's config folder, or in a world's serverconfig folder for that world alone: balance.program_machine_micros, for one computer, and balance.program_server_micros, for all the computers together. Both are times in microseconds.
+The two time limits a server can change are in jscomputers-server.toml, in the server's config folder, or in a world's serverconfig folder for that world alone: balance.program_machine_micros, for one computer, and balance.program_server_micros, for all the computers together. Both are times in microseconds. The same file holds one limit of memory, programs.player_system_memory_mb, in megabytes: the most an operating system you wrote may hold, 64 unless the server says otherwise. It holds a quarter of its computer's memory, and stops there. Everything it holds is saved with the world, so when your system runs out, look for what it keeps and never lets go.
 
 {{table}} shows the limits of time and turns:
 
@@ -58,7 +58,7 @@ Table: Calls, consoles and files
 | Characters kept on a console | 64,000 characters | The oldest lines are dropped. |
 | Length of one console line | 4,096 characters | The line is cut short, and the cut is marked with dots. |
 | Files a program holds open with File.Open | 8 on a Vintage computer, 20 on a Legacy one, 64 from the Transition on | File.Open gives null, and Program.LastError says why. |
-| Length of a file | 32,767 characters | The write fails, and gives false. |
+| Length of a file | 1,048,576 characters | The write fails, and gives false. |
 | A value sent on a channel | 32 KB | The program halts, saying what the value weighs at most. |
 | Folders a computer shares | 16 folders | The prompt says that the computer already shares that many folders. |
 

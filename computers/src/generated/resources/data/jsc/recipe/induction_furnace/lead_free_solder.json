@@ -10,15 +10,15 @@
   "inputs": [
     {
       "count": 9,
-      "item": "jscore:tin_ingot"
+      "tag": "c:ingots/tin"
     },
     {
       "count": 1,
-      "item": "jscore:silver_ingot"
+      "tag": "c:ingots/silver"
     },
     {
       "count": 1,
-      "item": "jscore:copper_nugget"
+      "tag": "c:nuggets/copper"
     }
   ],
   "outputs": [

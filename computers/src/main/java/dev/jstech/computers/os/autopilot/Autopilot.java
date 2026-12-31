@@ -11,6 +11,8 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.machine.DriveTable;
+import dev.jstech.computers.operation.payload.files.FileAccess;
+import dev.jstech.computers.operation.payload.files.FilePayloads;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.FramesTree;
@@ -19,7 +21,9 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -27,10 +31,12 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import net.minecraft.resources.ResourceLocation;
@@ -63,6 +69,20 @@ public final class Autopilot {
     /* What is said around a program's name: "the calculator", "the calculator app.". */
     private static final Pattern SAID_AROUND = Pattern.compile("^the\\s+|(\\s+(app|program))?\\.?$");
 
+    /* The disk itself, however it is said; a place that begins on it; and what is said after a folder's name. */
+    private static final Pattern ROOT = Pattern.compile("^(?:c:?/?|(?:the\\s+)?(?:c:?\\s+)?(?:drive|disk))$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern ROOTED = Pattern.compile("^c:/+", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SAID_OF_FOLDER = Pattern.compile("\\s+(?:folder|directory)$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern NOT_IN_A_NAME = Pattern.compile("[\\\\/:*?\"<>|]");
+    private static final String NEW_FOLDER = "New folder";
+
+    private static final TextKey MADE_FOLDER = TextKey.of("jsc.autopilot.made_folder", "Made a folder called %s.");
+    private static final TextKey FOLDER_THERE = TextKey.of("jsc.autopilot.folder_there",
+            "There is a folder called %s there already.");
+    private static final TextKey NOT_A_NAME = TextKey.of("jsc.autopilot.not_a_name",
+            "I can't make a folder called %s there.");
     private static final TextKey NOT_HERE = TextKey.of("jsc.autopilot.not_here",
             "Autopilot is Frames 12's, and needs a neural processor of %s TOPS or more; this PC's gives %s.");
     private static final TextKey DARK_ON = TextKey.of("jsc.autopilot.dark_on", "Dark mode is on.");
@@ -83,8 +103,15 @@ public final class Autopilot {
             "I can't find a program called %s.");
     private static final TextKey NOT_INSTALLED = TextKey.of("jsc.autopilot.not_installed",
             "%s isn't installed on this PC.");
-    private static final TextKey HELP = TextKey.of("jsc.autopilot.help", "I can turn dark mode on or off, put your"
-            + " screenshots in a folder, open a program, and tell you about this PC and its disk.");
+    private static final TextKey ALREADY_HERE = TextKey.of("jsc.autopilot.already_here",
+            "%s is on this PC already.");
+    private static final TextKey WOULD_INSTALL = TextKey.of("jsc.autopilot.would_install",
+            "I would install this from the network's mirror:");
+    private static final TextKey TIME = TextKey.of("jsc.autopilot.time", "It is %s, day %s of this world.");
+    private static final TextKey NO_FILE = TextKey.of("jsc.autopilot.no_file", "I can't find %s on this PC.");
+    private static final TextKey HELP = TextKey.of("jsc.autopilot.help", "I can turn dark mode on or off, make a"
+            + " folder, put your screenshots in one, open or install a program, tell you what a file is, and tell you"
+            + " the time and about this PC and its disk.");
 
     private Autopilot() {
     }
@@ -111,9 +138,13 @@ public final class Autopilot {
     public record Row(Text text, int count, boolean done) {
     }
 
-    /** Whether Autopilot runs on that machine: Frames 12, on a processor with a neural processor strong enough. */
+    /**
+     * Whether Autopilot runs on that machine: Frames 12, on a processor with a neural processor strong enough, where
+     * nobody switched it off in the settings.
+     */
     public static boolean runsOn(final IOsHost machine) {
-        return FRAMES_12.equals(machine.installedDesktopId()) && tops(machine) >= LEAST_TOPS;
+        return FRAMES_12.equals(machine.installedDesktopId()) && tops(machine) >= LEAST_TOPS
+                && (machine.console() == null || machine.console().settings().autopilot());
     }
 
     /** The INT8 TOPS of the machine's neural processor, which its processor carries; nothing without one. */
@@ -144,8 +175,10 @@ public final class Autopilot {
                     plan.add(new Row((dark ? DARK_DONE : LIGHT_DONE).text(), 0, true));
                 }
                 case MOVE_SCREENSHOTS -> asks |= screenshots(machine, intent.argument(), confirmed, said, plan);
+                case MAKE_FOLDER -> folder(machine, intent.argument(), said, plan);
                 case FREE_SPACE -> said.add(SPACE.with(freeSpace(machine)));
                 case ABOUT_PC -> said.add(about(machine));
+                case ABOUT_FILE -> said.add(file(machine, level, intent.argument()));
                 case OPEN -> {
                     final ProgramSpec program = programNamed(machine, intent.argument());
                     if (program == null) {
@@ -157,10 +190,92 @@ public final class Autopilot {
                         open = program.id().toString();
                     }
                 }
+                case INSTALL -> asks |= install(machine, terminal, level, intent.argument(), confirmed, said, plan);
+                case TIME -> {
+                    final long time = level.getDayTime();
+                    said.add(TIME.with(String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(time),
+                            GameCalendar.minuteOf(time)), GameCalendar.day(time)));
+                }
                 case HELP -> said.add(HELP.text());
             }
         }
         return new Reply(said, plan, asks, open);
+    }
+
+    /*
+     * A program installed as pckmgr installs it, from the network's mirror: planned first, and begun only once the
+     * player says yes, since it takes room on the disk and time. Answers whether the plan waits for the yes.
+     */
+    private static boolean install(final IOsHost machine, final IComputerTerminalHost terminal,
+                                   final ServerLevel level, final String asked, final boolean confirmed,
+                                   final List<Text> said, final List<Row> plan) {
+        final ProgramSpec program = programNamed(machine, asked);
+        if (program == null) {
+            said.add(NO_PROGRAM.with(asked));
+            return false;
+        }
+        if (opensHere(machine, program)) {
+            said.add(ALREADY_HERE.with(program.displayName()));
+            return false;
+        }
+        if (!confirmed) {
+            said.add(WOULD_INSTALL.text());
+            plan.add(new Row(Text.literal(program.displayName()), 0, false));
+            return true;
+        }
+        final ICliComputer.OpResult begun = new ServerCliComputer(terminal, level)
+                .packageInstall(program.commandName(), false).said();
+        said.add(begun.message());
+        if (begun.ok()) {
+            plan.add(new Row(Text.literal(program.displayName()), 0, true));
+        }
+        return false;
+    }
+
+    /*
+     * A folder made where it was asked for, on the Desktop when no place was said, and called what it was, New folder
+     * when it was called nothing. It touches no file there is, so it is made at once.
+     */
+    private static void folder(final IOsHost machine, final String asked, final List<Text> said,
+                               final List<Row> plan) {
+        final int slash = asked.lastIndexOf('/');
+        final String place = asked.substring(0, Math.max(0, slash)).trim();
+        final String name = asked.substring(slash + 1).isBlank() ? NEW_FOLDER : asked.substring(slash + 1).trim();
+        final ItemStack disk = machine.systemDisk();
+        final FramesTree tree = FramesTree.of(machine.installedOs());
+        if (disk == null || disk.isEmpty() || NOT_IN_A_NAME.matcher(name).find()) {
+            said.add(NOT_A_NAME.with(name));
+            return;
+        }
+        final String within = place.isEmpty() ? tree.desktop() : ROOT.matcher(place).matches() ? ""
+                : ROOTED.matcher(place).find() ? ROOTED.matcher(place).replaceFirst("")
+                : folderSaid(tree, disk, SAID_OF_FOLDER.matcher(place).replaceAll(""));
+        final String path = within.isEmpty() ? name : within + "/" + name;
+        if (DiskFilesystem.isFolder(disk, path)) {
+            said.add(FOLDER_THERE.with(name));
+            return;
+        }
+        if (!DiskFilesystem.mkdirs(disk, path, FilesystemKind.HIERARCHICAL)) {
+            said.add(NOT_A_NAME.with(name));
+            return;
+        }
+        machine.setChanged();
+        said.add(MADE_FOLDER.with(name));
+        plan.add(new Row(Text.literal("C:\\" + path.replace('/', '\\')), 0, true));
+    }
+
+    /* The folder of that name: one of the person's own, one that lies in one of those, or one new on the Desktop. */
+    private static String folderSaid(final FramesTree tree, final ItemStack disk, final String place) {
+        final int slash = place.indexOf('/');
+        if (FOLDERS.containsKey((slash < 0 ? place : place.substring(0, slash)).toLowerCase(Locale.ROOT))) {
+            return destination(tree, place);
+        }
+        for (final String home : List.of(tree.desktop(), tree.documents(), tree.downloads(), tree.pictures())) {
+            if (DiskFilesystem.isFolder(disk, home + "/" + place)) {
+                return home + "/" + place;
+            }
+        }
+        return tree.desktop() + "/" + place;
     }
 
     /*
@@ -224,6 +339,41 @@ public final class Autopilot {
                 : named.apply(tree) + (slash < 0 ? "" : asked.substring(slash));
     }
 
+    /*
+     * What a file is, or a folder, read where it was said to be: a path on the system disk or on a medium in one of the
+     * drives, or a name alone, looked for in the folders a person keeps things in.
+     */
+    private static Text file(final IOsHost machine, final ServerLevel level, final String asked) {
+        final String path = asked.replaceFirst("^[Cc]:/", "").replaceFirst("/+$", "");
+        final String name = path.substring(path.lastIndexOf('/') + 1);
+        final List<String> places = new ArrayList<>(List.of(path));
+        if (path.indexOf('/') < 0) {
+            final FramesTree tree = FramesTree.of(machine.installedOs());
+            for (final String folder : List.of(tree.desktop(), tree.documents(), tree.downloads(), tree.pictures(),
+                    tree.music(), tree.videos())) {
+                places.add(folder + "/" + path);
+            }
+        }
+        for (final String place : places) {
+            final Optional<String> read = FilePayloads.readDiskFile(level, machine, place);
+            if (read.isPresent()) {
+                return FileWords.of(name, read.get());
+            }
+            final ItemStack disk = FileAccess.volumeOf(level, machine, place);
+            final String folder = place.startsWith("media:") ? FileAccess.mediaSubPath(place) : place;
+            if (!disk.isEmpty() && (folder.isEmpty() || DiskFilesystem.isFolder(disk, folder))) {
+                final List<String> names = new ArrayList<>(DiskFilesystem.listDirs(disk, folder,
+                        FilesystemKind.HIERARCHICAL));
+                for (final DiskFilesystem.FileEntry entry : DiskFilesystem.list(disk, folder,
+                        FilesystemKind.HIERARCHICAL)) {
+                    names.add(entry.path().substring(entry.path().lastIndexOf('/') + 1));
+                }
+                return FileWords.folder(names);
+            }
+        }
+        return NO_FILE.with(name.isEmpty() ? asked : name);
+    }
+
     /* What is free on the system disk, as a person reads a size. */
     private static String freeSpace(final IOsHost machine) {
         final ItemStack disk = machine.systemDisk();
@@ -255,7 +405,7 @@ public final class Autopilot {
     private static boolean opensHere(final IOsHost machine, final ProgramSpec program) {
         final DesktopEnvironmentDef desktop = OsRegistry.getDesktop(machine.installedDesktopId());
         final ComputerConsoleState console = machine.console();
-        return program.kind().launchedFromDesktop() && (desktop != null && desktop.bundles(program.id())
+        return Programs.launchedFromDesktop(program) && (desktop != null && desktop.bundles(program.id())
                 || console != null && console.isInstalled(program.id().toString()));
     }
 

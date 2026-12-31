@@ -69,6 +69,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 /**
  * The Structure Projector on the player's side: for every projector loaded near the player that shows a multiblock,
@@ -100,6 +101,19 @@ public final class ProjectorClient {
             0xC0 << 24 | 0x262E3A, 0xF0564A, 0x5FE6F0, 0x20 << 24 | 0xFFFFFF, 0xFFFFFF));
     private static final float TEXT_SCALE = 0.025F;
     private static final int LINE_HEIGHT = 10;
+    /*
+     * The words above a structure are for whoever stands at it: read from this far, or from twice the structure's
+     * largest side when that is further; held at the size they have this near, so they stay legible out to there;
+     * and fading over the last part of the way.
+     */
+    private static final double WORDS_REACH = 24.0;
+    private static final double WORDS_NEAR = 8.0;
+    private static final double WORDS_FADE = 0.25;
+    /* Fainter than this the game's font draws words solid again, so they are not drawn at all. */
+    private static final int FAINTEST = 16;
+    /* How far behind its words their ground lies, in the words' own units: away from the camera, clear of them. */
+    private static final float GROUND_BEHIND = -2.0F;
+    private static final int RGB = (1 << 24) - 1;
     private static final int MOST_NAMED = 3;
     private static final int TOOLTIP_OFFSET = 10;
 
@@ -352,29 +366,56 @@ public final class ProjectorClient {
         final ShapePreview preview = view.preview();
         final Vec3 top = Vec3.atLowerCornerOf(view.terminal()).add(preview.minX() + preview.sizeX() / 2.0,
                 preview.minY() + preview.sizeY() + 1.2, preview.minZ() + preview.sizeZ() / 2.0);
-        final List<Line> lines = words(projection);
         final Vec3 from = top.subtract(camera.getPosition());
+        final double away = from.length();
+        final double reach = Math.max(WORDS_REACH,
+                2.0 * Math.max(preview.sizeX(), Math.max(preview.sizeY(), preview.sizeZ())));
+        // How strongly they show: whole near the structure, fading out over the last part of their reach.
+        final float shows = (float) Math.clamp((reach - away) / (reach * WORDS_FADE), 0.0, 1.0);
+        if (shows <= 0.0F) {
+            return;
+        }
+        final List<Line> lines = words(projection);
+        // Past where they are read easily the words grow with the distance, so they look no smaller than there.
+        final float scale = TEXT_SCALE * (float) Math.max(1.0, away / WORDS_NEAR);
         pose.pushPose();
         pose.translate(from.x, from.y, from.z);
         pose.mulPose(camera.rotation());
-        pose.scale(TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE);
+        pose.scale(scale, -scale, scale);
         int widest = 0;
         for (final Line line : lines) {
             widest = Math.max(widest, font.width(line.text()));
         }
         /*
-         * As the game draws a name over a head: the ground first, seen through what stands between, with the words
-         * faint on it, then the words themselves; drawn in one go, the ground would hide the words it is behind.
+         * The ground first, a little behind the words, then the words, all of it drawn against what stands in the
+         * world: a wall or a machine between the player and the structure hides them. Seen through everything, as a
+         * player's name is, they showed across a whole base, and from too far off to be read.
          */
+        final Matrix4f at = pose.last().pose();
+        final float half = widest / 2.0F + 1.0F;
+        final float head = -lines.size() * LINE_HEIGHT - 1.0F;
+        final int ground = faded(PALETTE.get().ground(), shows);
+        final VertexConsumer under = buffers.getBuffer(RenderType.textBackground());
+        under.addVertex(at, -half, head, GROUND_BEHIND).setColor(ground).setLight(LightTexture.FULL_BRIGHT);
+        under.addVertex(at, -half, 0.0F, GROUND_BEHIND).setColor(ground).setLight(LightTexture.FULL_BRIGHT);
+        under.addVertex(at, half, 0.0F, GROUND_BEHIND).setColor(ground).setLight(LightTexture.FULL_BRIGHT);
+        under.addVertex(at, half, head, GROUND_BEHIND).setColor(ground).setLight(LightTexture.FULL_BRIGHT);
         for (int i = 0; i < lines.size(); i++) {
             final Line line = lines.get(i);
+            final int colour = faded(line.colour(), shows);
+            if (colour >>> 24 < FAINTEST) {
+                continue;
+            }
             final float y = (i - lines.size()) * LINE_HEIGHT;
-            font.drawInBatch(line.text(), -widest / 2.0F, y, PALETTE.get().faint(), false, pose.last().pose(),
-                    buffers, Font.DisplayMode.SEE_THROUGH, PALETTE.get().ground(), LightTexture.FULL_BRIGHT);
-            font.drawInBatch(line.text(), -widest / 2.0F, y, line.colour(), false, pose.last().pose(), buffers,
-                    Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+            font.drawInBatch(line.text(), -widest / 2.0F, y, colour, false, at, buffers, Font.DisplayMode.NORMAL, 0,
+                    LightTexture.FULL_BRIGHT);
         }
         pose.popPose();
+    }
+
+    /* A colour {@code share} as strong as it is, from 0 for unseen to 1 for as it is. */
+    private static int faded(final int argb, final float share) {
+        return Math.round((argb >>> 24) * share) << 24 | argb & RGB;
     }
 
     /* What floats above the structure: its name, mod and size; how much is in place; what is missing; what wrong. */

@@ -77,6 +77,9 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
     /* Whether the network's engine holds the kind moved in memory, asked once for the whole Operation. */
     @Nullable
     private Boolean inMemory;
+    /* What its network counts its traffic in, asked of the Mainframe as the first items move. */
+    @Nullable
+    private NetworkPulse pulse;
 
     /**
      * One SubOperation: a server's timed transfer. Two virtual-thread gates guard the start of
@@ -97,6 +100,9 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
         /* When the server was asked, and whether it has answered yet: the wait its section's latency counts. */
         final long askedAt;
         boolean answered;
+        /* The server's short id, by which the network's pulse counts what goes through it; worked out as it moves. */
+        @Nullable
+        String pulseId;
         /* How many SubOperations the server runs at once at its full pace, a SPARC T more and each slower. */
         ServerLanes lanes = ServerLanes.WHOLE;
 
@@ -262,6 +268,18 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
      * answer, as long after it was asked as it took.
      */
     private void counted(final Source source, final long moved) {
+        if (pulse == null) {
+            final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+            pulse = mainframe == null ? new NetworkPulse() : mainframe.pulse();
+        }
+        pulse.passed(NetworkPulse.Flow.ITEMS, moved);
+        if (source.pulseId == null) {
+            source.pulseId = ShortId.of(source.server.asString());
+        }
+        pulse.through(source.pulseId, moved);
+        if (fillsServers()) {
+            pulse.into(source.pulseId, moved);
+        }
         if (source.traffic == null) {
             return;
         }
@@ -275,6 +293,9 @@ public abstract class AbstractTransferOperation implements INetworkOperation {
 
     /** Moves up to {@code planned} of the key through a single server, returning the amount moved. */
     protected abstract long moveFromSource(NodeUuid server, long planned);
+
+    /** Whether what it moves goes into its servers, whose disks write it, or comes out of them, which read it. */
+    protected abstract boolean fillsServers();
 
     /** Settles the Operation; subclasses do their own cleanup, then call {@link #markSettled}. */
     protected abstract void finish();

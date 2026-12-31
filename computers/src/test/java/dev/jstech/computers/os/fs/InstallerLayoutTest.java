@@ -151,7 +151,9 @@ public final class InstallerLayoutTest {
         assertTrue(readme.isPresent());
         assertTrue(readme.get().contains("Package id: craftmgr"), readme.get());
         assertTrue(readme.get().contains("pckmgr install craftmgr"), readme.get());
-        assertTrue(readme.get().contains("run SETUP.EXE"), readme.get());
+        // Read on any system, it says which of its ways is for which.
+        assertTrue(readme.get().contains("on Frames, run SETUP.EXE"), readme.get());
+        assertTrue(readme.get().contains("at any prompt, type install craftmgr"), readme.get());
         assertTrue(readme.get().contains("(c) 1998 Midsoft"), readme.get());
     }
 

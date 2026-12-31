@@ -24,7 +24,7 @@ O notebook é um computador que você carrega com você e apoia onde quiser: ele
 1. Coloque o notebook numa mesa ou no chão, e um Carregador de Notebook da era dele a no máximo três blocos, com um cabo de baixa tensão chegando na traseira do carregador.
 2. Clique no carregador agachado para pegar o fio, e depois clique no notebook para ligar.
 3. Ligue atrás do notebook, com um cabo periférico, uma unidade com a mídia de instalação de um sistema ([](jsc:drives)).
-4. Clique no notebook para se sentar na frente dele e instale o sistema como em qualquer computador ([](jsc:installing)).
+4. Clique no notebook para se sentar na frente dele (se estiver desligado, ele liga nessa hora) e instale o sistema como em qualquer computador ([](jsc:installing)).
 5. Pegue o notebook: ele continua rodando na sua mão.
 
 ## Na mão e na mesa
@@ -38,7 +38,7 @@ Table: O que cada clique faz num notebook
 | Na mão | Usa ele sem apontar para nenhum bloco | A tampa abre e você segura ele na sua frente, com a área de trabalho do tamanho de um monitor e as primeiras fileiras do teclado embaixo. |
 | Na mão | Usa ele agachado, sem apontar para nenhum bloco | A tampa fecha e ele dorme, com todas as janelas guardadas. |
 | Na mão | Usa ele num bloco | Você apoia ele ali, com a tampa aberta. |
-| Na mesa, aberto | Clica nele | Você se senta na frente dele. A tela também aparece no mundo, como a de um monitor. |
+| Na mesa, aberto | Clica nele | Você se senta na frente dele, e ele liga se estava desligado. A tela também aparece no mundo, como a de um monitor. |
 | Na mesa, aberto | Clica agachado | A tampa fecha e ele dorme. |
 | Na mesa, fechado | Clica nele | A tampa abre de novo, com as janelas que você deixou. |
 | Na mesa, fechado | Clica agachado | Você vira ele e vê a parte de baixo. |
@@ -87,6 +87,16 @@ O Chromobook vem sem sistema, como todo computador: instale o ChromoOS, ou qualq
 
 Todo notebook tem uma bateria, menos os que só funcionavam na tomada, como o Kompakt Portable, e a bateria de uma era serve em todos os notebooks daquela era. Quanto ela guarda depende do notebook em que está, menos o que o uso já gastou: cada carga completa desgasta um pouco, até chegar à metade do que ela era quando nova. O ícone dela tem duas barras: a do desgaste, como a de uma fonte, e em cima dela a da carga, na cor da energia. A dica diz a carga e quanto ela ainda guarda em comparação com uma nova.
 
+Um sistema com área de trabalho mostra a bateria do lado do relógio. Clique nela para ver quanto tem, quanto tempo ainda dura no ritmo em que o notebook está gastando, e o modo de energia, que diz como ele gasta. A mesma escolha está na página Sistema das configurações, e num prompt quem muda é o `config powermode`.
+
+Table: Os modos de energia
+
+| Modo | A velocidade | O consumo |
+| --- | --- | --- |
+| Economia | Seis décimos do clock | Menos da metade |
+| Equilibrado | O clock normal | O que as peças pedem |
+| Melhor | Um décimo acima do clock | Um terço a mais, e ele esquenta mais |
+
 ## Como carregar
 
 Chegar perto não carrega nada: é preciso ligar o notebook no carregador. Clique no carregador agachado para pegar o fio, depois clique num notebook a no máximo três blocos. Para guardar o fio, clique no carregador agachado de novo. O cabo de energia entra pela traseira dele.
@@ -97,7 +107,7 @@ Acordado, o notebook usa o que o carregador dá e carrega a bateria com o que so
 
 A dock serve para você não ter que ligar três cabos toda vez que volta para a mesa. Cada era tem a sua: a Base de Expansão da Vintage, o Replicador de Portas da Legacy e da Transition, a Dock USB da Standard, a Dock USB-C da Advanced e a Dock Exa.
 
-Use numa dock um notebook da mesma era, e ele fica apoiado em cima dela: daí em diante os dois são um bloco só. A energia entra pela traseira da dock e carrega o notebook, e é ela também que liga ele à rede e aos monitores. Com a tampa fechada em cima da dock, ele continua rodando, só com a imagem nos monitores dela, enquanto a chave TAMPA FECHADA: MONITORES estiver ligada.
+Use numa dock um notebook da mesma era, e ele fica apoiado em cima dela, na frente das portas, e inclinado junto com ela na Dock USB-C: daí em diante os dois são um bloco só. A energia entra pela traseira da dock e carrega o notebook, e é ela também que liga ele à rede e aos monitores. Com a tampa fechada em cima da dock, ele continua rodando, só com a imagem nos monitores dela, enquanto a chave TAMPA FECHADA: MONITORES estiver ligada.
 
 Clique na base da dock, embaixo do notebook, para ver a janela dela: o notebook, a energia, a rede e os dois monitores. Quando você pega o notebook, a dock continua no lugar.
 

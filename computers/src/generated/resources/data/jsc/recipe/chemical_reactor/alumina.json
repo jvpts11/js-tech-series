@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:aluminium_crushed"
+      "tag": "c:crushed_raw_materials/aluminium"
     },
     {
       "count": 1,
-      "item": "jscore:caustic_soda_dust"
+      "tag": "c:dusts/caustic_soda"
     }
   ],
   "outputs": [

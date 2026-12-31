@@ -57,16 +57,14 @@ final class MusicAppView implements IMobileAppView {
         y = player(page, view, y + 2);
         y = kit.section(c, y + 2, MobileTexts.say(NotesMusicTexts.ON_THIS_PHONE));
         if (songs.isEmpty()) {
-            kit.note(c, y + 2, MobileTexts.say(NotesMusicTexts.NO_SONGS), Tone.DIM);
-            y += 12;
+            y = kit.notes(c, y + 2, MobileTexts.say(NotesMusicTexts.NO_SONGS), Tone.DIM) + 2;
         }
         final boolean pocket = kit.picksBeforeOpening();
         final List<PortableGalleryPayload.Target> targets = view == null ? List.of() : view.targets();
         final float listEnd = page.bottom() - 14 - Math.min(2, Math.max(1, targets.size())) * kit.rowPitch();
-        for (int n = 0; n < songs.size(); n++) {
-            if (y + kit.rowPitch() > listEnd) {
-                break;
-            }
+        final int rows = Math.max(1, (int) ((listEnd - y) / kit.rowPitch()));
+        final int from = page.firstRow(songs.size(), rows);
+        for (int n = from; n < songs.size() && n < from + rows; n++) {
             final PortableMusicPayload.Song song = songs.get(n);
             final int index = n;
             final boolean on = view.current() == n;

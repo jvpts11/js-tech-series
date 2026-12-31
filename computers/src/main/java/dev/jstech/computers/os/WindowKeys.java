@@ -24,8 +24,15 @@ public final class WindowKeys {
     /** The window a machine greets whoever looks at it with, the first time. */
     public static final String WELCOME = "jsc:welcome";
 
+    /** The windows the two Frames servers open on instead: Server 2003's, and Server 2008's. */
+    public static final String MANAGE_YOUR_SERVER = "jsc:manage_your_server";
+    public static final String INITIAL_CONFIGURATION = "jsc:initial_configuration";
+
     /** The window a program being set up shows its progress in. */
     public static final String SETUP = "jsc:setup";
+
+    /** The window of a setup that asks what to put in before it copies. */
+    public static final String SETUP_WIZARD = "jsc:setup_wizard";
 
     /** The trash's window, one to a desktop. */
     public static final String TRASH = "jsc:trash";

@@ -12,10 +12,13 @@ import dev.jstech.computers.PeripheralLinks;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.block.MonitorKind;
+import dev.jstech.computers.block.MonitorLight;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.block.MonitorPanel;
 import dev.jstech.computers.client.monitor.MonitorPictureCache;
+import dev.jstech.computers.gui.PanelGlass;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.computers.monitor.IScreen;
@@ -34,6 +37,8 @@ import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
 import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.light.FaintLights;
+import dev.jstech.core.light.LightColours;
 import dev.jstech.core.util.Loaded;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -52,7 +57,8 @@ import org.jetbrains.annotations.Nullable;
  * the link and the video output, the others refuse one of their own and light with it, and only the corner keeps its
  * power button. Whoever is near is sent what the face shows, by the monitor holding the link.
  */
-public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IScreen {
+public class MonitorBlockEntity extends SyncedBlockEntity
+        implements IPeripheralEndpoint, IScreen, FaintLights.IFaintLight {
 
     private final PeripheralLink link = new PeripheralLink(fields(), PeripheralCableType.COMPUTING,
             PeripheralLinks.COMPUTING);
@@ -98,6 +104,7 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
         super(ComputingModule.MONITOR_BE.get(), pos, state);
         fields().mirror(MonitorBlock.LIT, lit::get);
         fields().mirror(MonitorBlock.BUTTON, this::showsButton);
+        fields().mirror(MonitorBlock.LOW, this::buttonLow);
         fields().mirror(MonitorBlock.ON, switchedOn::get);
     }
 
@@ -288,15 +295,48 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
         return big == null || big.buttonHolder().equals(worldPosition);
     }
 
+    /** The glass of the screen this monitor is part of, or its own when it stands alone. */
+    public PanelGlass glass() {
+        final MonitorPanel big = panel();
+        final MonitorKind kind = getBlockState().getBlock() instanceof MonitorBlock monitor ? monitor.kind()
+                : MonitorKind.MONO_I;
+        return kind.panel(big == null ? 1 : big.width(), big == null ? 1 : big.height());
+    }
+
+    /* Whether its power button is lower, as on the corner of a wide screen whose glass comes down over its place. */
+    private boolean buttonLow() {
+        return getBlockState().getBlock() instanceof MonitorBlock monitor && monitor.kind().lowers() && showsButton()
+                && monitor.kind().button(1) < PanelGlass.FRONT - glass().chin();
+    }
+
+    /** A lit screen lights the desk before it a little, on the game of a player with the Core's light on. */
+    @Override
+    public int faintLevel() {
+        return getBlockState().getValue(MonitorBlock.LIT) ? MonitorLight.LEVEL : 0;
+    }
+
+    @Override
+    public LightColours.Shine faintShine() {
+        return MonitorLight.of(getBlockState().getBlock() instanceof MonitorBlock monitor ? monitor.kind()
+                : MonitorKind.MONO_I);
+    }
+
+    @Override
+    public BlockPos faintPlace() {
+        return worldPosition.relative(getBlockState().getValue(MonitorBlock.FACING));
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
         MonitorPanel.changed();
+        FaintLights.show(this);
     }
 
     @Override
     public void setRemoved() {
         super.setRemoved();
+        FaintLights.hide(this);
         if (level != null && level.isClientSide) {
             MonitorPictureCache.forget(worldPosition);
         }
@@ -378,8 +418,8 @@ public class MonitorBlockEntity extends SyncedBlockEntity implements IPeripheral
                 ? running : null;
         // A machine of Quince's at a hardware fault drives its screen too: its board's self-test shows the fault.
         final boolean fault = host != null && MonitorBlock.standsAtFault(host);
-        final boolean driven = host != null && (host.isRunning() || fault)
-                && !host.isDisabled(worldPosition.asLong());
+        final boolean driven = host != null && (host.isRunning() && !host.standingBy() || fault)
+                &&!host.isDisabled(worldPosition.asLong());
         // A running computer lights this screen only while its video memory has room for it.
         final VideoMemory.Screen share = driven && !fault
                 ? VideoMemory.of(level, host).screen(worldPosition.asLong()) : null;

@@ -31,10 +31,10 @@ Table: Tables and trees
 
 | Widget | Makes | Members |
 | --- | --- | --- |
-| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.AddItemRow, Table.Clear, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
+| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.AddItemRow, Table.Clear, Table.ClearColumns, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
 | `TreeView` | `TreeView.new()` | `TreeView.Add, TreeView.Clear, TreeView.NodeText, TreeView.Count, TreeView.Selected, TreeView.OnSelect` |
 
-In a Table, Table.AddColumn(header) adds a column, and Table.AddRow takes one to four texts, or a list of texts for a longer row. Table.AddItemRow takes an item's id and then one to three texts, and shows the item's icon in the row's first cell, beside its first text; it is version 3. Table.Cell(row, column) gives the text in that place, both counted from 1.
+In a Table, Table.AddColumn(header) adds a column, and Table.AddRow takes one to four texts, or a list of texts for a longer row. Table.AddItemRow takes an item's id and then one to three texts, and shows the item's icon in the row's first cell, beside its first text; it is version 3. Table.Cell(row, column) gives the text in that place, both counted from 1. Table.Clear() takes the rows out and keeps the columns. Table.ClearColumns(), of version 3, takes both out, for a table that shows another answer with other columns.
 
 In a TreeView, TreeView.Add(text) gives the number of the node it made, and TreeView.Add(text, parent) puts the new node under the node of that number. TreeView.NodeText gives the text of a node by its number. Table and TreeView are version 2.
 
@@ -99,7 +99,7 @@ Table: Other widgets
 
 | Widget | Makes | Members |
 | --- | --- | --- |
-| `TextArea` | `TextArea.new(), TextArea.new(text)` | `TextArea.Text, TextArea.OnChange` |
+| `TextArea` | `TextArea.new(), TextArea.new(text)` | `TextArea.Text, TextArea.Monospaced, TextArea.OnChange, TextArea.OnFocus` |
 | `NumberBox` | `NumberBox.new(), NumberBox.new(least, most)` | `NumberBox.Value, NumberBox.Least, NumberBox.Most, NumberBox.Step, NumberBox.OnChange` |
 | `Slider` | `Slider.new(), Slider.new(least, most)` | `Slider.Value, Slider.Least, Slider.Most, Slider.Step, Slider.OnChange` |
 | `GroupBox` | `GroupBox.new(), GroupBox.new(text)` | `GroupBox.Text, GroupBox.Content` |

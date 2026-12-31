@@ -26,12 +26,12 @@ final class PartSlots {
 
     /**
      * Why {@code stack} stays out of {@code slot}, when the slot is one of a machine's part slots over {@code parts}:
-     * a socket the board does not have first, then the rule the machine names, in the lines
-     * {@link PartRefusals#lines} says it in, of a computer or of a {@code server}; nothing for any other slot and for
-     * a part that goes in.
+     * a socket the board does not have first, then the {@code rule} the machine names, in the lines {@code said} puts
+     * it in; nothing for any other slot and for a part that goes in.
      */
     static List<Component> refusal(final Slot slot, final IItemHandler parts, final ItemStack stack,
-                                   final BiFunction<Integer, ItemStack, TextKey> rule, final boolean server) {
+                                   final BiFunction<Integer, ItemStack, TextKey> rule,
+                                   final BiFunction<TextKey, ItemStack, List<Component>> said) {
         if (stack.isEmpty() || !(slot instanceof SlotItemHandler part) || part.getItemHandler() != parts
                 || slot.mayPlace(stack)) {
             return List.of();
@@ -41,6 +41,6 @@ final class PartSlots {
                     : PartRefusals.NOT_ON_THE_BOARD));
         }
         final TextKey why = rule.apply(part.getSlotIndex(), stack);
-        return why == null ? List.of() : PartRefusals.lines(why, stack, server);
+        return why == null ? List.of() : said.apply(why, stack);
     }
 }

@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os.web;
 
 import dev.jstech.computers.gui.layout.BrowserLayout;
+import dev.jstech.computers.internet.web.WebLook;
 import java.util.Set;
 
 /**
@@ -40,6 +41,15 @@ public enum BrowserKind {
     /** Whether it speaks HTTPS: Mosaik, of the Vintage, came before it and knows no such protocol. */
     public boolean speaksHttps() {
         return this != MOSAIK;
+    }
+
+    /** How much of a page's own look it knows: no colour in Mosaik, no style until Fireferret. */
+    public WebLook knows() {
+        return switch (this) {
+            case MOSAIK -> WebLook.WORDS;
+            case NETSCOPE, EXPEDITION -> WebLook.COLOURS;
+            case FIREFERRET, CHROMO, SAFARO, LEDGE -> WebLook.STYLES;
+        };
     }
 
     /** The look it is drawn in on a desktop whose pictures are {@code iconSet}'s. */

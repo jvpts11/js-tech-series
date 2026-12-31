@@ -44,7 +44,8 @@ public final class AbandonedSettings {
                             .comment("Whether this building is laid in the worlds made from now on.")
                             .named("Laid"),
                     ConfigKey.whole(at + ".spacing", building.spacing()).range(2, MOST_SPACING)
-                            .comment("How many chunks apart two of them are, on average.")
+                            .comment("How many chunks a side the squares are that hold one of them each, where the land"
+                                    + " suits it.")
                             .named("Spacing").unit("chunks"),
                     ConfigKey.of(at + ".eras", Codec.STRING.listOf(), building.eras().stream().map(Era::path)
                                     .toList())

@@ -29,7 +29,6 @@ import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -39,7 +38,6 @@ import java.util.List;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.gone;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.hostOf;
-import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.inventoryRoomFor;
 import static dev.jstech.computers.operation.payload.terminal.TerminalPayloads.sendSnapshot;
 
 /**
@@ -157,31 +155,9 @@ public final class TerminalLocalPayloads {
         if (!key.isItem()) {
             return; // a fluid or chemical cannot be held in the inventory, withdraw it via an Export Bus
         }
-        final int maxStack = Math.max(1, key.stack(1).getMaxStackSize());
-        /*
-         * Take only as much as the player's inventory can actually hold, so a "withdraw all" on a
-         * huge stack never extracts more than fits, since items must never be destroyed by overflow.
-         */
-        final long want = Math.min(payload.quantity(), host.localStore().count(key));
-        final long toWithdraw = Math.min(want, inventoryRoomFor(player, key, maxStack));
-        if (toWithdraw <= 0L) {
-            return;
+        if (HandOn.handOver(host.localStore(), player, key, payload.quantity()) > 0L) {
+            dispatchLocalSnapshot(player, host);
         }
-        long remaining = host.localStore().extract(key, toWithdraw);
-        while (remaining > 0L) {
-            final int batch = (int) Math.min(remaining, maxStack);
-            final ItemStack out = key.stack(batch);
-            player.getInventory().add(out); // mutates out to whatever did not fit
-            final int placed = batch - out.getCount();
-            remaining -= placed;
-            if (placed <= 0) {
-                break; // inventory unexpectedly full, return the remainder below
-            }
-        }
-        if (remaining > 0L) {
-            host.localStore().insert(key, remaining); // belt-and-braces: never lose the remainder
-        }
-        dispatchLocalSnapshot(player, host);
     }
 
     private static void handleDiskPrivacy(final TerminalDiskPrivacyPayload payload, final ComputerTerminalMenu menu,

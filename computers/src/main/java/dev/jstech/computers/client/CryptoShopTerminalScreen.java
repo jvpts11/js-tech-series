@@ -53,6 +53,8 @@ public final class CryptoShopTerminalScreen extends AbstractContainerScreen<Cryp
         ShopTerminalTexts.TAB_COLLECT};
     private static final int[] TAB_X = {13, 51, 104};
     private static final int OFF_SCREEN = -10_000;
+    /* A line of what an empty list says, in the small letters. */
+    private static final int EMPTY_LINE = 9;
 
     public CryptoShopTerminalScreen(final CryptoShopTerminalMenu menu, final Inventory inventory,
                                     final Component title) {
@@ -163,8 +165,11 @@ public final class CryptoShopTerminalScreen extends AbstractContainerScreen<Cryp
         if (rows.isEmpty()) {
             final String empty = GameText.resolve(view.tab() == CryptoShopTerminalMenu.TAB_COLLECT
                     ? ShopTerminalTexts.NOTHING_WAITING : ShopTerminalTexts.NOTHING_LISTED);
-            JsTechTheme.textS(g, font, Texts.clip(font, empty, (int) ((LIST_W - 8) / JsTechTheme.small())),
-                    x + LIST_X + 4, y + ROW_Y + 2, JsTechTheme.dim());
+            final List<String> lines = wrap(empty, LIST_W - 8);
+            for (int i = 0; i < lines.size(); i++) {
+                JsTechTheme.textS(g, font, lines.get(i), x + LIST_X + 4, y + ROW_Y + 2 + i * EMPTY_LINE,
+                        JsTechTheme.dim());
+            }
         }
         for (int row = 0; row < ROWS && row < rows.size(); row++) {
             final CryptoShopTerminalMenu.Row shown = rows.get(row);

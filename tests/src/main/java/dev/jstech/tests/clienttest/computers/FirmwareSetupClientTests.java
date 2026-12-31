@@ -214,7 +214,7 @@ public final class FirmwareSetupClientTests {
                 era == HardwareEra.VINTAGE ? null : new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_NETWORK,
                         0L, "", Text.literal("Network"), Text.literal("Mirror on core-mf"), "", Text.EMPTY, true, -1),
                 new FirmwareStatePayload.Tuning(0, 0, true, machine.cpuMhz(), old ? 66 : 95, -1, false, false,
-                        Text.literal("MF AquaLoop 240"), 300, new Overclock(12, 50), EraCodecs.placeOf(era)));
+                        Text.literal("MF AquaLoop 240"), 300, new Overclock(12, 50), EraCodecs.placeOf(era), 90));
     }
 
     private static FirmwareStatePayload.Entry disk(final int slot, final String system, final String size,
@@ -240,6 +240,21 @@ public final class FirmwareSetupClientTests {
         @Override
         public void onMedium(final int action, final FirmwareStatePayload.Entry medium, final int target) {
             this.said.add("medium " + action + ":" + medium.ref() + ":" + target);
+        }
+
+        @Override
+        public void onSystem(final int action, final FirmwareStatePayload.Entry disk) {
+            this.said.add("system " + action + ":" + disk.ref());
+        }
+
+        @Override
+        public void list(final int slot, final String folder) {
+            this.said.add("list " + slot + ":" + folder);
+        }
+
+        @Override
+        public void switchOff() {
+            this.said.add("off");
         }
 
         @Override

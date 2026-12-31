@@ -193,6 +193,21 @@ public final class HandLocks {
         }
     }
 
+    /**
+     * Goes on with the request {@code operation} by {@code work}, which may spend what that request was let spend: a
+     * plan made some seconds after its order was asked for reads the order's holds as its own, as one made at once
+     * does.
+     */
+    public <T> T spendingAs(final UUID operation, final Supplier<T> work) {
+        final List<String> before = spendingNow;
+        spendingNow = spenders.getOrDefault(operation, before);
+        try {
+            return work.get();
+        } finally {
+            spendingNow = before;
+        }
+    }
+
     /** Lets the request {@code operation} spend the hold named {@code name} whenever it takes its items. */
     public void letSpend(final UUID operation, final String name) {
         letSpendAll(operation, List.of(name));
@@ -213,10 +228,33 @@ public final class HandLocks {
         }
     }
 
-    /** How much of {@code key} the request {@code operation} may take out of a hold; it takes nothing here. */
+    /** How much of {@code key} the request {@code operation} may take out of holds; it takes nothing here. */
     public long spendable(final UUID operation, final StorageKey key) {
-        final String handle = spentBy(operation, key);
-        return handle == null ? 0L : byHandle.get(handle).amount();
+        long total = 0L;
+        for (final String handle : spentBy(operation, key)) {
+            total += byHandle.get(handle).amount();
+        }
+        return total;
+    }
+
+    /**
+     * What the holds the request {@code operation} may spend keep, by item; those of the request being made now when
+     * {@code operation} is null or was let spend none. A request that plans what it will take counts this with what is
+     * free: held against everybody else, it is the request's own.
+     */
+    public Map<StorageKey, Long> spendableBy(@Nullable final UUID operation) {
+        final List<String> handles = operation == null ? spendingNow : spenders.getOrDefault(operation, spendingNow);
+        if (handles == null || handles.isEmpty()) {
+            return Map.of();
+        }
+        final Map<StorageKey, Long> out = new LinkedHashMap<>();
+        for (final String one : handles) {
+            final HandLock held = byHandle.get(one);
+            if (held != null && !held.id().equals(operation)) {
+                out.merge(held.key(), held.amount(), Long::sum);
+            }
+        }
+        return out;
     }
 
     /** The hold whose id in the lock table is {@code id}, or null for none. */
@@ -272,27 +310,40 @@ public final class HandLocks {
      * @return what was handed over, on each server; empty when the request may spend no hold of that item
      */
     Map<NodeUuid, Long> spendFor(final UUID operation, final StorageKey key, final long demand) {
-        final String handle = spentBy(operation, key);
-        if (handle == null || demand <= 0L) {
+        if (demand <= 0L) {
             return Map.of();
         }
-        final HandLock lock = byHandle.get(handle);
-        final Map<NodeUuid, Long> handed = table.transfer(lock.id(), operation, key, Math.min(demand, lock.amount()));
-        // What a hot copy kept in memory is handed over hot: the request reads it without the disks' wait.
-        copies.handedOver(handle, operation);
-        long total = 0L;
-        for (final long quantity : handed.values()) {
-            total += quantity;
+        /*
+         * Every hold of the item the request may spend, one after another: an Operation of several steps may keep more
+         * than one of the same item, and all of them are its own.
+         */
+        final Map<NodeUuid, Long> all = new LinkedHashMap<>();
+        long wanted = demand;
+        for (final String handle : spentBy(operation, key)) {
+            if (wanted <= 0L) {
+                break;
+            }
+            final HandLock lock = byHandle.get(handle);
+            final Map<NodeUuid, Long> handed = table.transfer(lock.id(), operation, key,
+                    Math.min(wanted, lock.amount()));
+            // What a hot copy kept in memory is handed over hot: the request reads it without the disks' wait.
+            copies.handedOver(handle, operation);
+            long total = 0L;
+            for (final Map.Entry<NodeUuid, Long> one : handed.entrySet()) {
+                total += one.getValue();
+                all.merge(one.getKey(), one.getValue(), Long::sum);
+            }
+            wanted -= total;
+            final long left = lock.amount() - total;
+            if (left <= 0L) {
+                byHandle.remove(handle);
+                copies.drop(handle);
+                table.unlock(lock.id());
+            } else {
+                byHandle.put(handle, lock.withAmount(left));
+            }
         }
-        final long left = lock.amount() - total;
-        if (left <= 0L) {
-            byHandle.remove(handle);
-            copies.drop(handle);
-            table.unlock(lock.id());
-        } else {
-            byHandle.put(handle, lock.withAmount(left));
-        }
-        return handed;
+        return all;
     }
 
     /** Forgets every hold without touching the lock table, which is being cleared with it. */
@@ -341,17 +392,23 @@ public final class HandLocks {
         return out;
     }
 
-    /* The handle of the hold of {@code key} the request {@code operation} may spend, or null for none. */
-    @Nullable
-    private String spentBy(final UUID operation, final StorageKey key) {
+    /* The handles of the holds of {@code key} the request {@code operation} may spend, in the order they were given. */
+    private List<String> spentBy(final UUID operation, final StorageKey key) {
         final List<String> handles = spenders.getOrDefault(operation, spendingNow);
-        for (final String one : handles == null ? List.<String>of() : handles) {
+        if (handles == null || handles.isEmpty()) {
+            return List.of();
+        }
+        List<String> found = List.of();
+        for (final String one : handles) {
             final HandLock held = byHandle.get(one);
-            if (held != null && held.key().equals(key)) {
-                return held.id().equals(operation) ? null : one;
+            if (held != null && held.key().equals(key) && !held.id().equals(operation)) {
+                if (found.isEmpty()) {
+                    found = new ArrayList<>(2);
+                }
+                found.add(one);
             }
         }
-        return null;
+        return found;
     }
 
     private Released letGo(final HandLock lock) {

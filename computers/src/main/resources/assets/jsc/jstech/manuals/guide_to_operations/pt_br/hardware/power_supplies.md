@@ -75,7 +75,7 @@ Table: Quanto uma fonte dura em carga total
 
 O calor corta esse tempo pela metade: num computador que ficou lento de tão quente, ou num rack quente demais, a fonte se gasta duas vezes mais rápido ([](jsc:cooling)).
 
-O desgaste aparece numa barrinha embaixo da fonte, como a durabilidade de uma ferramenta, e vai junto com ela se você tirar do computador. Com 80%, a fonte fica degradada, e você é avisado toda vez que ligar o computador. Com 100%, ela falha, e o computador apaga até você colocar outra. A 3000P e as ServerPSU da Exa têm duas unidades: se uma falhar, a outra segura tudo. Um servidor de Minecraft pode desligar o desgaste: é o psu_failures, em [hardware], no mesmo arquivo.
+O desgaste aparece numa barrinha embaixo da fonte, como a durabilidade de uma ferramenta, e vai junto com ela se você tirar do computador. Com 80%, a fonte fica degradada, e você é avisado toda vez que ligar o computador. Com 100%, ela falha, e o computador apaga até você colocar outra. Não jogue a queimada fora: o Britador tira dela pó de ferro e pepitas de cobre, às vezes com alumínio e estanho, e rende mais quando a fonte tinha duas unidades. A 3000P e as ServerPSU da Exa têm duas unidades: se uma falhar, a outra segura tudo. Um servidor de Minecraft pode desligar o desgaste: é o psu_failures, em [hardware], no mesmo arquivo.
 
 ## Se algo der errado
 

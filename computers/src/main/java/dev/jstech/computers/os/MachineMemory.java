@@ -298,8 +298,8 @@ public final class MachineMemory {
         boolean engine = false;
         for (final Container container : Harbor.containers(host)) {
             if (container.running()) {
-                ledger.add(Harbor.SHIM + ":" + container.name(), Harbor.heldMb(container), RamLedger.Kind.PROCESS,
-                        HeldGuests.container(container.name()));
+                ledger.add(Harbor.SHIM + ":" + container.name(), Harbor.engineMb(host, container),
+                        RamLedger.Kind.PROCESS, HeldGuests.container(container.name()));
                 engine = true;
             }
         }

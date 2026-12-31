@@ -1,0 +1,13 @@
+@using MinersBoard
+<table width="100%" background="banner.pix" cellpadding="6"><tr>
+<td width="30"><a href="/"><img src="item:minecraft:diamond_pickaxe" width="22" height="22" alt="Miners Board"></a></td>
+<td><font size="5" color="#ffffff">Miners Board</font></td>
+<td align="right"><font size="2" color="#d8e8ff">dig, talk, trade</font></td></tr></table>
+<table width="100%" bgcolor="#d1d7dc" cellpadding="4"><tr><td><a href="/faq">FAQ</a> &nbsp; &nbsp; <a
+href="/members">Members</a> &nbsp; &nbsp; <a href="/">Forums</a></td></tr></table>
+<table width="100%" cellpadding="4"><tr><td><a href="/">Miners Board Forum Index</a>@Rest()</td>
+<td align="right"><font size="2" color="#606060">The time now is @Board.Now()</font></td></tr></table>
+@code {
+    public string Crumb = "";
+    string Rest() { return Crumb == "" ? "" : " -> " + Crumb; }
+}

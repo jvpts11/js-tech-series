@@ -8,8 +8,10 @@
 package dev.jstech.computers.remote;
 
 import dev.jstech.computers.JsComputers;
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -65,8 +67,13 @@ public final class TeamPeeker {
     static final TextKey NOT_KEPT = TextKey.of("jsc.teampeeker.not_kept",
             "The licence could not be kept on this computer: %s");
 
-    /* Each computer's one-time code, made the first time someone asks for it after its TeamPeeker opened. */
-    private static final Map<IHostAddress, String> CODES = new ConcurrentHashMap<>();
+    /*
+     * Each computer's one-time code, made the first time someone asks for it after its TeamPeeker opened. The servers
+     * of a rack share the rack's address, so each is told from the others by its row: one's code opens no other.
+     */
+    private static final Map<Place, String> CODES = new ConcurrentHashMap<>();
+    /* The row of a computer that is no rack's server. */
+    private static final int NO_ROW = -1;
     /* The wrong codes players tried lately, which make them wait. */
     private static final CodeTries TRIES = new CodeTries();
     private static final long TICKS_A_SECOND = 20L;
@@ -81,22 +88,19 @@ public final class TeamPeeker {
     private TeamPeeker() {
     }
 
-    /** The one-time code of the computer at {@code host}, as its TeamPeeker shows it: {@code 7 41 29}. */
+    /**
+     * The one-time code of the computer at {@code host}, the server it shows when it is a rack, as its TeamPeeker shows
+     * it: {@code 7 41 29}.
+     */
     public static String codeOf(final ServerLevel level, final IHostAddress host) {
-        return CODES.computeIfAbsent(host, at -> freshCode(level.getRandom()));
+        return CODES.computeIfAbsent(placeOf(level, host), at -> freshCode(level.getRandom()));
     }
 
     /** Gives the computer at {@code host} a new code, as TeamPeeker does each time it opens. */
     public static String newCode(final ServerLevel level, final IHostAddress host) {
         final String code = freshCode(level.getRandom());
-        CODES.put(host, code);
+        CODES.put(placeOf(level, host), code);
         return code;
-    }
-
-    /** Whether {@code typed} is the code of the computer at {@code host}, spaces aside. */
-    public static boolean codeMatches(final IHostAddress host, final String typed) {
-        final String code = CODES.get(host);
-        return code != null && digits(code).equals(digits(typed));
     }
 
     /** Why no code of {@code player}'s is looked at at {@code now}, after too many wrong ones; null when one is. */
@@ -106,9 +110,14 @@ public final class TeamPeeker {
         return wait <= 0L ? null : TOO_MANY_CODES.with((wait + TICKS_A_SECOND - 1) / TICKS_A_SECOND);
     }
 
-    /** Whether {@code typed}, tried by {@code player} at {@code now}, is the code of the computer at {@code host}. */
-    static boolean tried(final UUID player, final IHostAddress host, final String typed, final long now) {
-        if (codeMatches(host, typed)) {
+    /**
+     * Whether {@code typed}, tried by {@code player} at {@code now}, is the code of the computer at {@code host}, or of
+     * the server in its row {@code row} when it is a rack, -1 for a computer that is none; spaces aside.
+     */
+    static boolean tried(final UUID player, final IHostAddress host, final int row, final String typed,
+                         final long now) {
+        final String code = CODES.get(new Place(host, row));
+        if (code != null && digits(code).equals(digits(typed))) {
             return true;
         }
         TRIES.wrong(player, now);
@@ -122,12 +131,12 @@ public final class TeamPeeker {
     }
 
     /** Whether {@code machine} has TeamPeeker on it. */
-    public static boolean installedOn(final AbstractComputerBlockEntity machine) {
+    public static boolean installedOn(final IOsHost machine) {
         return machine.console() != null && machine.console().isInstalled(PROGRAM);
     }
 
     /** The licence {@code machine}'s TeamPeeker has loaded, if any. */
-    public static Optional<Licence> licenceOf(final ServerLevel level, final AbstractComputerBlockEntity machine) {
+    public static Optional<Licence> licenceOf(final ServerLevel level, final IOsHost machine) {
         if (!(machine instanceof IComputerTerminalHost terminal)) {
             return Optional.empty();
         }
@@ -140,7 +149,7 @@ public final class TeamPeeker {
      * Loads the licence file at {@code path} on {@code machine} into its TeamPeeker: the licence it holds once it is
      * one and its seal matches, else why not.
      */
-    public static Loaded load(final ServerLevel level, final AbstractComputerBlockEntity machine, final String path) {
+    public static Loaded load(final ServerLevel level, final IOsHost machine, final String path) {
         if (!(machine instanceof IComputerTerminalHost terminal)) {
             return Loaded.refused(NO_FILE.with(path));
         }
@@ -174,6 +183,12 @@ public final class TeamPeeker {
         final String valid = "no end date";
         return LICENCE_HEADER + "\n" + LICENSED_TO + licensee + "\n" + KIND + kind + "\n" + VALID + valid + "\n"
                 + SEAL + seal(licensee, kind, valid) + "\n";
+    }
+
+    /* The computer {@code host} answers as now: a machine of its own, or the server a rack shows, by its row. */
+    private static Place placeOf(final ServerLevel level, final IHostAddress host) {
+        return new Place(host, Hosts.at(level, host) instanceof AbstractServerHostBlockEntity cabinet
+                ? cabinet.shownRow() : NO_ROW);
     }
 
     private static String fileOf(final ServerCliComputer shell) {
@@ -240,5 +255,9 @@ public final class TeamPeeker {
         static Loaded refused(final Text why) {
             return new Loaded(null, why);
         }
+    }
+
+    /* A computer a code belongs to: where it answers, and its row when it is one of a rack's servers. */
+    private record Place(IHostAddress host, int row) {
     }
 }

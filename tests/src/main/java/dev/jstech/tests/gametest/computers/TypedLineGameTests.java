@@ -115,7 +115,9 @@ public final class TypedLineGameTests {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(WHERE);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(open(helper, pc).ready(), "its system comes up"))
-                .thenExecute(() -> typed.set(begun(helper, pc, "asks", ASKS)))
+                .thenExecute(() -> typed.set(built(helper, pc, "asks", ASKS)))
+                .thenWaitUntil(() -> helper.assertValueEqual(typed.get().end(), End.DONE, "the build"))
+                .thenExecute(() -> typed.set(run(helper, pc, "asks")))
                 .thenWaitUntil(() -> helper.assertTrue(typed.get().asking(), "it asks: " + words(typed.get())))
                 .thenExecute(() -> {
                     final IPrompt prompt = open(helper, pc).prompt(TestAddon.PROBE, null);
@@ -168,12 +170,13 @@ public final class TypedLineGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(open(helper, pc).ready(), "its system comes up"))
                 .thenExecute(() -> {
                     final IComputerFiles files = open(helper, pc).files();
-                    for (final String name : List.of("settings.ini", "x.craft", "n.mdl", "n.ds", "iron.dat", "a.bak",
+                    for (final String name : List.of("x.craft", "n.mdl", "n.ds", "iron.dat", "a.bak",
                             "free.lic", "sword.ench")) {
                         final FileAnswer answer = files.write("C:/" + name, "allow=yes");
                         helper.assertTrue(!answer.ok() && !files.exists("C:/" + name), name + " is written by hand");
                     }
                     helper.assertTrue(files.write("C:/notes.txt", "allow=yes").ok(), "a note is");
+                    helper.assertTrue(files.write("C:/settings.ini", "allow=yes").ok(), "so are its own settings");
                 })
                 .thenSucceed();
     }
@@ -185,14 +188,17 @@ public final class TypedLineGameTests {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(WHERE);
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(open(helper, pc).ready(), "its system comes up"))
-                .thenExecute(() -> typed.set(begun(helper, pc, name, source)))
+                .thenExecute(() -> typed.set(built(helper, pc, name, source)))
+                .thenWaitUntil(() -> helper.assertValueEqual(typed.get().end(), End.DONE, "the build"))
+                .thenExecute(() -> typed.set(run(helper, pc, name)))
                 .thenWaitUntil(() -> helper.assertTrue(typed.get().end() != End.GOING, "it goes on: "
                         + words(typed.get())))
                 .thenExecute(() -> over.accept(typed.get()))
                 .thenSucceed();
     }
 
-    private static ITypedLine begun(final GameTestHelper helper, final PersonalComputerBlockEntity pc,
+    /* The line that builds {@code source}, which takes the computer a moment. */
+    private static ITypedLine built(final GameTestHelper helper, final PersonalComputerBlockEntity pc,
                                     final String name, final String source) {
         pc.console().install("jsc:sgsc");
         pc.console().install("jsc:sigma");
@@ -200,8 +206,13 @@ public final class TypedLineGameTests {
         helper.assertTrue(computer.files().write("C:/" + name + ".sgs", source).ok(), "the source is on the disk");
         final IPrompt prompt = computer.prompt(TestAddon.PROBE, null);
         helper.assertTrue(prompt.standIn("C:/"), "at the root");
-        final ITypedLine built = prompt.run("sgsc " + name + ".sgs");
-        helper.assertValueEqual(built.end(), End.DONE, "the build, which said " + words(built));
+        return prompt.run("sgsc " + name + ".sgs");
+    }
+
+    private static ITypedLine run(final GameTestHelper helper, final PersonalComputerBlockEntity pc,
+                                  final String name) {
+        final IPrompt prompt = open(helper, pc).prompt(TestAddon.PROBE, null);
+        helper.assertTrue(prompt.standIn("C:/"), "at the root");
         return prompt.run("sigma run " + name + ".asm");
     }
 

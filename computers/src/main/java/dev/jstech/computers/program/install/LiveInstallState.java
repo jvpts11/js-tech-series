@@ -8,6 +8,8 @@
 package dev.jstech.computers.program.install;
 
 import dev.jstech.computers.os.disk.DiskReport;
+import dev.jstech.computers.os.disk.LinuxDisks;
+import dev.jstech.computers.os.nix.INixDisc;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.id.IStableName;
@@ -16,8 +18,10 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
@@ -45,6 +49,8 @@ public final class LiveInstallState {
     private final GentooSteps gentoo;
     private final ArchSteps arch;
     private final BootloaderSteps bootloader;
+    private final NixSteps nixos;
+    private final PartedTool parted;
     private final SettingsSteps settings;
 
     /**
@@ -58,12 +64,15 @@ public final class LiveInstallState {
             "mkfs", "mkfs.fat", "mkfs.vfat", "mount", "umount", "pacstrap", "pacman", "wget", "tar", "genfstab",
             "arch-chroot", "chroot", "source", "export", "env-update", "emerge-webrsync", "emerge", "eselect",
             "genkernel", "make", "hwclock", "hostname", "mkinitcpio", "grub-install", "grub-mkconfig", "exit",
-            "reboot", "help");
+            "reboot", "help", "parted", "nixos-generate-config", "nixos-install", "nixos-help");
 
-    /* The verbs only one of the two media answers to; typed at the other, its shell has never heard of them. */
+    /* The verbs only one of the media answers to; typed at another, its shell has never heard of them. */
     private static final Set<String> OF_ARCH = Set.of("pacstrap", "pacman", "genfstab", "arch-chroot", "mkinitcpio");
     private static final Set<String> OF_GENTOO = Set.of("wget", "tar", "emerge", "emerge-webrsync", "eselect",
             "genkernel", "make");
+    private static final Set<String> OF_NIXOS = Set.of("nixos-generate-config", "nixos-install", "nixos-help");
+    /* What the two that end with a bootloader installed by hand have, and NixOS does from its file. */
+    private static final Set<String> NOT_OF_NIXOS = Set.of("grub-install", "grub-mkconfig", "env-update", "hwclock");
 
     /**
      * What stands in front of the name of a file of the session wherever a file of the machine is named.
@@ -124,27 +133,37 @@ public final class LiveInstallState {
         this.arch = new ArchSteps(this.files, this.disks, this.progress);
         this.bootloader = new BootloaderSteps(distro, this.files, this.disks, this.progress);
         this.settings = new SettingsSteps(distro, this.files, this.progress);
+        this.nixos = new NixSteps(this.files, this.disks, this.progress);
+        this.parted = new PartedTool(this.disks);
         if (distro == Distro.GENTOO) {
             this.gentoo.mountDisc();
         }
     }
 
-    /** The two distributions that are installed by hand. */
+    /** The distributions that are installed by hand: two that are never installed otherwise, and NixOS's own disc for it. */
     public enum Distro implements IStableName {
-        ARCH("arch"),
-        GENTOO("gentoo");
+        ARCH("arch", "Arch Linux"),
+        GENTOO("gentoo", "Gentoo"),
+        NIXOS("nixos", "NixOS");
 
         private static final StableNames<Distro> NAMES = StableNames.of(Distro.class);
 
         private final String serializedName;
+        private final String shown;
 
-        Distro(final String serializedName) {
+        Distro(final String serializedName, final String shown) {
             this.serializedName = serializedName;
+            this.shown = shown;
         }
 
         @Override
         public String serializedName() {
             return this.serializedName;
+        }
+
+        /** What it calls itself. */
+        public String shown() {
+            return this.shown;
         }
 
         /** The distribution a saved state names, or null for a name none declares. */
@@ -187,9 +206,26 @@ public final class LiveInstallState {
      * @param everyStep whether this world asks for every step of the handbook rather than only the ones a
      *                  system cannot boot without
      * @param shelf     what the Mirror has, to be asked for a package by the name somebody typed
+     * @param arch      what a Linux calls the processor, which the tools name in what they print
+     * @param nix       what NixOS's medium finds of this machine, or null where no configuration is made
      */
     public record Env(List<Device> devices, boolean mirror, long now, int cores, int mhz, int eraFactor,
-                      boolean uefi, long dayTime, boolean everyStep, MirrorPackage.IShelf shelf) {
+                      boolean uefi, long dayTime, boolean everyStep, MirrorPackage.IShelf shelf, String arch,
+                      @Nullable INixDisc nix) {
+
+        /** A machine no NixOS is being put on. */
+        public Env(final List<Device> devices, final boolean mirror, final long now, final int cores, final int mhz,
+                   final int eraFactor, final boolean uefi, final long dayTime, final boolean everyStep,
+                   final MirrorPackage.IShelf shelf, final String arch) {
+            this(devices, mirror, now, cores, mhz, eraFactor, uefi, dayTime, everyStep, shelf, arch, null);
+        }
+
+        /** A machine of the x86-64. */
+        public Env(final List<Device> devices, final boolean mirror, final long now, final int cores, final int mhz,
+                   final int eraFactor, final boolean uefi, final long dayTime, final boolean everyStep,
+                   final MirrorPackage.IShelf shelf) {
+            this(devices, mirror, now, cores, mhz, eraFactor, uefi, dayTime, everyStep, shelf, "x86_64");
+        }
 
         /** Whether a device of that name is in the machine. */
         public boolean has(final String name) {
@@ -204,6 +240,28 @@ public final class LiveInstallState {
                 }
             }
             return null;
+        }
+    }
+
+    /**
+     * How the disk the new system goes on is to be left: the table the session wrote on it, or the one that was there,
+     * what of it was made anew, where the system goes and which of its folders have a partition of their own.
+     *
+     * @param written whether the session wrote the table
+     * @param gpt     whether it is a GPT one
+     * @param parts   its partitions, in the order they lie
+     * @param root    the partition the system goes on, or 0 for the whole disk
+     * @param folders the folders on partitions of their own, each with the partition's number
+     */
+    public record Layout(boolean written, boolean gpt, List<Part> parts, int root, Map<String, Integer> folders) {
+
+        public Layout {
+            parts = List.copyOf(parts);
+            folders = Map.copyOf(folders);
+        }
+
+        /** One of its partitions; {@code made} for one a filesystem was made on in the session. */
+        public record Part(int number, long startMb, long sizeMb, boolean esp, boolean made, String label) {
         }
     }
 
@@ -240,9 +298,48 @@ public final class LiveInstallState {
         return this.files.inside();
     }
 
-    /** The index of the target disk among the machine's ({@code sda} is 0), or -1 when none is chosen. */
-    public int targetIndex() {
-        return this.disks.targetIndex();
+    /** The disk the new system goes on, by its name ({@code sda}, {@code nvme0n1}), or empty when none is chosen. */
+    public String targetDisk() {
+        return this.disks.targetDisk();
+    }
+
+    /** How the disk the new system goes on, which is that big, is to be left. */
+    public Layout layout(final long diskMb) {
+        final String disk = this.disks.targetDisk();
+        final List<Layout.Part> parts = new ArrayList<>();
+        for (final LiveDisks.Partition part : this.disks.placed(disk, diskMb)) {
+            final String dev = part.on(disk);
+            parts.add(new Layout.Part(part.number(), part.startMb(), part.sizeMb(), part.esp(), this.disks.made(dev),
+                    this.disks.labelOf(dev)));
+        }
+        final Map<String, Integer> folders = new LinkedHashMap<>();
+        this.disks.folders().forEach((folder, dev) -> {
+            // A folder is one of the system's own disk; what lies on another is mounted by hand once it runs.
+            if (LiveDisks.diskOf(dev).equals(disk)) {
+                folders.put(folder.substring(1), LinuxDisks.numberOf(dev));
+            }
+        });
+        final String root = this.disks.rootDevice();
+        return new Layout(this.disks.labelled(disk), this.disks.label(disk).equals("gpt"), parts,
+                root.equals(disk) ? 0 : LinuxDisks.numberOf(root), folders);
+    }
+
+    /** The files of a folder of the new system, by name: what of the session goes with it as it is. */
+    public Map<String, String> filesOf(final String folder) {
+        final String whole = this.files.inNewSystem(folder);
+        final Map<String, String> out = new LinkedHashMap<>();
+        for (final String name : this.files.namesIn(whole)) {
+            final String text = this.files.read(whole + "/" + name);
+            if (text != null) {
+                out.put(name, text);
+            }
+        }
+        return out;
+    }
+
+    /** The first generation NixOS's installation made of its configuration, as its file; empty for any other. */
+    public String generation() {
+        return this.nixos.generation();
     }
 
     /**
@@ -268,7 +365,8 @@ public final class LiveInstallState {
      * ways and both are how people do it.
      */
     public String chosenName() {
-        return this.settings.chosenName();
+        final String made = this.nixos.hostName();
+        return made.isEmpty() ? this.settings.chosenName() : made;
     }
 
     /** The packages the player asked for inside the new system, in the order they asked. */
@@ -349,7 +447,11 @@ public final class LiveInstallState {
 
     /** Whether this distribution's medium has that verb: the two share most of them, and each has a few of its own. */
     public boolean has(final String verb) {
-        return !(this.distro == Distro.ARCH ? OF_GENTOO : OF_ARCH).contains(verb);
+        return switch (this.distro) {
+            case ARCH -> !OF_GENTOO.contains(verb) && !OF_NIXOS.contains(verb);
+            case GENTOO -> !OF_ARCH.contains(verb) && !OF_NIXOS.contains(verb);
+            case NIXOS -> !OF_ARCH.contains(verb) && !OF_GENTOO.contains(verb) && !NOT_OF_NIXOS.contains(verb);
+        };
     }
 
     /**
@@ -358,8 +460,8 @@ public final class LiveInstallState {
      */
     public List<String> mountPoints() {
         final String root = this.files.root();
-        return this.disks.mounted() ? List.of(root, root + "/boot", root + "/boot/efi", root + "/efi")
-                : List.of(root);
+        return this.disks.mounted() ? List.of(root, root + "/boot", root + "/boot/efi", root + "/efi",
+                root + "/home", root + "/var", root + "/srv") : List.of(root);
     }
 
     /**
@@ -404,12 +506,13 @@ public final class LiveInstallState {
         if (piped(line)) {
             return LiveTurn.refused(NO_PIPES.text());
         }
-        final List<LiveLine.Command> commands = LiveLine.of(line);
+        final String arch = world.get().arch();
+        final List<LiveLine.Command> commands = LiveLine.of(LiveArch.typed(line, arch));
         if (commands == null) {
             return LiveTurn.refused(SYNTAX_ERROR.with("&&"));
         }
-        return commands.size() == 1 ? this.command(commands.getFirst().text(), world.get())
-                : this.commands(commands, true, false, world);
+        return LiveArch.in(commands.size() == 1 ? this.command(commands.getFirst().text(), world.get())
+                : this.commands(commands, true, false, world), arch);
     }
 
     public String serialize() {
@@ -476,6 +579,10 @@ public final class LiveInstallState {
         final String[] parts = LiveLine.words(line);
         final String verb = parts[0].toLowerCase(Locale.ROOT);
         final String first = parts.length > 1 ? parts[1] : "";
+        // A verb of another medium's is a word this shell has never heard.
+        if (VERBS.contains(verb) && !this.has(verb)) {
+            return LiveTurn.refused((this.distro == Distro.ARCH ? ZSH_NOT_FOUND : BASH_NOT_FOUND).with(verb));
+        }
         return switch (verb) {
             case "ls" -> this.files.ls(List.of(parts).subList(1, parts.length));
             case "du" -> this.files.du(List.of(parts).subList(1, parts.length));
@@ -485,13 +592,13 @@ public final class LiveInstallState {
             case "echo" -> this.files.echo(line.trim());
             case "nano" -> this.nano(parts);
             case "mkdir" -> this.mkdir(parts);
-            case "lsblk" -> this.files.redirected(line, this.disks.lsblk(env, this.distro == Distro.ARCH ? 1_126 : 749,
-                    this.distro == Distro.ARCH ? "/run/archiso/airootfs" : "/run/initramfs/live"));
+            case "lsblk" -> this.files.redirected(line, this.disks.lsblk(env, mediumMb(this.distro),
+                    mediumMount(this.distro)));
             case "blkid" -> this.files.redirected(line, this.disks.blkid(env));
-            case "fdisk" -> this.fdisk(first, env);
-            case "mkfs.fat", "mkfs.vfat" -> this.disks.mkfsFat(parts, env);
-            case "mkfs.ext4" -> this.disks.mkfsExt4(first, env);
-            case "mkfs" -> this.disks.mkfsExt4(parts.length > 2 ? parts[parts.length - 1] : "", env);
+            case "fdisk" -> this.fdisk(List.of(parts).subList(1, parts.length), env);
+            case "mkfs.fat", "mkfs.vfat" -> this.disks.mkfsFat(List.of(parts).subList(1, parts.length), env);
+            case "mkfs.ext4", "mkfs" -> this.disks.mkfsExt4(List.of(parts).subList(1, parts.length), env);
+            case "parted" -> this.parted.run(List.of(parts).subList(1, parts.length), env);
             case "mount" -> this.disks.mount(parts, this.files);
             case "umount" -> this.disks.umount(parts, this.files);
             // The screen is the terminal's to clear; what comes after it on the line is run all the same.
@@ -504,8 +611,11 @@ public final class LiveInstallState {
             case "exit" -> this.exit();
             case "reboot" -> this.reboot(env);
             case "help" -> LiveTurn.said(LiveGuide.help(this.distro));
-            default -> this.distro == Distro.GENTOO ? this.gentooVerb(verb, parts, line, env)
-                    : this.archVerb(verb, parts, line, env);
+            default -> switch (this.distro) {
+                case GENTOO -> this.gentooVerb(verb, parts, line, env);
+                case ARCH -> this.archVerb(verb, parts, line, env);
+                case NIXOS -> this.nixosVerb(verb, parts, env);
+            };
         };
     }
 
@@ -525,6 +635,23 @@ public final class LiveInstallState {
         return false;
     }
 
+    /* How big the medium's own file system is, and where it is mounted while it runs. */
+    private static int mediumMb(final Distro distro) {
+        return switch (distro) {
+            case ARCH -> 1_126;
+            case GENTOO -> 749;
+            case NIXOS -> 1_034;
+        };
+    }
+
+    private static String mediumMount(final Distro distro) {
+        return switch (distro) {
+            case ARCH -> "/run/archiso/airootfs";
+            case GENTOO -> "/run/initramfs/live";
+            case NIXOS -> "/nix/.ro-store";
+        };
+    }
+
     private LiveTurn gentooVerb(final String verb, final String[] parts, final String line, final Env env) {
         return switch (verb) {
             case "wget" -> this.gentoo.wget(parts, env);
@@ -533,6 +660,15 @@ public final class LiveInstallState {
             case "eselect" -> this.gentoo.eselect(parts);
             case "genkernel" -> this.gentoo.genkernel(env);
             case "make" -> this.gentoo.make(line.trim(), env);
+            default -> LiveTurn.refused(BASH_NOT_FOUND.with(verb));
+        };
+    }
+
+    private LiveTurn nixosVerb(final String verb, final String[] parts, final Env env) {
+        return switch (verb) {
+            case "nixos-generate-config" -> this.nixos.generateConfig(parts, env);
+            case "nixos-install" -> this.nixos.install(parts, env);
+            case "nixos-help" -> this.files.cat(LiveFiles.HOME + "/install.txt", true);
             default -> LiveTurn.refused(BASH_NOT_FOUND.with(verb));
         };
     }
@@ -547,9 +683,21 @@ public final class LiveInstallState {
         };
     }
 
-    /** Opens the partition editor on a disk, which takes the terminal over until it is written or left. */
-    private LiveTurn fdisk(final String arg, final Env env) {
+    /**
+     * Opens the partition editor on a disk, which takes the terminal over until it is written or left; with -l, prints
+     * the table of the disk named, or of every one, and leaves them as they are.
+     */
+    private LiveTurn fdisk(final List<String> words, final Env env) {
+        final boolean lists = words.contains("-l") || words.contains("--list");
+        final String arg = words.stream().filter(word -> !word.startsWith("-")).findFirst().orElse("");
         final String dev = LiveDisks.deviceName(arg);
+        if (lists && dev.isEmpty()) {
+            final List<CliLine> tables = new ArrayList<>();
+            for (final Device disk : env.devices()) {
+                tables.addAll(new FdiskProcess(this.disks, disk.name(), disk.sizeMb()).printed());
+            }
+            return LiveTurn.said(tables);
+        }
         if (dev.isEmpty()) {
             return LiveTurn.refused(FDISK_BAD_USAGE.text(), FDISK_TRY_HELP.text());
         }
@@ -557,7 +705,8 @@ public final class LiveInstallState {
         if (disk == null) {
             return LiveTurn.refused(FDISK_CANNOT_OPEN.with(dev));
         }
-        return LiveTurn.running(new FdiskProcess(this.disks, dev, disk.sizeMb()));
+        final FdiskProcess editor = new FdiskProcess(this.disks, dev, disk.sizeMb());
+        return lists ? LiveTurn.said(editor.printed()) : LiveTurn.running(editor);
     }
 
     /**

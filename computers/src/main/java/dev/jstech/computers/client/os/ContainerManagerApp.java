@@ -13,10 +13,13 @@ import dev.jstech.computers.operation.payload.desktop.VmCommandPayload;
 import dev.jstech.computers.operation.payload.desktop.VmTablePayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayDeque;
@@ -43,11 +46,15 @@ public final class ContainerManagerApp implements IDesktopApp {
     /* Each zone's CPU, a sample a second, the oldest first; the first three zones drawn. */
     private final Deque<int[]> history = new ArrayDeque<>();
     private VmTablePayload table;
+    /* What the last button came to, or why it did nothing. */
+    private Text said = Text.EMPTY;
     private int tab = 1;
     private int chosen;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("container_manager");
+    private final SunWebBrowser browser = new SunWebBrowser(this, "container_manager", this::tabs, () -> this.tab,
+            at -> this.tab = at, this::ask);
     private int lastX;
     private int lastY;
     private int lastW;
@@ -82,8 +89,13 @@ public final class ContainerManagerApp implements IDesktopApp {
     private static final TextKey INSTALL = TextKey.of("jsc.container_manager.install", "Install");
     private static final TextKey NO_ZONES = TextKey.of("jsc.container_manager.no_zones",
             "Zones need Solarix 10 or later.");
-    private static final TextKey HOSTS_LINE = TextKey.of("jsc.container_manager.hosts_line",
-            "%s: %s cores, %s MB of memory, %s zones besides the global one.");
+    private static final CountText HOSTS_LINE = new CountText(
+            TextKey.of("jsc.container_manager.hosts_line.one",
+                    "%s: %s cores, %s MB of memory, %s zone besides the global one."),
+            TextKey.of("jsc.container_manager.hosts_line.many",
+                    "%s: %s cores, %s MB of memory, %s zones besides the global one."));
+    private static final TextKey CHOOSE_ZONE = TextKey.of("jsc.container_manager.choose_zone",
+            "Choose a zone in the list first: the global zone starts and stops with the machine.");
     private static final TextKey NO_ALARMS = TextKey.of("jsc.container_manager.no_alarms", "No open alarms.");
     private static final TextKey HOT_ALARM = TextKey.of("jsc.container_manager.hot_alarm",
             "Zone %s: CPU at %s%% of the processors' busy share.");
@@ -124,10 +136,17 @@ public final class ContainerManagerApp implements IDesktopApp {
         if (mc.level != null && mc.level.getGameTime() - askedAt >= ASK_EVERY_TICKS) {
             ask();
         }
-        final SunWebConsole.Colours web = SunWebConsole.colours();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        final String hostName = table == null || table.host().isEmpty() ? "localhost" : table.host();
-        SunWebConsole.head(g, font, skin, x, y, width, hostName, "scm", GameText.resolve(NAME), tabs(), tab);
+        final String hostName = table == null || table.host().isEmpty() ? SunWebConsole.hostOf(host) : table.host();
+        browser.head(g, font, skin, x, y, width, hostName, "scm", GameText.resolve(NAME));
+        page(g, font, x, y, width, height, hostName);
+        browser.menus(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    /* The tab in front, on the console's page. */
+    private void page(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                      final int height, final String hostName) {
+        final SunWebConsole.Colours web = SunWebConsole.colours(skin);
         final int top = y + SunWebConsole.HEAD_H + 2;
         g.fill(x + 2, top, x + width - 2, y + height - 2, web.page());
         if (table == null || table.hypervisor().isEmpty()) {
@@ -135,46 +154,51 @@ public final class ContainerManagerApp implements IDesktopApp {
             return;
         }
         if (tab == 0) {
-            Draw.text(g, font, Texts.clip(font, GameText.resolve(HOSTS_LINE.with(hostName, table.hostCores(),
-                    table.hostMb(), table.rows().size() - 1)), width - 16), x + 8, top + 6, skin.text());
+            final int zones = table.rows().size() - 1;
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(HOSTS_LINE.of(zones, hostName, table.hostCores(),
+                    table.hostMb(), zones)), width - 16), x + 8, top + 6, skin.text());
         } else if (tab == 2) {
             renderAlarms(g, font, x, top, width);
         } else {
             renderZones(g, font, web, x, top, width, y + height - 4, hostName);
         }
-        if (!GameText.resolve(table.said()).isEmpty()) {
-            Texts.small(g, font, Texts.clip(font, GameText.resolve(table.said()), width - 12), x + 6, y + height - 9,
+        final String words = GameText.resolve(said);
+        if (!words.isEmpty()) {
+            Texts.small(g, font, Texts.clip(font, words, Texts.smallFits(width - 12)), x + 6, y + height - 9,
                     skin.dim());
         }
     }
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
+        if (browser.clicked(mouseX, mouseY, button) || table == null || tab != 1) {
+            return;
+        }
         final Font font = Minecraft.getInstance().font;
-        final int tabY = SunWebConsole.tabRowY(lastY);
-        if (mouseY >= tabY && mouseY < tabY + 13) {
-            final int at = SunWebConsole.tabAt(font, lastX, tabs(), mouseX);
-            if (at >= 0) {
-                tab = at;
-            }
-            return;
-        }
-        if (table == null || tab != 1) {
-            return;
-        }
         final int top = lastY + SunWebConsole.HEAD_H + 2;
         final int treeRow = (int) Math.floor((mouseY - top - 16) / ROW_H);
         if (mouseX < lastX + TREE_W && treeRow >= 0 && treeRow < table.rows().size()) {
             chosen = treeRow;
             return;
         }
+        // A row of the table chooses its zone as the tree does; its first row is the headings'.
+        final int tableRow = (int) Math.floor((mouseY - top - 20) / ROW_H) - 1;
+        if (mouseX >= lastX + TREE_W && mouseY >= top + 20 && tableRow >= 0 && tableRow < table.rows().size()) {
+            chosen = tableRow;
+            return;
+        }
         final int buttonsY = top + 4;
-        if (mouseY >= buttonsY && mouseY < buttonsY + 12 && chosen > 0 && chosen < table.rows().size()) {
+        if (mouseY >= buttonsY && mouseY < buttonsY + 12 && chosen < table.rows().size()) {
             int bx = lastX + lastW - 8;
             for (final TextKey label : List.of(HALT, BOOT, INSTALL)) {
                 final int bw = SunWebConsole.buttonWidth(font, GameText.resolve(label));
                 bx -= bw;
+                if (mouseX >= bx && mouseX < bx + bw && chosen <= 0) {
+                    said = CHOOSE_ZONE.text();
+                    return;
+                }
                 if (mouseX >= bx && mouseX < bx + bw) {
+                    said = Text.EMPTY;
                     final String verb = label == BOOT ? "zones:boot" : label == HALT ? "zones:halt" : "zones:install";
                     PacketDistributor.sendToServer(new VmCommandPayload(host, verb, table.rows().get(chosen).name(),
                             "", 0, -1));
@@ -183,6 +207,22 @@ public final class ContainerManagerApp implements IDesktopApp {
                 bx -= 4;
             }
         }
+    }
+
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        return browser.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return browser.menuOpen();
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .number("chosen", () -> this.chosen, told -> this.chosen = told);
     }
 
     @Override
@@ -206,6 +246,10 @@ public final class ContainerManagerApp implements IDesktopApp {
             return;
         }
         this.table = payload;
+        // The table comes every second and only the answer to a button says anything: it stays until the next one.
+        if (!GameText.resolve(payload.said()).isEmpty()) {
+            this.said = payload.said();
+        }
         final int[] sample = new int[Math.min(4, payload.rows().size())];
         for (int i = 0; i < sample.length; i++) {
             sample[i] = payload.rows().get(i).cpuPercent();
@@ -234,8 +278,6 @@ public final class ContainerManagerApp implements IDesktopApp {
         }
         final int px = x + TREE_W + 6;
         final int pw = width - TREE_W - 12;
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(HEADING.with(hostName, table.rows().size())), pw - 110),
-                px, top + 6, skin.text());
         int bx = x + width - 8;
         for (final TextKey label : List.of(HALT, BOOT, INSTALL)) {
             final String words = GameText.resolve(label);
@@ -243,6 +285,9 @@ public final class ContainerManagerApp implements IDesktopApp {
             SunWebConsole.button(g, font, bx, top + 4, words, label == BOOT);
             bx -= 4;
         }
+        // The heading keeps to what the buttons leave of the line.
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(HEADING.with(hostName, table.rows().size())),
+                bx - px - 2), px, top + 6, skin.text());
         final int tableY = top + 20;
         final int[] cols = {px + 4, px + pw * 15 / 100, px + pw * 33 / 100, px + pw * 44 / 100, px + pw * 66 / 100,
             px + pw * 82 / 100};

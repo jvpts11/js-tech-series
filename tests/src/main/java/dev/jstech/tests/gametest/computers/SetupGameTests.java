@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.operation.payload.WireLine;
+import dev.jstech.computers.operation.payload.desktop.BeginSetupPayload;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.SetupJob;
@@ -24,6 +25,7 @@ import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
+import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -397,6 +399,19 @@ public final class SetupGameTests {
         SetupProgressPayload.STREAM_CODEC.encode(buf2, longer);
         helper.assertTrue(SetupProgressPayload.STREAM_CODEC.decode(buf2).message().english().length() == 160,
                 "a refusal too long for the wire is shortened");
+        helper.succeed();
+    }
+
+    /** What a setup's window asks of the Mirror is never taken for a disc's: the two were told by one number once. */
+    @GameTest(template = ARENA)
+    public static void setup_ofTheMirrorIsNoDrives(final GameTestHelper helper) {
+        final int mirror = BeginSetupPayload.MIRROR;
+        final long computer = new BlockPos(1, 2, 3).asLong();
+        helper.assertTrue(mirror != MediaVolume.MEDIUM && mirror < 0, "nor a drive's own medium nor a dock's tray");
+        for (int slot = 0; slot < 64; slot++) {
+            helper.assertTrue(MediaVolume.front(computer, slot).bay() != mirror, "nor a slot on a computer's front");
+            helper.assertTrue(MediaVolume.internal(computer, slot, 255).bay() != mirror, "nor a partition of a disk");
+        }
         helper.succeed();
     }
 }

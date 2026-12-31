@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:molybdenum_ingot"
+      "tag": "c:ingots/molybdenum"
     }
   ],
   "outputs": [

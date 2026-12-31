@@ -15,6 +15,7 @@ import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.wireless.WifiInReach;
+import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -27,6 +28,8 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +62,10 @@ final class QuinceShell {
     private DiskToolClient disks;
     /* Where in the Dock the note a qPhone handed over stands, by Continuity; -1 for none. */
     private int handoffAt = -1;
+    /* What the glass at the right of the bar opens, and the screen it was last drawn on. */
+    private final QuinceSearch search;
+    private int screenW;
+    private int screenH;
 
     private static final TextKey ABOUT = TextKey.of("jsc.quince.menu.about", "About This Computer");
     private static final TextKey ABOUT_APP = TextKey.of("jsc.quince.menu.about_app", "About %s");
@@ -101,6 +108,8 @@ final class QuinceShell {
     private static final int ROW = 11;
     private static final int RULE = 5;
     private static final int PAD = 10;
+    /* How far down each column of a tick is, from the top of its row's letters. */
+    private static final int[] TICK = {3, 4, 5, 4, 2, 1, 0};
     /** The Dock's programs, in its order; the Quince Store goes in before System Preferences from the Standard on. */
     private static final List<String> DOCK = List.of("files", "safaro", "qtunes", "editor", "preview",
             "media_player", "settings", "command_prompt");
@@ -113,6 +122,12 @@ final class QuinceShell {
 
     QuinceShell(final DesktopState desktop) {
         this.desktop = desktop;
+        this.search = new QuinceSearch(desktop);
+    }
+
+    /** What the glass at the right of the bar opens. */
+    QuinceSearch search() {
+        return search;
     }
 
     /** The face the desktop is drawn in now. */
@@ -121,14 +136,15 @@ final class QuinceShell {
         return look == null ? QuinceLook.PULP : look;
     }
 
-    /** Whether a menu is down. */
+    /** Whether a menu is down, or the search is up. */
     boolean menuOpen() {
-        return this.open >= 0;
+        return this.open >= 0 || this.search.isOpen();
     }
 
-    /** Puts any menu away. */
+    /** Puts any menu away, and the search. */
     void close() {
         this.open = -1;
+        this.search.close();
     }
 
     /** The middle of the bar's title at {@code index} as the last frame laid it out, the fruit's first, or null. */
@@ -152,7 +168,7 @@ final class QuinceShell {
         int y = box[1] + 2;
         for (final Item item : menu.items()) {
             final int h = item.rule() ? RULE : ROW;
-            if (!item.rule() && item.label().equals(label)) {
+            if (!item.rule() && label.equals(ChatFormatting.stripFormatting(item.label()))) {
                 return new int[] {box[0] + box[2] / 2, y + h / 2};
             }
             y += h;
@@ -183,6 +199,8 @@ final class QuinceShell {
             desktop.notices().ask("", GameText.resolve(DiskTexts.reason(this.disks.refusal())), null);
             this.disks.clearRefusal();
         }
+        this.screenW = sw;
+        this.screenH = sh;
         final QuinceLook look = look();
         final Font font = desktop.textFont();
         this.menus = menusOf(look);
@@ -215,6 +233,10 @@ final class QuinceShell {
 
     /** The menu that is down, over everything on the desktop. */
     void renderMenu(final GuiGraphics g, final int lmx, final int lmy) {
+        if (this.search.isOpen()) {
+            this.search.render(g, look(), this.screenW, this.screenH, lmx, lmy);
+            return;
+        }
         if (this.open < 0 || this.open >= this.menus.size() || this.open >= this.titles.size()) {
             return;
         }
@@ -257,6 +279,11 @@ final class QuinceShell {
                 g.fill(x + 1, y, x + w - 1, y + ROW, c.hot());
             }
             final int ink = hot ? c.hotInk() : c.ink();
+            if (item.ticked()) {
+                for (int i = 0; i < TICK.length; i++) {
+                    g.fill(x + 2 + i, y + 2 + TICK[i], x + 3 + i, y + 4 + TICK[i], ink);
+                }
+            }
             if (item.enabled()) {
                 Draw.text(g, font, item.label(), x + PAD, y + 2, ink);
             } else if (look == QuinceLook.ONE_BIT) {
@@ -274,6 +301,10 @@ final class QuinceShell {
      */
     boolean click(final double mx, final double my, final int button, final int sw, final int sh) {
         final QuinceLook look = look();
+        if (this.search.isOpen()) {
+            this.search.click(mx, my);
+            return true;
+        }
         if (this.open >= 0) {
             final int was = this.open;
             this.open = -1;
@@ -299,6 +330,10 @@ final class QuinceShell {
             final String clock = QuinceBars.clock();
             if (fanBars(look) != QuinceBars.NO_FAN && QuinceBars.onFan(desktop.textFont(), 0, sw, clock, mx, my)) {
                 desktop.wifi().toggle(QuinceBars.fanX(desktop.textFont(), 0, sw, clock));
+                return true;
+            }
+            if (look.lights() && mx >= sw - QuinceBars.GLASS_W) {
+                this.search.toggle();
                 return true;
             }
             final int title = titleAt(mx, my);
@@ -398,6 +433,24 @@ final class QuinceShell {
             out.add(new Menu(app, List.of(Item.of(GameText.resolve(ABOUT_APP.with(app)), this::aboutFront),
                     Item.RULE, Item.of(GameText.resolve(QUIT_APP.with(app)), this::quitFront))));
         }
+        // A program with menus of its own has them here in the place of the system's while its window is in front.
+        final DesktopWindow front = front();
+        final List<MenuStrip.Menu> own = front == null ? List.of() : front.app().barMenus();
+        if (!own.isEmpty()) {
+            for (final MenuStrip.Menu menu : own) {
+                final List<Item> items = new ArrayList<>(menu.items().get().stream().flatMap(QuinceShell::flat)
+                        .toList());
+                // On the classics a program's memory is set in its Get Info, which its first menu keeps.
+                final Item info = this.info(look);
+                if (look.classic() && menu == own.getFirst()
+                        && items.stream().noneMatch(item -> info.label().equals(item.label()))) {
+                    items.add(Item.RULE);
+                    items.add(info);
+                }
+                out.add(new Menu(GameText.resolve(menu.title()), List.copyOf(items)));
+            }
+            return out;
+        }
         out.add(new Menu(GameText.resolve(FILE), file(look)));
         out.add(new Menu(GameText.resolve(EDIT), edit()));
         out.add(new Menu(GameText.resolve(VIEW), List.of(Item.of(GameText.resolve(CLEAN_UP), this::cleanUp))));
@@ -418,6 +471,18 @@ final class QuinceShell {
                             () -> open("help_viewer")))));
         }
         return out;
+    }
+
+    /** A program's item as one of the bar's; the ones it would open beside itself stand under it instead. */
+    private static Stream<Item> flat(final ContextMenu.Item item) {
+        if (item.isSeparator()) {
+            return Stream.of(Item.RULE);
+        }
+        if (item.children().isEmpty()) {
+            return Stream.of(new Item(item.words(), item.enabled(), item.action(), false, item.isTicked()));
+        }
+        return Stream.concat(Stream.of(Item.of(item.words(), false, () -> { })),
+                item.children().stream().flatMap(QuinceShell::flat));
     }
 
     /** The fruit's menu: About This Computer, the programs it keeps, and from Quince OS X on the machine's own. */
@@ -467,9 +532,15 @@ final class QuinceShell {
         }
         items.add(Item.of(GameText.resolve(CLOSE_WINDOW), front != null, () -> desktop.wm().askClose(front)));
         items.add(Item.RULE);
-        items.add(Item.of(GameText.resolve(GET_INFO), look.classic() && front != null
-                && WindowKeys.program(front.appKey()) != null, this::getInfo));
+        items.add(this.info(look));
         return items;
+    }
+
+    /** Get Info of the program in front, on the systems that give each its block of memory. */
+    private Item info(final QuinceLook look) {
+        final DesktopWindow front = front();
+        return Item.of(GameText.resolve(GET_INFO), look.classic() && front != null
+                && WindowKeys.program(front.appKey()) != null, this::getInfo);
     }
 
     /** The Edit menu, which hands its keys to the program in front, as the menu's keys did. */
@@ -500,6 +571,15 @@ final class QuinceShell {
         items.add(Item.of(GameText.resolve(SHUT_DOWN),
                 () -> desktop.cyclePower(MachinePowerPayload.ACTION_SHUTDOWN)));
         return items;
+    }
+
+    /** Puts the fruit's menu down, or away when one is down. */
+    void toggleFruit() {
+        if (this.menuOpen()) {
+            this.close();
+        } else {
+            this.openMenu(0);
+        }
     }
 
     /* Puts down the menu of the title {@code title}; the Special menu asks the machine about its disks as it opens. */
@@ -687,16 +767,16 @@ final class QuinceShell {
      * One item of a menu: what it says, whether it can be chosen, and what it does; a rule between groups is an item
      * of its own.
      */
-    private record Item(String label, boolean enabled, Runnable action, boolean rule) {
+    private record Item(String label, boolean enabled, Runnable action, boolean rule, boolean ticked) {
 
-        static final Item RULE = new Item("", false, () -> { }, true);
+        static final Item RULE = new Item("", false, () -> { }, true, false);
 
         static Item of(final String label, final Runnable action) {
-            return new Item(label, true, action, false);
+            return new Item(label, true, action, false, false);
         }
 
         static Item of(final String label, final boolean enabled, final Runnable action) {
-            return new Item(label, enabled, action, false);
+            return new Item(label, enabled, action, false, false);
         }
     }
 }

@@ -32,6 +32,8 @@ final class SeismicTexts {
     static final TextKey TOO_SMALL = TextKey.of("jsc.seismic.station.too_small", "too small");
     static final TextKey SURVEY = TextKey.of("jsc.seismic.station.survey", "SURVEY");
     static final TextKey IDLE = TextKey.of("jsc.seismic.station.idle", "Ready to survey %s x %s");
+    static final TextKey NONE_ENOUGH = TextKey.of("jsc.seismic.station.none_enough",
+            "Nothing here can image %s x %s: START only records it");
     static final TextKey RECORDING = TextKey.of("jsc.seismic.station.recording", "Recording %s of %s strikes");
     static final TextKey WAITING = TextKey.of("jsc.seismic.station.waiting",
             "Recorded; waiting for a supercomputer enough");

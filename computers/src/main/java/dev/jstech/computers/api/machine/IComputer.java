@@ -99,7 +99,7 @@ public interface IComputer {
     Optional<NetworkUuid> network();
 
     /**
-     * Its full name on its network, {@code pc-3fa2c1.ores-network.com}, by which every computer that reaches it finds
+     * Its full name on its network, {@code pc-3fa2c1.iron-works.com}, by which every computer that reaches it finds
      * it; empty while it is on no network.
      */
     @ApiStatus.Experimental
@@ -111,7 +111,7 @@ public interface IComputer {
      * soon as the packets have made their way there and back.
      *
      * @param method  {@code GET}, {@code POST} and the rest, in capitals
-     * @param url     what is asked: {@code http://pc-3fa2c1.ores-network.com:8080/status}
+     * @param url     what is asked: {@code http://pc-3fa2c1.iron-works.com:8080/status}
      * @param headers the headers sent beside the usual ones, a line to each
      * @param body    what is sent with it, empty for nothing
      */

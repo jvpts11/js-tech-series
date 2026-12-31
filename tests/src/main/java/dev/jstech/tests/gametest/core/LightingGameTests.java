@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.gametest.core;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
 import dev.jstech.core.light.BeamLights;
@@ -15,6 +16,7 @@ import dev.jstech.core.light.CoreLights;
 import dev.jstech.core.light.LampBlockEntity;
 import dev.jstech.core.light.LightBlock;
 import dev.jstech.core.light.LightColours;
+import dev.jstech.core.light.LightField;
 import dev.jstech.core.light.LightFlood;
 import dev.jstech.core.light.LightKind;
 import dev.jstech.core.light.LightKinds;
@@ -26,6 +28,7 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -182,8 +185,10 @@ public final class LightingGameTests {
     public static void colours_areDataForBlocksItemsAndMobs(final GameTestHelper helper) {
         helper.assertTrue(LightColours.of(Blocks.SOUL_LANTERN.defaultBlockState()) == 0x50C8FF,
                 "a soul lantern's light is blue");
-        helper.assertTrue(LightColours.of(Blocks.TORCH.defaultBlockState()) == LightMath.WHITE,
-                "a torch's warm white tints nothing");
+        helper.assertTrue(LightColours.of(Blocks.TORCH.defaultBlockState()) == 0xFFB45A,
+                "a torch's light is a flame's amber");
+        helper.assertTrue(LightColours.of(Blocks.STONE.defaultBlockState()) == LightMath.WHITE
+                && !LightColours.told(Blocks.STONE.defaultBlockState()), "a block no map tells of gives white");
         final LightColours.Glow torch = LightColours.held(new ItemStack(Items.TORCH));
         helper.assertTrue(torch != null && torch.level() == 14, "a torch held gives its own light: " + torch);
         final LightColours.Glow lava = LightColours.held(new ItemStack(Items.LAVA_BUCKET));
@@ -194,6 +199,25 @@ public final class LightingGameTests {
         final LightColours.Glow glow = LightColours.of(blaze);
         blaze.discard();
         helper.assertTrue(glow != null && glow.level() == 10, "a blaze glows: " + glow);
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void shine_isWrittenAsAColourOrWithItsStrengthAndGlow(final GameTestHelper helper) {
+        final LightColours.Shine plain = new LightColours.Shine(0xFF3018);
+        final JsonElement colour = LightColours.Shine.CODEC.encodeStart(JsonOps.INSTANCE, plain).getOrThrow();
+        helper.assertTrue(colour.isJsonPrimitive() && "#FF3018".equals(colour.getAsString()),
+                "a light its level says all of is written as its colour: " + colour);
+        helper.assertTrue(plain.equals(LightColours.Shine.CODEC.parse(JsonOps.INSTANCE, colour).getOrThrow()),
+                "and read back");
+        final LightColours.Shine screen = new LightColours.Shine(0xA0D0FF, 0.2, 0.3);
+        final JsonElement whole = LightColours.Shine.CODEC.encodeStart(JsonOps.INSTANCE, screen).getOrThrow();
+        helper.assertTrue(screen.equals(LightColours.Shine.CODEC.parse(JsonOps.INSTANCE, whole).getOrThrow()),
+                "a screen's strength and glow are kept: " + whole);
+        helper.assertTrue(screen.strengthAt(15) == 0.2 && plain.strengthAt(15) == 1 && plain.strengthAt(3) == 0.2,
+                "one says how strong it is, the other is as its level is");
+        helper.assertTrue(SectionPos.asLong(-3, 4, 70_000) == LightField.volumeAt(-3, 4, 70_000),
+                "the light's volumes are named as the world's sections are");
         helper.succeed();
     }
 

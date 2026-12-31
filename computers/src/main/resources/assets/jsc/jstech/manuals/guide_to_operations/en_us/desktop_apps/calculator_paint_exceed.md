@@ -64,6 +64,19 @@ The right mouse button erases with whichever tool draws. The buttons along the t
 
 Paint opens three kinds of file: its own .pix, a .map a scanner read ([](jsc:scanners)), and a .png, the photo a phone took. It saves all of them as a .pix.
 
+You can take a picture of the screen too. [[Print Screen]] copies the whole desktop, and [[Alt]]+[[Print Screen]] only the window in front. Open Paint and press [[Ctrl]]+[[V]]: the picture opens there, made small enough for Paint to keep.
+
+Table: Keys of Paint
+
+| Key | What it does |
+| --- | --- |
+| `Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+P` | New, Open, Save and Print. |
+| `Ctrl+Z, Ctrl+Y` | Undo, and do again what you undid. |
+| `Ctrl+A` | Chooses the whole picture, with a line of dashes round it. [[Esc]] lets it go. |
+| `Ctrl+C, Ctrl+X` | Copies the whole picture, or takes it away. |
+| `Ctrl+V` | Pastes the picture copied last. |
+| `Delete` | Wipes the picture, once it is chosen. |
+
 ## If something goes wrong
 
 > [!PROBLEM] Paint says "Save it first" when you press Wallpaper.

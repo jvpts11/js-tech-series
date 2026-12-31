@@ -34,6 +34,7 @@ import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.RequestNiServersPayload;
 import dev.jstech.computers.operation.payload.TerminalSelectPayload;
+import dev.jstech.computers.operation.payload.terminal.HandOn;
 import dev.jstech.computers.operation.payload.terminal.MoveDestinations.Dest;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.iql.query.IqlValue;
@@ -51,7 +52,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -71,7 +71,6 @@ import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.g
 import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.resolveDest;
 import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.sourcesWithout;
 import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.toNodes;
-import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.inventoryRoomFor;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
 
 /**
@@ -164,7 +163,9 @@ public final class NetworkInteractorPayloads {
         } else {
             op.setPriority(payload.priority());
             op.abortWhen(dest.gone()); // nothing more is taken out once the machine it lands in is gone
-            op.onSettle(refresher(player, level, host));
+            final Runnable after = refresher(player, level, host);
+            op.onSettle(payload.hand() && !toComputer ? HandOn.whenHere(player, level, host, payload.host(),
+                    payload.monitorPos(), payload.key(), op, after) : after);
         }
         if (!released.isEmpty()) {
             store.changed();
@@ -420,25 +421,7 @@ public final class NetworkInteractorPayloads {
             return; // a fluid or chemical cannot be held in the inventory
         } else {
             // Withdraw from local storage into the player's inventory (terminal Storage-tab withdraw).
-            final int maxStack = Math.max(1, key.stack(1).getMaxStackSize());
-            final long want = Math.min(safeAmount, host.localStore().count(key));
-            final long toWithdraw = Math.min(want, inventoryRoomFor(player, key, maxStack));
-            if (toWithdraw > 0L) {
-                long remaining = host.localStore().extract(key, toWithdraw);
-                while (remaining > 0L) {
-                    final int batch = (int) Math.min(remaining, maxStack);
-                    final ItemStack out = key.stack(batch);
-                    player.getInventory().add(out);
-                    final int placed = batch - out.getCount();
-                    remaining -= placed;
-                    if (placed <= 0) {
-                        break;
-                    }
-                }
-                if (remaining > 0L) {
-                    host.localStore().insert(key, remaining);
-                }
-            }
+            HandOn.handOver(host.localStore(), player, key, safeAmount);
             refresher(player, level, host).run();
         }
     }

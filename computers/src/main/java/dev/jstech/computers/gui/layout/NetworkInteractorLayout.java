@@ -52,7 +52,7 @@ public final class NetworkInteractorLayout {
     /** Width of the mod filter drop-down in the header row. */
     public static final int MOD_W = 34;
     /** Width of the category filter drop-down in the header row: "Category" at the small scale, and its caret. */
-    public static final int CAT_W = 54;
+    public static final int CAT_W = 45;
     /** Width of the Print button at the header row's right end. */
     public static final int PRINT_W = 30;
     /** The most the Federated tab's network picker takes of the header row, before the Print button. */

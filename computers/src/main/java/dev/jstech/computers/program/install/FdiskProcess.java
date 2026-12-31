@@ -173,7 +173,13 @@ final class FdiskProcess implements ITtyProcess {
         this.disks = disks;
         this.disk = disk;
         this.sizeMb = sizeMb;
-        this.draft.addAll(disks.table(disk));
+        // Each is given the place it has, so one deleted leaves a hole and moves none of the others.
+        long at = 0L;
+        for (final LiveDisks.Partition part : disks.table(disk)) {
+            final LiveDisks.Partition placed = part.startMb() < 0L ? part.from(at) : part;
+            this.draft.add(placed);
+            at = placed.startMb() + this.megabytesOf(placed);
+        }
         this.gpt = disks.label(disk).equals("gpt");
     }
 
@@ -375,15 +381,34 @@ final class FdiskProcess implements ITtyProcess {
     private void made(final int sizeMb, @Nullable final ITtySink out) {
         this.stage = Stage.COMMAND;
         final int number = this.nextNumber();
-        final long room = this.sizeMb - this.taken();
+        final Hole hole = this.hole();
         if (sizeMb < 0 || sizeMb > this.fitsMb()) {
             say(out, OUT_OF_RANGE.text(), Text.EMPTY);
             return;
         }
-        final LiveDisks.Partition added = new LiveDisks.Partition(number, sizeMb, false);
+        // The rest of a hole before another partition is a size; the rest of the disk stays the rest of the disk.
+        final int asked = sizeMb == 0 && !hole.last() ? (int) hole.sizeMb() : sizeMb;
+        final LiveDisks.Partition added = new LiveDisks.Partition(number, asked, false).from(hole.startMb());
         this.draft.add(added);
         this.draft.sort(Comparator.comparingInt(LiveDisks.Partition::number));
-        say(out, Text.EMPTY, CREATED.with(number, added.type(), size(sizeMb > 0 ? sizeMb : room)), Text.EMPTY);
+        say(out, Text.EMPTY, CREATED.with(number, added.type(), size(this.megabytesOf(added))), Text.EMPTY);
+    }
+
+    /** The table as it stands, as {@code fdisk -l} prints it without opening the editor. */
+    List<CliLine> printed() {
+        final List<CliLine> lines = new ArrayList<>();
+        this.print(new ITtySink() {
+            @Override
+            public void line(final CliLine line) {
+                lines.add(line);
+            }
+
+            @Override
+            public void redraw(final CliLine line) {
+                lines.add(line);
+            }
+        });
+        return lines;
     }
 
     /** The table as the editor prints it: the disk, its label, and every partition by its sectors. */
@@ -403,14 +428,14 @@ final class FdiskProcess implements ITtyProcess {
              */
             say(out, Text.EMPTY, Text.literal(String.format(Locale.ROOT, "%-10s %10s %10s %10s %6s %s", "Device",
                     "Start", "End", "Sectors", "Size", "Type")));
-            long start = FIRST_SECTOR;
             for (final LiveDisks.Partition part : this.draft) {
-                final long megabytes = part.sizeMb() > 0 ? part.sizeMb() : this.sizeMb - this.taken();
-                final long count = part.sizeMb() > 0 ? megabytes * SECTORS_PER_MB : this.defaultLast() - start + 1;
+                final long start = FIRST_SECTOR + part.startMb() * SECTORS_PER_MB;
+                final long megabytes = this.megabytesOf(part);
+                final long count = part.sizeMb() > 0 ? megabytes * SECTORS_PER_MB
+                        : this.lastOfTheDisk() - start + 1;
                 line(out, CliLine.build().plain(Text.literal(String.format(Locale.ROOT, "%-10s %10d %10d %10d %6s ",
                         "/dev/" + part.on(this.disk), start, start + count - 1, count,
                         size(megabytes).replace(" ", "").replace("iB", "")))).plain(part.type()).done());
-                start += count;
             }
         }
         say(out, Text.EMPTY);
@@ -439,15 +464,10 @@ final class FdiskProcess implements ITtyProcess {
     /**
      * How big a partition there is room for, in megabytes: between the sector it would start on and the last one the
      * table leaves usable, as the last-sector answer is, the disk's first sectors and the table's copy at its end
-     * being no partition's. None once a partition took the rest of the disk, though it asked for no size to count.
+     * being no partition's. None once a partition took the rest of the disk and no hole is left before it.
      */
     private long fitsMb() {
-        for (final LiveDisks.Partition part : this.draft) {
-            if (part.sizeMb() <= 0) {
-                return 0L;
-            }
-        }
-        return (this.lastUsable() - this.nextStart() + 1L) / SECTORS_PER_MB;
+        return Math.max(0L, (this.lastUsable() - this.nextStart() + 1L) / SECTORS_PER_MB);
     }
 
     /** What stands on the disk now and goes when a new table is written over it, which the real one warns of. */
@@ -478,24 +498,44 @@ final class FdiskProcess implements ITtyProcess {
     }
 
     private long nextStart() {
-        return FIRST_SECTOR + this.taken() * SECTORS_PER_MB;
+        return FIRST_SECTOR + this.hole().startMb() * SECTORS_PER_MB;
     }
 
     private long lastUsable() {
-        return this.sizeMb * SECTORS_PER_MB - 34L;
+        final Hole hole = this.hole();
+        return hole.last() ? this.sizeMb * SECTORS_PER_MB - 34L : lastOf(hole);
     }
 
     private long defaultLast() {
+        final Hole hole = this.hole();
+        return hole.last() ? this.lastOfTheDisk() : lastOf(hole);
+    }
+
+    private long lastOfTheDisk() {
         return this.sizeMb * SECTORS_PER_MB - SECTORS_PER_MB - 1L;
     }
 
-    /** How much of the disk the partitions that asked for a size have had between them. */
-    private long taken() {
-        long sum = 0;
-        for (final LiveDisks.Partition part : this.draft) {
-            sum += Math.max(0, part.sizeMb());
+    private static long lastOf(final Hole hole) {
+        return FIRST_SECTOR + (hole.startMb() + hole.sizeMb()) * SECTORS_PER_MB - 1L;
+    }
+
+    /* A partition's size, which one that took the rest of the disk is told by where it starts. */
+    private long megabytesOf(final LiveDisks.Partition part) {
+        return part.sizeMb() > 0 ? part.sizeMb() : Math.max(0L, this.sizeMb - part.startMb());
+    }
+
+    /** The first stretch of the disk no partition is on, where the next one goes: a hole, or what is past the last. */
+    private Hole hole() {
+        final List<LiveDisks.Partition> placed = new ArrayList<>(this.draft);
+        placed.sort(Comparator.comparingLong(LiveDisks.Partition::startMb));
+        long at = 0L;
+        for (final LiveDisks.Partition part : placed) {
+            if (part.startMb() > at) {
+                return new Hole(at, part.startMb() - at, false);
+            }
+            at = Math.max(at, part.startMb() + this.megabytesOf(part));
         }
-        return sum;
+        return new Hole(at, Math.max(0L, this.sizeMb - at), true);
     }
 
     /** An identifier shaped like the real thing, the same for the same disk every time it is asked. */
@@ -599,5 +639,9 @@ final class FdiskProcess implements ITtyProcess {
         if (out != null) {
             out.line(line);
         }
+    }
+
+    /* A stretch of the disk no partition is on, {@code last} when nothing is past it but the disk's end. */
+    private record Hole(long startMb, long sizeMb, boolean last) {
     }
 }

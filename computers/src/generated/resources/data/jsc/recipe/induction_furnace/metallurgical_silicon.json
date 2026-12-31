@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:sand"
+      "tag": "c:sands/colorless"
     },
     {
       "count": 1,
-      "item": "jscore:coke_lump"
+      "tag": "c:lumps/coke"
     }
   ],
   "outputs": [

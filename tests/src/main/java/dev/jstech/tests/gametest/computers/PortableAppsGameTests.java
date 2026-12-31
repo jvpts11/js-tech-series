@@ -17,7 +17,11 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.messenger.MessengerBook;
+import dev.jstech.computers.messenger.MessengerLine;
+import dev.jstech.computers.messenger.MessengerLog;
 import dev.jstech.computers.operation.NetworkStorage;
+import dev.jstech.computers.operation.payload.MessengerAct;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
@@ -36,13 +40,13 @@ import dev.jstech.computers.portable.PortableDevices;
 import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.portable.PortableMaps;
+import dev.jstech.computers.portable.PortableMessenger;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.portable.PortableNetwork;
 import dev.jstech.computers.portable.PortablePicture;
 import dev.jstech.computers.portable.PortableState;
 import dev.jstech.computers.portable.PortableStorage;
 import dev.jstech.computers.portable.Portables;
-import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.AccessPointMount;
@@ -280,12 +284,16 @@ public final class PortableAppsGameTests {
                             Programs.MESSENGER_SERVICE) != null, "the phone on the network, its Messenger service up");
                 })
                 .thenExecute(() -> {
-                    act(helper, player, new PortableActionPayload(id, Action.SAY, MessengerLog.LOBBY,
-                            "the furnace line is stuck", Optional.empty(), 0L));
-                    final MessengerLog log = base.rack().messengerAt(0);
-                    helper.assertTrue(log != null && log.room(MessengerLog.LOBBY, 4).stream().anyMatch(message ->
-                                    "the furnace line is stuck".equals(message.text())),
-                            "said in the network's lobby: " + (log == null ? null : log.room(MessengerLog.LOBBY, 4))
+                    act(helper, player, new PortableActionPayload(id, Action.MESSENGER, "", PortableMessenger.text(
+                            MessengerAct.MAKE, List.of("kai", "Kai", "", "", "free")), Optional.empty(), 0L));
+                    act(helper, player, new PortableActionPayload(id, Action.MESSENGER, MessengerLog.LOBBY,
+                            PortableMessenger.text(MessengerAct.SAY, List.of("the furnace line is stuck", "0")),
+                            Optional.empty(), 0L));
+                    final MessengerBook book = base.rack().messengerAt(0);
+                    final MessengerLine said = book == null ? null : book.log().last(MessengerLog.LOBBY, "kai");
+                    helper.assertTrue(said != null && "the furnace line is stuck".equals(said.text())
+                                    && "kai".equals(said.from()),
+                            "said in the room everybody is in, by the account made on the phone: " + said
                                     + ", the phone's apps "
                                     + PortableDevices.get(helper.getLevel().getServer()).find(id).installed());
                 })

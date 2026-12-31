@@ -69,8 +69,8 @@ final class NetworkAppView implements IMobileAppView {
         }
         softKeys(page, view);
         if (view == null || view.network().isEmpty()) {
-            page.kit().note(page.c(), y + 20, say(view == null ? MobileTexts.NO_NETWORK : AppTexts.OUT_OF_REACH),
-                    Tone.DIM);
+            page.kit().note(page.c(), y + 20, say(view == null ? MobileTexts.NO_NETWORK
+                    : MobileParts.unlinked(page.device())), Tone.DIM);
             return;
         }
         if (!view.online()) {
@@ -111,7 +111,7 @@ final class NetworkAppView implements IMobileAppView {
         final List<NetworkItemEntry> items = found(view.stock(), state.search());
         final float foot = page.bottom() - 13;
         final int rows = Math.max(1, (int) ((foot - y) / kit.rowPitch()));
-        final int from = Math.min(page.frame().scroll(), Math.max(0, items.size() - rows));
+        final int from = page.firstRow(items.size(), rows);
         if (items.isEmpty()) {
             kit.note(c, y + 8, say(AppTexts.EMPTY_STOCK), Tone.DIM);
         }
@@ -191,7 +191,7 @@ final class NetworkAppView implements IMobileAppView {
         }
         final float block = kit.rowPitch() + 18;
         final int rows = Math.max(1, (int) ((foot - y) / block));
-        final int from = Math.min(page.frame().scroll(), Math.max(0, view.stored().size() - rows));
+        final int from = page.firstRow(view.stored().size(), rows);
         for (int n = from; n < view.stored().size() && n < from + rows; n++) {
             final NetworkItemEntry entry = view.stored().get(n);
             kit.card(c, 5, y - 2, w - 10, block - 2);
@@ -219,7 +219,7 @@ final class NetworkAppView implements IMobileAppView {
         final List<Integer> slots = depositable();
         final float foot = page.bottom() - 30;
         final int rows = Math.max(1, (int) ((foot - y) / kit.rowPitch()));
-        final int from = Math.min(page.frame().scroll(), Math.max(0, slots.size() - rows));
+        final int from = page.firstRow(slots.size(), rows);
         final Inventory inventory = inventory();
         final String give = say(AppTexts.GIVE);
         final float giveW = c.width(give, MobileCanvas.SMALL) + 10;
@@ -255,13 +255,12 @@ final class NetworkAppView implements IMobileAppView {
         final float jobsAt = page.bottom() - 16 - Math.min(2, view.jobs().size()) * 20.0F;
         final int rows = Math.max(1, (int) ((jobsAt - y) / kit.rowPitch()));
         final List<CraftCatalogPayload.Entry> crafts = view.crafts();
-        final int from = Math.min(page.frame().scroll(), Math.max(0, crafts.size() - rows));
+        final int from = page.firstRow(crafts.size(), rows);
         for (int n = from; n < crafts.size() && n < from + rows; n++) {
             final CraftCatalogPayload.Entry entry = crafts.get(n);
             final StorageKey key = entry.result();
-            // As the stock rows show what they hold: an item's own icon, none for a liquid or gas.
-            y = kit.row(c, y, key.stack(1), entry.label().isEmpty() ? name(key) : entry.label(), "",
-                    Tone.TEXT, MobileTap.run(() -> choose(page, key)), false);
+            // By what it makes, not by the pattern file's name, as the stock's rows say what they hold.
+            y = kit.row(c, y, key.stack(1), name(key), "", Tone.TEXT, MobileTap.run(() -> choose(page, key)), false);
             c.disc(c.width() - 8, y - kit.rowPitch() + 6, 2.5F, dot(kit, entry.availability()));
         }
         jobs(page, view, jobsAt);
@@ -277,10 +276,10 @@ final class NetworkAppView implements IMobileAppView {
         final CraftCatalogPayload.Entry entry = entryOf(view, key);
         kit.card(c, 5, top, w - 10, 58);
         c.item(key.stack(1), 11, top + 4, 20);
-        c.text(c.fit(entry == null || entry.label().isEmpty() ? name(key) : entry.label(), w - 50,
-                MobileCanvas.NORMAL), 36, top + 5, kit.ink(Tone.TEXT), MobileCanvas.NORMAL);
-        c.text(c.fit(say(entry != null && entry.multiStage() ? AppTexts.A_PIPELINE : AppTexts.A_PATTERN), w - 46,
-                MobileCanvas.SMALL), 36, top + 15, kit.ink(Tone.DIM), MobileCanvas.SMALL);
+        c.text(name(key), 36, top + 5, kit.ink(Tone.TEXT), MobileCanvas.NORMAL, MobileCanvas.Align.LEFT, false,
+                w - 46);
+        c.text(say(entry != null && entry.multiStage() ? AppTexts.A_PIPELINE : AppTexts.A_PATTERN), 36, top + 15,
+                kit.ink(Tone.DIM), MobileCanvas.SMALL, MobileCanvas.Align.LEFT, false, w - 46);
         final CraftPlanPayload plan = planFor(key, state.amount());
         float x = 11;
         if (plan != null) {

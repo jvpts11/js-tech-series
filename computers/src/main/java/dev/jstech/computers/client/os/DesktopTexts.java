@@ -82,6 +82,7 @@ final class DesktopTexts {
     static final TextKey NEW = TextKey.of("jsc.desktop.new", "New");
     static final TextKey FOLDER = TextKey.of("jsc.desktop.folder", "Folder");
     static final TextKey REFRESH = TextKey.of("jsc.desktop.refresh", "Refresh");
+    static final TextKey WIDGETS = TextKey.of("jsc.desktop.widgets", "Widgets");
     static final TextKey DISPLAY_SETTINGS = TextKey.of("jsc.desktop.display_settings", "Display settings");
     static final TextKey PERSONALIZE = TextKey.of("jsc.desktop.personalize", "Personalize");
     static final TextKey EXTRACT_HERE = TextKey.of("jsc.desktop.extract_here", "Extract here");
@@ -103,6 +104,7 @@ final class DesktopTexts {
     static final TextKey SHUT_DOWN = TextKey.of("jsc.desktop.power.shut_down", "Shut down");
     static final TextKey SHUT_DOWN_HINT = TextKey.of("jsc.desktop.power.shut_down_hint", "the machine powers off");
     static final TextKey RESTART = TextKey.of("jsc.desktop.power.restart", "Restart");
+    static final TextKey SLEEP = TextKey.of("jsc.desktop.power.sleep", "Sleep");
     static final TextKey RESTART_HINT =
             TextKey.of("jsc.desktop.power.restart_hint", "power-cycle, back at the POST");
     static final TextKey LOG_OFF = TextKey.of("jsc.desktop.power.log_off", "Log off");
@@ -113,22 +115,14 @@ final class DesktopTexts {
     static final TextKey LOCAL_ACCOUNT = TextKey.of("jsc.desktop.local_account", "Local account");
 
     // The start menus.
-    static final TextKey START_SHUT_DOWN = TextKey.of("jsc.desktop.start.shut_down", "Shut Down");
     static final TextKey ALL_PROGRAMS = TextKey.of("jsc.desktop.start.all_programs", "All Programs");
+    static final TextKey NEW_PROGRAM = TextKey.of("jsc.desktop.start.new", "New");
+    static final TextKey BACK = TextKey.of("jsc.desktop.start.back", "Back");
     static final TextKey SEARCH_HINT = TextKey.of("jsc.desktop.start.search_hint", "Type here to search");
     static final TextKey PINNED = TextKey.of("jsc.desktop.start.pinned", "Pinned");
     static final TextKey NO_RESULTS = TextKey.of("jsc.desktop.start.no_results", "No results");
     static final TextKey BEST_MATCH = TextKey.of("jsc.desktop.start.best_match", "Best match");
-    static final TextKey TYPE_TO_SEARCH = TextKey.of("jsc.desktop.start.type_to_search", "Type to search");
-    static final TextKey TYPE_TO_SEARCH_MORE = TextKey.of("jsc.desktop.start.type_to_search_more", "Type to search...");
-    static final TextKey SEARCH = TextKey.of("jsc.desktop.start.search", "Search");
     static final TextKey APPLICATIONS = TextKey.of("jsc.desktop.start.applications", "Applications");
-    static final TextKey FAVORITES = TextKey.of("jsc.desktop.start.favorites", "Favorites");
-    static final TextKey ALL_APPS = TextKey.of("jsc.desktop.start.all_apps", "All Apps");
-    static final TextKey SYSTEM = TextKey.of("jsc.desktop.start.system", "System");
-    static final TextKey UTILITIES = TextKey.of("jsc.desktop.start.utilities", "Utilities");
-    static final TextKey ALL = TextKey.of("jsc.desktop.start.all", "All");
-    static final TextKey ACCESSORIES = TextKey.of("jsc.desktop.start.accessories", "Accessories");
     // Frames 7's Start menu.
     static final TextKey SEARCH_PROGRAMS_AND_FILES = TextKey.of("jsc.desktop.start.search_programs_and_files",
             "Search programs and files");
@@ -155,8 +149,6 @@ final class DesktopTexts {
     static final TextKey QUICK_SOUND = TextKey.of("jsc.desktop.action_center.sound", "Sound");
     // Frames 10's Task View.
     static final TextKey NO_WINDOWS = TextKey.of("jsc.desktop.task_view.no_windows", "No windows are open");
-    static final TextKey OFFICE = TextKey.of("jsc.desktop.start.office", "Office");
-    static final TextKey PREFERENCES = TextKey.of("jsc.desktop.start.preferences", "Preferences");
 
     // A question over the whole desktop, and a note closed with OK.
     static final TextKey QUESTION_OK = TextKey.of("jsc.desktop.question.ok", "OK");

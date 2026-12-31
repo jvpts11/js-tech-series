@@ -9,6 +9,7 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.OsDef;
@@ -16,8 +17,10 @@ import dev.jstech.computers.os.boot.BootController;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliFiles;
+import dev.jstech.computers.registry.HardwareRegistry;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
@@ -44,9 +47,20 @@ public final class ComputerInfoService {
     public record Running(int id, String name, String state, long heldBytes) {
     }
 
+    /** The graphics card programs compute on: its name, its cores, and the way in its maker gives. */
+    public record Card(String name, int cores, String api) {
+
+        static final Card NONE = new Card("", 0, "");
+    }
+
     private final IOsHost machine;
     /** The same machine as a block: a computer, or the rack of a server, which answers for that server. */
     private final BlockEntity block;
+
+    /* Envya's cards are reached its own way, everybody else's by the one the other houses agreed on. */
+    private static final String ENVYA = "Envya ";
+    private static final String ESPRESSO = "Espresso 14.2";
+    private static final String OPEN_COMPUTE = "OpenCompute 3.0";
     /** The machine's drives as its shell sees them, which is how they are measured. */
     private final ICliFiles drives;
 
@@ -79,6 +93,24 @@ public final class ComputerInfoService {
             isa = build.cpus().getFirst().isa().id();
         }
         return new Cpu(mhz, cores, era, isa);
+    }
+
+    /**
+     * The card its programs compute on, {@link Card#NONE} for a machine with none that does: what it is called, how
+     * many cores it has, and what its maker calls the way a program reaches them.
+     */
+    public Card card() {
+        final GpuSpec card = CardComputing.cardOf(this.machine.currentBuild());
+        if (card == null) {
+            return Card.NONE;
+        }
+        for (final ItemStack stack : this.machine.hardwareStacks()) {
+            if (card.equals(HardwareRegistry.gpu(stack))) {
+                final String name = stack.getItem().getDefaultInstance().getHoverName().getString();
+                return new Card(name, card.cores(), name.startsWith(ENVYA) ? ESPRESSO : OPEN_COMPUTE);
+            }
+        }
+        return new Card("", card.cores(), OPEN_COMPUTE);
     }
 
     /** The system the machine has installed. */

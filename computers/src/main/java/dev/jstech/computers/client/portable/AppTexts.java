@@ -65,6 +65,8 @@ public final class AppTexts {
     public static final TextKey SHORT_OF = TextKey.of("jsc.mobile.app.short_of", "It can make %s of them");
     public static final TextKey OUT_OF_REACH = TextKey.of("jsc.mobile.app.out_of_reach",
             "No access point in reach");
+    /** One is in reach, but the player has not said which Wi-Fi the device joins. */
+    static final TextKey CHOOSE_WIFI = TextKey.of("jsc.mobile.app.choose_wifi", "Choose a Wi-Fi in Settings");
     public static final TextKey OFFLINE = TextKey.of("jsc.mobile.app.offline", "The network's Mainframe is not on");
     public static final TextKey EMPTY_STOCK = TextKey.of("jsc.mobile.app.empty_stock", "Nothing found");
     public static final TextKey TIMES = TextKey.of("jsc.mobile.app.times", "x%s");
@@ -89,19 +91,6 @@ public final class AppTexts {
     public static final TextKey WATCHES_FULL = TextKey.of("jsc.mobile.app.watches_full",
             "It watches as many items as it can");
 
-    // The Messenger.
-    public static final TextKey ROOMS = TextKey.of("jsc.mobile.app.rooms", "ROOMS");
-    public static final TextKey PEOPLE = TextKey.of("jsc.mobile.app.people", "PEOPLE HERE");
-    // The room everybody on the service is in, called what the desktop's Messenger calls it.
-    public static final TextKey EVERYBODY = TextKey.of("jsc.mobile.app.everybody", "Everybody");
-    /** Under a room's name: the network the service runs on and how many people are on it. */
-    public static final TextKey ROOM_LINE = TextKey.of("jsc.mobile.app.room_line", "%s, %s people");
-    public static final TextKey ROOM_LINE_ONE = TextKey.of("jsc.mobile.app.room_line_one", "%s, 1 person");
-    public static final TextKey ON_NETWORK = TextKey.of("jsc.mobile.app.on_network", "on %s");
-    public static final TextKey MESSAGE = TextKey.of("jsc.mobile.app.message", "Message");
-    public static final TextKey NO_MESSENGER = TextKey.of("jsc.mobile.app.no_messenger",
-            "No server on this network runs the Messenger");
-    public static final TextKey NUDGED = TextKey.of("jsc.mobile.app.nudged", "%s sent a nudge");
     /** Over the gallery once a picture went, the computer it went to under it. */
     public static final TextKey SENT_TO = TextKey.of("jsc.mobile.app.sent_to", "Sent to");
 

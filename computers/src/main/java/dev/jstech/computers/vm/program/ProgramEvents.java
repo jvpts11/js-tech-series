@@ -9,6 +9,7 @@ package dev.jstech.computers.vm.program;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,10 @@ final class ProgramEvents {
     static final long OPERATION_BYTES = Heap.HEADER + 12L * Heap.REFERENCE;
     /** What an entry of the network's event log holds before its text: a header and its four fields. */
     static final long NETWORK_EVENT_BYTES = Heap.HEADER + 4L * Heap.REFERENCE;
+    /* The most room a window is told it has, whatever a client says. */
+    private static final int MOST_ROOM = 4_096;
+    /* The most keys taken as held at one window, far more than hands have, whatever a client says. */
+    private static final int MOST_HELD = 32;
     /** What a message on a channel weighs, what it holds aside: the header and its four values. */
     static final long CHANNEL_MESSAGE_BYTES = Heap.HEADER + 4L * Heap.REFERENCE;
 
@@ -58,6 +63,8 @@ final class ProgramEvents {
      */
     private final Set<Long> typedThisTick = new HashSet<>();
     private long typedTick = -1L;
+    /* The keys held down at each window, by its number. Nothing is held after a save, so they are not written down. */
+    private final Map<Long, Set<Integer>> heldKeys = new HashMap<>();
 
     ProgramEvents(final Process process) {
         this.process = process;
@@ -195,14 +202,19 @@ final class ProgramEvents {
      * dropped. Closing a window always gets in, ahead of the rest.
      */
     boolean deliverUiEvent(final long window, final long widget, final String kind, final List<Object> values) {
-        if (this.identity.over()) {
-            return false;
-        }
         final Values.Obj open = this.windows.of(window);
         if (open == null) {
             return false;
         }
+        if (this.identity.over()) {
+            // The window of a program an error stopped can still be shut; nothing else of it answers.
+            if ("close".equals(kind)) {
+                this.windows.close(open);
+            }
+            return false;
+        }
         if ("close".equals(kind)) {
+            this.heldKeys.remove(window);
             this.windows.close(open);
             this.ahead(handlerOf(open, "OnClose"));
             /*
@@ -211,6 +223,12 @@ final class ProgramEvents {
              */
             this.windows.closedByPerson();
             return true;
+        }
+        if ("size".equals(kind)) {
+            return this.resized(open, values);
+        }
+        if ("key".equals(kind) || "keydown".equals(kind) || "keyup".equals(kind)) {
+            return this.keyed(open, window, kind, values.isEmpty() ? 0 : Numbers.toInt(values.getFirst()));
         }
         final Values.Obj found = UiWidgets.widgetOf(open, widget);
         if (found == null || !Boolean.TRUE.equals(found.get(UiWidgets.ENABLED))
@@ -470,6 +488,64 @@ final class ProgramEvents {
             }
         }
         return bytes;
+    }
+
+    /* The window has another room inside it: what the program reads of it changes first, and then it is told. */
+    private boolean resized(final Values.Obj window, final List<Object> values) {
+        if (values.size() != 2) {
+            return false;
+        }
+        final int wide = Math.clamp(Numbers.toInt(values.get(0)), 0, MOST_ROOM);
+        final int tall = Math.clamp(Numbers.toInt(values.get(1)), 0, MOST_ROOM);
+        final boolean same = Integer.valueOf(wide).equals(window.get(UiWidgets.ROOM_WIDTH))
+                && Integer.valueOf(tall).equals(window.get(UiWidgets.ROOM_HEIGHT));
+        if (!same) {
+            window.set(UiWidgets.ROOM_WIDTH, wide);
+            window.set(UiWidgets.ROOM_HEIGHT, tall);
+            this.post(handlerOf(window, "OnResize"), List.of());
+        }
+        return !same;
+    }
+
+    /*
+     * A key at a window: one pressed is what its handler is given, and one going down or up is what the program is told
+     * when it asks which are held. A key let go with no number is all of them, which a window that lost the keyboard
+     * says, since it hears of nothing let go from then on.
+     */
+    private boolean keyed(final Values.Obj open, final long window, final String kind, final int key) {
+        if (key < 0 || key > Character.MAX_VALUE) {
+            return false;
+        }
+        final Set<Integer> held = this.heldKeys.computeIfAbsent(window, number -> new HashSet<>());
+        switch (kind) {
+            case "keydown" -> {
+                return held.size() < MOST_HELD && held.add(key);
+            }
+            case "keyup" -> {
+                if (key != 0) {
+                    return held.remove(key);
+                }
+                held.clear();
+                return true;
+            }
+            default -> {
+                final Values.DelegateValue handler = handlerOf(open, UiWidgets.ON_KEY);
+                return key != 0 && handler != null && this.post(handler, List.of(key));
+            }
+        }
+    }
+
+    /**
+     * Whether that key is held down at a window now, by a letter's code, in either case, or by its number in
+     * {@code Keys}. A window whose program asks has its screen say what goes down and up from the first time on.
+     */
+    boolean isDown(final Values.Obj window, final int key) {
+        if (!Boolean.TRUE.equals(window.get(UiWidgets.READS_KEYS))) {
+            window.set(UiWidgets.READS_KEYS, Boolean.TRUE);
+            UiWidgets.touch(window);
+        }
+        final Set<Integer> held = this.heldKeys.get(Numbers.toLong(window.get(UiWidgets.ID)));
+        return held != null && held.contains(key <= Character.MAX_VALUE ? Character.toLowerCase(key) : key);
     }
 
     private static Values.DelegateValue handlerOf(final Values.Obj widget, final String name) {

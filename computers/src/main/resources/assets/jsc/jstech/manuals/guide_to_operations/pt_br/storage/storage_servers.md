@@ -34,8 +34,9 @@ Você precisa de uma rede com o Mainframe funcionando ([](jsc:first_network)), d
 2. Clicar com o servidor na mão na frente de um Rack de Servidores da era dele ou de uma mais nova. Ele vai para a linha em que você está mirando ou, se você mirar em outro lugar, para a primeira linha em que couber ([](jsc:server_racks)).
 3. Clicar no rack com a mão vazia para abrir a tela dele, e colocar os discos nas baias do servidor ([](jsc:rack_drive_bays)).
 4. Levar energia a qualquer bloco do rack, e ligar a traseira dele ao cabo backbone do Mainframe ([](jsc:server_racks)).
+5. Instalar um sistema num dos discos dele, como o MC-NET ou um Linux ([](jsc:installing)). Um computador sem sistema não sabe guardar nada, então a rede não põe nada novo num servidor que não tem um.
 
-Deu certo quando o medidor ARMAZENAMENTO do programa Rede cresce com o espaço dos discos novos ([](jsc:network_interactor)). E um servidor não precisa de sistema operacional para guardar itens.
+Deu certo quando o medidor ARMAZENAMENTO do programa Rede cresce com o espaço dos discos novos ([](jsc:network_interactor)). O que já estava nos discos continua lá, e você sempre pode tirar, com sistema ou sem.
 
 A descrição de cada disco diz quanto cabe nele, em itens ou em milibaldes de fluido. Essa quantidade de itens depende da era do disco, além do tamanho ([](jsc:items_as_data)).
 
@@ -76,7 +77,7 @@ making: jsc:exa_storage_server
 ## Se algo der errado
 
 > [!PROBLEM] Os discos estão lá, e o espaço da rede não aumentou.
-> O servidor não está na rede. Veja se ele tem todas as peças, se a baia dele está ligada, se o rack tem energia e se a traseira está ligada ao backbone ([](jsc:server_racks)).
+> O servidor está sem sistema, ou não está na rede. Instale antes um sistema nele ([](jsc:installing)). Depois veja se ele tem todas as peças, se a baia dele está ligada, se o rack tem energia e se a traseira está ligada ao backbone ([](jsc:server_racks)).
 
 > [!PROBLEM] Um slot mostra "Bloqueado - o chassi não fornece cabeamento para este slot".
 > Nesse slot não vai disco. Use outro.

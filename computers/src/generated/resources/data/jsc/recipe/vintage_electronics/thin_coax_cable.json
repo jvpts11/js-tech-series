@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     },
     {
       "count": 2,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 1,

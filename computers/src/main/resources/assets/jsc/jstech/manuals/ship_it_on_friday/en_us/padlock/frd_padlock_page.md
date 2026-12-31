@@ -9,10 +9,10 @@ On http, anybody along the way may read what goes by. On https it goes locked, a
 You need a certificate, and somebody whom browsers trust to sign it. Your network can sign its own:
 
 1. In the Network Manager, open Addressing, then Certificates, and press Set up a certificate authority... Do it once in the life of the network.
-2. Press Issue..., and type the name people will write, `www.ores.shop`. A certificate is for a name, and for no other.
+2. Press Issue..., and type the name people will write, `www.coal.shop`. A certificate is for a name, and for no other.
 3. Install the site again, and listen on port 443, https.
 
-Type `https://www.ores.shop` in a browser of your network. If the padlock is there, you are done.
+Type `https://www.coal.shop` in a browser of your network. If the padlock is there, you are done.
 
 > [!DEFINE] Certificate
 > A card that says this server is the one its name says, signed by an authority the browser trusts.

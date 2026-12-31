@@ -21,8 +21,8 @@ import java.util.List;
 
 /**
  * The twenty-one kinds of building that lie abandoned across the Overworld (computers/docs/design/survival.md,
- * "Abandoned buildings"): each with the eras it may be of, the average distance in chunks between two of the same kind
- * (estimates), and the size of its ground, in blocks across and deep.
+ * "Abandoned buildings"): each with the eras it may be of, the side in chunks of the squares that hold one of the kind
+ * each (estimates), and the size of its ground, in blocks across and deep.
  */
 public enum AbandonedBuilding implements IStableName {
 
@@ -56,9 +56,12 @@ public enum AbandonedBuilding implements IStableName {
 
     /* The hacker's den is dug into the ground: its ground lies this many blocks above its foot. */
     private static final int DEN_DEPTH = 4;
-    /* The ground a building stands on may rise this much across it, and across a whole campus a little more. */
-    private static final int SLOPE = 4;
-    private static final int CAMPUS_SLOPE = 7;
+    /*
+     * The ground a building stands on may rise this much across it, and across a whole campus a little more; it looks
+     * round for level ground first, and its foundations reach down where there is none.
+     */
+    private static final int SLOPE = 10;
+    private static final int CAMPUS_SLOPE = 14;
 
     AbandonedBuilding(final String serializedName, final int spacing, final int width, final int depth,
                       final List<Era> eras) {
@@ -74,7 +77,7 @@ public enum AbandonedBuilding implements IStableName {
         return serializedName;
     }
 
-    /** The average distance between two of this kind, in chunks. */
+    /** The side of the squares that hold one of this kind each, where the land suits it, in chunks. */
     public int spacing() {
         return spacing;
     }

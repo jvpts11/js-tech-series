@@ -20,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
  * written on that station's blank. Every answer is the program's whole state ({@link LithographyStatePayload}).
  *
  * @param hostPos the computer the program runs on
- * @param action  what is asked: {@link #LOOK} or {@link #WRITE}
+ * @param action  what is asked: {@link #LOOK}, {@link #WRITE}, {@link #CAST} or {@link #LOOK_OVER}
  * @param station which of the computer's stations, from nought
  * @param mask    the mask to write, by its item's id; any for a look
  */
@@ -31,6 +31,8 @@ public record LithographyRequestPayload(IHostAddress hostPos, int action, int st
     public static final int WRITE = 1;
     /** A Tallas die's mask set written from a model, the model's place in the Models tab as the mask's path. */
     public static final int CAST = 2;
+    /** A look as the Models tab opens: the network's disks are looked over first, for models nothing has listed. */
+    public static final int LOOK_OVER = 3;
 
     public static final CustomPacketPayload.Type<LithographyRequestPayload> TYPE = new CustomPacketPayload.Type<>(
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "lithography_request"));

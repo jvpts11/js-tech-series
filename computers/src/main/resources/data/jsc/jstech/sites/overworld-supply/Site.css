@@ -1,0 +1,147 @@
+body {
+    margin: 0;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    font-size: 14px;
+}
+a {
+    text-decoration: none;
+}
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    background: #1d1d1f;
+    color: #c8c8ce;
+    padding: 7px 18px;
+}
+.bar a {
+    color: #c8c8ce;
+}
+.bar .name {
+    color: #ffffff;
+    font-size: 16px;
+}
+.bar .cart {
+    margin-left: auto;
+    background: #0071e3;
+    color: #ffffff;
+    padding: 4px 12px;
+}
+.hero {
+    background: url(/mine.pix) #18181c no-repeat;
+    background-size: cover;
+}
+.shade {
+    background: linear-gradient(to right, rgba(12, 12, 18, 0.92), rgba(12, 12, 18, 0.1));
+    padding: 24px 36px;
+    color: #ffffff;
+}
+.shade h1 {
+    font-size: 28px;
+    font-weight: normal;
+    margin: 0 0 8px 0;
+}
+.shade p {
+    color: #d8d8de;
+    margin: 0 0 14px 0;
+}
+.button, button {
+    display: inline-block;
+    background: #0071e3;
+    color: #ffffff;
+    border: 1px solid #0071e3;
+    padding: 5px 14px;
+}
+.filters {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px 0 24px;
+}
+.filters a {
+    background: #ffffff;
+    border: 1px solid #d2d2d7;
+    color: #1d1d1f;
+    padding: 4px 12px;
+}
+.filters .here {
+    background: #1d1d1f;
+    border: 1px solid #1d1d1f;
+    color: #ffffff;
+}
+.filters span {
+    margin-left: auto;
+    color: #6e6e73;
+}
+.said {
+    background: #e8f2fd;
+    border-left: 4px solid #0071e3;
+    margin: 12px 24px 0 24px;
+    padding: 8px 12px;
+}
+.shelf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 24px 24px 24px;
+}
+.card {
+    background: #ffffff;
+    border: 1px solid #e2e2e7;
+    width: 158px;
+    padding-bottom: 12px;
+}
+.photo {
+    background: #f0f2f7;
+    text-align: center;
+    padding: 6px;
+    height: 84px;
+}
+.tag {
+    display: block;
+    text-align: left;
+    height: 14px;
+    font-size: 10px;
+    color: #ffffff;
+}
+.tag b {
+    font-weight: normal;
+    background: #c23a2a;
+}
+.about {
+    padding: 8px 12px 0 12px;
+}
+.price {
+    font-size: 21px;
+    margin: 3px 0 6px 0;
+}
+.stock {
+    background: #e8e8ed;
+    height: 6px;
+}
+.stock div {
+    background: #34c759;
+    height: 6px;
+}
+.stock .low {
+    background: #c23a2a;
+}
+.left {
+    color: #6e6e73;
+    font-size: 13px;
+    margin: 4px 0 8px 0;
+}
+.about button {
+    width: 100%;
+}
+.orders {
+    background: #ffffff;
+    border: 1px solid #e2e2e7;
+    margin: 14px 24px;
+    padding: 4px 16px;
+}
+.orders div {
+    border-bottom: 1px solid #e8e8ed;
+    padding: 7px 0;
+}

@@ -59,6 +59,17 @@ public final class PrebuilderClientTests {
                 new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.TB_1), 2)));
     }
 
+    /** A computer goes together part by part as a server does, its parts on the trays and in the arms. */
+    @ClientTest(timeoutTicks = 4800)
+    public static void prebuilder_putsAComputerTogetherPartByPart(final ClientTestContext ctx) {
+        builds(ctx, "prebuilder-computer", List.of(new ItemStack(ComputingModule.PERSONAL_COMPUTER.get()),
+                new ItemStack(HardwareItems.MOTHERBOARD_ATX_STANDARD_LGA1150.get()),
+                new ItemStack(HardwareItems.CPU_INTEGRA_CENTRO_C5_4690K.get()),
+                new ItemStack(ComputingModule.RAM_DDR3_8192.get(), 2),
+                new ItemStack(ComputingModule.GPU_HD_7970.get()), new ItemStack(ComputingModule.PSU_650G.get()),
+                new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.TB_1))));
+    }
+
     @ClientTest(timeoutTicks = 4800)
     public static void prebuilder_putsAStorageServerOfTheVintageTogether(final ClientTestContext ctx) {
         builds(ctx, "prebuilder-vintage", List.of(new ItemStack(ComputingModule.VINTAGE_COMPUTE_SERVER.get()),

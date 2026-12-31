@@ -55,6 +55,11 @@ public final class StillLayer {
         if (picture == null || picture.width != main.width || picture.height != main.height || drawnFor != key) {
             g.flush();
             final TextureTarget into = sized(main.width, main.height);
+            /*
+             * What was being drawn on is drawn on again after, which is not always the window: a screen shown inside
+             * another picture (a far desktop in a remote session) would go on drawing over the window itself.
+             */
+            final int[] bound = RenderTargets.bound();
             into.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
             into.clear(Minecraft.ON_OSX);
             into.bindWrite(true);
@@ -62,7 +67,7 @@ public final class StillLayer {
                 paint.run();
                 g.flush();
             } finally {
-                main.bindWrite(true);
+                RenderTargets.rebind(bound);
             }
             drawnFor = key;
             paints++;

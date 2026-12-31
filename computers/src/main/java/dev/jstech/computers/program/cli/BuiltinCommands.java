@@ -108,10 +108,15 @@ public final class BuiltinCommands {
         out.addAll(JumpStartCommands.all());
         // Sun Ray Server Software's utwho.
         out.addAll(SunRayCommands.all());
-        // Pakard's Glimpse at the prompt.
+        // Pakard's GlancePlus at the prompt, and PK-UX's own tools for the machine under it.
         out.addAll(GlanceCommands.all());
+        out.addAll(PkuxCommands.all());
+        // The driver of an Envya card brings its System Management Interface.
+        out.add(new EnvyaSmiCommand());
         // Pakard's Serviceward cluster.
         out.addAll(ServicewardCommands.all());
+        // Blockwright's pools, kept from the prompt of the server that runs one.
+        out.addAll(PoolCommands.all());
         // Harborer's containers on Linux.
         out.addAll(HarborerCommands.all());
         // Helmsman's cluster on Linux.
@@ -147,6 +152,7 @@ public final class BuiltinCommands {
                 // MC-DOS's menu shell, the desktop a machine of its age had none of.
                 new DosShellCommand(),
                 new NetworkCommands.Ssh(),
+                new ScpCommand(),
                 // Blockwright's Teracoin miner, once its package is installed, and Ethera's validator client.
                 new MinerCommand(),
                 new LightkeepCommand(),
@@ -155,6 +161,7 @@ public final class BuiltinCommands {
                 new DatacompCommand(),
                 new LithoCommand(),
                 new NeuralCommand(),
+                new MortonCommand(),
                 new AutodeckCommand(),
                 // Vaultis's archiver and Knot, once each is installed: what a program keeping a log packs and shares.
                 new ArkCommand(),
@@ -183,7 +190,7 @@ public final class BuiltinCommands {
                 new MirrorCommand(),
                 new SoftwareCommands.Uninstall(CommandScope.everywhere(), List.of()),
                 new DosFileCommands.Format(),
-                new DosFileCommands.Dir(),
+                new DosDirCommand(),
                 new DosFileCommands.Cd(),
                 new DosFileCommands.Type(),
                 new DosFileCommands.Del(),

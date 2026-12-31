@@ -66,6 +66,31 @@ public final class WanLinks {
         return follow(level, index, new Near(origin, port, line), plugged.getFirst(), List.of(), Set.of());
     }
 
+    /**
+     * Where the line plugged into port {@code port} of the gateway at {@code origin} stops, for one that reaches no
+     * other gateway: how many cables it goes and where the last of them is, so a gap in a long line is looked for
+     * where it is. Null when no line is plugged there.
+     */
+    @Nullable
+    public static OpenEnd openEnd(final ServerLevel level, final BlockPos origin, final Direction facing,
+                                  final int port) {
+        final List<Long> plugged = DataWires.numbersReaching(level, WanGatewayStructure.portBlock(origin, facing, port),
+                facing.getOpposite(), DataWires.of(DataLine.LONG_DISTANCE));
+        if (plugged.isEmpty()) {
+            return null;
+        }
+        final ConnectivityIndex index = NetworkSystem.get(level).connectivity();
+        final Set<Long> run = index.reachableFrom(plugged.getFirst(), Set.of());
+        long last = plugged.getFirst();
+        for (final long wire : run) {
+            if (wire != plugged.getFirst() && index.grid().neighbours(wire).size() <= 1) {
+                last = wire;
+            }
+        }
+        final BlockPos at = Cables.blockOf(level, last);
+        return at == null ? null : new OpenEnd(run.size(), at);
+    }
+
     /** A pair of interfaces has docked or parted in {@code level}: every gateway there finds its lines again. */
     public static void docksChanged(final ServerLevel level) {
         DOCKS.merge(level, 1L, Long::sum);
@@ -150,6 +175,15 @@ public final class WanLinks {
             return null;
         }
         return new WanLink(near.origin(), near.port(), far, farPort, near.line(), legs);
+    }
+
+    /**
+     * Where a line stops short of a gateway.
+     *
+     * @param cables how many cables it goes, the one at the port among them
+     * @param at     where the last of them is
+     */
+    public record OpenEnd(int cables, BlockPos at) {
     }
 
     /* The gateway port a line is followed from, and the cable it is laid with. */

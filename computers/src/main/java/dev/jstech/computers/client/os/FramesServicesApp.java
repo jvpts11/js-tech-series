@@ -46,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
  * pane starts, stops and restarts the one picked and opens its properties, where its startup type and whether it is
  * started again when it falls are set. The system's own keep their startup as the system sets it.
  */
-public final class FramesServicesApp implements IDesktopApp {
+public final class FramesServicesApp implements IMenuedApp {
 
     private final IHostAddress host;
     private final Panel root = new Panel();
@@ -62,6 +62,8 @@ public final class FramesServicesApp implements IDesktopApp {
     private final Button okButton;
     private final RowClicks clicks = new RowClicks();
     private final Every refresh = new Every(REFRESH_MS);
+    private final ProgramMenus menus = MmcPanes.menus(this, "frames_services", this::lines, this::follow,
+            this::request);
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private ServicesPayload data;
@@ -215,11 +217,13 @@ public final class FramesServicesApp implements IDesktopApp {
         lastW = width;
         lastH = height;
         g.fill(x, y, x + width, y + height, skin.fieldBg());
-        MmcPanes.menu(g, font, skin, x, y, width);
-        MmcPanes.tree(g, font, skin, x, y, height, FramesServicesLayout.TREE_W,
+        MmcPanes.rule(g, skin, x, y, width);
+        final int treeW = FramesServicesLayout.treeW(width);
+        final int actionsW = FramesServicesLayout.actionsW(width);
+        MmcPanes.tree(g, font, skin, x, y, height, treeW,
                 List.of(GameText.resolve(FramesServicesTexts.LOCAL)), List.of(gear()), 0);
-        final int tableX = x + MmcLayout.tableX(FramesServicesLayout.TREE_W);
-        final int tableW = MmcLayout.tableW(width, FramesServicesLayout.TREE_W, FramesServicesLayout.ACTIONS_W);
+        final int tableX = x + MmcLayout.tableX(treeW);
+        final int tableW = MmcLayout.tableW(width, treeW, actionsW);
         renderHeadings(g, font, tableX, y + MmcLayout.BODY_Y, tableW);
         if (data != null && services().isEmpty()) {
             Draw.text(g, font, Texts.clip(font, GameText.resolve(FramesServicesTexts.NONE), tableW - 8),
@@ -227,9 +231,11 @@ public final class FramesServicesApp implements IDesktopApp {
         }
         table.setBounds(tableX, y + MmcLayout.rowsY(), tableW, height - MmcLayout.rowsY() - MmcLayout.PAD);
         final List<String> lines = lines();
-        MmcPanes.actions(g, font, skin, x + MmcLayout.actionsX(width, FramesServicesLayout.ACTIONS_W), y, height,
-                FramesServicesLayout.ACTIONS_W, lines, lines.size(), "");
-        root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
+        MmcPanes.actions(g, font, skin, x + MmcLayout.actionsX(width, actionsW), y, height, actionsW, lines,
+                lines.size(), "");
+        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
+        root.render(g, ctx);
+        menus.render(g, ctx, x, y, width, height);
     }
 
     @Override
@@ -255,9 +261,12 @@ public final class FramesServicesApp implements IDesktopApp {
             dialog.mouseClicked(mouseX, mouseY, button);
             return;
         }
+        if (menus.clicked(mouseX, mouseY, button)) {
+            return;
+        }
         final int localX = (int) Math.floor(mouseX) - lastX;
         final int localY = (int) Math.floor(mouseY) - lastY;
-        if (button == 0 && localX >= MmcLayout.actionsX(lastW, FramesServicesLayout.ACTIONS_W)) {
+        if (button == 0 && localX >= MmcLayout.actionsX(lastW, FramesServicesLayout.actionsW(lastW))) {
             final List<String> lines = lines();
             final int line = MmcPanes.lineAt(localY, lines.size(), lines.size());
             if (line > 0) {
@@ -270,12 +279,44 @@ public final class FramesServicesApp implements IDesktopApp {
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        return dialog.isOpen() && dialog.keyPressed(key, scanCode, modifiers);
+        return dialog.isOpen() ? dialog.keyPressed(key, scanCode, modifiers)
+                : menus.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
     }
 
     @Override
     public boolean takesTyping() {
         return dialog.isOpen();
+    }
+
+    /** The service picked and what is being set of it. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.text("service", () -> this.picked, told -> {
+            this.picked = told.isEmpty() ? null : told;
+            this.pickedOne = this.find(this.picked);
+        })
+                .number("startup", () -> this.dialogStartup,
+                        told -> this.dialogStartup = Math.floorMod(told, STARTUPS.size()))
+                .on("recovery", () -> this.dialogRecovery, told -> this.dialogRecovery = told)
+                .number("forecast", () -> this.dialogForecast, told -> this.dialogForecast = Math.max(0, told))
+                .dialog("properties", this.dialog, () -> {
+                    if (this.pickedService() != null) {
+                        final int startup = this.dialogStartup;
+                        final boolean recovery = this.dialogRecovery;
+                        final int model = this.dialogForecast;
+                        this.openDialog();
+                        // Opened as the other left it, and not as the service stands.
+                        this.dialogStartup = startup;
+                        this.dialogRecovery = recovery;
+                        this.dialogForecast = model;
+                    }
+                })
+                .panel("parts", this.root);
     }
 
     @Override
@@ -316,9 +357,9 @@ public final class FramesServicesApp implements IDesktopApp {
 
     /** The desktop point on the Actions pane's line {@code line}, the first naming what is picked. */
     public int[] linkPoint(final int line) {
-        return new int[] {lastX + MmcLayout.actionsX(lastW, FramesServicesLayout.ACTIONS_W)
-                + FramesServicesLayout.ACTIONS_W / 2, lastY + MmcLayout.linkY(line, Integer.MAX_VALUE)
-                + MmcLayout.LINK_H / 2};
+        final int actionsW = FramesServicesLayout.actionsW(lastW);
+        return new int[] {lastX + MmcLayout.actionsX(lastW, actionsW) + actionsW / 2,
+            lastY + MmcLayout.linkY(line, Integer.MAX_VALUE) + MmcLayout.LINK_H / 2};
     }
 
     /** Whether the properties dialog is open. */

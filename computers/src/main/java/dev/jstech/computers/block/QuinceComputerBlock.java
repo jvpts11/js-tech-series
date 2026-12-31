@@ -26,15 +26,21 @@ import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLines;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -46,6 +52,12 @@ import org.jetbrains.annotations.Nullable;
 public class QuinceComputerBlock extends AbstractSmallComputerBlock<PersonalComputerBlockEntity> {
 
     private final QuinceCase machine;
+
+    /* The compacts of 1984's shape and the Studio, and the qRussets, a little wider: their cables meet their back. */
+    private static final Map<Direction, VoxelShape> COMPACT = FacingShapes.of(new double[] {1, 0, 1.5, 15, 15, 16});
+    private static final Map<Direction, VoxelShape> QRUSSET =
+            FacingShapes.of(new double[] {0.5, 0, 1.5, 15.5, 15.75, 16});
+    private static final String QRUSSETS = "quince_qrusset";
 
     /** A Quince machine by the model it is drawn with, as its blocks keep it. */
     static final Codec<QuinceCase> MACHINE = Codec.STRING.comapFlatMap(model -> {
@@ -102,6 +114,17 @@ public class QuinceComputerBlock extends AbstractSmallComputerBlock<PersonalComp
     @Nullable
     public BlockEntity newBlockEntity(final BlockPos pos, final BlockState state) {
         return new PersonalComputerBlockEntity(pos, state);
+    }
+
+    /** A tower fills its block; the others are as large as their models are. */
+    @Override
+    protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos,
+                                  final CollisionContext context) {
+        if (machine.kind() == QuinceCase.Kind.TOWER) {
+            return super.getShape(state, level, pos, context);
+        }
+        return (machine.model().startsWith(QRUSSETS) ? QRUSSET : COMPACT)
+                .get(state.getValue(HorizontalDirectionalBlock.FACING));
     }
 
     @Override

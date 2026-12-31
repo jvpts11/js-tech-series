@@ -10,15 +10,15 @@
   "inputs": [
     {
       "count": 7,
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     {
       "count": 2,
-      "item": "jscore:chromium_ingot"
+      "tag": "c:ingots/chromium"
     },
     {
       "count": 1,
-      "item": "jscore:nickel_ingot"
+      "tag": "c:ingots/nickel"
     }
   ],
   "outputs": [

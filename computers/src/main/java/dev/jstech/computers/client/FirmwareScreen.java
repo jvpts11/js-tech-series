@@ -12,15 +12,18 @@ import dev.jstech.computers.client.firmware.Setup;
 import dev.jstech.computers.client.firmware.SetupCanvas;
 import dev.jstech.computers.client.firmware.SetupFaces;
 import dev.jstech.computers.client.firmware.SetupPage;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
+import dev.jstech.computers.operation.payload.MachinePowerPayload;
 import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
+import dev.jstech.computers.operation.payload.firmware.FirmwareListingPayload;
 import dev.jstech.computers.operation.payload.firmware.NetBootPayloads;
+import dev.jstech.computers.os.FirmwareHouse;
 import dev.jstech.computers.os.FirmwareKind;
-import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
@@ -33,7 +36,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * The computer's firmware setup on its monitor (computers/docs/design/operating-systems.md): the machine's own board
- * decides which one, each age's after the real ones of its years ({@link SetupFaces}). It lists what the machine can
+ * decides which one, each age's after the real ones of its years, or the one its maker wrote for it where that is not
+ * a PC's ({@link SetupFaces}). It lists what the machine can
  * start from as the server reports it, boots it, installs a system from a linked installer, orders the disks, formats
  * one, sets the storage controller's array and the processor's clock.
  *
@@ -67,6 +71,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     /** Which firmware the machine last described wears, kept until the session that shows it is built. */
     @Nullable
     private static FirmwareKind pending;
+    /** Whose firmware that is, a PC's or its maker's own. */
+    private static FirmwareHouse pendingHouse = FirmwareHouse.PC;
     /** What a screen being built to draw a monitor's face shows, with the parts it lists, taken at once. */
     @Nullable
     private static FirmwareKind forFace;
@@ -83,21 +89,28 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         this.monitorPos = session.screenAddress();
         this.kind = forFace != null ? forFace : pending != null ? pending : FirmwareKind.forEra(
                 session.hardwareEra() == null ? HardwareEra.STANDARD : session.hardwareEra());
-        this.setup = new Setup(SetupFaces.of(era()), era(), new Link());
+        final FirmwareHouse house = forFace == null ? pendingHouse
+                : forFaceState == null ? FirmwareHouse.PC : forFaceState.house().house();
+        this.setup = new Setup(SetupFaces.of(house, era()), era(), new Link());
         // A face is handed the parts the machine reads, since it asks the machine nothing itself.
         if (forFace != null && forFaceState != null) {
             this.setup.accept(forFaceState);
         }
         forFace = null;
         forFaceState = null;
+        share(this.computerPos, MonitorSessionMenu.Phase.FIRMWARE, this::shares);
     }
 
-    /** Which firmware this machine wears, said before its setup is opened. */
-    public static void expect(final FirmwareKind kind) {
+    /** Which firmware this machine wears and whose it is, said before its setup is opened. */
+    public static void expect(final FirmwareKind kind, final FirmwareHouse house) {
         pending = kind;
+        pendingHouse = house;
     }
 
-    /** The same, for the next screen built to draw a monitor's face, with the parts the machine reads. */
+    /**
+     * The same, for the next screen built to draw a monitor's face, with the parts the machine reads, which say whose
+     * firmware it is.
+     */
     public static void faceWith(final FirmwareKind kind, @Nullable final FirmwareStatePayload state) {
         forFace = kind;
         forFaceState = state;
@@ -107,6 +120,13 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     public static void accept(final FirmwareStatePayload payload) {
         if (active != null && active.computerPos.equals(payload.hostPos())) {
             active.setup.accept(payload);
+        }
+    }
+
+    /** Routes a folder of one of the machine's disks to the open setup that asked for it. */
+    public static void acceptListing(final FirmwareListingPayload payload) {
+        if (active != null && active.computerPos.equals(payload.host())) {
+            active.setup.listed(payload.files());
         }
     }
 
@@ -169,6 +189,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        touched();
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
@@ -200,6 +221,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     @Override
     public boolean mouseScrolled(final double mouseX, final double mouseY, final double scrollX,
                                  final double scrollY) {
+        touched();
         if (scrollY != 0) {
             final int way = scrollY > 0 ? -1 : 1;
             if (this.network != null) {
@@ -216,6 +238,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
 
     @Override
     public boolean keyPressed(final int key, final int scan, final int mods) {
+        touched();
         if (this.network != null) {
             switch (key) {
                 case GLFW.GLFW_KEY_ESCAPE -> this.network = null; // back to the setup
@@ -227,12 +250,24 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
             }
             return true;
         }
-        return this.setup.key(key) || super.keyPressed(key, scan, mods);
+        return this.setup.key(key, mods) || super.keyPressed(key, scan, mods);
+    }
+
+    /** A maker's prompt takes the letters typed at it. */
+    @Override
+    public boolean charTyped(final char typed, final int modifiers) {
+        touched();
+        return this.network == null && this.setup.face().typed(typed, this.setup) || super.charTyped(typed, modifiers);
     }
 
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /** The setup as it stands (client tests read it). */
+    public Setup setup() {
+        return this.setup;
     }
 
     @Override
@@ -275,17 +310,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
             }
             return;
         }
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        this.canvas.begin(g, this.font, mouseX - x, mouseY - y);
-        // What a firmware cuts on the slant runs past the glass's edges, and is cut there: never drawn on the bezel.
-        Draw.pushScissor(g, 0, 0, W, H);
-        try {
-            this.setup.face().paint(this.canvas, this.setup);
-        } finally {
-            Draw.popScissor(g);
-        }
-        g.pose().popPose();
+        this.canvas.frame(g, this.font, x, y, mouseX, mouseY, this.setup.face().scale(),
+                () -> this.setup.face().paint(this.canvas, this.setup));
     }
 
     /** The machine's own generation, so the bezel is the monitor that machine would really have. */
@@ -329,6 +355,21 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         send(new NetBootPayloads.Boot(this.computerPos, this.monitorPos, menu.chosenSystem()));
     }
 
+    /*
+     * What is chosen and changed at the setup, and the row of the Mirror's menu, or that somebody closed it: the menu
+     * itself comes from the machine to everybody at the setup at once.
+     */
+    private void shares(final SharedFields fields) {
+        this.setup.shares(fields);
+        fields.number("network", () -> this.network == null ? 0 : this.network.chosen() + 1, to -> {
+            if (to == 0) {
+                this.network = null;
+            } else if (this.network != null) {
+                this.network.move(to - 1 - this.network.chosen());
+            }
+        });
+    }
+
     /* A click while the Mirror's menu is up: a row picks it and a second click boots it, INSTALL boots, BACK leaves. */
     private void clickedNetwork(final double mouseX, final double mouseY) {
         final NetBootMenu menu = this.network;
@@ -355,6 +396,25 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         @Override
         public void onMedium(final int action, final FirmwareStatePayload.Entry medium, final int target) {
             send(FirmwareActionPayload.onMedium(computerPos, monitorPos, action, medium, target));
+        }
+
+        @Override
+        public void onSystem(final int action, final FirmwareStatePayload.Entry disk) {
+            send(new FirmwareActionPayload(computerPos, monitorPos, action, disk.ref(), disk.partition(),
+                    disk.osId()));
+        }
+
+        @Override
+        public void list(final int slot, final String folder) {
+            // A path longer than the firmware's line is one no folder on the disk has.
+            send(new FirmwareActionPayload(computerPos, monitorPos, FirmwareActionPayload.ACTION_LIST, slot, -1,
+                    folder.length() > FirmwareActionPayload.MAX_ID
+                            ? folder.substring(0, FirmwareActionPayload.MAX_ID) : folder));
+        }
+
+        @Override
+        public void switchOff() {
+            send(new MachinePowerPayload(computerPos, monitorPos, MachinePowerPayload.ACTION_SHUTDOWN));
         }
 
         @Override

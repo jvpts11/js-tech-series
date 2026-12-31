@@ -26,6 +26,7 @@ Table: Tables you can query
 | `power` | Every server of a rack with a PDU: the rack unit it tops, what it draws in watts, and whether its bay is on. |
 | `local` | What this computer holds in its own storage. |
 | `locks` | Every lock taken by hand ([](jsc:lock_unlock)). |
+| `models` | The AI models the network knows: name, kind (its architecture), parameters, bytes on the disk, window in tokens, file, host (the machine that keeps the file) and loaded (the machines that have it in memory). |
 | `inventory` | What you carry, at a prompt you type at ([](jsc:insert_delete_move_drop)). |
 
 Machines of other mods on the network have tables of their own. Name one by its id, such as QUERY mymod:reactors, or by the part after the colon when no other table has it. Each row is one machine, with its columns, their units in the heading, and at, where it stands.

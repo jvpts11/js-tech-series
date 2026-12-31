@@ -6,7 +6,7 @@
       "item": "jsc:machine_casing"
     },
     "P": {
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     }
   },
   "pattern": [

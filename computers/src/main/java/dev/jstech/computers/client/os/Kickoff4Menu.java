@@ -13,6 +13,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -114,9 +115,12 @@ final class Kickoff4Menu {
                 c.headerInk());
         g.fill(x + 6, y + 15, x + W - 6, y + 27, c.search());
         ChromeShapes.roundedOutline(g, x + 6, y + 15, W - 12, 12, c.searchRim(), 2);
-        final String typed = desktop.start().searchText();
-        Draw.text(g, desktop.textFont(), typed.isEmpty() ? GameText.resolve(TransitionTexts.SEARCH) : typed, x + 10,
-                y + 17, typed.isEmpty() ? c.hint() : c.ink());
+        final TypedText typed = desktop.start().search();
+        if (typed.isEmpty()) {
+            Draw.text(g, desktop.textFont(), GameText.resolve(TransitionTexts.SEARCH), x + 10, y + 17, c.hint());
+        } else {
+            typed.draw(g, desktop.textFont(), x + 10, y + 17, W - 20, c.ink(), TypedText.blinks());
+        }
         // The list of the tab that is up, or of what the search found.
         final List<Row> rows = rows();
         final int listTop = y + HEADER_H + 2;
@@ -135,9 +139,9 @@ final class Kickoff4Menu {
                 g.fillGradient(x + 3, ry, x + W - 3, ry + ROW_H, c.rowTop(), c.rowBottom());
             }
             ProgramIcons.draw(g, x + 6, ry + 2, ICON, ICON, row.icon(), desktop.icons());
-            Draw.text(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(row.name(), W - 36), x + 28,
+            Draw.text(g, desktop.textFont(), Texts.clip(desktop.textFont(), row.name(), W - 36), x + 28,
                     ry + 2, c.ink());
-            Texts.small(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(row.line(),
+            Texts.small(g, desktop.textFont(), Texts.clip(desktop.textFont(), row.line(),
                     Texts.smallFits(W - 36)), x + 28, ry + 12, c.line());
         }
         drawTabs(g, x, y + H - TABS_H, c);

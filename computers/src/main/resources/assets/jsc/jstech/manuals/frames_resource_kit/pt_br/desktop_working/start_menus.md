@@ -15,21 +15,30 @@ Table: Os menus Iniciar
 
 | Edição | Botão Iniciar | O que o menu tem |
 | --- | --- | --- |
-| Frames 95 | Iniciar, no canto esquerdo da barra de tarefas | Uma lista só, de cima para baixo, com uma faixa do lado que traz o nome do sistema. |
-| Frames XP | Um botão verde escrito "iniciar" | Duas colunas: programas à esquerda, lugares à direita. |
+| Frames 95 | Iniciar, no canto esquerdo da barra de tarefas | Uma lista curta, com linhas que abrem uma do lado da outra e o nome do sistema na lateral. |
+| Frames XP | Um botão verde escrito "iniciar" | Duas colunas: programas à esquerda, lugares à direita, e as duas saídas no rodapé. |
 | Frames 7 | Um botão redondo de vidro, na ponta esquerda | Duas colunas numa moldura de vidro: programas no lado branco, lugares no lado de vidro. |
 | Frames 10 | Iniciar, ao lado da caixa de pesquisa | Uma barra lateral, uma lista de programas e um conjunto de blocos. |
-| Frames 11 e 12 | No meio, junto com os ícones dos programas | Um painel flutuante, com uma caixa de pesquisa, uma grade de programas fixados e um botão de energia. |
+| Frames 11 | No meio, junto com os ícones dos programas | Um painel flutuante, com uma caixa de pesquisa, os programas fixados e os últimos arquivos que você abriu. |
+| Frames 12 | No meio, ao lado da caixa do Autopilot | Um painel com uma caixa para um programa ou uma pergunta, os programas fixados, o que o Autopilot sugere e os seus últimos arquivos. |
 
-## Frames 95 e Frames XP
+## Os programas em pastas
 
-O menu do Frames 95 é uma lista, com uma linha para cada programa. Embaixo deles, a linha "Desligar" abre a [caixa para desligar](jsc:shutting_down).
+Até o Frames 10, os programas ficam em pastas no menu Iniciar, do jeito que a instalação deixou. Em Acessórios estão os programinhas do sistema, com Comunicações, Entretenimento e Ferramentas do Sistema dentro dela, e do lado ficam Jogos e Ferramentas Administrativas. Um programa que você instala ganha uma pasta com o nome dele, ou com o nome da empresa que fez. E o que acabou de ser instalado aparece marcado como novo até alguém abrir.
 
-O do Frames XP tem duas colunas. Na esquerda ficam os programas, os que couberem, com os dois primeiros em negrito. Todos os Programas, embaixo deles, abre a lista inteira ao lado do menu. Na direita ficam os lugares: Meu computador, Arquivos, Configurações e Rede. No alto aparece o seu nome, e no rodapé ficam "Fazer Logoff" e "Desligar o Computador".
+## Frames 95
+
+O menu do Frames 95 é curto: Programas, Documentos, Configurações, Localizar, Ajuda e Executar, e "Desligar..." embaixo de uma linha. Os quatro primeiros abrem do lado do menu quando você passa o mouse, uma pasta do lado da outra. Em Programas estão todos os programas, nas suas pastas, e em Documentos os últimos arquivos que você abriu. "Desligar..." abre a [caixa para desligar](jsc:shutting_down).
+
+## Frames XP
+
+O menu do Frames XP tem duas colunas, com a sua figura e o seu nome em cima. A branca começa pelo navegador e pelo e-mail. Embaixo de uma linha vêm os programas que você mais abre, e quem aprende quais são é o próprio computador. Todos os Programas, no pé, abre o resto, nas suas pastas.
+
+Na coluna azul ficam os lugares do sistema: os seus documentos, imagens e músicas, o Meu computador, o Painel de Controle, as Impressoras e Aparelhos de Fax, Pesquisar e Executar. No rodapé ficam "Fazer Logoff" e "Desligar o Computador", e cada um abre uma [janela com as opções](jsc:shutting_down).
 
 ## Frames 7
 
-O menu do Frames 7 é de vidro. A coluna da esquerda é branca e lista os programas, com os dois primeiros em negrito, e no pé dela há uma caixa de pesquisa que vai filtrando a lista enquanto você digita. Todos os Programas, em cima da caixa, abre o Painel de Controle, que mostra o que está instalado na página Programas.
+O menu do Frames 7 é de vidro. A coluna da esquerda é branca e lista os programas que você mais abre, com os dois primeiros em negrito, e no pé dela há uma caixa de pesquisa que vai filtrando a lista enquanto você digita. Todos os Programas, em cima da caixa, troca a coluna por todos os programas, nas suas pastas, e Voltar traz a primeira lista de volta.
 
 A coluna da direita é o vidro. No alto está a figura da sua conta e, embaixo, em branco, os lugares: Arquivos, Computador, Rede, Painel de Controle e Gerenciador de Dispositivos. "Desligar" fica no pé dela.
 
@@ -51,15 +60,23 @@ Table: Tamanhos dos blocos
 | Médio | 2 por 2 casas | Redimensionar: Médio |
 | Largo | 4 por 2 casas | Redimensionar: Largo |
 
-Cabem até 24 blocos numa máquina. Uma nova já vem com Explorador de Arquivos, Calculadora, Monitor do Sistema, Configurações, Editor, Prompt de Comando, Paint, Campo Minado e Gerenciador de Rede.
+Cabem até 24 blocos numa máquina. Uma nova já vem com Explorador de Arquivos, Calculadora, Monitor do Sistema, Configurações, o reprodutor de mídia, Messenger, Conexão de Área de Trabalho Remota, Rede, Paint e Gerenciador de Rede. O bloco de um programa que a máquina não tem fica guardado, sem aparecer, e surge no lugar dele quando você instala o programa.
 
 Dois blocos são dinâmicos, ou seja, mudam sozinhos. O do Gerenciador de Rede diz "Conectado a uma rede" ou "Sem rede". O do Monitor do Sistema mostra quanto do processador está em uso, como "CPU", e quanto da memória, como "Memória". Um bloco desses vira a cada 7 segundos, entre a figura e a leitura.
 
 Você arruma os blocos com o mouse. O botão direito num bloco tira ele dali ou muda o tamanho. O botão direito num programa da lista põe ele nos blocos, com "Fixar em Iniciar". E para trocar um bloco de lugar, arraste ele até outro.
 
-## Frames 11 e 12
+## Frames 11
 
-O Frames 11 usa um painel flutuante, mais compacto, e o Frames 12 usa o mesmo. Nele tem uma caixa de pesquisa escrita "Digite aqui para pesquisar", uma grade com todos os programas embaixo do título "Fixados" e um rodapé, com a sua conta na esquerda e o botão de energia na direita. A grade tem 5 colunas.
+O Frames 11 usa um painel que flutua em cima do meio da barra de tarefas. No alto tem uma caixa de pesquisa escrita "Digite aqui para pesquisar". Embaixo de "Fixados" cabem até 18 programas, seis por fileira, e "Todos os programas", na direita desse título, troca o painel pela lista completa, de A a Z.
+
+"Recomendados" guarda os últimos arquivos que você abriu, cada um com o nome da pasta onde está, e um clique abre o arquivo. No rodapé ficam a sua conta, na esquerda, e o botão de energia, na direita. Com o modo escuro ligado, o painel também fica escuro.
+
+## Frames 12
+
+O menu do Frames 12 abre em cima do meio da barra de tarefas. A caixa dele diz "Pergunte ao Autopilot, ou pesquise". Conforme você digita, aparecem os programas que combinam e, embaixo deles, "Perguntar ao Autopilot" com o que você escreveu ([](jsc:frames_12)). Num computador sem o Autopilot, ela só pesquisa.
+
+Embaixo da caixa ficam os programas fixados, com "Todos os programas" para o resto. Depois vem "O Autopilot sugere", com uma coisa que talvez você queira fazer agora: guardar nas Imagens uma captura de tela que está na área de trabalho, ou ligar o modo escuro quando anoitece. "Recomendados" guarda os últimos arquivos que você abriu. Um clique faz o que cada um diz.
 
 ## Usando o menu Iniciar
 

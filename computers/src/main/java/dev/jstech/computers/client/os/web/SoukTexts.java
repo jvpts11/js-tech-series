@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os.web;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -30,8 +31,10 @@ final class SoukTexts {
     static final TextKey ITEMS = TextKey.of("jsc.opensouk.items", "Items");
     static final TextKey FILES = TextKey.of("jsc.opensouk.files", "Files");
     static final TextKey ANYTHING = TextKey.of("jsc.opensouk.anything", "Anything else");
-    static final TextKey SELLERS = TextKey.of("jsc.opensouk.sellers", "%s sellers");
-    static final TextKey LISTINGS = TextKey.of("jsc.opensouk.listings", "%s listings");
+    static final CountText SELLERS = new CountText(TextKey.of("jsc.opensouk.one_seller", "%s seller"),
+            TextKey.of("jsc.opensouk.sellers", "%s sellers"));
+    static final CountText LISTINGS = new CountText(TextKey.of("jsc.opensouk.one_listing", "%s listing"),
+            TextKey.of("jsc.opensouk.listings", "%s listings"));
     static final TextKey NOTHING_LISTED = TextKey.of("jsc.opensouk.nothing_listed", "Nothing is listed here yet.");
     static final TextKey NOTHING_MATCHES = TextKey.of("jsc.opensouk.nothing_matches", "Nothing matches \"%s\".");
     static final TextKey RESULTS = TextKey.of("jsc.opensouk.results", "Found for \"%s\"");
@@ -67,6 +70,7 @@ final class SoukTexts {
     static final TextKey BUY_FOR = TextKey.of("jsc.opensouk.buy_for", "Buy for %s TRC");
     static final TextKey PAID_FROM_ITEMS = TextKey.of("jsc.opensouk.paid_from.items",
             "Paid from %s, held until delivered");
+    static final TextKey NO_REASON = TextKey.of("jsc.opensouk.no_reason", "The buyer gave no reason.");
     static final TextKey PAID_FROM_FILE = TextKey.of("jsc.opensouk.paid_from.file", "Paid from %s, yours at once");
     static final TextKey PAID_FROM_OTHER = TextKey.of("jsc.opensouk.paid_from.other",
             "Paid from %s, held until you confirm");
@@ -94,6 +98,8 @@ final class SoukTexts {
     static final TextKey HARDWARE = TextKey.of("jsc.opensouk.hardware", "hardware wallet");
     static final TextKey ETHERA_ONLY = TextKey.of("jsc.opensouk.ethera_only", "Ethera: TRC only here");
     static final TextKey NOT_HERE = TextKey.of("jsc.opensouk.not_here", "not on this computer");
+    /* What a wallet has been sent and no block has yet: the amount, with its coin. */
+    static final TextKey TO_CONFIRM = TextKey.of("jsc.opensouk.to_confirm", "+%s to confirm");
     static final TextKey PAY_BUTTON = TextKey.of("jsc.opensouk.pay_button", "Pay with Crypto Wallet");
     static final TextKey WALLET_OPENS = TextKey.of("jsc.opensouk.wallet_opens",
             "Your wallet opens and asks you to confirm.");
@@ -130,6 +136,13 @@ final class SoukTexts {
     static final TextKey FROM_PRICE = TextKey.of("jsc.opensouk.from_price", "from %s  -  %s TRC");
     static final TextKey DELIVERED_TO = TextKey.of("jsc.opensouk.delivered_to", "Delivered to %s");
     static final TextKey BEING_SENT = TextKey.of("jsc.opensouk.being_sent", "Being sent to %s");
+    /* The network, how many of its items are there, and of how many. */
+    static final TextKey BEING_SENT_SOME = TextKey.of("jsc.opensouk.being_sent_some",
+            "Being sent to %s: %s of %s are there");
+    static final TextKey NO_ROOM = TextKey.of("jsc.opensouk.no_room",
+            "%s has no room for them: make some and they come");
+    static final TextKey NO_ROOM_FOR_REST = TextKey.of("jsc.opensouk.no_room_for_rest",
+            "%s has no room for more: make some and the rest comes (%s of %s are there)");
     static final TextKey WAITING_TERMINAL = TextKey.of("jsc.opensouk.waiting_terminal", "Waiting at the terminal: %s");
     static final TextKey COLLECTED = TextKey.of("jsc.opensouk.collected", "Collected at %s");
     static final TextKey FILE_YOURS = TextKey.of("jsc.opensouk.file_yours", "Yours: download again any time");
@@ -157,8 +170,8 @@ final class SoukTexts {
     static final TextKey PAID_TO_LINE = TextKey.of("jsc.opensouk.paid_to_line", "%s, from %s");
     static final TextKey JOIN_NOTE_PAID = TextKey.of("jsc.opensouk.join_note.paid",
             "Your sales are paid to this address, less the site's fee.");
-    static final TextKey JOIN_NOTE_SITE = TextKey.of("jsc.opensouk.join_note.site",
-            "The account is this site's: another site knows nothing of it.");
+    static final TextKey JOIN_NOTE_SITE = TextKey.of("jsc.opensouk.join_note.site_only",
+            "The account works on this site only.");
     static final TextKey MAKE_BUTTON = TextKey.of("jsc.opensouk.make_button", "Make the account");
     static final TextKey HAVE_ACCOUNT = TextKey.of("jsc.opensouk.have_account", "Have an account? Sign in");
     static final TextKey NO_WALLETS = TextKey.of("jsc.opensouk.no_wallets",
@@ -173,15 +186,16 @@ final class SoukTexts {
     static final TextKey FEE_FREE = TextKey.of("jsc.opensouk.fee_free", "Any share from 0 to %s: it is your site.");
     static final TextKey HELD_TITLE = TextKey.of("jsc.opensouk.held_title", "Held by the site");
     static final TextKey ITEMS_IN_ESCROW = TextKey.of("jsc.opensouk.items_in_escrow", "Items in escrow");
-    static final TextKey ITEMS_VALUE = TextKey.of("jsc.opensouk.items_value", "%s in %s listings");
+    static final CountText ITEMS_VALUE = new CountText(TextKey.of("jsc.opensouk.items_value_one", "%s in %s listing"),
+            TextKey.of("jsc.opensouk.items_value", "%s in %s listings"));
     static final TextKey TRC_HELD = TextKey.of("jsc.opensouk.trc_held", "TRC held");
-    static final TextKey TRC_VALUE = TextKey.of("jsc.opensouk.trc_value", "%s TRC in %s orders");
+    static final CountText TRC_VALUE = new CountText(TextKey.of("jsc.opensouk.trc_value_one", "%s TRC in %s order"),
+            TextKey.of("jsc.opensouk.trc_value", "%s TRC in %s orders"));
     static final TextKey SELLERS_LABEL = TextKey.of("jsc.opensouk.sellers_label", "Sellers");
     static final TextKey SELLERS_VALUE = TextKey.of("jsc.opensouk.sellers_value", "%s, %s new this week");
     static final TextKey DISPUTES = TextKey.of("jsc.opensouk.disputes", "Disputes");
     static final TextKey ORDER_NUMBER = TextKey.of("jsc.opensouk.order_number", "Order %s");
-    static final TextKey WHO = TextKey.of("jsc.opensouk.who", "%s -> %s");
-    static final TextKey REASON = TextKey.of("jsc.opensouk.reason", "\"%s\": %s");
+    static final TextKey SOLD_BY = TextKey.of("jsc.opensouk.sold_by", "\"%s\", %s -> %s");
     static final TextKey PAY_SELLER = TextKey.of("jsc.opensouk.pay_seller", "Pay seller");
     static final TextKey REFUND_BUYER = TextKey.of("jsc.opensouk.refund_buyer", "Refund buyer");
     static final TextKey NO_DISPUTES = TextKey.of("jsc.opensouk.no_disputes", "No disputes.");
@@ -270,7 +284,10 @@ final class SoukTexts {
     static final TextKey NOTE_DISPUTED = TextKey.of("jsc.opensouk.note.disputed",
             "Dispute opened: the site's admin decides.");
     static final TextKey NOTE_RATED = TextKey.of("jsc.opensouk.note.rated", "Thank you for the rating.");
-    static final TextKey NOTE_DECIDED = TextKey.of("jsc.opensouk.note.decided", "Decided.");
+    static final TextKey NOTE_SELLER_PAID = TextKey.of("jsc.opensouk.note.seller_paid",
+            "Decided: %s TRC paid to %s, the seller.");
+    static final TextKey NOTE_REFUNDED = TextKey.of("jsc.opensouk.note.refunded",
+            "Decided: %s TRC refunded to %s, the buyer.");
     static final TextKey NOTE_FEE_SET = TextKey.of("jsc.opensouk.note.fee_set", "The fee is set.");
     static final TextKey NOTE_WALLET_ADDED = TextKey.of("jsc.opensouk.note.wallet_added", "Wallet added.");
     static final TextKey NOTE_WALLET_REMOVED = TextKey.of("jsc.opensouk.note.wallet_removed", "Wallet taken off.");

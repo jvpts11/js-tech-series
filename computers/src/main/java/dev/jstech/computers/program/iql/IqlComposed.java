@@ -69,7 +69,8 @@ public record IqlComposed(List<Step> steps, String text) implements IIqlRequest 
                 return true;
             }
         }
-        return inFront(tokens) > 0;
+        // A FETCH with no request after it is read here too, so that it is told what it stands in front of.
+        return inFront(tokens) > 0 || Prep.of(tokens.getFirst()) == Prep.FETCH;
     }
 
     /**
@@ -110,6 +111,13 @@ public record IqlComposed(List<Step> steps, String text) implements IIqlRequest 
                 throw IqlError.of(IqlError.PREP_ORDER);
             }
             preps.add(prep);
+        }
+        /*
+         * FETCH is no request of its own: it brings what the request after it lacks. Left as the verb that acts, it was
+         * answered as a verb nobody knows, which it is not.
+         */
+        if (front < tokens.size() && Prep.of(tokens.get(front)) == Prep.FETCH) {
+            throw IqlError.of(IqlError.FETCH_NEEDS_REQUEST);
         }
         final String acting = front == 0 ? text : text.substring(IqlLexer.spans(text).get(front)[0]);
         final IqlOperation action = IqlParser.parseStep(acting);

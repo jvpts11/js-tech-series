@@ -126,6 +126,7 @@ final class RcServices {
         ctx.out().line(STARTING.with(name));
         if (ctx.computer().serviceCommand(name, verb) != ServiceReport.Outcome.DONE) {
             ctx.out().error(FAILED.with(dir(platform), name, name));
+            ServiceShows.why(ctx, name);
         }
     }
 

@@ -22,7 +22,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:polycarbonate_sheet"
+      "tag": "c:sheets/polycarbonate"
     },
     {
       "count": 1,
@@ -30,11 +30,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 2,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   ],
   "outputs": [

@@ -169,6 +169,19 @@ public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IRead
         return IsmsLayout.PROFILER_MIN_H;
     }
 
+    /** The trace as recorded so far, whose rows come from whoever started it, and where in it is read. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.one("state", () -> this.state, told -> this.state = told, State.values())
+                .number("groups", () -> this.mask, told -> this.mask = told)
+                .text("path", () -> this.path, told -> this.path = told)
+                .text("rows", this::written, this::readRows)
+                .number("selected", () -> this.selected, told -> this.selected = Math.min(told, this.rows.size() - 1))
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told))
+                .on("find", () -> this.findOpen, told -> this.findOpen = told)
+                .panel("finding", this.findPanel);
+    }
+
     @Override
     public void onClosed() {
         if (state != State.STOPPED) {
@@ -336,13 +349,7 @@ public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IRead
             return;
         }
         stop();
-        rows.clear();
-        for (final String line : content.split("\n")) {
-            final Row row = parse(line);
-            if (row != null) {
-                rows.add(row);
-            }
-        }
+        readRows(content);
         path = file;
         selected = rows.isEmpty() ? -1 : 0;
         status = IsmsTexts.OPENED.with(file);
@@ -501,9 +508,19 @@ public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IRead
     }
 
     private void write(final String file) {
+        final String text = this.written();
+        // The first line is the columns' names.
+        rowsKept = (int) text.lines().count() - 1;
+        rowsLeftOut = rows.size() - rowsKept;
+        saving = true;
+        CodeFileReplies.expectSaved(this);
+        send(new SaveFilePayload(host, file, text));
+    }
+
+    /* The trace as a file keeps it, up to what one holds. */
+    private String written() {
         final StringBuilder out = new StringBuilder();
         out.append(String.join(TAB, columnWords())).append('\n');
-        int kept = 0;
         for (final Row row : rows) {
             final List<String> cells = new ArrayList<>(cells(row));
             final List<String> detail = new ArrayList<>();
@@ -515,14 +532,19 @@ public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IRead
                 break;
             }
             out.append(written);
-            kept++;
         }
-        rowsKept = kept;
-        rowsLeftOut = rows.size() - kept;
-        final String text = out.toString();
-        saving = true;
-        CodeFileReplies.expectSaved(this);
-        send(new SaveFilePayload(host, file, text));
+        return out.toString();
+    }
+
+    /* Has the grid show the trace {@code content} is, as a file keeps one. */
+    private void readRows(final String content) {
+        rows.clear();
+        for (final String line : content.split("\n")) {
+            final Row row = parse(line);
+            if (row != null) {
+                rows.add(row);
+            }
+        }
     }
 
     /* A line of a saved trace read back into a row, or null for the header or a line that is not one. */

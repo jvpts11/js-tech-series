@@ -3,10 +3,10 @@
   "category": "building",
   "key": {
     "A": {
-      "item": "jscore:aluminium_sheet"
+      "tag": "c:sheets/aluminium"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "tag": "c:ingots/copper"
     },
     "M": {
       "item": "jsc:machine_casing"

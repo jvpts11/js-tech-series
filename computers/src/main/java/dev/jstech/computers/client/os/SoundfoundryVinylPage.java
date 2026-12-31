@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.audio.SongName;
 import dev.jstech.computers.audio.VinylDiscs;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.VinylActionPayload;
 import dev.jstech.computers.operation.payload.VinylStatePayload;
+import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -22,6 +25,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +61,6 @@ final class SoundfoundryVinylPage {
     private static final int LINE_PITCH = 11;
     private static final int TICKS_A_SECOND = 20;
     private static final int SECONDS_A_MINUTE = 60;
-    private static final String ARTIST_SPLIT = " - ";
 
     SoundfoundryVinylPage(final IHostAddress host) {
         this.host = host;
@@ -104,8 +107,12 @@ final class SoundfoundryVinylPage {
         final List<VinylStatePayload.Recording> all = state.recordings();
         final VinylStatePayload.Recording cut = cutChoice(state);
         if (all.isEmpty()) {
-            SoundfoundryStandardSkin.text(g, font, words(SoundfoundryStandardTexts.VINYL_NONE), px + PAD,
-                    py + ROWS_Y, c.inkDim(), c.base());
+            int noneY = py + ROWS_Y;
+            for (final FormattedCharSequence line : font.split(GameText.component(
+                    SoundfoundryStandardTexts.VINYL_NONE), pw - 2 * PAD)) {
+                Draw.text(g, font, line, px + PAD, noneY, c.inkDim());
+                noneY += LINE_PITCH;
+            }
         }
         this.top = Math.max(0, Math.min(this.top, all.size() - MOST_ROWS));
         if (all.size() > MOST_ROWS) {
@@ -113,8 +120,10 @@ final class SoundfoundryVinylPage {
             final int trackH = MOST_ROWS * ROW;
             final int thumbH = Math.max(6, trackH * MOST_ROWS / all.size());
             SoundfoundryStandardSkin.fill(g, right + 4, py + ROWS_Y - 2, 2, trackH, c.track());
-            SoundfoundryStandardSkin.fill(g, right + 4, py + ROWS_Y - 2 + (trackH - thumbH) * this.top
-                    / (all.size() - MOST_ROWS), 2, thumbH, c.inkDim());
+            final int thumbY = py + ROWS_Y - 2 + (trackH - thumbH) * this.top / (all.size() - MOST_ROWS);
+            SoundfoundryStandardSkin.fill(g, right + 4, thumbY, 2, thumbH, c.inkDim());
+            ScrollGrips.upright(g, right + 4, py + ROWS_Y - 2, 2, trackH, thumbY, thumbH, all.size() - MOST_ROWS,
+                    to -> this.top = to);
         }
         for (int i = this.top; i < all.size() && i < this.top + MOST_ROWS; i++) {
             final VinylStatePayload.Recording one = all.get(i);
@@ -123,13 +132,11 @@ final class SoundfoundryVinylPage {
                 SoundfoundryStandardSkin.fill(g, px + PAD - 2, ry - 2, pw - 2 * PAD + 4, ROW, c.picked());
             }
             final int ink = !one.fromDisc() ? c.inkOff() : one == cut ? c.orange() : c.ink();
-            final int split = one.title().indexOf(ARTIST_SPLIT);
-            final String title = split > 0 ? one.title().substring(split + ARTIST_SPLIT.length()) : one.title();
-            final String artist = split > 0 ? one.title().substring(0, split) : "";
+            final SongName name = SongName.of(one.title(), "");
             SoundfoundryStandardSkin.text(g, font, Integer.toString(i + 1), px + PAD, ry, ink, c.base());
-            SoundfoundryStandardSkin.text(g, font, Texts.clip(font, title, artistX - px - PAD - 18), px + PAD + 14,
-                    ry, ink, c.base());
-            SoundfoundryStandardSkin.text(g, font, Texts.clip(font, artist, fromX - artistX - 4), artistX, ry,
+            SoundfoundryStandardSkin.text(g, font, Texts.clip(font, name.title(), artistX - px - PAD - 18),
+                    px + PAD + 14, ry, ink, c.base());
+            SoundfoundryStandardSkin.text(g, font, Texts.clip(font, name.artist(), fromX - artistX - 4), artistX, ry,
                     one == cut ? c.orange() : c.inkDim(), c.base());
             final String from = one.fromDisc() ? GameText.resolve(SoundfoundryStandardTexts.VINYL_FROM_DISC
                     .with(one.day())) : words(SoundfoundryStandardTexts.VINYL_FROM_COMPUTER);

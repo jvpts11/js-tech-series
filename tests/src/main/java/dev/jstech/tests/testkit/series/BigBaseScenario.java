@@ -423,6 +423,7 @@ public final class BigBaseScenario {
                         for (int drive = 0; drive < params.drivesPerServer(); drive++) {
                             rack.insertDrive(row, new ItemStack(ComputingModule.disk(StorageTier.NVME, params.driveSize())));
                         }
+                        TestWorldBuilder.giveSystem(rack, row);
                     }
                 });
     }

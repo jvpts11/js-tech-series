@@ -14,11 +14,13 @@ import dev.jstech.computers.ai.HitCounter;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.TokenShares;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.IMachineWork;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.synthetic.SyntheticFlow;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
@@ -32,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
@@ -228,7 +231,8 @@ public final class InferOperation implements IMachineWork, IPersistentOperation 
             }
             tokensUsed += tokens;
             state.countMachineTokens(each.found.machine().node(), now, tokens);
-            NeuralMachines.worked(each.found);
+            NeuralMachines.worked(each.found, now, tokens, each.onCard ? Hx1Cards.tokens()
+                    : each.found.machine().tokensFor(each.model.model().bytes(), each.model.offload().memoryBp()));
             each.carried = saturated(each.carried, saturatedTimes(tokens, each.model.model().architecture()
                     .factorMilli()));
             final long perItem = saturatedTimes(tokensPerItem, 1_000L);
@@ -306,7 +310,7 @@ public final class InferOperation implements IMachineWork, IPersistentOperation 
             moves.add(new OperationRecord.MoveRow("AI Slop", slop, intoName.isEmpty() ? "network" : intoName));
         }
         return new OperationRecord(operationId, OperationRecord.TYPE_INFER, key, demand, made, status, priority,
-                moves, List.of(), 0L, 0L, cause);
+                moves, List.of(), 0L, 0L, cause).withQuery(AiStatements.infer(item, demand, intoName, modelName));
     }
 
     @Override
@@ -331,14 +335,22 @@ public final class InferOperation implements IMachineWork, IPersistentOperation 
     private void look() {
         final NeuralState state = NeuralState.of(level.getServer());
         final Map<NodeUuid, Serving> now = new LinkedHashMap<>();
-        OperationFailure why = OperationFailure.of(NeuralTexts.NO_LOADED_MODEL, item);
+        // A reason keeps only plain words, so an item goes in one as a player types it rather than by its whole id.
+        OperationFailure why = OperationFailure.of(NeuralTexts.NO_LOADED_MODEL, AiStatements.itemWord(item));
         for (final NeuralMachines.Found found : NeuralMachines.on(level, network)) {
             if (!found.machine().running()) {
                 continue;
             }
             NeuralState.Loaded best = null;
             for (final NeuralState.Loaded loaded : state.loaded(found.machine().node())) {
-                if (!loaded.model().generates(item) || (modelName != null && !loaded.isCalled(modelName))) {
+                if (modelName != null && !loaded.isCalled(modelName)) {
+                    continue;
+                }
+                if (!loaded.model().generates(item)) {
+                    if (modelName != null) {
+                        // It may have learned the item since: the machine serves the copy it loaded.
+                        why = OperationFailure.of(NeuralTexts.SERVES_AS_LOADED, modelName, found.name());
+                    }
                     continue;
                 }
                 final OperationFailure refused = refusal(loaded, item, tokensPerItem);
@@ -351,8 +363,7 @@ public final class InferOperation implements IMachineWork, IPersistentOperation 
                 }
             }
             // A Tallas HX1 serves the model cast into it, on its own tokens, whatever else is loaded.
-            final NeuralState.Loaded cast = Hx1Cards.castIn(found.os()).filter(model -> model.generates(item)
-                            && (modelName == null || model.name().equalsIgnoreCase(modelName)))
+            final NeuralState.Loaded cast = Hx1Cards.castIn(found.os()).filter(model -> serves(state, model))
                     .map(model -> new NeuralState.Loaded(network, found.machine().node(), "", model, Offload.NONE))
                     .filter(model -> refusal(model, item, tokensPerItem) == null).orElse(null);
             final boolean onCard = cast != null && (best == null
@@ -375,8 +386,31 @@ public final class InferOperation implements IMachineWork, IPersistentOperation 
         serving.putAll(now);
         if (owed == 0L) {
             waiting = now.isEmpty();
-            cause = waiting ? why : OperationFailure.NONE;
+            cause = !waiting ? OperationFailure.NONE : cardWithNoService(state).map(host -> OperationFailure.of(
+                    NeuralTexts.HX1_NEEDS_SERVICE, host, AiStatements.itemWord(item))).orElse(why);
         }
+    }
+
+    /* Whether {@code cast}, the model a Tallas HX1 holds, makes the item, and is the one asked for when one was. */
+    private boolean serves(final NeuralState state, final ModelFile cast) {
+        // Asked for by its file's name as much as by its own: a card is cast from a file, and is the same model.
+        return cast.generates(item) && (modelName == null || cast.name().equalsIgnoreCase(modelName)
+                || state.model(network, modelName).filter(entry -> entry.model().id().equals(cast.id())).isPresent());
+    }
+
+    /*
+     * The computer whose Tallas HX1 would serve it but for having no service to answer with, by name: with nothing
+     * installed it is no machine of the AI's, and nothing else would tell its player why the card sits idle.
+     */
+    private Optional<String> cardWithNoService(final NeuralState state) {
+        for (final NetworkHosts.Host host : NetworkHosts.on(level, network)) {
+            final IOsHost computer = host.osHost().orElse(null);
+            if (computer != null && !AiSoftware.serves(computer)
+                    && Hx1Cards.castIn(computer).filter(model -> serves(state, model)).isPresent()) {
+                return Optional.of(host.hostname());
+            }
+        }
+        return Optional.empty();
     }
 
     /* The good items a machine makes a tick with a model: its tokens, the factor, the item's tokens, the accuracy. */

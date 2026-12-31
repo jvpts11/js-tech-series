@@ -11,6 +11,7 @@ import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,11 +36,13 @@ public final class TtyScriptProcess implements ITtyProcess {
     private int printed;
 
     /**
-     * The last drawing of a bar a glass saw part of and that ended while nobody watched, owed to the next glass
-     * that looks before anything else is printed under it; null when nothing is owed.
+     * The last drawing of the bars a glass saw part of and that ended while nobody watched, owed to the next glass
+     * that looks before anything else is printed under them; none when nothing is owed.
      */
-    @Nullable
-    private CliLine owedFinish;
+    private List<CliLine> owedFinish = List.of();
+
+    /** The lines of the board in front as they were drawn last, so only those that changed are drawn again. */
+    private List<CliLine> shown = List.of();
 
     /** Whether it ended before what it was run for, stopped from outside or told not to go ahead. */
     private boolean gaveUp;
@@ -65,6 +68,7 @@ public final class TtyScriptProcess implements ITtyProcess {
                 case TtyScript.Say say -> said(say, out);
                 case TtyScript.Pause pause -> waited(pause.ticks(), now);
                 case TtyScript.Redraw redraw -> redrawn(redraw, now, out);
+                case TtyScript.Board board -> drawnAgain(board, now, out);
                 case TtyScript.Flood flood -> poured(flood, now, out);
                 case TtyScript.Effect effect -> ran(effect);
                 case TtyScript.Stop stop -> stopped();
@@ -179,7 +183,7 @@ public final class TtyScriptProcess implements ITtyProcess {
             this.printed = 1;
         } else if (done && this.printed == 1) {
             // A glass that saw part of it keeps it until it is shown finished, before anything below it.
-            this.owedFinish = redraw.drawing().at(1.0);
+            this.owedFinish = List.of(redraw.drawing().at(1.0));
         }
         if (done) {
             this.cursor += redraw.ticks();
@@ -187,11 +191,45 @@ public final class TtyScriptProcess implements ITtyProcess {
         return done;
     }
 
-    /** Shows a glass that is looking again the finished bar it last saw half drawn, when one is owed. */
+    /**
+     * Several lines drawn over themselves until their time is up: all of them the first time, and from then on those
+     * that changed.
+     */
+    private boolean drawnAgain(final TtyScript.Board board, final long now, @Nullable final ITtySink out) {
+        final boolean done = now >= this.cursor + board.ticks();
+        if (out != null) {
+            final List<CliLine> lines = board.drawing().at(done ? 1.0
+                    : Math.max(0.0, (now - this.cursor) / (double) board.ticks()));
+            if (this.printed == 0) {
+                lines.forEach(out::line);
+            } else {
+                over(lines, this.shown, out);
+            }
+            this.shown = List.copyOf(lines);
+            this.printed = 1;
+        } else if (done && this.printed == 1) {
+            this.owedFinish = List.copyOf(board.drawing().at(1.0));
+        }
+        if (done) {
+            this.cursor += board.ticks();
+        }
+        return done;
+    }
+
+    /* Draws those of the last lines that are not as they were shown. */
+    private static void over(final List<CliLine> lines, final List<CliLine> shown, final ITtySink out) {
+        for (int i = 0; i < lines.size(); i++) {
+            if (i >= shown.size() || !lines.get(i).equals(shown.get(i))) {
+                out.redraw(lines.get(i), lines.size() - i);
+            }
+        }
+    }
+
+    /** Shows a glass that is looking again the finished bars it last saw half drawn, when any are owed. */
     private void settle(@Nullable final ITtySink out) {
-        if (out != null && this.owedFinish != null) {
-            out.redraw(this.owedFinish);
-            this.owedFinish = null;
+        if (out != null && !this.owedFinish.isEmpty()) {
+            over(this.owedFinish, List.of(), out);
+            this.owedFinish = List.of();
         }
     }
 

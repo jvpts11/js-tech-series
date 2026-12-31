@@ -8,7 +8,9 @@
 package dev.jstech.computers.api.client;
 
 import dev.jstech.computers.client.os.DesktopPhoto;
+import dev.jstech.computers.client.os.PhotoToPaint;
 import dev.jstech.computers.host.IHostAddress;
+import java.util.List;
 import java.util.function.Consumer;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -33,5 +35,35 @@ public final class DesktopPictures {
      */
     public static boolean take(final IHostAddress computer, final int widest, final Consumer<byte[]> taken) {
         return DesktopPhoto.take(computer, widest, taken);
+    }
+
+    /**
+     * What the windows on show on the desktop of {@code computer} are called, the one in front first; empty when this
+     * player has no desktop of that computer in front of them.
+     */
+    public static List<String> windows(final IHostAddress computer) {
+        return DesktopPhoto.windows(computer);
+    }
+
+    /**
+     * Takes a picture of one window of that desktop, whole even where others stand over it, once this frame is drawn,
+     * and hands it to {@code taken} on the game's thread; one with no pixels when the player left before that.
+     *
+     * @param title what the window is called, or some words of it, whatever their case
+     * @return whether one is coming: not when no window on show is called so, nor when {@link #take} would take none
+     */
+    public static boolean takeWindow(final IHostAddress computer, final String title, final int widest,
+                                     final Consumer<WindowPicture> taken) {
+        return DesktopPhoto.take(computer, title, widest, taken);
+    }
+
+    /**
+     * Hands {@code ready} the picture that a file of a computer is of, as a PNG, on the game's thread: a paint
+     * program's picture, or a photograph, which is fetched first. Empty when what the file holds is no picture.
+     *
+     * @param content what the file holds
+     */
+    public static void ofFile(final String content, final Consumer<byte[]> ready) {
+        PhotoToPaint.png(content, ready);
     }
 }

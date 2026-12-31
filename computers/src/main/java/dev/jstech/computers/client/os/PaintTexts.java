@@ -47,6 +47,11 @@ final class PaintTexts {
     static final TextKey NOTHING_TO_UNDO = TextKey.of("jsc.paint.nothing_to_undo", "Nothing to undo");
     static final TextKey NO_SUCH_PICTURE = TextKey.of("jsc.paint.no_such_picture", "No such picture");
     static final TextKey NOT_A_PICTURE = TextKey.of("jsc.paint.not_a_picture", "%s is not a picture");
+    static final TextKey NOTHING_TO_REDO = TextKey.of("jsc.paint.nothing_to_redo", "Nothing to redo");
+    static final TextKey COPIED = TextKey.of("jsc.paint.copied", "Copied");
+    static final TextKey PASTED = TextKey.of("jsc.paint.pasted", "Pasted");
+    static final TextKey NOTHING_TO_PASTE = TextKey.of("jsc.paint.nothing_to_paste",
+            "No picture was copied. Print Screen copies one of the screen.");
     static final TextKey TOO_LARGE_TO_SAVE = TextKey.of("jsc.paint.too_large_to_save", "Picture too large to save");
     static final TextKey SAVING = TextKey.of("jsc.paint.saving", "Saving %s");
     static final TextKey TOO_LARGE_TO_OPEN =

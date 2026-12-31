@@ -9,6 +9,7 @@ package dev.jstech.computers.os.boot;
 
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -76,11 +77,7 @@ public final class DiskChecks {
         if (family == DiskCheck.Look.NONE) {
             return DiskCheck.NONE;
         }
-        // OpenBSD names its root disk by the bus it hangs on: wd on the IDE of the older machines, sd on SATA.
-        // ChromoOS replays its journal behind its mark, with no console to read it out on.
-        final DiskCheck.Look look = VerifiedBoot.guards(system) ? DiskCheck.Look.CHROMO
-                : family == DiskCheck.Look.OPENBSD && machine.installedEra() != null
-                && !Installers.ideDisk(machine.installedEra()) ? DiskCheck.Look.OPENBSD_SD : family;
+        final DiskCheck.Look look = lookOf(machine, system, family);
         FileSystemType slowest = null;
         int slowestTicks = -1;
         int ticks = 0;
@@ -114,6 +111,24 @@ public final class DiskChecks {
             return DiskCheck.NONE;
         }
         return new DiskCheck(look, slowest, usedMb, capacityMb, kinds, ticks);
+    }
+
+    /*
+     * How that system shows its check on that machine. OpenBSD and Linux name their root disk by what it hangs on: wd
+     * on the IDE of the older machines and sd on SATA, sda on a cable and nvme0n1 on the bus. ChromoOS replays its
+     * journal behind its mark, with no console to read it out on.
+     */
+    private static DiskCheck.Look lookOf(final IOsHost machine, final OsDef system, final DiskCheck.Look family) {
+        if (VerifiedBoot.guards(system)) {
+            return DiskCheck.Look.CHROMO;
+        }
+        return switch (family) {
+            case OPENBSD -> machine.installedEra() != null && !Installers.ideDisk(machine.installedEra())
+                    ? DiskCheck.Look.OPENBSD_SD : family;
+            case LINUX -> HardwareRegistry.disk(machine.systemDisk()) instanceof DiskSpec spec
+                    && spec.tier() == StorageTier.NVME ? DiskCheck.Look.LINUX_NVME : family;
+            default -> family;
+        };
     }
 
     /**

@@ -20,6 +20,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.audio.Audio;
+import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.persistence.IIdentified;
@@ -36,14 +37,13 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * The Dock Station: a reader on the desk that takes a disk of its era or an older one besides the flash drive in its
- * port. Its three
- * trays take the disks by size, a hard disk in the 3.5" bay (the IDE disks of old and the Keep), a SATA disk in the
- * 2.5" bay (the Link and the Swift), an NVMe in the M.2 tray (the Bolt); the stick goes in the USB port, which is the
- * reader's own slot, so a system installs from it as it did. The computer it is linked to sees each docked disk as an
- * external drive, to open and copy to.
+ * port. Its three trays take the disks by size, a hard disk in the 3.5" bay (the IDE disks of old and the Keep), a
+ * SATA disk in the 2.5" bay (the Link and the Swift), an NVMe in the M.2 tray (the Bolt); the stick goes in the USB
+ * port, which is the reader's own slot, so a system installs from it as it did. The computer it is linked to sees each
+ * docked disk as an external drive, to open and copy to.
  *
- * <p>The players who see it are sent the disks in its trays and the letter each has on the computer, which its window
- * shows; the window takes the disks in and out too.
+ * <p>The players who see it are sent the disks in its trays, the letter each has on the computer and which is being
+ * read, which its front and its window show; the window takes the disks in and out too.
  */
 public class DockStationBlockEntity extends MediaReaderBlockEntity {
 
@@ -53,10 +53,20 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
             .onLoad(this::settleBays);
     /** The letter of each tray's disk and the stick on the linked computer, a space for none, kept a second old. */
     private final ValueField<String> letters = fields().value("Letters", Codec.STRING, "    ").toClient();
-    /** The host name of the computer it is docked to, empty while it is docked to none. */
+    /** What the computer it is docked to is called, empty while it is docked to none. */
     private final ValueField<String> host = fields().value("Host", Codec.STRING, "").toClient();
+    /** Whether that computer is on, which is when it has any of the dock's disks mounted. */
+    private final BoolField hostUp = fields().flag("HostUp", false).toClient();
+    /** The trays whose disk the computer read or wrote a moment ago, a bit each, which their lamps show. */
+    private final ValueField<Integer> working = fields().value("Working", Codec.INT, 0).toClient();
     /** What each tray held a moment ago, so a change is heard as a disk going in or coming out. */
     private final ItemStack[] held = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+    /** When each tray's lamp stops blinking, on the server. */
+    private final long[] workedUntil = new long[BAYS];
+    /** When this game saw each tray's disk put in, for it to be drawn coming down into its slot. */
+    private final long[] putInAt = {LONG_AGO, LONG_AGO, LONG_AGO};
+    /** Whether what the trays hold was told once: what they come with was not just put in. */
+    private boolean settled;
     /** Whether the block is being broken, when its disks leave without the sound of a tray. */
     private boolean breaking;
 
@@ -69,6 +79,10 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
     public static final int USB = 3;
     /** How often the letters are read again off the linked computer. */
     private static final int LETTER_TICKS = 20;
+    /** How long a tray's lamp blinks after its disk is read or written, and how often that is looked at again. */
+    private static final int WORKING_TICKS = 24;
+    private static final int WORKING_LOOK = 4;
+    private static final long LONG_AGO = Long.MIN_VALUE / 2;
 
     public DockStationBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.DOCK_STATION_BE.get(), pos, state);
@@ -80,6 +94,9 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
         serverTick(level, pos, state, dock);
         if (level instanceof ServerLevel server && server.getGameTime() % LETTER_TICKS == 0) {
             dock.readLetters(server);
+        }
+        if (dock.working.get() != 0 && level.getGameTime() % WORKING_LOOK == 0) {
+            dock.settleLamps(level.getGameTime());
         }
     }
 
@@ -148,9 +165,42 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
         return slot >= 0 && slot < now.length() ? now.charAt(slot) : ' ';
     }
 
-    /** The host name of the computer the dock is docked to, empty for none. */
+    /** The places that hold something, a bit each: the trays as they are numbered, and the port at {@link #USB}. */
+    public int heldPlaces() {
+        int out = mediaSlot().getStackInSlot(0).isEmpty() ? 0 : 1 << USB;
+        for (int bay = 0; bay < BAYS; bay++) {
+            out |= disk(bay).isEmpty() ? 0 : 1 << bay;
+        }
+        return out;
+    }
+
+    /** Whether the computer read or wrote a tray's disk a moment ago, which its lamp shows by blinking. */
+    public boolean busy(final int bay) {
+        return (working.get() >> bay & 1) != 0;
+    }
+
+    /** The computer read or wrote a tray's disk just now. */
+    public void diskWorked(final int bay) {
+        if (level == null || bay < 0 || bay >= BAYS || disk(bay).isEmpty()) {
+            return;
+        }
+        workedUntil[bay] = level.getGameTime() + WORKING_TICKS;
+        working.set(working.get() | 1 << bay);
+    }
+
+    /** How long ago, in ticks, this game saw a tray's disk put in; a very long while for one that came with it. */
+    public float sincePutIn(final int bay, final float partialTick) {
+        return level == null ? Float.MAX_VALUE : level.getGameTime() - putInAt[bay] + partialTick;
+    }
+
+    /** What the computer the dock is docked to is called, empty for none. */
     public String hostName() {
         return host.get();
+    }
+
+    /** Whether that computer is on. */
+    public boolean hostUp() {
+        return hostUp.get();
     }
 
     /** Saves and shows a disk whose files were just changed in place, as the drives' are. */
@@ -180,11 +230,28 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
         }
     }
 
-    /* What the trays hold as they come back from a save or a packet, which is not a disk going in. */
+    /*
+     * What the trays hold as they come back from a save or a packet, which is not a disk going in, though a player
+     * who had the dock in sight sees one that was not there come down into its slot.
+     */
     private void settleBays() {
         for (int bay = 0; bay < BAYS; bay++) {
-            held[bay] = bays.getStackInSlot(bay).copy();
+            final ItemStack now = bays.getStackInSlot(bay);
+            if (settled && level != null && level.isClientSide() && held[bay].isEmpty() && !now.isEmpty()) {
+                putInAt[bay] = level.getGameTime();
+            }
+            held[bay] = now.copy();
         }
+        settled = true;
+    }
+
+    /* Puts out the lamps of the disks that were let be for a while. */
+    private void settleLamps(final long now) {
+        int still = 0;
+        for (int bay = 0; bay < BAYS; bay++) {
+            still |= now < workedUntil[bay] && !disk(bay).isEmpty() ? 1 << bay : 0;
+        }
+        working.set(still);
     }
 
     /* Each docked disk's letter and the stick's, as the linked computer letters its drives. */
@@ -192,8 +259,11 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
         final char[] found = {' ', ' ', ' ', ' '};
         final BlockPos owner = ownerPos();
         final BlockEntity computer = owner == null ? null : Loaded.blockEntity(server, owner);
-        host.set(computer instanceof IOsHost machine ? Printers.machineName(machine) : "");
-        if (computer instanceof IOsHost machine && !machine.isDisabled(worldPosition.asLong())) {
+        host.set(computer instanceof IOsHost machine ? calledOf(machine) : "");
+        final boolean up = computer instanceof IOsHost machine && machine.isRunning();
+        hostUp.set(up);
+        // A computer that is off has nothing mounted: its letters come back with it.
+        if (up && computer instanceof IOsHost machine && !machine.isDisabled(worldPosition.asLong())) {
             for (final DriveTable.Drive drive : DriveTable.of(computer, server).all()) {
                 for (int bay = 0; bay < BAYS; bay++) {
                     if (!disk(bay).isEmpty() && drive.disk() == disk(bay)) {
@@ -206,5 +276,11 @@ public class DockStationBlockEntity extends MediaReaderBlockEntity {
             }
         }
         letters.set(new String(found));
+    }
+
+    /* What the computer is called: the name a player gave it, else its host name. */
+    private static String calledOf(final IOsHost machine) {
+        final String given = machine.customName();
+        return given == null || given.isBlank() ? Printers.machineName(machine) : given;
     }
 }

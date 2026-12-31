@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 12,
-      "item": "jscore:stainless_steel_plate"
+      "tag": "c:plates/stainless_steel"
     },
     {
       "count": 6,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     {
       "count": 1,
@@ -31,7 +31,7 @@
     },
     {
       "count": 4,
-      "item": "jscore:titanium_plate"
+      "tag": "c:plates/titanium"
     }
   ],
   "outputs": [

@@ -176,7 +176,13 @@ only the modern ones do.
   (the four partitions of an MBR disk respected), the New, Delete, Format and Extend of Frames 7 to 11, Ubuntu and
   Linux Mint beside another system (shrinking its partition to the size chosen), Debian and Fedora in their own looks,
   FreeBSD's Auto (ZFS), with its mirror, and Auto (UFS). MC-DOS, UNIX System V and Frames 95 take their disk and format
-  it without asking.
+  it without asking. A table made by hand from a live medium (Arch, Gentoo, NixOS) is written on the disk as it was
+  made.
+- **Folders on partitions of their own:** a Linux installed by hand, or by Mint's Something else, may have `/home`,
+  `/boot`, `/var` and `/srv` each on a partition of the disk it is on. What is in such a folder is kept there, weighs
+  there and finds its room there: a full `/var` leaves the system room to work, and installing the system again leaves
+  `/home` as it was. The partition shows as the folder and not as a drive of its own (`df`, `lsblk`), and what the
+  system had in that folder before is out of sight while the partition is over it.
 - **Every partition is a volume of its own** ([Volumes](#volumes), above), and the network counts each partition in a
   file system it reads as a volume of its storage. A swap partition is never one.
 

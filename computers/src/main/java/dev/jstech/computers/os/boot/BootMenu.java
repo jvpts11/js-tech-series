@@ -100,12 +100,24 @@ public record BootMenu(BootManager manager, Text title, List<Entry> entries, int
      * @param slot      the disk it sits on, or {@link #FIRMWARE} for the way into the setup
      * @param osId      the system on that disk, empty for the way into the setup
      * @param partition the partition of that disk the system is on, or 0 for the one the disk has open
+     * @param against   how it is not as the one at the top, for the generations of one system: the sign of each thing and
+     *                  what it is, a few lines
      */
-    public record Entry(Text label, int slot, String osId, int partition) {
+    public record Entry(Text label, int slot, String osId, int partition, List<String> against) {
+
+        /** The most lines that say how it is not as another. */
+        public static final int MOST_AGAINST = 4;
 
         public Entry {
             label = label == null ? Text.EMPTY : label;
             osId = osId == null ? "" : osId;
+            against = against == null ? List.of()
+                    : List.copyOf(against.subList(0, Math.min(MOST_AGAINST, against.size())));
+        }
+
+        /** An entry that is a system of its own, not one of several of the same. */
+        public Entry(final Text label, final int slot, final String osId, final int partition) {
+            this(label, slot, osId, partition, List.of());
         }
 
         /** An entry for what the disk has open, or one that boots nothing. */
@@ -152,6 +164,12 @@ public record BootMenu(BootManager manager, Text title, List<Entry> entries, int
         /** A system on partition {@code partition} of the disk in {@code slot}. */
         public Builder entry(final Text label, final int slot, final String osId, final int partition) {
             this.entries.add(new Entry(label, slot, osId, partition));
+            return this;
+        }
+
+        /** One of several generations of the system open in the disk in {@code slot}, told against the newest. */
+        public Builder generation(final Text label, final int slot, final String osId, final List<String> against) {
+            this.entries.add(new Entry(label, slot, osId, 0, against));
             return this;
         }
 

@@ -97,11 +97,13 @@ public final class ByNameProgram {
         }
         // A program built to an .exe answers to its name on MC-DOS and the Frames, to its bare name on every Unix, and
         // to its name with .app on Quince, as each system ran what it had built.
-        final String path = switch (computer.platform()) {
+        final String found = switch (computer.platform()) {
             case MC_DOS, MC_NET, FRAMES -> dosCandidate(word, computer);
             case UNIX, LINUX, FREEBSD, OPENBSD, NETBSD, SOLARIX, PK_UX, NONSTOP -> posixCandidate(word, computer);
             case QUINCE, DROIDIX -> posixCandidate(word, computer);
         };
+        // A package a player published stands in a folder of its own, and answers to its name as any program does.
+        final String path = found != null ? found : computer.packageProgram(word);
         if (path == null) {
             return null;
         }

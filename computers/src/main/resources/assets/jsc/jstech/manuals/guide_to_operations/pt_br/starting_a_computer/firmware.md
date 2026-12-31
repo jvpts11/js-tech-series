@@ -20,6 +20,8 @@ Table: O firmware de cada era
 | Advanced | Uma UEFI gamer, preta e vermelha, com mostradores. |
 | Exa | Uma UEFI em titânio e ciano, que pergunta o que você quer iniciar. |
 
+As máquinas da Sun, da Pakard, da IMB e da Quince são a exceção: essas casas escreveram o próprio firmware, e um Mainframe é uma delas. Veja [](jsc:house_firmware).
+
 Uma placa também pode estar sem firmware nenhum, e nesse caso a dica dela avisa. Toda placa montada numa Bancada de Eletrônica sai assim; já as que você acha em construções abandonadas, compra de um aldeão ou pega no criativo vêm com o firmware gravado. Um computador feito com uma placa vazia liga, gira as ventoinhas e mais nada: não faz autoteste, não dá imagem, e o monitor diz que a placa-mãe não tem firmware. Quem grava o firmware é a Pré-Instaladora, na placa solta ou no computador já montado ([](jsc:computer_making_machines)).
 
 Você encontra o firmware em três lugares: no autoteste, toda vez que o computador liga ([](jsc:turning_on)); no Menu de Inicialização, onde você escolhe o que iniciar só daquela vez ([](jsc:boot_menu)); e no Setup, onde ficam os ajustes dele ([](jsc:setup_utility)).

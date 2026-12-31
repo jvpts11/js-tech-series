@@ -1,0 +1,21 @@
+@page "/"
+@using MiningLog
+<title>Steve's Mining Log</title>
+<div class="sheet">
+<Top Open="Home"/>
+<div class="columns"><div class="posts">
+@foreach (int p in Blog.Newest()) {
+<div class="title"><div class="date"><b>Day</b><span>@Blog.Entries.Get(p).Day</span></div>
+<div><h2><a href="/post?p=@p" style="color: #2a4a1a">@Blog.Entries.Get(p).Title</a></h2>
+<span class="by">by steve, in @Blog.Entries.Get(p).Tags.Get(0)</span></div></div>
+<div class="story">
+@if (p == Blog.Entries.Count - 1) {<img class="photo" src="/mine.pix" alt="The mine by lamp light">}
+<div style="flex: 1">@Blog.Entries.Get(p).Body<p><a href="/post?p=@p">Continue reading</a></p></div></div>
+<div class="foot">@Blog.Said(p)
+@foreach (string tag in Blog.Entries.Get(p).Tags) {<span class="tag">@tag</span>}
+</div>
+}
+@if (Blog.Entries.Count == 0) {<p>Nothing has been written here yet.</p>}
+</div>
+<Side/>
+</div></div>

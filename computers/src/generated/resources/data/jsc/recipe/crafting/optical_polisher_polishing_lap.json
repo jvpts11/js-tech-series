@@ -3,7 +3,7 @@
   "category": "building",
   "key": {
     "A": {
-      "item": "jscore:alumina_dust"
+      "tag": "c:dusts/alumina"
     },
     "C": {
       "item": "jsc:machine_casing"

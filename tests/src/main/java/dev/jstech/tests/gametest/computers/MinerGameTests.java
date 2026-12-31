@@ -116,7 +116,7 @@ public final class MinerGameTests {
                     final String line = "miner --address " + wallet(helper);
                     final CliShell.Response ran = CliCommands.shellFor(cli, 120).run(line, cli);
                     helper.assertTrue(ran.started() != null, "the miner takes the terminal");
-                    TerminalTools.started(computer, helper.getLevel(), line, ran.started(), 0);
+                    TerminalTools.started(computer, helper.getLevel(), line, ran.started());
                     helper.assertTrue(TerminalTools.keyboardOf(computer.console()).asksForAKey(),
                             "it asks for a key, which the terminal sends as it is pressed");
                     TerminalTools.typed(computer, helper.getLevel(), "x");

@@ -48,7 +48,7 @@ import org.jetbrains.annotations.Nullable;
  * filters the table by profile or state, and turns the rule picked off or on, deletes it or opens its properties. It
  * sets the same firewall netsh does.
  */
-public final class FramesFirewallApp implements IDesktopApp {
+public final class FramesFirewallApp implements IMenuedApp {
 
     private final IHostAddress host;
     private final Panel root = new Panel();
@@ -62,6 +62,8 @@ public final class FramesFirewallApp implements IDesktopApp {
     private final Checkbox enabledBox;
     private final Button okButton;
     private final List<Label> labels = new ArrayList<>();
+    private final ProgramMenus menus = MmcPanes.menus(this, "frames_firewall", this::links, this::follow,
+            this::request);
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private FirewallPayload data;
@@ -196,7 +198,7 @@ public final class FramesFirewallApp implements IDesktopApp {
         lastH = height;
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
         g.fill(x, y, x + width, y + height, skin.fieldBg());
-        MmcPanes.menu(g, font, skin, x, y, width);
+        MmcPanes.rule(g, skin, x, y, width);
         renderTree(g, font, x, y, height);
         final int tableX = x + FramesFirewallLayout.tableX();
         final int tableW = FramesFirewallLayout.tableW(width);
@@ -215,6 +217,7 @@ public final class FramesFirewallApp implements IDesktopApp {
                 height - FramesFirewallLayout.rowsY() - MmcLayout.PAD);
         renderActions(g, font, x + FramesFirewallLayout.actionsX(width), y);
         root.render(g, ctx);
+        menus.render(g, ctx, x, y, width, height);
     }
 
     @Override
@@ -232,6 +235,9 @@ public final class FramesFirewallApp implements IDesktopApp {
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
         if (dialog.isOpen()) {
             dialog.mouseClicked(mouseX, mouseY, button);
+            return;
+        }
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
         final int localX = (int) Math.floor(mouseX) - lastX;
@@ -257,12 +263,38 @@ public final class FramesFirewallApp implements IDesktopApp {
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        return dialog.isOpen() && dialog.keyPressed(key, scanCode, modifiers);
+        return dialog.isOpen() ? dialog.keyPressed(key, scanCode, modifiers)
+                : menus.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
     }
 
     @Override
     public boolean takesTyping() {
         return dialog.isOpen();
+    }
+
+    /** The page and its filters, the rule picked, and the rule being written. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("page", () -> this.page, told -> this.page = told)
+                .number("selected", () -> this.selected, told -> this.selected = told)
+                .one("profile", () -> this.profileFilter, told -> this.profileFilter = told,
+                        Firewall.Profile.values())
+                .text("state", () -> this.stateFilter == null ? "" : this.stateFilter.toString(),
+                        told -> this.stateFilter = told.isEmpty() ? null : Boolean.valueOf(told))
+                .number("editing", () -> this.editing, told -> this.editing = told)
+                .number("protocol", () -> this.dialogProtocol,
+                        told -> this.dialogProtocol = Math.floorMod(told, PROTOCOLS.size()))
+                .on("allows", () -> this.dialogAllows, told -> this.dialogAllows = told)
+                .number("for", () -> this.dialogProfile,
+                        told -> this.dialogProfile = Math.floorMod(told, PROFILES.size()))
+                .on("enabled", () -> this.dialogEnabled, told -> this.dialogEnabled = told)
+                .dialog("rule", this.dialog)
+                .panel("parts", this.root);
     }
 
     @Override

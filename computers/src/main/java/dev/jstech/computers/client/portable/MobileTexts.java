@@ -51,17 +51,10 @@ public final class MobileTexts {
     public static final TextKey SHOW = TextKey.of("jsc.mobile.frames_pocket.show", "Show");
     public static final TextKey DONE = TextKey.of("jsc.mobile.frames_pocket.done", "Done");
     public static final TextKey WIFI = TextKey.of("jsc.mobile.wifi", "Wi-Fi");
-    public static final TextKey FROM_THE_MIRROR = TextKey.of("jsc.mobile.from_the_mirror", "From the Mirror");
-    public static final TextKey THE_MIRROR = TextKey.of("jsc.mobile.the_mirror", "the Mirror");
-    public static final TextKey SEARCH_THE_MIRROR = TextKey.of("jsc.mobile.search_the_mirror", "Search the Mirror");
     public static final TextKey MIRROR_OUT_OF_REACH = TextKey.of("jsc.mobile.mirror_out_of_reach",
             "The Mirror is out of reach");
-    public static final TextKey FREE = TextKey.of("jsc.mobile.free", "Free");
     /** How much of the processor is used, over the screen of a device whose Developer options ask for it. */
     static final TextKey CPU = TextKey.of("jsc.mobile.cpu", "CPU %s%%");
-    public static final TextKey INSTALL = TextKey.of("jsc.mobile.install", "Install");
-    public static final TextKey OPEN = TextKey.of("jsc.mobile.open", "Open");
-    public static final TextKey GET_CAPS = TextKey.of("jsc.mobile.qos.get", "GET");
     public static final TextKey SLIDE_TO_UNLOCK = TextKey.of("jsc.mobile.qos.slide_to_unlock", "slide to unlock");
     public static final TextKey SLIDE_TO_UNLOCK_ARROW = TextKey.of("jsc.mobile.qos.slide_to_unlock_arrow",
             "slide to unlock  >");

@@ -282,7 +282,7 @@ public final class PayloadActionsGameTests {
         };
         final List<BrowsePayload> pages = new ArrayList<>();
         BrowsePayloads.visit(site, helper.getLevel().getServer(), new BrowsePayload.Fetch(IHostAddress.NOWHERE, 1,
-                "POST", "http://shop.ores.com/login", "name=steve",
+                "POST", "http://shop.iron.com/login", "name=steve",
                 List.of("Content-Type: application/x-www-form-urlencoded", "Cookie: theme=dark"), true), pages::add);
         helper.assertTrue(pages.size() == 1 && pages.getFirst().url().endsWith("/home"), "the page comes");
         helper.assertTrue(asked.size() == 2 && asked.get(1).equals(List.of("Cookie: theme=dark; sid=42")),

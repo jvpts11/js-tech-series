@@ -84,7 +84,7 @@ public final class PreinstallerRenderer implements IKitDriver<ChainMachineBlockE
      * eight texels a sixteenth); how far out of the face the screen is drawn, and its words over its bars.
      */
     private static final float WORDS = 0.09375F;
-    private static final float OUT = 0.03F;
+    private static final float OUT = 0.12F;
     private static final float ABOVE = 0.01F;
 
     private PreinstallerRenderer(final ChainMachine machine) {
@@ -276,9 +276,13 @@ public final class PreinstallerRenderer implements IKitDriver<ChainMachineBlockE
             final int[] bars = {colours.firmware(), colours.system()};
             for (int k = 0; k < 2; k++) {
                 final float top = 2.25F + k * 1.3F;
-                rect(fill, face, 5.6F, top, 10.2F, top + 0.6F, colours.track());
-                if (used[k] && filled[k] > 0) {
-                    rect(fill, face, 5.6F, top, 5.6F + 4.6F * Math.min(1, filled[k]), top + 0.6F, bars[k]);
+                // The track is drawn only past what is filled, so the two never lie on one plane.
+                final float end = used[k] ? 5.6F + 4.6F * Math.max(0, Math.min(1, filled[k])) : 5.6F;
+                if (end < 10.2F) {
+                    rect(fill, face, end, top, 10.2F, top + 0.6F, colours.track());
+                }
+                if (end > 5.6F) {
+                    rect(fill, face, 5.6F, top, end, top + 0.6F, bars[k]);
                 }
             }
             final boolean reading = (scene.spinning() || scene.writingFirmware())
@@ -304,8 +308,9 @@ public final class PreinstallerRenderer implements IKitDriver<ChainMachineBlockE
         poses.popPose();
     }
 
-    private static void rect(final VertexConsumer fill, final Matrix4f face, final float x0, final float y0,
-                             final float x1, final float y1, final int argb) {
+    /* A rectangle lit on a console's {@code face}, in the face's own unit. */
+    static void rect(final VertexConsumer fill, final Matrix4f face, final float x0, final float y0, final float x1,
+                     final float y1, final int argb) {
         fill.addVertex(face, x0, y0, 0).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
         fill.addVertex(face, x0, y1, 0).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
         fill.addVertex(face, x1, y1, 0).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
@@ -314,19 +319,26 @@ public final class PreinstallerRenderer implements IKitDriver<ChainMachineBlockE
 
     private static void words(final Font font, final Matrix4f face, final MultiBufferSource buffers, final String text,
                               final float x, final float y, final int argb) {
-        final Matrix4f at = new Matrix4f(face).translate(x, y, ABOVE).scale(WORDS, WORDS, 1);
+        words(font, face, buffers, text, x, y, ABOVE, WORDS, argb);
+    }
+
+    /* Words lit on a console's {@code face}, a dot of theirs {@code size} of the face's unit, {@code above} it. */
+    static void words(final Font font, final Matrix4f face, final MultiBufferSource buffers, final String text,
+                      final float x, final float y, final float above, final float size, final int argb) {
+        final Matrix4f at = new Matrix4f(face).translate(x, y, above).scale(size, size, 1);
         font.drawInBatch(text, 0, 0, argb, false, at, buffers, Font.DisplayMode.POLYGON_OFFSET, 0,
                 LightTexture.FULL_BRIGHT);
     }
 
-    private static void move(final ModelPose pose, final String bone, final float x, final float y, final float z) {
+    /* Moves {@code bone}, where the model has it, by sixteenths. */
+    static void move(final ModelPose pose, final String bone, final float x, final float y, final float z) {
         final int at = pose.index(bone);
         if (at >= 0) {
             pose.addMove(at, x, y, z);
         }
     }
 
-    private static void show(final ModelPose pose, final String bone, final boolean shown) {
+    static void show(final ModelPose pose, final String bone, final boolean shown) {
         final int at = pose.index(bone);
         if (at >= 0) {
             pose.setHidden(at, !shown);

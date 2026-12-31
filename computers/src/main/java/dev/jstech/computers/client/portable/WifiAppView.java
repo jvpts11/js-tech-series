@@ -66,8 +66,8 @@ final class WifiAppView implements IMobileAppView {
         final MobileCanvas c = page.c();
         final IAppKit kit = page.kit();
         final MobileAppState state = page.state();
-        float y = kit.bar(c, MobileApp.WIFI, page.top(), MobileParts.name(MobileApp.WIFI), null,
-                !state.wifiAsked().isEmpty());
+        // Its arrow goes back to the settings, as it was opened out of them.
+        float y = kit.bar(c, MobileApp.WIFI, page.top(), MobileParts.name(MobileApp.WIFI), null, true);
         final PortableWifiPayload wifi = PortableApps.wifi(page.device());
         if (!state.wifiAsked().isEmpty() && wifi != null) {
             password(page, wifi, y);
@@ -93,7 +93,7 @@ final class WifiAppView implements IMobileAppView {
         final List<WifiInReach> networks = wifi.networks();
         final int rows = Math.max(1, (int) ((listEnd - row) / kit.rowPitch()));
         // As many as fit, from where the list has been scrolled to.
-        final int from = Math.min(page.frame().scroll(), Math.max(0, networks.size() - rows));
+        final int from = page.firstRow(networks.size(), rows);
         for (int n = from; n < networks.size() && n < from + rows; n++) {
             final WifiInReach network = networks.get(n);
             // Its name; what it is, the one it is on said so, and its signal in bars.

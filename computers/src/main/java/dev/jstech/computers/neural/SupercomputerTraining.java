@@ -19,10 +19,10 @@ import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobWork;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.slurry.SlurryTexts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -55,32 +55,31 @@ public final class SupercomputerTraining {
 
     /**
      * Sends a TRAIN of the model called {@code modelName} on the dataset at {@code datasetPath}, as node {@code via}
-     * reaches it, to {@code hub}'s queue on {@code nodes} nodes; null when the model or the dataset cannot be found or
-     * read, or the item is off the AI's list.
+     * reaches it, to {@code hub}'s queue on {@code nodes} nodes; refused, saying why, when the model or the dataset is
+     * not there, when there is nothing in it the model can learn, and when the queue already has the same TRAIN: the
+     * second would find it all learned and give the machine's time for nothing.
      */
-    @Nullable
     public static Slurry.Submission run(final ServerLevel level, final NetworkUuid network,
                                         final HbwInterfaceBlockEntity hub, final String modelName,
                                         final String datasetPath, final NodeUuid via, final int nodes,
                                         @Nullable final UUID owner) {
-        final Optional<NeuralState.ModelEntry> model = NeuralWork.findModel(level, network, modelName);
-        final Optional<NeuralState.DatasetEntry> dataset = NeuralWork.readDataset(level, network, via, datasetPath);
-        if (model.isEmpty() || dataset.isEmpty() || !model.get().model().made()) {
-            return null;
+        final Lesson lesson = Lesson.of(level, network, modelName, datasetPath, via);
+        if (!lesson.stands()) {
+            return Slurry.Submission.refused(Slurry.Refusal.NOTHING_TO_WORK_ON, lesson.refusal());
         }
-        final DatasetFile data = dataset.get().dataset();
-        final long tokensPerItem = data.kind() == DatasetFile.Kind.ITEMS ? AiSettings.list().tokens(data.item())
-                : NeuralWork.TOKENS_PER_READING;
-        // Each sample is learned once: a dataset the model learned whole sends no job.
-        final long unseen = model.get().model().unseen(data);
-        if (tokensPerItem <= 0L || unseen <= 0L) {
-            return null;
-        }
+        final NeuralState.ModelEntry model = lesson.model();
         final int used = Math.max(1, nodes);
-        final double seconds = (double) TrainWork.work(unseen, tokensPerItem) / (TOKENS_PER_NODE_SECOND * used);
-        final String detail = String.join(SEPARATOR, model.get().via().value().toString(), model.get().path(),
-                via.value().toString(), dataset.get().path());
-        return Slurry.submit(level, network, hub, JobKind.TRAIN, model.get().model().name(), used,
+        final double seconds = (double) TrainWork.work(lesson.unseen(), lesson.tokensPerItem())
+                / (TOKENS_PER_NODE_SECOND * used);
+        final String detail = String.join(SEPARATOR, model.via().value().toString(), model.path(),
+                via.value().toString(), lesson.dataset().path());
+        for (final SlurryJob job : Slurry.jobs(level, network)) {
+            if (job.kind() == JobKind.TRAIN && !job.state().over() && job.detail().equals(detail)) {
+                return Slurry.Submission.refused(Slurry.Refusal.QUEUED_ALREADY,
+                        SlurryTexts.QUEUED_ALREADY.with(job.id()));
+            }
+        }
+        return Slurry.submit(level, network, hub, JobKind.TRAIN, model.model().name(), used,
                 JobWork.of(used, Math.max(1.0, seconds)), detail, owner);
     }
 

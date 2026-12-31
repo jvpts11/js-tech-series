@@ -22,7 +22,8 @@ Table: A janela de arquivos em cada edição
 | Frames XP | Arquivos | Uma barra de menus, uma barra de ferramentas e uma barra de endereço com o botão Ir. O painel azul de tarefas fica na esquerda. O Meu computador lista as unidades, e as pastas podem aparecer como blocos. |
 | Frames 7 | Arquivos | O Computador, com as unidades separadas em unidades de disco rígido e dispositivos com armazenamento removível, e uma barra de comandos em cima da lista. Na esquerda ficam Favoritos, Bibliotecas, Computador e Rede, e no pé da janela, os detalhes. |
 | Frames 10 | Explorador de Arquivos | Começa no Acesso rápido, e tem uma árvore na esquerda, uma faixa de opções com abas, um endereço em que cada parte é clicável, botões de voltar e avançar, uma caixa de pesquisa e um painel de detalhes. |
-| Frames 11 e 12 | Explorador de Arquivos | Começa no Início, com a Galeria, e tem uma barra de comandos. O Este Computador mostra só as unidades. |
+| Frames 11 | Explorador de Arquivos | Começa no Início, com a Galeria, e tem uma barra de comandos. O Este Computador mostra só as unidades. |
+| Frames 12 | Explorador de Arquivos | Mostra ícones, e as imagens como elas são. O caminho até a pasta fica embaixo do título, ao lado de uma fila de menus, e um painel diz o que é o arquivo escolhido. |
 
 ### Frames 10
 
@@ -44,9 +45,17 @@ A aba Arquivo só aparece, na frente das outras, quando a máquina tem um termin
 
 Com um arquivo ou uma pasta escolhida, o painel ao lado da lista mostra a figura, o nome, o tipo e as propriedades, se a janela tiver largura para isso.
 
-### Frames 11 e 12
+### Frames 12
 
-No Frames 11 e no Frames 12, o Explorador de Arquivos troca a faixa por uma barra de comandos. Ela tem Novo, com um menu do que dá para criar; figuras para Recortar, Copiar, Colar, Renomear, Compartilhar e Excluir; depois Ordenar, Exibir e Filtro, cada um com o seu menu; e um botão com mais comandos. O botão na ponta direita mostra e esconde os detalhes. O que não dá para usar naquele momento fica apagado.
+No Frames 12 o Explorador de Arquivos abre em ícones, e cada imagem aparece como ela é. O título é o nome da pasta, e embaixo dele fica o caminho: clique numa pasta do caminho para ir até ela. Novo, Ordenar e Exibir são menus ao lado da pesquisa. No Exibir ficam também Voltar, Avançar e Acima, a troca dos ícones por Detalhes e o painel da direita, que dá para mostrar ou esconder.
+
+Esse painel fala do arquivo escolhido ou, sem nenhum escolhido, da própria pasta. Num computador com o Autopilot ele diz numa frase o que é o arquivo, e o botão "Perguntar" abre o Autopilot nele ([](jsc:frames_12)).
+
+O botão direito abre o menu do que você clicou. "Copiar como caminho" copia onde o arquivo está, para colar num prompt.
+
+### Frames 11
+
+No Frames 11 o Explorador de Arquivos troca a faixa por uma barra de comandos. Ela tem Novo, com um menu do que dá para criar; figuras para Recortar, Copiar, Colar, Renomear, Compartilhar e Excluir; depois Ordenar, Exibir e Filtro, cada um com o seu menu; e um botão com mais comandos. O botão na ponta direita mostra e esconde os detalhes. O que não dá para usar naquele momento fica apagado.
 
 A primeira página se chama Início, e tem a Galeria e uma lista de Favoritos. O Este Computador mostra as unidades e os locais de rede, sem pasta nenhuma.
 
@@ -73,6 +82,11 @@ Table: As teclas da janela Arquivos
 | `Ctrl+X` | Recorta a linha escolhida, a não ser numa mídia somente leitura. |
 | `Ctrl+V` | Cola o que você copiou ou recortou. |
 | `Ctrl+A` | Seleciona tudo o que está na lista. |
+| `Ctrl+Shift+N` | Cria uma pasta aqui, já pronta para você dar o nome. |
+| `Ctrl+N` | Abre outra janela nesta mesma pasta. |
+| `Ctrl+F` | Vai para a busca. |
+| `Ctrl+L` | Vai para o endereço, para você digitar um caminho. |
+| `F5` | Olha a pasta de novo. |
 | `Esc` | Fecha a faixa de opções, se ela estiver aberta. |
 
 ## Movendo um arquivo

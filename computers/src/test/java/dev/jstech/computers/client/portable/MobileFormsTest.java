@@ -74,6 +74,46 @@ class MobileFormsTest {
     }
 
     @Test
+    void draftIfChanged_ofANewNote_isSentOnceAndThenUnderItsNumber() {
+        final MobileAppState apps = new MobileAppState();
+        apps.newNote();
+        apps.type('i');
+
+        final MobileAppState.NoteDraft first = apps.draftIfChanged();
+        assertNotNull(first, "a new note is kept from its first words");
+        apps.noteSent();
+        apps.type('r');
+        assertNull(apps.draftIfChanged(), "until it has its number nothing more of it goes, or it would be two notes");
+        apps.numbered(first.number(), 12);
+
+        final MobileAppState.NoteDraft next = apps.draftIfChanged();
+        assertNotNull(next);
+        assertEquals(12, next.number());
+        assertEquals("ir", next.title());
+    }
+
+    @Test
+    void closeNote_ofANewNoteWaitingForItsNumber_isWrittenToTheSameNote() {
+        final MobileAppState apps = new MobileAppState();
+        apps.newNote();
+        apps.type('i');
+        final MobileAppState.NoteDraft first = apps.draftIfChanged();
+        assertNotNull(first);
+        apps.noteSent();
+        apps.type('r');
+
+        apps.closeNote();
+        assertNull(apps.takeUnsaved(), "it waits for its number");
+        apps.newNote();
+        apps.numbered(first.number(), 12);
+
+        final MobileAppState.NoteDraft rest = apps.takeUnsaved();
+        assertNotNull(rest);
+        assertEquals(12, rest.number());
+        assertTrue(apps.noteNumber() < 0, "the note opened meanwhile is another one");
+    }
+
+    @Test
     void walletRefused_keepsWhatWasTypedUntilItIsPutRight() {
         final MobileAppState apps = sending();
         apps.walletRefused(REFUSED);

@@ -351,15 +351,26 @@ public final class OsDisks {
         if (saved != null) {
             console.load(saved);
         }
+        shipPackages(def, console);
+        final CompoundTag written = new CompoundTag();
+        console.save(written);
+        disk.set(ComputingComponents.DISK_CONSOLE.get(), written);
+    }
+
+    /**
+     * Puts on {@code console} the packages {@code def}'s install lays down with it, each at its version; whether any
+     * was put. A desk computer's go with the disk; a server keeps its system's state itself, so its own is told.
+     */
+    public static boolean shipPackages(final OsDef def, final ComputerConsoleState console) {
+        boolean put = false;
         for (final ResourceLocation shipped : def.packages()) {
             final String id = shipped.toString();
             if (OsRegistry.getProgram(shipped) != null && console.install(id)) {
                 console.setInstalledVersion(id, ProgramVersions.of(id));
+                put = true;
             }
         }
-        final CompoundTag written = new CompoundTag();
-        console.save(written);
-        disk.set(ComputingComponents.DISK_CONSOLE.get(), written);
+        return put;
     }
 
     /**
@@ -468,6 +479,8 @@ public final class OsDisks {
         // Every partition goes with the whole disk, what each held and the table with them, and which one it started.
         DiskPartitions.unpartition(updated);
         DiskMarks.write(updated, BOOTS, "");
+        // Half a system a copy cut short left on it goes too: a formatted disk is an empty one, and says so.
+        DiskMarks.write(updated, DiskMarks.COPYING, "");
         /*
          * Every system on it, and with them every greeting each of them remembered: installing again on this
          * disk is a first meeting again, which is what a format means.
@@ -635,9 +648,10 @@ public final class OsDisks {
         for (final ResourceLocation osId : systemsOn(disk).ids()) {
             final OsDef os = OsRegistry.getOs(osId);
             if (os != null) {
-                // Its page file weighs on the disk as files do (computers/docs/design/hardware.md).
-                osReserved += (footprintItemsOn(disk, os, spec.era()) + pageItemsOn(disk, osId, spec.era()))
-                        * StorageKey.MB_EQ_PER_ITEM;
+                // Its page file and the programs set up on it weigh on the disk as files do
+                // (computers/docs/design/hardware.md).
+                osReserved += (footprintItemsOn(disk, os, spec.era()) + pageItemsOn(disk, osId, spec.era())
+                        + programItemsOn(disk, osId, spec.era())) * StorageKey.MB_EQ_PER_ITEM;
             }
         }
         return Math.max(0L, capacity - storageUsed - fsUsed - osReserved);
@@ -656,6 +670,17 @@ public final class OsDisks {
     public static long pageItemsOn(final ItemStack disk, final ResourceLocation osId, final Era diskEra) {
         final int pageMb = systemsOn(disk).pageMbOf(osId);
         return pageMb <= 0 ? 0L : EraStorage.itemsFor(diskEra, pageMb);
+    }
+
+    /** How many items the programs set up on that system take on that disk, at the cost per item of {@code diskEra}. */
+    public static long programItemsOn(final ItemStack disk, final ResourceLocation osId, final Era diskEra) {
+        final int programsMb = systemsOn(disk).programsMbOf(osId);
+        return programsMb <= 0 ? 0L : EraStorage.itemsFor(diskEra, programsMb);
+    }
+
+    /** Writes onto that disk what the programs set up on that system take on it. */
+    public static void keepPrograms(final ItemStack disk, final ResourceLocation osId, final int mb) {
+        disk.set(ComputingComponents.DISK_SYSTEMS.get(), systemsOn(disk).holding(osId, mb));
     }
 
     /** Writes onto that disk the page file of {@code mb} that system keeps on it, as Frames sizes it coming up. */

@@ -7,7 +7,7 @@ icon: jsc:personal_computer
 
 A web browser shows the pages of the network's sites: the ones a Sigma# program serves ([](jsc:web_and_certificates)), the ready-made sites and the Blazar sites a server runs ([](jsc:websites)), and the sites of every network federated with yours. It does not reach the internet outside the game: every page comes from a computer of the world, so somebody has to put a site up before there is anything to browse.
 
-Most desktops come with the browser of their day, and opening it shows its start page. Only Chromo is installed, from its disc or by the name `chrome` ([](jsc:programs)).
+Most desktops come with the browser of their day, and opening it shows its start page. Only Chromo is installed, from its disc or by the name `chrome` ([](jsc:programs)). The start page lists the sites that answer on your network and on the federated ones, so it is empty until somebody serves the first.
 
 Table: The browsers
 
@@ -22,6 +22,8 @@ Table: The browsers
 | Ledge | Frames 10 to 12 | Yes |
 
 A telephone and a tablet have a browser too ([](jsc:portable_apps)).
+
+The same page does not look the same in all of them. Mosaik shows words, pictures and links and no colour. Netscope and Internet Expedition know coloured pages and tables. From Fireferret on, a browser shows a site with all its style ([](jsc:styling_a_site)).
 
 > [!DEFINE] Mosaik
 > The first graphical browser: grey pages of words and links, with no HTTPS.
@@ -46,7 +48,7 @@ A telephone and a tablet have a browser too ([](jsc:portable_apps)).
 
 ## Going to a page
 
-1. Type the address in the address bar: a computer's hostname, its full name with the network's domain, a name the network's DNS gives, or an address. Add a path after a slash, as in `portal.ores.net/news`.
+1. Type the address in the address bar: a computer's hostname, its full name with the network's domain, a name the network's DNS gives, or an address. Add a path after a slash, as in `portal.iron-works.com/news`.
 2. Press [[Enter]], or the browser's Go button.
 3. Click an underlined link to follow it. Back and Forward walk the pages you saw, Reload asks for the page again, and Home goes to the start page.
 

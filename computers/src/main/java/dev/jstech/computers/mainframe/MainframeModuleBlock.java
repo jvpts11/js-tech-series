@@ -11,16 +11,22 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.api.machine.OwnMainframeModule;
+import dev.jstech.computers.mainframe.window.ModuleReader;
+import dev.jstech.computers.menu.MainframeModuleMenu;
 import dev.jstech.computers.plant.PlantTexts;
 import dev.jstech.core.bigblock.AbstractBigBlock;
 import dev.jstech.core.bigblock.IBigBlockGeometry;
+import dev.jstech.core.content.IStandingParts;
 import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -30,6 +36,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -37,6 +44,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,12 +55,16 @@ import java.util.List;
  * Mainframe's side or against the outer side of the module before it, which docks through the module port behind the
  * blanking covers. Each kind in each Mainframe style is its own block; what it holds and does is its block entity's.
  */
-public class MainframeModuleBlock extends AbstractBigBlock {
+@TextHolder
+public class MainframeModuleBlock extends AbstractBigBlock implements IStandingParts {
 
     private final MainframeStyle style;
     private final MainframeModuleKind kind;
     @Nullable
     private final OwnMainframeModule own;
+
+    private static final TextKey ROW_FULL = TextKey.of("jsc.mainframe_module.row_full",
+            "This side of the Mainframe has its %s modules already: this one docks on nothing.");
 
     public static final MapCodec<MainframeModuleBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(),
@@ -124,20 +136,58 @@ public class MainframeModuleBlock extends AbstractBigBlock {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level instanceof ServerLevel server) {
             MainframeModuleChain.changed(server, pos, state.getValue(FACING), style);
+            // One past a full row looks docked and is not: whoever put it there is told, since nothing else says it.
+            if (placer instanceof Player player
+                    && MainframeModuleChain.pastAFullRow(server, pos, state.getValue(FACING), style)) {
+                player.displayClientMessage(GameText.component(ROW_FULL.with(MainframeModuleStructure.MOST_A_SIDE)),
+                        true);
+            }
         }
     }
 
     /**
      * Used on its block at {@code clicked}, one of its own, its origin at {@code origin}: whatever the module does
-     * with what the hand holds, as its block entity says.
+     * with what the hand holds, as its block entity says, and its window for an empty hand it has no other use for.
      */
     public ItemInteractionResult used(final ItemStack held, final Level level, final BlockPos origin,
                                       final BlockPos clicked, final Player player, final InteractionHand hand,
                                       final BlockHitResult hit) {
-        if (level.getBlockEntity(origin) instanceof IMainframeModule module) {
-            return module.used(held, clicked, player, hand, hit);
+        if (!(level.getBlockEntity(origin) instanceof IMainframeModule module)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        // An empty hand on the cover over a side's module port takes it off, and on the bare port puts it back.
+        if (held.isEmpty() && hand == InteractionHand.MAIN_HAND && !player.isShiftKeyDown()
+                && SideCovers.at(origin, level.getBlockState(origin).getValue(FACING), hit) != null) {
+            final boolean moved = level.isClientSide() || module.sideCovers().click(origin,
+                    level.getBlockState(origin).getValue(FACING), module.dockedSides(), hit);
+            if (moved) {
+                return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            }
+        }
+        final ItemInteractionResult did = module.used(held, clicked, player, hand, hit);
+        if (did.consumesAction() || !held.isEmpty() || hand != InteractionHand.MAIN_HAND || player.isShiftKeyDown()
+                || !ModuleReader.hasWindow(kind)) {
+            return did;
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            MainframeModuleMenu.open(serverPlayer, module);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    /** The bays on the lower half of a module of parts' front, out or in, looked at and clicked each by itself. */
+    @Override
+    public List<AABB> standingParts(final BlockState state, final BlockGetter level, final BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof PartsModuleBlockEntity parts ? parts.standingBoxes(pos)
+                : List.of();
+    }
+
+    /* What a module says to the players who see it, such as that a bay stays shut, is its block entity's to show. */
+    @Override
+    protected boolean triggerEvent(final BlockState state, final Level level, final BlockPos pos, final int event,
+                                   final int value) {
+        final BlockEntity module = level.getBlockEntity(pos);
+        return module != null && module.triggerEvent(event, value);
     }
 
     @Override

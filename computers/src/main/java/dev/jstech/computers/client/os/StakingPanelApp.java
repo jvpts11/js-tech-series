@@ -152,6 +152,13 @@ public final class StakingPanelApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .number("pool", () -> this.chosenPool, told -> this.chosenPool = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

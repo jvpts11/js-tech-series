@@ -11,9 +11,10 @@ import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.block.CaseFrontClicks;
 import dev.jstech.computers.block.DeviceFront;
 import dev.jstech.computers.blockentity.FrontMachine;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.PartFitting;
+import dev.jstech.computers.item.ColdkeyItem;
 import dev.jstech.computers.os.media.CaddyRide;
 import dev.jstech.computers.os.media.DiscTray;
 import dev.jstech.computers.os.media.EjectButton;
@@ -22,6 +23,7 @@ import dev.jstech.computers.os.media.FrontMoves;
 import dev.jstech.computers.os.media.IDriveFront;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.registry.ItemSecrets;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.IntField;
@@ -39,6 +41,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -56,8 +59,9 @@ import java.util.Map;
 public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         implements IModuleDisks, IDriveFront, ConsoleJumper.IJumpered {
 
-    private final FieldItemHandler media = fields().items("Media", SLOTS).save().toClient().slotLimit(1)
-            .accepts(this::accepts).onChange(this::moved).onLoad(this::settle);
+    /* A Coldkey in a port is seen there by everybody near, and its key told to none of them. */
+    private final FieldItemHandler media = fields().items("Media", SLOTS).save().toClient(ItemSecrets::shown)
+            .slotLimit(1).accepts(this::accepts).onChange(this::moved).onLoad(this::settle);
     private final DiscTray[] trays = new DiscTray[BAYS];
     /* What goes in and out of the slots, heard and told to the Mainframe's system. */
     private final FrontMoves moves = new FrontMoves(this, SLOTS);
@@ -177,16 +181,19 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         return media.getStackInSlot(slot);
     }
 
-    /** What goes in slot {@code slot}: a disc its drive reads, a disk of its era in a hot-swap bay, a port's stick. */
+    /**
+     * What goes in slot {@code slot}: a disc its drive reads, a disk of its era in a hot-swap bay, a USB flash drive or
+     * a Vaultis Coldkey in a port.
+     */
     @Override
     public boolean accepts(final int slot, final ItemStack stack) {
         if (slot >= BAYS) {
-            return slot - BAYS < ports() && stack.getItem() instanceof FormattedMediaItem stick
-                    && stick.format() == MediaFormat.USB;
+            return slot - BAYS < ports() && (stack.getItem() instanceof FormattedMediaItem stick
+                    && stick.format() == MediaFormat.USB || stack.getItem() instanceof ColdkeyItem);
         }
         final BayDriveSpec.Kind kind = kind(slot);
         if (kind == BayDriveSpec.Kind.HOT_SWAP) {
-            final MainframeBlockEntity mainframe = mainframe();
+            final AbstractModularCabinetBlockEntity mainframe = mainframe();
             return mainframe != null ? mainframe.acceptsDisk(stack) : HardwareRegistry.disk(stack) != null
                     && PartFitting.diskFits(HardwareRegistry.disk(stack), style().era());
         }
@@ -197,6 +204,28 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
     @Override
     public ItemStack insert(final int slot, final ItemStack stack) {
         return media.insertItem(slot, stack, false);
+    }
+
+    /** Its slots, as its window holds them. */
+    public IItemHandlerModifiable slots() {
+        return media;
+    }
+
+    /**
+     * Whether slot {@code slot} is shut to a hand now: a drive with its tray in, or one its Mainframe is reading. A
+     * disk in a hot-swap bay and a stick in a port come out at any time, as on the module itself.
+     */
+    public boolean shut(final int slot) {
+        final BayDriveSpec.Kind kind = kind(slot);
+        return kind != null && kind.reads() != null && (!tray(slot).isOpen() || reading(slot));
+    }
+
+    /** What slot {@code slot} holds is about to come out by its window: a disk goes with all its system wrote on it. */
+    public void partLeaves(final int slot) {
+        if (kind(slot) == BayDriveSpec.Kind.HOT_SWAP) {
+            settleDisks();
+            diskLeaves(held(slot));
+        }
     }
 
     @Override
@@ -213,7 +242,7 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
 
     @Override
     public void settleDisks() {
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         if (mainframe != null) {
             mainframe.setChanged();
         }
@@ -345,7 +374,7 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         }
         setChanged();
         fields().syncToClients();
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         if (mainframe == null) {
             return;
         }
@@ -370,7 +399,7 @@ public class IoModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         for (int bay = 0; bay < BAYS; bay++) {
             any |= !held(bay).isEmpty();
         }
-        final MainframeBlockEntity mainframe = any ? mainframe() : null;
+        final AbstractModularCabinetBlockEntity mainframe = any ? mainframe() : null;
         return mainframe == null ? 0 : FrontMachine.working(mainframe, this);
     }
 

@@ -30,7 +30,11 @@ import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.computers.monitor.MonitorPictures;
 import dev.jstech.computers.monitor.SessionOpenings;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
+import dev.jstech.computers.os.FirmwareHouse;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.QuinceStart;
+import dev.jstech.computers.os.StartupSecurity;
 import dev.jstech.computers.registry.ComputingContent.Shelf;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.hardware.DiskSize;
@@ -178,19 +182,65 @@ public final class QuinceGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> helper.assertTrue(white.atStartupChoices(),
                         "switched on while sneaking, it opens its start-up choices"))
-                .thenWaitUntil(() -> helper.assertTrue(white.postRemaining() == 0, "its self-test runs out"))
+                .thenWaitUntil(() -> helper.assertFalse(white.needsPost(), "its self-test runs out"))
                 .thenExecuteAfter(PAST_ITS_END, () -> {
-                    helper.assertTrue(white.needsPost() && white.atStartupChoices(),
-                            "and it waits at the choices past the self-test's end");
-                    final OpenPostPayload post = SessionOpenings.post(helper.getLevel(),
-                            IHostAddress.of(white.getBlockPos()),
-                            IHostAddress.of(white.getBlockPos()), white);
-                    helper.assertTrue(post.quince().choices(), "which its glass shows");
-                    white.leaveStartupChoices();
+                    helper.assertTrue(white.atFirmware() && !white.booting(),
+                            "and it stands at its Startup Manager, starting nothing by itself");
+                    helper.assertTrue(MonitorBlock.entryFor(white, false) == MonitorBlock.Entry.FIRMWARE,
+                            "which its glass shows");
+                    white.bootPastFirmware();
                 })
-                .thenExecuteAfter(SETTLE, () -> helper.assertFalse(white.needsPost(),
+                .thenExecuteAfter(SETTLE, () -> helper.assertFalse(white.atFirmware(),
+                        "a choice made, the machine goes on"))
+                .thenSucceed();
+    }
+
+    /* The Quince chip keeps its options over the self-test itself, which waits for them past its end. */
+    @GameTest(template = ARENA, timeoutTicks = LONG_TEST)
+    public static void sneakingPowerOnOfTheChip_waitsAtItsOptions(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity colour = built(helper, AT, ComputingModule.QRUSSET_COLOURS.getFirst().get(),
+                QuinceItems.BOARD_QRUSSET_COLOUR.get(), HardwareEra.ADVANCED);
+        colour.askStartupChoices(true);
+        colour.togglePower();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(colour.atStartupChoices(),
+                        "switched on while sneaking, it opens its options"))
+                .thenWaitUntil(() -> helper.assertTrue(colour.postRemaining() == 0, "its self-test runs out"))
+                .thenExecuteAfter(PAST_ITS_END, () -> {
+                    helper.assertTrue(colour.needsPost() && colour.atStartupChoices(),
+                            "and it waits at the options past the self-test's end");
+                    final OpenPostPayload post = SessionOpenings.post(helper.getLevel(),
+                            IHostAddress.of(colour.getBlockPos()),
+                            IHostAddress.of(colour.getBlockPos()), colour);
+                    helper.assertTrue(post.quince().choices(), "which its glass shows");
+                    colour.leaveStartupChoices();
+                })
+                .thenExecuteAfter(SETTLE, () -> helper.assertFalse(colour.needsPost(),
                         "a choice made, the self-test ends and the machine goes on"))
                 .thenSucceed();
+    }
+
+    /*
+     * Startup Security: a new machine with the Quince chip starts only what Quince made, and only the newest of it;
+     * set lower it starts the older ones, and set to none it starts anything.
+     */
+    @GameTest(template = ARENA)
+    public static void startupSecurity_decidesWhatAQuinceChipStarts(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity colour = built(helper, AT, ComputingModule.QRUSSET_COLOURS.getFirst().get(),
+                QuinceItems.BOARD_QRUSSET_COLOUR.get(), HardwareEra.ADVANCED);
+        final PersonalComputerBlockEntity white = built(helper, BESIDE, ComputingModule.QRUSSET_WHITE.get(),
+                QuinceItems.BOARD_QRUSSET_WHITE.get(), HardwareEra.TRANSITION);
+        final OsDef debian = system("debian");
+        helper.assertTrue(colour.firmwareHouse() == FirmwareHouse.QUINCE_CHIP, "it starts by the chip's own recovery");
+        helper.assertTrue(colour.firmwareSettings().security() == StartupSecurity.FULL, "and comes set to the strictest");
+        helper.assertTrue(colour.firmwareStarts(system("quinceos")), "which starts the newest it can run");
+        helper.assertFalse(colour.firmwareStarts(debian), "and no Linux");
+        colour.setFirmwareSettings(colour.firmwareSettings().withSecurity(StartupSecurity.REDUCED));
+        helper.assertFalse(colour.firmwareStarts(debian), "nor set to reduced");
+        colour.setFirmwareSettings(colour.firmwareSettings().withSecurity(StartupSecurity.NONE));
+        helper.assertTrue(colour.firmwareStarts(debian), "set to none it starts anything");
+        helper.assertTrue(white.firmwareStarts(debian), "and a Quince with no such chip never asked");
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)
@@ -377,6 +427,10 @@ public final class QuinceGameTests {
         hardware.setStackInSlot(map.diskStart(), new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.GB_500)));
         machine.installOs(TestWorldBuilder.LEGACY_DESKTOP_OS);
         return machine;
+    }
+
+    private static OsDef system(final String name) {
+        return OsRegistry.getOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, name));
     }
 
     /** The item tag of a shelf of the mod's creative tabs. */

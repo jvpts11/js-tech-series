@@ -56,7 +56,8 @@ public final class SoukFiles {
         for (int n = 2; files.exists(path) && n < 100; n++) {
             path = folder + "/" + stem + " (" + n + ")" + ending;
         }
-        return files.write(path, text) ? FileService.shown(host, path) : "";
+        // Kept as what its name says it is: an archive or a picture that comes down is one, whoever may not write one.
+        return files.installFile(path, text).ok() ? FileService.shown(host, path) : "";
     }
 
     /** The name at the end of {@code path}. */

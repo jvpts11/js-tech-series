@@ -97,7 +97,7 @@ Table: The File menu
 
 The Options menu holds Confirmation..., which says whether the shell asks before it deletes, and File Display Options..., which picks the files listed by a pattern and sorts them by name, extension, date or size. Show Information... shows the selected file, its folder and its disk. Enable Task Swapper keeps each program you start as a task, so that you can switch between them. It starts on, and you cannot turn it off while a task is listed.
 
-Disk Utilities holds Format. Its dialog has a field that starts with the text "a:", a drive this machine never has. Replace the text with the drive you mean and add /y, as in D: /y. Without /y, Format prints its warning and erases nothing.
+Disk Utilities holds Format. Its dialog has a field that starts with the text "a:", the first floppy drive. Leave it for a floppy, or write another drive over it, and add /y, as in a: /y. Without /y, Format prints its warning and erases nothing.
 
 > [!WARNING]
 > With /y, Format erases everything on that drive at once, and nothing asks again ([](jsc:format_a_drive)).

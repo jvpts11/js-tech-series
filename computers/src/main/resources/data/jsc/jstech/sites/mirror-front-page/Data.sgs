@@ -1,0 +1,80 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Utils.*;
+using Blazar.*;
+
+namespace MirrorFrontPage;
+
+// What the Mirror on this server holds, read from its folders as a page is asked for.
+class Mirror {
+    static bool filled = false;
+
+    public static string Root() {
+        if (Directory.Exists("/srv/mirror")) { return "/srv/mirror"; }
+        return "C:\\Mirror";
+    }
+
+    public static string Sep() {
+        if (Root() == "/srv/mirror") { return "/"; }
+        return "\\";
+    }
+
+    public static List<string> Folders() {
+        List<string> found = new List<string>();
+        if (!Directory.Exists(Root())) { return found; }
+        foreach (string folder in Directory.Folders(Root())) {
+            if (folder == "ppa") {
+                foreach (string player in Directory.Folders(Root() + Sep() + "ppa")) {
+                    found.Add("ppa" + Sep() + player);
+                }
+            } else {
+                found.Add(folder);
+            }
+        }
+        return found;
+    }
+
+    // The lines of a repository's list of packages, one a package.
+    public static List<string> Packages(string folder) {
+        List<string> found = new List<string>();
+        string path = Root() + Sep() + folder + Sep() + "Packages";
+        if (!File.Exists(path)) { return found; }
+        foreach (string line in File.Read(path).Split('\n')) {
+            if (line.Trim() != "") { found.Add(line.Trim()); }
+        }
+        return found;
+    }
+
+    public static int Count(string folder) { return Packages(folder).Count; }
+
+    public static int All() {
+        int all = 0;
+        foreach (string folder in Folders()) { all += Count(folder); }
+        return all;
+    }
+
+    // How a repository's shelf stands against the fullest, of a hundred.
+    public static int Share(string folder) {
+        int most = 1;
+        foreach (string other in Folders()) { most = Math.Max(most, Count(other)); }
+        return Math.Max(2, Count(folder) * 100 / most);
+    }
+
+    // What is on the shelves, the ones added last first, with the repository each is in.
+    public static List<string> Shelf(int most) {
+        List<string> found = new List<string>();
+        foreach (string folder in Folders()) {
+            List<string> packages = Packages(folder);
+            for (int i = packages.Count - 1; i >= 0 && found.Count < most; i--) {
+                found.Add(packages.Get(i) + "|" + folder);
+            }
+        }
+        return found;
+    }
+
+    public static void Fill(bool sample) {
+        if (filled) { return; }
+        filled = true;
+    }
+}

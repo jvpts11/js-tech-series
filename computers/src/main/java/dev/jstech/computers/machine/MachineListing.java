@@ -118,10 +118,11 @@ public final class MachineListing {
      * for, that it needs no runtime, and the memory it asks for, in megabytes.
      */
     public static String config(final Platform platform, final String builtFor, final int heapMb) {
+        // One that asks for no memory of its own says none, and gets what each machine it runs on gives a program.
         return "version=1.0\n"
                 + "built-for=" + platform.label() + ", " + builtFor.toLowerCase(Locale.ROOT) + "\n"
                 + "needs=no runtime\n"
-                + HEAP + heapMb + "\n";
+                + (heapMb > 0 ? HEAP + heapMb + "\n" : "");
     }
 
     /** The memory a {@code .config} asks for, in megabytes; 0 when it says none, or nothing that can be read. */

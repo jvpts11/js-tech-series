@@ -7,7 +7,7 @@ icon: jsc:seismic_survey_station
 
 The Seismic Viewer shows you what a survey found: every body of ore under a Seismic Survey Station, in 3D, in slices and in a list with its coordinates ([](jsc:seismic_survey_station)). It opens a station of the network by the name it goes by, and shows its last survey. A station of a federated network opens too, when that network lets yours call it.
 
-It is a program of its own, on no system from the start. Find its DVD in the abandoned buildings of the Standard era ([](jsc:abandoned_buildings)), buy it from a Programmer ([](jsc:computer_villagers)), or install it from the Mirror of the network, where it is called seisview ([](jsc:programs)). It runs on Frames 7 and later, and on the desktops of the other systems. When it opens, press Open and pick a station from the list.
+It is a program of its own, on no system from the start. Find its DVD in the abandoned buildings of the Standard era ([](jsc:abandoned_buildings)), buy it from a Programmer ([](jsc:computer_villagers)), or install it from the Mirror of the network, where it is called seisview ([](jsc:programs)). It runs on Frames 7 and later, and on the desktops of the other systems. It opens on the list of the stations: pick one and press Open. "Open station...", along the bottom, takes you to another one later.
 
 Table: The tabs
 
@@ -32,8 +32,11 @@ The survey shows the ground as it was on the day it was recorded: ore you dug si
 > [!PROBLEM] It says "No survey station on the network yet."
 > No station of your network is loaded. Check the station's data cable, and that its chunk is loaded.
 
-> [!PROBLEM] It says "This station has not recorded a survey yet."
-> Open the station, pick a square and press START ([](jsc:seismic_survey_station)).
+> [!PROBLEM] Open does not open the station, and says it "has no survey yet".
+> Go to the station, pick a square and press START ([](jsc:seismic_survey_station)).
+
+> [!PROBLEM] Open says the station "is recording its first survey".
+> Wait the four minutes of the strikes. The list tells you by itself when the survey is recorded.
 
 > [!PROBLEM] Half of the ground is hatched.
 > The supercomputer has not reached it yet: it images from the top down. The window says how long is left.

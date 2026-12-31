@@ -10,6 +10,7 @@ package dev.jstech.computers.gui.layout;
 import dev.jstech.core.gui.layout.GuiLayout;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /**
  * The Mainframe's assembly screen: its cabinet with four sockets, eight banks and six cards in two I/O cages, four disks
@@ -41,6 +42,11 @@ public final class MainframeLayout {
         return AssemblyGeometry.mainframe(READOUTS, picture);
     }
 
+    /** Where everything stands on a Subframe's screen: as on the Mainframe's, with a bay for a second supply. */
+    public static AssemblyGeometry subframe() {
+        return AssemblyGeometry.subframe(READOUTS);
+    }
+
     /** The layout the menu seats its board's slots from: every seat, the panels, the inventory and the captions. */
     public static GuiLayout layout() {
         return geometry().layout("gpu");
@@ -49,6 +55,47 @@ public final class MainframeLayout {
     /** The layout the menu seats its coolers from: a cooler over each of the four sockets. */
     public static GuiLayout coolingLayout() {
         return geometry().coolingLayout();
+    }
+
+    /**
+     * Which of a Pakard Hyperdome's two partitions is the Mainframe, by which processor seats {@code filled} says hold
+     * one: partition 0, or the other once partition 0 has no processor left and it has.
+     */
+    public static int mainPartition(final AssemblyGeometry geo, final IntPredicate filled) {
+        final List<AssemblyGeometry.Seat> seats = geo.seats(AssemblyGeometry.SeatKind.CPU);
+        final int split = split(seats);
+        boolean first = false;
+        boolean second = false;
+        for (final AssemblyGeometry.Seat seat : seats) {
+            if (filled.test(seat.index())) {
+                first |= seat.x() < split;
+                second |= seat.x() >= split;
+            }
+        }
+        return second && !first ? 1 : 0;
+    }
+
+    /**
+     * Whether a Pakard Hyperdome's other partition can stand by: it has a processor and memory of its own, by the
+     * processor seats {@code processors} and the memory seats {@code memory} say are filled.
+     */
+    public static boolean standsBy(final AssemblyGeometry geo, final IntPredicate processors,
+                                   final IntPredicate memory) {
+        final int other = 1 - mainPartition(geo, processors);
+        return filled(geo.seats(AssemblyGeometry.SeatKind.CPU), other, processors)
+                && filled(geo.seats(AssemblyGeometry.SeatKind.RAM), other, memory);
+    }
+
+    /**
+     * The seats of {@code kind} in a Pakard Hyperdome's partition {@code partition}, 0 the board's left half and 1 its
+     * right.
+     */
+    public static List<Integer> partitionSeats(final AssemblyGeometry geo, final AssemblyGeometry.SeatKind kind,
+                                               final int partition) {
+        final List<AssemblyGeometry.Seat> seats = geo.seats(kind);
+        final int split = split(seats);
+        return seats.stream().filter(seat -> (seat.x() < split) == (partition == 0))
+                .map(AssemblyGeometry.Seat::index).toList();
     }
 
     /**
@@ -65,14 +112,7 @@ public final class MainframeLayout {
             if (seats.isEmpty()) {
                 continue;
             }
-            int left = Integer.MAX_VALUE;
-            int right = Integer.MIN_VALUE;
-            for (final AssemblyGeometry.Seat seat : seats) {
-                left = Math.min(left, seat.x());
-                right = Math.max(right, seat.x());
-            }
-            final int columns = (right - left) / AssemblyGeometry.PITCH + 1;
-            final int split = left + (columns / 2) * AssemblyGeometry.PITCH;
+            final int split = split(seats);
             int x0 = Integer.MAX_VALUE;
             int y0 = Integer.MAX_VALUE;
             int x1 = Integer.MIN_VALUE;
@@ -90,5 +130,24 @@ public final class MainframeLayout {
             }
         }
         return out;
+    }
+
+    /* Whether any of {@code seats} in the partition {@code partition} holds something. */
+    private static boolean filled(final List<AssemblyGeometry.Seat> seats, final int partition,
+                                  final IntPredicate holds) {
+        final int split = split(seats);
+        return seats.stream().anyMatch(seat -> (seat.x() < split) == (partition == 0) && holds.test(seat.index()));
+    }
+
+    /* Where the board's left half of those seats ends, which is where a Hyperdome's second partition begins. */
+    private static int split(final List<AssemblyGeometry.Seat> seats) {
+        int left = Integer.MAX_VALUE;
+        int right = Integer.MIN_VALUE;
+        for (final AssemblyGeometry.Seat seat : seats) {
+            left = Math.min(left, seat.x());
+            right = Math.max(right, seat.x());
+        }
+        final int columns = seats.isEmpty() ? 0 : (right - left) / AssemblyGeometry.PITCH + 1;
+        return left + columns / 2 * AssemblyGeometry.PITCH;
     }
 }

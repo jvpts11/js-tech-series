@@ -1,0 +1,16 @@
+Views and procedures
+
+  CREATE VIEW name AS statement
+  QUERY name
+  DROP VIEW name
+
+  CREATE PROCEDURE name AS { statement; statement }
+  EXEC name
+  DROP PROCEDURE name
+
+Both are kept on the Mainframe, so every computer of the network runs them.
+They need the part Views and procedures of the server.
+
+Examples:
+  CREATE VIEW low_iron AS QUERY items WHERE item = iron_ingot AND qty < 100
+  CREATE PROCEDURE restock AS { SELECT 64 iron_ingot; SELECT 64 gold_ingot }

@@ -6,7 +6,7 @@
       "item": "minecraft:end_crystal"
     },
     "N": {
-      "item": "minecraft:netherite_ingot"
+      "tag": "c:ingots/netherite"
     },
     "X": {
       "item": "jscore:fe_converter_ehv"

@@ -1,0 +1,60 @@
+using System.*;
+using System.IO.*;
+using System.UI.*;
+namespace Corpus;
+class DrawnCorpus {
+    static Window window;
+    static TextGrid grid;
+    static Label status;
+
+    static void Main() {
+        window = new Window("Drawn", 320, 200);
+        window.OnResize += Fitted;
+        window.OnKey(Pressed);
+        window.OnClose += Closed;
+
+        grid = new TextGrid(40, 12);
+        grid.OnClick += Touched;
+        grid.Clear(0x000000);
+        grid.Fill(0, 0, 40, 1, 0x0000AA);
+        grid.Put(1, 0, "SCORE", 0xFFFFFF, 0x0000AA);
+        grid.Put(1, 2, "ready", 0x55FF55);
+        grid.Scroll(1);
+        grid.Present();
+
+        Canvas canvas = new Canvas(64, 32);
+        canvas.Monospaced = true;
+        TextArea notes = new TextArea("notes");
+        notes.Monospaced = true;
+        LogView log = new LogView();
+        log.Monospaced = true;
+        status = new Label("ready");
+        status.Monospaced = true;
+
+        Column column = new Column();
+        column.Add(grid);
+        column.Add(canvas);
+        column.Add(notes);
+        column.Add(log);
+        column.Add(status);
+        window.Content = column;
+        window.Show();
+    }
+
+    static void Fitted() {
+        status.Text = window.RoomWidth + " by " + window.RoomHeight + ", " + grid.Columns + " by " + grid.Rows;
+    }
+
+    static void Pressed(int key) {
+        status.Text = window.IsDown(key) ? "held" : "pressed";
+    }
+
+    static void Touched() {
+        grid.Put(grid.ClickX, grid.ClickY, "*", 0xFFFF55);
+        grid.Present();
+    }
+
+    static void Closed() {
+        Program.Exit(0);
+    }
+}

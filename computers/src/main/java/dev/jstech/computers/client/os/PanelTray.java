@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.FramesEmblem;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.power.UpsTexts;
@@ -20,7 +21,9 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -74,6 +77,12 @@ final class PanelTray {
     private final DesktopState desktop;
     /* The pictures of the status group, in their order: the system's own, then the programs'. */
     private final List<ITrayIcon> icons;
+    /* Where the programs' pictures were drawn last on a panel that draws the system's own signs itself. */
+    private final Map<ITrayIcon, Integer> guests = new LinkedHashMap<>();
+
+    /* The system's own pictures, which a panel that has signs of its own for them leaves out. */
+    private static final List<ITrayIcon> OWN = List.of(NetworkIcon.INSTANCE, SpeakerIcon.INSTANCE,
+            MemoryIcon.INSTANCE);
 
     PanelTray(final DesktopState desktop) {
         this.desktop = desktop;
@@ -151,7 +160,62 @@ final class PanelTray {
 
     /** The left edge of the notification area on a panel {@code sw} wide. */
     int left(final int sw) {
-        return sw - width();
+        return desktop.unixShell().active() ? desktop.unixShell().trayLeft() : sw - width();
+    }
+
+    /**
+     * What stands before the signs a panel draws itself, ending at {@code right} on the band that starts at
+     * {@code panelY}: the battery of the machine's UPS, and the pictures the programs keep there while they have
+     * something to show. Answers where the first of them starts.
+     */
+    int drawGuests(final GuiGraphics g, final int right, final int panelY, final int textColor) {
+        guests.clear();
+        int x = right;
+        for (final ITrayIcon icon : icons) {
+            if (OWN.contains(icon) || !icon.shown(desktop)) {
+                continue;
+            }
+            x -= icon.width(desktop);
+            icon.draw(g, desktop, x, panelY, textColor);
+            guests.put(icon, x);
+            x -= GAP;
+        }
+        final UpsReading ups = desktop.ups();
+        if (ups.present()) {
+            x -= ICON;
+            drawBattery(g, x, panelY + (DesktopScreen.TASKBAR_H - ICON) / 2, ups, textColor);
+            x -= GAP;
+        }
+        return x;
+    }
+
+    /** A click on one of them, on a panel that draws its own signs: the program it is of answers it. */
+    boolean clickedGuest(final double mx) {
+        for (final Map.Entry<ITrayIcon, Integer> guest : guests.entrySet()) {
+            final ITrayIcon icon = guest.getKey();
+            if (mx < guest.getValue() - 1 || mx >= guest.getValue() + icon.width(desktop) + 1) {
+                continue;
+            }
+            if (icon == UpdateShieldTray.INSTANCE) {
+                desktop.opener().openOrFocus(WindowKeys.of(UpdateShieldTray.UPDATE_MANAGER));
+                return true;
+            }
+            return icon.clicked(desktop);
+        }
+        return false;
+    }
+
+    /** How the machine is, a line to each: its network, its memory and its battery, its own or its UPS's. */
+    List<String> figures() {
+        final List<String> lines = new ArrayList<>();
+        lines.add(GameText.resolve(desktop.onNetwork() ? PanelTexts.NETWORK_CONNECTED : PanelTexts.NO_NETWORK));
+        lines.add(GameText.resolve(PanelTexts.RAM.with(desktop.memory().meterText())));
+        final UpsReading ups = desktop.ups();
+        if (ups.present()) {
+            lines.add(GameText.resolve(UpsTexts.TIP.with(desktop.notebook() != null ? BatteryPane.lasting(ups)
+                    : UpsTexts.mode(ups.mode()), ups.percent())));
+        }
+        return lines;
     }
 
     /** Where a panel's task buttons must stop: clear of the notification area at its right end. */
@@ -308,6 +372,9 @@ final class PanelTray {
 
     /** Where the speaker stands on a panel {@code sw} wide: in the notification area, or at the top bar's end. */
     int speakerX(final int sw, final boolean topBar) {
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().soundX();
+        }
         return (topBar ? sw - PAD - statusWidth() : left(sw) + PAD + lead()) + speakerOffset();
     }
 
@@ -317,8 +384,25 @@ final class PanelTray {
         return mx >= x - 2 && mx < x + ICON + 2 && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
     }
 
+    /** Whether a desktop-local point is on the battery of the panel whose band starts at {@code panelY}. */
+    boolean onBattery(final double mx, final double my, final int sw, final int panelY, final boolean topBar) {
+        if (batteryRoom() == 0 || desktop.unixShell().active()) {
+            return false;
+        }
+        final int x = speakerX(sw, topBar) - speakerOffset();
+        return mx >= x - 2 && mx < x + ICON + 2 && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
+    }
+
+    /** The middle of the battery on the panel at the foot of a desktop {@code sw} wide. */
+    int batteryX(final int sw) {
+        return speakerX(sw, false) - speakerOffset() + ICON / 2;
+    }
+
     /** Where the network icon stands: just before the speaker. */
     int networkX(final int sw, final boolean topBar) {
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().networkX();
+        }
         return speakerX(sw, topBar) - speakerOffset() + networkOffset();
     }
 
@@ -366,32 +450,19 @@ final class PanelTray {
         }
         // A picture with its own words says them alone: the modem's lights, their call.
         final int groupX = left(sw) + PAD + lead();
+        final boolean unix = desktop.unixShell().active();
         for (final ITrayIcon icon : icons) {
             final List<String> lines = icon.shown(desktop) ? icon.tip(desktop) : List.of();
-            if (!lines.isEmpty() && desktop.hoverIn(groupX + offsetOf(icon) - 2, panelY, icon.width(desktop) + 4,
+            final int iconX = unix ? guests.getOrDefault(icon, -DesktopScreen.TASKBAR_H * 4) : groupX + offsetOf(icon);
+            if (!lines.isEmpty() && desktop.hoverIn(iconX - 2, panelY, icon.width(desktop) + 4,
                     DesktopScreen.TASKBAR_H)) {
                 drawLines(g, lines, panelY, sw);
                 return;
             }
         }
-        final String link =
-                GameText.resolve(desktop.onNetwork() ? PanelTexts.NETWORK_CONNECTED : PanelTexts.NO_NETWORK);
-        final String mem = GameText.resolve(PanelTexts.RAM.with(desktop.memory().meterText()));
-        final UpsReading ups = desktop.ups();
-        final String battery = ups.present()
-                ? GameText.resolve(UpsTexts.TIP.with(UpsTexts.mode(ups.mode()), ups.percent())) : "";
-        final int w = Math.max(Math.max(desktop.textFont().width(link), desktop.textFont().width(mem)),
-                desktop.textFont().width(battery)) + 8;
-        final int h = ups.present() ? 31 : 22;
-        final int x = Math.max(2, sw - w - 2);
-        final int y = panelY - h - 2;
-        final Colours c = PALETTE.get();
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, c.tipBorder());
-        g.fill(x, y, x + w, y + h, c.tip());
-        Draw.text(g, desktop.textFont(), link, x + 4, y + 3, c.tipInk());
-        Draw.text(g, desktop.textFont(), mem, x + 4, y + 12, c.tipDim());
-        if (ups.present()) {
-            Draw.text(g, desktop.textFont(), battery, x + 4, y + 21, c.tipDim());
+        // A panel with an arrow of its own shows the rest behind it.
+        if (!unix) {
+            drawLines(g, figures(), panelY, sw);
         }
     }
 

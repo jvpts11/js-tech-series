@@ -13,6 +13,7 @@ import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskLayout;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionNames;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
@@ -23,9 +24,11 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Each system's disk tools at its prompt (computers/docs/design/storage-devices.md): diskpart on Frames, FDISK on
@@ -70,10 +73,11 @@ public final class DiskToolCommands {
         private static final TextKey UNITS = TextKey.of("jsc.cli.disk.fdisk.units",
                 "Units: sectors of 1 * 512 = 512 bytes");
         private static final TextKey LABEL_TYPE = TextKey.of("jsc.cli.disk.fdisk.label_type", "Disklabel type: %s");
-        private static final TextKey HEADER_GPT = TextKey.of("jsc.cli.disk.fdisk.header_gpt",
-                "Device          Start        End    Sectors  Size Type");
-        private static final TextKey HEADER_DOS = TextKey.of("jsc.cli.disk.fdisk.header_dos",
-                "Device     Boot      Start        End    Sectors  Size Id Type");
+        /* The columns after the device's, by the names the tool prints them with in every language. */
+        private static final String HEADER_GPT = "      Start        End    Sectors  Size Type";
+        private static final String HEADER_DOS = " Boot      Start        End    Sectors  Size Id Type";
+        /* How wide a device's name is written at the least. */
+        private static final int DEVICE_W = 10;
         private static final TextKey NO_DEVICE = TextKey.of("jsc.cli.disk.fdisk.no_device",
                 "fdisk: cannot open %s: No such file or directory");
 
@@ -107,7 +111,7 @@ public final class DiskToolCommands {
                 return;
             }
             final DiskReport report = DiskToolLines.report(ctx.computer());
-            final int only = ctx.argCount() > 1 ? DiskToolLines.linuxDiskOf(ctx.arg(1)) : -1;
+            final int only = ctx.argCount() > 1 ? report.linuxIndexOf(ctx.arg(1)) : -1;
             if (ctx.argCount() > 1 && report.disk(only) == null) {
                 ctx.out().error(NO_DEVICE.with(ctx.arg(1)));
                 return;
@@ -121,7 +125,7 @@ public final class DiskToolCommands {
         }
 
         private static void print(final CliContext ctx, final DiskReport.Disk disk) {
-            final String name = DiskToolLines.linuxDisk(disk.index());
+            final String name = "/dev/" + disk.linux();
             final boolean gpt = disk.scheme() == PartitionScheme.GPT;
             ctx.out().line(DISK_LINE.with(name, DiskToolLines.iec(disk.sizeMb()),
                     Long.toString(disk.sizeMb() * 1_048_576L), Long.toString(disk.sizeMb()
@@ -130,15 +134,17 @@ public final class DiskToolCommands {
             ctx.out().line(UNITS);
             ctx.out().line(LABEL_TYPE.with(gpt ? "gpt" : "dos"));
             ctx.out().line("");
-            ctx.out().line(gpt ? HEADER_GPT : HEADER_DOS);
+            final int wide = disk.parts().stream().mapToInt(part -> "/dev/".length()
+                    + disk.linux(part.number()).length()).reduce(DEVICE_W, Math::max);
+            ctx.out().line(CliText.pad("Device", wide) + (gpt ? HEADER_GPT : HEADER_DOS));
             for (final DiskReport.Part part : disk.parts()) {
                 final long start = DiskToolLines.startSector(part.startMb());
                 final long sectors = part.sizeMb() * DiskToolLines.SECTORS_PER_MB;
-                final String device = name + part.number();
+                final String device = CliText.pad("/dev/" + disk.linux(part.number()), wide);
                 ctx.out().line(gpt
-                        ? String.format(Locale.ROOT, "%-10s %10d %10d %10d %5s %s", device, start,
+                        ? String.format(Locale.ROOT, "%s %10d %10d %10d %5s %s", device, start,
                         start + sectors - 1, sectors, DiskToolLines.human(part.sizeMb()), PartitionNames.gpt(part))
-                        : String.format(Locale.ROOT, "%-10s %4s %10d %10d %10d %5s %s", device,
+                        : String.format(Locale.ROOT, "%s %4s %10d %10d %10d %5s %s", device,
                         part.active() ? "*" : "", start, start + sectors - 1, sectors,
                         DiskToolLines.human(part.sizeMb()), PartitionNames.dos(part)));
             }
@@ -154,9 +160,11 @@ public final class DiskToolCommands {
         private static final TextKey ABOUT = TextKey.of("jsc.cli.disk.lsblk.about", "Lists every disk and each of"
                 + " its partitions as a tree, with its size and where it is mounted. With -f, each partition's file"
                 + " system and label instead of its size.");
-        private static final TextKey HEADER = TextKey.of("jsc.cli.disk.lsblk.header", "NAME     SIZE TYPE MOUNTPOINTS");
-        private static final TextKey HEADER_FS = TextKey.of("jsc.cli.disk.lsblk.header_fs",
-                "NAME   FSTYPE LABEL  MOUNTPOINTS");
+        /* The columns after the name's, by the names the tool prints them with in every language. */
+        private static final String HEADER = "   SIZE TYPE MOUNTPOINTS";
+        private static final String HEADER_FS = " FSTYPE LABEL  MOUNTPOINTS";
+        /* How wide a name is written at the least, its branch with it. */
+        private static final int NAME_W = 6;
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.LINUX);
@@ -183,44 +191,76 @@ public final class DiskToolCommands {
         }
 
         @Override public void run(final CliContext ctx) {
+            final DiskReport report = DiskToolLines.report(ctx.computer());
             boolean fs = false;
             int only = -1;
             for (final String arg : ctx.args()) {
                 if ("-f".equals(arg)) {
                     fs = true;
                 } else if (!arg.startsWith("-")) {
-                    only = DiskToolLines.linuxDiskOf(arg);
+                    only = report.linuxIndexOf(arg);
                 }
             }
-            ctx.out().line(fs ? HEADER_FS : HEADER);
-            for (final DiskReport.Disk disk : DiskToolLines.report(ctx.computer()).disks()) {
+            final int wide = report.disks().stream().flatMap(disk -> disk.parts().stream()
+                    .map(part -> disk.linux(part.number()).length() + 2)).reduce(NAME_W, Math::max);
+            ctx.out().line(CliText.pad("NAME", wide) + (fs ? HEADER_FS : HEADER));
+            for (final DiskReport.Disk disk : report.disks()) {
                 if (only >= 0 && disk.index() != only) {
                     continue;
                 }
-                final String name = DiskToolLines.linuxDisk(disk.index()).substring(5);
-                ctx.out().line(fs ? name : String.format(Locale.ROOT, "%-6s %6s disk", name,
-                        DiskToolLines.human(disk.sizeMb())));
+                ctx.out().line(fs ? disk.linux() : row(disk.linux(), wide, disk.sizeMb(), "disk", ""));
                 for (int i = 0; i < disk.parts().size(); i++) {
                     final DiskReport.Part part = disk.parts().get(i);
-                    final String branch = (i == disk.parts().size() - 1 ? "`-" : "|-") + name + part.number();
-                    final String mount = mountOf(part, name, ctx.computer().era());
-                    ctx.out().line(fs ? String.format(Locale.ROOT, "%-6s %-6s %-6s %s", branch,
-                            PartitionNames.lsblk(part), part.label(), mount)
-                            : String.format(Locale.ROOT, "%-6s %6s part %s", branch,
-                            DiskToolLines.human(part.sizeMb()), mount));
+                    final String branch = (i == disk.parts().size() - 1 ? "`-" : "|-") + disk.linux(part.number());
+                    final String mount = mountOf(part, disk.linux(), ctx.computer().era());
+                    ctx.out().line(fs ? rowOfFiles(branch, wide, PartitionNames.lsblk(part), part.label(), mount)
+                            : row(branch, wide, part.sizeMb(), "part", mount));
                 }
             }
-            // Then a disc in each optical drive, sr0 and on, as rom, mounted where df and the shell have it.
             if (only < 0) {
+                removable(ctx, report, fs, wide);
+                // Then a disc in each optical drive, sr0 and on, as rom, mounted where df and the shell have it.
                 for (final ICliComputer.MountInfo m : ctx.computer().mounts()) {
                     if (!m.ready() || !m.device().startsWith("sr")) {
                         continue;
                     }
                     final String mount = PosixPath.render(ctx.computer().tree(), DosPath.Location.root(m.drive()));
-                    ctx.out().line(fs ? String.format(Locale.ROOT, "%-6s %-6s %-6s %s", m.device(), m.type(), "",
-                            mount) : String.format(Locale.ROOT, "%-6s %6s rom  %s", m.device(),
-                            DiskToolLines.human(m.capacityMb()), mount));
+                    ctx.out().line(fs ? rowOfFiles(m.device(), wide, m.type(), "", mount)
+                            : row(m.device(), wide, m.capacityMb(), "rom ", mount));
                 }
+            }
+        }
+
+        private static String row(final String name, final int wide, final long sizeMb, final String type,
+                                  final String mount) {
+            return (CliText.pad(name, wide) + String.format(Locale.ROOT, " %6s %s %s", DiskToolLines.human(sizeMb),
+                    type, mount)).stripTrailing();
+        }
+
+        private static String rowOfFiles(final String name, final int wide, final String type, final String label,
+                                         final String mount) {
+            return (CliText.pad(name, wide) + String.format(Locale.ROOT, " %-6s %-6s %s", type, label, mount))
+                    .stripTrailing();
+        }
+
+        /*
+         * The media in the machine's readers that are no disk of its own and no disc: a flash drive in its front or in
+         * a dock, which df mounts and this names the same.
+         */
+        private static void removable(final CliContext ctx, final DiskReport report, final boolean fs,
+                                      final int wide) {
+            final Set<String> letters = new HashSet<>();
+            for (final DiskReport.Disk disk : report.disks()) {
+                disk.parts().forEach(part -> letters.add(part.letter().toUpperCase(Locale.ROOT)));
+            }
+            for (final ICliComputer.MountInfo m : ctx.computer().mounts()) {
+                if (!m.ready() || m.device().startsWith("sr") || m.drive() == PosixPath.SYSTEM_DRIVE
+                        || letters.contains(String.valueOf(m.drive()))) {
+                    continue;
+                }
+                final String mount = PosixPath.render(ctx.computer().tree(), DosPath.Location.root(m.drive()));
+                ctx.out().line(fs ? rowOfFiles(m.device(), wide, m.type(), "", mount)
+                        : row(m.device(), wide, m.capacityMb(), "disk", mount));
             }
         }
 
@@ -236,11 +276,14 @@ public final class DiskToolCommands {
             if (part.role() == PartitionRole.EFI) {
                 return "/boot/efi";
             }
+            if (!part.folder().isEmpty()) {
+                return "/" + part.folder();
+            }
             if (fs == null || !fs.holdsData() || !fs.readBy(Platform.LINUX, era)) {
                 return "";
             }
             // Where the shell has it, so the path lsblk shows is one cd takes: the media folder, by its drive.
-            return "/media/" + (part.letter().isEmpty() ? disk + part.number()
+            return "/media/" + (part.letter().isEmpty() ? LinuxDisks.partition(disk, part.number())
                     : part.letter().toLowerCase(Locale.ROOT));
         }
     }
@@ -519,9 +562,10 @@ public final class DiskToolCommands {
                 return;
             }
             final String device = ctx.arg(0);
-            final int disk = DiskToolLines.linuxDiskOf(device);
-            final int number = DiskToolLines.linuxPartitionOf(device);
-            final DiskReport.Disk found = DiskToolLines.report(ctx.computer()).disk(disk);
+            final DiskReport report = DiskToolLines.report(ctx.computer());
+            final int disk = report.linuxIndexOf(device);
+            final int number = LinuxDisks.numberOf(device);
+            final DiskReport.Disk found = report.disk(disk);
             final DiskReport.Part part = found == null ? null : found.part(number);
             // The tool's own banner, a name and a version, which read the same in every language.
             ctx.out().dim(this.fs.name().startsWith("EXT") ? "mke2fs 1.47 (JSC)" : this.name + " (JSC)");
@@ -529,7 +573,7 @@ public final class DiskToolCommands {
                 ctx.out().error(NO_DEVICE.with(device));
                 return;
             }
-            if (part.mounted()) {
+            if (part.inUse()) {
                 ctx.out().error(MOUNTED.with(device));
                 return;
             }

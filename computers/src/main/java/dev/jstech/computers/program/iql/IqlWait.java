@@ -205,12 +205,22 @@ public final class IqlWait {
      * @param actor      who it runs for: "job:" and a job's name, a player's id, or none
      * @param until      the condition it waits on, or null for a timed wait; an Operation's id already the full id
      * @param last       the id of the last Operation the body started, for a later {@code @last}; empty for none
+     * @param done       how many statements of the body came before those still to run, the WAIT among them, so that
+     *                   one that stops is named by its place in the body as it was written
      */
-    public record Paused(long due, String name, List<String> statements, String actor, Until until, String last) {
+    public record Paused(long due, String name, List<String> statements, String actor, Until until, String last,
+                         int done) {
 
         public Paused {
             statements = List.copyOf(statements);
             last = last == null ? "" : last;
+            done = Math.max(0, done);
+        }
+
+        /** A body left waiting whose place in the body is not known, as one saved before places were kept. */
+        public Paused(final long due, final String name, final List<String> statements, final String actor,
+                      final Until until, final String last) {
+            this(due, name, statements, actor, until, last, 0);
         }
 
         /** A body left at a timed WAIT, having started no Operation. */

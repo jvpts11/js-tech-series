@@ -22,7 +22,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:phenolic_resin_plate"
+      "tag": "c:plates/phenolic_resin"
     }
   ]
 }

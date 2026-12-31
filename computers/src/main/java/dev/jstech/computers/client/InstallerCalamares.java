@@ -10,15 +10,28 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.monitor.MonitorPainter;
 import dev.jstech.computers.client.os.OffscreenDesktop;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.client.os.WallpaperStyle;
 import dev.jstech.computers.gui.layout.InstallerLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.Hostnames;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
+import dev.jstech.computers.os.DesktopEnvironmentDef;
+import dev.jstech.computers.os.FileSystemType;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.boot.BootManager;
+import dev.jstech.computers.os.disk.DiskLayout;
+import dev.jstech.computers.os.disk.PartitionEntry;
+import dev.jstech.computers.os.disk.PartitionRole;
+import dev.jstech.computers.os.install.DiskSpot;
+import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.InstallerStyle;
+import dev.jstech.computers.os.nix.NixMachine;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -26,6 +39,7 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -57,10 +71,19 @@ final class InstallerCalamares implements IOwnInstallerPage {
     private Brand brand;
     /* On the partitions page: whether the choice is beside another system rather than a whole disk. */
     private boolean alongside;
+    /* The first disk another system is kept on with room found for this one, by its place in the list, or -1. */
+    private int beside = -1;
     /* The disk the whole-disk choice takes, by its place in the installer's list. */
     private int eraseIndex;
+    /* The disk's two bars, now and after, and what they were read for: read again only when one of those changes. */
+    private Bar barNow = Bar.EMPTY;
+    private Bar barAfter = Bar.EMPTY;
+    @Nullable
+    private InstallerFlow barFlow;
+    private int barSlot = InstallerFlow.NO_DISK;
+    private boolean barAlongside;
     /* The computer's name being typed on the users page. */
-    private String typing = "";
+    private final TypedText typing = new TypedText(InstallerFlow.MOST_NAME_LETTERS);
     /* The box on the last page: restart into the new system, or go on with the live one. */
     private boolean restart = true;
 
@@ -90,7 +113,11 @@ final class InstallerCalamares implements IOwnInstallerPage {
     private static final int MARK_SIZE = 26;
     private static final int PAD = 8;
     private static final int BUTTON_H = 11;
+    /* A disk's bar, and from one bar to the next with the line that names its pieces between them. */
+    private static final int BAR_H = 11;
+    private static final int BAR_STEP = 24;
     private static final int CARET_TICKS = 10;
+    private static final int FIELD_STEP = 16;
     private static final long MB_PER_GB = 1_024L;
     /* What each system's welcome asks of the machine's memory, which its installer checks and only warns about. */
     private static final int NIXOS_MEMORY_MB = 2_048;
@@ -155,7 +182,10 @@ final class InstallerCalamares implements IOwnInstallerPage {
             "Deletes everything on the disk and puts %s on all of it.");
     private static final TextKey ALONGSIDE = TextKey.of("jsc.installer.calamares.alongside", "Install alongside");
     private static final TextKey ALONGSIDE_SUB = TextKey.of("jsc.installer.calamares.alongside_sub",
-            "Shrinks the partition of %s and puts %s in the room freed.");
+            "Keeps %s as it is and puts %s in the room the disk has left.");
+    private static final TextKey DESKTOP_OWN = TextKey.of("jsc.installer.calamares.desktop_own",
+            "%s, which the system comes with");
+    private static final TextKey FREE = TextKey.of("jsc.installer.calamares.free", "free");
     private static final TextKey CURRENT = TextKey.of("jsc.installer.calamares.current", "Current:");
     private static final TextKey AFTER = TextKey.of("jsc.installer.calamares.after", "After:");
     private static final TextKey SUMMARY_NIXOS = TextKey.of("jsc.installer.calamares.summary_nixos",
@@ -206,11 +236,14 @@ final class InstallerCalamares implements IOwnInstallerPage {
     public void accept(final InstallerFlow given, final boolean samePage) {
         this.flow = given;
         this.brand = Brand.of(given.style());
+        // Asked of the plan once for each state of the disks, not at every frame.
+        this.beside = besideIn(given);
         if (samePage) {
+            this.alongside = this.alongside && this.beside >= 0;
             return;
         }
-        this.typing = given.computerName();
-        this.alongside = this.besideIndex() >= 0;
+        this.typing.set(given.computerName());
+        this.alongside = this.beside >= 0;
         this.eraseIndex = Math.max(0, given.disks().indexOf(given.target()));
     }
 
@@ -246,9 +279,8 @@ final class InstallerCalamares implements IOwnInstallerPage {
     }
 
     @Override
-    public boolean key(final int key) {
-        if (key == GLFW.GLFW_KEY_BACKSPACE && this.flow.page() == InstallerPage.NAME && !this.typing.isEmpty()) {
-            this.typing = this.typing.substring(0, this.typing.length() - 1);
+    public boolean key(final int key, final int modifiers) {
+        if (this.flow.page() == InstallerPage.NAME && this.typing.press(key, modifiers)) {
             return true;
         }
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
@@ -264,12 +296,15 @@ final class InstallerCalamares implements IOwnInstallerPage {
 
     @Override
     public boolean typed(final char letter) {
-        if (this.flow.page() == InstallerPage.NAME && letter >= ' ' && letter != 127
-                && this.typing.length() < InstallerFlow.MOST_NAME_LETTERS) {
-            this.typing += letter;
-            return true;
-        }
-        return false;
+        return this.flow.page() == InstallerPage.NAME && this.typing.type(letter);
+    }
+
+    @Override
+    public void shares(final String page, final SharedFields fields) {
+        fields.text(page + "name", this.typing::text, this.typing::follow)
+                .on(page + "alongside", () -> this.alongside, to -> this.alongside = to && this.beside >= 0)
+                .number(page + "disk", () -> this.eraseIndex, to -> this.eraseIndex = Math.max(0, to))
+                .on(page + "restart", () -> this.restart, to -> this.restart = to);
     }
 
     @Override
@@ -285,7 +320,7 @@ final class InstallerCalamares implements IOwnInstallerPage {
 
     /* The live desktop behind the window: as the monitor's face last drew it, or the desktop's wallpaper. */
     private void desktop(final GuiGraphics g, final int x, final int y) {
-        final OffscreenDesktop desktop = MonitorPainter.desktopOf(this.monitor);
+        final OffscreenDesktop desktop = MonitorPainter.liveDesktopOf(this.monitor, this.flow.systemId());
         final Minecraft mc = Minecraft.getInstance();
         if (desktop != null && mc.screen != null) {
             desktop.paint(g, mc.screen.width, mc.screen.height, Integer.MIN_VALUE / 2, Integer.MIN_VALUE / 2, 0.0F);
@@ -356,10 +391,11 @@ final class InstallerCalamares implements IOwnInstallerPage {
         Draw.textScaled(g, font, this.heading(), x, y, c.ink(), 1.0F);
         int ty = y + 16;
         final String player = Minecraft.getInstance().getUser().getName();
-        ty = this.field(g, font, c, x, ty, w, GameText.resolve(NAME_YOURS.text()), player, false, blink);
-        ty = this.field(g, font, c, x, ty, w, GameText.resolve(NAME_LOGIN.text()),
-                player.toLowerCase(Locale.ROOT), false, blink);
-        ty = this.field(g, font, c, x, ty, w, GameText.resolve(NAME_COMPUTER.text()), this.typing, true, blink);
+        ty = this.field(g, font, c, x, ty, w, NAME_YOURS, player);
+        ty = this.field(g, font, c, x, ty, w, NAME_LOGIN, player.toLowerCase(Locale.ROOT));
+        final int fieldY = this.fieldAt(g, font, c, x, ty, w, NAME_COMPUTER, true);
+        this.typing.draw(g, font, x + 3, fieldY + 3, w - 6, TextWall.SCALE, c.ink(), blink / CARET_TICKS % 2 == 0);
+        ty = fieldY + FIELD_STEP;
         TextWall.paragraph(g, font, GameText.resolve(NAME_NOTE.text()), x, ty - 2, w, c.dim());
         this.buttons(g, font, c, x + w, y + h - BUTTON_H, new Button(BACK, false, this::back),
                 new Button(NEXT, true, this::named));
@@ -375,8 +411,11 @@ final class InstallerCalamares implements IOwnInstallerPage {
         } else {
             TextWall.draw(g, font, GameText.resolve(DESKTOP_PICK.text()), x, y + 16, c.ink());
             int ty = y + 30;
-            ty = this.radio(g, font, c, x, ty, w, this.flow.desktopIndex() < 0, GameText.resolve(DESKTOP_NONE.text()),
-                    "", () -> this.act(InstallerActionPayload.ACTION_DESKTOP, -1));
+            // The desktop its medium lays down is named: "only what it comes with" hid that one was chosen already.
+            final String own = this.ownDesktop();
+            ty = this.radio(g, font, c, x, ty, w, this.flow.desktopIndex() < 0, GameText.resolve(own.isEmpty()
+                    ? DESKTOP_NONE.text() : DESKTOP_OWN.with(own)), "",
+                    () -> this.act(InstallerActionPayload.ACTION_DESKTOP, -1));
             for (int i = 0; i < desktops.size(); i++) {
                 final int index = i;
                 final InstallerFlow.Desktop desktop = desktops.get(i);
@@ -405,20 +444,27 @@ final class InstallerCalamares implements IOwnInstallerPage {
             ty += TextWall.ROW + 6;
         }
         final int beside = this.besideIndex();
+        final InstallerFlow.Disk held = this.diskWithSystem();
         if (beside >= 0) {
             final String other = this.flow.disks().get(beside).holds();
             ty = this.radio(g, font, c, x, ty, w, this.alongside, GameText.resolve(ALONGSIDE.text()),
                     GameText.resolve(ALONGSIDE_SUB.with(other, this.flow.systemName())), () -> this.alongside = true);
+        } else if (held != null) {
+            // Another system is there and cannot be kept: the choice is shown switched off, with the plan's reason.
+            final InstallPlan.Problem problem = InstallPlan.keeping(this.flow, held).problem();
+            ty = this.refused(g, font, c, x, ty, w, GameText.resolve(ALONGSIDE.text()), problem == null ? ""
+                    : GameText.resolve(InstallPlan.reason(problem, this.flow.systemName())));
         }
         ty = this.radio(g, font, c, x, ty, w, !this.alongside, GameText.resolve(ERASE.text()),
                 GameText.resolve(ERASE_SUB.with(this.flow.systemName())), () -> this.alongside = false);
         if (disk != null) {
             ty += 4;
             TextWall.draw(g, font, GameText.resolve(CURRENT.text()), x, ty + 2, c.dim());
-            this.bar(g, c, x + 34, ty, w - 34, disk, false);
-            ty += 16;
+            this.readBars(disk, c);
+            this.bar(g, font, c, x + 34, ty, w - 34, this.barNow);
+            ty += BAR_STEP;
             TextWall.draw(g, font, GameText.resolve(AFTER.text()), x, ty + 2, c.dim());
-            this.bar(g, c, x + 34, ty, w - 34, disk, true);
+            this.bar(g, font, c, x + 34, ty, w - 34, this.barAfter);
         }
         this.buttons(g, font, c, x + w, y + h - BUTTON_H, new Button(BACK, false, this::back),
                 new Button(NEXT, true, this::choosePartitions));
@@ -433,7 +479,7 @@ final class InstallerCalamares implements IOwnInstallerPage {
             final int ty = TextWall.paragraph(g, font, GameText.resolve(SUMMARY_NIXOS.text()), x, y + 14, w, c.dim())
                     + 3;
             g.fill(x, ty, x + w, y + h - BUTTON_H - 4, c.code());
-            this.configuration(g, font, c, x + 5, ty + 4, player);
+            this.configuration(g, font, c, x + 5, ty + 4, NixMachine.ACCOUNT);
         } else {
             int ty = TextWall.paragraph(g, font, GameText.resolve(SUMMARY_CACHYOS.text()), x, y + 14, w, c.dim())
                     + 4;
@@ -444,9 +490,11 @@ final class InstallerCalamares implements IOwnInstallerPage {
             ty = this.row(g, font, c, x, ty, SUM_PARTITIONS, this.alongside && besideDisk != null
                     ? GameText.resolve(SUM_BESIDE.with(besideDisk.holds(), besideDisk.label()))
                     : GameText.resolve(SUM_ERASE.with(label)));
-            ty = this.row(g, font, c, x, ty, SUM_BOOTLOADER, "systemd-boot");
-            ty = this.row(g, font, c, x, ty, SUM_DESKTOP, this.desktopName().isEmpty()
-                    ? GameText.resolve(SUM_OWN_DESKTOP) : this.desktopName());
+            // The manager the machine really starts through afterwards: beside another Linux, the one they share.
+            ty = this.row(g, font, c, x, ty, SUM_BOOTLOADER, this.bootloader());
+            final String own = this.ownDesktop();
+            ty = this.row(g, font, c, x, ty, SUM_DESKTOP, !this.desktopName().isEmpty() ? this.desktopName()
+                    : own.isEmpty() ? GameText.resolve(SUM_OWN_DESKTOP) : own);
             ty = this.row(g, font, c, x, ty, SUM_PACKAGES, this.machine.get().level());
             ty = this.row(g, font, c, x, ty, SUM_USER, player);
             this.row(g, font, c, x, ty, SUM_COMPUTER, this.flow.computerName());
@@ -527,14 +575,20 @@ final class InstallerCalamares implements IOwnInstallerPage {
 
     /* A label over its field; answers the row under it. */
     private int field(final GuiGraphics g, final Font font, final Colours c, final int x, final int y, final int w,
-                      final String label, final String value, final boolean editable, final int blink) {
-        TextWall.draw(g, font, label, x, y, c.ink());
+                      final TextKey label, final String value) {
+        final int fy = this.fieldAt(g, font, c, x, y, w, label, false);
+        TextWall.draw(g, font, value, x + 3, fy + 3, c.dim());
+        return fy + FIELD_STEP;
+    }
+
+    /* A label and the box under it, empty; answers the box's top. */
+    private int fieldAt(final GuiGraphics g, final Font font, final Colours c, final int x, final int y, final int w,
+                        final TextKey label, final boolean editable) {
+        TextWall.draw(g, font, GameText.resolve(label.text()), x, y, c.ink());
         final int fy = y + TextWall.ROW + 1;
         g.fill(x, fy, x + w, fy + 11, editable ? c.accent() : c.edge());
         g.fill(x + 1, fy + 1, x + w - 1, fy + 10, editable ? c.window() : c.face());
-        final boolean caret = editable && (blink / CARET_TICKS) % 2 == 0;
-        TextWall.draw(g, font, value + (caret ? "_" : ""), x + 3, fy + 3, editable ? c.ink() : c.dim());
-        return fy + 16;
+        return fy;
     }
 
     /* A radio choice with its line beside or under it; answers the next free row. */
@@ -559,26 +613,116 @@ final class InstallerCalamares implements IOwnInstallerPage {
         return y + TextWall.ROW + 3;
     }
 
+    /* A choice the installer cannot offer: drawn switched off, nothing to click, with why under it. */
+    private int refused(final GuiGraphics g, final Font font, final Colours c, final int x, final int y, final int w,
+                        final String head, final String why) {
+        Draw.outline(g, x, y, 7, 7, c.edge());
+        TextWall.draw(g, font, head, x + 11, y, c.edge());
+        return why.isEmpty() ? y + TextWall.ROW + 3
+                : TextWall.paragraph(g, font, why, x + 11, y + TextWall.ROW + 1, w - 11, c.dim()) + 4;
+    }
+
     /*
-     * The disk as a bar: what its partitions hold and what is free now, or after: the whole of it this system's on
-     * an erase, the other system's partition left as it shrinks to beside.
+     * The disk as a bar, each partition and free stretch a piece of it as wide as its share of the disk, and under
+     * it what each piece is and how big: the systems are told from one another, and from the room that is free.
      */
-    private void bar(final GuiGraphics g, final Colours c, final int x, final int y, final int w,
-                     final InstallerFlow.Disk disk, final boolean after) {
-        g.fill(x, y, x + w, y + 11, c.edge());
+    private void bar(final GuiGraphics g, final Font font, final Colours c, final int x, final int y, final int w,
+                     final Bar bar) {
+        g.fill(x, y, x + w, y + BAR_H, c.edge());
         final int inner = w - 2;
-        if (after && !this.alongside) {
-            g.fill(x + 1, y + 1, x + 1 + inner, y + 10, c.accent());
+        for (final Segment piece : bar.pieces()) {
+            final int from = (int) (inner * piece.startMb() / bar.sizeMb());
+            final int end = (int) (inner * (piece.startMb() + piece.sizeMb()) / bar.sizeMb());
+            // A pixel of the edge is left between two pieces, so two partitions never read as one.
+            final int to = Math.max(from + 1, Math.min(inner, end) - 1);
+            g.fill(x + 1 + from, y + 1, x + 1 + to, y + BAR_H - 1, piece.colour());
+        }
+        TextWall.draw(g, font, TextWall.clip(font, bar.legend(), w), x, y + BAR_H + 2, c.dim());
+    }
+
+    /* Reads the two bars of {@code disk} again when the installer, the disk or the choice changed since they were. */
+    private void readBars(final InstallerFlow.Disk disk, final Colours c) {
+        if (this.barFlow == this.flow && this.barSlot == disk.slot() && this.barAlongside == this.alongside) {
             return;
         }
-        final long size = Math.max(1L, disk.sizeMb());
-        final int used = (int) (inner * (size - disk.freeMb()) / size);
-        g.fill(x + 1, y + 1, x + 1 + used, y + 10, c.dim());
-        g.fill(x + 1 + used, y + 1, x + 1 + inner, y + 10, c.face());
-        if (after) {
-            final int mine = (int) Math.min(inner - used, inner * (long) this.flow.footprintMb() / size);
-            g.fill(x + 1 + inner - mine, y + 1, x + 1 + inner, y + 10, c.accent());
+        this.barFlow = this.flow;
+        this.barSlot = disk.slot();
+        this.barAlongside = this.alongside;
+        this.barNow = barOf(this.segments(disk, null, c));
+        final InstallPlan.Plan plan = this.alongside ? InstallPlan.keeping(this.flow, disk)
+                : InstallPlan.erasing(this.flow, disk);
+        this.barAfter = barOf(this.segments(disk, plan.ok() ? plan : null, c));
+    }
+
+    /* A bar of those pieces: how much disk they cover, and the line under it that names each with its size. */
+    private static Bar barOf(final List<Segment> pieces) {
+        long size = 1L;
+        final StringBuilder legend = new StringBuilder();
+        for (final Segment piece : pieces) {
+            size = Math.max(size, piece.startMb() + piece.sizeMb());
+            if (legend.length() > 0) {
+                legend.append(", ");
+            }
+            legend.append(piece.name()).append(' ').append(gigabytes(piece.sizeMb()));
         }
+        return new Bar(List.copyOf(pieces), size, legend.toString());
+    }
+
+    /*
+     * The pieces of {@code disk}: as it stands, or as {@code plan} leaves it, where the system's own partition is in
+     * the system's colour and what was made with it (the EFI partition, the swap) is named for what it is.
+     */
+    private List<Segment> segments(final InstallerFlow.Disk disk, @Nullable final InstallPlan.Plan plan,
+                                   final Colours c) {
+        final List<Segment> pieces = new ArrayList<>();
+        final String free = GameText.resolve(FREE.text());
+        if (plan == null || plan.layout() == null) {
+            for (final DiskSpot spot : disk.spots()) {
+                pieces.add(spot.isFree() ? new Segment(spot.startMb(), spot.sizeMb(), free, c.face())
+                        : new Segment(spot.startMb(), spot.sizeMb(), nameOf(spot.holds(), spot.fileSystem(),
+                                spot.role()), spot.hasSystem() ? c.dim() : c.side()));
+            }
+            return pieces;
+        }
+        for (final PartitionEntry partition : plan.layout().partitions()) {
+            if (partition.number() == plan.systemPartition()) {
+                pieces.add(new Segment(partition.startMb(), partition.sizeMb(), this.flow.systemName(), c.accent()));
+                continue;
+            }
+            // A partition the plan made holds nothing of what stood at its number before.
+            final DiskSpot was = plan.wholeDisk() || plan.made().contains(partition.number()) ? null
+                    : spotNumbered(disk, partition.number());
+            final String holds = was == null ? "" : was.holds();
+            pieces.add(new Segment(partition.startMb(), partition.sizeMb(),
+                    nameOf(holds, partition.fs(), partition.role()), holds.isEmpty() ? c.side() : c.dim()));
+        }
+        for (final DiskLayout.FreeSpace gap : plan.layout().free()) {
+            pieces.add(new Segment(gap.startMb(), gap.sizeMb(), free, c.face()));
+        }
+        pieces.sort(Comparator.comparingLong(Segment::startMb));
+        return pieces;
+    }
+
+    /* The partition of {@code disk} with that number, or null when it has none. */
+    @Nullable
+    private static DiskSpot spotNumbered(final InstallerFlow.Disk disk, final int number) {
+        for (final DiskSpot spot : disk.spots()) {
+            if (!spot.isFree() && spot.number() == number) {
+                return spot;
+            }
+        }
+        return null;
+    }
+
+    /* What a partition is called under its bar: the system on it, else what it is for, else its file system. */
+    private static String nameOf(final String holds, @Nullable final FileSystemType fs, final PartitionRole role) {
+        if (!holds.isEmpty()) {
+            return holds;
+        }
+        if (role == PartitionRole.EFI) {
+            return "EFI";
+        }
+        return fs == null ? "-" : fs.displayName();
     }
 
     /* Buttons laid right to left from {@code right}: a null action is drawn greyed and does nothing. */
@@ -632,10 +776,10 @@ final class InstallerCalamares implements IOwnInstallerPage {
     }
 
     private void named() {
-        if (this.typing.isBlank()) {
+        if (this.typing.text().isBlank()) {
             return;
         }
-        this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing.trim()));
+        this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing.text().trim()));
         this.next();
     }
 
@@ -682,21 +826,70 @@ final class InstallerCalamares implements IOwnInstallerPage {
 
     /* The first disk that holds another system with room beside it for this one, or -1 when none does. */
     private int besideIndex() {
-        for (int i = 0; i < this.flow.disks().size(); i++) {
-            final InstallerFlow.Disk disk = this.flow.disks().get(i);
-            if (disk.hasSystem() && disk.freeMb() >= this.flow.footprintMb()) {
+        return this.beside;
+    }
+
+    /*
+     * The first disk of {@code flow} that holds another system and where the installer finds room for this one with
+     * nothing erased, or -1. It is the installer's own plan that is asked: megabytes free inside the other system's
+     * partition are no room for a system, and offering them left a Next that did nothing.
+     */
+    private static int besideIn(final InstallerFlow flow) {
+        for (int i = 0; i < flow.disks().size(); i++) {
+            final InstallerFlow.Disk disk = flow.disks().get(i);
+            if (disk.hasSystem() && InstallPlan.keeping(flow, disk).ok()) {
                 return i;
             }
         }
         return -1;
     }
 
+    /* The first disk that holds another system, with room beside it or not; null when no disk holds one. */
+    @Nullable
+    private InstallerFlow.Disk diskWithSystem() {
+        for (final InstallerFlow.Disk disk : this.flow.disks()) {
+            if (disk.hasSystem()) {
+                return disk;
+            }
+        }
+        return null;
+    }
+
+    /* The desktop the system's own medium lays down with it, by its name, or empty when it brings none. */
+    private String ownDesktop() {
+        final ResourceLocation id = ResourceLocation.tryParse(this.flow.systemId());
+        final OsDef system = id == null ? null : OsRegistry.getOs(id);
+        if (system == null) {
+            return "";
+        }
+        for (final ResourceLocation shipped : system.packages()) {
+            final DesktopEnvironmentDef desktop = OsRegistry.getDesktop(shipped);
+            if (desktop != null) {
+                return desktop.displayName();
+            }
+        }
+        return "";
+    }
+
+    /* The boot manager the system brings, by the name it goes by: what the machine will really start through. */
+    private String bootloader() {
+        final ResourceLocation id = ResourceLocation.tryParse(this.flow.systemId());
+        final OsDef system = id == null ? null : OsRegistry.getOs(id);
+        return system == null ? "" : BootManager.of(system).shortName();
+    }
+
     private String heading() {
         return GameText.resolve(this.flow.style().heading(this.flow.page(), this.flow.systemName()));
     }
 
-    /* A size as a disk is sold: a terabyte and up in terabytes, a whole number of them written whole. */
+    /*
+     * A size as a disk is sold: a terabyte and up in terabytes, a whole number of them written whole, and what is less
+     * than a tenth of a gigabyte in megabytes, for a small desktop not to read as nothing.
+     */
     private static String gigabytes(final long mb) {
+        if (mb > 0 && mb < MB_PER_GB / 10) {
+            return mb + " MB";
+        }
         final double gb = mb / (double) MB_PER_GB;
         if (gb < MB_PER_GB) {
             return String.format(Locale.ROOT, "%.1f GB", gb);
@@ -797,6 +990,16 @@ final class InstallerCalamares implements IOwnInstallerPage {
 
     /** Something drawn that a click lands on, and what it does; the primary one is what Enter presses. */
     private record Hit(int x, int y, int w, int h, boolean primary, Runnable action) {
+    }
+
+    /** A piece of a disk's bar: where it starts, how big it is, what it is called and the colour it is drawn in. */
+    private record Segment(long startMb, long sizeMb, String name, int colour) {
+    }
+
+    /** A disk's bar: its pieces in the order they lie, the megabytes they cover, and the line that names them. */
+    private record Bar(List<Segment> pieces, long sizeMb, String legend) {
+
+        static final Bar EMPTY = new Bar(List.of(), 1L, "");
     }
 
     /** A button: its word, whether it is the page's own, and what it does; a null action greys it out. */

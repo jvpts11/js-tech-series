@@ -108,8 +108,8 @@ public final class SubframeRoleGameTests {
                             "who took it over");
                     helper.assertTrue(logged(helper, network[0], EventLevel.INFO, "Engine stays Midsoft IQL Server"),
                             "that the engine stays");
-                    helper.assertTrue(logged(helper, network[0], EventLevel.INFO, "of its Operations DISCARDED"),
-                            "and what was lost");
+                    helper.assertTrue(logged(helper, network[0], EventLevel.INFO, "None of its Operations was lost"),
+                            "and that nothing was lost");
                 })
                 .thenSucceed();
     }

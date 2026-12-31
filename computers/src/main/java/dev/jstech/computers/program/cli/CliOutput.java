@@ -26,6 +26,8 @@ public final class CliOutput {
 
     /** The tool this command left running in front of the terminal, if it left one. */
     private ITtyProcess started;
+    /** What it ended with: 0 when it worked, or whatever it said it failed with. */
+    private int status;
 
     public CliOutput() {
         this(52);
@@ -57,6 +59,35 @@ public final class CliOutput {
     @Nullable
     public ITtyProcess started() {
         return this.started;
+    }
+
+    /**
+     * Whether all of what the command had to say is here, for a pipe or a file, which has no terminal to hold. A build
+     * is ended here and now, whatever time it had left, and what it says comes after the rest; any other tool does its
+     * work while it holds the terminal and has nothing to hand along.
+     */
+    public boolean settled() {
+        if (this.started instanceof SigmaBuildRun<?> build) {
+            this.started = null;
+            build.doneNow().forEach(this::line);
+        }
+        return this.started == null;
+    }
+
+    /**
+     * Says the command did not do what it was for, with nothing to complain of: a search that found nothing, a test
+     * that came out false. A command that prints an error has said so already. It is what {@code &&} and {@code ||}
+     * ask on the same line, and what {@code $?} says on the next.
+     *
+     * @param with what it ends with, 0 for one that worked after all
+     */
+    public void fail(final int with) {
+        this.status = with;
+    }
+
+    /** What it ended with, as {@link #fail} set it: 0 unless it said otherwise. */
+    public int status() {
+        return this.status;
     }
 
     /** A line of words that are data: a name, a path, a number, what was typed, a file's contents. */

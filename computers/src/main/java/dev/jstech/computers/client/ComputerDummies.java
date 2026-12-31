@@ -83,12 +83,17 @@ final class ComputerDummies {
             entity.toggleSidePanel();
         }
         final ItemStackHandler hardware = entity.getHardware();
+        boolean changed = false;
         for (int slot = 0; slot < hardware.getSlots(); slot++) {
             final ItemStack wanted = slot < parts.getSlots() && seated.test(slot) ? parts.getStackInSlot(slot)
                     : ItemStack.EMPTY;
             if (!ItemStack.matches(hardware.getStackInSlot(slot), wanted)) {
                 hardware.setStackInSlot(slot, wanted.copy());
+                changed = true;
             }
+        }
+        if (changed) {
+            entity.showOwnParts();
         }
         return entity;
     }

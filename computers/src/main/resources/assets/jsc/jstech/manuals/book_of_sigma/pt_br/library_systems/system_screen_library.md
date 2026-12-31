@@ -52,7 +52,7 @@ Table: Membros de Input
 | --- | --- |
 | `Input.Focus(process)` | Entrega para esse programa o que for digitado, uma linha por vez. Para pegar de volta, use Processes.Current. |
 | `InputEvent.Kind` | key, char, move ou click, ou seja, tecla, letra, movimento ou clique. |
-| `InputEvent.Key, InputEvent.Char` | O código da tecla apertada, em um key, e a letra digitada, em um char. |
+| `InputEvent.Key, InputEvent.Char` | O código da tecla apertada, em um key, e a letra digitada, em um char. Compare o código com os nomes de Keys. |
 | `InputEvent.X, InputEvent.Y, InputEvent.Button` | Onde o mouse está, em colunas e linhas, e o botão do clique: 0 é o esquerdo, 1 é o direito. |
 
 A tela de texto só aparece quando o shell do sistema é own e ele não abriu um desktop. Um sistema sem o driver text não tem tela, então o que ele escreve se perde.
@@ -63,6 +63,45 @@ Estas linhas, no OnInput de um sistema, escrevem na tela o que a pessoa digita:
 if (e.Kind == "char") {
     Screen.Colours("lightgreen", "black");
     Screen.Write(e.Char);
+}
+```
+
+Uma tecla que escreve uma letra manda dois eventos: um key, com o código dela, e um char, com a letra. Enter, Backspace e as setas não escrevem nada, então só mandam o key. O Keys dá nome aos códigos delas, a partir da versão 3 do Sigma#:
+
+Table: As teclas e os códigos delas
+
+| Nome | Código |
+| --- | --- |
+| `Keys.Space, Keys.Escape` | 32 e 256. |
+| `Keys.Enter, Keys.Tab, Keys.Backspace` | 257, 258 e 259. |
+| `Keys.Insert, Keys.Delete` | 260 e 261. |
+| `Keys.Right, Keys.Left, Keys.Down, Keys.Up` | De 262 a 265, nessa ordem. |
+| `Keys.PageUp, Keys.PageDown, Keys.Home, Keys.End` | De 266 a 269, nessa ordem. |
+| `Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5, Keys.F6` | De 290 a 295, nessa ordem. |
+| `Keys.F7, Keys.F8, Keys.F9, Keys.F10, Keys.F11, Keys.F12` | De 296 a 301, nessa ordem. |
+
+Com elas um sistema lê uma linha inteira. Este mostra na última linha da tela o que a pessoa digita, apaga a última letra no Backspace, e responde no Enter:
+
+```sgs Prompt.sgs
+string line = "";
+
+public void OnInput(InputEvent e) {
+    if (e.Kind == "char") {
+        line = line + e.Char;
+    } else if (e.Kind == "key" && e.Key == Keys.Backspace && line.Length > 0) {
+        line = line.Substring(0, line.Length - 1);
+    } else if (e.Kind == "key" && e.Key == Keys.Enter) {
+        Screen.Cursor(0, 0);
+        Screen.WriteLine("You wrote " + line + ".");
+        line = "";
+    }
+    Show();
+}
+
+void Show() {
+    Screen.Cursor(0, Screen.Rows - 1);
+    Screen.Write("> " + line + " ");
+    Screen.Cursor(line.Length + 2, Screen.Rows - 1);
 }
 ```
 

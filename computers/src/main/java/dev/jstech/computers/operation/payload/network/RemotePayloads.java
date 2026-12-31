@@ -7,11 +7,9 @@
  */
 package dev.jstech.computers.operation.payload.network;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.RemoteBar;
 import dev.jstech.computers.client.os.SettingsApp;
-import dev.jstech.computers.client.os.SystemPropertiesApp;
 import dev.jstech.computers.client.os.TeamPeekerApp;
 import dev.jstech.computers.client.os.web.ControllerPage;
 import dev.jstech.computers.host.Hosts;
@@ -110,7 +108,7 @@ public final class RemotePayloads {
     /* How the server behind a controller stands, for the browser that asked. */
     private static void controller(final IHostAddress host, final String name, final ServerPlayer player,
                                    final ServerLevel level) {
-        if (!(Hosts.at(level, host) instanceof AbstractComputerBlockEntity from)) {
+        if (!(Hosts.at(level, host) instanceof IOsHost from)) {
             return;
         }
         final Optional<ServerControllers.Found> found = ServerControllers.find(level, from, name);
@@ -121,13 +119,14 @@ public final class RemotePayloads {
         final ServerControllers.State state = ServerControllers.stateOf(level, found.get());
         PacketDistributor.sendToPlayer(player, new RemotePayload.ControllerState(host, name, true, state.name(),
                 state.hostname(), state.mgmt(), state.address(), state.powered(), state.running(), state.os(),
-                state.cpus(), state.cpuMhz(), state.ramMb(), state.disks()));
+                state.cpus(), state.cpuMhz(), state.ramMb(), state.disks(), state.screen(), state.started(),
+                state.readings()));
     }
 
     /* A controller's button: the server powered on, off or reset, and how it stands then. */
     private static void controllerAct(final RemotePayload.ControllerAct payload, final ServerPlayer player,
                                       final ServerLevel level) {
-        if (Hosts.at(level, payload.host()) instanceof AbstractComputerBlockEntity from) {
+        if (Hosts.at(level, payload.host()) instanceof IOsHost from) {
             ServerControllers.find(level, from, payload.name()).ifPresent(found -> ServerControllers.act(found,
                     ServerControllers.Action.byId(payload.action())));
         }
@@ -137,7 +136,7 @@ public final class RemotePayloads {
     /* TeamPeeker's own view of its computer: the names partners pick it by, its code, its licence, its network. */
     private static void peekCode(final RemotePayload.PeekCodeAsk payload, final ServerPlayer player,
                                  final ServerLevel level) {
-        if (!(Hosts.at(level, payload.host()) instanceof AbstractComputerBlockEntity machine)
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost machine)
                 || !(machine instanceof IComputerTerminalHost terminal) || machine.networkUuid() == null) {
             return;
         }
@@ -154,7 +153,7 @@ public final class RemotePayloads {
 
     /* A peek at a partner: refused, a File transfer to show, or the partner's desktop for a window. */
     private static void peek(final RemotePayload.Peek payload, final ServerPlayer player, final ServerLevel level) {
-        if (!(Hosts.at(level, payload.host()) instanceof AbstractComputerBlockEntity local)) {
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost local)) {
             return;
         }
         final RemoteConnect.Outcome outcome = RemoteConnect.peek(level, player, local, payload.partner(),
@@ -184,7 +183,7 @@ public final class RemotePayloads {
     /* A licence file loaded into TeamPeeker: what it says, or why it did not load. */
     private static void loadLicence(final RemotePayload.LoadLicence payload, final ServerPlayer player,
                                     final ServerLevel level) {
-        if (!(Hosts.at(level, payload.host()) instanceof AbstractComputerBlockEntity machine)) {
+        if (!(Hosts.at(level, payload.host()) instanceof IOsHost machine)) {
             return;
         }
         final TeamPeeker.Loaded loaded = TeamPeeker.load(level, machine, payload.path());
@@ -195,9 +194,8 @@ public final class RemotePayloads {
                         licence.valid(), Text.EMPTY));
     }
 
-    /* On the client: the Remote tab and Settings' Users page both show it. */
+    /* On the client: System Properties' Remote tab and Settings' users both show it. */
     private static void accessTold(final RemotePayload.Access payload, final Player player) {
-        SystemPropertiesApp.acceptRemote(payload);
         SettingsApp.acceptAccess(payload);
     }
 
@@ -233,13 +231,13 @@ public final class RemotePayloads {
 
     private static void targets(final RemotePayload.TargetsAsk payload, final ServerPlayer player,
                                 final ServerLevel level) {
-        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity local)) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost local)) {
             return;
         }
         final List<RemotePayload.Target> out = new ArrayList<>();
         for (final RemoteTargets.Target target : RemoteTargets.of(level, local)) {
             out.add(new RemotePayload.Target(target.name(), target.fullName(), target.address(), target.federated(),
-                    target.recent(), target.number()));
+                    target.recent(), target.number(), target.waits()));
         }
         PacketDistributor.sendToPlayer(player, new RemotePayload.Targets(payload.hostPos(),
                 local instanceof IComputerTerminalHost terminal ? terminal.hostname() : "", out));
@@ -247,7 +245,7 @@ public final class RemotePayloads {
 
     private static void connect(final RemotePayload.Connect payload, final ServerPlayer player,
                                 final ServerLevel level) {
-        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity local)
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost local)
                 || !(player.containerMenu instanceof DesktopMenu menu)) {
             return;
         }

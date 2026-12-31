@@ -76,7 +76,8 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
     public List<String> consoleLines(final int ticksDone) {
         final double done = through(ticksDone);
         return switch (this.look) {
-            case LINUX -> shown(linux(), done, 0);
+            case LINUX -> shown(linux("sda1"), done, 0);
+            case LINUX_NVME -> shown(linux("nvme0n1p1"), done, 0);
             case FREEBSD -> shown(freeBsd(done), done, 5);
             case OPENBSD -> shown(openBsd(done, "wd0a"), done, 5);
             case OPENBSD_SD -> shown(openBsd(done, "sd0a"), done, 5);
@@ -99,7 +100,7 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
      */
     public int files() {
         return this.kinds + switch (this.look) {
-            case LINUX -> EXT_RESERVED_INODES;
+            case LINUX, LINUX_NVME -> EXT_RESERVED_INODES;
             case FREEBSD, OPENBSD, OPENBSD_SD, NETBSD, SOLARIX, PK_UX -> UFS_SYSTEM_FILES;
             case UNIX -> SYSTEM_V_SYSTEM_FILES;
             default -> NTFS_SYSTEM_FILES;
@@ -107,15 +108,15 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
     }
 
     /* The journal replayed: the kernel finds it, systemd checks the root, and the root comes back clean. */
-    private List<String> linux() {
+    private List<String> linux(final String root) {
         final String fs = this.type.displayName().toUpperCase(Locale.ROOT);
         final long blocks = this.capacityMb * EXT_BLOCKS_A_MB;
         final long inodes = Math.max(files(), blocks / EXT_BLOCKS_AN_INODE);
-        return List.of("[    1.802201] " + fs + "-fs (sda1): INFO: recovery required on readonly filesystem",
-                "Starting File System Check on /dev/sda1...", "/dev/sda1: recovering journal",
-                "/dev/sda1: clean, " + files() + "/" + inodes + " files, "
+        return List.of("[    1.802201] " + fs + "-fs (" + root + "): INFO: recovery required on readonly filesystem",
+                "Starting File System Check on /dev/" + root + "...", "/dev/" + root + ": recovering journal",
+                "/dev/" + root + ": clean, " + files() + "/" + inodes + " files, "
                         + this.usedMb * EXT_BLOCKS_A_MB + "/" + blocks + " blocks",
-                "[  OK  ] Finished File System Check on /dev/sda1.");
+                "[  OK  ] Finished File System Check on /dev/" + root + ".");
     }
 
     /* UFS read from end to end: the five phases, and what it found at the end of them. */
@@ -242,8 +243,10 @@ public record DiskCheck(Look look, FileSystemType type, long usedMb, long capaci
         FRAMES_10("frames_10"),
         /** Frames 11's line under its mark. */
         FRAMES_11("frames_11"),
-        /** fsck on the Linux console. */
+        /** fsck on the Linux console, its root on a disk on a cable ({@code sda1}). */
         LINUX("linux"),
+        /** The same, its root on an NVMe disk ({@code nvme0n1p1}). */
+        LINUX_NVME("linux_nvme"),
         /** fsck on FreeBSD's console. */
         FREEBSD("freebsd"),
         /** fsck on OpenBSD's console, its root on an IDE disk ({@code wd0}). */

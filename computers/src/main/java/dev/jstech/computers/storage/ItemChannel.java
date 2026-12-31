@@ -59,7 +59,7 @@ public record ItemChannel(IItemHandler items) implements IDataChannel {
         long extracted = 0L;
         for (int slot = 0; slot < items.getSlots() && extracted < amount; slot++) {
             final ItemStack inSlot = items.getStackInSlot(slot);
-            if (inSlot.isEmpty() || !ItemStack.isSameItemSameComponents(inSlot, key.stack(1))) {
+            if (!key.names(inSlot)) {
                 continue;
             }
             extracted += items.extractItem(slot, (int) Math.min(amount - extracted, Integer.MAX_VALUE), simulate)
@@ -76,7 +76,7 @@ public record ItemChannel(IItemHandler items) implements IDataChannel {
         long total = 0L;
         for (int slot = 0; slot < items.getSlots(); slot++) {
             final ItemStack inSlot = items.getStackInSlot(slot);
-            if (ItemStack.isSameItemSameComponents(inSlot, key.stack(1))) {
+            if (key.names(inSlot)) {
                 total += inSlot.getCount();
             }
         }
@@ -100,7 +100,7 @@ public record ItemChannel(IItemHandler items) implements IDataChannel {
         long total = 0L;
         for (int slot = 0; key.isItem() && slot < items.getSlots(); slot++) {
             final ItemStack inSlot = items.getStackInSlot(slot);
-            if (ItemStack.isSameItemSameComponents(inSlot, key.stack(1)) && letsGo(slot)) {
+            if (key.names(inSlot) && letsGo(slot)) {
                 total += inSlot.getCount();
             }
         }

@@ -61,10 +61,13 @@ public final class FadeLayer {
             return;
         }
         final RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        // What this one is laid over: the window, or the layer of the thing it is inside of.
-        final RenderTarget under = depth == 0 ? main : LAYERS.get(depth - 1);
         g.flush();
         final TextureTarget into = sized(depth, main.width, main.height);
+        /*
+         * What this one is laid over is what is being drawn on now: the window, the layer of the thing it is inside
+         * of, or a picture of its own, as a far desktop's is in a remote session.
+         */
+        final int[] under = RenderTargets.bound();
         into.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
         into.clear(Minecraft.ON_OSX);
         into.bindWrite(true);
@@ -74,7 +77,7 @@ public final class FadeLayer {
             g.flush();
         } finally {
             depth--;
-            under.bindWrite(true);
+            RenderTargets.rebind(under);
         }
         layDown(g, into, opacity);
     }

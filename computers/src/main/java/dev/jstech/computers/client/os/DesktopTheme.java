@@ -46,6 +46,18 @@ public final class DesktopTheme {
                     0xFF22395A, 0xFF9FC4EB, 0xFF12284A, 0xFFFFFFFF, 0xFF3C5A82,
                     0xFFFFFFFF, 0xFFFFFFFF, 0xFF000000, 0xFF3399FF)), false);
 
+    // Frames Server 2003: the grey classic taskbar, white names under the icons.
+    static final DesktopTheme SERVER_2003 = new DesktopTheme(Palettes.declare(JsComputers.MODID,
+            "desktop/frames_server_2003", new DesktopColours(
+                    0xFFD4D0C8, 0xFFFFFFFF, 0xFFD4D0C8, 0xFF000000, 0xFFD4D0C8,
+                    0xFFFFFFFF, 0xFFFFFFFF, 0xFF000000, 0xFF0A246A)), false);
+
+    // Frames Server 2008: a dark teal taskbar with no glass to it, a white Start menu.
+    static final DesktopTheme SERVER_2008 = new DesktopTheme(Palettes.declare(JsComputers.MODID,
+            "desktop/frames_server_2008", new DesktopColours(
+                    0xFF1C3440, 0xFF5A8A94, 0xFF2A7A8C, 0xFFFFFFFF, 0xFF2C4E5C,
+                    0xFFE4F4F2, 0xFFFFFFFF, 0xFF000000, 0xFF2A7A9C)), false);
+
     // Frames 10: the near-black taskbar and Start menu, white captions and text, the blue accent.
     static final DesktopTheme TEN = new DesktopTheme(Palettes.declare(JsComputers.MODID, "desktop/frames_10",
             new DesktopColours(
@@ -107,6 +119,17 @@ public final class DesktopTheme {
     public DesktopTheme(final Supplier<DesktopColours> colours, final boolean textShadow) {
         this.colours = colours;
         this.textShadow = textShadow;
+    }
+
+    /** GNOME's, KDE Plasma's or Cinnamon's in {@code ink}: its panel, its menu and the names under its icons. */
+    static DesktopTheme unix(final UnixInk ink) {
+        return new DesktopTheme(Palettes.derive(() -> {
+            final UnixInk.Colours c = ink.colours();
+            // What is written over must hide what is behind it, so the glass is taken for the ground it ends in.
+            final int bar = ink.glass() ? c.solid() : c.bar();
+            return new DesktopColours(bar, c.line(), c.accent(), c.barInk(), PagePen.mix(bar, c.barInk(), 0.12),
+                    CDE_DERIVED.get().startText(), c.solid(), c.ink(), c.accent());
+        }), false);
     }
 
     /** The theme of the desktop under that id, as its look names it. */

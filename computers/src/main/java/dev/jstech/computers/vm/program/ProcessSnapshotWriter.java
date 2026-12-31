@@ -19,9 +19,10 @@ import java.util.TreeMap;
  * Writing a whole process down: what it has allocated, what each thread was doing, and where each of its calls had
  * got to.
  *
- * <p>Two names for one object come back as two names for one object, because everything still held, and anything
- * freed that something written still reaches, is written under a number and every reference is written as that
- * number.
+ * <p>Two names for one object come back as two names for one object, because everything the program can still
+ * reach, and anything freed that something written still reaches, is written under a number and every reference is
+ * written as that number. What it holds and can reach no more is written as a count for each line that made it:
+ * the program comes back holding as many bytes, made on the same lines, with nothing of what they were.
  *
  * <p>Everything a program can hold is on its heap, so a thing it holds that is not has no number to be written under.
  * Writing stops there with a {@link SnapshotException} rather than writing it as nothing, which would bring the
@@ -82,13 +83,31 @@ final class ProcessSnapshotWriter {
         final Map<String, Snapshot.IValue> httpShots = new TreeMap<>();
         process.http().saved().forEach((route, handler) -> httpShots.put(route, value(handler, numbers)));
         /*
-         * The objects are written last: writing anything else down can number a freed thing it still
-         * reaches, and so can writing an object, so the numbers are walked while they grow.
+         * What is kept though nothing may name it: a block of raw memory, reached by an address the program can work
+         * out, and a file left open, which is closed with what was written to it when the program ends.
+         */
+        for (final RawMemory.Block block : process.memory().held()) {
+            numbers.numberOf(block);
+        }
+        for (final Values.Obj file : heap.files()) {
+            if (OpenFile.isOpen(file)) {
+                numbers.numberOf(file);
+            }
+        }
+        /*
+         * The objects are written last: writing anything else down numbers what it reaches, and so does writing an
+         * object, so the numbers are walked while they grow.
          */
         final List<Snapshot.IHeld> held = new ArrayList<>();
+        final long[] reached = new long[heap.lines()];
         for (int number = 0; number < numbers.size(); number++) {
-            held.add(freeze(heap, numbers.thing(number), number, numbers));
+            final Object thing = numbers.thing(number);
+            held.add(freeze(heap, thing, number, numbers));
+            if (heap.holds(thing)) {
+                reached[Math.max(0, heap.lineOf(thing))] += heap.bytesOf(thing);
+            }
         }
+        held.addAll(unreached(heap, reached, held.size()));
         final ProgramIdentity identity = process.identity();
         return new Snapshot(Snapshot.FORMAT, process.program().checksum(),
                 new Snapshot.HeapShot(heap.budget(), held, process.memory().next()),
@@ -96,7 +115,7 @@ final class ProcessSnapshotWriter {
                         identity.message(), identity.spent(), identity.name(),
                         identity.args(), identity.machineId(), identity.exited(), identity.givenExitCode()),
                 new Snapshot.ConsoleShot(process.consoleText(), process.written(), process.random().state(),
-                        process.openLine()),
+                        process.openLine(), process.glass().shot()),
                 process.input().lines(),
                 new Snapshot.CallbacksShot(queued, process.callbacks().dropped()),
                 new Snapshot.WindowsShot(windowShots, windows.nextWindow(), windows.nextWidget(),
@@ -107,6 +126,22 @@ final class ProcessSnapshotWriter {
                 new Snapshot.ThreadsShot(running, process.scheduler().nextId()),
                 locked, kept, scriptShot,
                 new Snapshot.IntercalShot(List.copyOf(process.switchedOff()), staticsIgnored));
+    }
+
+    /*
+     * What the program holds and can reach no more, as one empty text for each line that made some, weighing what
+     * that line's lost things weighed: the memory a program never freed is still its to answer for, to the byte and
+     * line by line, and comes back so; what was in it is in no save, since nothing can ask for it again.
+     */
+    private static List<Snapshot.IHeld> unreached(final Heap heap, final long[] reached, final int firstNumber) {
+        final List<Snapshot.IHeld> lost = new ArrayList<>();
+        for (int line = 0; line < reached.length; line++) {
+            final long bytes = heap.heldOn(line) - reached[line];
+            if (bytes > 0) {
+                lost.add(new Snapshot.IHeld.Text(firstNumber + lost.size(), bytes, line, false, ""));
+            }
+        }
+        return lost;
     }
 
     private static Snapshot.IHeld freeze(final Heap heap, final Object thing, final int number,
@@ -165,7 +200,9 @@ final class ProcessSnapshotWriter {
         }
         return new Snapshot.ThreadShot(thread.id, frames, IWait.kindOf(thread.wait), IWait.untilOf(thread.wait),
                 value(IWait.onOf(thread.wait), numbers), value(thread.token, numbers), thread.givenUp(),
-                IWait.hostOf(thread.wait));
+                IWait.hostOf(thread.wait), thread.card == null ? new Snapshot.CardShot(null, 0, 0, thread.runs)
+                        : new Snapshot.CardShot(value(thread.card.work, numbers), thread.card.cells, thread.card.next,
+                        thread.runs));
     }
 
     private static Snapshot.FrameShot freeze(final Frame frame, final HeldNumbers numbers) {

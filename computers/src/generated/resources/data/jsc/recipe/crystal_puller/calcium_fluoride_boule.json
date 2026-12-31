@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 4,
-      "item": "jscore:fluorspar_dust"
+      "tag": "c:dusts/fluorspar"
     }
   ],
   "outputs": [

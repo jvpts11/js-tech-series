@@ -18,6 +18,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
+import dev.jstech.computers.operation.NetworkFlows;
 import dev.jstech.computers.operation.payload.CommandOutputPayload;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
@@ -30,9 +31,14 @@ import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
+import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.SoftwareHouse;
 import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.media.MediaFormat;
+import dev.jstech.computers.os.parts.SetupChoice;
+import dev.jstech.computers.os.work.MachineActivity;
+import dev.jstech.computers.os.work.MachineMeter;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.text.Text;
@@ -42,6 +48,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -153,6 +160,41 @@ public final class SetupRunner {
     public static Optional<Text> begin(final IOsHost host, final ServerLevel level, final IHostAddress pos,
                                        final ProgramSpec spec, @Nullable final MediaFormat medium,
                                        final boolean removing, final PackageManagerKind manager) {
+        // Nobody was asked what to put in: the usual parts of a program that comes in parts.
+        return begin(host, level, pos, spec, medium, removing, manager, !removing && PartSetup.asks(host, spec)
+                ? SetupChoice.usual(spec.id().toString()) : null, false, false, null);
+    }
+
+    /**
+     * Starts putting in the parts of {@code choice} from the disc, or says why it cannot.
+     *
+     * @param mayChange whether a machine that has the program already has its parts added to and taken from; otherwise
+     *                  it is refused, as any other install of it is
+     */
+    public static Optional<Text> begin(final IOsHost host, final ServerLevel level, final IHostAddress pos,
+                                       final ProgramSpec spec, final MediaFormat medium, final SetupChoice choice,
+                                       final boolean mayChange) {
+        return begin(host, level, pos, spec, medium, choice, mayChange, false, null);
+    }
+
+    /**
+     * The same, as a setup typed at the prompt was told to.
+     *
+     * @param quiet   whether it shows nothing while it works, no window and no bar
+     * @param closing what it says at its end, or null for the usual line
+     */
+    public static Optional<Text> begin(final IOsHost host, final ServerLevel level, final IHostAddress pos,
+                                       final ProgramSpec spec, final MediaFormat medium, final SetupChoice choice,
+                                       final boolean mayChange, final boolean quiet, @Nullable final Text closing) {
+        return begin(host, level, pos, spec, medium, false, PackageManagerKind.NONE, choice, mayChange, quiet,
+                closing);
+    }
+
+    private static Optional<Text> begin(final IOsHost host, final ServerLevel level, final IHostAddress pos,
+                                        final ProgramSpec spec, @Nullable final MediaFormat medium,
+                                        final boolean removing, final PackageManagerKind manager,
+                                        @Nullable final SetupChoice choice, final boolean mayChange,
+                                        final boolean quiet, @Nullable final Text closing) {
         final ComputerConsoleState console = host.console();
         if (console == null) {
             return Optional.of(SetupGate.CANNOT_HOLD.text());
@@ -160,22 +202,28 @@ public final class SetupRunner {
         if (console.setup() != null) {
             return Optional.of(STILL_SETTING_UP.with(console.setup().name()));
         }
-        final Optional<Text> refusal = SetupGate.refusal(host, spec, removing, true);
+        final String id = spec.id().toString();
+        final int size = choice == null ? spec.minDiskMb() : PartSetup.sizeMb(id, choice.parts());
+        final Optional<Text> refusal = removing || choice == null ? SetupGate.refusal(host, spec, removing, true)
+                : SetupGate.refusal(host, spec, PartSetup.addedMb(console, id, choice), mayChange);
         if (refusal.isPresent()) {
-            pushWindow(host, level, pos, refused(pos, spec, removing, refusal.get()));
+            if (!quiet) {
+                pushWindow(host, level, pos, refused(pos, spec, removing, refusal.get()));
+            }
             return refusal;
         }
-        final Text source = medium == null ? FROM_MIRROR.text() : sourceName(medium);
+        final Text source = sourceName(medium);
         // A floppy is a floppy, but a newer machine unpacks what it carries that much faster.
         final int factor = SetupTiming.eraFactor(host.displayEra());
-        final int ticks = medium == null ? SetupTiming.networkTicks(spec.minDiskMb(), removing, factor)
-                : SetupTiming.ticks(spec.minDiskMb(), medium, removing, factor);
-        final SetupJob job = new SetupJob(spec.id().toString(), spec.displayName(),
-                spec.houseOr(SoftwareHouse.MIDSOFT).name(), spec.minDiskMb(), source, removing, ticks, manager,
-                spec.commandName());
+        // Only what is not there yet is copied, the parts a setup run again adds.
+        final int copied = choice == null ? size : PartSetup.addedMb(console, id, choice);
+        final int ticks = medium == null ? SetupTiming.networkTicks(copied, removing, factor)
+                : SetupTiming.ticks(copied, medium, removing, factor);
+        final SetupJob job = new SetupJob(id, spec.displayName(), spec.houseOr(SoftwareHouse.MIDSOFT).name(), size,
+                source, removing, ticks, ticks, manager, spec.commandName(), choice).told(quiet, closing);
         console.beginSetup(job);
         host.setChanged();
-        pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_RUNNING, Text.EMPTY));
+        show(host, level, pos, job, SetupProgressPayload.STATE_RUNNING, Text.EMPTY);
         // Whoever asked has already said what began; the bar follows on the next tick.
         return Optional.empty();
     }
@@ -189,10 +237,41 @@ public final class SetupRunner {
         }
         console.clearSetup();
         host.setChanged();
-        pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_CANCELLED, WAS_CANCELLED.text()));
+        show(host, level, pos, job, SetupProgressPayload.STATE_CANCELLED, WAS_CANCELLED.text());
         promptLines(level, pos, console, List.of(line((job.removing() ? CANCELLED_NOTHING_REMOVED
                 : CANCELLED_NOTHING_INSTALLED).text(), CliStyle.ERROR)), false);
         console.setupOver(ITypedLine.End.STOPPED);
+    }
+
+    /**
+     * How the setup of {@code programId} stands on the machine now, for a window somebody has come back to: how far the
+     * one under way is, or how the last one ended. A machine that no longer remembers its end, started again since,
+     * says it by whether the program is there. Empty for a program there is not.
+     */
+    public static Optional<SetupProgressPayload> stands(final IOsHost host, final IHostAddress pos,
+                                                        final String programId) {
+        final ComputerConsoleState console = host.console();
+        if (console == null) {
+            return Optional.empty();
+        }
+        final SetupJob job = console.setup();
+        if (job != null && job.programId().equals(programId)) {
+            return Optional.of(progress(pos, job, SetupProgressPayload.STATE_RUNNING, Text.EMPTY));
+        }
+        final SetupProgressPayload told = console.setupTold();
+        if (told != null && told.programId().equals(programId)) {
+            return Optional.of(told);
+        }
+        final ResourceLocation id = ResourceLocation.tryParse(programId);
+        final ProgramSpec spec = id == null ? null : OsRegistry.getProgram(id);
+        if (spec == null) {
+            return Optional.empty();
+        }
+        final boolean there = SetupGate.installed(host, console, spec);
+        return Optional.of(new SetupProgressPayload(pos, programId, spec.displayName(),
+                spec.houseOr(SoftwareHouse.MIDSOFT).name(), spec.minDiskMb(), Text.EMPTY, there ? 1000 : 0, Text.EMPTY,
+                there ? SetupProgressPayload.STATE_DONE : SetupProgressPayload.STATE_CANCELLED,
+                there ? Text.EMPTY : WAS_CANCELLED.text(), false));
     }
 
     /** One tick of whatever the machine is setting up, if anything. */
@@ -205,7 +284,7 @@ public final class SetupRunner {
         final boolean last = job.tick();
         if (last) {
             console.clearSetup();
-            finish(host, console, job);
+            finish(host, level, console, job);
             if (job.removing()) {
                 // A program taken off the machine has no window left on it, for whoever is there or comes next.
                 WindowKills.endProgram(host, level, ResourceLocation.parse(job.programId()));
@@ -213,14 +292,17 @@ public final class SetupRunner {
             host.setChanged();
             // A setup program says it is done the way its system says anything, with a notice; a package manager at
             // the prompt finishes as quietly as the real ones do.
-            if (job.manager() == PackageManagerKind.NONE) {
+            if (job.manager() == PackageManagerKind.NONE && !job.quiet()) {
                 host.systemSound(level, SystemSound.NOTIFY);
             }
             final Text idle = engineLeftIdle(host, job);
-            pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_DONE, idle));
+            show(host, level, pos, job, SetupProgressPayload.STATE_DONE, idle);
             // The bar reaches its end where it stands, then the lines that say what was done follow it.
-            promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !job.drawBar());
-            final List<WireLine> closing = new ArrayList<>(finished(job));
+            if (!job.quiet()) {
+                promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !job.drawBar());
+            }
+            final List<WireLine> closing = new ArrayList<>(job.closing() == null ? finished(job)
+                    : List.of(line(job.closing(), CliStyle.OK)));
             if (!idle.isEmpty()) {
                 closing.add(line(idle, CliStyle.DIM));
             }
@@ -231,10 +313,26 @@ public final class SetupRunner {
         if (job.ticksLeft() % PUSH_EVERY == 0) {
             // Progress reaches the next save of the block, so a world closed mid-setup carries on near here.
             host.markUnsaved();
-            pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_RUNNING, Text.EMPTY));
+            final double megabytes = (double) job.sizeMb() * PUSH_EVERY / Math.max(1, job.ticksTotal());
+            MachineActivity.did(host, MachineMeter.Work.DISK_WRITE, megabytes);
+            if (fromMirror(job) && !job.removing()) {
+                NetworkFlows.files(level, host.networkUuid(), megabytes);
+                MachineActivity.did(host, MachineMeter.Work.RECEIVED, megabytes);
+            }
+            show(host, level, pos, job, SetupProgressPayload.STATE_RUNNING, Text.EMPTY);
             // The first drawing takes a line of its own; every one after it grows over that line.
-            final boolean first = job.drawBar();
-            promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !first);
+            if (!job.quiet()) {
+                final boolean first = job.drawBar();
+                promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !first);
+            }
+        }
+    }
+
+    /* Tells the windows looking at the machine how the job stands, unless it was told to show nothing. */
+    private static void show(final IOsHost host, final ServerLevel level, final IHostAddress pos, final SetupJob job,
+                             final int state, final Text said) {
+        if (!job.quiet()) {
+            pushWindow(host, level, pos, progress(pos, job, state, said));
         }
     }
 
@@ -245,41 +343,64 @@ public final class SetupRunner {
      * switched on by each install path separately, which is how a Mirror installed from its disc once
      * ended up listed but not serving.
      */
-    private static void finish(final IOsHost host, final ComputerConsoleState console, final SetupJob job) {
+    private static void finish(final IOsHost host, final ServerLevel level, final ComputerConsoleState console,
+                               final SetupJob job) {
         final String id = job.programId();
         final ResourceLocation program = ResourceLocation.parse(id);
-        final String path = program.getPath();
-        final IMainframeService service = host instanceof MainframeBlockEntity mainframe
-                ? mainframe.service(program) : null;
+        final ProgramSpec spec = OsRegistry.getProgram(program);
+        final Set<String> before = PartSetup.present(console, id);
         if (job.removing()) {
-            console.uninstall(id);
-            if (service != null) {
-                service.uninstall();
+            if (spec != null) {
+                // Its parts' files go while the machine still knows which folder it is in.
+                PartFiles.settle(host, level, spec, before, Set.of());
             }
-            /*
-             * Whatever the service was keeping goes with it. A machine that kept a conversation nobody can
-             * reach any more, and went on paying for it in disk space, would be keeping a ghost.
-             */
-            host.serviceUninstalled(program);
+            take(host, console, program);
+            PartSetup.weigh(host);
             return;
         }
+        if (spec == null) {
+            console.installNew(id);
+            return;
+        }
+        put(host, console, spec);
+        PartSetup.done(host, level, spec, before, job.choice());
+        JscEvents.awardHost(host, JscEvents.PROGRAM_INSTALLED, program.getPath());
+        if (fromMirror(job)) {
+            JscEvents.awardHost(host, JscEvents.MIRROR_INSTALL, program.getPath());
+        }
+    }
+
+    /** Puts a program on the machine now, with the service it is on a Mainframe. */
+    public static void put(final IOsHost host, final ComputerConsoleState console, final ProgramSpec spec) {
+        final String id = spec.id().toString();
+        final IMainframeService service = serviceOf(host, spec.id());
         if (service != null) {
             service.install();
         }
-        console.install(id);
+        console.installNew(id);
         console.setInstalledVersion(id, ProgramVersions.of(id));
-        final ProgramSpec installed = OsRegistry.getProgram(program);
         // Installing it again puts back the executable a player deleted.
-        if (installed != null) {
-            ProgramFilesProjection.restoreProgram(host, installed);
+        ProgramFilesProjection.restoreProgram(host, spec);
+        OpenBsdServices.installed(host, spec);
+    }
+
+    /** Takes a program off the machine now, with the service it was on a Mainframe. */
+    public static void take(final IOsHost host, final ComputerConsoleState console, final ResourceLocation program) {
+        console.uninstall(program.toString());
+        final IMainframeService service = serviceOf(host, program);
+        if (service != null) {
+            service.uninstall();
         }
-        if (installed != null) {
-            OpenBsdServices.installed(host, installed);
-        }
-        JscEvents.awardHost(host, JscEvents.PROGRAM_INSTALLED, path);
-        if (fromMirror(job)) {
-            JscEvents.awardHost(host, JscEvents.MIRROR_INSTALL, path);
-        }
+        /*
+         * Whatever the service was keeping goes with it. A machine that kept a conversation nobody can
+         * reach any more, and went on paying for it in disk space, would be keeping a ghost.
+         */
+        host.serviceUninstalled(program);
+    }
+
+    @Nullable
+    private static IMainframeService serviceOf(final IOsHost host, final ResourceLocation program) {
+        return host instanceof MainframeBlockEntity mainframe ? mainframe.service(program) : null;
     }
 
     /*
@@ -305,7 +426,11 @@ public final class SetupRunner {
         return job.source() instanceof Text.Translated said && said.key().key().equals(FROM_MIRROR.key());
     }
 
-    private static Text sourceName(final MediaFormat medium) {
+    /** What a medium of that format is called where a setup says what it copies from; the Mirror when there is none. */
+    public static Text sourceName(@Nullable final MediaFormat medium) {
+        if (medium == null) {
+            return FROM_MIRROR.text();
+        }
         return switch (medium) {
             case FLOPPY -> FROM_FLOPPY.text();
             case CD -> FROM_CD.text();
@@ -429,15 +554,23 @@ public final class SetupRunner {
     }
 
     /**
-     * Every player at a Frames desktop of that machine gets the job's state.
+     * Every player at a Frames desktop of that machine, or at a Quince OS X one, gets the job's state.
      *
-     * <p>Only Frames: a Linux desktop installs from its terminal and never put up a Setup window for a
+     * <p>Only those: a Linux desktop installs from its terminal and never put up a Setup window for a
      * package manager, so on Linux the terminal is the whole of it.
      */
     private static void pushWindow(final IOsHost host, final ServerLevel level, final IHostAddress pos,
                                    final SetupProgressPayload payload) {
+        // Kept whether or not anybody is there to hear it: a window come back to asks for it.
+        final ComputerConsoleState console = host.console();
+        if (console != null) {
+            console.setSetupTold(payload);
+        }
         final OsDef os = host.installedOs();
-        if (os == null || os.platform() != Platform.FRAMES) {
+        // Quince OS X shows it in the window the program is dragged from; its older systems put up none.
+        final boolean dragged = os != null && os.platform() == Platform.QUINCE
+                && !QuinceFamily.classic(os.familyRank());
+        if (os == null || os.platform() != Platform.FRAMES && !dragged) {
             return;
         }
         for (final ServerPlayer player : level.players()) {
@@ -448,28 +581,36 @@ public final class SetupRunner {
     }
 
     /**
-     * Every prompt and every terminal window on that machine gets the lines, the Console of a Mainframe's terminal
-     * among them, over the last line printed when {@code replaceLast} says so, which is how a bar grows in place.
+     * The terminal the setup was asked for at gets the lines, whoever has it in front of them, over the last line
+     * printed when {@code replaceLast} says so, which is how a bar grows in place.
      */
     private static void promptLines(final ServerLevel level, final IHostAddress pos,
                                     final ComputerConsoleState console, final List<WireLine> lines,
                                     final boolean replaceLast) {
+        final int terminal = console.setupTerminal();
         // The glass is what a monitor in the world shows: the bar grows there too, whether or not anybody watches.
         if (!lines.isEmpty()) {
             final List<WireLine> glass = new ArrayList<>(lines);
             if (replaceLast) {
-                glass.set(0, new WireLine(glass.get(0).spans(), true));
+                glass.set(0, new WireLine(glass.get(0).spans(), 1));
             }
-            console.printed(false, glass);
+            // A window closed over its setup is gone, and the setup goes on without it.
+            if (console.terminals().has(terminal)) {
+                AtTerminal.run(terminal, () -> console.printed(false, glass));
+            }
             console.setupSaid(glass);
         }
         for (final ServerPlayer player : level.players()) {
             if (player.containerMenu instanceof CommandPromptMenu prompt && pos.equals(prompt.hostAddress())) {
-                PacketDistributor.sendToPlayer(player, new CommandOutputPayload(false, "", lines, "", "", replaceLast));
+                if (terminal == AtTerminal.PROMPT) {
+                    PacketDistributor.sendToPlayer(player,
+                            new CommandOutputPayload(false, "", lines, "", "", replaceLast));
+                }
             } else if ((player.containerMenu instanceof DesktopMenu desk && pos.equals(desk.hostAddress()))
-                    || (player.containerMenu instanceof ComputerTerminalMenu terminal
-                    && pos.equals(terminal.hostAddress()))) {
-                PacketDistributor.sendToPlayer(player, DesktopShellOutputPayload.informational(lines, replaceLast));
+                    || (player.containerMenu instanceof ComputerTerminalMenu shown
+                    && pos.equals(shown.hostAddress()))) {
+                PacketDistributor.sendToPlayer(player,
+                        DesktopShellOutputPayload.informational(terminal, lines, replaceLast));
             }
         }
     }

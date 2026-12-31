@@ -3,10 +3,10 @@
   "category": "redstone",
   "key": {
     "E": {
-      "item": "minecraft:emerald"
+      "tag": "c:gems/emerald"
     },
     "O": {
-      "item": "minecraft:obsidian"
+      "tag": "c:obsidians/normal"
     },
     "X": {
       "item": "jscore:fe_converter_hv"

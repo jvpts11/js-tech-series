@@ -16,6 +16,8 @@ import dev.jstech.computers.lithography.ModelCasting;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.Optional;
@@ -56,11 +58,16 @@ public final class LithographyPayloads {
         if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity computer)) {
             return;
         }
-        final Optional<TextKey> refused = switch (payload.action()) {
+        final Text leftOut = leftOut(level, computer, payload);
+        final Optional<TextKey> refused = !leftOut.isEmpty() ? Optional.empty() : switch (payload.action()) {
             case LithographyRequestPayload.WRITE -> LithographyDesk.write(level, computer, payload.station(),
                     payload.mask());
             case LithographyRequestPayload.CAST -> ModelCasting.cast(level, computer, payload.station(),
                     modelIndex(payload.mask()));
+            case LithographyRequestPayload.LOOK_OVER -> {
+                ModelCasting.lookOver(level, computer);
+                yield Optional.empty();
+            }
             default -> Optional.empty();
         };
         PacketDistributor.sendToPlayer(player, new LithographyModelsPayload(payload.hostPos(),
@@ -68,7 +75,24 @@ public final class LithographyPayloads {
                 ModelCasting.casts(LithographyDesk.stationAt(level, computer, payload.station()))));
         PacketDistributor.sendToPlayer(player, new LithographyStatePayload(payload.hostPos(),
                 LithographyDesk.look(level, computer, payload.station()),
-                refused.map(TextKey::text).orElse(Text.EMPTY), refused.isPresent()));
+                refused.map(TextKey::text).orElse(leftOut), refused.isPresent() || !leftOut.isEmpty()));
+    }
+
+    /* What the program says of the part an action needs and its setup left out; empty when nothing is missing. */
+    private static Text leftOut(final ServerLevel level, final AbstractComputerBlockEntity computer,
+                                final LithographyRequestPayload payload) {
+        final String part = switch (payload.action()) {
+            case LithographyRequestPayload.CAST -> ProgramParts.MODELS;
+            case LithographyRequestPayload.WRITE -> switch (LithographyDesk.look(level, computer, payload.station())
+                    .machine()) {
+                case MOULDER -> ProgramParts.MOULDS;
+                case PRINTER -> ProgramParts.FILMS;
+                case STATION -> "";
+            };
+            default -> "";
+        };
+        return part.isEmpty() || PartSetup.has(computer, ProgramParts.LITHOGRAPHY, part) ? Text.EMPTY
+                : PartSetup.leftOut(ProgramParts.LITHOGRAPHY, part);
     }
 
     /** The id a model listed {@code index}th on the Models tab is asked for by. */

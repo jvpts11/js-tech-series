@@ -1,0 +1,40 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "jsc"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": {
+      "tag": "jscore:integration/create/andesite_casing"
+    },
+    "C": {
+      "tag": "c:ingots/copper"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "W": {
+      "item": "jscore:insulated_copper_cable"
+    }
+  },
+  "pattern": [
+    "CIC",
+    "CAC",
+    " W "
+  ],
+  "result": {
+    "count": 1,
+    "id": "jscore:portable_je_interface"
+  }
+}

@@ -11,6 +11,7 @@ import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.DiskReport;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.storage.DataCompression;
@@ -114,7 +115,7 @@ public final class MdArrays {
                 final DiskReport.Disk disk = present.contains(bay) ? bySlot.get(bay) : null;
                 final String status = disk == null ? "gone" : state == MdArray.State.REBUILDING
                         && bay == array.rebuilding() ? "rebuilding" : "in_sync";
-                members.add(new MemberView(disk == null ? "-" : MdArray.deviceName(disk.index()) + "1",
+                members.add(new MemberView(disk == null ? "-" : disk.linux(1),
                         disk == null ? "" : disk.model(), disk == null ? 0L : disk.sizeMb(), status));
             }
             out.add(new View(array.name(), array.sizeMb(), state, array.progressPercent(now),
@@ -203,7 +204,7 @@ public final class MdArrays {
             final DiskReport.Disk staying = report.disks().stream().filter(one -> one.slot() == bay).findFirst()
                     .orElse(null);
             final Text refused = together(machine.diskInSlot(bay),
-                    staying == null ? array.name() : MdArray.deviceName(staying.index()),
+                    staying == null ? array.name() : staying.linux(),
                     machine.diskInSlot(disk.slot()), device);
             if (refused != null) {
                 machine.storageChanged();
@@ -504,13 +505,8 @@ public final class MdArrays {
     /* The disk a device name ("sda", "/dev/sdb1") is, the partition number left aside. */
     @Nullable
     private static DiskReport.Disk disk(final DiskReport report, final String device) {
-        final String name = bare(device).replaceAll("\\d+$", "");
-        for (final DiskReport.Disk disk : report.disks()) {
-            if (MdArray.deviceName(disk.index()).equals(name)) {
-                return disk;
-            }
-        }
-        return null;
+        final String name = LinuxDisks.diskOf(device);
+        return report.disks().stream().filter(disk -> disk.linux().equals(name)).findFirst().orElse(null);
     }
 
     private static String bare(final String device) {

@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 8,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 1,
-      "item": "jscore:titanium_plate"
+      "tag": "c:plates/titanium"
     },
     {
       "count": 1,
@@ -15,11 +15,11 @@
     },
     {
       "count": 2,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     },
     {
       "count": 1,
-      "item": "jscore:polycarbonate_sheet"
+      "tag": "c:sheets/polycarbonate"
     },
     {
       "count": 2,
@@ -31,7 +31,7 @@
     },
     {
       "count": 2,
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     }
   ],
   "outputs": [

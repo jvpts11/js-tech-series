@@ -43,6 +43,14 @@ id: jsc:command/freebsd/usbconfig
 
 O comando devices é uma lista mais curta, e todo sistema tem. Ele diz só os periféricos ligados ao computador ([](jsc:system_commands)).
 
+## O que uma placa Envya está fazendo
+
+O computador que tem uma placa de vídeo Envya tem também o envya-smi, no Linux, no FreeBSD e no Solarix, porque ele vem com o driver da placa. Ele mostra a temperatura de cada placa, quanto ela consome, quanto da memória dela está ocupada, quanto ela trabalha e o que está nela: os monitores, as janelas e os modelos de uma IA ([](jsc:models_on_the_cards)). Com envya-smi -l 1 ele mostra de novo a cada segundo, até você apertar [[Ctrl+C]].
+
+```command
+id: jsc:command/linux/envya-smi
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O shell diz que não encontrou o lspci.

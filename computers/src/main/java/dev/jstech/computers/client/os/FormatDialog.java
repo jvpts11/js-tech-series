@@ -14,6 +14,7 @@ import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -24,6 +25,7 @@ import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.FastColor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -44,7 +46,7 @@ final class FormatDialog {
     private boolean xp;
     private String letter = "";
     private String volumeName = "";
-    private final StringBuilder label = new StringBuilder();
+    private final TypedText label = new TypedText(LABEL_MAX);
     private int fileSystem;
     private int unit = DEFAULT_UNIT;
     private boolean quick = true;
@@ -54,6 +56,9 @@ final class FormatDialog {
     /* Where the dialog stood when last drawn, so a click lands where it was drawn. */
     private int dx;
     private int dy;
+    /* Where the pointer was as it was drawn. */
+    private int pointerX;
+    private int pointerY;
 
     private static final int W = 150;
     private static final int H = 206;
@@ -61,6 +66,7 @@ final class FormatDialog {
     private static final int TITLE_H = 13;
     private static final int FIELD_H = 11;
     private static final int BUTTON_W = 40;
+    private static final float HOVER = 0.14F;
     private static final int LABEL_MAX = 32;
     private static final long QUICK_MS = 1_200L;
     private static final long FULL_MS = 4_000L;
@@ -108,8 +114,7 @@ final class FormatDialog {
         this.xp = xp;
         this.letter = letter;
         this.volumeName = name;
-        this.label.setLength(0);
-        this.label.append(name, 0, Math.min(name.length(), LABEL_MAX));
+        this.label.set(name.substring(0, Math.min(name.length(), LABEL_MAX)));
         this.fileSystem = 0;
         this.unit = DEFAULT_UNIT;
         this.quick = true;
@@ -136,6 +141,8 @@ final class FormatDialog {
             disks.keepUp();
         }
         final Colours c = PALETTE.get();
+        pointerX = mouseX;
+        pointerY = mouseY;
         dx = x + Math.max(0, (w - W) / 2);
         dy = y + Math.max(0, (h - H) / 2);
         g.fill(dx + 3, dy + 3, dx + W + 3, dy + H + 3, c.shadow());
@@ -164,8 +171,7 @@ final class FormatDialog {
         Draw.text(g, font, GameText.resolve(VOLUME_LABEL), dx + PAD, ly, c.ink());
         g.fill(dx + PAD, ly + 9, dx + PAD + fw, ly + 9 + FIELD_H, c.field());
         Draw.outline(g, dx + PAD, ly + 9, fw, FIELD_H, c.fieldEdge());
-        final boolean caret = (Util.getMillis() / 500L) % 2L == 0L && startedAt == 0L;
-        Draw.text(g, font, label + (caret ? "_" : ""), dx + PAD + 3, ly + 11, c.ink());
+        label.draw(g, font, dx + PAD + 3, ly + 11, fw - 6, c.ink(), startedAt == 0L && TypedText.blinks());
         ly += 23;
         final String options = GameText.resolve(OPTIONS);
         Draw.text(g, font, options, dx + PAD, ly, c.ink());
@@ -221,7 +227,7 @@ final class FormatDialog {
     }
 
     /** Typing goes to the volume label; Escape closes and Enter starts. */
-    boolean keyPressed(final int key) {
+    boolean keyPressed(final int key, final int modifiers) {
         if (!open) {
             return false;
         }
@@ -229,8 +235,8 @@ final class FormatDialog {
             close();
         } else if (key == GLFW.GLFW_KEY_ENTER) {
             start();
-        } else if (key == GLFW.GLFW_KEY_BACKSPACE && !label.isEmpty() && startedAt == 0L) {
-            label.setLength(label.length() - 1);
+        } else if (startedAt == 0L) {
+            label.press(key, modifiers);
         }
         return true;
     }
@@ -239,8 +245,8 @@ final class FormatDialog {
         if (!open) {
             return false;
         }
-        if (startedAt == 0L && c >= ' ' && label.length() < LABEL_MAX) {
-            label.append(c);
+        if (startedAt == 0L) {
+            label.type(c);
         }
         return true;
     }
@@ -258,7 +264,7 @@ final class FormatDialog {
             return;
         }
         disks.change(DiskCommand.format(disk.index(), part.number(), types().get(fileSystem).serializedName()));
-        disks.change(DiskCommand.label(disk.index(), part.number(), label.toString()));
+        disks.change(DiskCommand.label(disk.index(), part.number(), label.text()));
     }
 
     private float progress() {
@@ -314,10 +320,12 @@ final class FormatDialog {
         }
     }
 
-    private static void button(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
-                               final int w, final String words, final boolean primary) {
-        g.fill(x, y, x + w, y + 13, c.button());
-        Draw.outline(g, x, y, w, 13, primary ? c.primary() : c.buttonEdge());
+    /* The one under the pointer takes a breath of the system's colour, as these editions' buttons do. */
+    private void button(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
+                        final int w, final String words, final boolean primary) {
+        final boolean over = in(pointerX, pointerY, x, y, w, 13);
+        g.fill(x, y, x + w, y + 13, over ? FastColor.ARGB32.lerp(HOVER, c.button(), c.primary()) : c.button());
+        Draw.outline(g, x, y, w, 13, primary || over ? c.primary() : c.buttonEdge());
         if (primary) {
             Draw.outline(g, x + 1, y + 1, w - 2, 11, c.primary());
         }

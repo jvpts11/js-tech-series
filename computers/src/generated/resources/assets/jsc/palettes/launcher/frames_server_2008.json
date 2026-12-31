@@ -1,0 +1,23 @@
+{
+  "basic": "#FF1C3440",
+  "buttonBottom": "#0DFFFFFF",
+  "buttonTop": "#4DFFFFFF",
+  "chevron": "#FF4A9A3E",
+  "dirt": "#FF8A6A45",
+  "dirtDark": "#FF6B4A2C",
+  "fieldRim": "#FF7AA0A8",
+  "fresh": "#FFFFF0B8",
+  "glassBottom": "#FF1C3440",
+  "glassTop": "#FF24485A",
+  "grass": "#FF7FC26B",
+  "hint": "#FF7A7A7A",
+  "ink": "#FF000000",
+  "paper": "#FFFFFFFF",
+  "paperRim": "#FF5A8A94",
+  "pictureFrame": "#FFE8F0F0",
+  "placeHot": "#33FFFFFF",
+  "placeInk": "#FFFFFFFF",
+  "rowHot": "#FFD8ECEC",
+  "rowRim": "#FF7AB4B8",
+  "rule": "#FFCCDCDC"
+}

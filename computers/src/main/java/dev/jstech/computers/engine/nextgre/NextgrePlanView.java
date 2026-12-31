@@ -126,6 +126,13 @@ public record NextgrePlanView(int id, String statement, boolean analyze, long at
             row.putLong("Estimate", node.estimate());
             row.putLong("Actual", node.actual());
             row.putBoolean("Finished", node.finished());
+            row.putString("Item", node.work().item());
+            row.putLong("Count", node.work().count());
+            row.putLong("Runs", node.work().runs());
+            row.putLong("Own", node.work().own());
+            row.putLong("Took", node.work().took());
+            row.putLong("Waited", node.work().waited());
+            row.putInt("Samples", node.work().samples());
             final ListTag hints = new ListTag();
             node.hints().forEach(hint -> hints.add(StringTag.valueOf(hint)));
             row.put("Hints", hints);
@@ -160,7 +167,11 @@ public record NextgrePlanView(int id, String statement, boolean analyze, long at
             }
             nodes.add(new Node(row.getInt("Parent"), row.getInt("Step"), row.getByte("Kind"),
                     TextTags.read(row.getCompound("Title")), TextTags.read(row.getCompound("Detail")),
-                    row.getLong("Estimate"), row.getLong("Actual"), row.getBoolean("Finished"), hints));
+                    row.getLong("Estimate"), row.getLong("Actual"), row.getBoolean("Finished"), hints,
+                    // A plan kept before its steps said this of themselves says nothing of it.
+                    !row.contains("Item") ? Work.NONE : new Work(row.getString("Item"), row.getLong("Count"),
+                            row.getLong("Runs"), row.getLong("Own"), row.getLong("Took"), row.getLong("Waited"),
+                            row.getInt("Samples"))));
         }
         return new NextgrePlanView(tag.getInt("Id"), tag.getString("Statement"), tag.getBoolean("Analyze"),
                 tag.getLong("At"), alternatives, nodes, tag.getLong("PlanningMicros"), tag.getLong("ExecutionTicks"),
@@ -194,6 +205,13 @@ public record NextgrePlanView(int id, String statement, boolean analyze, long at
             buf.writeBoolean(node.finished());
             buf.writeVarInt(node.hints().size());
             node.hints().forEach(hint -> ByteBufCodecs.STRING_UTF8.encode(buf, hint));
+            ByteBufCodecs.STRING_UTF8.encode(buf, node.work().item());
+            buf.writeVarLong(node.work().count());
+            buf.writeVarLong(node.work().runs());
+            buf.writeVarLong(node.work().own() + 1);
+            buf.writeVarLong(node.work().took() + 1);
+            buf.writeVarLong(node.work().waited() + 1);
+            buf.writeVarInt(node.work().samples());
         }
         buf.writeVarLong(view.planningMicros());
         buf.writeVarLong(view.executionTicks() + 1);
@@ -237,7 +255,9 @@ public record NextgrePlanView(int id, String statement, boolean analyze, long at
             for (int h = 0; h < hintCount; h++) {
                 hints.add(ByteBufCodecs.STRING_UTF8.decode(buf));
             }
-            nodes.add(new Node(parent, step, kind, title, detail, estimate, actual, finished, hints));
+            final Work work = new Work(ByteBufCodecs.STRING_UTF8.decode(buf), buf.readVarLong(), buf.readVarLong(),
+                    buf.readVarLong() - 1, buf.readVarLong() - 1, buf.readVarLong() - 1, buf.readVarInt());
+            nodes.add(new Node(parent, step, kind, title, detail, estimate, actual, finished, hints, work));
         }
         final long planningMicros = buf.readVarLong();
         final long executionTicks = buf.readVarLong() - 1;
@@ -280,9 +300,10 @@ public record NextgrePlanView(int id, String statement, boolean analyze, long at
      * @param actual   the time it took, or has taken so far, in ticks, or {@link #UNKNOWN}
      * @param finished whether {@code actual} is the whole of it
      * @param hints    the hints that changed this part of the plan, as written
+     * @param work     what it makes or takes, and its own part of the time, apart from what is under it
      */
     public record Node(int parent, int step, byte kind, Text title, Text detail, long estimate, long actual,
-                       boolean finished, List<String> hints) {
+                       boolean finished, List<String> hints, Work work) {
 
         /** The most hints shown on one node. */
         public static final int MAX_HINTS = 4;
@@ -291,9 +312,52 @@ public record NextgrePlanView(int id, String statement, boolean analyze, long at
             hints = List.copyOf(hints.subList(0, Math.min(hints.size(), MAX_HINTS)));
         }
 
+        /** One that makes and takes nothing. */
+        public Node(final int parent, final int step, final byte kind, final Text title, final Text detail,
+                    final long estimate, final long actual, final boolean finished, final List<String> hints) {
+            this(parent, step, kind, title, detail, estimate, actual, finished, hints, Work.NONE);
+        }
+
         /** The same node with what it took. */
         public Node measured(final long took, final boolean done) {
-            return new Node(parent, step, kind, title, detail, estimate, took, done, hints);
+            return new Node(parent, step, kind, title, detail, estimate, took, done, hints, work);
+        }
+
+        /** The same node with what it does. */
+        public Node doing(final Work now) {
+            return new Node(parent, step, kind, title, detail, estimate, actual, finished, hints, now);
+        }
+    }
+
+    /**
+     * What a node does by itself.
+     *
+     * @param item    the id of what it makes or takes, or empty for nothing
+     * @param count   how many of it
+     * @param runs    how many runs of a recipe that is, or 0 for no recipe
+     * @param own     the time reckoned for it alone, in ticks, or {@link #UNKNOWN}
+     * @param took    the time it took alone, once it ran, in ticks, or {@link #UNKNOWN}
+     * @param waited  how long everything it needs lay ready before it began, in ticks, or {@link #UNKNOWN}
+     * @param samples how many times the network has timed it
+     */
+    public record Work(String item, long count, long runs, long own, long took, long waited, int samples) {
+
+        /** Nothing made, nothing taken. */
+        public static final Work NONE = new Work("", 0L, 0L, UNKNOWN, UNKNOWN, UNKNOWN, 0);
+
+        /** What is only planned: {@code count} of {@code item} in {@code runs} runs, reckoned at {@code own} ticks. */
+        public static Work planned(final String item, final long count, final long runs, final long own) {
+            return new Work(item, count, runs, own, UNKNOWN, UNKNOWN, 0);
+        }
+
+        /** The same once it ran. */
+        public Work ran(final long ticks, final long before) {
+            return new Work(item, count, runs, own, ticks, before, samples);
+        }
+
+        /** The same, timed so many times before. */
+        public Work timed(final int times) {
+            return new Work(item, count, runs, own, took, waited, times);
         }
     }
 }

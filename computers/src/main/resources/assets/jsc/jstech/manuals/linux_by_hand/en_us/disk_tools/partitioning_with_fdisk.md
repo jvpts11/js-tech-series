@@ -92,6 +92,19 @@ w stores the table on the disk. The editor then says that the partition table ha
 > [!DEFINE] EFI system partition
 > A small partition that the firmware reads to find the boot loader. Only UEFI machines need one.
 
+## The same in four lines (parted)
+
+parted is another tool for the same work. It has no questions: you say all of it on one line, and it is done at once, with no w at the end. The disc of NixOS uses it, and the other discs have it too.
+
+```text
+parted /dev/sda -- mklabel gpt
+parted /dev/sda -- mkpart ESP fat32 1MB 512MB
+parted /dev/sda -- set 1 esp on
+parted /dev/sda -- mkpart root ext4 512MB 100%
+```
+
+The first line makes a new GPT, and asks before it takes away what the disk held. The second makes the small partition and the third says that the firmware reads it. The last gives the rest of the disk to the system. Type parted /dev/sda -- print to see the table.
+
 ## On a disk that already holds something
 
 The first p shows the partitions that are on the disk now, whoever made them. Nothing is lost while you look: only w changes the disk.

@@ -93,17 +93,6 @@ public record MobileFrame(PortableModel model, MobilePage page, @Nullable Mobile
         return List.copyOf(installed);
     }
 
-    /** The apps its store lists: every one the device can have, on it or not. */
-    public List<MobileApp> storeApps() {
-        final List<MobileApp> out = new ArrayList<>();
-        for (final MobileApp app : MobileApp.values()) {
-            if (app.runsOn(model) && app.inStore()) {
-                out.add(app);
-            }
-        }
-        return out;
-    }
-
     /** The alerts the chosen tab of the list shows: those of the last day, all of them, or the ones not seen. */
     public List<PortableAlert> listed() {
         return switch (tab) {

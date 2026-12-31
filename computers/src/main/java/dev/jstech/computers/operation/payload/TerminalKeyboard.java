@@ -31,8 +31,10 @@ import org.jetbrains.annotations.Nullable;
  * @param unseen   whether what is typed in answer is kept off the glass
  * @param key      whether the question is answered by a key alone: each key goes to the tool as it is pressed, and
  *                 no line is typed or shown
+ * @param raw      whether the program in front reads the keyboard by itself, every key of it as it is pressed, the
+ *                 arrows and Enter among them
  */
-public record TerminalKeyboard(boolean busy, WireLine standing, boolean unseen, boolean key) {
+public record TerminalKeyboard(boolean busy, WireLine standing, boolean unseen, boolean key, boolean raw) {
 
     /** Nothing in front: the prompt has the keyboard, and the terminal already knows what it looks like. */
     public static final TerminalKeyboard PROMPT = new TerminalKeyboard(false, new WireLine(List.of()), false);
@@ -43,11 +45,22 @@ public record TerminalKeyboard(boolean busy, WireLine standing, boolean unseen, 
                     WireLine.STREAM_CODEC, TerminalKeyboard::standing,
                     ByteBufCodecs.BOOL, TerminalKeyboard::unseen,
                     ByteBufCodecs.BOOL, TerminalKeyboard::key,
+                    ByteBufCodecs.BOOL, TerminalKeyboard::raw,
                     TerminalKeyboard::new);
 
     /** A keyboard whose question, if any, is answered with a typed line. */
     public TerminalKeyboard(final boolean busy, final WireLine standing, final boolean unseen) {
-        this(busy, standing, unseen, false);
+        this(busy, standing, unseen, false, false);
+    }
+
+    /** A keyboard whose question is answered with a line, or by a key alone. */
+    public TerminalKeyboard(final boolean busy, final WireLine standing, final boolean unseen, final boolean key) {
+        this(busy, standing, unseen, key, false);
+    }
+
+    /** A program in front that reads every key by itself. */
+    public static TerminalKeyboard keyByKey() {
+        return new TerminalKeyboard(true, new WireLine(List.of()), false, false, true);
     }
 
     /** A tool in front, asking that or, with nothing asked, simply working. */

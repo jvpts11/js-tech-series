@@ -9,6 +9,7 @@ package dev.jstech.computers.portable;
 
 import dev.jstech.computers.audio.MusicPlayer;
 import dev.jstech.computers.audio.SongFiles;
+import dev.jstech.computers.audio.SongName;
 import dev.jstech.computers.audio.SongSources;
 import dev.jstech.computers.audio.SoundfoundryCovers;
 import dev.jstech.computers.audio.SoundfoundryServers;
@@ -222,8 +223,9 @@ final class TunerLook {
             final RecordingFile song = tracks.size() >= MOST_LISTED ? null
                     : SoundfoundryServers.song(level, from, path);
             if (song != null) {
-                add(new Track(SongRefs.network(path), song.media(), song.info(), SongSources.titleOf(song, path),
-                        song.info().tags().artist(), SoundfoundryCovers.mediaKey(song.media())));
+                final SongName name = SongSources.nameOf(song, path);
+                add(new Track(SongRefs.network(path), song.media(), song.info(), name.title(), name.artist(),
+                        SoundfoundryCovers.mediaKey(song.media())));
             }
         }
     }

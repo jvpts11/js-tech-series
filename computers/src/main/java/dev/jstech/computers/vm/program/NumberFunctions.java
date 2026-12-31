@@ -14,6 +14,7 @@ import dev.jstech.computers.vm.system.IntrinsicTypes;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Locale;
+import java.util.function.DoubleUnaryOperator;
 
 /** What the language does with numbers: the arithmetic of Math, reading a value out of text, and counting ticks. */
 @TextHolder
@@ -58,6 +59,17 @@ final class NumberFunctions {
                 Math.sqrt(Numbers.toDouble(arguments[0])), REAL);
         registry.onType(MATH, "Pow", REAL, (context, target, arguments, line) ->
                 Math.pow(Numbers.toDouble(arguments[0]), Numbers.toDouble(arguments[1])), REAL, REAL);
+        of("Sin", Math::sin, registry);
+        of("Cos", Math::cos, registry);
+        of("Tan", Math::tan, registry);
+        of("Asin", Math::asin, registry);
+        of("Acos", Math::acos, registry);
+        of("Atan", Math::atan, registry);
+        of("Exp", Math::exp, registry);
+        of("Log", Math::log, registry);
+        of("Log10", Math::log10, registry);
+        registry.onType(MATH, "Atan2", REAL, (context, target, arguments, line) ->
+                Math.atan2(Numbers.toDouble(arguments[0]), Numbers.toDouble(arguments[1])), REAL, REAL);
 
         registry.onType(CONVERT, "ToInt", WHOLE, (context, target, arguments, line) ->
                 number("ToInt", String.valueOf(arguments[0]), line), TEXT);
@@ -96,6 +108,13 @@ final class NumberFunctions {
 
         registry.onType("Time", "Ticks", "long", (context, target, arguments, line) ->
                 Numbers.toLong(arguments[0]) * 20L, WHOLE);
+    }
+
+    /* Declares a function of one real number that gives another. */
+    private static void of(final String name, final DoubleUnaryOperator function,
+                           final IntrinsicRegistry.Builder registry) {
+        registry.onType(MATH, name, REAL, (context, target, arguments, line) ->
+                function.applyAsDouble(Numbers.toDouble(arguments[0])), REAL);
     }
 
     /** The number {@code text} says, read the way {@code name} (ToInt, ToLong, ToFloat, ToDouble) asks, or a halt. */

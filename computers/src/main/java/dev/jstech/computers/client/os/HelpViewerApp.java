@@ -17,10 +17,13 @@ import dev.jstech.computers.gui.layout.HelpViewerLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.printer.PrintManualPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.MenuBar;
+import dev.jstech.core.client.gui.component.ScrollGrips;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.guide.ManualReader;
 import dev.jstech.core.text.GameText;
@@ -67,7 +70,7 @@ public final class HelpViewerApp implements IDesktopApp {
     private HelpPageView.Laid laid;
     private String laidFor = "";
     /** What is typed in the search field, and whether the field has the keyboard. */
-    private final StringBuilder typed = new StringBuilder();
+    private final TypedText typed = new TypedText(MOST_SOUGHT);
     private boolean typing;
     /** Frames 95's tab on show (Contents, Index or Find) and the row picked in it, which Display opens. */
     private int tab;
@@ -89,6 +92,7 @@ public final class HelpViewerApp implements IDesktopApp {
     private static final int INDEX_TAB = 1;
     private static final int FIND_TAB = 2;
     private static final int DOUBLE_CLICK_MS = 400;
+    private static final int MOST_SOUGHT = 64;
     private static final int MENU_ITEM_W = 110;
     private static final int MENU_ITEM_H = 11;
     private static final int LINE = 10;
@@ -261,6 +265,29 @@ public final class HelpViewerApp implements IDesktopApp {
         HelpSession.closed(this.host);
     }
 
+    /** The page being read, how far down it, and the tab of the tree beside it. */
+    @Override
+    public String saveState() {
+        return new KeptFields().put("page", this.session.shown().written()).put("tab", this.tab)
+                .put("down", this.pageScroll).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields kept = KeptFields.read(state);
+        HelpTarget.read(kept.get("page")).ifPresent(page -> {
+            this.session.go(page);
+            this.tab = Math.max(0, kept.number("tab", this.tab));
+            this.pageScroll = Math.max(0, kept.number("down", 0));
+        });
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        restoreState(state);
+        return true;
+    }
+
     @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                               final int h, final int mx, final int my, final float partialTick) {
@@ -313,7 +340,7 @@ public final class HelpViewerApp implements IDesktopApp {
         for (int i = 0; i < tabs.size(); i++) {
             if (tabs.get(i).box().holds(rx, ry)) {
                 this.tab = i;
-                this.typed.setLength(0);
+                this.typed.clear();
                 this.picked = "";
                 this.treeScroll = 0;
                 return;
@@ -360,15 +387,10 @@ public final class HelpViewerApp implements IDesktopApp {
         }
         if (this.typing) {
             switch (key) {
-                case GLFW.GLFW_KEY_BACKSPACE -> {
-                    if (!this.typed.isEmpty()) {
-                        this.typed.setLength(this.typed.length() - 1);
-                    }
-                }
                 case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> this.runSearch();
                 case GLFW.GLFW_KEY_ESCAPE -> this.typing = false;
                 default -> {
-                    return false;
+                    return this.typed.press(key, modifiers);
                 }
             }
             return true;
@@ -399,7 +421,7 @@ public final class HelpViewerApp implements IDesktopApp {
         if (!this.typing || c < ' ' || c == 127) {
             return false;
         }
-        this.typed.append(c);
+        this.typed.type(c);
         if (this.form == HelpForm.FRAMES_95) {
             this.treeScroll = 0;
             this.picked = "";
@@ -691,16 +713,21 @@ public final class HelpViewerApp implements IDesktopApp {
             final int at = (track - thumb) * this.pageScroll / Math.max(1, this.laid.height() - page.h());
             g.fill(this.left + page.x() + page.w() - 4, this.top + page.y() + 2 + at,
                     this.left + page.x() + page.w() - 2, this.top + page.y() + 2 + at + thumb, colours.rule());
+            ScrollGrips.upright(g, this.left + page.x() + page.w() - 4, this.top + page.y() + 2, 2, track,
+                    this.top + page.y() + 2 + at, thumb, this.laid.height() - page.h(), to -> this.pageScroll = to);
         }
     }
 
     private void field(final GuiGraphics g, final Font font, final HelpViewerLayout.Box box, final String placeholder,
                        final HelpViewerPalette.Colours colours) {
         this.skin.field(g, this.left + box.x(), this.top + box.y(), box.w(), box.h(), this.typing);
-        final boolean empty = this.typed.isEmpty();
-        final String shown = empty && !this.typing ? placeholder : this.typed + (this.typing ? "_" : "");
-        Draw.text(g, font, this.fit(font, shown, box.w() - 6), this.left + box.x() + 3,
-                this.top + box.y() + (box.h() - 8) / 2, empty && !this.typing ? colours.faint() : colours.ink());
+        final int x = this.left + box.x() + 3;
+        final int y = this.top + box.y() + (box.h() - 8) / 2;
+        if (this.typed.isEmpty() && !this.typing) {
+            Draw.text(g, font, this.fit(font, placeholder, box.w() - 6), x, y, colours.faint());
+        } else {
+            this.typed.draw(g, font, x, y, box.w() - 6, colours.ink(), this.typing && TypedText.blinks());
+        }
     }
 
     /** A push button of the desktop's own look, its words greyed when it does nothing yet. */
@@ -712,7 +739,7 @@ public final class HelpViewerApp implements IDesktopApp {
         if (enabled) {
             this.skin.button(g, font, this.left + x, this.top + y, w, h, words, hovered, false, primary);
         } else {
-            this.skin.button(g, font, this.left + x, this.top + y, w, h, "", false, false, false);
+            this.skin.deadButton(g, this.left + x, this.top + y, w, h);
             Draw.text(g, font, words, this.left + x + (w - font.width(words)) / 2, this.top + y + (h - 7) / 2,
                     this.skin.dim());
         }
@@ -843,7 +870,7 @@ public final class HelpViewerApp implements IDesktopApp {
         if (first.isEmpty()) {
             return rows;
         }
-        final String wanted = this.typed.toString().toLowerCase(Locale.ROOT);
+        final String wanted = this.typed.text().toLowerCase(Locale.ROOT);
         if (this.tab == INDEX_TAB) {
             for (final ManualReader.IndexLine line : first.get().index()) {
                 if (line.text().toLowerCase(Locale.ROOT).startsWith(wanted)) {
@@ -855,7 +882,7 @@ public final class HelpViewerApp implements IDesktopApp {
             return rows;
         }
         for (final ManualReader reader : HelpBooks.all()) {
-            for (final String entry : reader.search(this.typed.toString())) {
+            for (final String entry : reader.search(this.typed.text())) {
                 final HelpTarget target = HelpTarget.node(reader.manualId(), entry);
                 rows.add(new HelpTree.Row(target.written(), 0, reader.label(entry), HelpTree.Icon.PAGE, target));
             }
@@ -999,7 +1026,7 @@ public final class HelpViewerApp implements IDesktopApp {
             this.display();
             return;
         }
-        this.session.search(this.typed.toString());
+        this.session.search(this.typed.text());
         this.pageScroll = 0;
     }
 

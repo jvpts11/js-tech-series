@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "jsc:machine_casing"
+    },
+    "L": {
+      "item": "jsc:prebuilder_case_lift"
+    },
+    "M": {
+      "item": "jscore:electric_motor"
+    }
+  },
+  "pattern": [
+    "LML",
+    " C "
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:chassis_dock"
+  }
+}

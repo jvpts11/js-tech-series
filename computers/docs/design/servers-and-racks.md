@@ -302,8 +302,9 @@ drives inside its item. A server in it stops its fans.
   slowed, tripped), HEAT (what its servers give off against what its water carries), LEVEL, the fluid's temperature,
   and HEAT OUT; a POWER button that switches every server off, or every one on when none runs; a PUMP switch; and a
   HEAT LINE switch, greyed until J's Industrial's HEAT line (to build).
-- Its model shows the fluid by its kind, the servers in their seats, and in two-phase bubbles rising from the hot
-  chips.
+- Its model shows the fluid by its kind, seen through and moving, as high as there is of it, with the servers' boards in
+  it and their lamps working; in two-phase, bubbles rise off the chips of the servers that run and grow to the surface,
+  the vapour lies over it, and drops run back down from the cold coil.
 
 ## Datacenters and the Server Router
 
@@ -397,7 +398,9 @@ RESEARCH to come), its nodes and cards, its time. Jobs start in the order sent, 
 fit; LINPACK takes the whole machine. A job runs at its nodes' speed: each node's Rpeak (its processors' cores, clock
 and work per cycle by microarchitecture, and its graphics cards' shaders) times 0.7, its Rmax, at the share of
 its clock its rack's heat leaves it. A job works its nodes flat out, so their rack heats: without the Supercomputer
-Rack's liquid cooling a hot rack slows them, and an overheated one switches them off until it cools.
+Rack's liquid cooling a hot rack slows them, and an overheated one switches them off until it cools. A job that is not
+taken says why, the same at the prompt and in the windows: the nodes it needs and the nodes there are, a machine, a
+survey, a model or a dataset that is not there, a dataset the model learned whole, or the same TRAIN in the queue.
 
 - **Weather**: the program shows the world's weather days ahead with how sure each day is. The Core plans the weather
   cycle's draws ahead and redraws a part of what lies more than a day ahead each day, so a forecast is right and its
@@ -409,10 +412,10 @@ Rack's liquid cooling a hot rack slows them, and an overheated one switches them
 - **The Seismic Survey Station** (two blocks, after a vibroseis rig on its skid; its data port on the rear bulkhead;
   a name as every computer): its window picks the square (32 by 32 needs 4 nodes, 64 by 64 16, 128 by 128 48, 256 by
   256 an Exa supercomputer) and the supercomputer by its given name; 512 strikes write a survey file down to y -64,
-  then the imaging comes layer by layer. The **Seismic Viewer** opens a station by its name (federated by the call
-  right): Volume (the ore bodies in 3D; the ground's outside and the unknown hatched while imaged), Slices (the world
-  itself, blocks shrunk, from the side and from above, a depth slider and ore filters), Ores and Survey; views save
-  to `.svw`; "Export map..." prints a **Seismic Map**, its picture in the hand and in a frame.
+  then the imaging comes layer by layer. An ore is one kind whatever rock it lies in. The **Seismic Viewer** opens a
+  station by its name (federated by the call right): Volume (the ore bodies in 3D; the ground's outside and the unknown
+  hatched while imaged), Slices (the world itself, blocks shrunk, from the side and from above, a depth slider and ore
+  filters), Ores and Survey; views save to `.svw`; "Export map..." prints a **Seismic Map**, its picture in the hand and in a frame.
 - **Big IQL queries** of a million rows or more run as a job split across up to 32 nodes, a massively parallel plan
   that EXPLAIN shows ([Databases](databases.md)). Where a supercomputer is ready a query reads up to a million rows,
   against the 100,000 a machine reads alone, so one large table reaches the parallel plan as well as many together.
@@ -435,12 +438,14 @@ The lanes are cut by the slot's bandwidth ([Hardware](hardware.md)), never below
 (supercomputers and router sections), not from the fibre.
 
 The **Cluster Manager** program has the tabs **Inventory** (its groups: every machine, the supercomputers, the
-datacenter sections with their nodes, map and queue as before, the AI clusters, and groups the player makes of any
-servers, each taken with its admin password set by `passwd --admin`, a federated one by the call right), **Jobs**
-(Slurry), **Images** (the systems and programs of the network's Mirrors, own and federated: install on a group or a
+datacenter sections with their nodes, map and queue as before, one with AI Racks marked "AI", and groups the player
+makes of any servers, each taken with its admin password set by `passwd --admin`, a federated one by the call right;
+a server that is not taken is told apart: no such server, or not its password), **Jobs** (Slurry, the newest first),
+**Images** (the systems and programs of the network's Mirrors, own and federated: install on a group or a
 cluster, update, remove; a system by network boot, a few at a time by the lanes; media still work), **Monitoring**
 (processors, memory, video memory, disks, heat, watts, throttling), **Alerts** (heat, refused connections, disks,
-installs, jobs, calls) and **Research**; the shell command `cluster list|nodes|power|install|status|cancel` drives
+installs, jobs over, calls, each by the name of its machine; a managed server's disk at 90% and at 98%; a kind turned
+off is not shown, and the network's event log keeps them all) and **Research**; the shell command `cluster list|nodes|power|install|status|cancel` drives
 the clusters. With J's Industrial installed, it gains a
 **Research** tab: J's Industrial's Research Router groups its research centres (CRCs) on Research Link Cable, the
 network sees each group as a cluster, and the tab shows each group's discovery, progress, queue and what each centre

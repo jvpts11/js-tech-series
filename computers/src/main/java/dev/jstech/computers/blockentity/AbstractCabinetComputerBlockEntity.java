@@ -11,6 +11,7 @@ import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.hardware.CaseParts;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.os.OsDisks;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StoreSink;
@@ -21,18 +22,22 @@ import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.model.network.ModelAnimations;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -50,7 +55,7 @@ public abstract class AbstractCabinetComputerBlockEntity extends AbstractCompute
         implements IComputerTerminalHost {
 
     /** The service panel taken off, showing the card bay and everything seated in it. */
-    private final BoolField servicePanelOff = fields().flag("ServicePanelOff", false).save();
+    private final BoolField servicePanelOff = fields().flag("ServicePanelOff", false).save().toMenu();
     private final DerivedInt visualSystems = fields().derived("VisualSystems", this::systemsMask).toClient();
     private final DerivedInt visualFlags = fields().derived("VisualFlags", this::machineFlags).toClient();
     /* Values every cabinet's assembly menu shows: worked out on the server, received while the menu is open. */
@@ -60,11 +65,15 @@ public abstract class AbstractCabinetComputerBlockEntity extends AbstractCompute
             () -> (int) Math.min(Integer.MAX_VALUE, capacity())).toMenu();
     private final DerivedInt assemblyAutoStart = fields().derived("AssemblyAutoStart", this::isAutoStart).toMenu();
     private final DerivedInt assemblyManualOn = fields().derived("AssemblyManualOn", this::isManualOn).toMenu();
+    /* What it carries of itself in its item: its parts, its name, whether it was never started. */
+    private final CarriedParts carried = new CarriedParts(fields());
     /* The blocks of the cabinet, worked out once for the facing it stands in. */
     @Nullable
     private List<BlockPos> body;
     @Nullable
     private Direction bodyFacing;
+    /* A copy made only to be looked at, as the machine that builds one draws it, with its insides open. */
+    private boolean shownOpen;
 
     public static final int MOTHERBOARD_SLOT = 0;
     public static final int CPU_SLOTS_START = 1;
@@ -137,7 +146,17 @@ public abstract class AbstractCabinetComputerBlockEntity extends AbstractCompute
     }
 
     public boolean servicePanelOff() {
-        return (visualFlags.getAsInt() & FLAG_PANEL_OFF) != 0;
+        return shownOpen || (visualFlags.getAsInt() & FLAG_PANEL_OFF) != 0;
+    }
+
+    /** Shows its insides or closes them, on a copy made on a client only to be looked at. */
+    public void showOpen(final boolean open) {
+        shownOpen = open;
+    }
+
+    /** Whether a hand or the window's switch left it open, whoever is at its window, as the open window knows it. */
+    public boolean panelLeftOff() {
+        return servicePanelOff.get();
     }
 
     /** Takes the service panel off the card bay or puts it back. */
@@ -260,10 +279,66 @@ public abstract class AbstractCabinetComputerBlockEntity extends AbstractCompute
         return body;
     }
 
+    /**
+     * Every place parts are kept in, in the order its item carries them and a machine that builds it fills them: its
+     * hardware's slots, then any a kind of cabinet has of its own.
+     */
+    public List<IItemHandlerModifiable> partPlaces() {
+        return List.of(getHardware());
+    }
+
+    /** Whether {@code stack} goes into place {@code at} of {@link #partPlaces()}, counted through all of them. */
+    public boolean takesPart(final int at, final ItemStack stack) {
+        return at < getHardware().getSlots() && isValidForSlot(at, stack);
+    }
+
+    /** Why {@code stack} stays out of place {@code at} of {@link #partPlaces()}. */
+    public TextKey partRefusal(final int at, final ItemStack stack) {
+        return at < getHardware().getSlots() ? refusal(at, stack) : PartRefusals.NOT_THIS_SLOT;
+    }
+
+    /** Whether it was put together by a machine and never started since. */
+    public boolean neverStarted() {
+        return carried.neverStarted();
+    }
+
+    /* Placed from an assembled one, it stands with the parts, the name and the mark the item carries. */
+    @Override
+    protected void applyImplicitComponents(final DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        carried.placed(input.getOrDefault(ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.EMPTY),
+                input.get(ComputingComponents.NEVER_STARTED.get()) != null, partPlaces());
+        final String name = input.get(ComputingComponents.COMPUTER_NAME.get());
+        if (name != null && !name.isBlank()) {
+            setCustomName(name);
+        }
+    }
+
+    /* As an item, it carries its parts, its name and whether it was never started. */
+    @Override
+    protected void collectImplicitComponents(final DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        carried.collect(components, customName(), partPlaces());
+    }
+
+    /* Its first start is its self-test: from then on it is no longer a machine that never started. */
+    @Override
+    protected void tickBootPhases(final ServerLevel server) {
+        super.tickBootPhases(server);
+        if (isRunning()) {
+            carried.started();
+        }
+    }
+
     @Override
     protected String hardwareNbtKey() {
         // The Mainframe's historic key, so every saved Mainframe keeps its installed hardware.
         return "Inventory";
+    }
+
+    /** Whether its insides are open to be seen: its service panel off, or a Subframe's door open. */
+    protected boolean standsOpen() {
+        return servicePanelOff.get();
     }
 
     /** Every block of a cabinet standing at this block, facing {@code facing}. */
@@ -289,7 +364,7 @@ public abstract class AbstractCabinetComputerBlockEntity extends AbstractCompute
         flags |= isRunning() ? FLAG_RUNNING : 0;
         flags |= buildValid() ? FLAG_BUILD_VALID : 0;
         flags |= networkUuid() != null ? FLAG_NETWORKED : 0;
-        flags |= servicePanelOff.get() ? FLAG_PANEL_OFF : 0;
+        flags |= standsOpen() ? FLAG_PANEL_OFF : 0;
         return flags;
     }
 }

@@ -31,13 +31,15 @@ A unit file names the program and when to start it again. This one runs a shop's
 Description=The shop's site
 
 [Service]
-ExecStart=/root/shop.asm
+ExecStart=/home/player/shop.asm
 Restart=on-failure
 RestartSec=2
 
 [Install]
 WantedBy=multi-user.target
 ```
+
+Write the program's path in full. Your own folder, the one your prompt calls ~, is /home/player; `pwd` says where you are.
 
 1. Write it with an editor as `/etc/systemd/system/shop.service`.
 2. Type `systemctl daemon-reload`, so that the system reads the new file.
@@ -53,7 +55,7 @@ Gentoo has no unit files and no systemctl. Its services are scripts, read by Ope
 ```listing
 #!/sbin/openrc-run
 description="The shop's site"
-command="/root/shop.asm"
+command="/home/player/shop.asm"
 supervisor=supervise-daemon
 respawn_delay=2
 ```
@@ -65,6 +67,30 @@ respawn_delay=2
 
 With `supervisor=supervise-daemon` the program is started again whenever it ends, after `respawn_delay` seconds. Leave the line out for a program that runs once. What the program is given after its name goes in `command_args`.
 
+## On FreeBSD and NetBSD
+
+Their services are scripts too, read by rc. The same shop, in `/usr/local/etc/rc.d/shop` on FreeBSD and `/etc/rc.d/shop` on NetBSD:
+
+```listing
+#!/bin/sh
+# PROVIDE: shop
+. /etc/rc.subr
+name="shop"
+rcvar="${name}_enable"
+desc="The shop's site"
+command="/usr/sbin/daemon"
+command_args="-r -P /var/run/${name}.pid /home/player/shop.asm"
+load_rc_config $name
+run_rc_command "$1"
+```
+
+1. Write the script with an editor. The service takes the name written in `name`.
+2. Type `service shop enable`, which writes shop_enable="YES" in /etc/rc.conf. A service that is not switched on there does not start.
+3. Type `service shop start`, to start it now.
+4. Type `service shop status`. It works when the answer says it is running, and as which process.
+
+The `-r` of daemon starts the program again whenever it ends. Leave it out for a program that runs once.
+
 ## The Services window
 
 On Frames XP and newer, Services lists the system's own services (the firewall, the task scheduler, remote control and the print spooler) and the ones installed with `sc`. Pick one to Start, Stop or Restart it; Properties sets its startup type, Automatic, Manual or Disabled, and whether it starts again when it fails.
@@ -73,6 +99,9 @@ On Frames XP and newer, Services lists the system's own services (the firewall, 
 
 > [!PROBLEM] systemctl says a service failed.
 > Its program fell too many times in a row. Read `systemctl status name` for its last lines, fix the program, and start it again.
+
+> [!PROBLEM] A service fails to start at once.
+> Read the reason under the message. Most often the path of its program is wrong: type `ls` with that path, and write in the file the one that answers.
 
 > [!PROBLEM] A service does not start with the system.
 > It is not enabled. Run `systemctl enable name`, `rc-update add name`, `service name enable`, `rcctl enable name`, or set its startup type to Automatic.

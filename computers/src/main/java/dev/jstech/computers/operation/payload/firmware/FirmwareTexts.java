@@ -21,7 +21,10 @@ final class FirmwareTexts {
     static final TextKey EMPTY_DRIVE = TextKey.of("jsc.firmware.empty_drive", "empty");
     static final TextKey INSTALLER = TextKey.of("jsc.firmware.installer", "%s installer");
     static final TextKey LIVE = TextKey.of("jsc.firmware.live", "%s (live)");
-    static final TextKey ERA_OR_NEWER = TextKey.of("jsc.firmware.era_or_newer", "%s era or newer");
+    /** A system's second disc, which starts at a prompt to install from by hand. */
+    static final TextKey LIVE_MINIMAL =
+            TextKey.of("jsc.firmware.live_minimal", "%s live (minimal, installed by hand)");
+    static final TextKey ERA_OR_NEWER = TextKey.of("jsc.firmware.era_or_newer", "%s era or later");
     static final TextKey UNKNOWN_SYSTEM = TextKey.of("jsc.firmware.unknown_system",
             "The system on the medium is not known to this machine.");
     static final TextKey NEEDS_ERA = TextKey.of("jsc.firmware.needs_era",
@@ -30,6 +33,10 @@ final class FirmwareTexts {
     static final TextKey FOR_PROCESSORS = TextKey.of("jsc.firmware.for_processors", "for %s processors");
     static final TextKey NOT_ITS_PROCESSOR = TextKey.of("jsc.firmware.not_its_processor",
             "%s is built for %s processors; this machine's processor is %s.");
+    /* A Quince chip set to start only Quince's systems, or only the newest of them. */
+    static final TextKey SECURITY_REFUSES = TextKey.of("jsc.firmware.security_refuses", "Not allowed by Startup Security");
+    static final TextKey NOT_ALLOWED = TextKey.of("jsc.firmware.not_allowed",
+            "This machine's Startup Security does not let it start %s. Its recovery can allow it.");
     static final TextKey BY_HAND = TextKey.of("jsc.firmware.by_hand",
             "%s is put on the disk by hand from its own shell: boot the medium instead.");
     static final TextKey NO_DISK = TextKey.of("jsc.firmware.no_disk", "No disk is installed to put %s on.");
@@ -45,6 +52,13 @@ final class FirmwareTexts {
     static final TextKey MIRROR_ON = TextKey.of("jsc.firmware.mirror_on", "the Mirror on %s");
     /* What a Vintage Sun's network boot finds: the JumpStart server that names it, or none. */
     static final TextKey JUMPSTART_ON = TextKey.of("jsc.firmware.jumpstart_on", "JumpStart on %s");
+    /* What quinceOS's recovery says when it cannot do what was asked of it. */
+    static final TextKey RECOVERY_NO_MIRROR = TextKey.of("jsc.firmware.recovery_no_mirror",
+            "quinceOS comes from a Mirror on the network, and none answers.");
+    static final TextKey RECOVERY_NOT_SERVED = TextKey.of("jsc.firmware.recovery_not_served",
+            "The Mirror has no quinceOS for this computer.");
+    static final TextKey RECOVERY_NO_DISK = TextKey.of("jsc.firmware.recovery_no_disk",
+            "No disk here holds a system to check.");
     static final TextKey NO_JUMPSTART = TextKey.of("jsc.firmware.no_jumpstart", "no JumpStart server");
 
     private FirmwareTexts() {

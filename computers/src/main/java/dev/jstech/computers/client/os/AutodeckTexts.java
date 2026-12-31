@@ -86,10 +86,16 @@ final class AutodeckTexts {
     static final TextKey ASSIST = TextKey.of("jsc.autodeck.ui.assist", "ASSIST");
     static final TextKey ASSIST_HINT = TextKey.of("jsc.autodeck.ui.assist_hint",
             "Tell Assist what to draft, then press Enter");
+    static final TextKey ASSIST_LEFT_OUT = TextKey.of("jsc.autodeck.ui.assist_left_out",
+            "Not installed: run the setup again to add it");
     static final TextKey THREE_DRAFTS = TextKey.of("jsc.autodeck.ui.three_drafts", "Three drafts:");
     static final TextKey IN_STOCK = TextKey.of("jsc.autodeck.ui.in_stock", "all in stock");
     static final TextKey DRAFT_SHORT = TextKey.of("jsc.autodeck.ui.draft_short", "%s short");
     static final TextKey USE_DRAFT = TextKey.of("jsc.autodeck.ui.use_draft", "Use this draft");
+    static final TextKey DRAFT_OVER = TextKey.of("jsc.autodeck.ui.draft_over",
+            "The drawing has changes that are not saved. Put the draft in its place? UNDO brings the drawing back.");
+    static final TextKey OPEN_OVER = TextKey.of("jsc.autodeck.ui.open_over",
+            "The drawing has changes that are not saved. Open another in its place and lose them?");
     static final TextKey THEN_SEND = TextKey.of("jsc.autodeck.ui.then_send", "Then: Send to projector");
     static final TextKey SEND_TITLE = TextKey.of("jsc.autodeck.ui.send.title", "Send to projector");
     static final TextKey ON_THIS_CABLE = TextKey.of("jsc.autodeck.ui.send.on_cable",
@@ -123,10 +129,10 @@ final class AutodeckTexts {
     static final TextKey EXPORT_ADK_NOTE = TextKey.of("jsc.autodeck.ui.export.adk_note", "For another AutodeckCAD");
     static final TextKey EXPORT_PRINTED = TextKey.of("jsc.autodeck.ui.export.printed", "Create Schematic, printed");
     static final TextKey EXPORT_PRINTED_NOTE = TextKey.of("jsc.autodeck.ui.export.printed_note",
-            "The network's printer prints a Schematic, ready for a Schematicannon");
+            "On paper, by the network's printer");
     static final TextKey EXPORT_SAVED = TextKey.of("jsc.autodeck.ui.export.saved", "Create Schematic, saved");
     static final TextKey EXPORT_SAVED_NOTE = TextKey.of("jsc.autodeck.ui.export.saved_note",
-            "Into your schematics folder, for the Schematic Table to upload");
+            "Into your game's schematics folder");
     static final TextKey CREATE_ONLY = TextKey.of("jsc.autodeck.ui.export.create_only",
             "The Create formats show with Create");
     static final TextKey SCHEMATIC_SAVED = TextKey.of("jsc.autodeck.ui.export.schematic_saved",
@@ -163,24 +169,19 @@ final class AutodeckTexts {
     static final List<TextKey> DOS_MENU = List.of(DOS_AUTODECK, DOS_RULE, DOS_BLOCKS, DOS_BOM, DOS_DISPLAY, DOS_DRAW,
             DOS_EDIT, DOS_INQUIRY_ITEM, DOS_LAYER, DOS_PROJECT, DOS_SETTINGS, DOS_PLOT, DOS_UCS, DOS_UTILITY, DOS_SAVE);
     static final TextKey DOS_STATUS = TextKey.of("jsc.autodeck.dos.status", "Layer %s   Snap   Ortho");
+    /* The layers drawn above the one worked on, which the view leaves out. */
+    static final TextKey DOS_HIDDEN = TextKey.of("jsc.autodeck.dos.hidden", "   Hidden above: %s");
     static final TextKey DOS_INQUIRY = TextKey.of("jsc.autodeck.dos.inquiry_said", "%s blocks, %s x %s x %s");
     static final TextKey DOS_UNSAVED = TextKey.of("jsc.autodeck.dos.unsaved",
             "The drawing has changes: SAVE them, or press Esc again to leave");
     static final TextKey MENU_FILE = TextKey.of("jsc.autodeck.ui.menu.file", "File");
     static final TextKey MENU_EDIT = TextKey.of("jsc.autodeck.ui.menu.edit", "Edit");
     static final TextKey MENU_VIEW = TextKey.of("jsc.autodeck.ui.menu.view", "View");
-    static final TextKey MENU_INSERT = TextKey.of("jsc.autodeck.ui.menu.insert", "Insert");
-    static final TextKey MENU_FORMAT = TextKey.of("jsc.autodeck.ui.menu.format", "Format");
-    static final TextKey MENU_TOOLS = TextKey.of("jsc.autodeck.ui.menu.tools", "Tools");
     static final TextKey MENU_DRAW = TextKey.of("jsc.autodeck.ui.menu.draw", "Draw");
-    static final TextKey MENU_DIMENSION = TextKey.of("jsc.autodeck.ui.menu.dimension", "Dimension");
     static final TextKey MENU_MODIFY = TextKey.of("jsc.autodeck.ui.menu.modify", "Modify");
     static final TextKey MENU_PROJECT = TextKey.of("jsc.autodeck.ui.menu.project", "Project");
-    static final TextKey MENU_WINDOW = TextKey.of("jsc.autodeck.ui.menu.window", "Window");
     static final TextKey MENU_HELP = TextKey.of("jsc.autodeck.ui.menu.help", "Help");
-    /** 2002's menus, left to right. */
-    static final List<TextKey> MENUS = List.of(MENU_FILE, MENU_EDIT, MENU_VIEW, MENU_INSERT, MENU_FORMAT, MENU_TOOLS,
-            MENU_DRAW, MENU_DIMENSION, MENU_MODIFY, MENU_PROJECT, MENU_WINDOW, MENU_HELP);
+    static final TextKey UNDO = TextKey.of("jsc.autodeck.ui.undo", "Undo");
 
     private AutodeckTexts() {
     }

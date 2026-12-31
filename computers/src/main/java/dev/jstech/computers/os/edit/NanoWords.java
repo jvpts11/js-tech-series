@@ -43,6 +43,9 @@ public final class NanoWords {
 
     /** The things it says in passing that are the same every time. */
     public static final TextKey CANCELLED = TextKey.of("jsc.nano.cancelled", "[ Cancelled ]");
+    /** Said on opening a NixOS machine's file, whose options it knows by name. */
+    public static final TextKey KNOWS_OPTIONS =
+            TextKey.of("jsc.nano.knows_options", "[ Knows %s options. Tab ends a name ]");
     public static final TextKey NEW_FILE = TextKey.of("jsc.nano.new_file", "[ New File ]");
     public static final TextKey SEARCH_WRAPPED = TextKey.of("jsc.nano.search_wrapped", "[ Search Wrapped ]");
     public static final TextKey NOTHING_TO_UNDO = TextKey.of("jsc.nano.nothing_to_undo", "[ Nothing to undo ]");

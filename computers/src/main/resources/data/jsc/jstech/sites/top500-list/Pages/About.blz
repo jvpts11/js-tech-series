@@ -1,0 +1,7 @@
+@page "/about"
+@using Top500List
+<title>TOP500: About</title>
+<Top Open="About"/>
+<p class="note" style="padding-top: 20px">A supercomputer enters the list by running LINPACK, an HPL job in the Slurry
+queue. The list ranks it by its Rmax, the speed it kept up.</p>
+<p class="note">Whoever takes the first place earns the advancement "Number One".</p>

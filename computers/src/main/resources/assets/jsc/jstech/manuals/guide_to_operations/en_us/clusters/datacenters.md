@@ -30,7 +30,7 @@ A section is the racks that one output face of a Server Router reaches, without 
 
 The uplink never holds a section, and neither does a face whose cable leads back to the Mainframe: racks there stay on the network, and in no section. A Supercomputer Rack never joins a section: it belongs to its supercomputer ([](jsc:supercomputers)).
 
-The label of a section shows its racks (R) and its servers (S). A section's default name is the router's name and the way its face looks, such as Router · EAST.
+The label of a section shows its racks (R) and its servers (S). A section's default name is the router's name and the number on the tag of its face, DC1 to DC5, such as Router · DC2.
 
 ## How many racks
 

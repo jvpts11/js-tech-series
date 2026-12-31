@@ -1,0 +1,20 @@
+{
+  "accent": "#FFE95420",
+  "bar": "#FF1D1D1D",
+  "barInk": "#FFFFFFFF",
+  "card": "#FFFFFFFF",
+  "chosen": "#FFE4DFDC",
+  "dim": "#FF6E6764",
+  "head": "#FF3B3B3B",
+  "head2": "#FF2C2C2C",
+  "headInk": "#FFFFFFFF",
+  "ink": "#FF2A2626",
+  "line": "#FFD4CFCB",
+  "onChosen": "#FF2A2626",
+  "picked": "#FFF8D3C4",
+  "side": "#FFF3F1F0",
+  "solid": "#FFFAF9F8",
+  "view": "#FFFFFFFF",
+  "win": "#FFFAF9F8",
+  "win2": "#FFECE9E7"
+}

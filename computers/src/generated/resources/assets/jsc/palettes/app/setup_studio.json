@@ -1,0 +1,19 @@
+{
+  "accent": "#FF6B3FA0",
+  "accentSoft": "#FFC9B4E4",
+  "card": "#FFD5DBE5",
+  "dim": "#FF5A6270",
+  "dimDark": "#FFB8B8C0",
+  "faint": "#FF8A93A3",
+  "ink": "#FF1A1A1A",
+  "inkDark": "#FFF1F1F1",
+  "no": "#FFC02A2A",
+  "onAccent": "#FFFFFFFF",
+  "paper": "#FFFFFFFF",
+  "paperDark": "#FF252526",
+  "rim": "#FFB9C3D2",
+  "rimDark": "#FF3F3F46",
+  "rule": "#FFE3E8F0",
+  "side": "#FFF6F7FA",
+  "sideDark": "#FF2D2D30"
+}

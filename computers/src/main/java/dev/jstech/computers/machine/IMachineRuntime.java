@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.vm.program.IProgramRuntime;
+import dev.jstech.computers.vm.program.ProgramGlass;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.Text;
@@ -58,6 +59,27 @@ public interface IMachineRuntime extends ILanguageProcess, IProgramRuntime {
         offerInput(line);
     }
 
+    /**
+     * The keys the program reads one at a time and the glass it draws on by itself, or null for a runtime that only
+     * prints lines and reads them.
+     */
+    @Nullable
+    default ProgramGlass glass() {
+        return null;
+    }
+
+    /**
+     * Whether its turn ended in the middle of its work rather than with the program at rest, so that what it draws may
+     * be half of a picture. A runtime that cannot tell never is.
+     */
+    default boolean midway() {
+        return false;
+    }
+
+    /** Hands the program a key pressed at the terminal it is in front of, a letter by its own code. */
+    default void offerKey(final int key) {
+    }
+
     /** How many bytes it may hold at once. */
     long heapBytes();
 
@@ -106,5 +128,27 @@ public interface IMachineRuntime extends ILanguageProcess, IProgramRuntime {
      * (computers/docs/design/hardware.md); 100 when none of it is. A runtime that is not paced ignores it.
      */
     default void slowedTo(final int percent) {
+    }
+
+    /**
+     * How many dots it drew on its windows' canvases since this was last asked, which is what the machine's graphics
+     * card is kept busy by. A runtime with no canvases draws none.
+     */
+    default long takeDrawn() {
+        return 0L;
+    }
+
+    /** Whether something of it computes on the machine's graphics card now; a runtime that cannot has nothing there. */
+    default boolean onCard() {
+        return false;
+    }
+
+    /** Says what the machine's graphics card is worth to it in a tick, in instructions; 0 for none that computes. */
+    default void cardWorth(final int instructions) {
+    }
+
+    /** Runs what it has on the card for at most {@code budget} of the card's instructions, and says how many it used. */
+    default int stepCard(final int budget) {
+        return 0;
     }
 }

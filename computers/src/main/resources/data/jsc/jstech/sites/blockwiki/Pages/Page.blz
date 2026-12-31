@@ -1,0 +1,15 @@
+@page "/page"
+@using BlockWiki
+<title>@Read.At(Wiki.Titles, Number()) - BlockWiki</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="page">
+<Side/>
+<div class="main">
+<div class="tabs"><a class="here" href="/page?p=@Number()">article</a> <a href="/talk?p=@Number()">discussion</a> <a
+href="/edit?p=@Number()">edit</a> <a href="/history">history</a></div>
+<div class="body">
+@if (Number() >= 0) {<Article Page="@Number()"/>} else {<h1>Nothing here</h1><p>BlockWiki has no such page.</p>}
+</div></div></div>
+@code {
+    int Number() { return Read.Place(Param("p"), Wiki.Titles.Count); }
+}

@@ -25,14 +25,14 @@ Table: The engines
 | Engine | Dialect | Eras | Extras |
 | --- | --- | --- | --- |
 | Midsoft IQL Server | IQL | Vintage to Exa | procedures and views |
-| NextgreIQL | NextgreIQL | Legacy to Exa | explain, planner hints, extensions |
+| NextgreIQL | NextgreIQL | Legacy to Exa | procedures and views, explain, planner hints, extensions |
 | Prophet YourIQL | YourIQL | Legacy to Exa | procedures and views, from version 5.0 |
 | Prophet Database | Prophet | Vintage to Exa | procedures and views, declared states, subscriptions, explain, processing near the data |
 
 ## Which one to choose
 
 - Stay with the Midsoft IQL Server while you learn. It is there already, and the Management Studio works with it alone ([](jsc:midsoft_iql_server)).
-- Take NextgreIQL when your crafts are slow or go wrong, and you want to see the plan of each one and change it. It keeps no views and no procedures ([](jsc:nextgre_iql)).
+- Take NextgreIQL when your crafts are slow or go wrong, and you want to see the plan of each one and change it ([](jsc:nextgre_iql)).
 - Take Prophet YourIQL for the plain language and nothing more ([](jsc:prophet_youriql)).
 - Take the Prophet Database when you want the network to keep your stock by itself: you say how much of an item there must be, and it crafts what is missing ([](jsc:prophet_database)).
 

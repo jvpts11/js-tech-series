@@ -7,10 +7,12 @@
  */
 package dev.jstech.core.client.gui.logic;
 
+import dev.jstech.core.text.TextPatch;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The text of a multi-line editor, the caret in it, and what is selected.
@@ -73,6 +75,27 @@ public final class TextDocument {
         undo.clear();
         redo.clear();
         lastEdit = "";
+    }
+
+    /**
+     * Follows the text as somebody else writes in it: the whole of it is {@code text} now, with the caret beside the
+     * letters it was beside. What could be undone is forgotten, since it was undone from another text.
+     */
+    @ApiStatus.Experimental
+    public void follow(final String text) {
+        final String had = text();
+        int caret = col;
+        for (int i = 0; i < line; i++) {
+            caret += lines.get(i).length() + 1;
+        }
+        int left = TextPatch.between(had, text).carry(caret);
+        setText(text);
+        int at = 0;
+        while (at < lines.size() - 1 && left > lines.get(at).length()) {
+            left -= lines.get(at).length() + 1;
+            at++;
+        }
+        setCursor(at, left);
     }
 
     /**

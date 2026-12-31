@@ -51,7 +51,7 @@ final class VirtualStudioPhone {
 
     private final IHostAddress host;
     private final VirtualStudioBuild build;
-    private final Supplier<OsSkin> skin;
+    private final Supplier<StudioSkin> skin;
     private final Panel bar = new Panel();
     private final Panel pane = new Panel();
     private final Dropdown target;
@@ -83,7 +83,7 @@ final class VirtualStudioPhone {
     private static final int ARROW = 18;
     private static final int LEAST_LIST = 40;
     private static final int GAP = 3;
-    private static final int HEAD = 20;
+    private static final int HEAD = 23;
     private static final int STOP_W = 26;
     /* How often the telephones on the network are asked for again while a phone app is open, in milliseconds. */
     private static final long ASK_EVERY = 5_000L;
@@ -91,7 +91,7 @@ final class VirtualStudioPhone {
     /** The studios asking for telephones: one on each desktop the player has open. */
     private static final List<VirtualStudioPhone> OPEN = new ArrayList<>();
 
-    VirtualStudioPhone(final IHostAddress host, final VirtualStudioBuild build, final Supplier<OsSkin> skin) {
+    VirtualStudioPhone(final IHostAddress host, final VirtualStudioBuild build, final Supplier<StudioSkin> skin) {
         this.host = host;
         this.build = build;
         this.skin = skin;
@@ -230,14 +230,14 @@ final class VirtualStudioPhone {
     /** Draws the emulator in the place {@code width} by {@code height} at {@code (x, y)}. */
     void renderPane(final GuiGraphics g, final UiContext ctx, final int x, final int y, final int width,
                     final int height) {
-        final OsSkin look = this.skin.get();
-        final Font font = ctx.font();
-        look.panel(g, x, y, width, height);
-        Draw.text(g, font, GameText.resolve(EMULATOR), x + 3, y + 1, look.dim());
-        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(nameOf(this.phone.model())), width - 6), x + 3,
-                y + 11, look.text());
+        final StudioSkin look = this.skin.get();
+        final ShellPen pen = new ShellPen(g, ctx.font(), null, -1, -1);
+        g.fill(x, y, x + width, y + height, look.colours().side());
+        pen.text(GameText.resolve(EMULATOR), x + 6, y + 4, look.dim(), ShellPen.SMALL);
+        pen.text(pen.cut(GameText.resolve(nameOf(this.phone.model())), width - 12, ShellPen.SMALL), x + 6, y + 14,
+                look.text(), ShellPen.SMALL);
         this.pane.setBounds(x, y, width, HEAD);
-        this.stop.setBounds(x + width - STOP_W - 2, y + 1, STOP_W, 9);
+        this.stop.setBounds(x + width - STOP_W - 4, y + 2, STOP_W, 11);
         this.pane.render(g, ctx);
         this.phone.paint(g, x + 4, y + HEAD + 2, width - 8, height - HEAD - 6, ctx.mouseX(), ctx.mouseY());
     }

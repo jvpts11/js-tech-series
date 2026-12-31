@@ -1,92 +1,145 @@
 ---
 section: the_internet
-order: 156
+order: 155
 icon: jsc:mainframe
 ---
-# Escrevendo um site com o Blazar
+# O seu primeiro site com o Blazar
 
-Com o Midsoft Blazar você escreve um site em componentes: arquivos que terminam em .blz e misturam o HTML da página com Sigma#. Depois de compilado, o site roda em um servidor como um serviço, e qualquer navegador da rede, ou das redes federadas, consegue abrir ele ([](jsc:browsers)). Dá para fazer uma página com o estoque da rede, uma loja, ou um painel das suas máquinas.
+Esta página vai de um projeto vazio até um site que qualquer navegador da sua rede consegue abrir. Leva uns dez minutos. Você digita tudo, e não precisa saber programar para começar. Se a ideia é só ter um fórum ou uma loja no ar, um site pronto é mais rápido ([](jsc:websites)).
+
+## O que é um site
+
+Um site é um programa que fica esperando em um computador. Alguém digita o endereço dele em um navegador ([](jsc:browsers)), o navegador pede uma página para aquele computador, e o programa responde com ela. No Blazar, você escreve as páginas, e o Blazar escreve o resto do programa.
 
 > [!DEFINE] Midsoft Blazar
-> O jeito de escrever um site em componentes de Sigma#, os arquivos .blz, que um servidor roda como um serviço.
+> O jeito de escrever um site em páginas de HTML com Sigma# no meio, que um servidor roda como um serviço.
 
-Você precisa do Virtual Studio, que roda no Frames ([](jsc:virtual_studio)), e de um servidor com Linux ou Frames para colocar o site. Fica mais fácil se você já conhece um pouco de Sigma# ([](jsc:sigma_first_program)). E, se a ideia é só ter um site no ar, pegue um pronto e mude ele ([](jsc:websites)).
+> [!DEFINE] HTML
+> A linguagem das páginas da web: palavras entre marcas que dizem o que cada coisa é, como `<h1>` para um título e `<p>` para um parágrafo.
 
-## Um site novo
+## Do que você precisa
 
-No Virtual Studio, Arquivo, Novo Projeto... tem dois modelos de Blazar embaixo de Sigma#. O Aplicativo Web Blazar é um site, com o seu Pages/Index.blz e o Site.sgs que liga ele. A Biblioteca de Componentes Blazar guarda componentes para outros sites usarem. Compilar junta o site em um arquivo só, e a saída diz quantos componentes ele leu e quanto da memória do servidor cada sessão vai gastar.
+- Um computador com Frames XP ou mais novo e o Virtual Studio, com Sites Blazar marcado no Installer dele ([](jsc:virtual_studio)). É nele que você escreve o site.
+- Um computador ou servidor da mesma rede, com Linux ou Frames, que fique sempre ligado. É nele que o site vai morar. Enquanto você está aprendendo, pode ser o mesmo computador.
 
-Esta página inteira lista tudo o que a rede tem guardado, com a imagem de cada item:
+## 1. Crie o projeto
+
+No Virtual Studio, abra Arquivo, Novo Projeto. Embaixo de Sigma#, escolha Aplicativo Web Blazar, dê o nome `OurStock` e crie. O Gerenciador de Soluções mostra três arquivos:
+
+Table: O que vem em um site novo
+
+| Arquivo | O que é |
+| --- | --- |
+| `Pages/Index.blz` | A primeira página. Todas as suas páginas são arquivos como este. |
+| `Site.css` | As cores e os tamanhos. |
+| `Site.sgs` | O que liga o site. Não precisa mexer nele. |
+
+## 2. Escreva a página
+
+Abra o `Pages/Index.blz`, apague o que tem dentro e digite isto:
 
 ```listing
 @page "/"
 <title>Our stock</title>
-<h1>Our stock</h1>
-<ul>@foreach (StockInfo row in Network.Stock()) {
-<li><img src="item:@row.Item" alt="@row.Item"> @row.Item, @row.Amount</li>
-}</ul>
+<link rel="stylesheet"
+  href="/Site.css">
+<div class="bar">
+  Our stock
+</div>
+<div class="card">
+<h1>Hello!</h1>
+<p>We keep
+@Network.Stock().Count
+kinds of item.</p>
+</div>
 ```
 
-## As partes de um componente
+Agora leia de cima para baixo:
 
-Table: O que vai em um componente .blz
+Table: O que cada linha diz
 
 | Linha | O que faz |
 | --- | --- |
-| `@page "/items"` | O endereço em que o componente responde. Todo site precisa de pelo menos um. |
-| `@inject Network` | Deixa a página ler a rede: o estoque, as máquinas, as Operações. |
-| `@count` | Escreve na página o valor de um campo, ou de qualquer expressão. |
-| `@foreach (StockInfo row in Network.Stock()) { ... }` | Repete o HTML de dentro para cada linha. Escreva o tipo da linha se um clique lá dentro precisar dela. |
-| `@if (count > 0) { ... } else { ... }` | Só mostra o HTML de dentro quando a condição é verdadeira. |
-| `<button @onclick="Add">` | Um botão que roda um método do componente. |
-| `<input @bind="name">` | Um campo de texto que vai para um campo do componente. |
-| `@code { ... }` | Os campos e os métodos do componente, em Sigma#. |
-| `<Counter Start="5" />` | Coloca outro componente ali, com os campos públicos dele como parâmetros. |
-| `Param("item")` | O que o endereço diz depois do ? para aquele nome: `diamond`, em `/item?item=diamond`. Vem vazio quando ele não diz nada. |
-| `public override void OnInitialized() { ... }` | Dentro do `@code`, o que a página faz uma vez para cada navegador, antes de aparecer: ler uma lista, contar uma visita. |
+| `@page "/"` | O endereço da página. O `/` é o que o navegador abre primeiro. |
+| `<title>` | O nome que aparece na aba do navegador. |
+| `<link ...>` | Veste a página com o Site.css. |
+| `<div class="bar">` | Uma caixa. O Site.css diz como ficam um `bar` e um `card`. |
+| `<h1>`, `<p>` | Um título e um parágrafo. |
+| `@Network.Stock().Count` | Quantos tipos de item a sua rede tem. |
 
-Não tem script nenhum rodando no navegador. Quando você aperta um botão ou preenche um campo, a página volta para o servidor, que roda o método e manda a página nova. Cada navegador que abre o site ganha uma sessão no servidor, com os seus próprios campos, enquanto estiver nele. Um minuto depois de sair, a sessão é liberada.
+A última linha é a ideia toda do Blazar. Um `@` na página quer dizer: calcule o que vem depois e escreva a resposta aqui. A conta é feita de novo para cada visitante, então o número é sempre o de agora.
 
-## Como colocar em um servidor
+## 3. Veja funcionando
 
-Compile o site antes. Depois, Projeto, Instalar como serviço... coloca ele em um servidor da rede, com Linux ou Frames:
+1. Aperte [[Ctrl]]+[[Shift]]+[[B]] para compilar. A Saída diz quantos componentes foram lidos, ou em que linha está o erro.
+2. Aperte [[Ctrl]]+[[F5]] para iniciar. Por enquanto o site roda neste computador mesmo.
+3. Abra um navegador neste computador e digite `localhost`, que quer dizer este próprio computador. A sua página está lá.
 
-1. Escolha o servidor, e digite o nome do serviço e o nome com que ele aparece.
-2. Escolha onde ele escuta: porta 80 com http, porta 443 com https e o certificado da rede, ou porta 8080.
-3. Defina o limite de memória. A janela diz quantas sessões cabem nele.
-4. Marque Iniciar com o servidor e Reiniciar quando cair, se quiser.
-5. Aperte Instalar. A saída diz em que endereço o site responde: digite ele em um navegador para ver.
+Para mudar alguma coisa, pare o site, mude, compile e inicie de novo. Depois recarregue a página.
 
-## Quanto um site pesa
+## 4. Mostre todos os itens
 
-O site gasta a memória do servidor com o programa, com as páginas em cache e com cada sessão. Quando as sessões chegam no limite de memória, o próximo navegador recebe um 503 Service Unavailable, até alguma sessão ser liberada. Aumente o limite nas configurações do serviço, ou passe o site para um servidor maior.
+Um número já é um começo. Coloque isto no lugar do `<p>`, dentro do card:
 
-O Gerenciador de Tarefas mostra o site como (site Blazar), com as sessões dele, e clicando nele você vê a memória parte por parte. O `systemctl status` mostra a memória e o limite. E os computadores da rede do servidor podem abrir a página de status do site, em `/_blazar`, com as sessões, as páginas em cache, as requisições por segundo e os 503 de hoje.
+```listing
+<ul>
+@foreach (StockInfo row
+  in Network.Stock()) {
+<li>
+<img src="item:@row.Id"
+  alt="*">
+@row.Item: @row.Amount
+</li>
+}
+</ul>
+```
 
-## Testando com o Postie
+O `@foreach` passa pelo estoque um item de cada vez, chama cada um de `row`, e escreve o que está entre as chaves para cada um deles. `row.Item` é o nome do item, `row.Amount` é quantos tem, e `item:` seguido de `row.Id` desenha a imagem dele. Compile, inicie e recarregue: o seu armazenamento virou uma página da web.
 
-O Postie manda uma requisição por vez e mostra a resposta, o que serve para testar as rotas de um site ou de um servidor em Sigma#. Escolha o método, digite o endereço e aperte Enviar. Parâmetros mostra a query do endereço, Cabeçalhos muda os cabeçalhos, Corpo é o corpo da requisição, e Autenticação leva um token Bearer. Na resposta vêm o status, quanto demorou, o tamanho e se passou por HTTPS, além do corpo, dos cabeçalhos e dos cookies. Tudo o que você envia fica em Coleções, e um clique envia de novo.
+## 5. Coloque em um servidor
 
-Ele instala em um computador da era Standard ou mais novo, com área de trabalho. Instale `postie` pelo Mirror da sua rede, ou pelo disco dele ([](jsc:programs)).
+Até aqui o site só existe enquanto o Virtual Studio está rodando ele. Como um serviço em um servidor, ele fica no ar dia e noite ([](jsc:services)):
 
-> [!DEFINE] Postie
-> O programa que manda uma requisição por vez para um servidor e mostra a resposta.
+1. Compile o site.
+2. Abra Projeto, Instalar como serviço...
+3. Escolha o servidor, e chame o serviço de `ourstock`.
+4. Deixe na porta 80 com http, que é a porta que os navegadores usam quando ninguém diz outra.
+5. Marque Iniciar com o servidor e Reiniciar quando cair.
+6. Aperte Instalar. No fim, a Saída mostra o endereço do site.
+
+Vá até outro computador, abra o navegador dele e digite aquele endereço. Para subir uma versão nova, compile e instale de novo com o mesmo nome de serviço.
+
+> [!TIP] Um endereço como `rack-07` é difícil de lembrar. O DNS da rede pode dar um nome só para o site ([](jsc:names_and_domains)).
+
+## Para onde ir agora
+
+Table: O que ler depois
+
+| Para... | Leia |
+| --- | --- |
+| Colocar botões, campos e mais páginas | [](jsc:blazar_pages) |
+| Copiar uma loja, uma busca ou um livro de visitas | [](jsc:blazar_examples) |
+| Mudar as cores e o layout | [](jsc:styling_a_site) |
+| Saber quantos visitantes ele aguenta | [](jsc:blazar_server) |
 
 ## Se algo der errado
 
 > [!PROBLEM] A compilação diz que o site não tem página.
-> Coloque uma linha `@page` em algum componente.
+> Nenhum arquivo começa com `@page` e um endereço entre aspas que comece com `/`.
 
 > [!PROBLEM] A compilação diz que um bloco nunca é fechado.
-> Falta a chave que fecha um `@if` ou um `@foreach`.
+> Falta a chave que fecha um `@foreach` ou um `@if`. Conte: cada `{` tem o seu `}`.
 
-> [!PROBLEM] A compilação diz que um clique dentro de um @foreach não consegue guardar a linha.
-> O laço usa var. Escreva o tipo da linha, como em `@foreach (StockInfo row in Network.Stock())`.
+> [!PROBLEM] O Novo Projeto não mostra o Aplicativo Web Blazar.
+> O Virtual Studio foi instalado sem ele. Abra o Installer, marque Sites Blazar e aperte Modificar.
+
+> [!PROBLEM] O navegador não acha nada em localhost.
+> O site não está rodando, ou o navegador está em outro computador. Inicie de novo e olhe a Saída.
+
+> [!PROBLEM] A página diz 0 kinds of item.
+> O computador onde o site roda não está em rede nenhuma, ou a rede dele está vazia.
 
 > [!PROBLEM] O Instalar como serviço não lista nenhum servidor.
-> Ele lista os computadores da rede que rodam Linux ou Frames. Veja se o servidor está ligado, e se está nesta rede.
+> Ele lista os computadores desta rede que rodam Linux ou Frames e estão ligados.
 
-> [!PROBLEM] Os navegadores recebem 503 Service Unavailable.
-> Todas as sessões que cabem na memória do site estão ocupadas. Aumente o limite de memória, ou espere um minuto até alguma ser liberada.
-
-> [!SEE] jsc:browsers, jsc:websites, jsc:web_and_certificates, jsc:services
+> [!SEE] jsc:blazar_pages, jsc:blazar_examples, jsc:blazar_server, jsc:styling_a_site, jsc:virtual_studio

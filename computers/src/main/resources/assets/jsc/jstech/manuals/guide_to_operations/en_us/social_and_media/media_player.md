@@ -28,6 +28,8 @@ Table: Its name on each desktop
 
 Look for it in the menu of programs, not on the desktop. To play something, open the player and pick a song, a video or a sequence from its list, or press Open... and choose a file.
 
+From the keyboard, [[Space]] plays and pauses, and [[Left]] and [[Right]] go back and on by a tenth of what plays. With [[Ctrl]] held, the arrows go to the song or the sequence before or after. [[Ctrl]]+[[O]] opens a file.
+
 ## Songs
 
 It plays the songs in the computer's Music folder, Ogg Vorbis and Wave, through the computer's own player, the one Soundfoundry plays through: what one starts, the other shows. It plays only the songs on the computer; the catalogue and the songs from the network stay Soundfoundry's ([](jsc:soundfoundry)).

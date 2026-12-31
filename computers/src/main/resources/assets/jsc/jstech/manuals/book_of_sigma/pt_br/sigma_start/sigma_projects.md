@@ -41,6 +41,8 @@ Table: Os tipos de projeto
 | Biblioteca de Classes | `library` | Classes que outros projetos aproveitam, e que não começam sozinhas. |
 | Aplicativo Web Blazar | `web_app` | Um site que um servidor entrega para os navegadores da rede dele, só em Sigma# ([](jsc:blazar_sites)). |
 | Biblioteca de Componentes Blazar | `library` | Componentes compartilhados entre sites Blazar, só em Sigma#. |
+| Serviço HTTP | `service` | Um serviço que responde a pedidos numa porta, para outros programas e outras redes, só em Sigma# ([](jsc:http_library)). |
+| Jogo | `desktop` | Uma janela que se redesenha muitas vezes por segundo, com alguma coisa nela para clicar, só em Sigma#. |
 | App de Telefone | `phone_app` | Um app para um portátil, só em Sigma# ([](jsc:sigma_phone_apps)). |
 | Pacote | `package` | Um pacote só, com os projetos que ele referencia ([](jsc:sigma_sharing)). |
 | Sistema operacional | `system` | Uma imagem de um sistema só seu ([](jsc:system_os_library)). |

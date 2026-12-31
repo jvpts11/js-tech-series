@@ -13,15 +13,17 @@ Table: Os sites prontos
 
 | Site | Era | O que é |
 | --- | --- | --- |
-| Página Pessoal do Steve | Vintage | Uma página pessoal dos anos 1990: imagens animadas, contador de visitas e livro de visitas. |
-| Portal de Ores | Legacy | Um portal: notícias, o tempo, links e uma caixa de busca. |
+| Página Pessoal do Steve | Vintage | Uma página pessoal dos anos 1990: céu estrelado no fundo, contador de visitas e livro de visitas. |
+| Portal do Overworld | Legacy | Um portal: notícias, o tempo, o estoque da rede, uma enquete e uma caixa de busca. |
 | Fórum dos Mineradores | Legacy | Um fórum, com tópicos e membros. |
 | Diário de Mineração | Transition | Um blog: posts, comentários e arquivos por mês. |
-| OresWiki | Transition | Uma wiki: páginas, o histórico delas e uma página de discussão. |
-| Ores Supply | Standard | Uma loja com o estoque da rede, lido ao vivo. |
+| BlockWiki | Transition | Uma wiki: páginas, o histórico delas e uma página de discussão. |
+| Overworld Supply | Standard | Uma loja com o estoque da rede, lido ao vivo. Cada pedido é uma Operação que traz os itens para o computador do próprio site. |
 | Status da Fábrica | Standard | Um painel das máquinas e das Operações da rede, lido ao vivo. |
 | Página Inicial do Mirror | Standard | O que o Mirror Server do mesmo computador serve, lido ao vivo ([](jsc:mirror_servers)). |
 | TOP500 | Standard | Os supercomputadores do servidor de Minecraft, na ordem do LINPACK, lidos ao vivo ([](jsc:top500)). |
+
+Cada um tem a cara dos sites da época dele, e fica melhor nos navegadores daquela época em diante. Os três primeiros não precisam de folha de estilo, então o Netscope e o Internet Expedition mostram tudo. Os outros ficam completos do Fireferret em diante, e um navegador mais velho mostra os textos, as imagens e os links ([](jsc:styling_a_site)).
 
 > [!DEFINE] Diário de Mineração
 > O blog pronto, com posts, comentários e arquivos.
@@ -30,21 +32,21 @@ Table: Os sites prontos
 > O fórum pronto, com tópicos e membros.
 
 > [!DEFINE] Página Pessoal do Steve
-> A página pessoal pronta, com as imagens animadas, o contador e o livro de visitas.
+> A página pessoal pronta, com o céu estrelado, o contador e o livro de visitas.
 
 > [!DEFINE] Página Inicial do Mirror
 > A página pronta que mostra o que o Mirror Server do mesmo computador tem.
 
-> [!DEFINE] Portal de Ores
+> [!DEFINE] Portal do Overworld
 > O portal pronto, com notícias, o tempo, links e uma caixa de busca.
 
 > [!DEFINE] Status da Fábrica
 > O painel pronto das máquinas e das Operações da rede.
 
-> [!DEFINE] Ores Supply
+> [!DEFINE] Overworld Supply
 > A loja pronta, que mostra o estoque da rede.
 
-> [!DEFINE] OresWiki
+> [!DEFINE] BlockWiki
 > A wiki pronta, com páginas, histórico e uma página de discussão.
 
 ## Como colocar um site no ar
@@ -59,6 +61,8 @@ O Setup coloca o site em um computador com Linux ou Frames, que são os que têm
 6. Aperte Instalar. O Setup grava os arquivos, compila e já liga o site.
 
 A última página diz em que endereço o site responde, e abre ele no navegador do servidor. Qualquer outro computador da rede abre pelo mesmo endereço. Para mudar o site, edite os arquivos em um editor de texto, ou abra a pasta no Virtual Studio como um projeto Blazar.
+
+O que os visitantes escrevem na Página Pessoal do Steve, no Fórum dos Mineradores, no Diário de Mineração e na BlockWiki, e os votos na enquete do Portal do Overworld, ficam na pasta kept, junto dos arquivos do site. Nada disso se perde quando o site ou o servidor reinicia, nem quando você roda o Setup outra vez. É assim que um site antigo ganha o visual novo: rode o Setup dele de novo na mesma pasta. As páginas que você mudou são gravadas por cima, então faça uma cópia antes. Se quiser recomeçar com o conteúdo de exemplo, pare o site e apague essa pasta.
 
 Para os jogadores de outra rede verem o site, a rede deles precisa estar federada com a sua, e o seu gateway precisa encaminhar a porta para o servidor ([](jsc:ports_and_forwarding)).
 
@@ -76,4 +80,4 @@ Para os jogadores de outra rede verem o site, a rede deles precisa estar federad
 > [!PROBLEM] A Página Inicial do Mirror diz que ainda não tem nada.
 > Ela lê o Mirror Server do próprio computador. Instale a página no computador que roda o seu Mirror Server.
 
-> [!SEE] jsc:browsers, jsc:blazar_sites, jsc:services
+> [!SEE] jsc:browsers, jsc:blazar_sites, jsc:styling_a_site, jsc:services

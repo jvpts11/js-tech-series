@@ -8,11 +8,11 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.os.player.SystemRun;
-import dev.jstech.computers.os.player.SystemScreen;
 import dev.jstech.computers.vm.program.Halt;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.IWorldCall;
 import dev.jstech.computers.vm.program.ProgramPriority;
+import dev.jstech.computers.vm.program.SystemScreen;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.computers.vm.system.MemberId;
 import dev.jstech.core.text.Text;
@@ -47,7 +47,7 @@ final class SystemCalls {
     private static final TextKey ONLY_THE_SYSTEM = TextKey.of("jsc.service.system.only_the_system",
             "%s answers only to the system itself, process 1");
     private static final TextKey NOT_A_COLOUR = TextKey.of("jsc.service.system.not_a_colour",
-            "%s or %s is not a colour: name one of the sixteen, or write it #RRGGBB");
+            "%s is not a colour: write one as #RRGGBB, or name one of these: %s");
     private static final TextKey NOT_A_PAGE = TextKey.of("jsc.service.system.not_a_page",
             "%s is not a page: blue, red, console or own");
     private static final TextKey NO_DESKTOP = TextKey.of("jsc.service.system.no_desktop",
@@ -117,7 +117,7 @@ final class SystemCalls {
             final String ground = text(arguments, 0);
             final String writing = text(arguments, 1);
             if (SystemScreen.colour(ground) < 0 || SystemScreen.colour(writing) < 0) {
-                throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NOT_A_COLOUR.with(ground, writing));
+                throw new Halt(Halt.Reason.OUT_OF_RANGE, line, notAColour(ground, writing));
             }
             run.colours(ground, writing);
             return null;
@@ -168,8 +168,7 @@ final class SystemCalls {
         os(bindings, "Screen", "Colours", (system, call, target, arguments, line) -> {
             final SystemRun run = anyRun(system, "Screen.Colours", line);
             if (!run.screen().colours(text(arguments, 0), text(arguments, 1))) {
-                throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NOT_A_COLOUR.with(text(arguments, 0),
-                        text(arguments, 1)));
+                throw new Halt(Halt.Reason.OUT_OF_RANGE, line, notAColour(text(arguments, 0), text(arguments, 1)));
             }
             return null;
         }, STRING, STRING);
@@ -347,6 +346,11 @@ final class SystemCalls {
     private static int pidOf(final Object handle) {
         return handle instanceof Values.Obj process && process.get("Id") instanceof Number id ? id.intValue()
                 : MachinePrograms.SYSTEM_PID;
+    }
+
+    /* Which of the two colours given is none, and the names there are. */
+    private static Text notAColour(final String ground, final String writing) {
+        return NOT_A_COLOUR.with(SystemScreen.colour(ground) < 0 ? ground : writing, SystemScreen.names());
     }
 
     private static String text(final Object[] arguments, final int at) {

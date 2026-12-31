@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.os.FirmwareHouse;
 import dev.jstech.computers.os.QuincePost;
 import dev.jstech.computers.os.QuinceStart;
 import dev.jstech.computers.host.IHostAddress;
@@ -28,7 +29,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param complaint what the machine found wrong with the system on its disk, read in the player's language, or the
  *                  hardware fault a machine of Quince's stands at
- * @param quince    what a machine of Quince's puts on the glass besides (computers/docs/design/quince.md)
+ * @param quince    what a machine with its maker's own firmware puts on the glass besides, Quince's most of all
+ *                  (computers/docs/design/quince.md)
  * @param damaged   the id of the system the complaint is about, for the one that has a page of its own to say it on
  *                  (ChromoOS's); empty when nothing is wrong with the system on the disk
  */
@@ -60,6 +62,7 @@ public record OpenPostPayload(IHostAddress host, IHostAddress monitorPos, int fi
         TextCodecs.STREAM_CODEC.encode(buf, payload.complaint instanceof Text.Literal literal
                 && literal.value().length() > MOST_LETTERS
                 ? Text.literal(TextBounds.clip(literal.value(), MOST_LETTERS)) : payload.complaint);
+        buf.writeVarInt(payload.quince.house().id());
         buf.writeVarInt(payload.quince.start().id());
         buf.writeBoolean(payload.quince.choices());
         buf.writeBoolean(payload.quince.fault());
@@ -69,7 +72,8 @@ public record OpenPostPayload(IHostAddress host, IHostAddress monitorPos, int fi
     private static OpenPostPayload decode(final RegistryFriendlyByteBuf buf) {
         return new OpenPostPayload(IHostAddress.read(buf), IHostAddress.read(buf), buf.readVarInt(), buf.readUtf(),
                 buf.readVarInt(), buf.readBoolean(), TextCodecs.STREAM_CODEC.decode(buf),
-                new QuincePost(QuinceStart.byId(buf.readVarInt()), buf.readBoolean(), buf.readBoolean()),
+                new QuincePost(FirmwareHouse.byId(buf.readVarInt()), QuinceStart.byId(buf.readVarInt()),
+                        buf.readBoolean(), buf.readBoolean()),
                 buf.readUtf());
     }
 

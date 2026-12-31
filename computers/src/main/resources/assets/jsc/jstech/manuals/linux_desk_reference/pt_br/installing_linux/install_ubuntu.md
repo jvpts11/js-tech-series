@@ -6,7 +6,7 @@ order: 286
 
 O Ubuntu tem um instalador próprio, que pergunta três coisas: onde o sistema vai, como o computador se chama e se ele leva uma área de trabalho. Quem abre o instalador é a mídia de instalação do Ubuntu, o disco ou pen drive de onde um sistema é instalado ([](jsc:installing)). Coloque ela numa unidade ligada ao computador, aperte [[F12]] enquanto ele liga e escolha a mídia ([](jsc:boot_menu)).
 
-Você precisa de um computador Legacy ou mais novo, e de um disco com 8.192 MB livres. Se quiser uma área de trabalho, o computador também precisa estar numa rede com um Mirror ([](jsc:mirror_and_packages)).
+Você precisa de um computador Legacy ou mais novo, e de um disco com 8.192 MB livres. As áreas de trabalho também vêm no disco, então não precisa de rede para ter uma.
 
 > [!DEFINE] Mídia de instalação
 > O disco ou pen drive de onde um sistema é instalado. O instalador é o programa que está nela.
@@ -55,7 +55,7 @@ Deu certo quando o computador liga pelo próprio disco e para num prompt, ou na 
 ## Se algo der errado
 
 > [!PROBLEM] A página da área de trabalho diz "Nenhum Mirror responde, então ele inicia no seu terminal."
-> Não tem área de trabalho para escolher, então o sistema abre no prompt. Ligue o computador a uma rede com um Mirror e coloque uma depois ([](jsc:install_a_desktop)).
+> O instalador não veio do disco, ou o computador é mais antigo do que todas elas. O sistema abre no prompt, e você coloca uma depois ([](jsc:install_a_desktop)).
 
 > [!PROBLEM] A primeira página diz "Não há espaço para o Ubuntu aqui."
 > A opção marcada não tem espaço para ele. Escolha outro disco, ou um disco inteiro.

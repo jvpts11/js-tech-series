@@ -9,13 +9,13 @@ O man mostra a página de manual de um comando: o que ele faz, como se digita e 
 
 Quando os manuais da série têm uma página para o comando, como as deste livro, o man abre essa página no paginador, que mostra uma tela de cada vez. Quando não têm, ele escreve no terminal a página do próprio comando, com o nome em maiúsculas, como LS(1).
 
-No UNIX System V, no FreeBSD, no OpenBSD e no NetBSD, o man também lê as outras entradas dos manuais, pelo nome. Uma entrada chamada pela última parte do nome, como graphics-cards, abre no paginador como uma página da seção 7. A das placas de vídeo é uma delas ([](jsc:graphics_cards)). No Linux, quem lê essas entradas é o info ([](jsc:info_keys)).
+Em todo Unix que não é Linux, do UNIX System V e dos BSDs ao Solarix, ao PK-UX e ao Quince OS X, o man também lê as outras entradas dos manuais, pelo nome. Uma entrada chamada pela última parte do nome, como graphics-cards, abre no paginador como uma página da seção 7. A das placas de vídeo é uma delas ([](jsc:graphics_cards)). No Linux, quem lê essas entradas é o info ([](jsc:info_keys)).
 
 ## Usando o man
 
 1. Digite man e o nome de um comando, como man ls.
 2. Leia a página, e aperte q para voltar ao prompt.
-3. No UNIX System V ou num BSD, digite man graphics-cards para ler a entrada das placas de vídeo.
+3. Num Unix que não é Linux, digite man graphics-cards para ler a entrada das placas de vídeo.
 
 A {{table}} mostra as teclas para andar por uma página.
 

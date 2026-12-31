@@ -1,0 +1,56 @@
+@page "/"
+@using MinersBoard
+<title>Miners Board</title>
+<body bgcolor="#e5e5e5" text="#404040" link="#006699">
+<table width="100%" bgcolor="#ffffff" cellpadding="3"><tr><td>
+<Top Crumb=""/>
+<table width="100%" cellspacing="1" cellpadding="4">
+<tr background="row.pix"><td colspan="2"><font color="#ffa34f">Forum</font></td>
+<td width="40" align="center"><font color="#ffa34f">Topics</font></td>
+<td width="40" align="center"><font color="#ffa34f">Posts</font></td>
+<td width="100"><font color="#ffa34f">Last Post</font></td></tr>
+@foreach (string group in Groups()) {
+<tr><td colspan="5" bgcolor="#c8d1d7"><font color="#006699">@group</font></td></tr>
+@foreach (int f in Of(group)) {
+<tr><td width="24" bgcolor="#efefef" align="center"><img src="@Folder(f)" width="20" height="16" alt="*"></td>
+<td bgcolor="#efefef"><a href="/forum?f=@f">@Board.Forums.Get(f).Name</a><br><font
+size="2">@Board.Forums.Get(f).About</font></td>
+<td bgcolor="#dee3e7" align="center">@Board.ThreadsOf(f).Count</td>
+<td bgcolor="#dee3e7" align="center">@Board.PostsIn(f)</td>
+<td bgcolor="#dee3e7"><font size="2">@When(f)</font><br><font size="2" color="#006699">@Who(f)</font></td></tr>
+}
+}
+<tr><td colspan="5" bgcolor="#c8d1d7"><font color="#006699">Who is Online</font></td></tr>
+<tr><td colspan="5" bgcolor="#efefef"><font size="2">Our users have posted @Board.Posts.Count articles. We have
+@Board.Members.Count members; the newest is @Newest()</font></td></tr>
+</table>
+</td></tr></table>
+</body>
+@code {
+    List<string> Groups() {
+        List<string> groups = new List<string>();
+        if (Board.Forums.Count == 0) { return groups; }
+        groups.Add("The Mine");
+        groups.Add("The Market");
+        return groups;
+    }
+    // The market's are the second and the third of them; the rest are the mine's.
+    List<int> Of(string group) {
+        List<int> found = new List<int>();
+        for (int i = 0; i < Board.Forums.Count; i++) {
+            bool market = i == 1 || i == 2;
+            if (market == (group == "The Market")) { found.Add(i); }
+        }
+        return found;
+    }
+    string Folder(int forum) { return Board.LastIn(forum) == null ? "folder.pix" : "folder_new.pix"; }
+    string When(int forum) {
+        Post last = Board.LastIn(forum);
+        return last == null ? "No posts" : last.When == "" ? "Long ago" : last.When;
+    }
+    string Who(int forum) {
+        Post last = Board.LastIn(forum);
+        return last == null ? "" : last.Who;
+    }
+    string Newest() { return Board.Members.Count == 0 ? "nobody" : Board.Members.Get(Board.Members.Count - 1); }
+}

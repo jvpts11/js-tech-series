@@ -7,11 +7,13 @@
  */
 package dev.jstech.computers.backup;
 
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.mainframe.AbstractMainframeModuleBlockEntity;
+import dev.jstech.computers.rack.NetworkCabinets;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
@@ -56,8 +58,8 @@ public final class TapeLibrary {
     }
 
     /**
-     * Every library of {@code network}: those in the racks of its servers, rack by rack, top row first, then its
-     * Mainframe's Tape Library Modules, numbered on after the racks.
+     * Every library of {@code network}: those in the racks of its servers, rack by rack, top row first, then the Tape
+     * Library Modules of its Mainframe and of its gateways, numbered on after the racks.
      */
     public static List<TapeLibrary> of(final ServerLevel level, final NetworkUuid network) {
         final List<TapeLibrary> out = new ArrayList<>();
@@ -72,11 +74,8 @@ public final class TapeLibrary {
                 }
             }
         }
-        final MainframeBlockEntity mainframe = NetworkSystem.get(level).mainframePositionOf(network)
-                .map(pos -> Loaded.blockEntity(level, BlockPos.of(pos)) instanceof MainframeBlockEntity mf ? mf : null)
-                .orElse(null);
-        if (mainframe != null) {
-            for (final ITapeHost module : mainframe.modules().of(ITapeHost.class)) {
+        for (final AbstractModularCabinetBlockEntity cabinet : cabinetsOf(level, network)) {
+            for (final ITapeHost module : cabinet.modules().of(ITapeHost.class)) {
                 number++;
                 final TapeLibrary library = at(module, 0, number);
                 if (library != null) {
@@ -128,7 +127,10 @@ public final class TapeLibrary {
                 : BackupJob.Target.library(at, row, company.getFirst(), module());
     }
 
-    /** The racks holding {@code network}'s servers, in the order the network lists its servers. */
+    /**
+     * The racks holding {@code network}'s servers, in the order the network lists its servers, and after them those on
+     * its cable with every server off: a library works off its rack's own cable, whatever the servers beside it do.
+     */
     public static List<ServerRackBlockEntity> racksOf(final ServerLevel level, final NetworkUuid network) {
         final NetworkSystem system = NetworkSystem.get(level);
         final Set<ServerRackBlockEntity> racks = new LinkedHashSet<>();
@@ -138,6 +140,11 @@ public final class TapeLibrary {
                     racks.add(rack);
                 }
             });
+        }
+        for (final AbstractServerHostBlockEntity cabinet : NetworkCabinets.on(network)) {
+            if (cabinet instanceof ServerRackBlockEntity rack && !rack.isRemoved() && rack.getLevel() == level) {
+                racks.add(rack);
+            }
         }
         return List.copyOf(racks);
     }
@@ -305,6 +312,25 @@ public final class TapeLibrary {
     private int module() {
         return host instanceof AbstractMainframeModuleBlockEntity module && module.mainframe() != null
                 ? module.mainframe().modules().of(ITapeHost.class).indexOf(host) : -1;
+    }
+
+    /* The loaded cabinets of {@code network} that take modules: its Mainframe first, then its gateways. */
+    private static List<AbstractModularCabinetBlockEntity> cabinetsOf(final ServerLevel level,
+                                                                      final NetworkUuid network) {
+        final List<AbstractModularCabinetBlockEntity> out = new ArrayList<>();
+        final NetworkSystem system = NetworkSystem.get(level);
+        system.mainframePositionOf(network).ifPresent(pos -> addCabinet(level, pos, out));
+        for (final NetworkSystem.PersonalComputerNode node : system.personalComputersOf(network)) {
+            addCabinet(level, node.pos(), out);
+        }
+        return out;
+    }
+
+    private static void addCabinet(final ServerLevel level, final long pos,
+                                   final List<AbstractModularCabinetBlockEntity> into) {
+        if (Loaded.blockEntity(level, BlockPos.of(pos)) instanceof AbstractModularCabinetBlockEntity cabinet) {
+            into.add(cabinet);
+        }
     }
 
     @Nullable

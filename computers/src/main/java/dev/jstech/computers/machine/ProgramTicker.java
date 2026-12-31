@@ -58,9 +58,21 @@ final class ProgramTicker {
     private final Map<Integer, Double> shownShare = new HashMap<>();
     /* The shares being worked out for the next tick, kept so that working them out allocates no map. */
     private final Map<Integer, Double> settling = new HashMap<>();
+    /* The dots each program that draws laid down a tick about the last second, by its number. */
+    private final Map<Integer, Double> shownDots = new HashMap<>();
+    /* What the graphics card is worth in a tick, the programs on it this tick, and the share each has been using. */
+    private int cardWorth;
+    private final List<ProgramEntry<IMachineRuntime>> onCard = new ArrayList<>();
+    private final Map<Integer, Double> shownCard = new HashMap<>();
 
     /* How much of a program's shown share each tick replaces: a twentieth, so a second of work counts in full. */
     private static final double SHOWN_STEP = 1.0 / 20.0;
+    /* Under this many dots a tick a program is no longer drawing. */
+    private static final double LEAST_DOTS = 0.5;
+    /* What a program gets through on the card before the next one's turn, and the clock is looked at again. */
+    private static final int CARD_SLICE = 4_000;
+    /* Under this share of the card a program is no longer using it. */
+    private static final double LEAST_CARD = 0.0005;
 
     ProgramTicker(final ProgramTable<IMachineRuntime> table, final TerminalFocus focus, final IntConsumer ended) {
         this.table = table;
@@ -121,14 +133,94 @@ final class ProgramTicker {
     int tick(final int credits, final long deadline, final ToLongFunction<String> stock,
              final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
         this.charged.clear();
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            one.process().cardWorth(this.cardWorth);
+        }
         final int spent = this.run(credits, deadline, stock, waiting, policy);
+        this.runCard(deadline);
         this.settleShares(credits);
         return spent;
+    }
+
+    /** Says what the machine's graphics card is worth to its programs in a tick, in instructions; 0 for none. */
+    void cardWorth(final int instructions) {
+        this.cardWorth = Math.max(0, instructions);
+    }
+
+    /** The share of the graphics card a program computed with about the last second, from nothing to all. */
+    double cardShare(final int id) {
+        return this.shownCard.getOrDefault(id, 0.0);
+    }
+
+    /** The share all of them computed with together. */
+    double cardShare() {
+        double all = 0.0;
+        for (final double each : this.shownCard.values()) {
+            all += each;
+        }
+        return Math.min(1.0, all);
+    }
+
+    /*
+     * What the programs have on the graphics card, after the processor's part: out of the card's own instructions, the
+     * same share each, a slice at a time while the server has time for this machine.
+     */
+    private void runCard(final long deadline) {
+        this.onCard.clear();
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            if (one.process().onCard()) {
+                this.onCard.add(one);
+            }
+        }
+        if (this.onCard.isEmpty() && this.shownCard.isEmpty()) {
+            return;
+        }
+        final int[] used = new int[this.onCard.size()];
+        int left = this.onCard.isEmpty() ? 0 : this.cardWorth;
+        while (left > 0 && System.nanoTime() < deadline) {
+            final int slice = Math.max(1, Math.min(CARD_SLICE, left / used.length));
+            int moved = 0;
+            for (int i = 0; i < used.length; i++) {
+                final int ran = this.onCard.get(i).process().stepCard(slice);
+                used[i] += ran;
+                moved += ran;
+            }
+            if (moved == 0) {
+                break;
+            }
+            left -= moved;
+        }
+        this.settleCard(used);
+    }
+
+    /* Moves the share of the card each program is shown with a twentieth of the way to what it used of it this tick. */
+    private void settleCard(final int[] used) {
+        this.shownCard.replaceAll((id, was) -> was * (1.0 - SHOWN_STEP));
+        for (int i = 0; i < used.length; i++) {
+            this.shownCard.merge(this.onCard.get(i).id(),
+                    SHOWN_STEP * Math.min(1.0, used[i] / (double) Math.max(1, this.cardWorth)), Double::sum);
+        }
+        this.shownCard.values().removeIf(share -> share < LEAST_CARD);
+        this.onCard.clear();
     }
 
     /** A program's share of the processors about the last second, from nothing to all; nothing for one not running. */
     double shownShare(final int id) {
         return this.shownShare.getOrDefault(id, 0.0);
+    }
+
+    /** The dots a program drew on its canvases about the last second; nothing for one that draws none. */
+    double dotsASecond(final int id) {
+        return this.shownDots.getOrDefault(id, 0.0) / SHOWN_STEP;
+    }
+
+    /** The dots all of them drew together about the last second. */
+    double dotsASecond() {
+        double all = 0.0;
+        for (final double each : this.shownDots.values()) {
+            all += each;
+        }
+        return all / SHOWN_STEP;
     }
 
     /* The tick itself, as tick describes it. */
@@ -298,9 +390,11 @@ final class ProgramTicker {
         if (this.table.isEmpty()) {
             if (!this.shownShare.isEmpty()) {
                 this.shownShare.clear();
+                this.shownDots.clear();
             }
             return;
         }
+        this.settleDots();
         // Worked out in a map kept for it, so a tick makes no new one.
         this.settling.clear();
         for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
@@ -311,6 +405,21 @@ final class ProgramTicker {
         }
         this.shownShare.clear();
         this.shownShare.putAll(this.settling);
+    }
+
+    /* The same of the dots each program drew, kept only for the ones that draw, which are few. */
+    private void settleDots() {
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            final long drawn = one.process().takeDrawn();
+            final double was = this.shownDots.getOrDefault(one.id(), 0.0);
+            final double now = was + (drawn - was) * SHOWN_STEP;
+            if (now >= LEAST_DOTS) {
+                this.shownDots.put(one.id(), now);
+            } else {
+                this.shownDots.remove(one.id());
+            }
+        }
+        this.shownDots.keySet().removeIf(id -> this.table.byId(id) == null);
     }
 
     /** Whether the program that started this one is still there to read what it left. */

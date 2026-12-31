@@ -214,14 +214,16 @@ public final class ProphetGameTests {
 
     /**
      * A state names its item by its id, by the end of its id when one mod alone has a thing of that name, or by the
-     * name the game shows, in any case, with or without quotes. Mekanism has a Steel Ingot of its own: while the
-     * network holds neither, that name is answered with both ids; once it holds the series' one, it is taken for that.
+     * name the game shows, in any case, with or without quotes. Mekanism has a Steel Ingot of its own, which is the
+     * series' one here, so that name means one thing. It has a Geiger Counter too, and that is another: while the
+     * network holds neither, the name is answered with both ids; once it holds the series' one, it is taken for that.
      */
     @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void keep_namesItsItemByItsShownNameOrTheEndOfItsId(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork net = planksNetwork(helper);
-        final Item steel = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("jscore", "steel_ingot"));
+        final Item counter = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("jscore",
+                "geiger_counter"));
         helper.startSequence()
                 .thenWaitUntil(() -> ready(helper, net))
                 .thenExecute(() -> {
@@ -234,18 +236,21 @@ public final class ProphetGameTests {
                             && query(helper, net, "FORGET steel_ingot").ok(), "let go the same ways");
                     helper.assertTrue(BuiltInRegistries.ITEM.containsKey(
                             ResourceLocation.fromNamespaceAndPath("mekanism", "ingot_steel")), "Mekanism is here");
-                    final IqlEngine.Outcome shared = query(helper, net, "KEEP Steel Ingot >= 4");
-                    helper.assertTrue(!shared.ok() && shared.message().contains("jscore:steel_ingot")
-                                    && shared.message().contains("mekanism:ingot_steel"),
+                    helper.assertTrue(query(helper, net, "KEEP Steel Ingot >= 4").ok()
+                            && query(helper, net, "FORGET ingot_steel").ok() && kept(net).isEmpty(),
+                            "copies of one thing are that thing, by either's name; kept " + kept(net));
+                    final IqlEngine.Outcome shared = query(helper, net, "KEEP Geiger Counter >= 4");
+                    helper.assertTrue(!shared.ok() && shared.message().contains("jscore:geiger_counter")
+                                    && shared.message().contains("mekanism:geiger_counter"),
                             "a name two things share is answered with both ids; said " + shared.message());
-                    net.seed(steel, 2);
+                    net.seed(counter, 2);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(net.mainframe().networkIndex().snapshot()
-                        .getOrDefault(StorageKey.of(steel), 0L) == 2L, "the network indexes the steel"))
+                        .getOrDefault(StorageKey.of(counter), 0L) == 2L, "the network indexes the counters"))
                 .thenExecute(() -> {
-                    helper.assertTrue(query(helper, net, "KEEP Steel Ingot BETWEEN 4 AND 8").ok(),
-                            "taken for the steel the network holds");
-                    helper.assertTrue(kept(net).equals(List.of("item|jscore:steel_ingot")), "got " + kept(net));
+                    helper.assertTrue(query(helper, net, "KEEP Geiger Counter BETWEEN 4 AND 8").ok(),
+                            "taken for the counter the network holds");
+                    helper.assertTrue(kept(net).equals(List.of("item|jscore:geiger_counter")), "got " + kept(net));
                 })
                 .thenSucceed();
     }

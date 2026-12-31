@@ -69,9 +69,10 @@ public final class LightingClient {
         // A shader pack glows bright things with a bloom of its own; a halo of the Core's over it would glow twice.
         buffers.endBatch(LightRenderTypes.GLOW);
         if (!Instancing.shaderPack()) {
-            // Last of the world, over all of it: the glare the eye sees.
+            // Last of the world, once everything that may stand before a lamp is drawn.
             Halos.draw(level, event.getCamera(), poses, buffers);
-            buffers.endBatch(LightRenderTypes.GLARE);
+            buffers.endBatch(LightRenderTypes.HALO);
+            buffers.endBatch(LightRenderTypes.VEILED);
         }
     }
 }

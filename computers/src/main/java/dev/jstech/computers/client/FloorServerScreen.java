@@ -10,6 +10,7 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.gui.layout.FloorServerLayout;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.FloorServer;
+import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.menu.FloorServerMenu;
 import dev.jstech.computers.os.OsDef;
@@ -57,6 +58,12 @@ public class FloorServerScreen extends AbstractComputerScreen<FloorServerMenu> {
                 FloorServerLayout.buttonsY(model().trayRows()), FloorServerLayout.ASSEMBLY_W,
                 FloorServerLayout.BUTTON_H)) {
             g.renderTooltip(font, GameText.component(FloorServerMenu.SWITCH_OFF_FIRST), mouseX, mouseY);
+        }
+        if (!menu.powerOn() && hover(mouseX, mouseY, FloorServerLayout.FRONT_X,
+                FloorServerLayout.buttonsY(model().trayRows()), FloorServerLayout.POWER_W,
+                FloorServerLayout.BUTTON_H)) {
+            g.renderComponentTooltip(font, AbstractMachineAssemblyScreen.psuFailure(ServerItem.psu(menu.server())),
+                    mouseX, mouseY);
         }
     }
 
@@ -215,6 +222,10 @@ public class FloorServerScreen extends AbstractComputerScreen<FloorServerMenu> {
         final ComputerBuild build = ServerItem.build(menu.server());
         if (build == null || !build.isPowered()) {
             return new CardLine(ServerRackTexts.CARD_STATE, GameText.resolve(ServerRackTexts.INCOMPLETE),
+                    JsTechTheme.red());
+        }
+        if (!menu.powerOn() && PsuConditions.failed(ServerItem.psu(menu.server()))) {
+            return new CardLine(ServerRackTexts.CARD_STATE, GameText.resolve(ServerRackTexts.PSU_FAILED),
                     JsTechTheme.red());
         }
         if (!menu.powerOn()) {

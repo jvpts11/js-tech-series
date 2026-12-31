@@ -8,13 +8,13 @@ icon: jsc:mainframe
 The Mainframe is its network's name server, so you reach a computer by its name. It answers every computer that asks for a name, as a DNS server (Domain Name System) does, and the network tools ask it: `nslookup`, `dig` and `ping` by name ([](jsc:internet_tools)). It works by itself from the first day; you come here when you want names of your own, such as an address for a site.
 
 > [!DEFINE] Domain
-> A name under which a network's computers are reached from anywhere, as `ores-network.com`.
+> A name under which a network's computers are reached from anywhere, as `iron-works.com`.
 
 ## The network's own domain
 
-Every network answers to `<name>.com`, made from its name: a network called Ores Network is `ores-network.com`. A network with no name yet goes by `net-` and a short form of its identity. You name the network in the Network Manager ([](jsc:network_identity)).
+Every network answers to `<name>.com`, made from its name: a network called Iron Works is `iron-works.com`. A network with no name yet goes by `net-` and a short form of its identity. You name the network in the Network Manager ([](jsc:network_identity)).
 
-Each computer is reached as its hostname under it, `pc-3fa2c1.ores-network.com`, and the bare domain reaches the network's public address, or its Mainframe while it has none.
+Each computer is reached as its hostname under it, `pc-3fa2c1.iron-works.com`, and the bare domain reaches the network's public address, or its Mainframe while it has none.
 
 ## Domains of its own
 

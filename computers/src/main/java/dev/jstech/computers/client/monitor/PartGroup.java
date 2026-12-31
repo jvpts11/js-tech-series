@@ -7,31 +7,28 @@
  */
 package dev.jstech.computers.client.monitor;
 
-import dev.jstech.computers.blockentity.AbstractCabinetComputerBlockEntity;
+import dev.jstech.computers.operation.payload.NetworkMapPayload;
 import dev.jstech.core.text.TextKey;
+import java.util.function.ToIntFunction;
 
 /**
- * The groups a machine's parts are drawn out of their seats in, on a Holographic Monitor, with the slots of a cabinet
- * each takes: the board; the processors; the memory; the cards; the disks; the power supply.
+ * The groups a machine's parts are drawn out of their seats in, on a Holographic Monitor: the board; the processors;
+ * the memory; the cards; the disks; the power supply. How many there are of each is what the network tells of the
+ * machine, wherever it stands and whatever holds it.
  */
 enum PartGroup {
-    BOARD(PartsTexts.BOARD, AbstractCabinetComputerBlockEntity.MOTHERBOARD_SLOT, 1),
-    PROCESSORS(PartsTexts.PROCESSORS, 1, AbstractCabinetComputerBlockEntity.CPU_SLOTS),
-    MEMORY(PartsTexts.MEMORY, 1 + AbstractCabinetComputerBlockEntity.CPU_SLOTS,
-            AbstractCabinetComputerBlockEntity.RAM_SLOTS),
-    CARDS(PartsTexts.CARDS, 1 + AbstractCabinetComputerBlockEntity.CPU_SLOTS
-            + AbstractCabinetComputerBlockEntity.RAM_SLOTS, AbstractCabinetComputerBlockEntity.GPU_SLOTS),
-    DISKS(PartsTexts.DISKS, AbstractCabinetComputerBlockEntity.PSU_SLOT + 1,
-            AbstractCabinetComputerBlockEntity.DISK_SLOTS),
-    POWER(PartsTexts.POWER, AbstractCabinetComputerBlockEntity.PSU_SLOT, 1);
+    BOARD(PartsTexts.BOARD, NetworkMapPayload.Parts::boards),
+    PROCESSORS(PartsTexts.PROCESSORS, NetworkMapPayload.Parts::processors),
+    MEMORY(PartsTexts.MEMORY, NetworkMapPayload.Parts::memory),
+    CARDS(PartsTexts.CARDS, NetworkMapPayload.Parts::cards),
+    DISKS(PartsTexts.DISKS, NetworkMapPayload.Parts::disks),
+    POWER(PartsTexts.POWER, NetworkMapPayload.Parts::supplies);
 
     private final TextKey words;
-    private final int first;
-    private final int count;
+    private final ToIntFunction<NetworkMapPayload.Parts> count;
 
-    PartGroup(final TextKey words, final int first, final int count) {
+    PartGroup(final TextKey words, final ToIntFunction<NetworkMapPayload.Parts> count) {
         this.words = words;
-        this.first = first;
         this.count = count;
     }
 
@@ -40,14 +37,8 @@ enum PartGroup {
         return this.words;
     }
 
-    /** How many of the group's parts the cabinet holds. */
-    int installed(final AbstractCabinetComputerBlockEntity cabinet) {
-        int installed = 0;
-        for (int slot = this.first; slot < this.first + this.count; slot++) {
-            if (cabinet.hardwareInstalled(slot)) {
-                installed++;
-            }
-        }
-        return installed;
+    /** How many of the group's parts the machine holds. */
+    int installed(final NetworkMapPayload.Parts parts) {
+        return this.count.applyAsInt(parts);
     }
 }

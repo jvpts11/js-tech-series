@@ -18,10 +18,11 @@ Table: As imagens, os gráficos e os logs
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
-| `Canvas` | `Canvas.new(), Canvas.new(width, height)` | `Canvas.Clear(colour), Canvas.FillRect, Canvas.DrawLine, Canvas.DrawText, Canvas.SetPixel, Canvas.ClickX, Canvas.ClickY, Canvas.OnClick` |
+| `Canvas` | `Canvas.new(), Canvas.new(width, height)` | `Canvas.Clear(colour), Canvas.FillRect, Canvas.DrawLine, Canvas.DrawText, Canvas.SetPixel, Canvas.Present, Canvas.Monospaced, Canvas.ClickX, Canvas.ClickY, Canvas.OnClick` |
+| `TextGrid` | `TextGrid.new(columns, rows)` | `TextGrid.Put, TextGrid.Fill, TextGrid.Clear(colour), TextGrid.Scroll(rows), TextGrid.Present, TextGrid.Columns, TextGrid.Rows, TextGrid.ClickX, TextGrid.ClickY, TextGrid.OnClick` |
 | `Image` | `Image.new(), Image.new(path)` | `Image.Path` |
 | `Chart` | `Chart.new(), Chart.new(least, most)` | `Chart.Text, Chart.Least, Chart.Most, Chart.Add(number), Chart.Clear, Chart.Count` |
-| `LogView` | `LogView.new()` | `LogView.Add(text), LogView.Clear, LogView.Count` |
+| `LogView` | `LogView.new()` | `LogView.Add(text), LogView.Clear, LogView.Count, LogView.Monospaced` |
 
 O Image mostra uma imagem .pix, como as que o Paint salva, do disco da própria máquina. O Chart traça uma linha pelos números que você coloca, com o mais novo à direita, entre Least e Most, que são 0 e 100 se você não mudar. Ele guarda 120 pontos, e quando enche o mais antigo sai. O LogView mostra as linhas uma embaixo da outra, com a mais nova no fim, e destaca as que começam com WARN ou ERROR. Ele guarda 256 linhas, e a mais antiga sai primeiro. Image, Chart, LogView e os widgets mais abaixo são da versão 2.
 
@@ -82,6 +83,63 @@ class Dots : IScript {
     public void OnDestroy() { }
 }
 ```
+
+## Mostrando só desenhos inteiros
+
+Um programa que desenha bastante leva mais de um tick para isso, e o jogador veria o desenho pela metade. Na versão 3, chame Canvas.Present() quando o desenho estiver inteiro. Depois da primeira vez que você chama, a janela continua mostrando o último desenho inteiro enquanto você faz o próximo, por até cinco segundos.
+
+> [!NOTE]
+> Ponha true em Canvas.Monospaced para desenhar textos com letras da mesma largura, como as de um terminal, e as colunas ficarem alinhadas. Label, TextArea e LogView têm o mesmo membro.
+
+## Uma folha de letras
+
+Um TextGrid é uma folha de letras da mesma largura, cada uma com a sua cor e com uma cor atrás dela: serve para um mapa, uma tabela, um jogo desenhado com letras. Ele vai até 106 colunas por 35 linhas, e custa bem menos do que um Canvas cheio de DrawText, porque só as linhas que você muda vão para a tela. Ele é da versão 3.
+
+Table: As chamadas de um TextGrid
+
+| Chamada | O que faz |
+| --- | --- |
+| `TextGrid.Put(column, row, text, colour)` | Escreve o texto a partir daquele lugar, e não mexe na cor de trás. |
+| `TextGrid.Put(column, row, text, colour, behind)` | O mesmo, com a cor que vai atrás das letras. |
+| `TextGrid.Fill(column, row, width, height, colour)` | Esvazia um bloco de lugares e pinta ele com uma cor. |
+| `TextGrid.Clear(colour)` | Esvazia a folha inteira e pinta ela com uma cor. |
+| `TextGrid.Scroll(rows)` | Sobe todas as linhas esse tanto. As novas, embaixo, ficam vazias. |
+| `TextGrid.Present()` | Dali em diante, mostra só folhas inteiras, como o de um Canvas. |
+| `TextGrid.ClickX, TextGrid.ClickY` | A coluna e a linha do último clique, para o OnClick. |
+
+As colunas e as linhas são contadas do 0, no canto de cima à esquerda, e as cores são as de um Canvas. O que cai fora da folha não é desenhado.
+
+```sgs Sheet.sgs
+using System.*;
+using System.UI.*;
+
+namespace Drawing;
+
+class Sheet : IScript {
+    TextGrid sheet;
+    int ticks = 0;
+
+    public void OnInit() {
+        sheet = new TextGrid(30, 8);
+        sheet.Clear(15);
+        sheet.Put(1, 1, "Bars in the store", 4);
+        Window window = new Window("Sheet", 220, 110);
+        window.Content = sheet;
+        window.Show();
+    }
+
+    public void OnTick() {
+        ticks = ticks + 1;
+        if (ticks % 20 == 0) {
+            sheet.Fill(1, 3, ticks / 20 % 28, 1, 13);
+        }
+    }
+
+    public void OnDestroy() { }
+}
+```
+
+Este desenha uma barra verde que cresce um lugar por segundo.
 
 ## Itens, Operations e componentes
 

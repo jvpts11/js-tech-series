@@ -163,8 +163,7 @@ final class SetupPaint {
     /** What is left in a nitrogen pot and how long it lasts at the settings' heat. */
     static String nitrogen(final FirmwareStatePayload.Tuning tuning, final Overclock draft) {
         return tuning.nitrogen() <= 0 ? say(SetupTexts.EMPTY) : say(SetupTexts.POT_HOLDS.with(tuning.nitrogen(),
-                Math.max(1, LiquidNitrogen.lasts(tuning.nitrogen(), draft.watts(tuning.stockWatts()))
-                        / SECONDS_A_MINUTE)));
+                Math.max(1, LiquidNitrogen.lasts(tuning.nitrogen(), tuning.machineWatts(draft)) / SECONDS_A_MINUTE)));
     }
 
     /** Makes a value answer: the left of it a step less, the right of it a step more. */
@@ -244,7 +243,13 @@ final class SetupPaint {
 
     /** The memory in the machine: "16 GB, 2 of 4". */
     static String memory(final FirmwareStatePayload.Machine machine) {
-        return size(machine.ramMb()) + ", " + say(SetupTexts.SLOTS.with(machine.ramModules(), machine.ramSlots()));
+        return size(machine.ramMb()) + ", " + slots(machine);
+    }
+
+    /** How many of the memory's slots are taken, or that it is soldered on a board with none. */
+    static String slots(final FirmwareStatePayload.Machine machine) {
+        return machine.ramSlots() == 0 ? say(SetupTexts.SOLDERED)
+                : say(SetupTexts.SLOTS.with(machine.ramModules(), machine.ramSlots()));
     }
 
     /** An amount of memory in the largest unit it is a whole number of. */

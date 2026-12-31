@@ -75,9 +75,11 @@ Table: Where each machine takes its data cable
 | Mainframe | Any face of its blocks | Backbone |
 | Server Rack | Its back | Backbone |
 | Personal Computer | Its back | Access |
-| Crafting Computer | Its back for the access line, any face for the crafting line | Access and crafting |
+| Crafting Computer | Its back | Access and crafting |
 | Cluster Management Computer | Its back | Access and backbone |
-| WAN Gateway Computer | Any face of its blocks for the backbone, its four ports behind for the long distance line | Backbone and long distance |
+| WAN Gateway Computer | Any face of its blocks | Backbone and long distance |
+
+Two of them mind which face a line comes to: a Crafting Computer takes its crafting line on any face, and a WAN Gateway Computer takes the long distance line only at the four ports behind it.
 
 So a small computer never plugs into the Mainframe itself: it joins a router, and the router joins the backbone. A machine takes the cables of its own era and of the older ones, never a newer one.
 

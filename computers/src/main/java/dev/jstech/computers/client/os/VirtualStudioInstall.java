@@ -12,6 +12,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.network.SiteInstallPayload;
 import dev.jstech.computers.sigma.blazar.SiteWeight;
 import dev.jstech.core.client.gui.component.Button;
+import dev.jstech.core.client.gui.component.Dropdown;
 import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.TextField;
@@ -19,8 +20,10 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Supplier;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,13 +39,13 @@ public final class VirtualStudioInstall {
     private final IHostAddress host;
     private final VirtualStudioBuild build;
     private final Popup popup = new Popup(() -> GameText.resolve(TITLE), StudioInstallLayout.WIDTH,
-            StudioInstallLayout.HEIGHT).setLayouter(this::layout);
+            StudioInstallLayout.HEIGHT).setLayouter(this::layout).setCloseOnOutsideClick(false);
     private final Label[] labels = new Label[StudioInstallLayout.ROWS];
-    private final Button server;
+    private final Dropdown server;
     private final TextField name = new TextField(32);
     private final TextField shown = new TextField(64);
-    private final Button listen;
-    private final Button limit;
+    private final Dropdown listen;
+    private final Dropdown limit;
     private final Label note;
     private final Button start;
     private final Button restart;
@@ -56,6 +59,9 @@ public final class VirtualStudioInstall {
     private boolean restartIt = true;
     private String built = "";
     private int siteBytes;
+    /* The service last asked for and the server it was asked on, for what is said when the answer comes. */
+    private String installing = "";
+    private String installingOn = "";
 
     static final TextKey TITLE = TextKey.of("jsc.virtual_studio.install.title", "Install as Service");
     static final TextKey MENU = TextKey.of("jsc.virtual_studio.install.menu", "Install as Service...");
@@ -79,6 +85,10 @@ public final class VirtualStudioInstall {
     static final TextKey OFF = TextKey.of("jsc.virtual_studio.install.off", "[ ] %s");
     static final TextKey INSTALL = TextKey.of("jsc.virtual_studio.install.install", "Install");
     static final TextKey CANCEL = TextKey.of("jsc.virtual_studio.install.cancel", "Cancel");
+    /* The service and the server. */
+    static final TextKey DONE = TextKey.of("jsc.virtual_studio.install.done", "%s is installed as a service on %s");
+    static final TextKey NOT_DONE = TextKey.of("jsc.virtual_studio.install.not_done",
+            "%s was not installed on %s: the Output pane says why");
 
     /* The ports a site is offered on, and whether each is HTTPS. */
     private static final int[] PORTS = {80, 443, 8080};
@@ -97,15 +107,16 @@ public final class VirtualStudioInstall {
             final TextKey key = LABELS[row];
             labels[row] = popup.add(new Label(() -> GameText.resolve(key), Label.Tone.DIM));
         }
-        this.server = popup.add(new Button(this::serverText, this::nextServer));
+        this.server = popup.add(new Dropdown(List.of(), () -> serverAt, at -> serverAt = at,
+                chosen -> servers.isEmpty() ? GameText.resolve(NO_SERVERS) : chosen));
         popup.add(name);
         popup.add(shown);
-        this.listen = popup.add(new Button(this::listenText, () -> listenAt = (listenAt + 1) % PORTS.length));
-        this.limit = popup.add(new Button(this::limitText, () -> limitAt = (limitAt + 1) % LIMITS.length));
+        this.listen = popup.add(new Dropdown(ports(), () -> listenAt, at -> listenAt = at, chosen -> chosen));
+        this.limit = popup.add(new Dropdown(limits(), () -> limitAt, at -> limitAt = at, chosen -> chosen));
         this.note = popup.add(new Label(this::noteText, Label.Tone.DIM));
         this.start = popup.add(new Button(() -> choice(START, startWith), () -> startWith = !startWith));
         this.restart = popup.add(new Button(() -> choice(RESTART, restartIt), () -> restartIt = !restartIt));
-        this.install = popup.add(new Button(() -> GameText.resolve(INSTALL), this::install));
+        this.install = popup.add(new Button(() -> GameText.resolve(INSTALL), this::install)).setPrimary(true);
         this.cancel = popup.add(new Button(() -> GameText.resolve(CANCEL), popup::close));
     }
 
@@ -117,6 +128,7 @@ public final class VirtualStudioInstall {
         siteBytes = builtBytes;
         servers = List.of();
         serverAt = 0;
+        server.setOptions(List.of());
         asking = this;
         PacketDistributor.sendToServer(new SiteInstallPayload.ServersRequest(host));
         popup.open();
@@ -136,6 +148,7 @@ public final class VirtualStudioInstall {
         if (dialog != null && dialog.host.equals(payload.hostPos())) {
             dialog.servers = payload.names();
             dialog.serverAt = 0;
+            dialog.server.setOptions(named(payload.names()));
         }
     }
 
@@ -145,12 +158,8 @@ public final class VirtualStudioInstall {
         if (dialog == null || !dialog.host.equals(payload.hostPos())) {
             return;
         }
-        final List<Text> lines = payload.lines();
-        for (int i = 0; i < lines.size(); i++) {
-            final boolean last = i == lines.size() - 1;
-            dialog.build.print(lines.get(i), !last ? VirtualStudioBuild.Tone.PLAIN
-                    : payload.ok() ? VirtualStudioBuild.Tone.SUCCEEDED : VirtualStudioBuild.Tone.FAILED);
-        }
+        dialog.build.tell(payload.lines(), payload.ok(), (payload.ok() ? DONE : NOT_DONE)
+                .with(dialog.installing, dialog.installingOn));
     }
 
     private void install() {
@@ -160,26 +169,35 @@ public final class VirtualStudioInstall {
         PacketDistributor.sendToServer(new SiteInstallPayload(host, built, servers.get(serverAt), name.edit().strip(),
                 shown.edit().isBlank() ? name.edit().strip() : shown.edit().strip(), PORTS[listenAt],
                 SECURE[listenAt], LIMITS[limitAt], startWith, restartIt));
+        installing = name.edit().strip();
+        installingOn = servers.get(serverAt);
         popup.close();
     }
 
-    private void nextServer() {
-        if (!servers.isEmpty()) {
-            serverAt = (serverAt + 1) % servers.size();
+    /* The network's computers as the list offers them, the ones a site may go on, by their names. */
+    private static List<Supplier<String>> named(final List<String> servers) {
+        final List<Supplier<String>> out = new ArrayList<>(servers.size());
+        for (final String server : servers) {
+            out.add(() -> server);
         }
+        return out;
     }
 
-    private String serverText() {
-        return servers.isEmpty() ? GameText.resolve(NO_SERVERS) : servers.get(serverAt);
+    private static List<Supplier<String>> ports() {
+        final List<Supplier<String>> out = new ArrayList<>(PORTS.length);
+        for (int i = 0; i < PORTS.length; i++) {
+            final Text shown = (SECURE[i] ? HTTPS : HTTP).with(String.valueOf(PORTS[i]));
+            out.add(() -> GameText.resolve(shown));
+        }
+        return out;
     }
 
-    private String listenText() {
-        final String port = String.valueOf(PORTS[listenAt]);
-        return GameText.resolve(SECURE[listenAt] ? HTTPS.with(port) : HTTP.with(port));
-    }
-
-    private String limitText() {
-        return GameText.resolve(MB.with(LIMITS[limitAt]));
+    private static List<Supplier<String>> limits() {
+        final List<Supplier<String>> out = new ArrayList<>(LIMITS.length);
+        for (final int limit : LIMITS) {
+            out.add(() -> GameText.resolve(MB.with(limit)));
+        }
+        return out;
     }
 
     /* How many sessions the limit holds, by what a session of the site weighs. */

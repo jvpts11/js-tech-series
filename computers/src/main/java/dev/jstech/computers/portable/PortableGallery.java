@@ -172,6 +172,13 @@ public final class PortableGallery {
         view(player, level, device, state, note, sent ? computer.name() : "");
     }
 
+    /** Keeps the picture or the video numbered {@code number} on {@code computer}, whose Your phone shows it. */
+    public static Text keepOn(final ServerPlayer player, final ServerLevel level, final Named computer,
+                              final PortableState state, final int number) {
+        final PortablePicture picture = state.picture(number);
+        return picture == null ? Text.EMPTY : write(level, player, computer.computer(), computer.name(), picture);
+    }
+
     /** Deletes the picture numbered {@code number}, which gives its room back. */
     public static void delete(final ServerPlayer player, final ServerLevel level, final UUID device,
                               final int number) {

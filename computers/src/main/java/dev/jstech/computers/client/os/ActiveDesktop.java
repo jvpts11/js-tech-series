@@ -7,19 +7,23 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
+import dev.jstech.computers.operation.payload.WindowChangesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
+import dev.jstech.computers.operation.payload.desktop.SetupOfferPayload;
 import dev.jstech.computers.operation.payload.network.ComputerWifiPayload;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.text.GameText;
 import java.util.List;
 import java.util.function.Consumer;
@@ -118,6 +122,34 @@ public final class ActiveDesktop {
         }
     }
 
+    /**
+     * Drops {@code menu} with {@code items} in it at a point of the desktop up, held inside it, for a program outside
+     * this package. Nothing drops when no desktop is up.
+     */
+    public static void dropMenu(final ContextMenu menu, final List<ContextMenu.Item> items, final int x,
+                                final int y) {
+        PageMenus.drop(menu, items, x, y);
+    }
+
+    /** Whether the desktop up has Autopilot, for a program with a button of its own that opens it. */
+    public static boolean hasAutopilot() {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop != null && FramesAutopilot.on(desktop);
+    }
+
+    /** Opens Autopilot's pane on the desktop up, or closes it again. */
+    public static void toggleAutopilot() {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            FramesAutopilot.toggle(desktop);
+        }
+    }
+
+    /** The folder of the player's own on the computer {@code host}, as its system writes it. */
+    public static String homeOf(final IHostAddress host) {
+        return DrivePaths.parentOf(FilesApp.desktopDirAt(host, !platform().unixLike()));
+    }
+
     /** Puts away the window running {@code dialog}, when it is up. */
     public static void closeDialog(final IDesktopApp dialog) {
         closeWindowFor(dialog);
@@ -146,6 +178,14 @@ public final class ActiveDesktop {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null) {
             desktop.opener().openOrFocus(key);
+        }
+    }
+
+    /** Opens what goes by {@code key} the way a press on its notice does: a conversation in its own window. */
+    static void openFromNotice(final String key) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            desktop.opener().openFromNotice(key);
         }
     }
 
@@ -225,27 +265,13 @@ public final class ActiveDesktop {
         ClientDeviceMaps.forgetAll();
         // An explorer no desktop ever put away, one drawn for a manual's picture, is let go here.
         FilesApps.forgetAll();
+        CopiedThings.forget();
         TrashApp.forgetAll();
         ThisPcApp.forgetAll();
         ExplorerHome.forgetAll();
         FramesAutopilot.forgetAll();
         StudioDebug.forgetAll();
-    }
-
-    /**
-     * Applies an accent/brightness change to the live desktop immediately, so a change in the Settings app shows on
-     * the chrome without waiting for the next desktop refresh.
-     *
-     * @param accent     the accent override ({@code 0} = skin default)
-     * @param brightness the screen brightness 0..100
-     */
-    public static void applyLivePrefs(final int accent, final int brightness, final boolean clock12h,
-                                      final String wallpaper, final boolean taskbarCentered,
-                                      final boolean darkMode, final int scale) {
-        final DesktopState desktop = DesktopScreen.current();
-        if (desktop != null) {
-            desktop.applyLivePrefs(accent, brightness, clock12h, wallpaper, taskbarCentered, darkMode, scale);
-        }
+        MessengerLink.forgetAll();
     }
 
     /** Applies the system's visual effects, switched on or off on its settings page, to the live desktop at once. */
@@ -346,9 +372,17 @@ public final class ActiveDesktop {
         toDesktopOf(payload.hostPos(), desktop -> desktop.wifi().accept(payload));
     }
 
-    /** Routes the machine's settings to the open desktop, whose panel shows its sound. */
+    /**
+     * Routes the machine's settings to the open desktop: its panel shows the sound, and its look is worn at once
+     * whoever changed it, the Settings window, Autopilot or a line at the prompt.
+     */
     public static void acceptSettings(final SettingsSnapshotPayload payload) {
-        toDesktopOf(payload.hostPos(), desktop -> desktop.volume().accept(payload.sound()));
+        toDesktopOf(payload.hostPos(), desktop -> {
+            desktop.volume().accept(payload.sound());
+            desktop.droidixShell().accept(payload);
+            desktop.applyLivePrefs(payload.accent(), payload.brightness(), payload.clock12h(), payload.wallpaper(),
+                    payload.taskbarCentered(), payload.darkMode(), payload.guiScale());
+        });
     }
 
     /**
@@ -377,9 +411,28 @@ public final class ActiveDesktop {
         toDesktopOf(host, desktop -> desktop.memoryAsked(programs));
     }
 
-    /** Restores the windows the machine has open, when the server hands them over. */
+    /** Restores the windows the machine has open, and follows what somebody else at it does to them. */
     public static void applyWindows(final DesktopWindowsPayload payload) {
         toDesktopOf(payload.host(), desktop -> desktop.takeWindows(payload));
+    }
+
+    /** What somebody at the machine did in one of its windows. */
+    public static void applyChanges(final WindowChangesPayload payload) {
+        toDesktopOf(payload.host(), desktop -> desktop.takeChanges(payload));
+    }
+
+    /**
+     * Whether the copy of {@code program} on the machine the desktop is of was set up with that part; every one was,
+     * as far as a program knows, while no desktop is up.
+     */
+    public static boolean hasPart(final String program, final String part) {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop == null || desktop.hasPart(program, part);
+    }
+
+    /** A machine answering a disc's setup that asks first, whose window opens on that desktop. */
+    public static void acceptSetupOffer(final SetupOfferPayload payload) {
+        toDesktopOf(payload.hostPos(), desktop -> desktop.takeSetupOffer(payload));
     }
 
     /** A machine saying how the program it is setting up is going, which its Setup window shows. */
@@ -412,11 +465,11 @@ public final class ActiveDesktop {
         }
     }
 
-    /** Opens this computer's settings on one of their pages, as a panel of Quince's System Preferences does. */
-    static void openSettingsPage(final int page) {
+    /** Opens this computer's settings on one of their subjects. */
+    static void openSettingsPage(final SettingsSubject subject) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null) {
-            desktop.opener().openSettingsPage(page);
+            desktop.opener().openSettingsPage(subject);
         }
     }
 
@@ -432,8 +485,15 @@ public final class ActiveDesktop {
         return desktop == null ? "" : desktop.computerName();
     }
 
+    /** The edition of the server whose desktop is up; empty on a system that has none or with no desktop up. */
+    static String serverEdition() {
+        final DesktopState desktop = DesktopScreen.current();
+        final ServerLook look = desktop == null ? null : desktop.serverLook();
+        return look == null ? "" : look.edition();
+    }
+
     /** Tells the player something over the whole desktop, in a note they close with OK. */
-    static void tell(final String title, final String message) {
+    public static void tell(final String title, final String message) {
         ask(title, message, null);
     }
 }

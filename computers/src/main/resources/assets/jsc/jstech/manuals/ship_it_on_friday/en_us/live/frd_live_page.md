@@ -17,7 +17,7 @@ Table: What the dialog asks
 | Start with the server | Yes. |
 | Restart it when it falls | Yes. It will fall. |
 
-The site is copied to the server, into `/srv/ores` on Linux or `C:\Services\ores` on Frames, and set up as a service there. The output ends with the address it answers at. To ship a new version, build and install again under the same name.
+The site is copied to the server, into `/srv/coal` on Linux or `C:\Services\coal` on Frames, and set up as a service there. The output ends with the address it answers at. To ship a new version, build and install again under the same name.
 
 ## The sum
 
@@ -25,7 +25,7 @@ A small site takes about 64 MB for itself, and about 4 MB for each browser that 
 
 ## A better name
 
-`http://rack-07` is not a name, it is a confession. On the DNS page of the Network Manager's Addressing tab, add a domain such as `ores.shop`, and in it a name, `www`, that points to your server ([](jsc:names_and_domains)). It costs nothing, which makes this world better than the other one.
+`http://rack-07` is not a name, it is a confession. On the DNS page of the Network Manager's Addressing tab, add a domain such as `coal.shop`, and in it a name, `www`, that points to your server ([](jsc:names_and_domains)). It costs nothing, which makes this world better than the other one.
 
 > [!PROBLEM] The port is taken.
 > Something else on that server listens there, probably the last site you shipped. Use another port or another server.

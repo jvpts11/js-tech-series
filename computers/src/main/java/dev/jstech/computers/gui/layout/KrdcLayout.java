@@ -20,13 +20,13 @@ public final class KrdcLayout {
     public static final int MIN_WIDTH = 400;
     public static final int MIN_HEIGHT = 200;
     public static final int PAD = 4;
-    public static final int MENU_Y = 2;
+    /** How tall the menus' bar is. */
+    public static final int MENU_H = 11;
     public static final int TOOL_Y = 13;
     public static final int TOOL_H = 12;
     public static final int TOOL_GAP = 3;
-    /** The toolbar's buttons: New Connection, Full Screen, View Only, Screenshot and Disconnect. */
-    public static final int TOOLS = 5;
-    public static final int SQUARE = 6;
+    /** The toolbar's buttons: New Connection, Full Screen, View Only and Disconnect. */
+    public static final int TOOLS = 4;
     public static final int RULE_Y = TOOL_Y + TOOL_H + 2;
     public static final int ADDRESS_Y = RULE_Y + 3;
     public static final int FIELD_H = 12;
@@ -37,13 +37,7 @@ public final class KrdcLayout {
     public static final int TAB_W = 96;
     public static final int SESSION_Y = TAB_Y + TAB_H;
     public static final int STATUS_H = 11;
-    /** The menus: File, View, Settings and Help. */
-    public static final int MENUS = 4;
-    public static final int MENU_GAP = 10;
-    private static final int[] TOOL_WIDTHS = {92, 76, 66, 70, 70};
-    /* The menus' words, as wide as each is in characters. */
-    private static final int[] MENU_CHARS = {4, 4, 8, 4};
-    private static final int CHAR_W = 6;
+    private static final int[] TOOL_WIDTHS = {92, 76, 66, 70};
     private static final int STATUS_CHARS = 56;
 
     private KrdcLayout() {
@@ -59,15 +53,6 @@ public final class KrdcLayout {
         int x = PAD;
         for (int i = 0; i < n; i++) {
             x += TOOL_WIDTHS[i] + TOOL_GAP;
-        }
-        return x;
-    }
-
-    /** Where the {@code n}th menu's word starts. */
-    public static int menuX(final int n) {
-        int x = PAD + 2;
-        for (int i = 0; i < n; i++) {
-            x += MENU_CHARS[i] * CHAR_W + MENU_GAP;
         }
         return x;
     }
@@ -95,9 +80,7 @@ public final class KrdcLayout {
     /** Every piece of the window at that size. */
     public static GuiLayout layout(final int width, final int height) {
         final GuiLayout l = new GuiLayout(width, height);
-        for (int n = 0; n < MENUS; n++) {
-            l.text("menu-" + n, menuX(n), MENU_Y, MENU_CHARS[n], 1.0f);
-        }
+        l.box("menus", 0, 0, width, MENU_H);
         for (int n = 0; n < TOOLS; n++) {
             l.box("tool-" + n, toolX(n), TOOL_Y, TOOL_WIDTHS[n], TOOL_H);
         }

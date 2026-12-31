@@ -51,8 +51,8 @@ id: jsc:command/linux/quizkit
 > [!PROBLEM] The shell does not find one of these commands.
 > Its program is not installed here, or it does not run on this computer: sbatch and its kin need Linux, and quizkit a computer of the Exa.
 
-> [!PROBLEM] sbatch says the job was not taken.
-> None of the supercomputer's servers is up, or it has too few for that work. Turn its servers on, and look at the queue with squeue.
+> [!PROBLEM] sbatch says "Batch job submission failed".
+> The rest of the line says why: how many servers the work needs and how many the supercomputer has, or a model or a dataset that is not there. Turn more servers on or ask for less, and look at the queue with squeue.
 
 > [!PROBLEM] passwd says only a server has an admin password to set.
 > You typed it at a computer that is no server. Open the server's own prompt first, with ssh ([](jsc:remote_access)).

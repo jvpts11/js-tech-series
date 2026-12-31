@@ -54,7 +54,7 @@ Table: As fitas
 | Fita LTO-9 | Advanced | 73.728 itens, 18 TB |
 | Fita LTO-10 | Exa | 122.880 itens, 30 TB |
 
-Na fita, um item ocupa o mesmo que ocuparia em um disco da era dela. Uma biblioteca tem lugar para dez fitas, só da própria era, e atende a rede dos servidores que estão no mesmo rack.
+Na fita, um item ocupa o mesmo que ocuparia em um disco da era dela. Uma biblioteca tem lugar para dez fitas, só da própria era, e atende a rede dos servidores que estão no mesmo rack. Ela usa o cabo do próprio rack, então continua funcionando com esses servidores desligados.
 
 Para montar uma, faça como com um servidor: segure a biblioteca e clique na frente do gabinete de um rack da rede. Depois clique no gabinete com a mão vazia, para abrir a tela do rack, e coloque as fitas nos encaixes dela ([](jsc:rack_equipment)).
 

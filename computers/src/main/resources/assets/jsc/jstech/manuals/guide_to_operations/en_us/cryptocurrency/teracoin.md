@@ -39,7 +39,7 @@ Table: The wallet's tabs
 
 ## The Vaultis Coldkey
 
-The Vaultis Coldkey is a cold wallet, from the Transition on: a small device with a screen and two buttons whose Teracoin key never leaves it. Plug it into a USB port of a computer's case, as a stick; the Crypto Wallet lists it with the computer's wallets, as cold, in USB and the port's number, and the first computer that sees it gives it its address. Give it another name at an anvil.
+The Vaultis Coldkey is a cold wallet, from the Transition on: a small device with a screen and two buttons whose Teracoin key never leaves it. Plug it into a USB port of a computer's case, or of a Mainframe's I/O Module, as a stick; the Crypto Wallet lists it with the computer's wallets, as cold, in USB and the port's number, and the first computer that sees it gives it its address. Give it another name at an anvil.
 
 > [!DEFINE] Cold wallet
 > A wallet whose key lives on a device of its own and is never copied to a computer. Whoever has the device spends the coins; a copy of a computer's files does not.

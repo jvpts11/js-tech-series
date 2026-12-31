@@ -292,6 +292,10 @@ crafts 1, or 64 with Shift.
 - **Names that must not repeat**: network names are unique on the server, and two computers on one network may not
   share a hostname (a real conflict, which corrupts; the same name on different federated networks is fine); a network
   without its Mainframe disappears ([The Internet of the world](internet.md), [Computers](computers.md)).
+- **Asking for an item** is one window everywhere, ours or a federated network's: every place that holds it, how many
+  there and whether they are free, and what may be done with it: take, reserve, move, send ours there, or have it
+  crafted there with its own items when that network allows it. It says by which line it comes, how busy that line is
+  and when it arrives, and shows the same request in IQL.
 - **BorderLink's call right**, beside see, take, send and craft: a federated network's programs may call this network's
   servers, port by port ([The Internet of the world](internet.md)).
 - **The cheap, slow federation by dial-up** in the Vintage and the Legacy, and **the link between dimensions** with the

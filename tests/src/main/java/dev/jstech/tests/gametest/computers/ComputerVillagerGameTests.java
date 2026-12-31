@@ -20,6 +20,7 @@ import dev.jstech.computers.os.SoftwareHouse;
 import dev.jstech.computers.villager.ComputerTrades;
 import dev.jstech.computers.villager.ComputerVillagers;
 import dev.jstech.computers.villager.SoftwareSources;
+import dev.jstech.computers.villager.VillageShopVoids;
 import dev.jstech.computers.villager.VillageShops;
 import dev.jstech.computers.villager.VillagerSettings;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -28,8 +29,11 @@ import dev.jstech.core.worldgen.structure.ChosenElement;
 import dev.jstech.tests.JsTests;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,8 +54,19 @@ import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -199,6 +214,50 @@ public final class ComputerVillagerGameTests {
             helper.assertTrue(helper.getLevel().getStructureManager().get(VillageShops.template(kind)).isPresent(),
                     "the " + kind + " shop's template");
         }
+        helper.succeed();
+    }
+
+    /**
+     * A shop built when its template still said structure void is cleared of it, and structure void that stands outside
+     * every shop, somebody's own, is left.
+     */
+    @GameTest(template = SMALL)
+    public static void shopsBuiltBefore_areClearedOfTheirStructureVoid(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final Structure village = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                .getOrThrow(BuiltinStructures.VILLAGE_PLAINS);
+        final StructurePoolElement shop = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL)
+                .getOrThrow(VillageShops.houses("plains")).getShuffledTemplates(RandomSource.create(0)).stream()
+                .filter(element -> element.toString().contains(VillageShops.template("plains").toString()))
+                .findFirst().orElseThrow();
+        final BlockPos corner = helper.absolutePos(new BlockPos(1, 1, 1));
+        final PoolElementStructurePiece piece = new PoolElementStructurePiece(level.getStructureManager(), shop, corner,
+                1, Rotation.NONE, BoundingBox.fromCorners(corner, corner.offset(1, 1, 1)),
+                LiquidSettings.APPLY_WATERLOGGING);
+        final LevelChunk start = level.getChunkAt(corner);
+        final List<BlockPos> inside = List.of(new BlockPos(1, 1, 1), new BlockPos(2, 2, 2));
+        final BlockPos outside = new BlockPos(3, 1, 1);
+        final Set<LevelChunk> chunks = new LinkedHashSet<>();
+        final List<BlockPos> all = new ArrayList<>(inside);
+        all.add(outside);
+        for (final BlockPos at : all) {
+            helper.setBlock(at, Blocks.STRUCTURE_VOID);
+            chunks.add(level.getChunkAt(helper.absolutePos(at)));
+        }
+        start.setStartForStructure(village, new StructureStart(village, start.getPos(), 0,
+                new PiecesContainer(List.of(piece))));
+        int gone = 0;
+        for (final LevelChunk chunk : chunks) {
+            chunk.addReferenceForStructure(village, start.getPos().toLong());
+            gone += VillageShopVoids.clear(level, chunk);
+            // The arena is no village once this is read.
+            chunk.setAllReferences(Map.of());
+        }
+        start.setAllStarts(Map.of());
+        helper.assertValueEqual(gone, inside.size(), "blocks cleared");
+        inside.forEach(at -> helper.assertBlockPresent(Blocks.AIR, at));
+        helper.assertBlockPresent(Blocks.STRUCTURE_VOID, outside);
+        helper.setBlock(outside, Blocks.AIR);
         helper.succeed();
     }
 

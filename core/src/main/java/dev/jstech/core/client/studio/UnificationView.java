@@ -38,7 +38,10 @@ final class UnificationView {
 
     private final StudioScreen studio;
     private final Button turnOn;
+    private final Button takeOut;
     private final Button back;
+    /* Whether the copies' button was pressed once, and asks to be pressed again. */
+    private boolean sure;
     private @Nullable CompoundTag answer;
     private boolean open;
     private int chosen;
@@ -58,6 +61,8 @@ final class UnificationView {
     UnificationView(final StudioScreen studio, final Panel panel) {
         this.studio = studio;
         this.turnOn = panel.add(new Button(() -> words(UnificationTexts.TURN_ON), this::turnOn).setPrimary(true));
+        this.takeOut = panel.add(new Button(() -> words(this.sure ? UnificationTexts.TAKE_OUT_SURE
+                : UnificationTexts.TAKE_OUT), this::takeOut));
         this.back = panel.add(new Button(() -> words(UnificationTexts.BACK), () -> this.open = false));
     }
 
@@ -71,7 +76,8 @@ final class UnificationView {
         this.open = true;
         this.chosen = 0;
         this.scrolled = 0;
-        this.ask(false);
+        this.sure = false;
+        this.ask("");
     }
 
     /** Back to the recipe bench, as the page is shown again. */
@@ -101,6 +107,10 @@ final class UnificationView {
         final int backWidth = font.width(words(UnificationTexts.BACK)) + LABEL_ROOM;
         StudioPage.place(this.turnOn, new StudioLayout.Rect(body.right() - turnWidth, body.y() - 1, turnWidth,
                 HEADER));
+        final int takeWidth = Math.max(font.width(words(UnificationTexts.TAKE_OUT)),
+                font.width(words(UnificationTexts.TAKE_OUT_SURE))) + LABEL_ROOM;
+        StudioPage.place(this.takeOut, new StudioLayout.Rect(body.right() - takeWidth, body.y() - 1, takeWidth,
+                HEADER));
         StudioPage.place(this.back, new StudioLayout.Rect(body.right() - turnWidth - StudioLayout.GAP - backWidth,
                 body.y() - 1, backWidth, HEADER));
     }
@@ -110,13 +120,17 @@ final class UnificationView {
         final boolean aside = this.answer != null && this.answer.getBoolean(StudioKeys.ASIDE);
         final boolean offered = this.open && this.answer != null && !on && !aside
                 && !this.answer.contains(StudioServices.REFUSED);
+        // On, what can be taken out of the game altogether is offered in its place.
+        final boolean takes = this.open && on && this.answer.getInt(StudioKeys.REMOVABLE) > 0;
         this.turnOn.setVisible(offered);
+        this.takeOut.setVisible(takes);
         this.back.setVisible(this.open);
         if (!this.open) {
             return;
         }
-        // With nothing to turn on, Back takes the corner Turn it on would stand in.
-        final int backRight = offered ? this.turnOn.x() - StudioLayout.GAP : body.right();
+        // With nothing to press in the corner, Back takes it.
+        final int backRight = offered ? this.turnOn.x() - StudioLayout.GAP
+                : takes ? this.takeOut.x() - StudioLayout.GAP : body.right();
         StudioPage.place(this.back, new StudioLayout.Rect(backRight - this.back.width(), this.back.y(),
                 this.back.width(), this.back.height()));
         final StudioPalette.Colours colours = StudioPalette.get();
@@ -249,8 +263,11 @@ final class UnificationView {
         final boolean aside = this.answer.getBoolean(StudioKeys.ASIDE);
         StudioDraw.smallWrapped(g, font, words(this.answer.getBoolean(StudioKeys.DROPS) ? UnificationTexts.DROPS
                 : UnificationTexts.NO_DROPS), x, right.bottom() - NOTES, room, colours.dim());
-        StudioDraw.small(g, font, words(aside ? UnificationTexts.STEPPED_ASIDE : UnificationTexts.STEPS_ASIDE), x,
-                right.bottom() - 12, room, aside ? colours.warning() : colours.dim());
+        // What is on the list of those out of the game is said in place of what another mod would change.
+        final int listed = this.answer.getInt(StudioKeys.LISTED);
+        final String foot = aside ? words(UnificationTexts.STEPPED_ASIDE) : listed > 0
+                ? GameText.resolve(UnificationTexts.LISTED.of(listed)) : words(UnificationTexts.STEPS_ASIDE);
+        StudioDraw.small(g, font, foot, x, right.bottom() - 12, room, aside ? colours.warning() : colours.dim());
     }
 
     private List<StudioLayout.Rect> columns(final StudioLayout.Rect body) {
@@ -271,21 +288,32 @@ final class UnificationView {
     }
 
     private void turnOn() {
-        this.ask(true);
+        this.ask(StudioKeys.TURN_ON);
     }
 
-    private void ask(final boolean turningOn) {
+    /* Pressed twice, since what a world's copies became by it they stay. */
+    private void takeOut() {
+        if (this.sure) {
+            this.ask(StudioKeys.TAKE_OUT);
+        }
+        this.sure = !this.sure;
+    }
+
+    /* Asks for the preview, with something of the server's to change first when {@code change} names it. */
+    private void ask(final String change) {
         final CompoundTag args = new CompoundTag();
-        if (turningOn) {
-            args.putBoolean(StudioKeys.TURN_ON, true);
+        if (!change.isEmpty()) {
+            args.putBoolean(change, true);
         }
         StudioAnswers.ask(StudioServices.UNIFICATION, args, answered -> {
-            if (turningOn && answered.contains(StudioServices.REFUSED)) {
+            if (!change.isEmpty() && answered.contains(StudioServices.REFUSED)) {
                 this.studio.say(answered.getString(StudioServices.REFUSED));
                 return;
             }
-            if (turningOn) {
+            if (change.equals(StudioKeys.TURN_ON)) {
                 this.studio.say(words(UnificationTexts.TURNED_ON));
+            } else if (change.equals(StudioKeys.TAKE_OUT)) {
+                this.studio.say(GameText.resolve(UnificationTexts.TAKEN_OUT.of(answered.getInt(StudioKeys.LISTED))));
             }
             this.answer = answered;
             this.chosen = Math.min(this.chosen, Math.max(0, this.tags().size() - 1));

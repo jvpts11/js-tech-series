@@ -249,8 +249,8 @@ public final class RamLedger {
     }
 
     /**
-     * How much is really held, as a person reads it: bytes while there are few, then kilobytes, then megabytes
-     * with one decimal. A program that has just started holds a few hundred bytes, and one that has been
+     * How much is really held, as a person reads it: bytes while there are few, then kilobytes, then megabytes and
+     * gigabytes with one decimal. A program that has just started holds a few hundred bytes, and one that has been
      * building a list for a while holds megabytes; a single unit would show one of the two as nothing.
      */
     public static String heldLabel(final long bytes) {
@@ -260,8 +260,9 @@ public final class RamLedger {
         if (bytes < BYTES_PER_MB) {
             return bytes / 1024L + " KB";
         }
-        final long tenths = bytes * 10L / BYTES_PER_MB;
-        return tenths / 10L + "." + tenths % 10L + " MB";
+        final boolean gigabytes = bytes >= BYTES_PER_MB * 1024L;
+        final long tenths = bytes * 10L / (gigabytes ? BYTES_PER_MB * 1024L : BYTES_PER_MB);
+        return tenths / 10L + "." + tenths % 10L + (gigabytes ? " GB" : " MB");
     }
 
     /**

@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.UiEventPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.vm.program.UiWidgets;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * A window a Σ# program opened, drawn by the machine's own system.
@@ -63,7 +65,26 @@ public final class SigmaWindowApp implements IDesktopApp {
     private int contentY;
     private int contentW;
     private int contentH;
+    /* How far the whole window is scrolled each way, and how far it can be; 0 where everything fits. */
+    private int panX;
+    private int panY;
+    private int overX;
+    private int overY;
+    /* The size it was last drawn at, for how many frames, and the last one its program was told. */
+    private int seenW;
+    private int seenH;
+    private int steady;
+    private int toldW;
+    private int toldH;
+    private final FallenFace fallenFace = new FallenFace();
 
+    /* How wide the window's own bars are, the least of a bar's thumb, and what a notch of the wheel moves. */
+    private static final int BAR = 6;
+    private static final int LEAST_THUMB = 10;
+    private static final int WHEEL = 14;
+    /* What may stand past an edge without a bar for it: a shadow, a border. */
+    private static final int SLACK = 3;
+    private static final int STEADY = 6;
     /** What every window a player's own program opens wears: it is no installed program, so it has none of its own. */
     private static final ResourceLocation ICON =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "sigma_program");
@@ -337,6 +358,12 @@ public final class SigmaWindowApp implements IDesktopApp {
         }
     }
 
+    /** What stands in it told in words, as it was last drawn. */
+    List<String> words() {
+        return SigmaWords.of(this.state, this.where, new UiLayout.Rect(0L, this.contentX, this.contentY,
+                this.contentW, this.contentH));
+    }
+
     /** Marks the window as taken away by the program, so closing it does not report back to that program. */
     void closedByProgram() {
         this.closedByProgram = true;
@@ -352,12 +379,14 @@ public final class SigmaWindowApp implements IDesktopApp {
         this.input.pointer(mouseX, mouseY);
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
         final List<UiLayout.Box> boxes = this.boxes(font);
-        final List<UiLayout.Rect> places = UiLayout.lay(boxes, x, y, width, height, this.ui.scrolled);
+        final List<UiLayout.Rect> places = this.placed(boxes, x, y, width, height);
         this.where.clear();
         for (final UiLayout.Rect rect : places) {
             this.where.put(rect.id(), rect);
         }
         this.noteScrollViews(boxes);
+        this.tellRoom(width, height);
+        Draw.pushScissor(g, x, y, x + width - (this.overY > 0 ? BAR : 0), y + height - (this.overX > 0 ? BAR : 0));
         // While a menu is open the widgets under it are not lit by the pointer going over them.
         final int litX = this.ui.popupOpen() ? Integer.MIN_VALUE : mouseX;
         for (final UiWindowPayload.Widget widget : this.state.widgets()) {
@@ -374,8 +403,104 @@ public final class SigmaWindowApp implements IDesktopApp {
                 Draw.popScissor(g);
             }
         }
+        Draw.popScissor(g);
+        if (this.fallen()) {
+            // Over what the program had drawn when it fell, which nothing changes any more.
+            this.fallenFace.draw(g, font, this.skin, this.title(), this.state.fallen(), x, y, width, height, mouseX,
+                    mouseY);
+            return;
+        }
+        this.bars(g, x, y, width, height);
         this.drawPopup(g, font, mouseX, mouseY);
         this.noticeCancelledDialogs();
+    }
+
+    /*
+     * Where everything goes. A window may be given less room than its program asked for, on a small screen or by the
+     * player's own hand: what does not fit then is reached by scrolling the whole window, with a bar at its side.
+     */
+    private List<UiLayout.Rect> placed(final List<UiLayout.Box> boxes, final int x, final int y, final int width,
+                                       final int height) {
+        final List<UiLayout.Rect> whole = UiLayout.lay(boxes, x, y, width, height, this.ui.scrolled);
+        this.measure(whole, x + width, y + height);
+        if (this.overX == 0 && this.overY == 0) {
+            this.panX = 0;
+            this.panY = 0;
+            return whole;
+        }
+        // A bar takes some of the room the other way, where all that is elastic gives way to it.
+        final int wide = width - (this.overY > 0 ? BAR : 0);
+        final int tall = height - (this.overX > 0 ? BAR : 0);
+        final List<UiLayout.Rect> beside = UiLayout.lay(boxes, x, y, wide, tall, this.ui.scrolled);
+        this.measure(beside, x + wide, y + tall);
+        this.panX = Math.clamp(this.panX, 0, this.overX);
+        this.panY = Math.clamp(this.panY, 0, this.overY);
+        return beside.stream().map(one -> new UiLayout.Rect(one.id(), one.x() - this.panX, one.y() - this.panY,
+                one.w(), one.h())).toList();
+    }
+
+    /* How far what is laid out goes past the window's edges; what a scroll view holds has a bar of its own. */
+    private void measure(final List<UiLayout.Rect> laid, final int right, final int bottom) {
+        int across = 0;
+        int down = 0;
+        for (final UiLayout.Rect rect : laid) {
+            final UiWindowPayload.Widget widget = this.widgetOf(rect.id());
+            if (widget != null && this.visible(widget) && !this.inScrollView(widget)) {
+                across = Math.max(across, rect.x() + rect.w() - right);
+                down = Math.max(down, rect.y() + rect.h() - bottom);
+            }
+        }
+        this.overX = across > SLACK ? across : 0;
+        this.overY = down > SLACK ? down : 0;
+    }
+
+    private boolean inScrollView(final UiWindowPayload.Widget widget) {
+        UiWindowPayload.Widget at = this.widgetOf(widget.parent());
+        for (int depth = 0; at != null && depth < UiWidgets.MOST_WIDGETS; depth++) {
+            if ("ScrollView".equals(at.kind())) {
+                return true;
+            }
+            at = this.widgetOf(at.parent());
+        }
+        return false;
+    }
+
+    private void bars(final GuiGraphics g, final int x, final int y, final int width, final int height) {
+        final int track = this.skin.edge();
+        final int grip = this.skin.dim();
+        if (this.overY > 0) {
+            final int room = height - (this.overX > 0 ? BAR : 0);
+            final int thumb = Math.max(LEAST_THUMB, room * room / (room + this.overY));
+            final int at = y + (room - thumb) * this.panY / this.overY;
+            final int left = x + width - BAR + 1;
+            g.fill(left, y, left + BAR - 1, y + room, track);
+            g.fill(left, at, left + BAR - 1, at + thumb, grip);
+            ScrollGrips.upright(g, left, y, BAR - 1, room, at, thumb, this.overY, to -> this.panY = to);
+        }
+        if (this.overX > 0) {
+            final int room = width - (this.overY > 0 ? BAR : 0);
+            final int thumb = Math.max(LEAST_THUMB, room * room / (room + this.overX));
+            final int at = x + (room - thumb) * this.panX / this.overX;
+            final int top = y + height - BAR + 1;
+            g.fill(x, top, x + room, top + BAR - 1, track);
+            g.fill(at, top, at + thumb, top + BAR - 1, grip);
+            ScrollGrips.lying(g, x, top, room, BAR - 1, at, thumb, this.overX, to -> this.panX = to);
+        }
+    }
+
+    /* Tells the program how much room its window has, once it has stood at a size and not while it is being pulled. */
+    private void tellRoom(final int width, final int height) {
+        if (OffscreenDesktop.drawingFace() || this.fallen()) {
+            return;
+        }
+        this.steady = width == this.seenW && height == this.seenH ? this.steady + 1 : 0;
+        this.seenW = width;
+        this.seenH = height;
+        if (this.steady == STEADY && (width != this.toldW || height != this.toldH)) {
+            this.toldW = width;
+            this.toldH = height;
+            this.send("size", 0L, "", width, height);
+        }
     }
 
     /** Whether a widget shows: when it and everything holding it shows, since a hidden row hides what is in it. */
@@ -486,7 +611,7 @@ public final class SigmaWindowApp implements IDesktopApp {
 
     private int wideOf(final Font font, final UiWindowPayload.Widget widget) {
         return switch (widget.kind()) {
-            case "Label" -> font.width(widget.text());
+            case "Label" -> SigmaLetters.width(font, widget.monospaced(), widget.text());
             case "Button" -> font.width(widget.text()) + 12;
             case "TextBox" -> Math.max(60, font.width(this.ui.textOf(widget)) + 10);
             case "TextArea" -> 120;
@@ -584,7 +709,21 @@ public final class SigmaWindowApp implements IDesktopApp {
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY,
                              final int button) {
-        this.input.mouseClicked(mouseX, mouseY, button);
+        if (!this.fallen()) {
+            this.input.mouseClicked(mouseX, mouseY, button);
+        } else if (this.fallenFace.at(mouseX, mouseY)) {
+            ActiveDesktop.requestClose(this.key());
+        }
+    }
+
+    /** Whether an error stopped its program, so that its window only waits to be shut. */
+    public boolean fallen() {
+        return !this.state.fallen().isEmpty();
+    }
+
+    /** The middle of the button that shuts the window of a program an error stopped, or null; for tests. */
+    public int[] fallenPoint() {
+        return this.fallenFace.point();
     }
 
     @Override
@@ -601,7 +740,15 @@ public final class SigmaWindowApp implements IDesktopApp {
 
     @Override
     public boolean mouseScrolled(final double delta) {
-        return this.input.mouseScrolled(delta);
+        if (this.input.mouseScrolled(delta)) {
+            return true;
+        }
+        if (this.overY > 0) {
+            this.panY = Math.clamp(this.panY - (int) Math.signum(delta) * WHEEL, 0, this.overY);
+        } else if (this.overX > 0) {
+            this.panX = Math.clamp(this.panX - (int) Math.signum(delta) * WHEEL, 0, this.overX);
+        }
+        return this.overY > 0 || this.overX > 0;
     }
 
     /** A program's own window reads the keyboard as its program asks. */
@@ -612,12 +759,31 @@ public final class SigmaWindowApp implements IDesktopApp {
 
     @Override
     public boolean charTyped(final char c) {
-        return this.input.charTyped(c);
+        return this.fallen() || this.input.charTyped(c);
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (this.fallen()) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                ActiveDesktop.requestClose(this.key());
+            }
+            return true;
+        }
         return this.input.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean keyReleased(final int key, final int scanCode, final int modifiers) {
+        return this.input.keyReleased(key);
+    }
+
+    /** A window that is no longer in front hears of no key let go, so its program is told that none is held. */
+    @Override
+    public void frameState(final boolean focused, final int pressedControl) {
+        if (!focused) {
+            this.input.letGo();
+        }
     }
 
     /** Escape shuts an open menu before it would shut the window. */

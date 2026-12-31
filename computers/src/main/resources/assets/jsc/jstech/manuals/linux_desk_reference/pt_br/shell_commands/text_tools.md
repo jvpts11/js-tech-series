@@ -17,6 +17,8 @@ Table: Qual ferramenta usar
 | As 5 primeiras linhas de um arquivo, ou as 5 últimas | `head -n 5 notes.txt`, `tail -n 5 notes.txt` |
 | As linhas em ordem, cada uma só uma vez | `sort -u notes.txt` |
 | Ler o arquivo inteiro com calma | `less notes.txt` |
+| Trocar todo oak de um arquivo por spruce | `sed 's/oak/spruce/g' notes.txt` |
+| Os arquivos desta pasta que falam de wood | `grep -l wood *` |
 
 Uma linha é o texto entre duas quebras de linha. O head e o tail pegam 10 linhas quando você não diz quantas.
 
@@ -43,6 +45,44 @@ id: jsc:command/linux/tail
 id: jsc:command/linux/sort
 ```
 
+## Procurando por um padrão
+
+O que você dá ao grep é um padrão: quase toda letra vale por ela mesma, e alguns sinais valem por outra coisa. A {{table}} mostra quais. Coloque entre aspas um padrão que tenha sinais, para o shell não mexer nele.
+
+Table: Os sinais de um padrão
+
+| Sinal | O que ele vale |
+| --- | --- |
+| `.` | Um caractere qualquer. |
+| `*` | O que vem antes dele, quantas vezes for, ou nenhuma. |
+| `^` e `$` | O começo e o fim da linha. |
+| `[abc]` | Uma das letras de dentro. [a-z] é qualquer letra minúscula, e [^a-z], qualquer outro caractere. |
+| `\` | Tira o sentido do sinal que vem depois, então \. é um ponto de verdade. |
+
+Com -E existem mais: + para uma vez ou mais, ? para uma vez ou nenhuma, e uma barra em pé entre duas opções, como em grep -E "oak|birch" notes.txt. Com -F, todo sinal vira uma letra comum.
+
+## Mudando linhas com o sed
+
+O sed lê um texto linha por linha, faz com cada uma o que você mandar e mostra o resultado. O arquivo fica como estava, a não ser que você use -i, que grava ele de novo.
+
+A {{table}} mostra o que dá para mandar.
+
+Table: O que o sed faz com uma linha
+
+| Você digita | O que acontece |
+| --- | --- |
+| `s/oak/spruce/` | Troca por spruce o primeiro oak de cada linha. Com um g no fim, troca todos. |
+| `3d` | Joga fora a linha 3. |
+| `/oak/d` | Joga fora toda linha que tem oak. |
+| `2,4p` com -n | Mostra as linhas 2 a 4 e mais nada. |
+| `$a the end` | Coloca uma linha depois da última. |
+
+Escreva isso entre aspas simples: sed -n '2,4p' notes.txt.
+
+```command
+id: jsc:command/linux/sed
+```
+
 ## As teclas do less
 
 O less mostra um arquivo página por página. Ele toma o terminal inteiro até você apertar q, e a linha do rodapé diz em que linha você está. A {{table}} mostra as teclas para andar pelo arquivo.
@@ -66,7 +106,10 @@ id: jsc:command/linux/less
 ## Se algo der errado
 
 > [!PROBLEM] O grep não mostra linha nenhuma.
-> Ele procura exatamente o que você digitou, então confira a escrita. Com -i ele deixa de ligar para maiúsculas e minúsculas.
+> Confira a escrita, e use -i para ele deixar de ligar para maiúsculas e minúsculas. Um ponto, um asterisco ou um colchete no que você digitou é um sinal do padrão: com -F ele procura exatamente aquelas letras.
+
+> [!PROBLEM] O sed diz "não dá para ler o script".
+> Um s precisa das três barras, como em s/oak/spruce/. Quando as palavras têm uma barra dentro, use outro sinal no lugar das três, como em s,home/a,home/b,.
 
 > [!PROBLEM] O grep não acha nada na resposta de outro comando, e a palavra está ali na tela.
 > O pipe leva o que o comando diz em inglês, seja qual for o idioma do seu jogo. Procure pela palavra em inglês.

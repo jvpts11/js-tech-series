@@ -68,8 +68,32 @@ Table: Os membros da Window
 | `Window.Close()` | Fecha a janela. |
 | `Window.Add(widget, x, y, width, height)` | Coloca um widget em um lugar exato da janela. |
 | `Window.OnClose` | O evento que roda quando a janela fecha. |
+| `Window.RoomWidth, Window.RoomHeight` | Quanto espaço existe dentro da janela, do jeito que ela está agora. Versão 3. |
+| `Window.OnResize` | O evento que roda quando o jogador muda o tamanho da janela. Versão 3. |
+| `Window.OnKey(method)` | Roda o método a cada tecla apertada na janela, com o número dela. Versão 3. |
+| `Window.IsDown(key)` | Diz se aquela tecla está apertada agora. Versão 3. |
 
 Um evento chama um método seu quando alguma coisa acontece. Você liga o método a ele com +=, como em press.OnClick += Pressed; ([](jsc:sigma_delegates_events)).
+
+## As teclas em uma janela
+
+O OnKey entrega ao seu método o número de cada tecla: o código da letra, ou um dos nomes de Keys, como Keys.Left ([](jsc:system_screen_library)). O método vai entre parênteses, e não com +=.
+
+```listing
+window.OnKey(Pressed);
+
+void Pressed(int key) {
+    if (key == Keys.Left) { x = x - 1; }
+}
+```
+
+Em um jogo, em que uma tecla segurada tem de continuar valendo, pergunte a cada tick com Window.IsDown. Uma caixa de texto que está com o teclado fica com as teclas para ela. O [[Esc]] e as teclas apertadas junto com [[Ctrl]] ou [[Alt]] são da área de trabalho, e nunca chegam ao programa.
+
+## A janela e o espaço dela
+
+A tela pode ter menos espaço do que você pediu: uma área de trabalho tem uns 512 por 280 no tamanho normal, e o jogador pode diminuir a janela. Uma janela mais alta que a área de trabalho abre com a altura que der, e rola. Se o programa preferir caber, ele lê Window.RoomWidth e Window.RoomHeight, e lê de novo no OnResize.
+
+Quando um erro para o programa, a janela dele continua aberta e avisa, com o erro, nas palavras do sistema do computador. O botão dela fecha a janela.
 
 ## Linhas e colunas
 

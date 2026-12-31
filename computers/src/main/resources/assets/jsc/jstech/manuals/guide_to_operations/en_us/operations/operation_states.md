@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # The eight states of an Operation
 
-Every Operation is in one of eight states at any time, and the state tells you whether to wait, to do something, or to ask again. The Processes tab of the [Network Manager](jsc:network_manager) shows you each one, in the words of {{table}}. On any other computer, the Operations tab of the Network program shows them too ([](jsc:network_interactor)).
+Every Operation is in one of eight states at any time, and the state tells you whether to wait, to do something, or to ask again. The Operations page of the [Network Manager](jsc:network_manager) shows you each one, in the words of {{table}}. On any other computer, the Operations tab of the Network program shows them too ([](jsc:network_interactor)).
 
 Three states mean that the Operation is still going: queued, running and waiting. The other five are final. The Operation is then done, and it is kept in the log ([](jsc:cancelling_and_the_log)).
 

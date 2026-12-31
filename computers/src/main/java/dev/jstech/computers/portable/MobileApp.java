@@ -112,6 +112,16 @@ public enum MobileApp implements IStableName {
         };
     }
 
+    /** Whether some device of {@code family} can have it: the store of an older one lists it, for a newer device. */
+    public boolean comesToLater(final MobileFamily family) {
+        for (final PortableModel model : PortableModel.values()) {
+            if (model.system().family() == family && runsOn(model)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Whether it is Soundfoundry on a device of {@code family}: the app of its own, or Droidix's music player. */
     public boolean isSoundfoundry(final MobileFamily family) {
         return this == SOUNDFOUNDRY || this == MUSIC && family == MobileFamily.DROIDIX;
@@ -186,6 +196,9 @@ public enum MobileApp implements IStableName {
 
     /** Its shorter name under its icon on a device of {@code family}. */
     public TextKey label(final MobileFamily family) {
+        if (isSoundfoundry(family)) {
+            return PortableTexts.LABEL_FOUNDRY;
+        }
         return this == BROWSER || this == MUSIC ? word(family) : label();
     }
 

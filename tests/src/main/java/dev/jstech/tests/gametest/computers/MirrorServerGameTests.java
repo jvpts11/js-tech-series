@@ -12,7 +12,12 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkDns;
+import dev.jstech.computers.item.TapeItem;
+import dev.jstech.computers.machine.HttpAnswer;
+import dev.jstech.computers.machine.HttpService;
+import dev.jstech.computers.machine.IHttpRequester;
 import dev.jstech.computers.machine.PackageService;
 import dev.jstech.computers.mirror.MirrorAdmin;
 import dev.jstech.computers.mirror.MirrorChange;
@@ -50,6 +55,7 @@ import dev.jstech.tests.testkit.computers.TerminalHand;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import dev.jstech.tests.testkit.computers.WanFixtures;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -298,6 +304,44 @@ public final class MirrorServerGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A mirror lists its repositories at its web address, the one its sources lists name, and its service is one of
+     * the computer's: listed by systemctl, and stopped by it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void mirrorServer_isAServiceAndShowsItsRepositoriesOnTheWeb(final GameTestHelper helper) {
+        final Network net = network(helper);
+        final Map<String, HttpAnswer> pages = new HashMap<>();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    holds(helper, net, MirrorRepositories.DEBIAN, "vim");
+                    final IHttpRequester http = HttpService.forDevice(helper.getLevel(), net.source().networkUuid(),
+                            HostIndex.hostnameOf(helper.getLevel(), net.source().networkUuid(),
+                                    net.source().hostname()).orElseThrow());
+                    for (final String path : List.of("/", "/debian", "/debian/Packages", "/fedora")) {
+                        http.requestFor(answer -> pages.put(path, answer), "GET",
+                                "http://" + net.mirror().hostname() + path, "", List.of(), false);
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertTrue(pages.size() == 4, "the four pages are answered"))
+                .thenExecute(() -> {
+                    helper.assertTrue(pages.get("/").body().contains("href=\"/debian\""), "its root lists them; got "
+                            + pages.get("/"));
+                    helper.assertTrue(pages.get("/debian").status() == 200
+                            && pages.get("/debian").body().contains("<td>vim</td>"), "each lists what it holds; got "
+                            + pages.get("/debian"));
+                    helper.assertTrue(pages.get("/debian/Packages").body().startsWith("vim"), "and its index; got "
+                            + pages.get("/debian/Packages"));
+                    helper.assertFalse(pages.get("/fedora").status() == 200, "but none it does not hold");
+                    final TerminalHand hand = new TerminalHand(net.mirror(), helper.getLevel());
+                    helper.assertTrue(hand.type("systemctl list-units").contains("mirror-server.service"),
+                            "systemctl lists it");
+                    hand.type("sudo systemctl stop mirror-server");
+                    helper.assertFalse(MirrorServers.serves(net.mirror()), "and stops it");
+                })
+                .thenSucceed();
+    }
+
     /*
      * A Mainframe with no Mirror on its own network installs from a Mirror Server of a network it is federated with,
      * once its sources list names it by the address that network's DNS gives it.
@@ -472,6 +516,39 @@ public final class MirrorServerGameTests {
                             "with Debian whole, the next tape is the one to read; got " + next);
                     helper.assertTrue(MirrorAdmin.restore(helper.getLevel(), served)
                             && MirrorJobs.of(served.node()).isPresent(), "and restoring reads it");
+                })
+                .thenSucceed();
+    }
+
+    /* The tape with every repository on it: restoring it leaves nothing for the mirror to ask for. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void mirrorRestore_ofTheWholeMirrorsTapeReadsEveryRepository(final GameTestHelper helper) {
+        NetworkFixtures.storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerRackBlockEntity rack = NetworkFixtures.seededRack(helper);
+                    rack.getServers().insertItem(LIBRARY_ROW, new ItemStack(ComputingModule.TAPE_LIBRARY.get()),
+                            false);
+                    rack.getFrontSlots().insertItem(FIRST_TAPE, TapeItem.withMirror(
+                            new ItemStack(ComputingModule.LTO6_TAPE.get()), MirrorRepositories.EVERYTHING), false);
+                    rack.unitHost(0).installOs(id("debian"));
+                    rack.unitHost(0).console().install(MirrorServers.PROGRAM.toString());
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    final IOsHost server = NetworkFixtures.seededRack(helper).unitHost(0);
+                    final MirrorServers.Served served = MirrorAdmin.servedBy(helper.getLevel(), server).orElseThrow();
+                    final MirrorAdmin.TapeFind found = MirrorAdmin.tapeIn(helper.getLevel(), served).orElseThrow();
+                    helper.assertTrue(found.repositories().size() > 1
+                                    && found.repositories().contains(MirrorRepositories.DEBIAN)
+                                    && found.repositories().contains(MirrorRepositories.ARCH),
+                            "one tape, every repository; got " + found);
+                    helper.assertTrue(MirrorAdmin.restore(helper.getLevel(), served), "and restoring reads them");
+                    for (final MirrorRepository repository : found.repositories()) {
+                        helper.assertTrue(served.onIt(helper.getLevel(), shell -> MirrorDisk.add(shell, repository,
+                                MirrorRepositories.catalogue(repository), ADDED)), "the disk takes " + repository);
+                    }
+                    helper.assertFalse(MirrorAdmin.restore(helper.getLevel(), served),
+                            "a mirror that holds them all has nothing to read from it");
                 })
                 .thenSucceed();
     }

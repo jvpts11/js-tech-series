@@ -4,19 +4,19 @@ order: 759
 ---
 # Cinco imagens na prateleira
 
-O registro da rede tem cinco imagens. Não dá para criar uma sexta, então ninguém pode pedir isso para você.
+O registro da rede tem cinco imagens. A sexta é a que você monta ([](jsc:wrk_build_page)), então daqui para a frente sempre vai ter alguém pedindo.
 
 Table: O que tem na prateleira
 
 | Imagem | O que ela faz o dia inteiro | Porta | Para baixar | Memória que ocupa |
 | --- | --- | --- | --- | --- |
-| `webshop:2.1` | Responde por uma loja que ninguém consegue visitar | 80 | 84 MB | 180 MB |
+| `webshop:2.1` | Mostra o que tem no estoque, e não vende nada | 80 | 84 MB | 180 MB |
 | `itemindex:5` | Lê, indexa e lê de novo | nenhuma | 210 MB | 1.200 MB |
 | `beacon:3.0` | Vigia as outras | 9090 | 96 MB | 240 MB |
-| `mirror:1.4` | Entrega pacotes | 8000 | 130 MB | 300 MB |
+| `mirror:1.4` | Lê em voz alta o nome dos pacotes | 8000 | 130 MB | 300 MB |
 | `helmsman-agent:1.30` | Presta contas ao Helmsman | 10250 | 58 MB | 120 MB |
 
-> [!NOTE] Uma imagem ocupa o processador e a memória e escreve um log muito convincente. Mas ela não move item, não abre página e não entrega pacote nenhum. Se você quer uma loja com clientes dentro, faça um site ([](jsc:blazar_sites)). Se quer um Mirror com pacotes dentro, instale um Mirror Server ([](jsc:mirror_servers)).
+> [!NOTE] Uma imagem ocupa o processador e a memória, escreve um log muito convincente e responde no navegador, na porta que você publicar. Mas ela não move item, não aceita pedido e não instala pacote nenhum. Se você quer uma loja com clientes dentro, faça um site ([](jsc:blazar_sites)). Se quer um Mirror com pacotes dentro, instale um Mirror Server ([](jsc:mirror_servers)).
 
 Então para que serve? Para descobrir quanto uma máquina aguenta antes de colocar nela alguma coisa que importa. Encha um servidor de contêineres, olhe a carga dele, e você já sabe.
 

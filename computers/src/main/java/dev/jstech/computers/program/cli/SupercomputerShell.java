@@ -11,6 +11,7 @@ import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.cluster.ClusterBook;
+import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.neural.SupercomputerTraining;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.tab.LineChoice;
@@ -20,6 +21,7 @@ import dev.jstech.computers.seismic.SeismicSurveys;
 import dev.jstech.computers.slurry.JobState;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.slurry.SlurryTexts;
 import dev.jstech.computers.supercomputer.SupercomputerTexts;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -50,13 +52,9 @@ final class SupercomputerShell {
     private static final String ON = "--on";
     private static final String ADMIN = "--admin";
     private static final TextKey NO_NETWORK = TextKey.of("jsc.cli.slurry.no_network", "not on a network");
-    private static final TextKey NO_MACHINE = TextKey.of("jsc.cli.slurry.no_machine",
-            "no supercomputer named %s on the network");
     private static final TextKey SUBMITTED = TextKey.of("jsc.cli.slurry.submitted", "Submitted batch job %s");
-    private static final TextKey REFUSED = TextKey.of("jsc.cli.slurry.refused",
-            "the job was not taken: too few nodes, or nothing to work on");
-    private static final TextKey NOT_READY = TextKey.of("jsc.cli.slurry.not_ready",
-            "the job was not taken: no node of the machine is up");
+    /* sbatch's own words for a job not taken, then why, as the Cluster Manager says it. */
+    private static final TextKey FAILED = TextKey.of("jsc.cli.slurry.failed", "Batch job submission failed: %s");
     private static final TextKey WAITS_FOR_NODES = TextKey.of("jsc.cli.slurry.waits_for_nodes",
             "(waits: %s of its %s nodes ready)");
     private static final TextKey NO_JOBS = TextKey.of("jsc.cli.slurry.no_jobs", "no jobs in the queue");
@@ -75,8 +73,19 @@ final class SupercomputerShell {
     private static final TextKey OPEN = TextKey.of("jsc.cli.passwd.open",
             "this server has no admin password: any Cluster Manager on the network may manage it");
     private static final int TICKS_PER_SECOND = 20;
+    /* The words a TRAIN takes at least: itself, the model and the dataset. */
+    private static final int TRAIN_WORDS = 3;
 
     private SupercomputerShell() {
+    }
+
+    /** The models of the network the computer is on, by the names a TRAIN finds them by. */
+    static Offered models(final WordAt at) {
+        final ServerLevel level = level(at.computer());
+        final NetworkUuid network = network(at.computer());
+        return level == null || network == null ? Offered.NOTHING
+                : Offered.words(NeuralState.of(level.getServer()).models(network).stream()
+                        .map(entry -> entry.model().name()).distinct().toList());
     }
 
     /** The jobs that are not over, by number and listed with their kind, for a cancel being typed. */
@@ -159,7 +168,8 @@ final class SupercomputerShell {
         final Optional<HbwInterfaceBlockEntity> hub = on.isEmpty() ? Supercomputers.on(level, network).stream()
                 .findFirst() : Supercomputers.named(level, network, on);
         if (hub.isEmpty() && !"weather".equals(what)) {
-            ctx.out().error(CliTexts.SAID_BY.with(name, NO_MACHINE.with(on)));
+            ctx.out().error(CliTexts.SAID_BY.with(name, FAILED.with(on.isEmpty() ? SlurryTexts.NO_MACHINE.text()
+                    : SlurryTexts.NO_MACHINE_CALLED.with(on))));
             return;
         }
         final UUID owner = sender(ctx);
@@ -170,8 +180,10 @@ final class SupercomputerShell {
             // A model taught a dataset across the nodes; a path with no host in it is on this computer's disks.
             case "train" -> {
                 final NodeUuid here = ctx.computer().hostNode();
-                yield here == null ? null : SupercomputerTraining.run(level, network, hub.get(), ctx.arg(1),
-                        ctx.arg(2), here, number(ctx.arg(3), SupercomputerTraining.NODES), owner);
+                // With no model or no dataset typed there is nothing to refuse: the usage says what it takes.
+                yield here == null || ctx.argCount() < TRAIN_WORDS ? null : SupercomputerTraining.run(level, network,
+                        hub.get(), ctx.arg(1), ctx.arg(2), here,
+                        number(ctx.arg(3), SupercomputerTraining.NODES), owner);
             }
             default -> null;
         };
@@ -180,8 +192,7 @@ final class SupercomputerShell {
             return;
         }
         if (!sent.queued()) {
-            ctx.out().error(CliTexts.SAID_BY.with(name, sent.refusal() == Slurry.Refusal.NOT_READY ? NOT_READY
-                    : REFUSED));
+            ctx.out().error(CliTexts.SAID_BY.with(name, FAILED.with(sent.why())));
             return;
         }
         ctx.out().line(SUBMITTED.with(sent.job().id()));

@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.operation.payload.DiskFilesPayload;
+import dev.jstech.computers.os.media.MediaDriveType;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -159,6 +162,8 @@ final class FilesTexts {
     static final TextKey CDE_AVAILABLE = TextKey.of("jsc.files.cde_available", "%s: %s available of %s");
     static final TextKey FILE_SYSTEM = TextKey.of("jsc.files.file_system", "File System");
     static final TextKey ITEMS_FREE = TextKey.of("jsc.files.items_free", "Free space: %s");
+    // What a later file manager's foot says after how many items there are.
+    static final TextKey ROOM_LEFT = TextKey.of("jsc.files.room_left", "%s free");
     static final TextKey ABOUT_SYSTEM = TextKey.of("jsc.files.about_system", "About this computer");
     static final TextKey SELECT_ALL = TextKey.of("jsc.files.select_all", "Select All");
     static final TextKey BACK_BUTTON = TextKey.of("jsc.files.back_button", "Back");
@@ -195,7 +200,6 @@ final class FilesTexts {
     static final TextKey LOCAL_DISK_KIND = TextKey.of("jsc.files.local_disk_kind", "Local Disk");
     // A drive's own menu and its properties.
     static final TextKey OPEN_NEW_WINDOW = TextKey.of("jsc.files.open_new_window", "Open in new window");
-    static final TextKey REMOVABLE_KIND = TextKey.of("jsc.files.removable_kind", "Removable medium");
     static final TextKey USED_SPACE = TextKey.of("jsc.files.used_space", "Used space");
     static final TextKey FREE_SPACE_LABEL = TextKey.of("jsc.files.free_space_label", "Free space");
     static final TextKey CAPACITY = TextKey.of("jsc.files.capacity", "Capacity");
@@ -226,10 +230,26 @@ final class FilesTexts {
     static final TextKey LAYOUT = TextKey.of("jsc.files.layout", "Layout");
     static final TextKey DETAILS = TextKey.of("jsc.files.details", "Details");
     static final TextKey LARGE_ICONS = TextKey.of("jsc.files.large_icons", "Large icons");
+    static final TextKey DETAILS_PANE = TextKey.of("jsc.files.details_pane", "Details pane");
+    static final TextKey FORWARD = TextKey.of("jsc.files.forward", "Forward");
+    static final TextKey COPY_AS_PATH = TextKey.of("jsc.files.copy_as_path", "Copy as path");
+    // Frames 12's first entry of a file's menu, and of a folder's.
+    static final TextKey ASK_ABOUT_FILE = TextKey.of("jsc.files.ask_about_file", "Ask about this file");
+    static final TextKey ASK_ABOUT_FOLDER = TextKey.of("jsc.files.ask_about_folder", "Ask about this folder");
 
     // What packing or unpacking came to, when it did not work.
     static final TextKey COULD_NOT = TextKey.of("jsc.files.could_not", "Could not do that");
 
     private FilesTexts() {
+    }
+
+    /** What kind of drive a volume is in: a hard disk, the drive by its own name, or whatever a stick goes into. */
+    static Text kindOf(final DiskFilesPayload.WireVolume volume) {
+        if (!volume.removable()) {
+            return LOCAL_DISK_KIND.text();
+        }
+        final MediaDriveType type = MediaDriveType.find(volume.icon());
+        return type == null || type == MediaDriveType.USB_PORT || type == MediaDriveType.DOCK_STATION
+                ? REMOVABLE_DRIVE.text() : type.driveName();
     }
 }

@@ -574,7 +574,7 @@ public final class SigmaWidgetsClientTests {
                     return drawn > 0 && drawn <= TestClientParts.FRAME_CAP * 2 + 2;
                 }, "it is asked for frames, and no more than its cap allows")
                 .thenScreenshot(1, "pixels")
-                .then(SETTLE, () -> DesktopSteps.launch(ctx, "Pixels"))
+                .then(SETTLE, () -> DesktopSteps.launchTyped(ctx, "Pixels"))
                 .thenAssert(SETTLE, () -> ctx.screen(DesktopScreen.class).windowsFor("Pixels").stream()
                         .map(DesktopWindow::app).filter(AddonDesktopApp.class::isInstance)
                         .map(AddonDesktopApp.class::cast).filter(AddonDesktopApp::showsHere).count() == 2,

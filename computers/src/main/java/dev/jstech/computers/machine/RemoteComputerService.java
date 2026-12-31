@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.IServerHost;
@@ -19,21 +20,33 @@ import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.internet.Firewall;
 import dev.jstech.computers.internet.HostIndex;
+import dev.jstech.computers.internet.NetTools;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.internet.PortProtocol;
+import dev.jstech.computers.internet.PortRoutes;
+import dev.jstech.computers.operation.payload.program.DesktopShellPayloads;
+import dev.jstech.computers.operation.payload.program.SshProgram;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.os.virt.ZoneDef;
 import dev.jstech.computers.os.virt.Zones;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliLine;
+import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.SecureRun;
 import dev.jstech.computers.program.cli.SshTerminal;
+import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.rack.SeatedComputers;
 import dev.jstech.computers.remote.RemoteSessions;
+import dev.jstech.computers.remote.ShellSessions;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.ProgramPriority;
@@ -50,6 +63,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
@@ -72,8 +86,14 @@ public final class RemoteComputerService {
 
     private static final TextKey NO_SESSION =
             TextKey.of("jsc.service.remote.no_session", "this terminal keeps no session");
+    private static final TextKey NO_TERMINAL = TextKey.of("jsc.service.remote.no_terminal",
+            "%s: takes the whole screen, and a line run over ssh has none: open a session first");
+    private static final TextKey GONE =
+            TextKey.of("jsc.service.remote.gone", "Connection to %s closed by remote host.");
     private static final TextKey HOST_NOT_FOUND =
             TextKey.of("jsc.service.remote.host_not_found", "%s: host not found on this network");
+    private static final TextKey NOT_RESOLVED = TextKey.of("jsc.service.remote.not_resolved",
+            "Could not resolve hostname %s: Name or service not known");
     private static final TextKey AMBIGUOUS = TextKey.of("jsc.service.remote.ambiguous",
             "%s matches %s machines (%s) - use the host name or node id");
     private static final TextKey POWERED_OFF =
@@ -120,6 +140,7 @@ public final class RemoteComputerService {
     private static final TextKey TYPE_WAN_GATEWAY =
             TextKey.of("jsc.service.remote.type.wan_gateway", "WAN Gateway Computer");
     private static final TextKey TYPE_MINING = TextKey.of("jsc.service.remote.type.mining", "Mining Computer");
+    private static final TextKey TYPE_SERVER = TextKey.of("jsc.service.remote.type.server", "Server");
 
     public RemoteComputerService(final IComputerTerminalHost terminal, final ServerLevel level) {
         this.terminal = terminal;
@@ -192,9 +213,9 @@ public final class RemoteComputerService {
 
     /**
      * Every loaded computer of {@code network} that holds an address and a hostname
-     * (computers/docs/design/internet.md): those {@link #on} lists, and the Crafting Computers and the Cluster
-     * Management Computer beside them, which run a system too. What the network's DNS, its addresses and its name
-     * conflicts are made of.
+     * (computers/docs/design/internet.md): those {@link #on} lists, and beside them the Crafting Computers, the Cluster
+     * Management Computer, the WAN Gateway Computers and the Subframes, which run a system too. What the network's DNS,
+     * its addresses and its name conflicts are made of.
      */
     public static List<BlockEntity> addressed(final ServerLevel level, final NetworkUuid network) {
         final List<BlockEntity> managers = new ArrayList<>();
@@ -206,6 +227,8 @@ public final class RemoteComputerService {
             }
         }
         out.addAll(managers);
+        // A Subframe runs a system and stands on the network as any computer does, whatever it lends to its Mainframe.
+        out.addAll(NetworkLenders.on(network));
         return out;
     }
 
@@ -291,14 +314,68 @@ public final class RemoteComputerService {
     /**
      * Opens a session on another machine: from here on the window's commands run there until it is closed.
      *
-     * <p>Being on the same network is what grants access, past the firewall at each end; authentication arrives with
-     * the security module.
+     * <p>Being on the same network is what grants access, past the firewall at each end; on a federated one it is that
+     * network's leave to call its computers. Authentication arrives with the security module.
      */
     public ICliComputer.OpResult connect(final String hostname) {
         final ComputerConsoleState console = this.terminal.console();
         if (console == null) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, NO_SESSION));
         }
+        final Reached reached = this.reachable(hostname);
+        if (reached.session() == null) {
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, reached.refusal()));
+        }
+        final SshTerminal.Session session = reached.session();
+        console.setSshTarget(((BlockEntity) session.terminal()).getBlockPos().asLong(), session.slot(),
+                session.guest(), reached.across());
+        // The far computer lists the session from the moment it lets it in, before anything is typed in it.
+        ShellSessions.seen(this.terminal);
+        this.freshFar();
+        this.loggedIn(session);
+        return ICliComputer.OpResult.ok(CONNECTED.with(hostname));
+    }
+
+    /**
+     * Runs one line on the computer {@code hostname} names, in a login of its own there that ends with it; a session
+     * open at this terminal, on that computer or another, is left as it was. A program the line starts goes on there,
+     * and this terminal has it in front; one that wants the whole screen has none to draw on.
+     *
+     * @param width how many columns this terminal has
+     */
+    public SecureRun run(final String hostname, final String line, final int width) {
+        final Reached reached = this.reachable(hostname);
+        if (reached.session() == null) {
+            return SecureRun.refused(CliTexts.SAID_BY.with(SSH, reached.refusal()));
+        }
+        final SshTerminal.Session met = reached.session();
+        // A terminal there apart from the one a session of this same computer would have.
+        final SshTerminal.Session login = new SshTerminal.Session(met.terminal(), met.slot(), met.guest(),
+                Objects.hash(SSH, AtTerminal.now(), ((BlockEntity) this.terminal).getBlockPos().asLong()) | 1);
+        SshTerminal.freshAt(login);
+        final ServerCliComputer far = login.shell(this.level);
+        final int before = SshProgram.inFront(login, far);
+        final CliShell.Response ran = login.run(() -> CliCommands.shellFor(far, width).run(line, far));
+        final int status = login.run(far::exitStatus);
+        final List<CliLine> lines = new ArrayList<>(ran.lines());
+        if (ran.handOver() != null && !CliShell.HandOver.CLOSE.equals(ran.handOver().editor())) {
+            lines.add(new CliLine(NO_TERMINAL.with(line), CliStyle.ERROR));
+        }
+        final ITtyProcess left = ran.started() != null ? ran.started() : SshProgram.startedBy(login, far, before);
+        if (far.rebootRequested() || far.firmwareRebootRequested()) {
+            DesktopShellPayloads.startOver(login, this.level.getGameTime());
+            lines.add(new CliLine(GONE.with(hostname), CliStyle.DIM));
+        } else if (left == null) {
+            SshTerminal.freshAt(login);
+        }
+        return new SecureRun(lines, left, status);
+    }
+
+    /**
+     * What a remote shell from this computer to the one {@code hostname} names reaches, or why it reaches nothing: a
+     * computer of its network by any of its names, or one of a federated network by its full name or its address.
+     */
+    public Reached reachable(final String hostname) {
         // Any computer of the network by its hostname: a machine, one server of a rack, or a guest inside either.
         final NetworkUuid network = this.terminal.networkUuid();
         NetworkHosts.Host host = network == null ? null
@@ -306,28 +383,86 @@ public final class RemoteComputerService {
         if (host == null || !(host.block() instanceof IComputerTerminalHost)) {
             final Map<String, NetworkHosts.Host> matches = this.computersNamed(hostname);
             if (matches.isEmpty()) {
-                return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, HOST_NOT_FOUND.with(hostname)));
+                return this.across(hostname.trim());
             }
             if (matches.size() > 1) {
-                return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH,
-                        AMBIGUOUS.with(hostname, matches.size(), String.join(", ", matches.keySet()))));
+                return Reached.refused(AMBIGUOUS.with(hostname, matches.size(), String.join(", ", matches.keySet())));
             }
             host = matches.values().iterator().next();
         }
-        final SshTerminal.Session reached = new SshTerminal.Session((IComputerTerminalHost) host.block(),
+        final SshTerminal.Session session = new SshTerminal.Session((IComputerTerminalHost) host.block(),
                 host.slot(), host.guest());
-        if (!reached.alive()) {
-            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, POWERED_OFF.with(hostname)));
-        }
         // A computer reaches itself whatever its firewall says, as its loopback always lets through.
-        if (!isSelf(host) && !firewallsLet(host, SSH_PORT)) {
-            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, TIMED_OUT.with(hostname)));
+        final boolean kept = session.alive() && !isSelf(host) && !firewallsLet(host, SSH_PORT);
+        return kept ? Reached.refused(TIMED_OUT.with(hostname)) : answering(session, null, hostname);
+    }
+
+    /* The far computer writes down who came in, as its ssh server does. */
+    private void loggedIn(final SshTerminal.Session session) {
+        final String from = this.terminal.hostname();
+        session.run(() -> {
+            if (session.terminal() instanceof IOsHost far) {
+                MachineJournals.login(far, from);
+            }
+            return null;
+        });
+    }
+
+    /* The far end of the session open here has a clean terminal for it, as a login begins and as it ends. */
+    private void freshFar() {
+        final SshTerminal.Session reached = SshTerminal.reached(this.terminal, this.level);
+        if (reached != null) {
+            SshTerminal.freshAt(reached);
         }
-        if (!reached.letIn()) {
-            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(SSH, REFUSED.with(hostname)));
+    }
+
+    /*
+     * The computer {@code target} names on a federated network, found as a packet to its port 22 would be: that
+     * network has to let this one call its computers, and its gateway to send the port on where IPv6 does not reach.
+     */
+    private Reached across(final String target) {
+        final NetworkHosts.Host self = NetTools.self(this.terminal).flatMap(NetTools::hostOf).orElse(null);
+        final NetworkUuid network = this.terminal.networkUuid();
+        if (self == null || network == null) {
+            return Reached.refused(HOST_NOT_FOUND.with(target));
         }
-        console.setSshTarget(host.block().getBlockPos().asLong(), host.slot(), host.guest());
-        return ICliComputer.OpResult.ok(CONNECTED.with(hostname));
+        final PortRoutes.Found found = PortRoutes.route(this.level, network, self, false, target, SSH_PORT,
+                PortProtocol.TCP);
+        if (found.route() == null) {
+            // No such name anywhere is one thing, and a computer this one is not let at another: each says which.
+            return Reached.refused(!found.unknown() && found.refusal() != null ? found.refusal()
+                    : (target.indexOf('.') < 0 ? HOST_NOT_FOUND : NOT_RESOLVED).with(target));
+        }
+        final PortRoutes.Route route = found.route();
+        if (!(route.host().block() instanceof IComputerTerminalHost there)) {
+            return Reached.refused(REFUSED.with(target));
+        }
+        return answering(new SshTerminal.Session(there, route.host().slot(), route.host().guest()),
+                route.network().equals(network) ? null : route.network(), target);
+    }
+
+    /* {@code session}, or why the computer it would reach does not answer: it is off, or lets nobody in. */
+    private static Reached answering(final SshTerminal.Session session, @Nullable final NetworkUuid across,
+                                     final String hostname) {
+        if (!session.alive()) {
+            return Reached.refused(POWERED_OFF.with(hostname));
+        }
+        return session.letIn() ? new Reached(session, across, null) : Reached.refused(REFUSED.with(hostname));
+    }
+
+    /**
+     * What came of looking for a computer to open a shell on.
+     *
+     * @param session what the shell reaches, null when it reaches nothing
+     * @param across  the federated network the computer is on, null for one of this computer's own
+     * @param refusal why it reaches nothing, null when it does
+     */
+    public record Reached(@Nullable SshTerminal.Session session, @Nullable NetworkUuid across,
+                          @Nullable Text refusal) {
+
+        static Reached refused(final Text why) {
+            return new Reached(null, null, why);
+        }
     }
 
     /**
@@ -364,6 +499,7 @@ public final class RemoteComputerService {
         // A server in a rack logs into its own zone: the session keeps which server of the rack it is.
         final int slot = this.terminal instanceof IServerHost rack ? rack.soleComputerSlot() : -1;
         console.setSshTarget(((BlockEntity) this.terminal).getBlockPos().asLong(), slot, GuestKey.zone(zone.number()));
+        this.freshFar();
         return ICliComputer.OpResult.ok(ZONE_CONNECTED.with(zone.name()));
     }
 
@@ -373,6 +509,7 @@ public final class RemoteComputerService {
         if (console == null || console.sshTarget() == null) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(EXIT, NOT_CONNECTED));
         }
+        this.freshFar();
         console.setSshTarget(null);
         return ICliComputer.OpResult.ok(CLOSED);
     }
@@ -471,13 +608,17 @@ public final class RemoteComputerService {
         if (machine instanceof MiningComputerBlockEntity) {
             return TYPE_MINING.text();
         }
+        // What a rack holds is reached through the rack, which answers for the server addressed.
+        if (machine instanceof AbstractServerHostBlockEntity) {
+            return TYPE_SERVER.text();
+        }
         return TYPE_COMPUTER.text();
     }
 
     /*
      * The Mainframe, the personal computers and mining rigs, the blocks holding servers and those holding a
-     * supercomputer's nodes, in that order; with {@code managers}, the Cluster Management Computers met among the
-     * personal ones go there, from the same pass.
+     * supercomputer's nodes, in that order; with {@code managers}, the Cluster Management Computers and the WAN Gateway
+     * Computers met among the personal ones go there, from the same pass.
      */
     private static List<BlockEntity> gather(final ServerLevel level, final NetworkUuid network,
                                             @Nullable final List<BlockEntity> managers) {
@@ -492,7 +633,8 @@ public final class RemoteComputerService {
             final BlockEntity be = Loaded.blockEntity(level, BlockPos.of(pc.pos()));
             if (be instanceof PersonalComputerBlockEntity || be instanceof MiningComputerBlockEntity) {
                 candidates.add(be);
-            } else if (managers != null && be instanceof ClusterManagementComputerBlockEntity) {
+            } else if (managers != null && (be instanceof ClusterManagementComputerBlockEntity
+                    || be instanceof WanGatewayBlockEntity)) {
                 managers.add(be);
             }
         }

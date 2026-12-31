@@ -96,7 +96,14 @@ final class PackageCommands {
         private static final TextKey USAGE_PKG_INFO = TextKey.of("jsc.cli.package.pkg_info.usage",
                 "[-Q term]");
         /* Solarix's three SVR4 tools, Prophet's Image Packaging System, PK-UX's Software Distributor, and Nix. */
-        private static final TextKey USAGE_PKGADD = TextKey.of("jsc.cli.package.pkgadd.usage", "-d <package>...");
+        private static final TextKey USAGE_PKGADD = TextKey.of("jsc.cli.package.pkgadd.usage",
+                "-d <package>... | -d /cdrom [package]");
+        private static final TextKey NO_PACKAGES = TextKey.of("jsc.cli.package.pkgadd.no_packages",
+                "pkgadd: ERROR: no packages were found in <%s>");
+        private static final TextKey AVAILABLE = TextKey.of("jsc.cli.package.pkgadd.available",
+                "The following packages are available:");
+        private static final TextKey NAME_ONE = TextKey.of("jsc.cli.package.pkgadd.name_one",
+                "Name the one to add: pkgadd -d %s <package>");
         private static final TextKey USAGE_PKGRM = TextKey.of("jsc.cli.package.pkgrm.usage", "<package>...");
         private static final TextKey USAGE_PKGINFO = TextKey.of("jsc.cli.package.pkginfo.usage", "[-l term]");
         private static final TextKey USAGE_IPS = TextKey.of("jsc.cli.package.ips.usage",
@@ -137,6 +144,8 @@ final class PackageCommands {
                 "N: %s holds %s of %s packages;");
         private static final TextKey SOURCE_REST = TextKey.of("jsc.cli.package.source_rest",
                 "N: the rest come from %s.");
+        private static final TextKey SOURCE_REST_OTHER = TextKey.of("jsc.cli.package.source_rest_other",
+                "N: the rest come from the network's other Mirror, which goes by the same name.");
         private static final TextKey UPDATING_CATALOGUE = TextKey.of("jsc.cli.package.pkg.updating_catalogue",
                 "Updating Mirror repository catalogue...");
         private static final TextKey CATALOGUE_UP_TO_DATE = TextKey.of("jsc.cli.package.pkg.catalogue_up_to_date",
@@ -409,8 +418,14 @@ final class PackageCommands {
                         installed(ctx);
                     }
                 }
-                default -> install(ctx, verb.equals("-d") ? afterDevice(arg) : ctx.hasArgs() ? ctx.rest(0) : "",
-                        false);
+                default -> {
+                    final String device = verb.equals("-d") ? CliContext.firstWord(arg) : "";
+                    if (device.startsWith("/")) {
+                        addFromDisc(ctx, device, CliContext.after(arg, 1));
+                    } else {
+                        install(ctx, verb.equals("-d") ? afterDevice(arg) : ctx.hasArgs() ? ctx.rest(0) : "", false);
+                    }
+                }
             }
         }
 
@@ -418,6 +433,32 @@ final class PackageCommands {
         private static String afterDevice(final String words) {
             final String trimmed = words.trim();
             return trimmed.substring(trimmed.indexOf(' ') + 1);
+        }
+
+        /*
+         * pkgadd -d /cdrom: a folder for a device is the disc in the drive, whose package is added when it is named or
+         * when it holds no other; one that holds several says which they are, and is asked for one of them.
+         */
+        private static void addFromDisc(final CliContext ctx, final String device, final String named) {
+            final List<ICliComputer.ProgramInfo> held = ctx.computer().programsOnMedia();
+            if (held.isEmpty()) {
+                ctx.out().error(NO_PACKAGES.with(device));
+                return;
+            }
+            final List<String> asked = named.isBlank() && held.size() == 1 ? List.of(held.getFirst().name())
+                    : List.of(named.trim().split("\\s+"));
+            if (named.isBlank() && held.size() > 1) {
+                ctx.out().line(AVAILABLE);
+                for (int i = 0; i < held.size(); i++) {
+                    ctx.out().line("  " + (i + 1) + "  " + held.get(i).name());
+                }
+                ctx.out().dim(NAME_ONE.with(device));
+                return;
+            }
+            for (final String one : asked) {
+                final ICliComputer.OpResult result = ctx.computer().install(one);
+                ctx.out().styled(result.message(), result.ok() ? CliStyle.OK : CliStyle.ERROR);
+            }
         }
 
         /*
@@ -489,9 +530,10 @@ final class PackageCommands {
             final ICliPackages.SourceState first = sources.isEmpty() ? null : sources.getFirst();
             if (first != null && first.up() && first.held() < first.total()) {
                 ctx.out().dim(SOURCE_HOLDS.with(first.host(), first.held(), first.total()));
-                if (sources.size() > 1) {
-                    ctx.out().dim(SOURCE_REST.with(sources.get(1).host()));
-                }
+                // Two computers nobody named may go by one name: then the other is only the other one.
+                sources.stream().skip(1).filter(ICliPackages.SourceState::up).findFirst().ifPresent(other ->
+                        ctx.out().dim(other.host().equals(first.host()) ? SOURCE_REST_OTHER.text()
+                                : SOURCE_REST.with(other.host())));
             }
         }
 
@@ -779,62 +821,6 @@ final class PackageCommands {
             }
             if (installed.isEmpty()) {
                 ctx.out().dim(NONE_INSTALLED);
-            }
-        }
-    }
-
-    /**
-     * NixOS's nixos-rebuild (computers/docs/design/operating-systems.md): {@code switch} keeps what the machine has
-     * installed as a new generation, which systemd-boot lists at the next start with every one before it, and
-     * {@code list-generations} lists them; starting an older one at boot puts its packages back.
-     */
-    @TextHolder
-    static final class NixosRebuild implements ICliCommand {
-
-        private static final TextKey SUMMARY = TextKey.of("jsc.cli.nixos_rebuild.summary",
-                "keep the machine as it is as a new generation at boot");
-
-        @Override
-        public CommandScope scope() {
-            return CommandScope.on(Platform.LINUX).forManager(PackageManagerKind.NIX);
-        }
-
-        @Override
-        public boolean available(final ICliComputer computer) {
-            return computer.packageManager() == PackageManagerKind.NIX;
-        }
-
-        @Override
-        public String name() {
-            return "nixos-rebuild";
-        }
-
-        @Override
-        public CommandGroup group() {
-            return CommandGroup.SOFTWARE;
-        }
-
-        @Override
-        public Text summary() {
-            return SUMMARY.text();
-        }
-
-        /** Its words, typed as they are in every language. */
-        @Override
-        public Text usage() {
-            return Text.literal("switch | boot | list-generations");
-        }
-
-        @Override
-        public void run(final CliContext ctx) {
-            final String action = ctx.hasArgs() ? ctx.arg(0) : "";
-            final ICliComputer.OpResult result = ctx.computer().nixosRebuild(action);
-            if (result.ok() && action.equals("list-generations")) {
-                ICliPackages.rows(result.message()).forEach(ctx.out()::line);
-            } else if (result.ok()) {
-                done(ctx, result.message());
-            } else {
-                ctx.out().error(result.message());
             }
         }
     }

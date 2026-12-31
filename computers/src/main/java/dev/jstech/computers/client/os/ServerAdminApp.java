@@ -103,6 +103,11 @@ public final class ServerAdminApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("chosen", () -> this.chosen, told -> this.chosen = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

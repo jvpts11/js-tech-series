@@ -1,0 +1,16 @@
+{
+  "card": "#18FFFFFF",
+  "dash": "#DC1A1A26",
+  "dim": "#FFA0A0B8",
+  "dock": "#DC12121E",
+  "field": "#FF1C1C2C",
+  "fieldInk": "#FFA0A0B8",
+  "ink": "#FFF4F4FB",
+  "knob": "#FFF4F4FB",
+  "over": "#24FFFFFF",
+  "overview": "#FF0A0A14",
+  "plate": "#DC1A1A26",
+  "rule": "#40FFFFFF",
+  "shadow": "#58000000",
+  "track": "#FF3C3C58"
+}

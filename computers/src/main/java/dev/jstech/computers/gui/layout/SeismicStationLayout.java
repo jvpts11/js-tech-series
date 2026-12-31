@@ -18,13 +18,15 @@ import dev.jstech.core.gui.layout.GuiLayout;
 public final class SeismicStationLayout {
 
     public static final int WIDTH = 300;
-    public static final int HEIGHT = 196;
+    public static final int HEIGHT = 207;
     public static final int MARGIN = 6;
     public static final int GAP = 6;
     public static final int HEADER_Y = 6;
     public static final int HEADER_H = 16;
     public static final int TOP_Y = 28;
-    public static final int TOP_H = 62;
+    /* The station's own rows: its name, the name it is shown by, its address over two, and where it stands. */
+    public static final int STATION_ROWS = 5;
+    public static final int TOP_H = 73;
     public static final int MIDDLE_Y = TOP_Y + TOP_H + GAP;
     public static final int MIDDLE_H = 56;
     public static final int STRIP_Y = MIDDLE_Y + MIDDLE_H + GAP;
@@ -70,6 +72,9 @@ public final class SeismicStationLayout {
             l.box("strip_" + i, stripX(i), STRIP_Y, STRIP_W, STRIP_H);
         }
         l.text("title", MARGIN + 4, HEADER_Y + 4, 24, 1.0F);
+        for (int i = 0; i < STATION_ROWS; i++) {
+            l.text("station_" + i, LEFT_X + 4, rowY(TOP_Y, i), 30, 0.75F);
+        }
         for (int i = 0; i < SIDES; i++) {
             l.text("side_" + i, RIGHT_X + 4, rowY(TOP_Y, i), 30, 0.75F);
         }

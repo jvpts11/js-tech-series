@@ -164,6 +164,79 @@ public final class MegashellLine {
         return out;
     }
 
+    /** The statements of a line, those between its semicolons; one inside quotes or braces is part of its statement. */
+    static List<String> statements(final String line) {
+        return parts(line, ';');
+    }
+
+    /** The commands of a statement that has pipes on it, the one alone of a statement that has none. */
+    static List<String> stages(final String statement) {
+        return parts(statement, '|');
+    }
+
+    /** A statement taken apart from the file an arrow on it sends what it makes to. */
+    static Sent sent(final String statement) {
+        int depth = 0;
+        char quote = 0;
+        for (int i = 0; i < statement.length(); i++) {
+            final char c = statement.charAt(i);
+            quote = quoteAfter(quote, c);
+            if (quote != 0) {
+                continue;
+            }
+            depth += c == '{' || c == '(' ? 1 : c == '}' || c == ')' ? -1 : 0;
+            if (c == '>' && depth <= 0) {
+                final boolean append = statement.startsWith(">>", i);
+                return new Sent(statement.substring(0, i).strip(),
+                        MegashellPipe.bare(statement.substring(i + (append ? 2 : 1)).strip()), append);
+            }
+        }
+        return new Sent(statement.strip(), null, false);
+    }
+
+    /** How many braces a line leaves open, less than none for one that closes more, those in quotes left out. */
+    static int bracesLeftOpen(final String line) {
+        int open = 0;
+        char quote = 0;
+        for (int i = 0; i < line.length(); i++) {
+            final char c = line.charAt(i);
+            quote = quoteAfter(quote, c);
+            open += quote != 0 ? 0 : c == '{' ? 1 : c == '}' ? -1 : 0;
+        }
+        return open;
+    }
+
+    /* A line cut at every {@code mark} that stands outside quotes, braces and brackets; what is empty is left out. */
+    private static List<String> parts(final String line, final char mark) {
+        final List<String> out = new ArrayList<>();
+        int depth = 0;
+        char quote = 0;
+        int from = 0;
+        for (int i = 0; i <= line.length(); i++) {
+            final char c = i < line.length() ? line.charAt(i) : mark;
+            quote = i < line.length() ? quoteAfter(quote, c) : 0;
+            if (quote == 0 && i < line.length()) {
+                depth += c == '{' || c == '(' ? 1 : c == '}' || c == ')' ? -1 : 0;
+            }
+            if (i == line.length() || c == mark && quote == 0 && depth <= 0) {
+                final String part = line.substring(from, i).strip();
+                if (!part.isEmpty()) {
+                    out.add(part);
+                }
+                from = i + 1;
+            }
+        }
+        return out;
+    }
+
+    /* The quote a letter leaves the line inside of, or none: either kind closes only itself. */
+    private static char quoteAfter(final char quote, final char c) {
+        if (quote == 0) {
+            return c == '"' || c == '\'' ? c : 0;
+        }
+        return c == quote ? 0 : quote;
+    }
+
     /* A name run from where the shell stands, .\name, is the name. */
     private static String withoutHere(final String word) {
         return word.startsWith(".\\") || word.startsWith("./") ? word.substring(2) : word;
@@ -196,6 +269,10 @@ public final class MegashellLine {
                 out.add(word);
             }
         }
+        // Copy-Item writes over what is there without a word, and Move-Item does when told to with -Force.
+        if (verb.equals("copy") || verb.equals("move") && words.stream().anyMatch("-force"::equalsIgnoreCase)) {
+            out.addFirst("/Y");
+        }
         return out;
     }
 
@@ -217,6 +294,16 @@ public final class MegashellLine {
         CMD,
         /** A Megashell script to run line by line, its path in {@link Turn#line}. */
         SCRIPT
+    }
+
+    /**
+     * A statement and where what it makes goes.
+     *
+     * @param command the statement without its arrow
+     * @param file    the file it is written to, empty for nowhere at all ({@code $null}), or null for the glass
+     * @param append  whether writing adds to the file rather than replacing it
+     */
+    record Sent(String command, @Nullable String file, boolean append) {
     }
 
     /** What a line comes to, and the line or name it carries. */

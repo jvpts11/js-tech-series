@@ -7,12 +7,14 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -29,7 +31,7 @@ public final class SlurryCommand implements ICliCommand {
     private static final TextKey SBATCH_SUMMARY = TextKey.of("jsc.cli.sbatch.summary",
             "send a job to the network's supercomputers (Slurry)");
     private static final TextKey SBATCH_USAGE = TextKey.of("jsc.cli.sbatch.usage",
-            "weather [days] | hpl | seismic <survey> | train <model> <dataset> [nodes]  [--on <supercomputer>]");
+            "weather [days] | hpl | seismic <survey> | train <model> <dataset file> [nodes]  [--on <supercomputer>]");
     private static final TextKey SQUEUE_SUMMARY = TextKey.of("jsc.cli.squeue.summary",
             "list the jobs in the Slurry queue");
     private static final TextKey SCANCEL_SUMMARY = TextKey.of("jsc.cli.scancel.summary", "cancel a Slurry job");
@@ -70,8 +72,11 @@ public final class SlurryCommand implements ICliCommand {
     @Override
     public Offered next(final WordAt at) {
         return switch (kind) {
+            // A model goes by its name, wherever on the network it is; a dataset by its path on this computer.
             case SBATCH -> at.following("weather [<days>] [--on <supercomputer>] | hpl [--on <supercomputer>] | seismic"
-                    + " <survey> [--on <supercomputer>] | train <file> <file> [<nodes>] [--on <supercomputer>]");
+                    + " <survey> [--on <supercomputer>] | train <model> <dataset> [<nodes>] [--on <supercomputer>]",
+                    Map.of("model", SupercomputerShell::models, "dataset",
+                            there -> Offered.filesEnding(List.of("." + DatasetFile.EXTENSION))));
             case SQUEUE -> Offered.NOTHING;
             case SCANCEL -> at.following("<job>", Map.of("job", SupercomputerShell::queued));
         };

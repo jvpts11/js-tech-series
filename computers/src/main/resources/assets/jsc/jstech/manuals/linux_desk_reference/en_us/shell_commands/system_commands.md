@@ -6,7 +6,7 @@ order: 253
 
 These commands tell you about the computer you use: which system it runs, what it is called, how it is doing and how it is set. They come with every Unix system, so there is nothing to install. Type them when you sit down at a computer you do not know, or reach one over the network and want to be sure which one it is.
 
-uname -a names the system and its kernel, hostname the computer, status says whether it is on, how much work it can do and whether it is on a network, and date gives the day and the hour of the world, the clock its scheduled jobs go by.
+uname -a names the system and its kernel, hostname the computer, status says whether it is on, how much work it can do and whether it is on a network, and date gives the day and the hour of the world, the clock its scheduled jobs go by. uptime says how long the computer has been up since it last started, and its load: how many of its processors the programs keep busy.
 
 ```command
 id: jsc:command/linux/uname
@@ -21,7 +21,17 @@ id: jsc:command/linux/date
 ```
 
 ```command
+id: jsc:command/linux/uptime
+```
+
+```command
 id: jsc:command/linux/status
+```
+
+On a Linux, hostnamectl puts the computer's name, its system, its kernel and its processor on one screen, and hostnamectl set-hostname workshop-pc gives it another name. Gentoo has no hostnamectl, as it starts its services another way; hostname does the same there.
+
+```command
+id: jsc:command/linux/hostnamectl
 ```
 
 ## Changing a setting with config

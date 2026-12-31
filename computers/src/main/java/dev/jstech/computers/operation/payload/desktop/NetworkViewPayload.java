@@ -8,7 +8,6 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.operation.payload.NetworkManagerPayload;
 import dev.jstech.core.text.TextBounds;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,8 +31,8 @@ import net.minecraft.resources.ResourceLocation;
 public record NetworkViewPayload(IHostAddress hostPos, boolean ask, String name, List<Node> nodes,
                                  List<Package> packages, int machines) implements CustomPacketPayload {
 
-    /** The most machines a view lists. */
-    public static final int MOST_NODES = NetworkManagerPayload.MAX_NODES;
+    /** The most machines a view lists: more than a network has, as the same message is read from a window that asks. */
+    public static final int MOST_NODES = 1_024;
     private static final int MOST_PACKAGES = 32;
     private static final int TEXT_MAX = 96;
 

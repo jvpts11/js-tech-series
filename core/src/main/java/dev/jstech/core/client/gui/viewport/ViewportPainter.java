@@ -24,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Paints a 3D view's scene in its look: the floor and its grid; the blocks as the look draws them (textured, flat,
@@ -35,6 +36,7 @@ import net.minecraft.world.level.material.MapColor;
 final class ViewportPainter implements SceneRenderer.IScenePainter, AutoCloseable {
 
     private final ViewportMeshes meshes = new ViewportMeshes();
+    private final ViewportBodies bodies = new ViewportBodies();
     private ViewportScene scene = new ViewportScene();
     private ViewportLook look = ViewportLook.standard();
     private LayerView layers = LayerView.ALL;
@@ -63,16 +65,17 @@ final class ViewportPainter implements SceneRenderer.IScenePainter, AutoCloseabl
     public void paint(final PoseStack pose, final MultiBufferSource.BufferSource buffers) {
         final ViewportLevel level = new ViewportLevel(this.scene, this.layers);
         final Sorted sorted = this.sort();
+        this.bodies.ensure(this.scene, this.layers);
         this.floor(pose, buffers);
         switch (this.look.style()) {
             case TEXTURED -> this.textured(pose, buffers, level, sorted);
             case FLAT -> this.flat(pose, buffers, level, sorted);
             case WIRE -> this.wire(pose, buffers, level, sorted);
-            case HOLOGRAM -> this.hologram(pose, buffers, sorted);
+            case HOLOGRAM -> this.hologram(pose, buffers, level, sorted);
         }
         this.marks(pose, buffers, sorted);
         this.things(pose, buffers);
-        this.picking(pose, buffers);
+        this.picking(pose, buffers, level);
     }
 
     @Override
@@ -137,30 +140,51 @@ final class ViewportPainter implements SceneRenderer.IScenePainter, AutoCloseabl
         buffers.endBatch(RenderType.lines());
     }
 
-    /* Blocks as the game draws them; the ghosts pale and see-through, drawn last so they lie over what is behind. */
+    /*
+     * Blocks as the game draws them: those with a model of their own from it, those a renderer draws through their
+     * renderer, and only what neither draws as its outline in one colour. A block drawn by another beside it, a piece
+     * of a machine larger than a block, draws nothing. The ghosts come last, pale and see-through, so they lie over
+     * what is behind.
+     */
     private void textured(final PoseStack pose, final MultiBufferSource.BufferSource buffers,
                           final ViewportLevel level, final Sorted sorted) {
         final List<BlockPos> models = new ArrayList<>();
+        final List<BlockPos> bodied = new ArrayList<>();
         final List<BlockPos> plain = new ArrayList<>();
         for (final BlockPos pos : sorted.whole) {
-            (level.getBlockState(pos).getRenderShape() == RenderShape.MODEL ? models : plain).add(pos);
+            final RenderShape shape = level.getBlockState(pos).getRenderShape();
+            if (shape == RenderShape.MODEL) {
+                models.add(pos);
+            }
+            if (this.bodies.draws(pos)) {
+                bodied.add(pos);
+            } else if (shape == RenderShape.ENTITYBLOCK_ANIMATED) {
+                plain.add(pos);
+            }
         }
         final long key = ((long) this.scene.cellRevision() << 32) ^ this.layers.hashCode();
         this.meshes.ensure(key, level, models);
         this.meshes.draw(pose, level, buffers::getBuffer);
+        this.bodies.draw(bodied, pose, buffers);
+        buffers.endBatch();
         if (!plain.isEmpty()) {
             final VertexConsumer quads = buffers.getBuffer(RenderType.debugQuads());
-            for (final BlockPos pos : plain) {
-                ViewportShapes.faces(quads, pose.last(), pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-                        pos.getY() + 1, pos.getZ() + 1, this.flatColour(level, pos), false,
-                        side -> this.hides(level, pos, side, false));
-            }
+            plain.forEach(pos -> this.solid(quads, pose, level, pos, this.flatColour(level, pos), false));
             buffers.endBatch(RenderType.debugQuads());
         }
         final VertexConsumer translucent = buffers.getBuffer(RenderType.translucent());
         final VertexConsumer faded = new FadedConsumer(translucent, this.look.ghostAlpha());
         ViewportMeshes.blocks(level, sorted.ghosts, pose, type -> faded, type -> true);
         buffers.endBatch(RenderType.translucent());
+        final VertexConsumer pale = buffers.getBuffer(RenderType.debugQuads());
+        final int ghostAlpha = Math.round(this.look.ghostAlpha() * 255);
+        for (final BlockPos pos : sorted.ghosts) {
+            if (level.getBlockState(pos).getRenderShape() != RenderShape.MODEL) {
+                this.solid(pale, pose, level, pos, ViewportShapes.withAlpha(this.flatColour(level, pos), ghostAlpha),
+                        true);
+            }
+        }
+        buffers.endBatch(RenderType.debugQuads());
     }
 
     /* Each face one flat colour, the block's own, shaded by the way it looks; the ghosts see-through. */
@@ -168,17 +192,26 @@ final class ViewportPainter implements SceneRenderer.IScenePainter, AutoCloseabl
                       final Sorted sorted) {
         final VertexConsumer quads = buffers.getBuffer(RenderType.debugQuads());
         for (final BlockPos pos : sorted.whole) {
-            ViewportShapes.faces(quads, pose.last(), pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-                    pos.getY() + 1, pos.getZ() + 1, this.flatColour(level, pos), false,
-                    side -> this.hides(level, pos, side, false));
+            this.solid(quads, pose, level, pos, this.flatColour(level, pos), false);
         }
         final int ghostAlpha = Math.round(this.look.ghostAlpha() * 255);
         for (final BlockPos pos : sorted.ghosts) {
-            ViewportShapes.faces(quads, pose.last(), pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-                    pos.getY() + 1, pos.getZ() + 1, ViewportShapes.withAlpha(this.flatColour(level, pos), ghostAlpha),
-                    false, side -> this.hides(level, pos, side, true));
+            this.solid(quads, pose, level, pos, ViewportShapes.withAlpha(this.flatColour(level, pos), ghostAlpha),
+                    true);
         }
         buffers.endBatch(RenderType.debugQuads());
+    }
+
+    /* A block as the boxes of its outline in one colour; one that fills its cell leaves out what its neighbours hide. */
+    private void solid(final VertexConsumer quads, final PoseStack pose, final ViewportLevel level,
+                       final BlockPos pos, final int colour, final boolean ghost) {
+        final boolean fills = this.bodies.fills(level, pos);
+        for (final AABB box : this.bodies.outline(level, pos)) {
+            ViewportShapes.faces(quads, pose.last(), pos.getX() + box.minX, pos.getY() + box.minY,
+                    pos.getZ() + box.minZ, pos.getX() + box.maxX, pos.getY() + box.maxY, pos.getZ() + box.maxZ,
+                    colour, false, fills ? side -> this.hides(level, pos, side, ghost)
+                            : ViewportShapes.IFaceSkip.NONE);
+        }
     }
 
     /*
@@ -193,40 +226,57 @@ final class ViewportPainter implements SceneRenderer.IScenePainter, AutoCloseabl
         final VertexConsumer quads = buffers.getBuffer(RenderType.debugQuads());
         for (final BlockPos pos : sorted.whole) {
             final boolean picked = this.scene.picked().contains(pos.asLong());
-            ViewportShapes.faces(quads, pose.last(), pos.getX() + WIRE_INSET, pos.getY() + WIRE_INSET,
-                    pos.getZ() + WIRE_INSET, pos.getX() + 1 - WIRE_INSET, pos.getY() + 1 - WIRE_INSET,
-                    pos.getZ() + 1 - WIRE_INSET, picked ? pickedFill : fill, true,
-                    side -> this.hides(level, pos, side, false));
+            final boolean fills = this.bodies.fills(level, pos);
+            for (final AABB box : this.bodies.outline(level, pos)) {
+                ViewportShapes.faces(quads, pose.last(), pos.getX() + box.minX + WIRE_INSET,
+                        pos.getY() + box.minY + WIRE_INSET, pos.getZ() + box.minZ + WIRE_INSET,
+                        pos.getX() + box.maxX - WIRE_INSET, pos.getY() + box.maxY - WIRE_INSET,
+                        pos.getZ() + box.maxZ - WIRE_INSET, picked ? pickedFill : fill, true,
+                        fills ? side -> this.hides(level, pos, side, false) : ViewportShapes.IFaceSkip.NONE);
+            }
         }
         buffers.endBatch(RenderType.debugQuads());
         final VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (final BlockPos pos : sorted.whole) {
-            ViewportShapes.edges(lines, pose.last(), pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-                    pos.getY() + 1, pos.getZ() + 1, this.look.edge());
+            this.framed(lines, pose, level, pos, 0, this.look.edge());
         }
         final int faint = ViewportShapes.withAlpha(this.look.edge(), Math.round(this.look.ghostAlpha() * 255));
         for (final BlockPos pos : sorted.ghosts) {
-            ViewportShapes.edges(lines, pose.last(), pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-                    pos.getY() + 1, pos.getZ() + 1, faint);
+            this.framed(lines, pose, level, pos, 0, faint);
         }
         buffers.endBatch(RenderType.lines());
     }
 
+    /* The edges of a block's outline, {@code off} outside it. */
+    private void framed(final VertexConsumer lines, final PoseStack pose, final ViewportLevel level,
+                        final BlockPos pos, final double off, final int colour) {
+        for (final AABB box : this.bodies.outline(level, pos)) {
+            ViewportShapes.edges(lines, pose.last(), pos.getX() + box.minX - off, pos.getY() + box.minY - off,
+                    pos.getZ() + box.minZ - off, pos.getX() + box.maxX + off, pos.getY() + box.maxY + off,
+                    pos.getZ() + box.maxZ + off, colour);
+        }
+    }
+
     /* Every block in the hologram's cast, the faces it shares with a neighbour left out so the volume reads. */
-    private void hologram(final PoseStack pose, final MultiBufferSource.BufferSource buffers, final Sorted sorted) {
+    private void hologram(final PoseStack pose, final MultiBufferSource.BufferSource buffers,
+                          final ViewportLevel level, final Sorted sorted) {
         final int cast = ViewportShapes.withAlpha(this.look.edge(), HOLOGRAM_ALPHA);
         final int ghost = ViewportShapes.withAlpha(this.look.edge(), Math.round(HOLOGRAM_ALPHA
                 * this.look.ghostAlpha()));
         final VertexConsumer quads = buffers.getBuffer(RenderType.debugQuads());
-        for (final BlockPos pos : sorted.whole) {
-            ViewportShapes.hologram(quads, pose.last(), pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-                    pos.getY() + 1, pos.getZ() + 1, cast, side -> this.neighbour(pos, side));
-        }
-        for (final BlockPos pos : sorted.ghosts) {
-            ViewportShapes.hologram(quads, pose.last(), pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
-                    pos.getY() + 1, pos.getZ() + 1, ghost, side -> this.neighbour(pos, side));
-        }
+        sorted.whole.forEach(pos -> this.cast(quads, pose, level, pos, cast));
+        sorted.ghosts.forEach(pos -> this.cast(quads, pose, level, pos, ghost));
         buffers.endBatch(RenderType.debugQuads());
+    }
+
+    private void cast(final VertexConsumer quads, final PoseStack pose, final ViewportLevel level, final BlockPos pos,
+                      final int colour) {
+        final boolean fills = this.bodies.fills(level, pos);
+        for (final AABB box : this.bodies.outline(level, pos)) {
+            ViewportShapes.hologram(quads, pose.last(), pos.getX() + box.minX, pos.getY() + box.minY,
+                    pos.getZ() + box.minZ, pos.getX() + box.maxX, pos.getY() + box.maxY, pos.getZ() + box.maxZ, colour,
+                    fills ? side -> this.neighbour(pos, side) : ViewportShapes.IFaceSkip.NONE);
+        }
     }
 
     /* A wrong block washed red; a place to clear outlined red; an unknown place grey with a cross on each side. */
@@ -307,7 +357,8 @@ final class ViewportPainter implements SceneRenderer.IScenePainter, AutoCloseabl
     }
 
     /* The picked cells, outlined and washed; and the cell under the pointer, outlined. */
-    private void picking(final PoseStack pose, final MultiBufferSource.BufferSource buffers) {
+    private void picking(final PoseStack pose, final MultiBufferSource.BufferSource buffers,
+                         final ViewportLevel level) {
         final CellHit under = this.hover;
         if (this.scene.picked().isEmpty() && under == null) {
             return;
@@ -316,29 +367,26 @@ final class ViewportPainter implements SceneRenderer.IScenePainter, AutoCloseabl
             final VertexConsumer quads = buffers.getBuffer(RenderType.debugQuads());
             final int wash = ViewportShapes.withAlpha(this.look.picked(), WASH_ALPHA);
             for (final long key : this.scene.picked()) {
-                final int x = BlockPos.getX(key);
-                final int y = BlockPos.getY(key);
-                final int z = BlockPos.getZ(key);
-                ViewportShapes.faces(quads, pose.last(), x - MARK_OFF, y - MARK_OFF, z - MARK_OFF, x + 1 + MARK_OFF,
-                        y + 1 + MARK_OFF, z + 1 + MARK_OFF, wash, true, ViewportShapes.IFaceSkip.NONE);
+                final BlockPos pos = BlockPos.of(key);
+                for (final AABB box : this.bodies.outline(level, pos)) {
+                    ViewportShapes.faces(quads, pose.last(), pos.getX() + box.minX - MARK_OFF,
+                            pos.getY() + box.minY - MARK_OFF, pos.getZ() + box.minZ - MARK_OFF,
+                            pos.getX() + box.maxX + MARK_OFF, pos.getY() + box.maxY + MARK_OFF,
+                            pos.getZ() + box.maxZ + MARK_OFF, wash, true, ViewportShapes.IFaceSkip.NONE);
+                }
             }
             buffers.endBatch(RenderType.debugQuads());
         }
         final VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         for (final long key : this.scene.picked()) {
-            final int x = BlockPos.getX(key);
-            final int y = BlockPos.getY(key);
-            final int z = BlockPos.getZ(key);
-            ViewportShapes.edges(lines, pose.last(), x - MARK_OFF, y - MARK_OFF, z - MARK_OFF, x + 1 + MARK_OFF,
-                    y + 1 + MARK_OFF, z + 1 + MARK_OFF, this.look.picked());
+            this.framed(lines, pose, level, BlockPos.of(key), MARK_OFF, this.look.picked());
         }
         if (under != null) {
-            final int x = under.floor() ? under.nextX() : under.x();
-            final int y = under.floor() ? under.nextY() : under.y();
-            final int z = under.floor() ? under.nextZ() : under.z();
-            final double off = MARK_OFF * 2;
-            ViewportShapes.edges(lines, pose.last(), x - off, y - off, z - off, x + 1 + off, y + 1 + off,
-                    z + 1 + off, ViewportShapes.withAlpha(this.look.picked(), 0xB0));
+            // An empty cell of the floor has no outline of its own: air reads as a whole cell.
+            this.framed(lines, pose, level, under.floor()
+                    ? new BlockPos(under.nextX(), under.nextY(), under.nextZ())
+                    : new BlockPos(under.x(), under.y(), under.z()), MARK_OFF * 2,
+                    ViewportShapes.withAlpha(this.look.picked(), 0xB0));
         }
         buffers.endBatch(RenderType.lines());
     }

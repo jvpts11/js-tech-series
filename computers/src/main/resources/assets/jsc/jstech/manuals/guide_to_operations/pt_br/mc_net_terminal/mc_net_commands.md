@@ -255,6 +255,20 @@ id: jsc:command/mc_net/sgdb
 id: jsc:command/mc_net/msgsvc
 ```
 
+O scp copia arquivos de e para outro computador que o ssh alcança, e o miningpool e o stakingpool cuidam do pool que um servidor roda ([](jsc:mining_pools), [](jsc:staking)).
+
+```command
+id: jsc:command/mc_net/scp
+```
+
+```command
+id: jsc:command/mc_net/miningpool
+```
+
+```command
+id: jsc:command/mc_net/stakingpool
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O prompt não conhece o comando.

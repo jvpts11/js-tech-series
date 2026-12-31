@@ -182,6 +182,12 @@ abstract class RemoteViewerApp implements IDesktopApp, IRemoteViewer {
         return view != null && sessionFocus;
     }
 
+    /** What is typed to connect with; a session somebody has is their own, and nobody else's window opens one. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.panel("page", this.root);
+    }
+
     @Override
     public void onClosed() {
         disconnect();

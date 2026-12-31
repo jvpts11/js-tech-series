@@ -31,8 +31,7 @@ Table: O que o prompt responde a uma palavra que não conhece
 
 | Sistema | O que ele diz |
 | --- | --- |
-| MC-DOS | "comando não encontrado: NOME", e depois "digite 'help' para listar os comandos" |
-| Frames 95 | "Comando ou nome de arquivo inválido" |
+| MC-DOS e Frames 95 | "Comando ou nome de arquivo inválido" |
 | Frames XP em diante | "'NOME' não é reconhecido como um comando interno ou externo, um programa operável ou um arquivo em lotes." |
 
 ## O listcmd

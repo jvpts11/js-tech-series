@@ -36,9 +36,10 @@ final class PcPublicNodeStore implements INodeStore {
 
     @Override
     public long count(final Item item) {
+        final Item kept = StorageKey.kept(item);
         long sum = 0L;
         for (final Map.Entry<StorageKey, Long> entry : store.publicView().entrySet()) {
-            if (entry.getKey().item() == item) {
+            if (entry.getKey().item() == kept) {
                 sum += entry.getValue();
             }
         }

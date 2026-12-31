@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * The dialog the browsers of the Vintage and the Legacy put up over the page for what went wrong
@@ -46,7 +48,12 @@ final class PageDialog {
             buttons += font.width(choice.label()) + 14 + 6;
         }
         wide = Math.min(page.width() - 8, Math.max(wide, buttons + 24));
-        final int high = 26 + 10 * lines.size() + 22;
+        // A sentence longer than the page is broken over as many lines as it takes, and the dialog is as tall as them.
+        final List<FormattedCharSequence> rows = new ArrayList<>();
+        for (final String line : lines) {
+            rows.addAll(font.split(Component.literal(line), Math.max(20, wide - 46)));
+        }
+        final int high = 26 + 10 * rows.size() + 22;
         final int x = page.x() + (page.width() - wide) / 2;
         final int y = page.y() + Math.max(4, (page.height() - high) / 2);
         ChromeKit.bevel(g, new BrowserLayout.Box(x, y, wide, high), look.face(), look.light(), look.dark(), true);
@@ -54,8 +61,8 @@ final class PageDialog {
         Draw.text(g, font, title, x + 5, y + 4, look.titleInk());
         ChromeKit.glyph(g, icon, x + 9, y + 20, 2, iconColour);
         int ly = y + 20;
-        for (final String line : lines) {
-            ChromeKit.fitted(g, font, line, x + 40, ly, wide - 46, look.ink());
+        for (final FormattedCharSequence row : rows) {
+            Draw.text(g, font, row, x + 40, ly, look.ink());
             ly += 10;
         }
         final List<PageButton> out = new ArrayList<>();

@@ -14,7 +14,7 @@ A process leaves the list when it ends. Switching the computer off stops all of 
 
 Each process has a number, its id, and it is what you name a process by when you stop it or send it a message. Your programs are numbered from number 1000 up, because the numbers below it belong to the system's own processes and services. The computer keeps counting up, and skips every number that a running process still holds.
 
-A process has a name too. A program gives itself one with Program.SetName. A program that never does goes by its file's name when it was built into an .exe, and by sigma, the runtime's name, otherwise. So give your programs a name: a list of five entries called sigma says little.
+A process has a name too. A program gives itself one with Program.SetName. A program that never does goes by its file's name when it was built into an .exe. Otherwise sigma ps shows its file, such as Scores.asm, and the system's own lists show sigma, the runtime's name. So give your programs a name: a Task Manager with five entries called sigma says little.
 
 ## Starting a program at the prompt
 
@@ -27,6 +27,7 @@ Table: Commands at the prompt
 | `sigma run <file>` | Starts the program from its file, and passes the words after the file's name to it as arguments. |
 | `sigma run <file> --heap 16M` | Sets the memory the program is given, in megabytes: write 16M or 16. |
 | `sigma ps` | Lists the running programs, the same as sigma list or a bare sigma. |
+| `sigma log <id>` | Shows the last lines that program printed, up to 200, also the ones it printed while nobody was at the monitor. |
 | `sigma stop <id>` | Stops the program with that number, the same as sigma kill. |
 
 1. Type sigma run, the file's name and any arguments, then press [[Enter]].
@@ -125,6 +126,6 @@ Each object can have a lock. Releasing a lock that you do not hold halts the pro
 > The number is wrong, or that program has already ended. Type sigma ps to see the numbers that are running.
 
 > [!PROBLEM] A script no longer does its work, and sigma ps says it is halted.
-> It stopped on a mistake, and the message is in what it printed. Stop it with sigma stop, fix the source, compile it and start it again.
+> It stopped on a mistake, and the message is in what it printed: read it with sigma log and its number. Stop it with sigma stop, fix the source, compile it and start it again.
 
 > [!SEE] jsc:sigma_run, jsc:sigma_entry_points

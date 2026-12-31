@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Identidade de rede, conflitos e o fim de uma rede
 
-Toda rede tem uma identidade, que é o que diferencia ela de todas as outras. Você nunca precisa digitar isso, e a rede só mostra uma forma curta dela, em cima das abas do Gerenciador de Rede, no Mainframe ([](jsc:network_manager)). O que importa mesmo é uma regra: para cada rede, um Mainframe comandando.
+Toda rede tem uma identidade, que é o que diferencia ela de todas as outras. Você nunca precisa digitar isso, porque conhece a rede pelo nome que dá a ela. O que importa mesmo é uma regra: para cada rede, um Mainframe comandando.
 
 Um Mainframe que ainda não tem rede cria uma só dele. Já um Mainframe que você liga a um segmento que é de uma rede entra nessa rede. Segmento, aqui, são todos os cabos que se encontram em um Mainframe, porque ele junta todos em um só.
 

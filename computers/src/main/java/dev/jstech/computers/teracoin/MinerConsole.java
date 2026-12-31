@@ -72,6 +72,11 @@ public final class MinerConsole {
         return host.console() != null && host.console().isInstalled(Programs.MINER.toString());
     }
 
+    /** Whether the chain of {@code chosen} pays to {@code address}: false with a letter of it mistyped. */
+    public boolean pays(final Coin chosen, final String address) {
+        return TeracoinState.of(level.getServer()).chain(chosen).pays(address);
+    }
+
     /** The machine, as the miners tell each other apart. */
     public String machine() {
         return MinerRunner.machineKey(host, level, at);
@@ -184,7 +189,7 @@ public final class MinerConsole {
             return new CliLine(MinerTexts.NO_POOL.with(miner.pool()), CliStyle.ERROR);
         }
         return new CliLine(MinerTexts.FOR_POOL.with(MiningPools.name(pool), MiningPools.server(pool),
-                percent(MiningPools.state(pool).feePermille()), pays), CliStyle.PLAIN);
+                percent(MiningPools.state(pool).feeTaken()), pays), CliStyle.PLAIN);
     }
 
     /** One line for each processor and card it hashes with, and its hashrate. */

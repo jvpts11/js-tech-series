@@ -24,6 +24,7 @@ import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -50,10 +51,12 @@ import org.jetbrains.annotations.Nullable;
  * network may do here. Its places come from {@link DialUpLayout}.
  */
 @PaletteHolder
-public final class DialUpNetworkingApp implements IDesktopApp {
+public final class DialUpNetworkingApp implements IMenuedApp {
 
     private final IHostAddress host;
     private final ContextMenu context = new ContextMenu(120, 11);
+    private final ProgramMenus menus = ProgramMenus.of(this, "dial_up_networking", MENUS, this::menuItems)
+            .help(DialUpTexts.HELP);
     private final Popup connectDialog = new Popup(() -> GameText.resolve(DialUpTexts.CONNECT_TO),
             DialUpLayout.CONNECT_W, DialUpLayout.CONNECT_H);
     private final TextField userField = new TextField(DialUpPayload.MOST_TEXT);
@@ -111,11 +114,9 @@ public final class DialUpNetworkingApp implements IDesktopApp {
     /* How often the window asks again while it is open: often enough to follow a call as it is dialled. */
     private static final long REFRESH_MS = 500L;
     private static final long DOUBLE_CLICK_MS = 400L;
-    /** The folder's menu bar, as Frames 95 named its menus. */
+    /** The folder's menus before Help, as Frames 95 named them. */
     private static final List<TextKey> MENUS = List.of(DialUpTexts.FILE, DialUpTexts.EDIT, DialUpTexts.VIEW,
-            DialUpTexts.CONNECTIONS, DialUpTexts.HELP);
-    /* The room between one menu's word and the next. */
-    private static final int MENU_GAP = 10;
+            DialUpTexts.CONNECTIONS);
     private static final long MS_PER_TICK = 50L;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int SECONDS_PER_HOUR = 3600;
@@ -206,10 +207,6 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         lastH = height;
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        final int[] spans = menuSpans(font);
-        for (int i = 0; i < MENUS.size(); i++) {
-            Draw.text(g, font, GameText.resolve(MENUS.get(i)), x + spans[i], y + 2, skin.text());
-        }
         final int top = y + DialUpLayout.MENU_H;
         final int bottom = y + height - DialUpLayout.STATUS_H;
         skin.field(g, x + 1, top, width - 2, bottom - top, false);
@@ -226,9 +223,21 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         Draw.text(g, font, Texts.clip(font, left, DialUpLayout.STATUS_LEFT_W - 4), x + 3, bottom + 2, skin.text());
         Draw.text(g, font, Texts.clip(font, modemLine(), width - DialUpLayout.STATUS_LEFT_W - 8),
                 x + DialUpLayout.STATUS_LEFT_W + 5, bottom + 2, skin.text());
+        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
+        menus.render(g, ctx, x, y, width, height);
         if (context.isOpen()) {
-            context.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
+            context.render(g, ctx);
         }
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return context.isOpen() || menus.isOpen();
     }
 
     @Override
@@ -267,8 +276,7 @@ public final class DialUpNetworkingApp implements IDesktopApp {
             context.mouseClicked(mouseX, mouseY, button);
             return;
         }
-        if (mouseY < lastY + DialUpLayout.MENU_H) {
-            openMenuBar(mouseX);
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
         clickIcons(mouseX, mouseY, button);
@@ -307,12 +315,27 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         if (open != null) {
             return open.keyPressed(key, scanCode, modifiers);
         }
-        return context.isOpen() && context.keyPressed(key, scanCode, modifiers);
+        return context.isOpen() ? context.keyPressed(key, scanCode, modifiers)
+                : menus.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
     public boolean takesTyping() {
         return typing();
+    }
+
+    /** The connection picked and the dialogs up with what is filled in; a password typed is nobody else's. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("chosen", () -> this.chosen, told -> this.chosen = told)
+                .number("dialling", () -> this.dialling, told -> this.dialling = told)
+                .on("save_password", () -> this.savePassword, told -> this.savePassword = told)
+                .on("answers", () -> this.allowDraft, told -> this.allowDraft = told)
+                .number("rights", () -> this.rightsDraft.bits(), told -> this.rightsDraft = PortSettings.of(told))
+                .dialog("connect", this.connectDialog)
+                .dialog("call", this.callDialog)
+                .dialog("server", this.serverDialog)
+                .dialog("password", this.passwordDialog);
     }
 
     @Override
@@ -652,33 +675,6 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         return out;
     }
 
-    private void openMenuBar(final double mouseX) {
-        final int[] spans = menuSpans(Minecraft.getInstance().font);
-        for (int i = 0; i < MENUS.size(); i++) {
-            // A menu's word with a little room each side, short of the gap before the next one.
-            final int from = lastX + spans[i] - 2;
-            if (mouseX >= from && mouseX < lastX + spans[i + 1] - MENU_GAP + 4) {
-                context.open(menuItems(MENUS.get(i)), from, lastY + DialUpLayout.MENU_H, lastX, lastY, lastW, lastH);
-                return;
-            }
-        }
-    }
-
-    /*
-     * Where each menu of the bar starts, from the window's left, then where one after the last would: what the bar is
-     * drawn by and clicked by.
-     */
-    private static int[] menuSpans(final Font font) {
-        final int[] at = new int[MENUS.size() + 1];
-        int mx = 4;
-        for (int i = 0; i < MENUS.size(); i++) {
-            at[i] = mx;
-            mx += font.width(GameText.resolve(MENUS.get(i))) + MENU_GAP;
-        }
-        at[MENUS.size()] = mx;
-        return at;
-    }
-
     private List<ContextMenu.Item> menuItems(final TextKey menu) {
         if (menu == DialUpTexts.FILE) {
             return chosen > 0 ? connectionItems(chosen - 1) : List.of(new ContextMenu.Item(
@@ -693,12 +689,8 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         if (menu == DialUpTexts.VIEW) {
             return List.of(new ContextMenu.Item(GameText.resolve(DialUpTexts.REFRESH), true, this::request));
         }
-        if (menu == DialUpTexts.CONNECTIONS) {
-            return List.of(new ContextMenu.Item(GameText.resolve(DialUpTexts.MAKE_NEW), true, this::makeNew),
-                    new ContextMenu.Item(GameText.resolve(DialUpTexts.SERVER_ITEM), data != null, this::openServer));
-        }
-        return List.of(new ContextMenu.Item(GameText.resolve(DialUpTexts.HELP_TOPICS), true,
-                () -> ActiveDesktop.openProgramById("help_viewer")));
+        return List.of(new ContextMenu.Item(GameText.resolve(DialUpTexts.MAKE_NEW), true, this::makeNew),
+                new ContextMenu.Item(GameText.resolve(DialUpTexts.SERVER_ITEM), data != null, this::openServer));
     }
 
     /* One icon: Make New Connection first, then each connection, its name under it. */
@@ -748,6 +740,7 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         final int top = callDialog.contentTop();
         SkinSprites.draw(g, networkSprite, x + DialUpLayout.CONNECTED_ICON_X, top + DialUpLayout.CONNECTED_ICON_Y,
                 DialUpLayout.ICON, DialUpLayout.ICON, DialUpLayout.ICON);
+        final int textW = DialUpLayout.CONNECTED_W - DialUpLayout.CONNECTED_TEXT_X - 6;
         final List<String> lines = new ArrayList<>();
         if (data != null && data.call().stage() == DialUpPayload.UP) {
             lines.add(GameText.resolve(DialUpTexts.CONNECTED_AT.with(bps(data.call().bps()))));
@@ -755,12 +748,13 @@ public final class DialUpNetworkingApp implements IDesktopApp {
             lines.add(GameText.resolve(DialUpTexts.LAG.with(data.call().lagMs())));
         } else if (data != null) {
             final boolean late = elapsedTicks() * 2 >= data.call().handshake();
-            lines.add(GameText.resolve(late ? DialUpTexts.VERIFYING : DialUpTexts.DIALING));
+            // The one line of a call not up yet has the room of the three it will say, so a long one goes on.
+            lines.addAll(TextTable.wrap(GameText.resolve(late ? DialUpTexts.VERIFYING : DialUpTexts.DIALING), textW,
+                    font::width));
         }
-        for (int i = 0; i < lines.size(); i++) {
-            Draw.text(g, font, Texts.clip(font, lines.get(i), DialUpLayout.CONNECTED_W - DialUpLayout.CONNECTED_TEXT_X
-                    - 6), x + DialUpLayout.CONNECTED_TEXT_X, top + DialUpLayout.CONNECTED_LINE_Y
-                    + i * DialUpLayout.CONNECTED_LINE_H, skin.text());
+        for (int i = 0; i < Math.min(lines.size(), DialUpLayout.CONNECTED_LINES); i++) {
+            Draw.text(g, font, Texts.clip(font, lines.get(i), textW), x + DialUpLayout.CONNECTED_TEXT_X,
+                    top + DialUpLayout.CONNECTED_LINE_Y + i * DialUpLayout.CONNECTED_LINE_H, skin.text());
         }
     }
 
@@ -787,7 +781,7 @@ public final class DialUpNetworkingApp implements IDesktopApp {
         if (incoming) {
             status.add(GameText.resolve(DialUpTexts.CALLER.with(data.call().farName(), data.call().farNumber())));
             status.add(GameText.resolve(data.call().stage() == DialUpPayload.UP ? DialUpTexts.CONNECTED_FOR.with(
-                    bps(data.call().bps()), duration(elapsedTicks())) : DialUpTexts.VERIFYING.text()));
+                    bps(data.call().bps()), duration(elapsedTicks())) : DialUpTexts.VERIFYING_CALLER.text()));
         } else {
             status.add(GameText.resolve(DialUpTexts.IDLE));
         }

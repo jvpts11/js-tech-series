@@ -17,6 +17,7 @@ import dev.jstech.computers.client.BootSequenceScreen;
 import dev.jstech.computers.client.InstallerScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.SettingsApp;
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.StorageTier;
@@ -90,11 +91,11 @@ public final class ChromoOsClientTests {
         atTheDesktop(ctx, EraKit.STANDARD.computer(), EraKit.STANDARD.computerBoard(), EraKit.STANDARD.monitor());
         ctx.then(SETTLE, () -> DesktopScreen.requestOpen(SETTINGS))
                 .thenWaitUntil(() -> settings(ctx) != null, WAIT, "Settings to open")
-                .then(SETTLE, () -> settings(ctx).showPage(SettingsApp.PAGE_ABOUT_CHROMO))
-                .thenWaitUntil(() -> settings(ctx).powerwashCenter()[0] > 0, WAIT, "the page about ChromoOS")
+                .then(SETTLE, () -> settings(ctx).showPage(SettingsSubject.ABOUT_CHROMO))
+                .thenWaitUntil(() -> settings(ctx).at("powerwash")[0] > 0, WAIT, "the page about ChromoOS")
                 .thenScreenshot(SETTLE, "about")
-                .then(0, () -> ctx.clickDesktop(settings(ctx).powerwashCenter()))
-                .thenWaitUntil(() -> settings(ctx).powerwashAgreeCenter()[0] > 0, WAIT, "it to ask first")
+                .then(0, () -> ctx.clickDesktop(settings(ctx).at("powerwash")))
+                .thenWaitUntil(() -> settings(ctx).at("powerwash.agree")[0] > 0, WAIT, "it to ask first")
                 .thenScreenshot(SETTLE, "powerwash-asks");
     }
 

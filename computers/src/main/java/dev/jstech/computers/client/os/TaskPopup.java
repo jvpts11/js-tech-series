@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.TaskbarGroups;
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
@@ -61,14 +62,17 @@ final class TaskPopup {
 
     /*
      * A card carries a title line and a picture of the window under it; a list row carries an icon and a
-     * title. The card is deliberately small: a desktop with six windows open has to fit six of them
-     * side by side and still leave the panel's own ends clear.
+     * title. The card is as large as leaves room for six of them side by side on a desktop.
      */
-    private static final int CARD_W = 60;
-    private static final int CARD_TITLE_H = 10;
-    private static final int THUMB_H = 32;
-    private static final int CARD_H = CARD_TITLE_H + THUMB_H + 4;
-    private static final int POPUP_PAD = 3;
+    private static final int CARD_W = 78;
+    private static final int CARD_TITLE_H = 15;
+    private static final int THUMB_H = 46;
+    /* Plasma's cards are larger, with the whole of most titles, and the picture as much taller. */
+    private static final int PLASMA_CARD_W = 112;
+    private static final int PLASMA_THUMB_H = 64;
+    private static final int CARD_ICON = 11;
+    private static final int CLOSE = 11;
+    private static final int POPUP_PAD = 4;
     private static final int LIST_W = 120;
     private static final int LIST_ROW_H = 11;
 
@@ -76,9 +80,12 @@ final class TaskPopup {
     private static final long HOVER_MS = 350L;
     private static final long LEAVE_MS = 300L;
 
-    /** This popup's own colours, {@code jsc:desktop/task_popup}: a close mark under the cursor and its ink. */
+    /**
+     * This popup's own colours, {@code jsc:desktop/task_popup}: a close mark under the cursor and its ink, and the
+     * dark pane it is on the bars of Frames 10 and later.
+     */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "desktop/task_popup",
-            new Colours(0xFFC04A3E, 0xFFFFFFFF));
+            new Colours(0xFFC04A3E, 0xFFFFFFFF, 0xFF2A2E36, 0xFF454B56, 0xFF3A404A, 0xFFFFFFFF));
 
     private final DesktopState desktop;
 
@@ -131,6 +138,14 @@ final class TaskPopup {
     void dismiss() {
         key = null;
         sticky = false;
+    }
+
+    /**
+     * A press landed somewhere: the program the cursor rests on was chosen or let be, and its windows do not come up
+     * again under the cursor until it goes to another and back.
+     */
+    void pressed() {
+        hoverSince = Long.MAX_VALUE;
     }
 
     /**
@@ -194,7 +209,12 @@ final class TaskPopup {
         }
         final OsSkin skin = desktop.prefs().skin();
         skin.windowShadow(g, r[0], r[1], r[2], r[3]);
-        skin.panel(g, r[0], r[1], r[2], r[3]);
+        if (dark()) {
+            g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], PALETTE.get().ground());
+            ChromeShapes.outline(g, r[0], r[1], r[2], r[3], PALETTE.get().edge());
+        } else {
+            skin.panel(g, r[0], r[1], r[2], r[3]);
+        }
         final List<DesktopWindow> list = windows();
         final ResourceLocation icon = desktop.programIdFor(key);
         if (thumbnails()) {
@@ -210,7 +230,7 @@ final class TaskPopup {
      * opened it is that and nothing more.
      */
     boolean click(final double mx, final double my, final int button) {
-        final int tbY = desktop.view().height() - DesktopScreen.TASKBAR_H;
+        final int tbY = panelTop();
         final int[] r = rect(desktop.view().width(), tbY);
         final List<DesktopWindow> list = windows();
         if (r == null) {
@@ -238,12 +258,18 @@ final class TaskPopup {
         if (key == null) {
             return List.of();
         }
-        final List<DesktopWindow> mine = desktop.wm().group(key);
+        final List<DesktopWindow> mine = desktop.wm().tasks(key);
         if (thumbnails()) {
-            final int most = Math.max(1, (desktop.view().width() - 4 - POPUP_PAD) / (CARD_W + POPUP_PAD));
+            final int most = Math.max(1, (desktop.view().width() - 4 - POPUP_PAD) / (cardW() + POPUP_PAD));
             return mine.size() > most ? mine.subList(0, most) : mine;
         }
         return mine;
+    }
+
+    /* Whether it is a dark pane, as over the dark bars of Frames 10 and later whatever colour the windows are. */
+    private boolean dark() {
+        final PanelStyle style = this.desktop.panelStyle();
+        return this.thumbnails() && (style == PanelStyle.FRAMES_10 || style == PanelStyle.FRAMES_11);
     }
 
     /** Whether this panel shows the windows' live pictures rather than their titles. */
@@ -268,8 +294,8 @@ final class TaskPopup {
         final int w;
         final int h;
         if (thumbnails()) {
-            w = n * CARD_W + (n + 1) * POPUP_PAD;
-            h = CARD_H + 2 * POPUP_PAD;
+            w = n * cardW() + (n + 1) * POPUP_PAD;
+            h = cardH() + 2 * POPUP_PAD;
         } else {
             w = LIST_W;
             h = 2 + n * LIST_ROW_H + 5 + LIST_ROW_H + 2;
@@ -282,12 +308,12 @@ final class TaskPopup {
     /** Its {@code index}-th card or row, desktop-local {x, y, w, h}, or null. */
     @Nullable
     private int[] itemRect(final int index) {
-        final int[] r = rect(desktop.view().width(), desktop.view().height() - DesktopScreen.TASKBAR_H);
+        final int[] r = rect(desktop.view().width(), panelTop());
         if (r == null || index < 0 || index >= windows().size()) {
             return null;
         }
         if (thumbnails()) {
-            return new int[] {r[0] + POPUP_PAD + index * (CARD_W + POPUP_PAD), r[1] + POPUP_PAD, CARD_W, CARD_H};
+            return new int[] {r[0] + POPUP_PAD + index * (cardW() + POPUP_PAD), r[1] + POPUP_PAD, cardW(), cardH()};
         }
         return new int[] {r[0] + 2, r[1] + 2 + index * LIST_ROW_H, r[2] - 4, LIST_ROW_H};
     }
@@ -300,15 +326,36 @@ final class TaskPopup {
             return null;
         }
         if (thumbnails()) {
-            return new int[] {item[0] + CARD_W - 10, item[1] + 1, 9, 9};
+            return new int[] {item[0] + cardW() - CLOSE - 2, item[1] + 2, CLOSE, CLOSE};
         }
         return closeAllRect();
+    }
+
+    /* Where the panel begins, which is where the popup stands on it: every panel is as tall as its system has it. */
+    private int panelTop() {
+        return desktop.view().height() - desktop.view().panelBand();
+    }
+
+    private boolean plasma() {
+        return desktop.panelStyle() == PanelStyle.KDE;
+    }
+
+    private int cardW() {
+        return plasma() ? PLASMA_CARD_W : CARD_W;
+    }
+
+    private int thumbH() {
+        return plasma() ? PLASMA_THUMB_H : THUMB_H;
+    }
+
+    private int cardH() {
+        return CARD_TITLE_H + thumbH() + 4;
     }
 
     /** The "Close all" row of a list popup, or null on a modern panel. */
     @Nullable
     private int[] closeAllRect() {
-        final int[] r = rect(desktop.view().width(), desktop.view().height() - DesktopScreen.TASKBAR_H);
+        final int[] r = rect(desktop.view().width(), panelTop());
         if (r == null || thumbnails()) {
             return null;
         }
@@ -325,30 +372,35 @@ final class TaskPopup {
                 continue;
             }
             final boolean hot = inRect(lmx, lmy, card);
+            final int ink = dark() ? PALETTE.get().ink() : skin.text();
             if (hot) {
-                g.fill(card[0], card[1], card[0] + card[2], card[1] + card[3], skin.listHover());
+                g.fill(card[0], card[1], card[0] + card[2], card[1] + card[3], dark() ? PALETTE.get().hover()
+                        : skin.listHover());
             }
-            ProgramIcons.draw(g, card[0] + 2, card[1] + 1, 8, 8, icon, desktop.icons());
-            // The title gives up room for the close box, which only appears on the card under the cursor.
-            final int titleW = CARD_W - 12 - (hot ? 10 : 2);
-            final String title = desktop.textFont().plainSubstrByWidth(desktop.titleOf(w), Texts.smallFits(titleW));
-            Texts.small(g, desktop.textFont(), title, card[0] + 12, card[1] + 2, skin.text());
-            if (hot) {
-                drawCardClose(g, skin, i, lmx, lmy);
+            ProgramIcons.draw(g, card[0] + 2, card[1] + 2, CARD_ICON, CARD_ICON, icon, desktop.icons());
+            // The title gives up room for the close box, on Plasma always there and else on the card under the cursor.
+            final boolean closes = hot || plasma();
+            final int titleW = card[2] - CARD_ICON - 5 - (closes ? CLOSE + 2 : 2);
+            Texts.small(g, desktop.textFont(), Texts.clip(desktop.textFont(), desktop.titleOf(w),
+                    Texts.smallFits(titleW)), card[0] + CARD_ICON + 5, card[1] + 5, ink);
+            if (closes) {
+                drawCardClose(g, ink, i, lmx, lmy);
             }
-            final int tx = card[0] + 3;
+            final int tx = card[0] + 2;
             final int ty = card[1] + CARD_TITLE_H + 1;
-            final int tw = CARD_W - 6;
-            ChromeShapes.outline(g, tx - 1, ty - 1, tw + 2, THUMB_H + 2, skin.edge());
-            g.fill(tx, ty, tx + tw, ty + THUMB_H, skin.fieldBg());
-            w.renderThumbnail(g, desktop.textFont(), skin, tx, ty, tw, THUMB_H, sw, sh,
-                    desktop.view().panelReserve(), desktop.view().workAreaTop());
+            final int tw = card[2] - 4;
+            final int th = thumbH();
+            if (!dark()) {
+                ChromeShapes.outline(g, tx - 1, ty - 1, tw + 2, th + 2, skin.edge());
+            }
+            g.fill(tx, ty, tx + tw, ty + th, skin.fieldBg());
+            w.renderThumbnail(g, desktop.textFont(), skin, tx, ty, tw, th, sw, sh, desktop.view().panelReserve(),
+                    desktop.view().workAreaTop());
         }
     }
 
     /** The close box in a card's corner, red under the cursor so it is clear what the click will do. */
-    private void drawCardClose(final GuiGraphics g, final OsSkin skin, final int index,
-                               final int lmx, final int lmy) {
+    private void drawCardClose(final GuiGraphics g, final int ink, final int index, final int lmx, final int lmy) {
         final int[] close = closeRect(index);
         if (close == null) {
             return;
@@ -357,8 +409,9 @@ final class TaskPopup {
         if (over) {
             g.fill(close[0], close[1], close[0] + close[2], close[1] + close[3], PALETTE.get().closeHover());
         }
-        Draw.text(g, desktop.textFont(), "x", close[0] + 2, close[1],
-                over ? PALETTE.get().closeHoverInk() : skin.text());
+        new ShellPen(g, desktop.textFont(), null, lmx, lmy).glyphMid(DroidixMarks.CROSS,
+                close[0] + close[2] / 2.0F, close[1] + close[3] / 2.0F,
+                over ? PALETTE.get().closeHoverInk() : ink);
     }
 
     /** The rows of a period panel: an icon and the window's title, dimmed while that window is put away. */
@@ -375,7 +428,7 @@ final class TaskPopup {
             }
             ProgramIcons.draw(g, row[0] + 2, row[1] + 1, 9, 9, icon, desktop.icons());
             Draw.text(g, desktop.textFont(),
-                    desktop.textFont().plainSubstrByWidth(desktop.titleOf(w), row[2] - 16),
+                    Texts.clip(desktop.textFont(), desktop.titleOf(w), row[2] - 16),
                     row[0] + 14, row[1] + 2, w.minimized() ? skin.dim() : skin.text());
         }
         final int[] all = closeAllRect();
@@ -421,7 +474,10 @@ final class TaskPopup {
         return r != null && mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
     }
 
-    /** This popup's colours: a close mark's hovered fill, and the ink drawn over that fill. */
-    private record Colours(int closeHover, int closeHoverInk) {
+    /**
+     * This popup's colours: a close mark's hovered fill, and the ink drawn over that fill; and the dark pane's ground,
+     * edge, card under the cursor and ink.
+     */
+    private record Colours(int closeHover, int closeHoverInk, int ground, int edge, int hover, int ink) {
     }
 }

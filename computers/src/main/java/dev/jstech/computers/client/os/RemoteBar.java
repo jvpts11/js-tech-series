@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -131,11 +132,14 @@ public final class RemoteBar {
         return now != null && !now.windowed() && now.far().equals(host) ? now : null;
     }
 
-    /** Why the last attempt from {@code host} did not start, once, or null. */
+    /**
+     * Why the last attempt from {@code host} did not start, once, or null. A window drawn on a monitor's face in the
+     * world is never the one that asked: it took the answer from the one that had, which then said nothing.
+     */
     @Nullable
     public static Text takeRefusal(final IHostAddress host) {
         final RemotePayload.Refused now = refused;
-        if (now == null || !now.hostPos().equals(host)) {
+        if (now == null || !now.hostPos().equals(host) || OffscreenDesktop.drawingFace()) {
             return null;
         }
         refused = null;
@@ -190,6 +194,16 @@ public final class RemoteBar {
         refused = null;
         targets = null;
         waiting = null;
+    }
+
+    /**
+     * Asks the computer at {@code host} which computers it can connect to, for a window just made. One made for a
+     * monitor's face in the world asks nothing: the machine answers that to nobody but the player at its screen.
+     */
+    static void askTargets(final IHostAddress host) {
+        if (!OffscreenDesktop.drawingFace()) {
+            PacketDistributor.sendToServer(new RemotePayload.TargetsAsk(host));
+        }
     }
 
     /** The computers to connect to from a computer came. */

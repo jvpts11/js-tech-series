@@ -427,9 +427,10 @@ final class VmCommands {
             final GuestVm known = find(view, domain);
             final int cores = known == null ? DEFAULT_VCPUS : known.vcpus();
             final int mb = known == null ? DEFAULT_MB : known.memoryMb();
-            if (sub.equals("set-vcpu") && args.size() > 2) {
+            // A domain is born with a thread and some memory of its own, so what is added first is what it is to have.
+            if ((sub.equals("set-vcpu") || sub.equals("add-vcpu")) && args.size() > 2) {
                 resize(ctx, domain, sizeOr(ctx, name(), args.get(1), cores, false), mb);
-            } else if (sub.equals("set-memory") && args.size() > 2) {
+            } else if ((sub.equals("set-memory") || sub.equals("add-memory")) && args.size() > 2) {
                 resize(ctx, domain, cores, sizeOr(ctx, name(), args.get(1), mb, true));
             } else if (VERBS.containsKey(sub)) {
                 report(ctx, ctx.computer().virtual(VERBS.get(sub), domain, "", cores, mb));

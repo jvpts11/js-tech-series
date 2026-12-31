@@ -3,7 +3,7 @@
   "category": "building",
   "key": {
     "A": {
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     },
     "C": {
       "item": "jsc:machine_casing"
@@ -12,7 +12,7 @@
       "item": "jscore:electric_motor"
     },
     "P": {
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     }
   },
   "pattern": [

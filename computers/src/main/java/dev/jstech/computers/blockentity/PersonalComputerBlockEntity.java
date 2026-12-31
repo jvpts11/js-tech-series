@@ -42,6 +42,7 @@ import dev.jstech.computers.workshop.Workshop;
 import dev.jstech.computers.workshop.WorkshopCard;
 import dev.jstech.computers.workshop.WorkshopRates;
 import dev.jstech.computers.workshop.WorkshopTexts;
+import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.ValueField;
@@ -158,6 +159,8 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
      */
     @Nullable
     private IHostAddress remoteSession;
+    /* Whether it stands by, everything it had open kept in memory and its screens dark. */
+    private final BoolField standingBy = fields().flag("StandingBy", false).save().toClient();
 
     public PersonalComputerBlockEntity(final BlockPos pos, final BlockState state) {
         this(ComputingModule.PERSONAL_COMPUTER_BE.get(), pos, state);
@@ -314,10 +317,71 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     public static void serverTick(final Level level, final BlockPos pos,
                                   final BlockState state, final PersonalComputerBlockEntity be) {
         if (level instanceof ServerLevel serverLevel) {
-            be.tickNode(serverLevel);
-            be.tickWorkshop(serverLevel);
+            if (be.standingBy()) {
+                be.tickStandingBy(serverLevel);
+            } else {
+                // Gone dark while it stood by, it comes up afresh the next time.
+                be.standingBy.set(false);
+                be.tickNode(serverLevel);
+                be.tickWorkshop(serverLevel);
+            }
             be.tickFace(serverLevel);
         }
+    }
+
+    @Override
+    public boolean canStandBy() {
+        return true;
+    }
+
+    @Override
+    public boolean standingBy() {
+        return standingBy.get() && isRunning();
+    }
+
+    /**
+     * Puts it to stand by: it leaves its network, as a notebook asleep does, so the network counts on nothing of it,
+     * and falls silent; its system and every window stay in its memory.
+     */
+    @Override
+    public void standBy() {
+        if (!isRunning() || standingBy() || !(level instanceof ServerLevel server)) {
+            return;
+        }
+        standingBy.set(true);
+        attachment().leave(server);
+        if (musicPlayer().playing(server)) {
+            musicPlayer().pause(server);
+        }
+        voices().silence(server);
+        setChanged();
+    }
+
+    /** Wakes it as it was; its next tick joins its network again. */
+    @Override
+    public void wake() {
+        if (standingBy.get()) {
+            standingBy.set(false);
+            setChanged();
+        }
+    }
+
+    /** Its power button wakes it while it stands by, rather than switching it off. */
+    @Override
+    public void togglePower() {
+        if (standingBy()) {
+            wake();
+            return;
+        }
+        standingBy.set(false);
+        super.togglePower();
+    }
+
+    @Override
+    public void setPowered(final boolean on) {
+        // Switched off, or on afresh, there is nothing left in its memory to stand by.
+        standingBy.set(false);
+        super.setPowered(on);
     }
 
     /** The glass it shows its own screen on, as an all-in-one does; null for a computer shown on a monitor. */
@@ -329,7 +393,7 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     /** Whether its glass is lit: it runs, or, one of Quince's, it stands at a hardware fault and shows it. */
     @Override
     public boolean lit() {
-        return glass() != null && (isRunning() || MonitorBlock.standsAtFault(this));
+        return glass() != null && (isRunning() && !standingBy() || MonitorBlock.standsAtFault(this));
     }
 
     @Override

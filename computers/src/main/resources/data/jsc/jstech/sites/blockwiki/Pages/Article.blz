@@ -1,0 +1,32 @@
+@using BlockWiki
+<h1>@Wiki.Titles.Get(Page)</h1>
+<p class="from">From BlockWiki, the server's encyclopedia</p>
+<div class="article"><div class="words">
+<p>@Wiki.Parts(Page).Get(0)</p>
+@if (Wiki.Parts(Page).Count > 2) {
+<div class="contents"><center>Contents</center>
+<ol>@foreach (string part in Rest()) {<li>@Wiki.Heading(part)</li>}</ol></div>
+}
+@foreach (string part in Rest()) {<h2>@Wiki.Heading(part)</h2><p>@Wiki.Under(part)</p>}
+</div>
+@if (Wiki.Facts.Get(Page) != "") {
+<div class="facts"><b>@Wiki.Titles.Get(Page)</b>
+<img src="@Wiki.Pictures.Get(Page)" style="width: 96px; height: 96px" alt="@Wiki.Titles.Get(Page)">
+<table>@foreach (string fact in Lines()) {<tr><th>@fact.Split('=').Get(0)</th><td>@fact.Split('=').Get(1)</td></tr>}</table>
+</div>
+}
+</div>
+<div class="foot">Categories: @Wiki.Subjects.Get(Page)</div>
+@code {
+    public int Page = 0;
+    List<string> Rest() {
+        List<string> rest = Wiki.Parts(Page);
+        rest.RemoveAt(0);
+        return rest;
+    }
+    List<string> Lines() {
+        List<string> lines = new List<string>();
+        foreach (string fact in Wiki.Facts.Get(Page).Split('|')) { lines.Add(fact); }
+        return lines;
+    }
+}

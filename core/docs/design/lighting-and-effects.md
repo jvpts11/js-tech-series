@@ -15,15 +15,26 @@ one place, for any mod.
 
 ### Lighting
 
-- **Coloured light**: every light source has a colour, and colours mix in the world: a red alarm lamp tints its room.
-  It works without shaders, and with them where they allow.
+- **One switch for all of it**, off as the game comes. Off, the world is drawn as the game draws it, no glow is left
+  about a lamp, and none of this costs anything. The light that counts in the game (monsters, plants, sensors) is the
+  same either way.
+- **Coloured light**: every light source has a colour, a flame's amber among them, and light falls in a circle about its
+  lamp, losing strength with distance, where the game's falls as a diamond. A red alarm reaches the walls and the floor
+  of its room and leaves the corners darker. Colours meet as light does, and many lamps never burn white.
+- **Each lamp its own strength**: a wall of small lamps lights little; a computer's screen lights the desk before it and
+  nothing the game counts.
+- **Machines take the light of the blocks around them**, each side its own: one between a red lamp and a blue one is red
+  on one side and blue on the other.
+- **Without shaders**, and with them where they allow.
 - **Dynamic light**: what is held lights the way (a torch, a flashlight); mobs that glow and things on fire; vehicles'
   headlights and fired flares; a moving structure's lamps light the world it passes.
 - **Spotlights and directional light**: a cone or a beam that reaches far, past the game's fifteen levels, as Immersive
   Engineering's floodlight does.
 - **Light through coloured glass**: light that passes a stained or tinted block takes its colour, so a glass-walled
   laboratory is lit in the glass's hue beyond it; and daylight under a roof of stained glass, so a greenhouse is.
-- **Bloom**: what glows gets a halo, with no shader mod needed.
+- **Glow**: what shines glows, tight and bright about the lamp with a wide faint glow round it, as big as the lamp is,
+  with no shader mod needed. What stands before the lamp hides the glow. It never burns a screen or a bright wall
+  white. Under a shader pack the glow is the pack's own.
 - **Light as data**: a light declares its colour, intensity, reach and **flicker** (a fluorescent tube starting, a lamp
   failing); it turns on and off by redstone or power, and a lamp can break.
 - **The glowing parts of models** feed the bloom and can cast real light ([Models](models.md)).
@@ -35,7 +46,8 @@ one place, for any mod.
 - **Cost**: light updates in batches and away from the main thread, many dynamic lights cheaply, within a distance.
 - **Works with Sodium, Embeddium, Iris and Oculus**, and without them. Under a deferred shader pack the colour rides in
   the faces, which the pack multiplies into what it draws, and the halos step aside for the pack's own bloom.
-- **Each player's settings**: dynamic light on or off, and how strong the bloom is.
+- **Each player's settings**: the switch, coloured and dynamic light on or off behind it, how strong the glow is, and
+  how far light is drawn.
 
 ### Particles and effects
 

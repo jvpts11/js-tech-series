@@ -133,7 +133,8 @@ public final class RuledEngine implements INetworkEngine {
                          long benchSpeed, int lanes) {
 
         private static World of(final ServerLevel level, final MainframeBlockEntity core) {
-            final Map<StorageKey, Long> stock = core.networkIndex().snapshot();
+            // What was held for the order being asked for is its own to use: free stock leaves it out.
+            final Map<StorageKey, Long> stock = core.networkIndex().planningStock(null);
             final List<CraftingPattern> patterns = core.resolvedNetworkPatterns(stock);
             final List<ProcessingPattern> machines = core.networkProcessingPatterns();
             final Set<StorageKey> used = new HashSet<>();

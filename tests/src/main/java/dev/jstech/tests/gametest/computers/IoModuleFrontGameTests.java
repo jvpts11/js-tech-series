@@ -19,6 +19,7 @@ import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.FrontArea;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.item.ColdkeyItem;
 import dev.jstech.computers.mainframe.IoModuleBlockEntity;
 import dev.jstech.computers.mainframe.IoModuleLayout;
 import dev.jstech.computers.mainframe.MainframeModuleBlock;
@@ -37,6 +38,10 @@ import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.teracoin.Coldkeys;
+import dev.jstech.computers.teracoin.TeracoinState;
+import dev.jstech.computers.teracoin.Trc;
+import dev.jstech.computers.teracoin.WalletFiles;
 import dev.jstech.core.content.IStandingParts;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.NetworkFixtures;
@@ -47,6 +52,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -181,6 +187,26 @@ public final class IoModuleFrontGameTests {
             player.getInventory().clearContent();
         }
         helper.succeed();
+    }
+
+    /** A Coldkey in a port of a Mainframe's module is one of the Mainframe's wallets, by the port it is in. */
+    @GameTest(template = ARENA)
+    public static void coldkeyInAPort_isAWalletOfTheMainframe(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = NetworkFixtures.formRunningMainframe(helper, MAINFRAME, FACING);
+        final IoModuleBlockEntity module = docked(helper, MainframeModuleKind.IO, IoModuleBlockEntity.class);
+        helper.runAfterDelay(SETTLE, () -> {
+            module.insert(IDriveFront.portSlot(1), new ItemStack(ComputingModule.VAULTIS_COLDKEY.get()));
+            final TeracoinState state = TeracoinState.of(helper.getLevel().getServer());
+            final List<WalletFiles.Wallet> wallets = Coldkeys.on(mainframe, state, new SplittableRandom(5));
+            helper.assertValueEqual(wallets.stream().map(WalletFiles.Wallet::path).toList(),
+                    List.of(Coldkeys.pathOf(2)), "the wallet in USB 2");
+            helper.assertValueEqual(ColdkeyItem.data(module.stick(1)).orElseThrow().address(),
+                    wallets.getFirst().address(), "the device keeps the address it was given");
+            Coldkeys.saw(mainframe, Coldkeys.pathOf(2), Trc.of(7));
+            helper.assertValueEqual(ColdkeyItem.data(module.stick(1)).orElseThrow().lastSeen(), Trc.of(7),
+                    "and notes the balance it saw there");
+            helper.succeed();
+        });
     }
 
     /** While the Mainframe installs from the disc in a drive, neither its button nor the system opens the tray. */

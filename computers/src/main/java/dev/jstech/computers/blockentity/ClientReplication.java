@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.machine.IMachineRuntime;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.DesktopMenu;
@@ -22,6 +23,7 @@ import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.vm.program.Numbers;
+import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.computers.vm.program.UiWidgets;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.core.text.Text;
@@ -33,8 +35,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -60,6 +64,10 @@ final class ClientReplication {
      * before the rest when the next one comes and no window is left behind while others are served again.
      */
     private final Map<UUID, WindowId> resumeAt = new HashMap<>();
+    /* For how many ticks each window has been kept back, because its program is in the middle of a picture in it. */
+    private final Map<WindowId, Integer> keptBack = new HashMap<>();
+    /* The windows kept back this tick. */
+    private final Set<WindowId> midway = new HashSet<>();
 
     /**
      * What one machine sends one player in one tick before the rest of it waits for the next.
@@ -70,6 +78,13 @@ final class ClientReplication {
      * wait for ever.
      */
     private static final int MOST_BYTES_A_TICK = 8192;
+    /**
+     * How many ticks a window waits for its program to finish the picture in it. One that never rests and never says
+     * its picture is whole is shown as far as it got, twice a second; one that says so is given far longer, since it
+     * is known to say it again.
+     */
+    private static final int LONGEST_WAIT = 10;
+    private static final int LONGEST_WAIT_FOR_WHOLE = 100;
 
     ClientReplication(final AbstractComputerBlockEntity machine) {
         this.machine = machine;
@@ -85,6 +100,9 @@ final class ClientReplication {
     void pushWindows(final ServerLevel level) {
         final List<ServerPlayer> viewers = this.machine.consoleViewers(level);
         if (viewers.isEmpty()) {
+            if (!this.sentByViewer.isEmpty()) {
+                this.letKeysGo();
+            }
             this.sentByViewer.clear();
             this.canvasByViewer.clear();
             this.resumeAt.clear();
@@ -92,6 +110,7 @@ final class ClientReplication {
         }
         forgetWhoLeft(viewers);
         final Map<WindowId, Values.Obj> open = openNow();
+        this.keepBack(open);
         final Map<WindowId, UiWindowPayload> made = new HashMap<>();
         for (final ServerPlayer viewer : viewers) {
             // A desktop draws the windows as windows; a terminal of a machine that only has one draws them in text.
@@ -155,7 +174,10 @@ final class ClientReplication {
 
         final List<WindowId> moved = new ArrayList<>();
         for (final Map.Entry<WindowId, Values.Obj> entry : open.entrySet()) {
-            if (!Long.valueOf(revisionOf(entry.getValue())).equals(sent.get(entry.getKey()))) {
+            final Long had = sent.get(entry.getKey());
+            // One kept back stays as the player has it; one they have nothing of goes as it stands, or would not open.
+            if (!Long.valueOf(revisionOf(entry.getValue())).equals(had)
+                    && (had == null || !this.midway.contains(entry.getKey()))) {
                 moved.add(entry.getKey());
             }
         }
@@ -172,7 +194,7 @@ final class ClientReplication {
             final WindowId id = moved.get((start + n) % moved.size());
             final Values.Obj window = open.get(id);
             final UiWindowPayload whole =
-                    made.computeIfAbsent(id, k -> UiWindowPayload.of(pos, k.program(), window));
+                    made.computeIfAbsent(id, k -> this.written(pos, k.program(), window));
             if (whole == null) {
                 continue;
             }
@@ -192,6 +214,37 @@ final class ClientReplication {
             this.resumeAt.put(who, waits);
         }
         return owed;
+    }
+
+    /*
+     * Works out which windows wait this tick: those with a picture their program is still drawing. A picture that takes
+     * more than one of the program's turns would otherwise be seen half drawn, cleared and flickering, on every screen.
+     */
+    private void keepBack(final Map<WindowId, Values.Obj> open) {
+        this.midway.clear();
+        this.keptBack.keySet().removeIf(id -> !open.containsKey(id));
+        for (final Map.Entry<WindowId, Values.Obj> entry : open.entrySet()) {
+            final WindowId id = entry.getKey();
+            final ProgramEntry<IMachineRuntime> of = this.machine.programs().byId(id.program());
+            if (of == null || !of.process().midway() || !UiWidgets.unfinished(entry.getValue())) {
+                this.keptBack.remove(id);
+                continue;
+            }
+            final int longest = entry.getValue().get(UiWidgets.WHOLE) == null ? LONGEST_WAIT : LONGEST_WAIT_FOR_WHOLE;
+            if (this.keptBack.merge(id, 1, Integer::sum) < longest) {
+                this.midway.add(id);
+            } else {
+                this.keptBack.remove(id);
+            }
+        }
+    }
+
+    /* A window for the wire, saying why its program fell when it did. */
+    private UiWindowPayload written(final IHostAddress pos, final int program, final Values.Obj window) {
+        final UiWindowPayload whole = UiWindowPayload.of(pos, program, window);
+        final ProgramEntry<IMachineRuntime> of = this.machine.programs().byId(program);
+        final Text fallen = of == null ? Text.EMPTY : of.process().fallen();
+        return whole == null || fallen.isEmpty() ? whole : whole.fallen(fallen);
     }
 
     /** Where a player's turn begins: at the window the budget stopped at, or at the first one owed after it. */
@@ -217,9 +270,9 @@ final class ClientReplication {
         sent.put(id, revisionOf(window));
         canvases.keySet().removeIf(canvas -> canvas.window().equals(id));
         for (final UiWindowPayload.Widget widget : whole.widgets()) {
-            if (UiWidgets.CANVAS.equals(widget.kind())) {
-                canvases.put(new CanvasId(id, widget.id()),
-                        new CanvasSent(widget.epoch(), widget.drawing().size()));
+            if (UiWidgets.CANVAS.equals(widget.kind()) || UiWidgets.TEXT_GRID.equals(widget.kind())) {
+                canvases.put(new CanvasId(id, widget.id()), new CanvasSent(widget.epoch(), widget.drawing().size(),
+                        widget.rows(), widget.details()));
             }
         }
     }
@@ -241,7 +294,8 @@ final class ClientReplication {
      *
      * <p>This is what keeps a program that draws every tick from sending its whole picture over and over. A
      * canvas the player has never seen, or one that has been cleared since (which moves its drawing on), goes
-     * whole, and the player's screen replaces what it had.
+     * whole, and the player's screen replaces what it had. A sheet of letters goes the same way, with only the rows
+     * that say something else than what the player has.
      */
     private UiWindowPayload cutCanvases(final WindowId window, final UiWindowPayload whole,
                                         final Map<CanvasId, CanvasSent> canvases) {
@@ -249,17 +303,18 @@ final class ClientReplication {
         List<UiWindowPayload.Widget> cut = null;
         for (int i = 0; i < widgets.size(); i++) {
             final UiWindowPayload.Widget widget = widgets.get(i);
-            if (!UiWidgets.CANVAS.equals(widget.kind())) {
+            final boolean sheet = UiWidgets.TEXT_GRID.equals(widget.kind());
+            if (!sheet && !UiWidgets.CANVAS.equals(widget.kind())) {
                 continue;
             }
             final CanvasSent had = canvases.get(new CanvasId(window, widget.id()));
-            if (had == null || had.epoch() != widget.epoch() || had.strokes() <= 0) {
+            if (had == null || !sheet && (had.epoch() != widget.epoch() || had.strokes() <= 0)) {
                 continue;
             }
             if (cut == null) {
                 cut = new ArrayList<>(widgets);
             }
-            cut.set(i, widget.strokesFrom(had.strokes()));
+            cut.set(i, sheet ? widget.rowsSince(had.rows(), had.colours()) : widget.strokesFrom(had.strokes()));
         }
         return cut == null ? whole : whole.withWidgets(cut);
     }
@@ -274,9 +329,24 @@ final class ClientReplication {
         if (this.sentByViewer.isEmpty()) {
             return;
         }
-        this.sentByViewer.keySet().removeIf(id -> !watching(viewers, id));
+        if (this.sentByViewer.keySet().removeIf(id -> !watching(viewers, id))) {
+            this.letKeysGo();
+        }
         this.canvasByViewer.keySet().removeIf(id -> !watching(viewers, id));
         this.resumeAt.keySet().removeIf(id -> !watching(viewers, id));
+    }
+
+    /**
+     * Somebody walked away from the screen, perhaps with a key down that nobody will say was let go: a program that
+     * asks what is held is told that nothing is, or its ship would fly on by itself.
+     */
+    private void letKeysGo() {
+        this.machine.programs().eachWindow((window, program) -> {
+            if (window != null && Boolean.TRUE.equals(window.get(UiWidgets.READS_KEYS))) {
+                this.machine.programs().deliverUiEvent(program, Numbers.toLong(window.get(UiWidgets.ID)), 0L, "keyup",
+                        List.of(0));
+            }
+        });
     }
 
     private static boolean watching(final List<ServerPlayer> viewers, final UUID id) {
@@ -376,7 +446,10 @@ final class ClientReplication {
     private record CanvasId(WindowId window, long widget) {
     }
 
-    /** What a player has of a canvas: the drawing it was on, and how many of its strokes have gone to them. */
-    private record CanvasSent(int epoch, int strokes) {
+    /**
+     * What a player has of a canvas: the drawing it was on, and how many of its strokes have gone to them; of a sheet
+     * of letters, its rows and their colours.
+     */
+    private record CanvasSent(int epoch, int strokes, List<String> rows, List<String> colours) {
     }
 }

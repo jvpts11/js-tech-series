@@ -11,7 +11,7 @@ Um contêiner é um programa empacotado com tudo de que ele precisa, que roda se
 > O programa que roda contêineres no Linux, e também o comando dele.
 
 > [!DEFINE] Imagem
-> Um programa pronto para rodar num contêiner, baixado do registro da rede pelo nome e pela versão.
+> Um programa pronto para rodar num contêiner, com todos os arquivos dele, chamado pelo nome e pela versão. Ela vem do registro da rede, ou você mesmo monta.
 
 ## Os contêineres do Harborer
 
@@ -23,7 +23,7 @@ Você precisa de um computador ou servidor da Transition ou mais novo, com um si
 
 Deu certo quando a resposta começa com "shop iniciado", e o `harborer ps` mostra ele.
 
-O registro tem cinco imagens ({{table}}). Cada uma ocupa um pouco do processador e da memória e escreve o próprio log. Nenhuma delas mexe nos seus itens nem abre uma página no navegador. Se o que você quer é um site que as pessoas abram, veja [Sites prontos](jsc:websites).
+O registro tem cinco imagens ({{table}}). Cada uma ocupa um pouco do processador e da memória, escreve o próprio log e responde no navegador, na porta que você publicar: a webshop mostra o que a rede tem em estoque, a beacon mostra quais máquinas estão ligadas, e a mirror, os pacotes que existem para instalar. Nenhuma delas mexe nos seus itens. Para rodar um programa seu num contêiner, monte a sua própria imagem.
 
 Table: As imagens do registro
 
@@ -40,7 +40,39 @@ Um contêiner rodando ocupa a memória que o programa dele usa, até o limite. S
 Dois contêineres rodando não podem publicar a mesma porta, e uma máquina guarda no máximo 32 contêineres. Eles param quando a máquina reinicia, então inicie de novo com `harborer start`.
 
 > [!DEFINE] Harborer Desktop
-> O Harborer numa janela: os contêineres e o que cada um usa, as imagens baixadas, e um contêiner novo de qualquer imagem do registro.
+> O Harborer numa janela: os contêineres e o que cada um usa, as imagens que você tem, as que você montou, e um botão Rodar ao lado de cada imagem que existe. Por ali, a porta da imagem é publicada sozinha, com o mesmo número se ele estiver livre.
+
+## Uma imagem sua
+
+Qualquer programa ou site que você fez em Sigma pode rodar num contêiner ([](jsc:blazar_sites)). O que vai na imagem, você escreve num arquivo chamado Harborfile, na mesma pasta do programa:
+
+```text Harborfile
+FROM sigma
+COPY Shop .
+EXPOSE 80
+CMD Shop
+```
+
+Table: O que cada linha do Harborfile diz
+
+| Linha | O que ela faz |
+| --- | --- |
+| `FROM sigma` | Começa de um contêiner vazio que roda programas em Sigma. É sempre a primeira linha. Se você colocar o nome de outra imagem sua, começa com os arquivos dela. |
+| `COPY Shop .` | Leva um arquivo da pasta para dentro do contêiner. O ponto é a pasta em que o programa roda. Uma pasta vai com todos os arquivos dela. |
+| `WORKDIR /srv/shop` | Muda a pasta em que o programa roda, que é /app se você não disser nada. |
+| `EXPOSE 80` | Diz em que porta o programa atende. |
+| `CMD Shop` | O programa que vai rodar, com os argumentos dele depois. |
+
+1. Compile o seu programa com sigma build, e coloque ele numa pasta junto com o Harborfile.
+2. Digite `harborer build -t shop:1.0 <pasta>`. A imagem fica com o nome e a versão que você colocou depois do -t.
+3. Digite `harborer run -d -p 9090:80 --name shop shop:1.0` para iniciar um contêiner dela.
+4. Abra `http://<hostname>:9090` num navegador da rede.
+
+Deu certo quando a página do seu programa abre. Se o seu programa pede mais memória num arquivo .config, copie esse arquivo para a imagem também.
+
+Um programa num contêiner tem um disco só dele. Os arquivos que ele lê e escreve são os do contêiner, e somem quando você apaga o contêiner com `harborer rm`. As portas também são só dele: dez contêineres podem atender na porta 80 ao mesmo tempo, cada um publicado numa porta diferente da máquina.
+
+Para rodar a imagem em outra máquina, `harborer push shop:1.0` coloca ela num repositório de jogador do Mirror Server da rede ([](jsc:mirror_servers)). Na outra máquina, o `harborer run` já busca ela lá sozinho, e o `harborer pull shop:1.0` só baixa. Para tirar a imagem de uma máquina, use `harborer rmi shop:1.0`.
 
 ## Os clusters do Helmsman
 
@@ -71,7 +103,16 @@ Um nó está pronto enquanto a máquina dele responde. Quando um para, os pods d
 > Os outros contêineres estão usando a memória da máquina. Pare um deles, ou coloque mais memória nela ([](jsc:memory)).
 
 > [!PROBLEM] A resposta diz que a porta já está atribuída.
-> Outro contêiner que está rodando publica essa porta. Use outra neste, como em `-p 8081:80`.
+> Outro contêiner que está rodando, ou um programa da máquina, já usa essa porta. Use outra neste, como em `-p 8081:80`.
+
+> [!PROBLEM] O build diz que o CMD chama um programa que nenhum COPY trouxe para a imagem.
+> O programa não está na imagem. Coloque uma linha COPY com o nome dele, antes do CMD.
+
+> [!PROBLEM] O navegador diz que a conexão foi recusada.
+> O contêiner está rodando sem nenhuma porta publicada, ou o programa dele já terminou. Olhe o `harborer ps -a`, e depois o `harborer logs` com o nome dele.
+
+> [!PROBLEM] O push diz que nenhum Mirror Server tem um repositório de jogador.
+> Crie um no Mirror Server, em Novo repositório ([](jsc:mirror_servers)).
 
 > [!PROBLEM] O helmsman diz que a conexão foi recusada.
 > Esta máquina ainda não é um plano de controle: rode `helmsman init` nela primeiro.

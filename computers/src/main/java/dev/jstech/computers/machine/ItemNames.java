@@ -8,6 +8,8 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.unify.Unification;
+import dev.jstech.core.unify.UnifyPlan;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -17,8 +19,8 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,6 +53,9 @@ public final class ItemNames {
     private static Map<String, List<StorageKey>> byPath = Map.of();
     @Nullable
     private static Language namesRead;
+    /* Which items stood for which when the names were read: a world's data loaded again may have changed it. */
+    @Nullable
+    private static UnifyPlan planRead;
 
     private ItemNames() {
     }
@@ -178,7 +183,8 @@ public final class ItemNames {
     /* Reads every item's name and id once for the language the game reads its names in. */
     private static void readNames() {
         final Language language = Language.getInstance();
-        if (language == namesRead) {
+        final UnifyPlan plan = Unification.current();
+        if (language == namesRead && plan == planRead) {
             return;
         }
         final Map<String, StorageKey> names = new HashMap<>();
@@ -188,17 +194,28 @@ public final class ItemNames {
             if (item == Items.AIR) {
                 continue;
             }
+            // A copy is found by its own name and id too, as the item the network keeps it as.
             final StorageKey key = StorageKey.of(item);
-            final String name = key.displayName().getString().toLowerCase(Locale.ROOT);
+            final String name = new ItemStack(item).getHoverName().getString().toLowerCase(Locale.ROOT);
+            final String path = BuiltInRegistries.ITEM.getKey(item).getPath();
             names.putIfAbsent(name, key);
-            names.putIfAbsent(key.registryId().getPath(), key);
-            shown.computeIfAbsent(name, ignored -> new ArrayList<>()).add(key);
-            ending.computeIfAbsent(key.registryId().getPath(), ignored -> new ArrayList<>()).add(key);
+            names.putIfAbsent(path, key);
+            addOnce(shown, name, key);
+            addOnce(ending, path, key);
         }
         byName = names;
         byShown = shown;
         byPath = ending;
         namesRead = language;
+        planRead = plan;
+    }
+
+    /* Several copies of one thing are that thing once, so none of them makes a question of its name. */
+    private static void addOnce(final Map<String, List<StorageKey>> names, final String name, final StorageKey key) {
+        final List<StorageKey> sharing = names.computeIfAbsent(name, ignored -> new ArrayList<>());
+        if (!sharing.contains(key)) {
+            sharing.add(key);
+        }
     }
 
     /* Whether {@code key} shows that name, or has it as the path of its id. */
@@ -220,8 +237,8 @@ public final class ItemNames {
                     return key;
                 }
             }
-            final ResourceLocation id = ResourceLocation.tryParse(wanted);
-            return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).map(StorageKey::of).orElse(null);
+            // An item first, then a liquid or a gas by the same id: a network holds all three, and makes them too.
+            return StorageKey.byName(wanted);
         }
         return StorageKey.byName(wanted);
     }

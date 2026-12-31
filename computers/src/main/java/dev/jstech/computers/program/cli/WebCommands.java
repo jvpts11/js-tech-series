@@ -284,7 +284,7 @@ final class WebCommands {
 
         @Override public List<Example> examples() {
             return List.of(new Example("certctl rehash", REHASH_EXAMPLE),
-                    new Example("certctl trust /root/ores-network.crt", TRUST_EXAMPLE));
+                    new Example("certctl trust ~/iron-works.crt", TRUST_EXAMPLE));
         }
 
         @Override public List<Text> description() {

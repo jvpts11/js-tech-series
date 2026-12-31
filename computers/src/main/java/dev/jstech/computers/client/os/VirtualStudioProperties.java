@@ -8,11 +8,14 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.gui.layout.StudioPropertiesLayout;
 import dev.jstech.computers.hardware.IsaSpec;
 import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.edit.project.ProjectFile;
@@ -54,6 +57,7 @@ import net.minecraft.client.gui.GuiGraphics;
 @PaletteHolder
 final class VirtualStudioProperties {
 
+    private final IHostAddress host;
     private final VirtualStudioLoader loader;
     /** Whether the configuration chosen beside Start is Release, which names the folder a build writes to. */
     private final BooleanSupplier release;
@@ -149,7 +153,9 @@ final class VirtualStudioProperties {
             "Symbols of its own: %s");
     private static final TextKey NO_SYMBOLS = TextKey.of("jsc.virtual_studio.properties.debug.no_symbols", "none");
 
-    VirtualStudioProperties(final VirtualStudioLoader loader, final BooleanSupplier release) {
+    VirtualStudioProperties(final IHostAddress host, final VirtualStudioLoader loader,
+                            final BooleanSupplier release) {
+        this.host = host;
         this.loader = loader;
         this.release = release;
         this.pages = this.popup.add(new ListView<>(() -> PAGE_NAMES, StudioPropertiesLayout.PAGE_H + 1,
@@ -457,8 +463,10 @@ final class VirtualStudioProperties {
     private String heapText() {
         final ProjectFile project = project();
         final int heap = project == null ? 0 : Math.min(project.heap(), MachinePrograms.MAX_HEAP_MB);
-        return GameText.resolve(heap > 0 ? HEAP_MB.with(heap) : HEAP_DEFAULT.with(MachinePrograms.DEFAULT_HEAP_MB))
-                + "  v";
+        // What a program that asks for none gets here; on a newer or an older machine it is that machine's own.
+        final int given = MachinePrograms.defaultHeapMb(ClientHosts.at(this.host) instanceof IOsHost machine
+                ? machine.displayEra() : null);
+        return GameText.resolve(heap > 0 ? HEAP_MB.with(heap) : HEAP_DEFAULT.with(given)) + "  v";
     }
 
     private void nextHeap() {

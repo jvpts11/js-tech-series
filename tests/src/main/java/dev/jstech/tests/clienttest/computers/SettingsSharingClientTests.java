@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.SettingsApp;
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
@@ -34,15 +35,15 @@ public final class SettingsSharingClientTests {
     private static final int SETTLE = 4;
     private static final int SCREEN_WAIT = 80;
     private static final int BOOT_WAIT = 400;
-    private static final int NETWORK_PAGE = 2;
+    private static final SettingsSubject NETWORK_PAGE = SettingsSubject.NETWORK;
     private static final String SETTINGS = "Settings";
 
     private static final BlockPos COMPUTER = new BlockPos(5, 2, 2);
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 2);
 
-    private static final ResourceLocation FRAMES_XP =
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_xp");
+    private static final ResourceLocation FRAMES_10 =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_10");
 
     @Nullable
     private static SettingsApp settings(final ClientTestContext ctx) {
@@ -63,7 +64,7 @@ public final class SettingsSharingClientTests {
     public static void settings_sharesAFolderChangesItsModeAndRemovesIt(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
                     final CraftingComputerBlockEntity computer = world.placeRunningCraftingComputer(COMPUTER);
-                    computer.installOs(FRAMES_XP);
+                    computer.installOs(FRAMES_10);
                     computer.console().setComputerName("desk");
                     new ServerCliComputer(computer, world.level()).makeDir("C:\\pub");
                     world.placeMonitor(MONITOR, Direction.EAST);
@@ -75,6 +76,7 @@ public final class SettingsSharingClientTests {
                 .thenWaitUntil(() -> settings(ctx) != null && settings(ctx).navCenter(NETWORK_PAGE)[0] > 0, SCREEN_WAIT,
                         "the Settings window")
                 .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).navCenter(NETWORK_PAGE)))
+                .then(SETTLE, () -> settings(ctx).showPage(SettingsSubject.SHARING))
                 .thenWaitUntil(() -> onNetworkPage(ctx), SCREEN_WAIT, "the Network page with its sharing controls")
                 .thenScreenshot(2, "network-page")
                 .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).shareFieldCenter()))
@@ -91,11 +93,16 @@ public final class SettingsSharingClientTests {
                     ctx.assertTrue(shares.size() == 1 && !shares.get(0).writable(),
                             "the machine keeps the share read-only; got " + shares);
                 })
-                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).remoteRefusedCenter()))
-                .thenWaitUntil(() -> !settings(ctx).remoteAllowedShown(), SCREEN_WAIT, "programs from other computers to be refused")
+                .then(SETTLE, () -> settings(ctx).showPage(NETWORK_PAGE))
+                .thenWaitUntil(() -> settings(ctx).remoteCenter()[0] > 0, SCREEN_WAIT, "the switch of remote programs")
+                .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).remoteCenter()))
+                .thenWaitUntil(() -> !settings(ctx).remoteAllowedShown(), SCREEN_WAIT,
+                        "programs from other computers to be refused")
                 .thenServer(0, level -> ctx.assertTrue(!computerAt(ctx, level).console().settings().remoteAllowed(),
                         "the machine says no to remote programs"))
                 .thenScreenshot(2, "refused")
+                .then(SETTLE, () -> settings(ctx).showPage(SettingsSubject.SHARING))
+                .thenWaitUntil(() -> settings(ctx).shareRowRemoveCenter(0)[0] > 0, SCREEN_WAIT, "the shares again")
                 .then(SETTLE, () -> ctx.clickDesktop(settings(ctx).shareRowRemoveCenter(0)))
                 .thenWaitUntil(() -> settings(ctx).sharesShown().isEmpty(), SCREEN_WAIT, "the share to be removed")
                 .thenScreenshot(2, "removed");

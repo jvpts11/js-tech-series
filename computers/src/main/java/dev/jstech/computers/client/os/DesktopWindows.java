@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.WorkspaceSet;
+import dev.jstech.core.api.client.ISkin;
+import dev.jstech.core.client.gui.component.Popup;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.motion.Motion;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.text.GameText;
@@ -42,6 +46,7 @@ final class DesktopWindows {
      * none of them has the focus, so none takes the keyboard or wears the focused look.
      */
     private boolean onDesktop;
+    private long raised;
 
     DesktopWindows(final DesktopState desktop) {
         this.desktop = desktop;
@@ -122,6 +127,16 @@ final class DesktopWindows {
         return out;
     }
 
+    /** The same, without the dialogs up over them: a panel has a program's windows on it, and no dialog of theirs. */
+    List<DesktopWindow> tasks(final String key) {
+        return group(key).stream().filter(w -> !w.dialog()).toList();
+    }
+
+    /** How many times a window was brought to the front, so who asked for something knows whether one was. */
+    long raised() {
+        return raised;
+    }
+
     /** The dialog up over {@code w}, or null: while there is one, {@code w} takes nothing itself. */
     @Nullable
     DesktopWindow dialogOf(final DesktopWindow w) {
@@ -151,6 +166,26 @@ final class DesktopWindows {
      * is looking.
      */
     void open(final String key, final IDesktopApp app) {
+        final DesktopWindow opened = placed(key, app);
+        opened.move(desktop.motion().start(MotionKinds.WINDOW_OPEN));
+        windows.add(opened);
+        keepTheirPlace(opened);
+        onDesktop = false;
+        raised++;
+        this.opened.merge(key, 1, Integer::sum);
+        // A copy's window is the system telling of a copy, not a program being loaded.
+        if (!CopyWindows.KEY.equals(key)) {
+            desktop.programStarting(key);
+        }
+    }
+
+    /** Stands {@code app} where it would open, with nothing of a program being opened, as a monitor's face shows it. */
+    void stand(final String key, final IDesktopApp app) {
+        windows.add(placed(key, app));
+    }
+
+    /* A window for {@code app} where one opens. */
+    private DesktopWindow placed(final String key, final IDesktopApp app) {
         final DesktopViewport view = desktop.view();
         final int top = view.workAreaTop();
         final int workH = view.workAreaBottom() - top;
@@ -161,11 +196,16 @@ final class DesktopWindows {
         // A window that draws its own frame keeps its own size, which may be more than was clamped.
         final int shownW = app.drawsOwnFrame() ? app.defaultWidth() : w;
         final int shownH = app.drawsOwnFrame() ? app.defaultHeight() : h;
-        final int x = Math.max(0,
-                Math.min(Math.max(48, (view.width() - w) / 2 + windows.size() * 12), view.width() - shownW));
+        // Under CTWM a window that fits beside the Icon Manager opens there, and leaves it in sight.
+        final int manager = desktop.panelStyle() == PanelStyle.CTWM ? CtwmShell.MANAGER_W + 8 : 0;
+        final int right = view.width() - (shownW <= view.width() - manager ? manager : 0);
+        final int x = Math.max(0, Math.min(Math.max(48, (right - w) / 2 + windows.size() * 12), right - shownW));
         final int y = Math.max(top, Math.min(Math.max(top + 6, top + (workH - h) / 2 + windows.size() * 12),
                 view.workAreaBottom() - shownH));
+        // Told what it is drawn in first, for what it keeps on its title bar goes by that.
+        app.applySkin(desktop.prefs().skin());
         final DesktopWindow opened = new DesktopWindow(app, key, x, y, w, h);
+        opened.titled(desktop.prefs().skin());
         /*
          * A program whose least size is more than the work area opens maximised, filling it, rather than at its least
          * size with its buttons under the taskbar; restored, it goes back to the size it would have had.
@@ -174,14 +214,7 @@ final class DesktopWindows {
             opened.toggleMaximize();
         }
         opened.setWorkspaces(WorkspaceSet.only(shown));
-        opened.move(desktop.motion().start(MotionKinds.WINDOW_OPEN));
-        windows.add(opened);
-        onDesktop = false;
-        this.opened.merge(key, 1, Integer::sum);
-        // A copy's window is the system telling of a copy, not a program being loaded.
-        if (!CopyWindows.KEY.equals(key)) {
-            desktop.programStarting(key);
-        }
+        return opened;
     }
 
     /** How many windows the program under {@code key} has opened since the desktop came up. */
@@ -197,30 +230,81 @@ final class DesktopWindows {
     void openDialog(final IDesktopApp ownerApp, final IDesktopApp dialog) {
         DesktopWindow ownerWin = null;
         for (final DesktopWindow w : windows) {
-            if (w.app() == ownerApp) {
+            if (w.app() == ownerApp || w.app() instanceof FramedApp framed && framed.inner() == ownerApp) {
                 ownerWin = w;
             } else if (w.app() == dialog) {
                 focus(w);
                 return;
             }
         }
-        if (ownerWin == null) {
-            return;
+        if (ownerWin != null) {
+            openOver(ownerWin, dialog);
         }
+    }
+
+    /**
+     * Gives a dialog a program drew over itself a window of its own in front of that program's; one of the desktop's
+     * own, a question or an error, has no {@code asker} and stands in the middle of the work area.
+     */
+    void showPopup(@Nullable final DesktopWindow asker, final Popup popup, final UiContext drawn) {
+        for (final DesktopWindow w : windows) {
+            if (w.app() instanceof PopupWindowApp shown && shown.popup() == popup) {
+                return;
+            }
+        }
+        closing.removeIf(w -> w.app() instanceof PopupWindowApp shown && shown.popup() == popup);
+        final ISkin look = drawn.skin() == desktop.prefs().skin() ? null : drawn.skin();
+        openOver(asker, new PopupWindowApp(popup, asker, look));
+    }
+
+    /** Puts away the windows of the dialogs answered since, and gives the ones that came to hold more their room. */
+    void settlePopups() {
+        for (final DesktopWindow w : List.copyOf(windows)) {
+            if (!(w.app() instanceof PopupWindowApp shown)) {
+                continue;
+            }
+            if (!shown.popup().isOpen()) {
+                close(w);
+            } else if (shown.outgrown()) {
+                final DesktopViewport view = desktop.view();
+                w.resizeTo(shown.defaultWidth(), shown.defaultHeight(), view.width(), view.workAreaBottom());
+            }
+        }
+    }
+
+    /** The window a dialog drawn by its program, or by the desktop, has; null while it has none. */
+    @Nullable
+    DesktopWindow windowOf(final Popup popup) {
+        for (final DesktopWindow w : windows) {
+            if (w.app() instanceof PopupWindowApp shown && shown.popup() == popup) {
+                return w;
+            }
+        }
+        return null;
+    }
+
+    private void openOver(@Nullable final DesktopWindow ownerWin, final IDesktopApp dialog) {
         final DesktopViewport view = desktop.view();
         final int top = view.workAreaTop();
         final int w = Math.max(dialog.minWidth(), Math.min(dialog.defaultWidth(), view.width() - 8));
         final int h = Math.max(dialog.minHeight(), Math.min(dialog.defaultHeight(), view.workAreaBottom() - top - 8));
-        final int x = Math.max(0, Math.min(ownerWin.x() + (ownerWin.width() - w) / 2, view.width() - w));
-        final int y = Math.max(top, Math.min(ownerWin.y() + DesktopWindow.TITLE_H + 6, view.workAreaBottom() - h));
+        final int middle = ownerWin == null ? view.width() / 2 : ownerWin.x() + ownerWin.width() / 2;
+        final int under = ownerWin == null ? top + (view.workAreaBottom() - top - h) / 2
+                : ownerWin.y() + ownerWin.titleHeight() + 6;
+        final int x = Math.max(0, Math.min(middle - w / 2, view.width() - w));
+        final int y = Math.max(top, Math.min(under, view.workAreaBottom() - h));
         dialog.applySkin(desktop.prefs().skin());
-        final DesktopWindow made = new DesktopWindow(dialog, ownerWin.appKey(), x, y, w, h);
-        made.setOwner(ownerWin);
-        made.setWorkspaces(ownerWin.workspaces());
+        final DesktopWindow made = new DesktopWindow(dialog, ownerWin == null ? "" : ownerWin.appKey(), x, y, w, h);
+        made.titled(desktop.prefs().skin());
+        made.asDialog(ownerWin);
+        made.setWorkspaces(ownerWin == null ? WorkspaceSet.EVERY : ownerWin.workspaces());
         made.move(desktop.motion().start(MotionKinds.DIALOG_OPEN));
-        ownerWin.setMinimized(false);
-        bringToFront(ownerWin);
+        if (ownerWin != null) {
+            ownerWin.setMinimized(false);
+            bringToFront(ownerWin);
+        }
         windows.add(made);
+        onDesktop = false;
     }
 
     /** Puts {@code w} in front, and its dialogs in front of it, in the order they were opened. */
@@ -230,6 +314,7 @@ final class DesktopWindows {
         }
         windows.add(w);
         onDesktop = false;
+        raised++;
         final List<DesktopWindow> dialogs = new ArrayList<>();
         for (final DesktopWindow other : windows) {
             if (other.owner() == w) {
@@ -238,6 +323,56 @@ final class DesktopWindows {
         }
         for (final DesktopWindow dialog : dialogs) {
             bringToFront(dialog);
+        }
+        keepTheirPlace(w);
+    }
+
+    /* The windows kept on top go back over {@code raised}, unless it is one of them or a question one asks. */
+    private void keepTheirPlace(final DesktopWindow raised) {
+        final DesktopWindow root = raised.owner() == null ? raised : raised.owner();
+        if (root.onTop()) {
+            return;
+        }
+        final List<DesktopWindow> kept = new ArrayList<>();
+        for (final DesktopWindow other : windows) {
+            if (other.onTop() || other.owner() != null && other.owner().onTop()) {
+                kept.add(other);
+            }
+        }
+        windows.removeAll(kept);
+        windows.addAll(kept);
+    }
+
+    /**
+     * Stands the windows of {@code order}, back to front, over one another as they are there, each with its dialogs
+     * still in front of it; the others keep the places they had among them, and whoever has the focus of none keeps
+     * none.
+     */
+    void restack(final List<DesktopWindow> order) {
+        final Deque<DesktopWindow> next = new ArrayDeque<>(order);
+        final List<DesktopWindow> stacked = new ArrayList<>(windows.size());
+        for (final DesktopWindow w : windows) {
+            if (w.owner() == null) {
+                stacked.add(order.contains(w) ? next.removeFirst() : w);
+            }
+        }
+        for (final DesktopWindow dialog : windows) {
+            if (dialog.owner() != null) {
+                stacked.add(stacked.indexOf(dialog.owner()) + 1, dialog);
+            }
+        }
+        windows.clear();
+        windows.addAll(stacked);
+    }
+
+    /** Brings the window seen at that point of the desktop to the front, for a press its scroll bar took. */
+    void raiseAt(final double x, final double y) {
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            final DesktopWindow w = windows.get(i);
+            if (!away(w) && x >= w.x() && x < w.x() + w.width() && y >= w.y() && y < w.y() + w.height()) {
+                bringToFront(w);
+                return;
+            }
         }
     }
 
@@ -370,6 +505,9 @@ final class DesktopWindows {
         if (!windows.remove(w)) {
             return;
         }
+        if (w.app() instanceof PopupWindowApp shown) {
+            shown.leave();
+        }
         // A window that has not been drawn yet has nothing on the glass to watch go.
         final Motion going = w.drawn() && !away(w) ? desktop.motion().start(MotionKinds.WINDOW_CLOSE)
                 : Motion.FINISHED;
@@ -413,6 +551,17 @@ final class DesktopWindows {
         }
     }
 
+    /** The window running {@code app}, or null when none is. */
+    @Nullable
+    DesktopWindow windowOf(final IDesktopApp app) {
+        for (final DesktopWindow w : windows) {
+            if (w.app() == app) {
+                return w;
+            }
+        }
+        return null;
+    }
+
     /** Ends the window running {@code app}, when there is one. */
     void closeOf(final IDesktopApp app) {
         for (final DesktopWindow w : new ArrayList<>(windows)) {
@@ -420,6 +569,16 @@ final class DesktopWindows {
                 close(w);
             }
         }
+    }
+
+    /** Has {@code w} fill the left half of the room the panels leave the windows, or the right one. */
+    void half(final DesktopWindow w, final boolean atLeft) {
+        final DesktopViewport view = desktop.view();
+        final int top = view.workAreaTop();
+        final int left = view.workAreaLeft();
+        final int wide = (view.width() - left) / 2;
+        w.snapTo(atLeft ? left : left + wide, top, atLeft ? wide : view.width() - left - wide,
+                view.workAreaBottom() - top);
     }
 
     /** Puts every window away, which is what Show desktop on the panel's menu does. */

@@ -8,9 +8,9 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.gui.SettingsSubject;
 import dev.jstech.computers.gui.TaskbarGroups;
 import dev.jstech.computers.gui.layout.TransitionPanelLayout;
-import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
@@ -46,6 +46,8 @@ import org.jetbrains.annotations.Nullable;
 final class TransitionPanels {
 
     private final DesktopState desktop;
+    /** The one panel of Sun's Java Desktop, the GNOME 2 of Solarix. */
+    private final JavaDesktopPanel java;
 
     private static final Palette<Kde4> KDE4 = Palettes.declare(JsComputers.MODID, "panel/kde4", new Kde4(
             0xC8FFFFFF, 0xDCE2EAF2, 0xF2FFFFFF, 0xFF9FD0FF, 0xFF16427E, 0xFF2A6FC9, 0xFFFFFFFF,
@@ -68,15 +70,10 @@ final class TransitionPanels {
     private static final Map<String, TextKey> PURPOSE = purposes();
     /** The programs GNOME 2 keeps elsewhere than its Applications menu: the places and the preferences. */
     private static final Set<String> NOT_APPLICATIONS = Set.of("files", "this_pc", "network", "trash", "settings");
-    /* The families whose GNOME 2 is Sun's Java desktop, its first menu Launch under the house's sun. */
-    private static final Set<Platform> SUN_MENU = Set.of(Platform.SOLARIX);
-    private static final String[] SUN = {"...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "...#..."};
-    /** The orange of Sun's mark on its Launch button. */
-    private static final Palette<SunColours> SUN_COLOURS = Palettes.declare(JsComputers.MODID, "panel/gnome2_sun",
-            new SunColours(0xFFC05000));
 
     TransitionPanels(final DesktopState desktop) {
         this.desktop = desktop;
+        this.java = new JavaDesktopPanel(desktop, this);
     }
 
     /** Whether a desktop-local point is on KDE 4's round launcher; GNOME 2 has none on its foot. */
@@ -148,6 +145,11 @@ final class TransitionPanels {
         renderGnome2Foot(g, tbY, sw, sh, lmx, lmy);
     }
 
+    /** The one panel of Sun's Java Desktop. */
+    void renderJava(final GuiGraphics g, final int tbY, final int sw, final int sh, final int lmx, final int lmy) {
+        java.render(g, tbY, sw, sh, lmx, lmy);
+    }
+
     /**
      * A click on these panels or on KDE 4's desktop parts, and true when it was theirs: the pager, the cashew,
      * GNOME 2's menus, launchers, notification area and way out, the show-desktop button, the switcher and the trash.
@@ -165,7 +167,7 @@ final class TransitionPanels {
             }
             return my >= tbY && clickGnome2Foot(mx, button, sw);
         }
-        return false;
+        return desktop.javaDesktop() && java.click(mx, my, button, tbY);
     }
 
     /** Whether a desktop-local point is on KDE 4's cashew, which must take its click before the windows do. */
@@ -185,8 +187,16 @@ final class TransitionPanels {
             return new int[] {TransitionPanelLayout.pagerCellX(index) + TransitionPanelLayout.PAGER_CELL_W / 2,
                     tbY + TransitionPanelLayout.pagerCellY(index) + TransitionPanelLayout.PAGER_CELL_H / 2};
         }
+        if (desktop.javaDesktop()) {
+            return java.workspacePoint(index);
+        }
         return new int[] {TransitionPanelLayout.switcherCellX(sw, index) + TransitionPanelLayout.SWITCHER_CELL_W / 2,
                 tbY + TransitionPanelLayout.BAR_H / 2};
+    }
+
+    /** The desktop-local middle of the Java Desktop's Launch. */
+    int[] launchPoint() {
+        return java.launchPoint();
     }
 
     /** The desktop-local middle of GNOME 2's menu {@code index}: Applications, Places, System. */
@@ -215,15 +225,25 @@ final class TransitionPanels {
 
     /** The left edge and the right end of the task buttons on these panels. */
     int tasksLeft() {
+        if (desktop.javaDesktop()) {
+            return java.tasksLeft();
+        }
         return desktop.kde4() ? TransitionPanelLayout.KDE4_TASKS_X : TransitionPanelLayout.GNOME2_TASKS_X;
     }
 
     int tasksRight(final int sw) {
+        if (desktop.javaDesktop()) {
+            return java.tasksRight(sw);
+        }
         return desktop.kde4() ? desktop.tray().taskStripRight(sw) : TransitionPanelLayout.gnome2TasksRight(sw);
     }
 
-    /** Opens GNOME 2's Applications menu, as the keyboard's own key for the programs does. */
+    /** Opens GNOME 2's Applications menu, or the Java Desktop's Launch, as the keyboard's key for the programs does. */
     void openApplications() {
+        if (desktop.javaDesktop()) {
+            java.openLaunch();
+            return;
+        }
         openMenu(applicationsMenu(), gnome2Menus()[0][0]);
     }
 
@@ -336,18 +356,14 @@ final class TransitionPanels {
         g.fillGradient(0, 0, sw, h, c.barTop(), c.barBottom());
         g.fill(0, h - 1, sw, h, c.rule());
         final int[][] menus = gnome2Menus();
-        final boolean sun = SUN_MENU.contains(desktop.platform());
-        final TextKey[] names = {firstMenu(), TransitionTexts.PLACES, TransitionTexts.SYSTEM};
+        final TextKey[] names = {DesktopTexts.APPLICATIONS, TransitionTexts.PLACES, TransitionTexts.SYSTEM};
         for (int i = 0; i < menus.length; i++) {
             final boolean lit = lmy < h && lmx >= menus[i][0] && lmx < menus[i][0] + menus[i][1];
             if (lit) {
                 g.fillGradient(menus[i][0], 2, menus[i][0] + menus[i][1], h - 2, c.menuTop(), c.menuBottom());
             }
             int tx = menus[i][0] + TransitionPanelLayout.MENU_PAD;
-            if (i == 0 && sun) {
-                sunMark(g, tx, 5, lit ? c.menuInk() : SUN_COLOURS.get().mark());
-                tx += TransitionPanelLayout.FOOT + 4;
-            } else if (i == 0) {
+            if (i == 0) {
                 foot(g, tx, 6, lit ? c.menuInk() : c.foot());
                 tx += TransitionPanelLayout.FOOT + 4;
             }
@@ -450,8 +466,8 @@ final class TransitionPanels {
     }
 
     /** The windows on workspace {@code index} drawn small in a cell of the pager or the switcher. */
-    private void drawWindowsIn(final GuiGraphics g, final int index, final int x, final int y, final int w,
-                               final int h, final int colour) {
+    void drawWindowsIn(final GuiGraphics g, final int index, final int x, final int y, final int w, final int h,
+                       final int colour) {
         final int vw = Math.max(1, desktop.view().width());
         final int vh = Math.max(1, desktop.view().height());
         for (final DesktopWindow window : desktop.wm().all()) {
@@ -488,24 +504,8 @@ final class TransitionPanels {
         g.fill(x + POWER / 2 - 1, y, x + POWER / 2 + 1, y + 5, colour);
     }
 
-    /* GNOME's first menu, or Launch with Sun's mark on Solarix's Java desktop. */
-    private TextKey firstMenu() {
-        return SUN_MENU.contains(desktop.platform()) ? TransitionTexts.LAUNCH : DesktopTexts.APPLICATIONS;
-    }
-
-    /** Sun's sun: its disc and eight rays, as the house's Launch button wore it. */
-    private static void sunMark(final GuiGraphics g, final int x, final int y, final int colour) {
-        for (int row = 0; row < SUN.length; row++) {
-            for (int col = 0; col < SUN[row].length(); col++) {
-                if (SUN[row].charAt(col) == '#') {
-                    g.fill(x + col * 2, y + row * 2, x + col * 2 + 2, y + row * 2 + 2, colour);
-                }
-            }
-        }
-    }
-
     private int[][] gnome2Menus() {
-        return TransitionPanelLayout.menus(desktop.textFont().width(GameText.resolve(firstMenu())),
+        return TransitionPanelLayout.menus(desktop.textFont().width(GameText.resolve(DesktopTexts.APPLICATIONS)),
                 desktop.textFont().width(GameText.resolve(TransitionTexts.PLACES)),
                 desktop.textFont().width(GameText.resolve(TransitionTexts.SYSTEM)));
     }
@@ -540,8 +540,9 @@ final class TransitionPanels {
         return out;
     }
 
+    /** The launcher of the program whose id has that path, or null when this machine has not got it. */
     @Nullable
-    private Launcher launcher(final String programPath) {
+    Launcher launcher(final String programPath) {
         for (final Launcher l : desktop.launcherList()) {
             if (l.programId().getPath().equals(programPath)) {
                 return l;
@@ -557,7 +558,7 @@ final class TransitionPanels {
     }
 
     /** Applications: a submenu for each purpose this machine has a program for, in the order GNOME listed them. */
-    private List<ContextMenu.Item> applicationsMenu() {
+    List<ContextMenu.Item> applicationsMenu() {
         final Map<TextKey, List<ContextMenu.Item>> by = new LinkedHashMap<>();
         for (final TextKey purpose : List.of(TransitionTexts.ACCESSORIES, TransitionTexts.GAMES,
                 TransitionTexts.GRAPHICS, TransitionTexts.INTERNET, TransitionTexts.PROGRAMMING,
@@ -582,7 +583,7 @@ final class TransitionPanels {
     }
 
     /** Places: the home folder, the desktop's folder, the computer and the network. */
-    private List<ContextMenu.Item> placesMenu() {
+    List<ContextMenu.Item> placesMenu() {
         final List<ContextMenu.Item> out = new ArrayList<>();
         final Launcher files = launcher("files");
         if (files != null) {
@@ -596,12 +597,12 @@ final class TransitionPanels {
     }
 
     /** System: the preferences by page, the administration tools, and the way out. */
-    private List<ContextMenu.Item> systemMenu() {
+    List<ContextMenu.Item> systemMenu() {
         final List<ContextMenu.Item> preferences = List.of(
                 page(SettingsTexts.PERSONALIZE, SettingsApp.PAGE_PERSONALIZE),
                 page(SettingsTexts.DISPLAY, SettingsApp.PAGE_DISPLAY),
                 page(SettingsTexts.SOUND, SettingsApp.PAGE_SOUND),
-                page(SettingsTexts.NETWORK, 2));
+                page(SettingsTexts.NETWORK, SettingsApp.PAGE_NETWORK));
         final List<ContextMenu.Item> administration = new ArrayList<>();
         addLauncher(administration, "device_manager");
         addLauncher(administration, "task_manager");
@@ -616,7 +617,7 @@ final class TransitionPanels {
         return out;
     }
 
-    private ContextMenu.Item page(final TextKey name, final int page) {
+    private ContextMenu.Item page(final TextKey name, final SettingsSubject page) {
         return item(name, () -> desktop.opener().openSettingsPage(page));
     }
 
@@ -656,7 +657,8 @@ final class TransitionPanels {
             out.put(id, TransitionTexts.INTERNET);
         }
         for (final String id : List.of("virtual_studio", "virtual_studio_code", "sigma", "sigma_program", "emacs",
-                "vim", "knot", "workshop", "iqlengine", "isms", "nextgre_studio", "prophet_console")) {
+                "vim", "knot", "workshop", "iqlengine", "isms", "nextgre_studio", "youriql_workbench",
+                "prophet_console", "visual_paradox")) {
             out.put(id, TransitionTexts.PROGRAMMING);
         }
         out.put("soundfoundry", TransitionTexts.SOUND_AND_VIDEO);
@@ -683,9 +685,5 @@ final class TransitionPanels {
     private record Gnome2(int barTop, int barBottom, int rule, int menuTop, int menuBottom, int ink, int menuInk,
                           int foot, int listTop, int listBottom, int pressedTop, int pressedBottom, int listRim,
                           int switcherRim, int switcherCell, int switcherOn, int dim) {
-    }
-
-    /** The colour of Sun's mark, as its palette names it. */
-    private record SunColours(int mark) {
     }
 }

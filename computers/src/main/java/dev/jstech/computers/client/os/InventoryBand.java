@@ -65,8 +65,8 @@ final class InventoryBand {
          */
         final int inset = DesktopWindow.CONTENT_INSET;
         final int contentWidth = w.width() - 2 * inset;
-        final int contentHeight = w.height() - DesktopWindow.TITLE_H - 2 * inset;
-        final int contentTop = w.y() + DesktopWindow.TITLE_H + inset;
+        final int contentHeight = w.height() - w.titleHeight() - 2 * inset;
+        final int contentTop = w.y() + w.titleHeight() + inset;
         final int originX = w.x() + inset + app.invCellContentX(0, contentWidth, contentHeight);
         final int originY = contentTop + app.invCellContentY(0, contentWidth, contentHeight);
         /*

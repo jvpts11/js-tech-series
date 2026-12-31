@@ -75,9 +75,11 @@ Table: Onde cada máquina recebe o cabo de dados
 | Mainframe | Qualquer face dos blocos dele | Backbone |
 | Rack de Servidores | A parte de trás | Backbone |
 | Computador Pessoal | A parte de trás | Acesso |
-| Computador de Crafting | A parte de trás para a linha de acesso, qualquer face para a de crafting | Acesso e crafting |
+| Computador de Crafting | A parte de trás | Acesso e crafting |
 | Computador de Gerenciamento de Cluster | A parte de trás | Acesso e backbone |
-| Computador Gateway WAN | Qualquer face dos blocos dele para o backbone, as quatro portas de trás para a longa distância | Backbone e longa distância |
+| Computador Gateway WAN | Qualquer face dos blocos dele | Backbone e longa distância |
+
+Dois deles separam as linhas por face. O Computador de Crafting aceita a linha de crafting em qualquer face, e o Computador Gateway WAN só aceita a de longa distância nas quatro portas de trás.
 
 É por isso que um computador pequeno nunca se liga direto no Mainframe: ele vai até um roteador, e o roteador vai até o backbone. Lembre também que uma máquina aceita os cabos da era dela e das mais antigas, nunca os de uma era mais nova.
 

@@ -42,6 +42,27 @@ class SnakeGameTest {
     }
 
     @Test
+    void read_goesOnFromWhereTheGameWasWritten() {
+        assertTrue(walkToFood(game));
+        game.turn(Direction.UP);
+        final SnakeGame twin = SnakeGame.read(game.write()).orElseThrow();
+        assertEquals(game.write(), twin.write());
+        assertEquals(game.score(), twin.score());
+        game.step();
+        twin.step();
+        assertEquals(game.head(), twin.head(), "the turn asked for goes along");
+        assertEquals(game.length(), twin.length());
+    }
+
+    @Test
+    void read_refusesWhatNoGameWrote() {
+        assertTrue(SnakeGame.read("").isEmpty());
+        assertTrue(SnakeGame.read("120").isEmpty());
+        assertTrue(SnakeGame.read("1 UP UP PLAYING 3 10 5 5").isEmpty(), "a snake is not twice in one cell");
+        assertTrue(SnakeGame.read("1 UP UP PLAYING 3 10 9999").isEmpty());
+    }
+
+    @Test
     void newGame_isTheSameRunForTheSameSeed() {
         final SnakeGame twin = new SnakeGame(42L, true);
         assertEquals(game.food(), twin.food());

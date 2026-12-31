@@ -65,6 +65,7 @@ public class NotebookItem extends CabinetBlockItem {
                     (NotebookBlock) getBlock());
             machine.setLidOpen(!player.isShiftKeyDown());
             if (machine.lidOpen()) {
+                machine.wakeAtItsKeyboard();
                 MonitorBlock.sitDown(serverPlayer, level, machine, machine.hostAddress());
             }
         }

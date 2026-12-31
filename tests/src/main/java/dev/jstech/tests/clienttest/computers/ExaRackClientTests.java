@@ -11,6 +11,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.ExaModules;
 import dev.jstech.computers.block.ImmersionTankStructure;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
+import dev.jstech.computers.blockentity.ImmersionTankBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.client.ImmersionTankScreen;
 import dev.jstech.computers.client.ServerAssemblyScreen;
@@ -25,6 +26,7 @@ import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -50,6 +53,8 @@ public final class ExaRackClientTests {
     private static final BlockPos RACK = new BlockPos(2, 2, 20);
     private static final int SETTLE = 6;
     private static final int SCREEN_WAIT = 60;
+    /** How far the player before the tank looks down into it. */
+    private static final float LOOK_INTO_THE_TANK = 18F;
     private static final int SERVER_ROW = 0;
     private static final int SWITCH_ROW = 2;
     private static final int POOL_ROW = 3;
@@ -81,6 +86,18 @@ public final class ExaRackClientTests {
                         "the tank's screen must open and stay")
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT);
+    }
+
+    /** The tank's oil stands as high as there is of it, its servers seen through it. */
+    @ClientTest(timeoutTicks = 900)
+    public static void immersionTank_showsHowHighItsOilStands(final ClientTestContext ctx) {
+        tank(ctx, ImmersionFluids.OIL_FLUID.get(), List.of(2_000, 4_000, 8_000), "oil");
+    }
+
+    /** The two-phase fluid boils off the chips of the servers that run, under its cold coil. */
+    @ClientTest(timeoutTicks = 900)
+    public static void immersionTank_boilsItsTwoPhaseFluid(final ClientTestContext ctx) {
+        tank(ctx, ImmersionFluids.TWO_PHASE_FLUID.get(), List.of(14_000), "two-phase");
     }
 
     @ClientTest(timeoutTicks = 600)
@@ -131,6 +148,52 @@ public final class ExaRackClientTests {
     }
 
     /* {@code block}, facing south at {@code relative}, raised whole as a player's placing raises it. */
+    /*
+     * A tank with five servers in it, switched on, seen from its front; {@code more} millibuckets of {@code fluid} go
+     * in at a time, and the tank is looked at after each.
+     */
+    private static void tank(final ClientTestContext ctx, final Fluid fluid, final List<Integer> more,
+                             final String label) {
+        ctx.thenGive(0).thenServer(0, level -> {
+            final BlockPos origin = raise(ctx, level, ComputingModule.IMMERSION_TANK.get(), TANK);
+            final ImmersionTankBlockEntity tank = tankAt(ctx, level);
+            for (final int seat : new int[] {0, 1, 3, 4, 6}) {
+                tank.getServers().setStackInSlot(seat, ServerStacks.defaultServer());
+                if (!tank.bayPowerOn(seat)) {
+                    tank.toggleBayPower(seat);
+                }
+            }
+            final BlockPos eye = origin.south(2);
+            ctx.serverPlayer().teleportTo(level, eye.getX() + 0.5, eye.getY(), eye.getZ() + 1.2,
+                    Direction.NORTH.toYRot(), LOOK_INTO_THE_TANK);
+        });
+        int filled = 0;
+        for (final int amount : more) {
+            filled += amount;
+            final int expected = filled;
+            ctx.thenServer(SETTLE, level -> {
+                final IFluidHandler roof = level.getCapability(Capabilities.FluidHandler.BLOCK,
+                        ImmersionTankStructure.at(ctx.origin().offset(TANK), Direction.SOUTH, 0, 1, 0), Direction.UP);
+                if (roof == null || roof.fill(new FluidStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE)
+                        != amount) {
+                    throw new ClientTestFailure("the tank's roof did not take " + amount + " mB");
+                }
+            })
+                    .thenWaitUntil(() -> ctx.mc().level.getBlockEntity(ctx.origin().offset(TANK)) instanceof
+                                    ImmersionTankBlockEntity seen && seen.levelShown() >= 1
+                                    && Math.abs(seen.levelShown() - 25 * expected / 16_000) <= 4, SCREEN_WAIT,
+                            "the client to see how high the fluid stands")
+                    .thenScreenshot(SETTLE * 4, label + "-" + expected);
+        }
+    }
+
+    private static ImmersionTankBlockEntity tankAt(final ClientTestContext ctx, final ServerLevel level) {
+        if (level.getBlockEntity(ctx.origin().offset(TANK)) instanceof ImmersionTankBlockEntity tank) {
+            return tank;
+        }
+        throw new ClientTestFailure("no tank at " + TANK);
+    }
+
     private static BlockPos raise(final ClientTestContext ctx, final ServerLevel level, final Block block,
                                   final BlockPos relative) {
         final BlockPos origin = ctx.origin().offset(relative);

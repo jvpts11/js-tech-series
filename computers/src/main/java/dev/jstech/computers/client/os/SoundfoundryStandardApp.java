@@ -26,6 +26,7 @@ import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SoundfoundryState;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TextKeys;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.gui.logic.TextEditState;
@@ -66,8 +67,6 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
     private int picked = -1;
     private int pickedSection = SoundfoundryPagePayload.TRACKS;
     private boolean typing;
-    private boolean focused = true;
-    private int pressedControl = DesktopWindow.BUTTON_NONE;
     private int dragging = DRAG_NONE;
     private double dragValue;
     private long lookedAt;
@@ -141,58 +140,27 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return SoundfoundryStandardLayout.DEFAULT_W;
+        return DesktopWindow.windowWidthFor(SoundfoundryStandardLayout.DEFAULT_W);
     }
 
     @Override
     public int defaultHeight() {
-        return SoundfoundryStandardLayout.DEFAULT_H;
+        return DesktopWindow.windowHeightFor(SoundfoundryStandardLayout.DEFAULT_H);
     }
 
     @Override
     public int minWidth() {
-        return SoundfoundryStandardLayout.MIN_W;
+        return DesktopWindow.windowWidthFor(SoundfoundryStandardLayout.MIN_W);
     }
 
     @Override
     public int minHeight() {
-        return SoundfoundryStandardLayout.MIN_H;
+        return DesktopWindow.windowHeightFor(SoundfoundryStandardLayout.MIN_H);
     }
 
     @Override
-    public boolean drawsOwnFrame() {
+    public boolean fillsWindow() {
         return true;
-    }
-
-    @Override
-    public boolean ownFrameFills() {
-        return true;
-    }
-
-    @Override
-    public int frameControlAt(final int x, final int y) {
-        if (SoundfoundryStandardLayout.minimize(width).contains(x, y)) {
-            return DesktopWindow.BUTTON_MINIMIZE;
-        }
-        if (SoundfoundryStandardLayout.maximize(width).contains(x, y)) {
-            return DesktopWindow.BUTTON_MAXIMIZE;
-        }
-        if (SoundfoundryStandardLayout.close(width).contains(x, y)) {
-            return DesktopWindow.BUTTON_CLOSE;
-        }
-        return DesktopWindow.BUTTON_NONE;
-    }
-
-    @Override
-    public boolean frameDragAt(final int x, final int y) {
-        return SoundfoundryStandardLayout.titleBar(width).contains(x, y)
-                && frameControlAt(x, y) == DesktopWindow.BUTTON_NONE;
-    }
-
-    @Override
-    public void frameState(final boolean isFocused, final int pressed) {
-        this.focused = isFocused;
-        this.pressedControl = pressed;
     }
 
     @Override
@@ -206,13 +174,32 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
         browse();
     }
 
+    /** The page and what it is of, what is picked on it, and what is being typed to search for. */
     @Override
-    public String saveState() {
-        return STATE + page + ":" + scroll + ":" + arg;
+    public void shares(final SharedFields fields) {
+        fields.text("page", () -> page + ":" + arg, this::openTold)
+                .text("typed", query::edit, query::follow)
+                .number("scroll", () -> scroll, told -> scroll = Math.max(0, told))
+                .number("section", () -> pickedSection, told -> pickedSection = told)
+                .number("picked", () -> picked, told -> picked = told);
     }
 
+    /* Turns to the page somebody else turned to: its number, then what it is of. */
+    private void openTold(final String told) {
+        final int colon = told.indexOf(':');
+        try {
+            final int number = Integer.parseInt(told.substring(0, Math.max(0, colon)));
+            open(number == VINYL_PAGE ? VINYL_PAGE : Math.clamp(number, SoundfoundryPagePayload.HOME,
+                    SoundfoundryPagePayload.CATALOG), told.substring(colon + 1));
+        } catch (final NumberFormatException unreadable) {
+            // Not a page a window wrote: the one shown stays.
+            return;
+        }
+    }
+
+    /** The page was kept in words of its own before the machine kept the rest with it. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         if (!state.startsWith(STATE)) {
             return;
         }
@@ -271,14 +258,12 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
                 : shown.page().sidebar();
         final SoundfoundryStandardSkin.Colours c = SoundfoundryStandardSkin.c();
         SoundfoundryStandardSkin.fill(g, x, y, w, h, c.base());
-        renderTitleBar(g, font, x, y, c);
         renderSidebar(g, font, x, y, sidebar, c);
         final Rect area = SoundfoundryStandardLayout.page(w, h);
         Draw.pushScissor(g, x + area.x(), y + area.y(), x + area.right(), y + area.bottom());
         renderPage(g, font, x + area.x(), y + area.y(), area.w(), area.h(), known, sidebar, state, c);
         Draw.popScissor(g);
         renderFoot(g, font, x, y + h - SoundfoundryStandardLayout.FOOT_H, state, c);
-        outline(g, x, y, w, h, c.frame());
         if (menu.isOpen()) {
             menu.render(g, new UiContext(skin, font, mx, my, partialTick));
         }
@@ -294,16 +279,12 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
         final double ly = my - lastY;
         final boolean wasTyping = typing;
         typing = false;
-        if (ly < SoundfoundryStandardLayout.TITLE_H) {
-            return;
-        }
         if (ly >= height - SoundfoundryStandardLayout.FOOT_H) {
             clickedFoot(lx, ly - (height - SoundfoundryStandardLayout.FOOT_H));
         } else if (lx < SoundfoundryStandardLayout.SIDE_W) {
             clickedSidebar(lx, ly, button);
         } else {
-            clickedPage(lx - SoundfoundryStandardLayout.SIDE_W, ly - SoundfoundryStandardLayout.TITLE_H, button,
-                    wasTyping);
+            clickedPage(lx - SoundfoundryStandardLayout.SIDE_W, ly, button, wasTyping);
         }
     }
 
@@ -427,24 +408,6 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
 
     /* ---------- drawing ---------- */
 
-    private void renderTitleBar(final GuiGraphics g, final Font font, final int x, final int y,
-                                final SoundfoundryStandardSkin.Colours c) {
-        final int w = width;
-        SoundfoundryStandardSkin.fill(g, x, y, w, SoundfoundryStandardLayout.TITLE_H, c.titleBar());
-        SoundfoundryStandardSkin.anvil(g, x + 6, y + 4, 0.75F, c.orange());
-        SoundfoundryStandardSkin.text(g, font, title(), x + 22, y + 5, focused ? c.ink() : c.inkDim(),
-                c.titleBar());
-        final int minus = pressedControl == DesktopWindow.BUTTON_MINIMIZE ? c.ink() : c.inkDim();
-        final int square = pressedControl == DesktopWindow.BUTTON_MAXIMIZE ? c.ink() : c.inkDim();
-        final int cross = pressedControl == DesktopWindow.BUTTON_CLOSE ? c.ink() : c.inkDim();
-        SoundfoundryStandardSkin.fill(g, x + w - 50, y + 9, 8, 1, minus);
-        outline(g, x + w - 32, y + 5, 7, 7, square);
-        for (int k = 0; k < 7; k++) {
-            SoundfoundryStandardSkin.fill(g, x + w - 14 + k, y + 5 + k, 1, 1, cross);
-            SoundfoundryStandardSkin.fill(g, x + w - 8 - k, y + 5 + k, 1, 1, cross);
-        }
-    }
-
     private void renderSidebar(final GuiGraphics g, final Font font, final int x, final int y,
                                final SoundfoundryPagePayload.Sidebar sidebar,
                                final SoundfoundryStandardSkin.Colours c) {
@@ -500,7 +463,7 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
             SoundfoundryStandardSkin.text(g, font, Texts.clip(font, server.name(), box.w() - 22),
                     x + box.x() + 16, y + box.y() + 6, c.ink(), c.box());
             SoundfoundryStandardSkin.text(g, font, Texts.clip(font, GameText.resolve(
-                            SoundfoundryStandardTexts.ONLINE.with(server.songs())), box.w() - 10),
+                            SoundfoundryStandardTexts.ONLINE.of(server.songs())), box.w() - 10),
                     x + box.x() + 6, y + box.y() + 20, c.inkDim(), c.box());
         } else {
             SoundfoundryStandardSkin.fill(g, x + box.x() + 6, y + box.y() + 8, 5, 5, c.offline());
@@ -651,7 +614,7 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
         SoundfoundryStandardSkin.big(g, font, Texts.clip(font, shownName(arg), room / 3), tx,
                 py + SoundfoundryStandardLayout.NAME_Y, 3, c.ink(), c.glowHome());
         final List<Row> rows = known == null ? List.of() : known.section(SoundfoundryPagePayload.TRACKS);
-        SoundfoundryStandardSkin.text(g, font, GameText.resolve(SoundfoundryStandardTexts.SONGS.with(rows.size())),
+        SoundfoundryStandardSkin.text(g, font, GameText.resolve(SoundfoundryStandardTexts.SONGS.of(rows.size())),
                 tx, py + SoundfoundryStandardLayout.META_Y, c.ink(), c.glowHome());
         renderHeadButtons(g, font, px, py, state, c, false);
         if (known != null && rows.isEmpty()) {
@@ -955,14 +918,6 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
         }
     }
 
-    private static void outline(final GuiGraphics g, final int x, final int y, final int w, final int h,
-                                final int colour) {
-        SoundfoundryStandardSkin.fill(g, x, y, w, 1, colour);
-        SoundfoundryStandardSkin.fill(g, x, y + h - 1, w, 1, colour);
-        SoundfoundryStandardSkin.fill(g, x, y, 1, h, colour);
-        SoundfoundryStandardSkin.fill(g, x + w - 1, y, 1, h, colour);
-    }
-
     /* ---------- clicks ---------- */
 
     private void clickedSidebar(final double lx, final double ly, final int button) {
@@ -1006,8 +961,8 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
         if (SoundfoundryStandardLayout.serverBox(height).contains(lx, ly) && sidebar.servers().size() > 1) {
             final List<ContextMenu.Item> items = new ArrayList<>();
             for (final SoundfoundryPagePayload.Server server : sidebar.servers()) {
-                items.add(new ContextMenu.Item(GameText.resolve(SoundfoundryStandardTexts.SERVER_CHOICE.with(
-                        server.name(), server.songs())), !server.id().equals(sidebar.chosen()),
+                items.add(new ContextMenu.Item(GameText.resolve(SoundfoundryStandardTexts.SERVER_CHOICE.of(
+                        server.songs(), server.name(), server.songs())), !server.id().equals(sidebar.chosen()),
                         () -> send(SoundfoundryActionPayload.PICK_SERVER, 0, 0L, List.of(server.id()), List.of())));
             }
             openMenu(items);
@@ -1256,23 +1211,7 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
     }
 
     private boolean edit(final int key, final int modifiers) {
-        final boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-            switch (key) {
-                case GLFW.GLFW_KEY_A -> query.selectAll();
-                case GLFW.GLFW_KEY_C -> Minecraft.getInstance().keyboardHandler.setClipboard(
-                        query.hasSelection() ? query.selectedText() : query.edit());
-                case GLFW.GLFW_KEY_V -> {
-                    for (final char c : Minecraft.getInstance().keyboardHandler.getClipboard().toCharArray()) {
-                        if (c >= ' ' && c != 127) {
-                            query.type(c);
-                        }
-                    }
-                }
-                default -> {
-                    // Nothing else is bound with Control here.
-                }
-            }
+        if (TextKeys.pressed(query, key, modifiers, true)) {
             return true;
         }
         switch (key) {
@@ -1282,12 +1221,6 @@ public final class SoundfoundryStandardApp implements IDesktopApp {
                 open(SoundfoundryPagePayload.SEARCH, query.value());
             }
             case GLFW.GLFW_KEY_ESCAPE -> typing = false;
-            case GLFW.GLFW_KEY_BACKSPACE -> query.backspace();
-            case GLFW.GLFW_KEY_DELETE -> query.delete();
-            case GLFW.GLFW_KEY_LEFT -> query.left(shift);
-            case GLFW.GLFW_KEY_RIGHT -> query.right(shift);
-            case GLFW.GLFW_KEY_HOME -> query.home(shift);
-            case GLFW.GLFW_KEY_END -> query.end(shift);
             default -> {
                 // The search eats every other key while it takes what is typed.
             }

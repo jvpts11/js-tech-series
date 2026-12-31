@@ -133,6 +133,7 @@ public final class ComputingCapabilities {
         offerEnergy(event, ComputingModule.CRAFTING_COMPUTER_BE.get());
         offerEnergy(event, ComputingModule.CLUSTER_MANAGEMENT_COMPUTER_BE.get());
         offerEnergy(event, ComputingModule.MAINFRAME_BE.get());
+        offerEnergy(event, ComputingModule.SUBFRAME_BE.get());
         offerEnergy(event, ComputingModule.WAN_GATEWAY_BE.get());
         offerEnergy(event, ComputingModule.MINING_COMPUTER_BE.get());
         offerHeat(event, ComputingModule.PERSONAL_COMPUTER_BE.get());
@@ -140,6 +141,7 @@ public final class ComputingCapabilities {
         offerHeat(event, ComputingModule.CRAFTING_COMPUTER_BE.get());
         offerHeat(event, ComputingModule.CLUSTER_MANAGEMENT_COMPUTER_BE.get());
         offerHeat(event, ComputingModule.MAINFRAME_BE.get());
+        offerHeat(event, ComputingModule.SUBFRAME_BE.get());
         offerHeat(event, ComputingModule.WAN_GATEWAY_BE.get());
         offerThroughParts(event, ComputingModule.MAINFRAME_PART_BE.get());
         offerThroughParts(event, ComputingModule.WAN_GATEWAY_PART_BE.get());

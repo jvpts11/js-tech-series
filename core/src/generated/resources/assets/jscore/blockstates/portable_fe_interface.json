@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=down,voltage=1": {
+      "model": "jscore:block/portable_interface/fe_down"
+    },
+    "facing=down,voltage=2": {
+      "model": "jscore:block/portable_interface/fe_down"
+    },
+    "facing=down,voltage=3": {
+      "model": "jscore:block/portable_interface/fe_down"
+    },
+    "facing=down,voltage=4": {
+      "model": "jscore:block/portable_interface/fe_down"
+    },
+    "facing=down,voltage=5": {
+      "model": "jscore:block/portable_interface/fe_down"
+    },
+    "facing=east,voltage=1": {
+      "model": "jscore:block/portable_interface/fe_east"
+    },
+    "facing=east,voltage=2": {
+      "model": "jscore:block/portable_interface/fe_east"
+    },
+    "facing=east,voltage=3": {
+      "model": "jscore:block/portable_interface/fe_east"
+    },
+    "facing=east,voltage=4": {
+      "model": "jscore:block/portable_interface/fe_east"
+    },
+    "facing=east,voltage=5": {
+      "model": "jscore:block/portable_interface/fe_east"
+    },
+    "facing=north,voltage=1": {
+      "model": "jscore:block/portable_interface/fe_north"
+    },
+    "facing=north,voltage=2": {
+      "model": "jscore:block/portable_interface/fe_north"
+    },
+    "facing=north,voltage=3": {
+      "model": "jscore:block/portable_interface/fe_north"
+    },
+    "facing=north,voltage=4": {
+      "model": "jscore:block/portable_interface/fe_north"
+    },
+    "facing=north,voltage=5": {
+      "model": "jscore:block/portable_interface/fe_north"
+    },
+    "facing=south,voltage=1": {
+      "model": "jscore:block/portable_interface/fe_south"
+    },
+    "facing=south,voltage=2": {
+      "model": "jscore:block/portable_interface/fe_south"
+    },
+    "facing=south,voltage=3": {
+      "model": "jscore:block/portable_interface/fe_south"
+    },
+    "facing=south,voltage=4": {
+      "model": "jscore:block/portable_interface/fe_south"
+    },
+    "facing=south,voltage=5": {
+      "model": "jscore:block/portable_interface/fe_south"
+    },
+    "facing=up,voltage=1": {
+      "model": "jscore:block/portable_interface/fe_up"
+    },
+    "facing=up,voltage=2": {
+      "model": "jscore:block/portable_interface/fe_up"
+    },
+    "facing=up,voltage=3": {
+      "model": "jscore:block/portable_interface/fe_up"
+    },
+    "facing=up,voltage=4": {
+      "model": "jscore:block/portable_interface/fe_up"
+    },
+    "facing=up,voltage=5": {
+      "model": "jscore:block/portable_interface/fe_up"
+    },
+    "facing=west,voltage=1": {
+      "model": "jscore:block/portable_interface/fe_west"
+    },
+    "facing=west,voltage=2": {
+      "model": "jscore:block/portable_interface/fe_west"
+    },
+    "facing=west,voltage=3": {
+      "model": "jscore:block/portable_interface/fe_west"
+    },
+    "facing=west,voltage=4": {
+      "model": "jscore:block/portable_interface/fe_west"
+    },
+    "facing=west,voltage=5": {
+      "model": "jscore:block/portable_interface/fe_west"
+    }
+  }
+}

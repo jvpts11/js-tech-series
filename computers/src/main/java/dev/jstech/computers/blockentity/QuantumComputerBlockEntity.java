@@ -119,6 +119,8 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
     private final ValueField<String> jobs = fields().value("Jobs", Codec.STRING, "").toClient();
     private final BoolField linked = fields().flag("Linked", false).toClient();
     private final IntField watts = fields().integer("Watts", 0).toClient();
+    /* The id of what cost it its calibration, kept until it is calibrated again; 0 for nothing. */
+    private final IntField lostTo = fields().integer("LostTo", 0).save().toClient();
     private final DerivedInt coldShown = fields().derived("Cold",
             () -> (int) Math.floor(cryostat.cold() * WHOLE)).toMenu();
     private final DerivedInt calibratedShown = fields().derived("Calibrated",
@@ -323,6 +325,7 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
     /** The CALIBRATE switch: its processor's calibration started over. */
     public void recalibrate() {
         cryostat.recalibrate();
+        lostTo.set(0);
         setChanged();
     }
 
@@ -406,6 +409,11 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
     /** What it draws, in watts. */
     public int wattsShown() {
         return watts.get();
+    }
+
+    /** What cost it the calibration it is short of, or off when nothing did. */
+    public QuantumStatus lostTo() {
+        return QuantumStatus.byId(lostTo.get());
     }
 
     /** How far down it is, in thousandths, as its console last read it. */
@@ -507,9 +515,16 @@ public class QuantumComputerBlockEntity extends MachineBlockEntity implements IN
         final boolean mixed = heldMixture() >= MIXTURE;
         running = fed && mixed && water(drawn);
         unfed = false;
-        final double before = cryostat.cold() + cryostat.calibrated();
+        final double calibrated = cryostat.calibrated();
+        final double before = cryostat.cold() + calibrated;
         cryostat.second(running);
         final QuantumStatus status = statusNow(fed, mixed);
+        if (calibrated > 0.0 && cryostat.calibrated() <= 0.0) {
+            lostTo.set(status.lacking() ? status.id() : 0);
+        }
+        if (status == QuantumStatus.ONLINE) {
+            lostTo.set(0);
+        }
         if (status == QuantumStatus.ONLINE && shown() != QuantumStatus.ONLINE) {
             JscEvents.awardOperator(this, JscEvents.QUANTUM_READY);
         }

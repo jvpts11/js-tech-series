@@ -54,7 +54,7 @@ Table: The tapes
 | LTO-9 Tape | Advanced | 73,728 items, 18 TB |
 | LTO-10 Tape | Exa | 122,880 items, 30 TB |
 
-On a tape, an item weighs what it weighs on a disk of the tape's era. A library holds ten tapes, only those of its own era, and serves the network of the servers in its rack.
+On a tape, an item weighs what it weighs on a disk of the tape's era. A library holds ten tapes, only those of its own era, and serves the network of the servers in its rack. It works off the rack's own cable, so it goes on working with those servers switched off.
 
 To set a library up, mount it in a rack of the network as you mount a server: hold it and click the front of the cabinet. Then click the cabinet with an empty hand to open the rack screen, and put the tapes in the library's slots ([](jsc:rack_equipment)).
 

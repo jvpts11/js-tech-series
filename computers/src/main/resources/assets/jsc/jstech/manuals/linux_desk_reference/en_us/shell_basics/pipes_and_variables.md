@@ -22,7 +22,9 @@ Table: Operators
 | `>` | Writes the answer to a file, and replaces what the file held. |
 | `>>` | Adds the answer to the end of a file. |
 | `<` | Reads a file as the input of the command. |
-| `&` | Runs the command in the background, as the last word of the line. |
+| `&` | Runs the command before it in the background. |
+
+There are signs that go between whole commands too, to run one after another, and an arrow for what a command complains of ([](jsc:command_lines)).
 
 The file name may stick to the arrow, as in >notes.txt, or follow it as its own word, as in > notes.txt. In a line with pipes, only the first command can read from a file and only the last can write to one. An operator in quotes is plain text, so echo "a > b" prints it as it is.
 
@@ -38,7 +40,7 @@ Some commands take the whole terminal, so they cannot be piped or redirected: th
 
 ## Background jobs
 
-Put an ampersand as the last word of a line, apart from the word before it, and the command runs in the background. The shell answers with the job's number, such as [1], and gives you the prompt back at once.
+Put an ampersand after a command, apart from the word before it, and the command runs in the background. The shell answers with the job's number, such as [1], and gives you the prompt back at once.
 
 What a background job prints is not shown, so send it to a file when you want to read it: ls -l > list.txt &. A question it asks is answered with its default. Type jobs to see the lines still waiting for their turn ([](jsc:processes_and_jobs)).
 
@@ -68,8 +70,11 @@ Table: Names the machine answers
 | --- | --- |
 | `HOSTNAME` | The computer's hostname. |
 | `USER` | The login name, which is always player. |
+| `HOME` | Your home folder. A tilde at the start of a path stands for it too, as in cd ~/work. |
+| `PWD` | The folder you are in. |
 | `OS` | The system: Linux, FreeBSD, UNIX and so on. |
 | `PATH` | The folders UNIX System V looks for a program in. On the others it is empty until you set it. |
+| `?` | The number the last command ended with ([](jsc:command_lines)). |
 
 A variable belongs to the computer, not to one window: it is there in every terminal of that computer, and after a restart.
 
@@ -77,7 +82,7 @@ A variable belongs to the computer, not to one window: it is there in every term
 
 A star stands for any text in a file name, and a question mark for one character. The shell opens a word that holds one into the names of the matching files, before the command runs: cat *.txt prints every file that ends in .txt, one after the other, and echo *.txt prints only their names.
 
-A word that matches nothing stays as you typed it. rm, cp and mv work on one file at a time, so give them one name and no star.
+A word that matches nothing stays as you typed it. rm, cp and mv take as many files as you name, so a star works with them too: mv *.txt notes moves every text file into the folder notes. Before you give a star to rm, give it to echo, and see which files it would delete.
 
 > [!DEFINE] Wildcard
 > A symbol, such as the star, that stands for other text in names. The shell replaces it with the matching names.
@@ -96,8 +101,6 @@ Table: Missing here
 
 | Feature | What happens |
 | --- | --- |
-| `;` | The semicolon, && and \|\| are plain words that the command receives as text. Type one line for each command. |
-| `2>` | There is no way to send errors to a file; only the arrows above exist. |
 | `$(command)` | A command cannot take the place of its own answer. |
 | `alias` | There is no alias command, and no ! history form. The Up key brings your lines back. |
 | `find` | Not on Unix, where find is a DOS command; grep searches the lines of a file instead. |
@@ -120,4 +123,4 @@ Table: Missing here
 > [!PROBLEM] The shell says a name is letters, digits and underscores, and does not start with a digit.
 > Choose a variable name with only those characters, such as BASE_2.
 
-> [!SEE] jsc:shell_prompt, jsc:processes_and_jobs
+> [!SEE] jsc:command_lines, jsc:shell_prompt, jsc:processes_and_jobs

@@ -50,7 +50,8 @@ public final class QueryPlan {
     private static final String JOIN = "JOIN";
     private static final String FILTER = "FILTER";
     private static final String PARTITION = "PARTITION";
-    private static final String SCAN = "SCAN";
+    /** What a step that reads a table begins with; every other takes its rows from the ones under it. */
+    public static final String SCAN = "SCAN";
     private static final String RESULT = "result";
 
     private QueryPlan() {

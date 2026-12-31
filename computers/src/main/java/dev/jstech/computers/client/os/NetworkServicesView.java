@@ -275,6 +275,9 @@ final class NetworkServicesView {
                 NetworkServicesLayout.LINE_H);
         subframeBox.setBounds(x + boxXs[1], body.contentY(NetworkServicesLayout.ROLE_Y), boxWidths[1],
                 NetworkServicesLayout.LINE_H);
+        // A Subframe changes its part by itself: the boxes say which it plays and take no click.
+        orchestratorBox.setEnabled(!data.engine().madeToLend());
+        subframeBox.setEnabled(!data.engine().madeToLend());
     }
 
     /* A role's box with its word: the box, the gap before the word, the word, and a little room after. */
@@ -372,6 +375,19 @@ final class NetworkServicesView {
         }
         chooser.open();
         chooser.placeIn(lastX, lastY, lastW, lastH);
+    }
+
+    /** Whether another engine plans the network's work now than {@code program}, installed here too. */
+    boolean takesOver(final String program) {
+        return data != null && rows().stream().anyMatch(row -> row.program().equals(program))
+                && rows().stream().anyMatch(row -> row.state() == NetworkServicesPayload.ROW_ACTIVE
+                && !row.program().equals(program));
+    }
+
+    /** Asks whether {@code program} is to take over from the engine there is, saying what that does. */
+    void askTakeOver(final String program) {
+        openChooser(false);
+        chosen = program;
     }
 
     private void confirmChooser() {
@@ -544,8 +560,9 @@ final class NetworkServicesView {
         fact(g, f, second, line2, NetworkServicesTexts.PLANS_TODAY, JsTechTheme.fmt(engine.plansToday()), valueRoom);
         final int wholeRoom = w - 2 * NetworkServicesLayout.PAD - NetworkServicesLayout.factValueOffset();
         fact(g, f, x + NetworkServicesLayout.PAD, line2 + NetworkServicesLayout.LINE_H, NetworkServicesTexts.INDEXES,
-                GameText.resolve(NetworkServicesTexts.INDEXES_VALUE.with(JsTechTheme.fmt(engine.itemTypes()),
-                        engine.servers())), wholeRoom);
+                GameText.resolve(NetworkServicesTexts.INDEXES_VALUE.with(
+                        NetworkServicesTexts.ITEM_TYPES.of(engine.itemTypes(), JsTechTheme.fmt(engine.itemTypes())),
+                        NetworkServicesTexts.STORES.of(engine.servers()))), wholeRoom);
         fact(g, f, x + NetworkServicesLayout.PAD, line2 + 2 * NetworkServicesLayout.LINE_H,
                 NetworkServicesTexts.CAPABILITIES, capabilities(engine), wholeRoom);
     }

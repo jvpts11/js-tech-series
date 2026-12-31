@@ -1280,6 +1280,11 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         return opScroll;
     }
 
+    /** Brings the list of Operations to where its bar was dragged. */
+    void scrollOpsTo(final int first) {
+        opScroll = first;
+    }
+
     private int opsRowAt(final int mx, final int my) {
         if (mx < leftPos + CONTENT_X || mx >= leftPos + imageWidth - 6) {
             return -1;
@@ -1354,7 +1359,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
                 request.close();
                 syncSearchBoxVisibility();
             } else if (key == 257 || key == 335) {
-                request.submit();
+                request.submit(hasShiftDown());
                 syncSearchBoxVisibility();
             } else if (qtyBox.focused()) {
                 qtyBox.keyPressed(key, scan, mods);

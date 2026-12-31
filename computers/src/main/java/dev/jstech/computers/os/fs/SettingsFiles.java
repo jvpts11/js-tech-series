@@ -9,17 +9,23 @@ package dev.jstech.computers.os.fs;
 
 import dev.jstech.computers.internet.NetTools;
 import dev.jstech.computers.machine.DiskTools;
+import dev.jstech.computers.machine.MachineJournals;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.ShellKind;
+import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.disk.DeviceNames;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.computers.os.journal.JournalEntry;
+import dev.jstech.computers.os.journal.JournalLines;
+import dev.jstech.computers.os.journal.JournalSource;
+import dev.jstech.computers.os.journal.MachineJournal;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -38,8 +44,12 @@ public final class SettingsFiles {
     private static final String MASK = "255.255.0.0";
     /* A row of the table of file systems, its columns as wide as their headings. */
     private static final String FSTAB_ROW = "%-13s %-14s %-7s %-10s %-7s %s\n";
-    private static final Set<String> KERNEL_LOGS = Set.of("var/log/kern.log", "var/log/boot.log", "var/log/syslog",
-            "var/log/messages", "var/log/dmesg.today", "var/adm/messages", "var/adm/syslog/syslog.log");
+    private static final Set<String> KERNEL_LOGS = Set.of("var/log/kern.log", "var/log/boot.log",
+            "var/log/dmesg.today");
+    /* Where each system writes everything down, kept from one start to the next. */
+    private static final Set<String> SYSTEM_LOGS = Set.of("var/log/syslog", "var/log/messages", "var/log/system.log",
+            "var/log/ems.log", "var/adm/messages", "var/adm/syslog/syslog.log");
+    private static final String LOGIN_LOG = "var/log/auth.log";
     private static final Set<String> HOSTNAME_FILES = Set.of("etc/hostname", "etc/hostname.hme0");
 
     private SettingsFiles() {
@@ -59,6 +69,9 @@ public final class SettingsFiles {
             return Optional.of(String.join("\n", BootLines.kernelLog(host)) + "\n");
         }
         final String name = Installers.hostName(host);
+        if (SYSTEM_LOGS.contains(path) || path.equals(LOGIN_LOG)) {
+            return Optional.of(written(host, os, name, path.equals(LOGIN_LOG)));
+        }
         final Optional<NetTools.Self> net = NetTools.self(host);
         final String file = path.startsWith(ETC) ? path.substring(ETC.length())
                 : path.equals("system/etc/hosts") ? "hosts" : "";
@@ -88,6 +101,30 @@ public final class SettingsFiles {
                             + "\"\n").orElse(""));
             default -> Optional.empty();
         };
+    }
+
+    /*
+     * The machine's journal as its log file has it: the runs before this one, then what the kernel said as it came up
+     * and what was written since. Only who came in over the network, for the log that keeps that apart.
+     */
+    private static String written(final IOsHost host, final OsDef os, final String name, final boolean logins) {
+        final MachineJournal journal = MachineJournals.of(host);
+        final boolean systemd = os.platform() == Platform.LINUX
+                && !SystemProcesses.openRc(os.platform(), os.packageManager());
+        final StringBuilder before = new StringBuilder();
+        final StringBuilder now = new StringBuilder();
+        if (journal != null) {
+            for (final JournalEntry entry : journal.entries()) {
+                if (!logins || entry.source() == JournalSource.LOGIN) {
+                    (journal.open() && entry.boot() == journal.boot() ? now : before)
+                            .append(JournalLines.line(entry, name, systemd).english()).append('\n');
+                }
+            }
+        }
+        if (!logins) {
+            BootLines.kernelLog(host).forEach(line -> before.append(line).append('\n'));
+        }
+        return before.append(now).toString();
     }
 
     private static String titled(final OsDef os) {
@@ -129,7 +166,8 @@ public final class SettingsFiles {
                 if (kind == null || !part.mounted() && !efi) {
                     continue;
                 }
-                final String device = "/dev/" + DeviceNames.partition(os.platform(), disk.index(), part.number());
+                final String device = "/dev/" + (DeviceNames.onLinux(os.platform()) ? disk.linux(part.number())
+                        : DeviceNames.partition(os.platform(), disk.index(), part.number()));
                 final String point = part.swap() ? solarix ? "-" : "none" : efi ? "/boot/efi" : "/";
                 final String type = kind.serializedName();
                 out.append(solarix

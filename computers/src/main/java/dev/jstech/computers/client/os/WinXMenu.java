@@ -290,8 +290,7 @@ final class WinXMenu {
         SETTINGS(WinXMenu.SETTINGS, d -> d.opener().startProgram("settings")),
         FILE_EXPLORER(WinXMenu.FILE_EXPLORER, d -> d.opener().startProgram("files")),
         SEARCH(WinXMenu.SEARCH, d -> d.start().toggle()),
-        // There is no Run box on these desktops yet: the prompt runs the same names (diskmgmt.msc, taskmgr).
-        RUN(WinXMenu.RUN, d -> d.opener().startProgram(SHELL_PROGRAM)),
+        RUN(WinXMenu.RUN, d -> d.opener().openOnce(RunDialogApp.KEY, RunDialogApp::new)),
         POWER(SHUT_DOWN_OR_SIGN_OUT, null),
         DESKTOP(WinXMenu.DESKTOP, d -> d.wm().showDesktop()),
         RULE(null, null);

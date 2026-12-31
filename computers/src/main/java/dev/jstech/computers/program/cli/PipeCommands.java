@@ -36,7 +36,7 @@ final class PipeCommands {
 
     /** The POSIX tools, which is where these names come from. */
     static List<ICliCommand> posix() {
-        return List.of(new Grep(), new Wc(), new Head(), new Tail(), new Sort(),
+        return List.of(new GrepCommand(), new SedCommand(), new Wc(), new Head(), new Tail(), new Sort(),
                 new PagerCommand("less", CommandScope.UNIX_SYSTEMS));
     }
 
@@ -126,72 +126,6 @@ final class PipeCommands {
             return Math.max(0, Integer.parseInt(text.trim()));
         } catch (final NumberFormatException notANumber) {
             return USUALLY;
-        }
-    }
-
-    @TextHolder
-    static final class Grep implements ICliCommand {
-
-        private static final TextKey SUMMARY =
-                TextKey.of("jsc.cli.pipe.grep.summary", "print the lines that hold some text");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.pipe.grep.usage", "[-i] [-v] <text> [file]");
-        private static final TextKey ABOUT = TextKey.of("jsc.cli.pipe.grep.about", "Prints the lines that hold some"
-                + " text: the lines of the file it is given, or the lines a pipe hands it. It is what makes a listing"
-                + " worth asking for, since the answer can then be narrowed to the one line that matters.");
-        private static final TextKey IGNORE_CASE =
-                TextKey.of("jsc.cli.pipe.grep.option.ignore_case", "without regard to case");
-        private static final TextKey INVERT =
-                TextKey.of("jsc.cli.pipe.grep.option.invert", "the lines that do NOT hold it");
-        private static final TextKey ONLY_OAK =
-                TextKey.of("jsc.cli.pipe.grep.example.only_oak", "only the rows about oak");
-        private static final TextKey IN_A_FILE = TextKey.of("jsc.cli.pipe.grep.example.in_a_file",
-                "and in a file, whatever case it was written in");
-
-        @Override public CommandScope scope() {
-            return CommandScope.on(CommandScope.UNIX_SYSTEMS).needing(CommandScope.Need.FILES);
-        }
-
-        @Override public String name() {
-            return "grep";
-        }
-
-        @Override public CommandGroup group() {
-            return CommandGroup.TEXT;
-        }
-
-        @Override public Text summary() {
-            return SUMMARY.text();
-        }
-
-        @Override public Text usage() {
-            return USAGE.text();
-        }
-
-        @Override public List<Text> description() {
-            return List.of(ABOUT.text());
-        }
-
-        @Override public List<Option> options() {
-            return List.of(new Option("-i", IGNORE_CASE), new Option("-v", INVERT));
-        }
-
-        @Override public List<Example> examples() {
-            return List.of(new Example("interac list | grep oak", ONLY_OAK),
-                    new Example("grep -i error /var/log/cron", IN_A_FILE));
-        }
-
-        @Override public List<String> seeAlso() {
-            return List.of("sort", "wc", "head", "tail");
-        }
-
-        @Override public void run(final CliContext ctx) {
-            final List<String> words = plainWords(ctx);
-            if (words.isEmpty()) {
-                ctx.out().error(CliTexts.USAGE.with(name(), usage()));
-                return;
-            }
-            final List<String> lines = linesFor(ctx, words.size() > 1 ? words.get(1) : "");
-            print(ctx, TextFilters.holding(lines, words.get(0), flag(ctx, "-i", ""), flag(ctx, "-v", "")));
         }
     }
 

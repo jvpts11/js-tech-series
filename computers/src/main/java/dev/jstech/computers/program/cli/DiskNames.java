@@ -47,13 +47,9 @@ final class DiskNames {
                 .toList());
     }
 
-    /**
-     * The disks a live medium's session sees, which are named by the slot they are in, and the partitions it has
-     * written onto them.
-     */
+    /** The disks a live medium's session sees, and the partitions it has written onto them. */
     static Offered live(final WordAt at, final boolean partitions) {
-        final List<String> disks = DiskToolLines.report(at.computer()).disks().stream()
-                .map(disk -> DiskToolLines.linuxDisk(disk.slot()).substring(DEV.length())).toList();
+        final List<String> disks = disksOf(at);
         return named(at, partitions && at.computer().liveInstall() != null
                 ? at.computer().liveInstall().deviceNames(disks) : disks);
     }
@@ -61,24 +57,19 @@ final class DiskNames {
     /** The disks a repair can be asked of, as this system's own tool for it names them. */
     static Offered toRepair(final WordAt at) {
         final DefragState state = DefragState.read(at.computer().defrag(DefragState.path(DefragState.LOOK, 0)));
-        final List<String> names = new ArrayList<>();
-        for (int i = 0; i < state.disks().size(); i++) {
-            names.add(state.look().device(i));
-        }
-        return Offered.words(names);
+        return Offered.words(state.drives().stream().map(state.look()::device).toList());
     }
 
     private static List<String> disksOf(final WordAt at) {
-        return DiskToolLines.report(at.computer()).disks().stream()
-                .map(disk -> DiskToolLines.linuxDisk(disk.index()).substring(DEV.length())).toList();
+        return DiskToolLines.report(at.computer()).disks().stream().map(DiskReport.Disk::linux).toList();
     }
 
     private static List<String> freePartitionsOf(final WordAt at) {
         final List<String> names = new ArrayList<>();
         for (final DiskReport.Disk disk : DiskToolLines.report(at.computer()).disks()) {
             for (final DiskReport.Part part : disk.parts()) {
-                if (!part.mounted()) {
-                    names.add(DiskToolLines.linuxDisk(disk.index()).substring(DEV.length()) + part.number());
+                if (!part.inUse()) {
+                    names.add(disk.linux(part.number()));
                 }
             }
         }

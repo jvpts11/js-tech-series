@@ -8,11 +8,13 @@
 package dev.jstech.core.client.audio.media;
 
 import dev.jstech.core.audio.media.MediaId;
+import dev.jstech.core.audio.media.MediaNetwork;
 import dev.jstech.core.audio.media.MediaOfferPayload;
 import dev.jstech.core.audio.media.MediaOfferReplyPayload;
 import dev.jstech.core.audio.media.MediaTexts;
 import dev.jstech.core.audio.media.MediaUploadDonePayload;
 import dev.jstech.core.audio.media.MediaUploadPiecePayload;
+import dev.jstech.core.audio.media.MediaUploadTakenPayload;
 import dev.jstech.core.network.transfer.Pieces;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -31,8 +33,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Brings a recording from the player's own computer to the server, or a picture their game made (a camera's): a file
  * is read off the game's thread; then it is named by its hash and offered, and once the server says to send it, it
- * goes a few pieces a tick at the pace the server asked for, and whoever brought it is told how far it has got and how
- * it ended.
+ * goes a few pieces a tick at the pace the server asked for, never more of them on their way than the server has yet
+ * to answer for ({@link MediaNetwork#ON_THE_WAY}): a connection slower than the pace would otherwise have everything
+ * the player does wait behind the file. Whoever brought it is told how far it has got and how it ended.
  */
 public final class MediaUploader {
 
@@ -51,7 +54,7 @@ public final class MediaUploader {
     /** Hears how an upload goes. Every call comes on the game's own thread. */
     public interface IListener {
 
-        /** So many of its bytes have been sent. */
+        /** So many of its bytes have arrived. */
         void progress(long sent, long total);
 
         /**
@@ -145,8 +148,11 @@ public final class MediaUploader {
             if (!outgoing.underWay()) {
                 continue;
             }
-            outgoing.budget += Math.max(1, outgoing.bytesPerTick / sharing);
-            while (outgoing.budget > 0 && outgoing.index < outgoing.pieces) {
+            // What it may send does not build up while it waits for the server, or it would all go at once after.
+            final int share = Math.max(1, outgoing.bytesPerTick / sharing);
+            outgoing.budget = Math.min(outgoing.budget + share, 2 * Math.max(share, MediaUploadPiecePayload.PIECE_BYTES));
+            while (outgoing.budget > 0 && outgoing.index < outgoing.pieces
+                    && outgoing.index - outgoing.taken < MediaNetwork.ON_THE_WAY) {
                 final int start = (int) Pieces.start(outgoing.index, MediaUploadPiecePayload.PIECE_BYTES);
                 final int length = Pieces.length(outgoing.index, outgoing.bytes.length,
                         MediaUploadPiecePayload.PIECE_BYTES);
@@ -155,9 +161,17 @@ public final class MediaUploader {
                 PacketDistributor.sendToServer(new MediaUploadPiecePayload(entry.getKey(), outgoing.index, piece));
                 outgoing.index++;
                 outgoing.budget -= Math.max(1, piece.length);
-                outgoing.listener.progress(Math.min((long) outgoing.index * MediaUploadPiecePayload.PIECE_BYTES,
-                        outgoing.bytes.length), outgoing.bytes.length);
             }
+        }
+    }
+
+    /** The server took a piece: there is room for another on its way, and that much of it has really arrived. */
+    public static void onTaken(final MediaUploadTakenPayload payload) {
+        final Outgoing outgoing = OUTGOING.get(payload.token());
+        if (outgoing != null && payload.taken() > outgoing.taken) {
+            outgoing.taken = Math.min(payload.taken(), outgoing.index);
+            outgoing.listener.progress(Math.min((long) outgoing.taken * MediaUploadPiecePayload.PIECE_BYTES,
+                    outgoing.bytes.length), outgoing.bytes.length);
         }
     }
 
@@ -227,6 +241,8 @@ public final class MediaUploader {
         private final IListener listener;
         private final int pieces;
         private int index;
+        /* How many of its pieces the server said it took. */
+        private int taken;
         private int bytesPerTick;
         /* What it may still send now; below nothing while the last piece is being paid back. */
         private int budget;

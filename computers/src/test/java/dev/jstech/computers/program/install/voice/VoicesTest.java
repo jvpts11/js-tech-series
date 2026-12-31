@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -299,6 +300,22 @@ class VoicesTest {
         }
         assertTrue(tool.asking() != null && tool.asking().text().text().contains("Proceed with installation?"),
                 glass.all());
+    }
+
+    /** Told not to ask, it goes to the end by itself. */
+    @Test
+    void pacman_withNoConfirm_asksNothing() {
+        final boolean[] installed = new boolean[1];
+        final TtyScriptProcess tool = new TtyScriptProcess(PacmanVoices.install(
+                List.of(PacmanVoices.Package.onTheDisc("grub-2:2.12-3", 7.8)), false, 20, 20, 20,
+                () -> installed[0] = true));
+        tool.begin(0);
+        final Glass glass = new Glass();
+        for (long tick = 0; tick < 4_000 && !tool.over(); tick++) {
+            tool.advance(tick, glass);
+            assertNull(tool.asking(), glass.all());
+        }
+        assertTrue(installed[0], glass.all());
     }
 
     /**

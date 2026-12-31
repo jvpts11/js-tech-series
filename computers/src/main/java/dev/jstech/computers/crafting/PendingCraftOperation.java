@@ -66,7 +66,7 @@ public final class PendingCraftOperation implements IPersistentOperation {
     private final long demand;
     private final boolean partial;
     private final String label;
-    private final UUID operationId = UUID.randomUUID();
+    private final UUID operationId;
     private OperationPriority priority = OperationPriority.DEFAULT;
     @Nullable
     private Runnable onSettle;
@@ -74,6 +74,8 @@ public final class PendingCraftOperation implements IPersistentOperation {
     private boolean cancelled;
     private boolean abandoned;
     private boolean failed;
+    /* Whether it was asked to pause while its plan was being made, which the craft it becomes starts as. */
+    private boolean pauseAsked;
     private OperationFailure cause = OperationFailure.NONE;
     @Nullable
     private NetworkCraftOperation delivered;
@@ -91,6 +93,13 @@ public final class PendingCraftOperation implements IPersistentOperation {
 
     public PendingCraftOperation(final MainframeBlockEntity mainframe, final StorageKey key, final long demand,
                                  final boolean partial, final String label) {
+        this(mainframe, key, demand, partial, label, UUID.randomUUID());
+    }
+
+    /** The same, under the id {@code operationId}: that of the order it plans the rest of, after a restart. */
+    public PendingCraftOperation(final MainframeBlockEntity mainframe, final StorageKey key, final long demand,
+                                 final boolean partial, final String label, final UUID operationId) {
+        this.operationId = operationId;
         this.mainframe = mainframe;
         this.key = key;
         this.demand = demand;
@@ -215,8 +224,12 @@ public final class PendingCraftOperation implements IPersistentOperation {
          * that craft for each other would hand the same work back and forth.
          */
         final BranchPlanner.Shared shared = resultTo == null ? split : null;
-        final NetworkCraftOperation craft = mainframe.submitPlannedCraft(key, demand,
-                shared == null ? planned.plan() : shared.planned().plan(), label, null, routing);
+        /*
+         * The craft goes on under this request's id: to whoever asked it is one Operation, and an id kept to pause,
+         * stop or wait for it must still name it once the plan is made.
+         */
+        final NetworkCraftOperation craft = mainframe.submitPlannedCraftAs(operationId, key, demand,
+                shared == null ? planned.plan() : shared.planned().plan(), label, routing);
         if (craft == null) {
             failed = true;
             cause = OperationFailure.of(MAINFRAME_STOPPED, key.displayName().getString());
@@ -224,6 +237,10 @@ public final class PendingCraftOperation implements IPersistentOperation {
             return;
         }
         craft.setPriority(priority);
+        if (pauseAsked) {
+            // Paused while its plan was made, it starts paused: nothing is reserved or fed until it is let go on.
+            craft.pause(true);
+        }
         if (!routed.imports().isEmpty()) {
             // It waits for its ingredients while what it lacks comes in from the federated networks.
             craft.supplyFrom(mainframe, routed.imports());
@@ -237,7 +254,6 @@ public final class PendingCraftOperation implements IPersistentOperation {
             craft.onSettle(onSettle);
         }
         delivered = craft;
-        mainframe.craftBecame(operationId, craft.operationId());
         if (onDelivered != null) {
             onDelivered.accept(craft);
         }
@@ -249,6 +265,10 @@ public final class PendingCraftOperation implements IPersistentOperation {
             return;
         }
         done = true;
+        if (delivered == null) {
+            // Over without a craft, it spends no hold kept for it; the craft it became goes on spending under its id.
+            mainframe.networkIndex().handLocks().forget(operationId);
+        }
         // The real craft fires the callback when it settles; without one, this request is over now.
         if (delivered == null && onSettle != null) {
             onSettle.run();
@@ -336,8 +356,26 @@ public final class PendingCraftOperation implements IPersistentOperation {
     /** Saved as the craft it would become, nothing gathered yet, which is planned again when the world is back. */
     @Override
     public CompoundTag saveState(final HolderLookup.Provider registries) {
-        return NetworkCraftOperation.savedWaiting(operationId, key, demand, label, null, priority, false, List.of(),
-                registries);
+        return NetworkCraftOperation.savedWaiting(operationId, key, demand, label, null, priority, pauseAsked,
+                List.of(), registries);
+    }
+
+    /** Paused while its plan is made, the craft it becomes starts paused; let go on, it starts as any other. */
+    @Override
+    public boolean pause(final boolean pause) {
+        if (delivered != null) {
+            return delivered.pause(pause);
+        }
+        if (done) {
+            return false;
+        }
+        this.pauseAsked = pause;
+        return true;
+    }
+
+    @Override
+    public boolean paused() {
+        return pauseAsked && !isDone();
     }
 
     @Override
@@ -389,8 +427,9 @@ public final class PendingCraftOperation implements IPersistentOperation {
                 : failed ? OperationRecord.STATUS_FAILED
                 : delivered != null ? OperationRecord.STATUS_COMPLETED
                 : OperationRecord.STATUS_PENDING;
-        return new OperationRecord(operationId, OperationRecord.TYPE_CRAFT, key, demand, 0L, status, priority,
-                List.of(), List.of()).withCause(cause);
+        final OperationRecord record = new OperationRecord(operationId, OperationRecord.TYPE_CRAFT, key, demand, 0L,
+                status, priority, List.of(), List.of()).withCause(cause);
+        return paused() ? record.withHold(OperationRecord.HOLD_PAUSED) : record;
     }
 
     @Override

@@ -18,6 +18,7 @@ import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,9 +29,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * LOAD (computers/docs/design/ai.md): a machine's inference service puts a model's weights and its window into video
- * memory, the rest into system memory when it does not all fit, in the time reading the file at its disk's speed takes.
- * The model then stays resident, and is served, until it is unloaded. Saved with its Mainframe, it goes on after a
- * reload from what it had read.
+ * memory, the rest into system memory when it does not all fit, in the time reading the file takes at the pace of the
+ * drive it is on. The model then stays resident, and is served, until it is unloaded. Saved with its Mainframe, it
+ * goes on after a reload from what it had read.
  */
 public final class LoadOperation implements IMachineWork, IPersistentOperation {
 
@@ -58,6 +59,8 @@ public final class LoadOperation implements IMachineWork, IPersistentOperation {
     private static final int LOOK_EVERY = 20;
     /* How long one restored waits for its machine to be loaded and up again: two minutes, a boot and a walk there. */
     private static final long WAITS_AFTER_RELOAD = 2_400L;
+    private static final long BYTES_PER_MB = 1L << 20;
+    private static final long TICKS_A_SECOND = 20L;
 
     public LoadOperation(final ServerLevel level, final NetworkUuid network, final NodeUuid machine,
                          final String machineName, final NeuralState.ModelEntry model, final Offload offload,
@@ -196,17 +199,62 @@ public final class LoadOperation implements IMachineWork, IPersistentOperation {
         return label;
     }
 
+    /* The log's row is of the model, by its own name whatever its icon, counted in the megabytes of it read. */
     @Override
     public OperationRecord toRecord() {
-        final long permille = Math.min(1_000L, doneTicks * 1_000L / totalTicks);
-        return new OperationRecord(operationId, OperationRecord.TYPE_LOAD, icon, 1_000L, permille, status, priority,
-                List.of(new OperationRecord.MoveRow(model.path(), 1L, machineName)), List.of(), 0L, 0L, cause);
+        final long megabytes = Math.max(1L, model.model().bytes() / BYTES_PER_MB);
+        final long read = BigInteger.valueOf(megabytes).multiply(BigInteger.valueOf(doneTicks))
+                .divide(BigInteger.valueOf(totalTicks)).longValue();
+        return new OperationRecord(operationId, OperationRecord.TYPE_LOAD, icon, megabytes, read, status, priority,
+                List.of(new OperationRecord.MoveRow(model.path(), megabytes, machineName)), List.of(), 0L, 0L, cause,
+                "", "", model.model().name()).withQuery(AiStatements.load(model.model().name(), machineName));
     }
 
     @Override
     public OperationRecord liveRecord() {
         return toRecord().withStatus(done ? status : patience > 0L ? OperationRecord.STATUS_WAITING
                 : OperationRecord.STATUS_PROCESSING);
+    }
+
+    /** The model it loads, with the window it loads it with. */
+    public NeuralState.ModelEntry model() {
+        return model;
+    }
+
+    /** The machine it loads it on. */
+    public NodeUuid machine() {
+        return machine;
+    }
+
+    /** The name of the machine it loads it on. */
+    public String machineName() {
+        return machineName;
+    }
+
+    /** How much of the model is read, in whole percent. */
+    public int percent() {
+        return (int) Math.min(100L, doneTicks * 100L / totalTicks);
+    }
+
+    /** Where what it takes was promised to go. */
+    public Offload offload() {
+        return offload;
+    }
+
+    /** How much of {@code bytes} of it is read, the whole of it coming in at one pace. */
+    public long read(final long bytes) {
+        return BigInteger.valueOf(bytes).multiply(BigInteger.valueOf(doneTicks))
+                .divide(BigInteger.valueOf(totalTicks)).longValue();
+    }
+
+    /** How fast its drive reads it, in megabytes a second. */
+    public long mbPerSecond() {
+        return Math.max(1L, model.model().bytes() / BYTES_PER_MB * TICKS_A_SECOND / totalTicks);
+    }
+
+    /** How long the rest of the model takes to read, in ticks. */
+    public long ticksLeft() {
+        return totalTicks - doneTicks;
     }
 
     /*
@@ -223,6 +271,7 @@ public final class LoadOperation implements IMachineWork, IPersistentOperation {
             return;
         }
         state.load(machine, new NeuralState.Loaded(network, model.via(), model.path(), model.model(), placed));
+        CardAccount.settle(state, level, network, there);
         settle(OperationRecord.STATUS_COMPLETED, OperationFailure.NONE);
     }
 

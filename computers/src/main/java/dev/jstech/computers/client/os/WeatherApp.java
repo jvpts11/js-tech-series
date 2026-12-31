@@ -24,26 +24,28 @@ import static dev.jstech.computers.gui.layout.WeatherLayout.FIELD_W;
 import static dev.jstech.computers.gui.layout.WeatherLayout.FIELD_X;
 import static dev.jstech.computers.gui.layout.WeatherLayout.ICON_PIXEL;
 import static dev.jstech.computers.gui.layout.WeatherLayout.NOTE_PITCH;
-import static dev.jstech.computers.gui.layout.WeatherLayout.NOTE_Y;
 import static dev.jstech.computers.gui.layout.WeatherLayout.REACH_LABEL_X;
 import static dev.jstech.computers.gui.layout.WeatherLayout.REACH_VALUE_X;
 import static dev.jstech.computers.gui.layout.WeatherLayout.REACH_Y;
+import static dev.jstech.computers.gui.layout.WeatherLayout.SAVE_X;
+import static dev.jstech.computers.gui.layout.WeatherLayout.SETTINGS_FIELDS;
 import static dev.jstech.computers.gui.layout.WeatherLayout.STATUS_H;
 import static dev.jstech.computers.gui.layout.WeatherLayout.SURE_Y;
 import static dev.jstech.computers.gui.layout.WeatherLayout.TITLE_X;
 import static dev.jstech.computers.gui.layout.WeatherLayout.TITLE_Y;
 import static dev.jstech.computers.gui.layout.WeatherLayout.TODAY_COLUMNS;
 import static dev.jstech.computers.gui.layout.WeatherLayout.cardX;
+import static dev.jstech.computers.gui.layout.WeatherLayout.fieldRow;
+import static dev.jstech.computers.gui.layout.WeatherLayout.noteY;
 import static dev.jstech.computers.gui.layout.WeatherLayout.reachRow;
 import static dev.jstech.computers.gui.layout.WeatherLayout.row;
 
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.WeatherLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SupercomputerAppPayload;
 import dev.jstech.computers.operation.payload.SupercomputerAppReplyPayload;
+import dev.jstech.computers.operation.payload.supercomputer.AnswerText;
 import dev.jstech.computers.operation.payload.supercomputer.WeatherAnswers;
 import dev.jstech.computers.supercomputer.SupercomputerTexts;
 import dev.jstech.computers.weather.WeatherDays;
@@ -62,7 +64,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.text.TextCodecs;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.weather.cycle.Sky;
 import java.util.ArrayList;
@@ -95,6 +97,9 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     private final List<int[]> arrows = new ArrayList<>();
     @Nullable
     private SupercomputerAppReplyPayload reply;
+    /* What the last run asked now came to: whether it was sent, and the words. */
+    @Nullable
+    private String[] sent;
     private boolean autoOn;
     private boolean filled;
     private int tab;
@@ -113,8 +118,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     /* A day sure past this is drawn green, as the forecast's good days; below it amber. */
     private static final int SURE_GREEN = 800;
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/weather",
-            new Colours(0xFFFAFAFA, 0xFFDADBDC, 0xFFE6E6E6, 0xFF1E8E3E, 0xFFB06000, 0xFFF2B320, 0xFF9AA4B0,
-                    0xFF59616C, 0xFF2A7FD4, 0xFFF2C40C));
+            new Colours(0xFFF2B320, 0xFF9AA4B0, 0xFF59616C, 0xFF2A7FD4, 0xFFF2C40C));
     /* The skies' pictures, each '#' a pixel. */
     private static final String[] SUN = {"..#..#..#..", "...#...#...", "#...###...#", "...#####...", ".#.#####.#.",
         "...#####...", "#...###...#", "...#...#...", "..#..#..#.."};
@@ -138,6 +142,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     private static final int H_EVERY = 13;
     private static final int H_SERVER = 14;
     private static final int H_NETWORK = 15;
+    private static final int H_NAMED = 16;
 
     public WeatherApp(final IHostAddress host) {
         this.host = host;
@@ -164,7 +169,8 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     @Override
     public String title() {
         final String[] h = header();
-        return h == null || ClusterRows.word(h, H_NETWORK).isEmpty() ? GameText.resolve(WeatherTexts.TITLE)
+        // A network nobody named goes by a number, which says nothing on a title bar.
+        return h == null || !ClusterRows.yes(h, H_NAMED) ? GameText.resolve(WeatherTexts.TITLE)
                 : GameText.resolve(WeatherTexts.TITLE_OF.with(ClusterRows.word(h, H_NETWORK)));
     }
 
@@ -196,6 +202,10 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     @Override
     public void accept(final SupercomputerAppReplyPayload answer) {
         this.reply = answer;
+        // What a run asked now came to stays under the buttons until the next one; the forecast asked again keeps it.
+        if (answer.action() == WeatherAnswers.RUN) {
+            this.sent = ClusterRows.first(answer, "N");
+        }
         final String[] h = header();
         if (h != null && !filled) {
             // The settings fields take the network's own once; after that they are the player's to edit.
@@ -223,7 +233,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
         }
         switch (tab) {
             case TODAY -> today(g, font, x, y, width);
-            case SETTINGS -> settings(g, font, x, y);
+            case SETTINGS -> settings(g, font, x, y, width);
             default -> forecast(g, font, x, y, width);
         }
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
@@ -259,6 +269,16 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     @Override
     public boolean takesTyping() {
         return IDesktopApp.typingIn(root);
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        // The tab goes first: picking one starts it from its first page.
+        fields.component("tab", this.tabs)
+                .number("sheet", () -> this.page, told -> this.page = Math.max(0, told))
+                .on("filled", () -> this.filled, told -> this.filled = told)
+                .on("auto", () -> this.autoOn, told -> this.autoOn = told)
+                .panel("page", this.root);
     }
 
     @Override
@@ -303,8 +323,9 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
         }
         final int reach = ClusterRows.number(h, H_REACH);
         final List<WeatherDays.Day> days = days();
-        final String title = reach < WeatherDays.DAY
-                ? GameText.resolve(WeatherTexts.NEXT_HOURS.with(Math.max(1, reach / WeatherReach.HOUR)))
+        final int hours = reach / WeatherReach.HOUR;
+        final String title = hours <= 1 ? GameText.resolve(WeatherTexts.NEXT_HOUR)
+                : reach < WeatherDays.DAY ? GameText.resolve(WeatherTexts.NEXT_HOURS.with(hours))
                 : days.size() <= 1 ? GameText.resolve(WeatherTexts.NEXT_DAY)
                 : GameText.resolve(WeatherTexts.NEXT_DAYS.with(Math.min(DAYS, days.size() - page * DAYS)));
         TabbedWindowLook.heading(g, font, title, x + TITLE_X, y + TITLE_Y, skin.text());
@@ -315,20 +336,20 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
         for (int i = 0; i < DAYS && first + i < days.size(); i++) {
             card(g, font, x + cardX(i), y + CARD_TOP, days.get(first + i));
         }
-        reachTable(g, font, x, y, reach);
+        final int notes = y + noteY(reachTable(g, font, x, y, h));
         int note = 0;
         if (ClusterRows.yes(h, H_HELD)) {
-            Draw.text(g, font, GameText.resolve(WeatherTexts.HELD), x + TITLE_X, y + NOTE_Y, skin.dim());
+            Draw.text(g, font, GameText.resolve(WeatherTexts.HELD), x + TITLE_X, notes, skin.dim());
             note++;
         }
         for (final WeatherDays.Day day : days) {
             if (day.sky() == Sky.THUNDER && note == 0) {
                 Draw.text(g, font, GameText.resolve(WeatherTexts.THUNDER_NOTE.with(day.number())), x + TITLE_X,
-                        y + NOTE_Y, skin.dim());
+                        notes, skin.dim());
                 note++;
             }
         }
-        Draw.text(g, font, GameText.resolve(WeatherTexts.SITE_NOTE), x + TITLE_X, y + NOTE_Y + note * NOTE_PITCH,
+        Draw.text(g, font, GameText.resolve(WeatherTexts.SITE_NOTE), x + TITLE_X, notes + note * NOTE_PITCH,
                 skin.dim());
     }
 
@@ -350,8 +371,8 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
 
     /* One day's card: its number, its sky's picture, what the sky does, and how sure, in words and a bar. */
     private void card(final GuiGraphics g, final Font font, final int cx, final int cy, final WeatherDays.Day day) {
-        final Colours c = PALETTE.get();
-        g.fill(cx, cy, cx + CARD_W, cy + CARD_H, c.card());
+        final Tones c = Tones.of(skin);
+        g.fill(cx, cy, cx + CARD_W, cy + CARD_H, c.ground());
         g.renderOutline(cx, cy, CARD_W, CARD_H, c.line());
         Draw.text(g, font, GameText.resolve(WeatherTexts.DAY.with(day.number())), cx + CARD_TEXT_X, cy + DAY_Y,
                 skin.text());
@@ -367,7 +388,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
         g.fill(bx, by, bx + BAR_W, by + BAR_H, c.track());
         g.renderOutline(bx, by, BAR_W, BAR_H, c.line());
         g.fill(bx + 1, by + 1, bx + 1 + (BAR_W - 2) * Math.min(1000, day.sure()) / 1000, by + BAR_H - 1,
-                day.sure() > SURE_GREEN ? c.green() : c.amber());
+                day.sure() > SURE_GREEN ? c.good() : c.warn());
     }
 
     /* The sky's picture in a card: the sun, or a cloud with rain or a bolt under it. */
@@ -398,26 +419,36 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
         }
     }
 
-    /* How far the forecast sees on each computer, the row of the reach it has now marked "as here". */
-    private void reachTable(final GuiGraphics g, final Font font, final int x, final int y, final int reach) {
+    /*
+     * How far the forecast sees on each computer, the row of what worked this one out marked "as here"; how many rows.
+     * A run on another number of nodes than the table's gets a row of its own, among them by how many it took.
+     */
+    private int reachTable(final GuiGraphics g, final Font font, final int x, final int y, final String[] h) {
         Draw.text(g, font, GameText.resolve(WeatherTexts.REACH_TITLE), x + TITLE_X, y + REACH_Y, skin.text());
-        final String[] labels = {GameText.resolve(WeatherTexts.ON_ALONE), GameText.resolve(WeatherTexts.ON_SERVER),
-            GameText.resolve(WeatherTexts.ON_NODES.with(WeatherReach.FEW)),
-            GameText.resolve(WeatherTexts.ON_MOST.with(WeatherReach.MANY))};
-        final int[] reaches = {WeatherReach.ALONE, WeatherReach.SERVER, WeatherReach.EIGHT_NODES,
-            WeatherReach.FORTY_EIGHT_NODES};
-        int here = 0;
-        for (int i = 0; i < reaches.length; i++) {
-            if (reach >= reaches[i]) {
-                here = i;
-            }
+        final List<Text> labels = new ArrayList<>(List.of(WeatherTexts.ON_ALONE.text(), WeatherTexts.ON_SERVER.text(),
+                WeatherTexts.ON_NODES.with(WeatherReach.FEW), WeatherTexts.ON_MOST.with(WeatherReach.MANY)));
+        final List<Integer> reaches = new ArrayList<>(List.of(WeatherReach.ALONE, WeatherReach.SERVER,
+                WeatherReach.EIGHT_NODES, WeatherReach.FORTY_EIGHT_NODES));
+        final String by = ClusterRows.word(h, H_BY);
+        final int on = ClusterRows.number(h, H_NODES);
+        final int here;
+        if (by.isEmpty()) {
+            here = ClusterRows.yes(h, H_SERVER) ? 1 : 0;
+        } else if (on == WeatherReach.FEW || on >= WeatherReach.MANY) {
+            here = on == WeatherReach.FEW ? 2 : 3;
+        } else {
+            here = on < WeatherReach.FEW ? 2 : 3;
+            labels.add(here, on == 1 ? WeatherTexts.ON_OWN_NODE.with(by) : WeatherTexts.ON_OWN_NODES.with(by, on));
+            reaches.add(here, WeatherReach.ofNodes(on));
         }
-        for (int i = 0; i < labels.length; i++) {
-            final String ahead = ahead(reaches[i]);
-            Draw.text(g, font, labels[i], x + REACH_LABEL_X, y + reachRow(i), skin.dim());
+        for (int i = 0; i < labels.size(); i++) {
+            final String ahead = ahead(reaches.get(i));
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(labels.get(i)), REACH_VALUE_X - REACH_LABEL_X - 6),
+                    x + REACH_LABEL_X, y + reachRow(i), skin.dim());
             Draw.text(g, font, i == here ? GameText.resolve(WeatherTexts.AS_HERE.with(ahead)) : ahead,
                     x + REACH_VALUE_X, y + reachRow(i), skin.text());
         }
+        return labels.size();
     }
 
     /* Today's spells, from now to the next morning, and the world events the forecast sees. */
@@ -462,7 +493,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
             final String[] e = list.get(i);
             final long starts = ClusterRows.longNumber(e, 2) + offset;
             final long ends = ClusterRows.longNumber(e, 3) + offset;
-            final String line = GameText.resolve(WeatherTexts.EVENT_LINE.with(eventName(ClusterRows.word(e, 4)),
+            final String line = GameText.resolve(WeatherTexts.EVENT_LINE.with(AnswerText.read(ClusterRows.word(e, 4)),
                     Math.floorDiv(starts, WeatherDays.DAY) + 1, clock(starts), Math.floorDiv(ends, WeatherDays.DAY) + 1,
                     clock(ends)));
             Draw.text(g, font, Texts.clip(font, line, width - 2 * TITLE_X), x + TITLE_X, events + (i + 1) * NOTE_PITCH,
@@ -471,7 +502,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     }
 
     /* How the network runs its forecasts: on which supercomputer, with how many nodes, on its own how often. */
-    private void settings(final GuiGraphics g, final Font font, final int x, final int y) {
+    private void settings(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
         TabbedWindowLook.heading(g, font, GameText.resolve(WeatherTexts.SETTINGS_TITLE), x + TITLE_X, y + TITLE_Y,
                 skin.text());
         final String[] h = header();
@@ -484,19 +515,27 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
         }
         final TextKey[] labels = {WeatherTexts.ON_MACHINE, WeatherTexts.NODES, WeatherTexts.EVERY};
         final TextField[] fields = {machine, nodes, every};
-        for (int i = 0; i < fields.length; i++) {
-            final int rowY = y + row(i);
+        for (int i = 0; i < SETTINGS_FIELDS; i++) {
+            final int rowY = y + fieldRow(i);
             Draw.text(g, font, GameText.resolve(labels[i]), x + TITLE_X, rowY + 4, skin.dim());
             fields[i].setVisible(true);
             fields[i].setBounds(x + FIELD_X, rowY, FIELD_W, FIELD_H);
         }
         auto.setVisible(true);
-        auto.setBounds(x + FIELD_X, y + row(3), FIELD_W, FIELD_H);
+        auto.setBounds(x + FIELD_X, y + fieldRow(SETTINGS_FIELDS), FIELD_W, FIELD_H);
+        final int buttons = y + fieldRow(SETTINGS_FIELDS + 1);
         runNow.setVisible(true);
-        runNow.setBounds(x + FIELD_X, y + row(4), BUTTON_W, FIELD_H);
+        runNow.setBounds(x + FIELD_X, buttons, BUTTON_W, FIELD_H);
         save.setVisible(true);
-        save.setBounds(x + FIELD_X + BUTTON_W + 6, y + row(4), BUTTON_W, FIELD_H);
-        Draw.text(g, font, GameText.resolve(WeatherTexts.SETTINGS_NOTE), x + TITLE_X, y + row(6), skin.dim());
+        save.setBounds(x + SAVE_X, buttons, BUTTON_W, FIELD_H);
+        final int wide = width - 2 * TITLE_X;
+        if (sent != null) {
+            wrapped(g, font, GameText.resolve(AnswerText.read(ClusterRows.word(sent, 2))), x + TITLE_X,
+                    y + fieldRow(SETTINGS_FIELDS + 2), wide,
+                    ClusterRows.yes(sent, 1) ? Tones.of(skin).good() : Tones.of(skin).warn());
+        }
+        wrapped(g, font, GameText.resolve(WeatherTexts.SETTINGS_NOTE), x + TITLE_X,
+                y + fieldRow(SETTINGS_FIELDS + 4), wide, skin.dim());
     }
 
     private String statusLeft() {
@@ -594,18 +633,17 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
         };
     }
 
-    /* A world event's name, from the text the computer wrote. */
-    private static String eventName(final String json) {
-        try {
-            return TextCodecs.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json)).result()
-                    .map(GameText::resolve).orElse("");
-        } catch (final RuntimeException e) {
-            return "";
+    /* {@code words} on as many lines as {@code width} breaks them into. */
+    private static void wrapped(final GuiGraphics g, final Font font, final String words, final int x, final int y,
+                                final int width, final int color) {
+        int lineY = y;
+        for (final FormattedCharSequence line : font.split(Component.literal(words), width)) {
+            Draw.text(g, font, line, x, lineY, color);
+            lineY += NOTE_PITCH;
         }
     }
 
-    /* The program's colours: the cards, their lines and bars, and the skies' pictures. */
-    private record Colours(int card, int line, int track, int green, int amber, int sun, int cloud, int storm,
-                           int drops, int bolt) {
+    /* The program's own colours: the skies' pictures. */
+    private record Colours(int sun, int cloud, int storm, int drops, int bolt) {
     }
 }

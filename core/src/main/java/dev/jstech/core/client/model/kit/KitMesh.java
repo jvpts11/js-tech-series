@@ -152,20 +152,28 @@ final class KitMesh implements AutoCloseable {
      * @param x    across, in the model's pixels
      * @param y    up
      * @param z    along
+     * @param size how long its longest side is, in pixels
      */
-    record Glow(int bone, float x, float y, float z) {
+    record Glow(int bone, float x, float y, float z, float size) {
 
         static Glow of(final int bone, final float[] vertices) {
             float x = 0;
             float y = 0;
             float z = 0;
+            final float[] least = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+            final float[] most = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
             final int corners = vertices.length / BakedGeometry.STRIDE;
             for (int at = 0; at < vertices.length; at += BakedGeometry.STRIDE) {
                 x += vertices[at];
                 y += vertices[at + 1];
                 z += vertices[at + 2];
+                for (int way = 0; way < least.length; way++) {
+                    least[way] = Math.min(least[way], vertices[at + way]);
+                    most[way] = Math.max(most[way], vertices[at + way]);
+                }
             }
-            return new Glow(bone, x / corners, y / corners, z / corners);
+            return new Glow(bone, x / corners, y / corners, z / corners, Math.max(most[0] - least[0],
+                    Math.max(most[1] - least[1], most[2] - least[2])));
         }
     }
 }

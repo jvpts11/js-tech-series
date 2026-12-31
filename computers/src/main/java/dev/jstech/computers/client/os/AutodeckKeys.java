@@ -115,7 +115,10 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
         final int footY = y + height - COMMAND_LINES * row - 2;
         // The status line along the top, the menu's rule down its left, the command lines' rule along the foot.
         final AdkDrawing adk = now.drawing();
-        Draw.text(g, font, GameText.resolve(AutodeckTexts.DOS_STATUS.with(adk.layer())), x + 4, y + 2, c.text());
+        // The layer counted from one, as LAYER counts it, and how many stand above it that the view leaves out.
+        final int above = adk.hideAbove() ? Math.max(0, adk.layers() - adk.layer() - 1) : 0;
+        Draw.text(g, font, GameText.resolve(AutodeckTexts.DOS_STATUS.with(adk.layer() + 1))
+                + (above > 0 ? GameText.resolve(AutodeckTexts.DOS_HIDDEN.with(above)) : ""), x + 4, y + 2, c.text());
         g.fill(x + 2, y + row + 1, menuX - 4, y + row + 2, c.edge());
         g.fill(menuX - 3, y + 2, menuX - 2, footY - 2, c.edge());
         g.fill(x + 2, footY - 2, x + width - 2, footY - 1, c.edge());
@@ -224,7 +227,7 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
             return;
         }
         switch (AdkCommands.parse(line, now.drawing().layer())) {
-            case IAdkCommand.Save s -> this.save(editor);
+            case IAdkCommand.Save s -> this.save(editor, s.name());
             case IAdkCommand.Fit f -> drawing.fit();
             case IAdkCommand.Project p -> this.project();
             default -> now.typed(line);
@@ -272,6 +275,11 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
 
     /* The drawing written into the file the program was opened on. */
     private void save(final TtyEditor editor) {
+        this.save(editor, "");
+    }
+
+    /* Saves the drawing to its file, or, given a name, to one of that name, which it goes on to be. */
+    private void save(final TtyEditor editor, final String name) {
         final AutodeckSession now = this.session;
         if (now == null || this.view == null) {
             return;
@@ -280,11 +288,16 @@ public final class AutodeckKeys implements TtyEditor.IKeys {
         editor.document().setText(now.fileText(this.view.state().write()));
         // Only once the machine says the drawing is on the disk is there nothing to lose by leaving.
         this.writing = true;
-        editor.save(null, () -> {
+        final Runnable written = () -> {
             this.writing = false;
             this.warned = false;
             now.saved(editor.path(), sent);
-        });
+        };
+        if (name.isEmpty()) {
+            editor.save(null, written);
+        } else {
+            editor.saveAs(AutodeckApp.named(name), null, written);
+        }
     }
 
     /*

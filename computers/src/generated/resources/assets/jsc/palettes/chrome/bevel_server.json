@@ -1,0 +1,13 @@
+{
+  "darkShadow": "#FF404040",
+  "face": "#FFD4D0C8",
+  "focus": "#FF000000",
+  "glyph": "#FF000000",
+  "highlight": "#FFFFFFFF",
+  "idleTitleFrom": "#FF808080",
+  "idleTitleTo": "#FFC0C0C0",
+  "light": "#FFD4D0C8",
+  "shadow": "#FF808080",
+  "titleFrom": "#FF0A246A",
+  "titleTo": "#FFA6CAF0"
+}

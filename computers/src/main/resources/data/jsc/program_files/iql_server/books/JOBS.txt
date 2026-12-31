@@ -1,0 +1,13 @@
+Jobs
+
+  CREATE JOB name AS statement EVERY duration
+  CREATE JOB name AS statement WHEN condition
+  DROP JOB name
+
+A job is a statement the network runs on its own. The Automation Engine keeps
+and runs them, on the Mainframe. A duration is a number and a unit: 30s, 10m,
+1h, or 100t for ticks.
+
+Examples:
+  CREATE JOB restock AS SELECT 64 iron_ingot EVERY 30s
+  CREATE JOB low_gold AS CRAFT 64 gold_ingot WHEN qty(gold_ingot) < 100

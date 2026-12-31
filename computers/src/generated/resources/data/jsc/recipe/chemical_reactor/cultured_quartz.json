@@ -16,11 +16,11 @@
   "inputs": [
     {
       "count": 4,
-      "item": "minecraft:sand"
+      "tag": "c:sands/colorless"
     },
     {
       "count": 1,
-      "item": "jscore:caustic_soda_dust"
+      "tag": "c:dusts/caustic_soda"
     }
   ],
   "outputs": [

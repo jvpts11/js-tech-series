@@ -35,6 +35,8 @@ import org.jetbrains.annotations.Nullable;
 final class NetworkPortsPage {
 
     private final NetworkAddressingView view;
+    /* The scrolling tab its parts stand in, which gives one of them the keyboard. */
+    private final ScrollPanel body;
     private final Button addRule;
     private final Button editRule;
     private final Button removeRule;
@@ -71,6 +73,7 @@ final class NetworkPortsPage {
 
     NetworkPortsPage(final NetworkAddressingView view, final ScrollPanel body) {
         this.view = view;
+        this.body = body;
         addRule = body.add(new Button(GameText.resolve(NetworkAddressingTexts.ADD_RULE), () -> startEditing(NEW)));
         editRule = body.add(new Button(GameText.resolve(NetworkAddressingTexts.EDIT_RULE),
                 () -> startEditing(selected)));
@@ -88,6 +91,10 @@ final class NetworkPortsPage {
                 () -> on = !on));
         ok = body.add(new Button(GameText.resolve(NetworkAddressingTexts.OK), this::finish).setPrimary(true));
         cancel = body.add(new Button(GameText.resolve(NetworkAddressingTexts.CANCEL), () -> editing = NOT_EDITING));
+        // Enter in any of the form's fields does what its OK does.
+        for (final TextField field : List.of(nameField, outsideField, insideField, insidePortField)) {
+            field.setOnEnter(typed -> finish());
+        }
     }
 
     /** Whether the form that puts a rule in place shows. */
@@ -177,14 +184,21 @@ final class NetworkPortsPage {
             if (i == selected) {
                 g.fill(x, rowY, x + w, rowY + NetworkAddressingLayout.ROW_H, skin.listSelect());
             }
-            final String inside = rule.insideIpv4().isEmpty() ? rule.inside() + ":" + rule.insidePort()
+            // A rule may be for a computer that is only off, so it is kept; that nothing is there now is said.
+            final boolean nobody = rule.insideIpv4().isEmpty();
+            final String inside = nobody
+                    ? GameText.resolve(NetworkAddressingTexts.NOBODY_THERE.with(rule.inside(), rule.insidePort()))
                     : rule.inside() + " " + rule.insideIpv4() + ":" + rule.insidePort();
-            cell(g, f, x, w, 0, rowY + 2, rule.name(), skin.text());
-            cell(g, f, x, w, 1, rowY + 2, String.valueOf(rule.outside()), skin.text());
-            cell(g, f, x, w, 2, rowY + 2, rule.protocol(), skin.text());
-            cell(g, f, x, w, 3, rowY + 2, inside, skin.text());
+            // On the picked row all is read in the row's own colour: red or green is lost on the selection.
+            final boolean picked = i == selected;
+            final int ink = skin.listRowText(picked);
+            cell(g, f, x, w, 0, rowY + 2, rule.name(), ink);
+            cell(g, f, x, w, 1, rowY + 2, String.valueOf(rule.outside()), ink);
+            cell(g, f, x, w, 2, rowY + 2, rule.protocol(), ink);
+            cell(g, f, x, w, 3, rowY + 2, inside, nobody && !picked ? noticeColour : ink);
             cell(g, f, x, w, 4, rowY + 2, GameText.resolve(rule.on() ? NetworkAddressingTexts.YES
-                    : NetworkAddressingTexts.NO), rule.on() ? onColour : skin.dim());
+                    : NetworkAddressingTexts.NO), picked ? ink : !rule.on() ? skin.dim() : nobody ? noticeColour
+                    : onColour);
         }
         view.noticeLine(g, f, x, y + NetworkAddressingLayout.portsNoticeY(rules.size(), editing()), w, noticeColour);
         view.note(g, f, x, y + NetworkAddressingLayout.portsNoteY(rules.size(), editing()), w,
@@ -234,26 +248,31 @@ final class NetworkPortsPage {
         }
         editing = which;
         reveal = true;
+        // The form opens with the keyboard in its first field.
+        body.focus(nameField);
         if (which == NEW) {
-            nameField.sync("");
-            outsideField.sync("");
-            insideField.sync("");
-            insidePortField.sync("");
+            nameField.set("");
+            outsideField.set("");
+            insideField.set("");
+            insidePortField.set("");
             protocol = PortProtocol.TCP;
             on = true;
             return;
         }
         final NetworkAddressingPayload.Rule rule = data.rules().get(which);
         editedKey = rule.key();
-        nameField.sync(rule.name());
-        outsideField.sync(String.valueOf(rule.outside()));
-        insideField.sync(rule.inside());
-        insidePortField.sync(String.valueOf(rule.insidePort()));
+        nameField.set(rule.name());
+        outsideField.set(String.valueOf(rule.outside()));
+        insideField.set(rule.inside());
+        insidePortField.set(String.valueOf(rule.insidePort()));
         protocol = PortProtocol.byId(rule.protocol()).orElse(PortProtocol.TCP);
         on = rule.on();
     }
 
     private void finish() {
+        if (editing == NOT_EDITING) {
+            return;
+        }
         // A rule's own port inside is the one outside, when nothing is typed for it.
         final String insidePort = insidePortField.edit().isBlank() ? outsideField.edit() : insidePortField.edit();
         view.act("put_rule", editing == NEW ? NetworkAddressingPayload.NEW_RULE : editedKey, nameField.edit().strip(),

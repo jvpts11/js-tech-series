@@ -11,7 +11,7 @@ O print coloca arquivos de texto no papel em segundo plano, então o prompt cont
 3. Digite print sozinho para ver a fila de novo. Quando tudo já saiu, ele diz "A fila do PRINT está vazia".
 4. Pegue as folhas na impressora.
 
-Se o computador tem mais de uma impressora, o print usa a primeira. Para escolher a impressora, as cópias ou o papel, imprima por um programa, como o Editor ([](jsc:printers)).
+Se o computador tem mais de uma impressora, o print usa a primeira. Para escolher a impressora, as cópias ou o papel, imprima por um programa, como o Bloco de Notas ([](jsc:printers)).
 
 ```command
 id: jsc:command/mc_dos/print

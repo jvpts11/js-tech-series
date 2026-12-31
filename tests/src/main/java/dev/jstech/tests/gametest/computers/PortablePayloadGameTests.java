@@ -15,6 +15,7 @@ import dev.jstech.computers.operation.payload.UiEventPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.portable.PortableAppPayload;
 import dev.jstech.computers.operation.payload.portable.PortableAppPicturePayload;
+import dev.jstech.computers.operation.payload.portable.PortableDownloadsPayload;
 import dev.jstech.computers.operation.payload.portable.PortableFilesPayload;
 import dev.jstech.computers.operation.payload.portable.PortableGalleryPayload;
 import dev.jstech.computers.operation.payload.portable.PortableSettingsPayload;
@@ -32,6 +33,7 @@ import dev.jstech.computers.portable.PortableUse;
 import dev.jstech.computers.portable.app.AppCard;
 import dev.jstech.computers.portable.app.AppPackage;
 import dev.jstech.computers.portable.app.AppPermission;
+import dev.jstech.computers.portable.store.AppDownloads;
 import dev.jstech.computers.weather.WeatherDays;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.weather.cycle.Sky;
@@ -98,7 +100,11 @@ public final class PortablePayloadGameTests {
     public static void apps_roundTrip(final GameTestHelper helper) {
         final AppPackage app = TestPhones.app(MobileFamily.DROIDIX, "Plain", "kind: game\n", SOURCE);
         roundTrip(helper, PortableShelfPayload.STREAM_CODEC, new PortableShelfPayload(DEVICE,
-                List.of(AppCard.of(app, app.chars(), 12)), Text.literal("Plain is installed")));
+                List.of(AppCard.of(app, app.chars(), 12)),
+                List.of(new PortableShelfPayload.Own("maps", "2.1", 3, true)), Text.literal("Plain is installed")));
+        roundTrip(helper, PortableDownloadsPayload.STREAM_CODEC, new PortableDownloadsPayload(DEVICE,
+                List.of(new AppDownloads.Coming("soundfoundry", 8_192, 5_120), new AppDownloads.Coming(app.id(), 6,
+                        0)), true));
         roundTrip(helper, PortableAppPayload.STREAM_CODEC, new PortableAppPayload(DEVICE, app.id(),
                 PortableAppPayload.Stands.RUNNING, Optional.of(new UiWindowPayload(HOST, 3, 9L, "Plain", 240, 360,
                 false, true, true, List.of())), Optional.of(AppPermission.LOCATION),
@@ -142,11 +148,11 @@ public final class PortablePayloadGameTests {
     public static void glasses_roundTrip(final GameTestHelper helper) {
         final ResourceLocation iron = ResourceLocation.withDefaultNamespace("iron_ingot");
         final BlockPos at = new BlockPos(3, 70, -8);
-        roundTrip(helper, GlassesViewPayload.STREAM_CODEC, new GlassesViewPayload(Text.literal("WAP Ores-3"), 78,
+        roundTrip(helper, GlassesViewPayload.STREAM_CODEC, new GlassesViewPayload(Text.literal("WAP Works-3"), 78,
                 List.of(new GlassesViewPayload.Card(at, Text.literal("Storage B"), Text.literal("Idle"), false, true,
                         62, 18_400, 3_145_728L, 4_194_304L)),
                 List.of(new GlassesViewPayload.CableNote(ResourceLocation.fromNamespaceAndPath("jsc",
-                        "ethernet_cable"), "ORES")),
+                        "ethernet_cable"), "IRON")),
                 Optional.of(new GlassesViewPayload.Notice(Text.literal("Storage A: disk worn"), false)),
                 List.of(new GlassesViewPayload.BusMove(at, Direction.WEST, iron, true))));
         roundTrip(helper, GlassesViewPayload.STREAM_CODEC, new GlassesViewPayload(Text.EMPTY, 5, List.of(), List.of(),

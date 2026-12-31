@@ -58,6 +58,12 @@ public class ImmersionTankMenu extends CoreMenu {
                 MenuOpening.blockEntity(playerInventory, buf, ImmersionTankBlockEntity.class));
     }
 
+    /** A double click gathers the servers the player carries, never the ones in the tank. */
+    @Override
+    public boolean canTakeItemForPickAll(final ItemStack stack, final Slot slot) {
+        return slot.container instanceof Inventory && super.canTakeItemForPickAll(stack, slot);
+    }
+
     /** The tank's origin, which its buttons' payloads name. */
     public BlockPos tankPos() {
         return tank.getBlockPos();

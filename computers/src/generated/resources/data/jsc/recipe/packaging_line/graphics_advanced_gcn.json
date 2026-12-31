@@ -14,11 +14,11 @@
     },
     {
       "count": 4,
-      "item": "jscore:lead_free_solder_nugget"
+      "tag": "c:nuggets/lead_free_solder"
     },
     {
       "count": 1,
-      "item": "jscore:epoxy_resin_plate"
+      "tag": "c:plates/epoxy_resin"
     }
   ],
   "outputs": [
@@ -51,6 +51,16 @@
         "jsc:chip_class": {
           "SaveVersion": 1,
           "Value": 3
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_advanced_gcn"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 4
         }
       },
       "count": 4,

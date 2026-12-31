@@ -131,14 +131,16 @@ Table: Refusals of clauses and of steps
 | `<WORD> is said of a request that takes items only` | WAIT, NOWAIT and SKIP LOCKED need a verb that takes items. CRAFT and RECEIVE take no SKIP LOCKED. |
 | `USING LOCK is said of a request that takes items only` | The same, for USING LOCK. |
 | `ON a machine and FOR NETWORK are said of a LOCK IN MEMORY only` | Add IN MEMORY, or remove them. |
+| `ON names another network as ON NETWORK '<name>'; a machine after ON is said of a LOCK IN MEMORY only` | Write NETWORK before the name. |
 | `<VERB> reaches no network beyond its own` | Only SEND, RECEIVE, CRAFT ... ON, QUERY ... ON and COUNT ... ON name another network. |
 | `SEND needs where to: TO NETWORK 'name', or TO AE2, RS or CREATE` | Add TO and the network. |
 | `RECEIVE needs where from: FROM NETWORK 'name', FROM ANY NETWORK, or FROM AE2, RS or CREATE` | Add FROM and the network. |
 | `another mod's network takes SEND, RECEIVE and QUERY only` | Move the items with SEND or RECEIVE instead. |
 | `ADDRESS is said of a SEND TO CREATE only, whose packages carry one on their way out` | Remove ADDRESS. |
-| `a network beyond this one is read as its items: QUERY items ON ...` | Only the items of another network can be read. |
+| `a network beyond this one is read as its items, QUERY items ON ..., and a federated one as its computers too, QUERY hosts ON NETWORK 'name'` | Of another network you can read its items, and of a federated one its computers. |
 | `a composed Operation takes at most 8 steps` | Split it into two. |
 | `the verbs in front go LOCK, FETCH, CRAFT, each once, and CRAFT is not in front of a CRAFT` | Put them in that order. |
+| `FETCH brings what the request after it lacks, so it goes in front of one: FETCH CRAFT 64 torch` | Write the request after FETCH, or use RECEIVE to bring items by themselves. |
 | `<VERB> is not a step: ...` | The message lists the verbs a step may be. |
 | `<word> is no kind of disk: hdd, ssd or nvme` | Type one of the three after TIER. |
 
@@ -172,7 +174,7 @@ Table: Messages of saved statements, durations and files
 
 | The message | What it means, and the fix |
 | --- | --- |
-| `CREATE expects VIEW, PROCEDURE, or JOB` | Type one of those words after CREATE. The run command says this of CREATE TABLE and CREATE DATABASE, which it does not take. |
+| `CREATE makes a DATABASE, a TABLE, a VIEW, ...` | The word after CREATE is none of those the message lists. A model is made in the Neural Manager, or trained. |
 | `CREATE <TYPE> needs a name and an AS body` | Type a name, then AS and the body, in that order. TYPE is VIEW, PROCEDURE or JOB. |
 | `expected AS after the <TYPE> name` | Type AS after the name. |
 | `CREATE <TYPE> needs a body after AS` | Type the body after AS. |
@@ -218,7 +220,8 @@ Table: Refusals of a query in full
 | --- | --- |
 | `expected <what>, found <text>` | The query stops making sense at that text. Look just before it: a comma or a word is missing, or a bracket is left open. |
 | `a quoted text is left open` | Close the quote. |
-| `there is no table <name>` | No table of that name is in the database you use. A view cannot stand after FROM. |
+| `there is no table <name>` | No table and no view of that name is in the database you use. |
+| `the view <name> runs a statement that reads no rows, so it cannot stand after FROM` | Read the view of a QUERY there. A view that crafts or moves gives no table. |
 | `there is no column <name>` | Check the column's name. A text needs quotes, or it is read as a column. |
 | `column <name> is in more than one table: name it with its table, as t.<name>` | Write the table's name, or the letter you gave it, before the column. |
 | `there is no function <name>` | Use one of the functions of a QUERY. |
@@ -245,7 +248,9 @@ Table: Refusals of databases
 | `Database '<name>' already exists. Choose a different database name.` | 1801, 1007, 1543 | Use another name. |
 | `<server> is no running server of this network.` | 5009, 1105, 1119 | Check the name, and turn the server on. |
 | `<server> is the last server master writes on: it cannot be given to a database.` | 5014, 1105, 1119 | Add a server to the network first. |
-| `Database '<name>' could not write its files on <servers>: check that each server is running and has room.` | none | Do as it says, then type the statement again. |
+| `Database '<name>' could not write its files: <server> <why>.` | none | It names each server that failed and what it lacks. Mend that, or name other servers after ON. |
+| `<server> has no system installed, so it keeps no files: install one on it, or name another server.` | none | A server with no system keeps nothing new, neither items nor files. Do as it says. |
+| `No server of this network has a system installed to keep the database's files: install one on a server.` | none | Install a system on one of the servers. |
 | `Database '<name>' cannot be opened: its file on <server> is away, and it is Recovery Pending until that is back.` | 945, 1812, 1157 | Turn that server on, or put it back. |
 | `Cannot drop the database 'master' because it is a system database.` | 3708, 1044, 1031 | master stays. So do its system tables. |
 | `<name> holds <n> items in <tables>. ...` | 3730, 3730, 2449 | Move the items out as the message writes it, or add WITH ITEMS to destroy them. |

@@ -3,10 +3,10 @@
   "category": "building",
   "key": {
     "G": {
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     "P": {
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     "R": {
       "item": "jsc:refractory_casing"

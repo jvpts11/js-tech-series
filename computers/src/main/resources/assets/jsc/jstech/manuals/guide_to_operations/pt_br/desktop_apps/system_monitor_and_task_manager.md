@@ -34,13 +34,31 @@ Table: O Gerenciador de Tarefas por área de trabalho
 | Área de trabalho | Como ele é |
 | --- | --- |
 | Frames 95 e os sistemas da Quince | Uma caixa pequena com os programas abertos. No Frames 95 ela se chama Fechar Programa. |
-| Frames XP, Frames 7 e CDE | Cinco abas, com um menu e uma barra de status. |
+| Frames XP e Frames 7 | Cinco abas, com um menu e uma barra de status. |
 | Frames 10, 11 e 12 | Uma barra do lado, gráficos e uma tabela larga. |
-| Áreas de trabalho do Linux | O monitor da própria área de trabalho, chamado Monitor do Sistema. |
+| CDE | O Gerenciador de Processos: uma lista com um menu, que lê a máquina de tantos em tantos segundos. |
+| Áreas de trabalho do Linux | O monitor da própria área de trabalho, já aberto nos processos. |
 
 No Frames XP as abas são Aplicativos, Processos, Desempenho, Rede e Energia. A aba Desempenho mostra o uso do processador e da memória, em números e em um histórico, e a placa de vídeo, se tiver uma. A aba Rede diz se a máquina está Conectado ou Não conectado, e mostra a atividade do link no último minuto. A aba Energia mostra o consumo, a linha e a temperatura, cada um com o seu histórico ([](jsc:task_manager)).
 
 A aba Desempenho do Frames XP mostra também o Uso do Arq. Pag., que é o que os programas guardam no arquivo de paginação. A barra de status mostra a Carga de confirmação: quanto de memória já foi prometido aos programas, comparado com a memória e o arquivo de paginação juntos. Do Frames 10 em diante a página Memória mostra o mesmo, e ainda diz quais programas têm uma parte no arquivo de paginação e a que velocidade essa parte roda ([](jsc:swap)).
+
+## Os monitores do GNOME, do Plasma, do CDE e do Quince OS X
+
+Cada um desses quatro tem um monitor só dele, que lê a máquina e encerra programas na mesma janela. A {{table}} diz onde fica cada coisa.
+
+Table: O monitor de cada sistema
+
+| Sistema | O que a janela tem |
+| --- | --- |
+| GNOME e Cinnamon: Monitor do Sistema | Em Processos, uma busca no pé da janela e o Finalizar Processo. Em Recursos, os gráficos do processador, da memória com o swap, da rede e, mais embaixo, da placa de vídeo e da energia. Em Sistemas de Arquivos, os discos e quanto cada um está cheio. |
+| KDE Plasma: Monitor do Sistema | A Visão Geral mostra o processador, a memória e o disco em mostradores redondos, e quem está usando mais. Aplicativos e Processos listam o que está rodando. Histórico, Placas e Rede desenham o resto. |
+| CDE: Gerenciador de Processos | Uma lista só, na ordem da coluna em que você clicar. O campo Localizar deixa só as linhas com o que você digitou, e Amostragem diz de quantos em quantos segundos ele lê a máquina. O menu Processo encerra o escolhido. |
+| Quince OS X e quinceOS: Monitor de Atividade | Uma lista, com Encerrar Processo, Inspecionar e Amostrar em cima. Embaixo dela ficam a CPU, a Memória do Sistema, a Atividade do Disco, a Rede e a Energia. |
+
+No CDE, quem lê a máquina é o Medidor de Desempenho. O Gerenciador de Processos fica do lado dele, nos Aplicativos do Painel Frontal ([](jsc:cde_front_panel)).
+
+## Os botões do Gerenciador de Tarefas
 
 A {{table}} mostra os botões do Gerenciador de Tarefas.
 

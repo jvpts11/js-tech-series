@@ -41,12 +41,13 @@ public final class BranchRuns {
 
     /**
      * Starts {@code shared}'s branches through the network {@code home}'s Mainframe runs, for {@code label}, all into
-     * {@code into}: the order's own pool.
+     * {@code into}: the order's own pool. In the log each says it is a part of {@code order}
+     * ({@link FederatedSupply#partOf}).
      */
     public BranchRuns(final MainframeBlockEntity home, final List<FederatedSupply.Import> shared,
-                      final IDataSink into, final String label) {
+                      final IDataSink into, final String label, final String order) {
         for (final FederatedSupply.Import branch : shared) {
-            branches.add(new Branch(home, branch, into, label));
+            branches.add(new Branch(home, branch, into, label, order));
         }
     }
 
@@ -117,13 +118,13 @@ public final class BranchRuns {
         private boolean over;
 
         private Branch(final MainframeBlockEntity home, final FederatedSupply.Import wanted, final IDataSink into,
-                       final String label) {
+                       final String label, final String order) {
             this.home = home;
             this.wanted = wanted;
             this.into = into;
             this.label = label;
             takeSlot();
-            this.there = new FederatedSupply.Run(home, List.of(wanted), this::arrive);
+            this.there = new FederatedSupply.Run(home, List.of(wanted), this::arrive, order);
         }
 
         private void tick() {

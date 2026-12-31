@@ -11,7 +11,8 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
-import dev.jstech.computers.client.os.TaskManagerApp;
+import dev.jstech.computers.client.os.FramesTaskManagerApp;
+import dev.jstech.computers.client.os.ITaskManager;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import net.minecraft.core.BlockPos;
@@ -19,9 +20,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The graphics card on screen: the Task Manager of each system shows its part (Frames XP's video memory meter and
- * history, Frames 11's GPU page with what holds the card's memory, the Plasma monitor's GPU card), and a graphics
- * program does not open when the card has no memory left for it, and says why.
+ * The graphics card on screen: the Task Manager shows it from Frames 10 on (Frames 11's GPU page has what holds the
+ * card's memory; XP's never knew of it), the Plasma monitor has its GPU card, and a graphics program does not open when
+ * the card has no memory left for it, and says why.
  */
 public final class GpuClientTests {
 
@@ -42,20 +43,21 @@ public final class GpuClientTests {
     }
 
     @ClientTest(timeoutTicks = 2400)
-    public static void taskManager_framesXpShowsTheVideoMemoryOnItsPerformancePage(final ClientTestContext ctx) {
+    public static void taskManager_framesXpDrawsTheMachinesScopesOnItsPerformancePage(final ClientTestContext ctx) {
         openTaskManager(ctx, "frames_xp")
                 .then(SETTLE, () -> ctx.clickDesktop(app(ctx).pageCentre(2)))
                 .thenWaitUntil(() -> app(ctx).page() == 2 && app(ctx).showsGraphics(), SCREEN_WAIT,
-                        "the Performance page with the card's video memory")
-                .thenScreenshot(30, "xp-performance-video-memory");
+                        "the Performance page of a machine that has said what it has")
+                .thenScreenshot(30, "xp-performance");
     }
 
     @ClientTest(timeoutTicks = 2400)
     public static void taskManager_frames11HasAGpuPageWithWhatHoldsItsMemory(final ClientTestContext ctx) {
         openTaskManager(ctx, "frames_11")
-                .then(SETTLE, () -> ctx.clickDesktop(app(ctx).pageCentre(5)))
-                .thenWaitUntil(() -> app(ctx).page() == 5 && app(ctx).showsGraphics(), SCREEN_WAIT,
-                        "the GPU page with the card")
+                .then(SETTLE, () -> ctx.clickDesktop(app(ctx).pageCentre(1)))
+                .thenWaitUntil(() -> app(ctx).page() == 1 && app(ctx).showsGraphics() && cardPart(ctx) != null,
+                        SCREEN_WAIT, "the Performance page to list the card")
+                .then(SETTLE, () -> ctx.clickDesktop(cardPart(ctx)))
                 .thenScreenshot(30, "11-gpu-page");
     }
 
@@ -119,9 +121,14 @@ public final class GpuClientTests {
                         "the Task Manager to open");
     }
 
-    private static TaskManagerApp app(final ClientTestContext ctx) {
+    private static ITaskManager app(final ClientTestContext ctx) {
         final DesktopScreen desktop = ctx.openScreen(DesktopScreen.class);
         final DesktopWindow window = desktop == null ? null : desktop.windowFor(TASK_MANAGER);
-        return window != null && window.app() instanceof TaskManagerApp manager ? manager : null;
+        return window != null && window.app() instanceof ITaskManager manager ? manager : null;
+    }
+
+    /* Where a Frames' Performance page lists the graphics card, or null while it does not. */
+    private static int[] cardPart(final ClientTestContext ctx) {
+        return app(ctx) instanceof FramesTaskManagerApp manager ? manager.pointOf("part:GPU:0") : null;
     }
 }

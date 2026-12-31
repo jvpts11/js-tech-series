@@ -1,0 +1,98 @@
+{
+  "key": {
+    "a": {
+      "blocks": [
+        "jsc:machine_casing"
+      ]
+    },
+    "b": {
+      "blocks": [
+        "jsc:chassis_dock"
+      ]
+    },
+    "h": {
+      "blocks": [
+        "jsc:plug_head"
+      ]
+    },
+    "i": {
+      "blocks": [
+        "jsc:item_inlet"
+      ]
+    },
+    "l": {
+      "blocks": [
+        "jsc:disc_lift"
+      ]
+    },
+    "m": {
+      "blocks": [
+        "jsc:media_library"
+      ]
+    },
+    "o": {
+      "blocks": [
+        "jsc:item_outlet"
+      ]
+    },
+    "p": {
+      "blocks": [
+        "jsc:power_entry"
+      ]
+    },
+    "t": {
+      "blocks": [
+        "jsc:console_tower"
+      ]
+    }
+  },
+  "layers": [
+    [
+      "aaaaaaa",
+      "aabbbaa",
+      "aabbbaa",
+      "aabbbaa",
+      "aaaaaaa",
+      "aaaaaaa"
+    ],
+    [
+      "#    ll",
+      "a     a",
+      "a     a",
+      "o     a",
+      "i     a",
+      "pa   aa"
+    ],
+    [
+      "t    mm",
+      "a     a",
+      "a     a",
+      "a     a",
+      "a     a",
+      "aa   aa"
+    ],
+    [
+      "t    mm",
+      "a     a",
+      "a  h  a",
+      "a     a",
+      "a     a",
+      "aaaaaaa"
+    ],
+    [
+      "aaaaaaa",
+      "a     a",
+      "aaahaaa",
+      "a     a",
+      "a     a",
+      "aaaaaaa"
+    ]
+  ],
+  "name": "large_preinstaller",
+  "ports": {
+    "i": "item_input",
+    "o": "item_output",
+    "p": "energy_input"
+  },
+  "terminal": "jsc:large_preinstaller_terminal"
+}

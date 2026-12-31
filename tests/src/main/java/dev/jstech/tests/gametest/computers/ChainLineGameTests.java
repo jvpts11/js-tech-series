@@ -18,6 +18,7 @@ import dev.jstech.computers.CoolingItems;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.Notebooks;
+import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
@@ -32,6 +33,8 @@ import dev.jstech.computers.chain.machine.WaferMachineBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.operation.payload.DesktopFilesPayload;
+import dev.jstech.computers.operation.payload.desktop.DesktopListings;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
@@ -79,6 +82,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * A chain that runs by itself never stops for good (computers/docs/design/survival.md): an inlet takes nothing its
@@ -274,6 +278,33 @@ public final class ChainLineGameTests {
         helper.succeed();
     }
 
+    /* A disk by itself is in no computer that could refuse a program, so the one it ends up in says it cannot run it. */
+    @GameTest(template = ARENA)
+    public static void preinstaller_programOnALooseDisk_isRefusedByAComputerThatCannotRunIt(
+            final GameTestHelper helper) {
+        final ProgramSpec autodeck = OsRegistry.getProgram(
+                ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "autodeck"));
+        final List<ItemStack> media = new ArrayList<>(media(TestWorldBuilder.LEGACY_DESKTOP_OS));
+        media.add(InstallerStacks.forProgram(autodeck));
+        final Preinstalls.Job disk = Preinstalls.prepare(new ItemStack(ComputingModule.disk(StorageTier.SSD,
+                DiskSize.GB_500)), media);
+        helper.assertTrue(disk.done(), "the loose disk is written: " + disk.refusal());
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final PersonalComputerBlockEntity strong = world.placeRunningPersonalComputer(new BlockPos(4, 2, 4));
+        swapDisk(strong.getHardware(), disk.result());
+        helper.assertTrue(strong.console().copyOf(autodeck.id().toString()).loose(), "remembered as put there loose");
+        helper.assertTrue(strong.console().programsMb() >= autodeck.minDiskMb(), "and it weighs on the disk");
+        helper.assertTrue(DesktopListings.unfit(strong).isEmpty(), "a computer of " + strong.cpuCores()
+                + " cores opens it: " + DesktopListings.unfit(strong));
+        final CraftingComputerBlockEntity old = world.placeRunningLegacyCraftingComputer(new BlockPos(8, 2, 4));
+        swapDisk(old.getHardware(), disk.result());
+        final List<DesktopFilesPayload.WireUnfit> told = DesktopListings.unfit(old);
+        helper.assertTrue(told.size() == 1 && told.getFirst().program().equals("autodeck")
+                && told.getFirst().why().english().contains("processor cores"),
+                "one of a single core says what it lacks as it is opened: " + told);
+        helper.succeed();
+    }
+
     /* A narrow card given before the graphics card took the wide slot the other needs. */
     @GameTest(template = ARENA)
     public static void prebuilder_seatsTheWidestCardFirst(final GameTestHelper helper) {
@@ -352,6 +383,17 @@ public final class ChainLineGameTests {
                 new ItemStack(CoolingItems.STANDARD_STOCK_COOLER.get()),
                 new ItemStack(ComputingModule.RAM_DDR3_8192.get(), 2), new ItemStack(ComputingModule.PSU_650G.get()),
                 disks));
+    }
+
+    /* Puts {@code disk} where the machine's own disk was. */
+    private static void swapDisk(final ItemStackHandler hardware, final ItemStack disk) {
+        for (int slot = 0; slot < hardware.getSlots(); slot++) {
+            if (HardwareRegistry.disk(hardware.getStackInSlot(slot)) != null) {
+                hardware.setStackInSlot(slot, disk.copy());
+                return;
+            }
+        }
+        throw new IllegalStateException("no disk to swap");
     }
 
     private static List<ItemStack> media(final ResourceLocation system) {

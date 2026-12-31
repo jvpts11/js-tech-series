@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.mainframe;
 
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 
@@ -25,7 +25,7 @@ import java.util.Map;
  */
 public final class MainframeModuleRows {
 
-    private final MainframeBlockEntity mainframe;
+    private final AbstractModularCabinetBlockEntity mainframe;
     private final Map<MainframeSide, List<IMainframeModule>> rows = new EnumMap<>(MainframeSide.class);
     private List<IMainframeModule> all = List.of();
     private boolean dirty = true;
@@ -34,7 +34,7 @@ public final class MainframeModuleRows {
     /* How often the rows are walked again when nothing said they changed, in ticks. */
     private static final int WALK_EVERY = 100;
 
-    public MainframeModuleRows(final MainframeBlockEntity mainframe) {
+    public MainframeModuleRows(final AbstractModularCabinetBlockEntity mainframe) {
         this.mainframe = mainframe;
         for (final MainframeSide side : MainframeSide.values()) {
             rows.put(side, List.of());
@@ -125,6 +125,17 @@ public final class MainframeModuleRows {
         final List<ItemStack> out = new ArrayList<>();
         for (final PartsModuleBlockEntity module : of(PartsModuleBlockEntity.class)) {
             if (module.kind() == MainframeModuleKind.CARD_EXPANSION) {
+                out.addAll(module.held());
+            }
+        }
+        return out;
+    }
+
+    /** The memory modules in its Memory Expansion Modules, drawer by drawer, the empty banks left out. */
+    public List<ItemStack> memory() {
+        final List<ItemStack> out = new ArrayList<>();
+        for (final PartsModuleBlockEntity module : of(PartsModuleBlockEntity.class)) {
+            if (module.kind() == MainframeModuleKind.MEMORY_EXPANSION) {
                 out.addAll(module.held());
             }
         }

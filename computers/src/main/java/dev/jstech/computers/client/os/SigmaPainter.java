@@ -20,6 +20,7 @@ import dev.jstech.computers.os.ComponentKinds;
 import dev.jstech.computers.vm.program.ComponentValues;
 import dev.jstech.computers.vm.program.UiWidgets;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
@@ -57,6 +58,8 @@ final class SigmaPainter {
     private final Map<String, ItemStack> stacks = new HashMap<>();
     /** Each text area's text laid out in lines, kept until its text or width changes, so it is not re-measured. */
     private final Map<Long, Wrapped> wrappedLines = new HashMap<>();
+    /** The sheets of letters, laid out once for each time one changes. */
+    private final SigmaLetters letters = new SigmaLetters();
 
     /** How tall a row of a list, a table, a tree, a log or a menu is, and a table's header. */
     static final int ROW_H = 11;
@@ -129,7 +132,7 @@ final class SigmaPainter {
                 && mouseY >= rect.y() && mouseY < rect.y() + rect.h();
         final int middle = rect.y() + (rect.h() - 7) / 2;
         switch (widget.kind()) {
-            case "Label" -> Draw.text(g, font, widget.text(), rect.x(), middle,
+            case "Label" -> SigmaLetters.draw(g, font, widget.monospaced(), widget.text(), rect.x(), middle,
                     widget.answers() ? skin.text() : skin.dim());
             case "Button" -> skin.button(g, font, rect.x(), rect.y(), rect.w(), rect.h(), widget.text(),
                     over && widget.answers(), this.ui.pressed == widget.id(), false);
@@ -168,6 +171,7 @@ final class SigmaPainter {
             case "OperationView" -> this.operation(g, font, skin, widget, rect);
             case "GenericComponent" -> this.generic(g, font, skin, widget, rect, mouseX, mouseY);
             case "Canvas" -> SigmaCanvas.draw(g, font, skin, widget, rect);
+            case "TextGrid" -> this.letters.sheet(g, font, skin, widget, rect);
             default -> {
                 // A row or a column is not drawn: it is only where its widgets are.
             }
@@ -183,6 +187,7 @@ final class SigmaPainter {
         skin.field(g, rect.x(), rect.y(), rect.w(), rect.h(), this.ui.focused == widget.id());
         final String said = this.ui.textOf(widget);
         final String shown = tail(font, said, rect.w() - 8);
+        this.ui.selection.wash(g, font, widget.id(), shown, rect.x() + 4, middle, skin.text());
         Draw.text(g, font, shown, rect.x() + 4, middle, skin.text());
         if (this.ui.focused == widget.id() && blink()) {
             final int at = rect.x() + 4 + font.width(shown);
@@ -194,17 +199,21 @@ final class SigmaPainter {
     private void textArea(final GuiGraphics g, final Font font, final OsSkin skin,
                           final UiWindowPayload.Widget widget, final UiLayout.Rect rect) {
         skin.field(g, rect.x(), rect.y(), rect.w(), rect.h(), this.ui.focused == widget.id());
-        final List<String> lines = this.wrapped(font, widget.id(), this.ui.textOf(widget), rect.w() - 12);
+        final boolean even = widget.monospaced();
+        final List<String> lines = this.wrapped(font, widget.id(), this.ui.textOf(widget), rect.w() - 12, even);
         final int rows = Math.max(1, (rect.h() - 4) / (font.lineHeight + 1));
         final int most = Math.max(0, lines.size() - rows);
         final int top = this.ui.focused == widget.id() ? most : Math.min(this.ui.scroll(widget.id()), most);
         for (int i = 0; i < rows && top + i < lines.size(); i++) {
-            Draw.text(g, font, lines.get(top + i), rect.x() + 4, rect.y() + 3 + i * (font.lineHeight + 1),
+            final int lineY = rect.y() + 3 + i * (font.lineHeight + 1);
+            final String line = lines.get(top + i);
+            this.ui.selection.wash(g, widget.id(), SigmaLetters.width(font, even, line), rect.x() + 4, lineY,
                     skin.text());
+            SigmaLetters.draw(g, font, even, line, rect.x() + 4, lineY, skin.text());
         }
         if (this.ui.focused == widget.id() && blink() && !lines.isEmpty()) {
             final int row = Math.min(rows - 1, lines.size() - 1 - top);
-            final int at = rect.x() + 4 + font.width(lines.getLast());
+            final int at = rect.x() + 4 + SigmaLetters.width(font, even, lines.getLast());
             final int y = rect.y() + 3 + row * (font.lineHeight + 1);
             g.fill(at, y - 1, at + 1, y + font.lineHeight - 1, skin.text());
         }
@@ -330,6 +339,10 @@ final class SigmaPainter {
         final int thumb = Math.max(8, span * span / (span + room));
         final int top = rect.y() + 1 + (span - thumb) * Math.min(this.ui.scroll(widget.id()), room) / room;
         skin.scrollThumb(g, barX + 1, top, UiLayout.SCROLLBAR - 3, thumb);
+        if (this.ui.rooms.getOrDefault(widget.id(), 0) > 0) {
+            ScrollGrips.upright(g, barX, rect.y() + 1, UiLayout.SCROLLBAR - 1, span, top, thumb, room,
+                    to -> this.ui.scrolled.put(widget.id(), to));
+        }
     }
 
     private void list(final GuiGraphics g, final Font font, final OsSkin skin, final UiWindowPayload.Widget widget,
@@ -556,6 +569,7 @@ final class SigmaPainter {
             this.ui.logsHeld.remove(widget.id());
         }
         final SigmaWidgetPalette.Colours colours = SigmaWidgetPalette.get();
+        final boolean even = widget.monospaced();
         for (int i = 0; i < rows && top + i < widget.rows().size(); i++) {
             final String line = widget.rows().get(top + i);
             final int y = rect.y() + 3 + i * (font.lineHeight + 1);
@@ -563,8 +577,8 @@ final class SigmaPainter {
             final String[] words = line.split(" ", 3);
             int from = 0;
             if (words.length > 1 && TIME.matcher(words[0]).matches()) {
-                Draw.text(g, font, words[0], x, y, colours.logTime());
-                x += font.width(words[0] + " ");
+                SigmaLetters.draw(g, font, even, words[0], x, y, colours.logTime());
+                x += SigmaLetters.width(font, even, words[0] + " ");
                 from = 1;
             }
             String rest = line.substring(Math.min(line.length(), from == 0 ? 0 : words[0].length() + 1));
@@ -576,11 +590,11 @@ final class SigmaPainter {
                 default -> 0;
             };
             if (levelColour != 0) {
-                Draw.text(g, font, level, x, y, levelColour);
-                x += font.width(level + " ");
+                SigmaLetters.draw(g, font, even, level, x, y, levelColour);
+                x += SigmaLetters.width(font, even, level + " ");
                 rest = rest.substring(Math.min(rest.length(), level.length() + 1));
             }
-            Draw.text(g, font, font.plainSubstrByWidth(rest, Math.max(0, rect.x() + rect.w() - 4 - x)), x, y,
+            SigmaLetters.draw(g, font, even, SigmaLetters.fitting(font, even, rest, rect.x() + rect.w() - 4 - x), x, y,
                     skin.text());
         }
         if (widget.rows().size() > rows) {
@@ -723,6 +737,8 @@ final class SigmaPainter {
         final int thumb = Math.max(6, span * rows / total);
         final int top = rect.y() + 2 + (span - thumb) * scroll / Math.max(1, total - rows);
         skin.scrollThumb(g, rect.x() + rect.w() - 5, top, 3, thumb);
+        ScrollGrips.upright(g, rect.x() + rect.w() - 5, rect.y() + 2, 3, span, top, thumb, total - rows,
+                to -> this.ui.scrolled.put(rect.id(), to));
     }
 
     /* How far a list is scrolled, kept within its rows, and written back so the wheel works from what is shown. */
@@ -754,13 +770,14 @@ final class SigmaPainter {
         return lines;
     }
 
-    private List<String> wrapped(final Font font, final long id, final String text, final int width) {
+    private List<String> wrapped(final Font font, final long id, final String text, final int width,
+                                 final boolean even) {
         final Wrapped kept = this.wrappedLines.get(id);
-        if (kept != null && kept.width() == width && kept.text().equals(text)) {
+        if (kept != null && kept.width() == width && kept.even() == even && kept.text().equals(text)) {
             return kept.lines();
         }
-        final List<String> lines = wrap(font, text, width);
-        this.wrappedLines.put(id, new Wrapped(text, width, lines));
+        final List<String> lines = even ? SigmaLetters.lines(text, width) : wrap(font, text, width);
+        this.wrappedLines.put(id, new Wrapped(text, width, even, lines));
         return lines;
     }
 
@@ -776,8 +793,8 @@ final class SigmaPainter {
         }
     }
 
-    /** A text laid out for a width, and the lines it came to. */
-    private record Wrapped(String text, int width, List<String> lines) {
+    /** A text laid out for a width, in letters all as wide as each other or not, and the lines it came to. */
+    private record Wrapped(String text, int width, boolean even, List<String> lines) {
     }
 
     /** A component's value as it was last read, and the letters it was read from. */

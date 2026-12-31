@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.component;
 
 import dev.jstech.core.gui.layout.TabScroll;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -117,6 +118,22 @@ public final class TabStrip extends UiComponent {
         reveal |= chosen != selected;
         selected = chosen;
         return this;
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        return Integer.toString(selected);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        final int before = selected;
+        setSelected(StateNumbers.of(told, selected)[0]);
+        if (selected != before) {
+            onSelect.accept(selected);
+        }
     }
 
     public int count() {

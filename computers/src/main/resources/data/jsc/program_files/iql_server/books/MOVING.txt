@@ -1,0 +1,13 @@
+INSERT, DELETE, MOVE and DROP
+
+  INSERT [quantity] item [FROM bus]      into the network
+  DELETE [quantity] item TO bus          out of the network, through a bus
+  MOVE   [quantity] item FROM a TO b     from one place to another
+  DROP   [quantity] item                 destroys the items, for good
+
+A star in place of the item means every kind. INSERT with no FROM pushes what
+this computer holds.
+
+DROP is for what you want gone. To keep a store from filling up, a job can drop
+only what is over a mark:
+  CREATE JOB trim AS DROP 1000 cobblestone WHEN qty(cobblestone) > 100000

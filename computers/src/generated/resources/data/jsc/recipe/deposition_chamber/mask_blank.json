@@ -14,7 +14,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:chromium_nugget"
+      "tag": "c:nuggets/chromium"
     }
   ],
   "outputs": [

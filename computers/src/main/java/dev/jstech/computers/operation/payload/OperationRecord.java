@@ -53,8 +53,9 @@ import java.util.UUID;
  * <p>An Operation of another mod's kind, given to a machine of the network ({@link #TYPE_RUN}), moves no items: its
  * {@code key} is the machine's block, for the row's icon, and in place of an item it says the kind ({@code kind}, the
  * id it is registered under), the machine that did it ({@code machine}, the name it answers to on the network) and
- * what was asked of it ({@code asked}, as the network's language writes it: {@code seconds 3}). All three are empty
- * for an Operation of the network's own.
+ * what was asked of it ({@code asked}, as the network's language writes it: {@code seconds 3}). The first two are
+ * empty for an Operation of the network's own, and so is the third unless it was about no item: a dataset sampled, a
+ * model trained or loaded is named there, and its {@code key} is the icon beside it.
  *
  * <p>{@code settledAt} is the world's tick it was written down on and {@code settledDayTime} the time of day then, for
  * the log's period filter and its clock; both are 0 for a record written before the log kept them. {@code by} is who
@@ -388,12 +389,16 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     }
 
     /**
-     * What it was about: the item for the network's own, and for one run across a federation line, which moves an
-     * item as the network's own do; the kind, the machine and what was asked otherwise.
+     * What it was about: the item for the network's own, or what it names in place of one (a model, a dataset); the
+     * item too for one run across a federation line, which moves it as the network's own do; the kind, the machine and
+     * what was asked otherwise.
      */
     public Component name() {
-        if (!ofAnotherMod() || KIND_FEDERATED.equals(kind)) {
+        if (KIND_FEDERATED.equals(kind)) {
             return key.displayName();
+        }
+        if (!ofAnotherMod()) {
+            return asked.isEmpty() ? key.displayName() : Component.literal(asked);
         }
         return GameText.component(asked.isEmpty() ? RUN_BY.with(kindName(), machine)
                 : RUN_BY_WITH.with(kindName(), machine, asked));
@@ -577,6 +582,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         if (ofAnotherMod()) {
             tag.putString("kind", kind);
             tag.putString("machine", machine);
+        }
+        if (!asked.isEmpty()) {
             tag.putString("asked", asked);
         }
         if (settledAt != 0L) {

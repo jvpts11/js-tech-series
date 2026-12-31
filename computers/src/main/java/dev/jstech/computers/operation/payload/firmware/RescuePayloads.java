@@ -14,6 +14,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.rescue.RescueStick;
 import dev.jstech.core.text.Text;
@@ -132,15 +133,20 @@ public final class RescuePayloads {
                         payload.slot());
                 machine.setChanged();
                 final State now = stateOf(payload.host(), machine);
-                PacketDistributor.sendToPlayer(player, new State(now.host(), now.name(), now.memoryMb(),
-                        now.inMemory(), now.found(), said));
+                tell(level, new State(now.host(), now.name(), now.memoryMb(), now.inMemory(), now.found(), said));
                 return;
             }
             default -> {
             }
         }
         machine.setChanged();
-        PacketDistributor.sendToPlayer(player, stateOf(payload.host(), machine));
+        tell(level, stateOf(payload.host(), machine));
+    }
+
+    /* The session is on the machine's screen, so everybody in front of it reads what came of a tool. */
+    private static void tell(final ServerLevel level, final State state) {
+        ScreenSessions.eachWatcher(level, state.host(),
+                (watcher, monitor) -> PacketDistributor.sendToPlayer(watcher, state));
     }
 
     /**

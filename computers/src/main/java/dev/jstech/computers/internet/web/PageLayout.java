@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.internet.web;
 
+import dev.jstech.computers.internet.web.css.Style;
 import java.util.ArrayList;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
@@ -28,8 +29,6 @@ public final class PageLayout {
     public static final int INDENT = 18;
     /** The room inside a table's cell, round its text. */
     public static final int CELL_PAD = 3;
-    /* A picture whose page gives it no size is drawn this big. */
-    private static final int PICTURE_SIZE = 32;
 
     private PageLayout(final IPageMetrics metrics) {
         this.metrics = metrics;
@@ -37,13 +36,16 @@ public final class PageLayout {
 
     /** The page laid out at {@code width}, its pieces and how tall it came out. */
     public static Laid lay(final WebPage page, final int width, final IPageMetrics metrics) {
-        final PageLayout layout = new PageLayout(metrics);
         final int wide = Math.max(16, width);
+        if (page.look() != null) {
+            return BoxLayout.lay(page.look(), wide, metrics);
+        }
+        final PageLayout layout = new PageLayout(metrics);
         int y = 0;
         for (final WebBlock block : page.blocks()) {
             y = layout.block(block, 0, wide, y);
         }
-        return new Laid(List.copyOf(layout.pieces), y);
+        return new Laid(List.copyOf(layout.pieces), y, Style.Ground.NONE);
     }
 
     /** What a role a piece plays, which says how the browser draws it. */
@@ -61,33 +63,56 @@ public final class PageLayout {
         /** A line of text kept as written. */
         PRE,
         /** A table cell's frame, filled when its text is {@code header}. */
-        CELL
+        CELL,
+        /** The ground and the edges of a box of a page with a look. */
+        BOX
     }
 
     /**
      * Something drawn on the laid-out page.
      *
      * @param heading the heading's level the text is drawn at, 0 for body text
+     * @param look    the look the page gives it, null for one the browser gives its own
      */
     public record Piece(int x, int y, int width, int height, Role role, String text, @Nullable WebInline inline,
-                        int heading) {
+                        int heading, @Nullable Style look) {
+
+        /** One drawn as the browser draws any. */
+        public Piece(final int x, final int y, final int width, final int height, final Role role, final String text,
+                     @Nullable final WebInline inline, final int heading) {
+            this(x, y, width, height, role, text, inline, heading, null);
+        }
 
         /** Whether the point is on this piece. */
         public boolean contains(final int px, final int py) {
             return px >= x && px < x + width && py >= y && py < y + height;
         }
+
+        /** The same moved by that much. */
+        Piece moved(final int dx, final int dy) {
+            return dx == 0 && dy == 0 ? this : new Piece(x + dx, y + dy, width, height, role, text, inline, heading,
+                    look);
+        }
+
+        /** The same that tall. */
+        Piece tall(final int other) {
+            return new Piece(x, y, width, other, role, text, inline, heading, look);
+        }
     }
 
-    /** The laid-out page: its pieces in the order they are drawn, and its height. */
-    public record Laid(List<Piece> pieces, int height) {
+    /**
+     * The laid-out page: its pieces in the order they are drawn, and its height.
+     *
+     * @param ground what the whole of the page's view is painted with, {@link Style.Ground#NONE} for the browser's own
+     */
+    public record Laid(List<Piece> pieces, int height, Style.Ground ground) {
 
-        /** The link's words or the field under the point, or null when the point is on neither. */
+        /** The link's words, box or picture, or the field, under the point; null when the point is on none. */
         @Nullable
         public Piece at(final int px, final int py) {
             for (int i = pieces.size() - 1; i >= 0; i--) {
                 final Piece piece = pieces.get(i);
-                final boolean link = piece.role() == Role.TEXT && piece.inline() instanceof WebInline.Span span
-                        && span.link();
+                final boolean link = piece.inline() != null && !piece.inline().href().isEmpty();
                 if ((link || piece.role() == Role.FIELD) && piece.contains(px, py)) {
                     return piece;
                 }
@@ -168,9 +193,11 @@ public final class PageLayout {
                         flow.box(field, metrics.fieldWidth(field), metrics.fieldHeight(field), Role.FIELD);
                     }
                 }
-                case WebInline.Picture picture -> flow.box(picture,
-                        picture.width() > 0 ? picture.width() : PICTURE_SIZE,
-                        picture.height() > 0 ? picture.height() : PICTURE_SIZE, Role.PICTURE);
+                case WebInline.Picture picture -> {
+                    final IPageMetrics.Size own = metrics.picture(picture.src());
+                    flow.box(picture, picture.width() > 0 ? picture.width() : own.width(),
+                            picture.height() > 0 ? picture.height() : own.height(), Role.PICTURE);
+                }
             }
         }
         return flow.end();

@@ -18,10 +18,11 @@ Table: Pictures, charts and logs
 
 | Widget | Makes | Members |
 | --- | --- | --- |
-| `Canvas` | `Canvas.new(), Canvas.new(width, height)` | `Canvas.Clear(colour), Canvas.FillRect, Canvas.DrawLine, Canvas.DrawText, Canvas.SetPixel, Canvas.ClickX, Canvas.ClickY, Canvas.OnClick` |
+| `Canvas` | `Canvas.new(), Canvas.new(width, height)` | `Canvas.Clear(colour), Canvas.FillRect, Canvas.DrawLine, Canvas.DrawText, Canvas.SetPixel, Canvas.Present, Canvas.Monospaced, Canvas.ClickX, Canvas.ClickY, Canvas.OnClick` |
+| `TextGrid` | `TextGrid.new(columns, rows)` | `TextGrid.Put, TextGrid.Fill, TextGrid.Clear(colour), TextGrid.Scroll(rows), TextGrid.Present, TextGrid.Columns, TextGrid.Rows, TextGrid.ClickX, TextGrid.ClickY, TextGrid.OnClick` |
 | `Image` | `Image.new(), Image.new(path)` | `Image.Path` |
 | `Chart` | `Chart.new(), Chart.new(least, most)` | `Chart.Text, Chart.Least, Chart.Most, Chart.Add(number), Chart.Clear, Chart.Count` |
-| `LogView` | `LogView.new()` | `LogView.Add(text), LogView.Clear, LogView.Count` |
+| `LogView` | `LogView.new()` | `LogView.Add(text), LogView.Clear, LogView.Count, LogView.Monospaced` |
 
 An Image shows a .pix picture, as Paint saves them, from the machine's own disk. A Chart draws a line through the numbers you add, the newest at the right, between Least and Most, 0 and 100 unless you say otherwise. It holds 120 points, and when it is full the oldest point goes. A LogView shows its lines one under another, the newest at the bottom; a line that starts with WARN or ERROR stands out. It holds 256 lines, and the oldest line goes first. Image, Chart, LogView and the widgets below are version 2.
 
@@ -82,6 +83,63 @@ class Dots : IScript {
     public void OnDestroy() { }
 }
 ```
+
+## Showing only whole pictures
+
+A program that draws a lot takes more than one tick for it, and the player would see the picture half done. From version 3, call Canvas.Present() when the picture is whole. From the first time you call it, the window goes on showing the last whole picture while you draw the next one, for up to five seconds.
+
+> [!NOTE]
+> Set Canvas.Monospaced to true to draw text in letters of one width, as a terminal's, so that columns line up. A Label, a TextArea and a LogView have the same member.
+
+## A sheet of letters
+
+A TextGrid is a sheet of letters of one width, each with a colour and a colour behind it: a map, a table, a game drawn in letters. It is up to 106 columns by 35 rows, and it costs much less than a canvas full of DrawText, because only the rows you change travel to the screen. It needs version 3.
+
+Table: The calls of a TextGrid
+
+| Call | What it does |
+| --- | --- |
+| `TextGrid.Put(column, row, text, colour)` | Writes the text from that place on, and leaves the colour behind it as it was. |
+| `TextGrid.Put(column, row, text, colour, behind)` | The same, with the colour behind the letters. |
+| `TextGrid.Fill(column, row, width, height, colour)` | Empties a block of places and gives it a colour. |
+| `TextGrid.Clear(colour)` | Empties the whole sheet and gives it a colour. |
+| `TextGrid.Scroll(rows)` | Moves every row up by that many. The new ones at the foot are empty. |
+| `TextGrid.Present()` | Shows only whole sheets from then on, as a canvas's does. |
+| `TextGrid.ClickX, TextGrid.ClickY` | The column and the row of the last click, for OnClick. |
+
+Columns and rows are counted from 0, at the top left, and the colours are those of a canvas. What falls outside the sheet is not drawn.
+
+```sgs Sheet.sgs
+using System.*;
+using System.UI.*;
+
+namespace Drawing;
+
+class Sheet : IScript {
+    TextGrid sheet;
+    int ticks = 0;
+
+    public void OnInit() {
+        sheet = new TextGrid(30, 8);
+        sheet.Clear(15);
+        sheet.Put(1, 1, "Bars in the store", 4);
+        Window window = new Window("Sheet", 220, 110);
+        window.Content = sheet;
+        window.Show();
+    }
+
+    public void OnTick() {
+        ticks = ticks + 1;
+        if (ticks % 20 == 0) {
+            sheet.Fill(1, 3, ticks / 20 % 28, 1, 13);
+        }
+    }
+
+    public void OnDestroy() { }
+}
+```
+
+This one draws a green bar that grows by one place a second.
 
 ## Items, Operations and components
 

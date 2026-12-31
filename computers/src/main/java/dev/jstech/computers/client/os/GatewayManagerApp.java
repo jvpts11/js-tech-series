@@ -368,6 +368,14 @@ public final class GatewayManagerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.whole("gateway", () -> this.selected, told -> this.selected = told)
+                .number("tab", () -> this.tab, this::selectTab)
+                .dialog("rename", this.renamePopup)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

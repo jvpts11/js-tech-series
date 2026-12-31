@@ -8,6 +8,8 @@
 package dev.jstech.computers.internet;
 
 import dev.jstech.computers.backup.BackupSchedule;
+import dev.jstech.computers.crafting.MachineTimes;
+import dev.jstech.computers.paradox.PlanLoaders;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.persistence.NetworkRegistry;
@@ -35,6 +37,8 @@ public final class GoneNetworks {
         PortForwards.forget(level.getServer(), network);
         NetworkCertificates.forget(level.getServer(), network);
         BackupSchedule.forget(level.getServer(), network);
+        MachineTimes.forget(level.getServer(), network);
+        PlanLoaders.forget(level.getServer(), network);
         HostIndex.forget(level, network);
         NetworkDns.forget(network);
     }

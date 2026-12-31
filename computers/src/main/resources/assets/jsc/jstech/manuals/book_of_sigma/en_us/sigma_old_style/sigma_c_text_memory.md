@@ -85,7 +85,7 @@ Table: The functions on memory
 | `memset(p, value, size)` | Sets size bytes to value. |
 | `memcmp(a, b, size)` | Compares size bytes, as strcmp compares text. |
 
-When the program has no memory left, malloc and calloc stop it with an out of memory message instead of giving NULL. A program has 1 MB unless you start it with more ([](jsc:sigma_run)).
+When the program has no memory left, malloc and calloc stop it with an out of memory message instead of giving NULL. A program has from 1 MB on a Vintage computer to 32 MB on an Exa, unless you start it with more ([](jsc:sigma_run)).
 
 ## Files, the network and errors
 

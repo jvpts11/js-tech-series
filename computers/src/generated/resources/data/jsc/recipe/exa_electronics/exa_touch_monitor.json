@@ -7,11 +7,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:indium_tin_oxide_foil"
+      "tag": "c:foils/indium_tin_oxide"
     },
     {
       "count": 1,
-      "item": "minecraft:glass_pane"
+      "tag": "c:glass_panes/colorless"
     },
     {
       "count": 1,

@@ -15,6 +15,8 @@ import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.hardware.WanCardSpec;
 import dev.jstech.computers.identity.MachineIdentities;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.core.jstechseries.network.ConnectivityIndex;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
@@ -217,6 +219,11 @@ public final class GatewayLinks {
         }
     }
 
+    /** Whether port {@code port}'s line ends on another network and a BorderLink without Federation keeps it down. */
+    public boolean unfederated(final int port) {
+        return ports[port - 1].unfederated;
+    }
+
     /** What BorderLink says of port {@code port}'s link between dimensions: two lines, empty for a line card. */
     public List<Text> iciLines(final int port) {
         final Port p = ports[port - 1];
@@ -241,6 +248,7 @@ public final class GatewayLinks {
 
     /* A line card's port this tick: up while both ends answer, held through the far end's moments of silence. */
     private void settleLine(final ServerLevel level, final ConnectivityIndex index, final int port, final Port p) {
+        p.unfederated = false;
         final WanLink link = p.link;
         final WanGatewayBlockEntity far = link == null ? null
                 : Loaded.blockEntity(level, link.far()) instanceof WanGatewayBlockEntity found ? found : null;
@@ -268,6 +276,12 @@ public final class GatewayLinks {
         }
         p.unansweredFor = 0;
         final WanMode now = twoNetworks(this, far.links()) ? WanMode.FEDERATION : WanMode.EXTENSION;
+        // Two networks are joined only by a BorderLink with its Federation part at each end of the line.
+        p.unfederated = now == WanMode.FEDERATION && !(BorderLink.federates(gateway) && BorderLink.federates(far));
+        if (p.unfederated) {
+            p.clear(WanGatewayBlockEntity.LINE_DOWN);
+            return;
+        }
         // The same for the mode: a Mainframe's moment between two states does not turn a federation into an extension.
         if (p.state == WanGatewayBlockEntity.LINE_UP && now != p.mode && ++p.otherModeFor < GRACE_TICKS) {
             return;
@@ -288,6 +302,13 @@ public final class GatewayLinks {
         if (!BorderLink.running(gateway) || !gateway.portSettings(port).on()) {
             endIci(level, port, p);
             down(p, WanGatewayBlockEntity.LINE_DOWN, ICI_OFF.text());
+            return;
+        }
+        if (!BorderLink.federates(gateway)) {
+            // A link between dimensions only ever joins two networks.
+            endIci(level, port, p);
+            down(p, WanGatewayBlockEntity.LINE_DOWN, PartSetup.leftOut(ProgramParts.BORDERLINK,
+                    ProgramParts.FEDERATION));
             return;
         }
         final String target = gateway.iciTarget(port);
@@ -334,6 +355,12 @@ public final class GatewayLinks {
             // A link between dimensions federates two networks: a place with no Mainframe of its own has none.
             endIci(level, port, p);
             down(p, WanGatewayBlockEntity.LINE_DOWN, ICI_NO_OWNER.text());
+            return;
+        }
+        if (!BorderLink.federates(outcome.far())) {
+            endIci(level, port, p);
+            down(p, WanGatewayBlockEntity.LINE_DOWN, PartSetup.leftOut(ProgramParts.BORDERLINK,
+                    ProgramParts.FEDERATION));
             return;
         }
         IciLinks.dialled(level, gateway, port, outcome.farLevel(), outcome.far(), outcome.farPort());
@@ -429,18 +456,35 @@ public final class GatewayLinks {
                 gateway.portSettings(port)), level.getGameTime());
     }
 
-    /* Writes a line's coming up and going down into the network's log, and credits a first federation. */
+    /*
+     * Writes a line's coming up and going down into the network's log, and credits a first federation. The gateway
+     * keeps what the log last said of each port, so a line only asleep, one of its ends out of the world with its
+     * chunk, goes on where it was without a word: the log would fill with every player who walks away and back.
+     */
     private void tell(final ServerLevel level, final int port, final Port p, final int before,
                       final WanMode modeBefore) {
-        if (p.state == WanGatewayBlockEntity.LINE_UP && (before != p.state || modeBefore != p.mode)) {
-            gateway.log(level, EventLevel.INFO, LINE_UP.with(port, p.farName, modeName(p.mode)));
-            if (p.mode == WanMode.FEDERATION) {
+        final boolean wasUp = before == WanGatewayBlockEntity.LINE_UP;
+        if (p.state == WanGatewayBlockEntity.LINE_UP) {
+            p.downFor = 0;
+            if (!gateway.toldUp(port) || wasUp && modeBefore != p.mode) {
+                gateway.log(level, EventLevel.INFO, LINE_UP.with(port, p.farName, modeName(p.mode)));
+                gateway.tellUp(port, true);
+            }
+            if (p.mode == WanMode.FEDERATION && (!wasUp || modeBefore != p.mode)) {
                 JscEvents.awardOperator(gateway, JscEvents.WAN_JOINED);
             }
-        } else if (before == WanGatewayBlockEntity.LINE_UP && p.state != WanGatewayBlockEntity.LINE_UP) {
+        } else if (gateway.toldUp(port) && !asleep(level, p) && (wasUp || ++p.downFor >= GRACE_TICKS)) {
+            // One found down as the world comes back is given a moment: its far end may only be a tick behind.
+            p.downFor = 0;
             gateway.log(level, EventLevel.WARN, p.interdimensional ? ICI_DOWN.with(port, p.first)
                     : LINE_DOWN.with(port));
+            gateway.tellUp(port, false);
         }
+    }
+
+    /* Whether a line is only asleep: laid whole, the place at its far end out of the world with its chunk. */
+    private static boolean asleep(final ServerLevel level, final Port p) {
+        return !p.interdimensional && p.link != null && !Loaded.at(level, p.link.far());
     }
 
     /*
@@ -574,6 +618,10 @@ public final class GatewayLinks {
         /* Ticks in a row the far end has not answered, and that the mode has read otherwise, while the line was up. */
         private int unansweredFor;
         private int otherModeFor;
+        /* Whether its line would join two networks and one of its ends was set up without what does that. */
+        private boolean unfederated;
+        /* Ticks in a row a line the log has as up has been found down, before the log says it fell. */
+        private int downFor;
         /* Whether its card is the Interdimensional Communication Interface, and what BorderLink says of the link. */
         private boolean interdimensional;
         private Text first = Text.EMPTY;

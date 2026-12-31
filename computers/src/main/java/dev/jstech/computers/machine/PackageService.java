@@ -35,6 +35,7 @@ import dev.jstech.computers.program.install.MirrorPackage;
 import dev.jstech.computers.program.install.voice.PackageManagerVoices;
 import dev.jstech.computers.program.tty.TtyScriptProcess;
 import dev.jstech.computers.sigma.pack.Packed;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -93,6 +94,12 @@ public final class PackageService {
     private static final TextKey NOT_SET_UP = TextKey.of("jsc.service.package.not_set_up", "%s could not be set up");
     private static final TextKey REMOVED_LEFT_BEHIND = TextKey.of("jsc.service.package.removed_left_behind",
             "removed %s, which nothing here runs any more");
+    /* The lock a second apt or pacman finds held while the first is still at work. */
+    private static final TextKey APT_LOCKED = TextKey.of("jsc.service.package.apt_locked",
+            "Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), is another process using it?");
+    private static final TextKey PACMAN_LOCKED = TextKey.of("jsc.service.package.pacman_locked",
+            "failed to init transaction (unable to lock database)");
+    /* Said only of what no figure tells: a processor, video memory or a disk too small is named, with its figure. */
     private static final TextKey UNMET =
             TextKey.of("jsc.service.package.unmet", "unmet requirements (hardware or free disk space)");
 
@@ -230,8 +237,13 @@ public final class PackageService {
         }
         final List<ICliComputer.PackageInfo> out = new ArrayList<>();
         for (final ProgramSpec spec : this.offered()) {
+            /*
+             * A search reads what the package is and does as well as what it is called: looking for a desktop found
+             * only the one with the word in its name, and none of the desktop environments.
+             */
             out.add(new ICliComputer.PackageInfo(spec.commandName(), spec.displayName()
-                    + (spec.kind().runsInBackground() ? " (service)" : ""), this.has(spec)));
+                    + (spec.kind().runsInBackground() ? " (service)" : ""), this.has(spec), false,
+                    spec.description() + " " + spec.kind().serializedName().replace('_', ' ')));
         }
         // A player's package this machine has is marked so, as one of the mod's is.
         final ComputerConsoleState console = this.terminal.console();
@@ -313,6 +325,22 @@ public final class PackageService {
                     () -> builtHere(machine, console, spec))));
         }
         return ICliPackages.Installing.said(this.installAtOnce(spec));
+    }
+
+    /**
+     * The program {@code name} is, when the Mirror serves it, this machine may take it now and it goes in through an
+     * installer of its own, the studio's with its workloads; null for any other, which goes in at once.
+     */
+    @Nullable
+    public ProgramSpec withItsOwnInstaller(final String name) {
+        final String wanted = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
+        final ComputerConsoleState console = this.terminal.console();
+        if (console == null || console.setup() != null || this.beforeTheMirror(wanted) != null) {
+            return null;
+        }
+        final ProgramSpec spec = this.offeredAs(wanted);
+        return spec != null && ProgramParts.VIRTUAL_STUDIO.equals(spec.id().toString())
+                && !console.isInstalled(spec.id().toString()) && this.whyNotHere(spec) == null ? spec : null;
     }
 
     /**
@@ -429,6 +457,10 @@ public final class PackageService {
             return ICliComputer.OpResult.fail(NO_STORE);
         }
         final PackageManagerKind manager = this.manager();
+        final Text locked = lockHeld(this.terminal.console(), manager);
+        if (locked != null) {
+            return ICliComputer.OpResult.fail(locked);
+        }
         final Optional<Text> refusal = SetupRunner.begin(host, this.level, host.hostAddress(), spec, null,
                 true, manager);
         return refusal.map(ICliComputer.OpResult::fail).orElseGet(() -> ICliComputer.OpResult.ok(
@@ -443,7 +475,7 @@ public final class PackageService {
      */
     static void builtHere(final BlockEntity machine, final ComputerConsoleState console, final ProgramSpec spec) {
         final String id = spec.id().toString();
-        console.install(id);
+        console.installNew(id);
         // Installing it again puts back the executable a player deleted.
         if (machine instanceof IOsHost host) {
             ProgramFilesProjection.restoreProgram(host, spec);
@@ -533,6 +565,36 @@ public final class PackageService {
         return null;
     }
 
+    /** Every package there is for a Linux system, for one that is still being put together. */
+    public static List<ProgramSpec> linuxPrograms() {
+        return offeredFor(Platform.LINUX);
+    }
+
+    /** Why a machine with no system yet cannot have that program, for its age or its kind; null when it can. */
+    @Nullable
+    public Text refusesWhileInstalling(final ProgramSpec spec) {
+        final ICliComputer.OpResult tooOld = this.gates.era(spec);
+        final ICliComputer.OpResult refused = tooOld != null ? tooOld : this.gates.machine(spec);
+        return refused == null ? null : refused.message();
+    }
+
+    /**
+     * Why that program cannot be on this machine, its age, its kind or its hardware, or null when it can: what a whole
+     * configuration is held against before any of it is made.
+     */
+    @Nullable
+    public Text refuses(final ProgramSpec spec) {
+        final Text refused = this.refusesWhileInstalling(spec);
+        if (refused != null) {
+            return refused;
+        }
+        if (!((BlockEntity) this.terminal instanceof IOsHost host) || InstallGates.fits(host, spec, false)) {
+            return null;
+        }
+        final Text missing = InstallGates.missing(host, spec);
+        return missing == null ? UNMET.text() : missing;
+    }
+
     /** Why that program is not installed on this machine, or null when nothing stands in its way. */
     @Nullable
     private ICliComputer.OpResult whyNotHere(final ProgramSpec spec) {
@@ -580,7 +642,7 @@ public final class PackageService {
              * machine still reported nothing installed, and the memory it held was never counted.
              */
             final String id = spec.id().toString();
-            final boolean listed = console != null && console.install(id);
+            final boolean listed = console != null && console.installNew(id);
             if (listed) {
                 console.setInstalledVersion(id, ProgramVersions.of(id));
             }
@@ -589,11 +651,16 @@ public final class PackageService {
             if (done) {
                 reportInstalled(machine, spec);
             }
-            return done ? ICliComputer.OpResult.ok(SET_UP.with(spec.commandName()))
+            // Said in full, as the manager says a package that takes its time: what it fetches, then that it is set up.
+            return done ? ICliComputer.OpResult.ok(ICliPackages.lines(List.of(PackageManagerVoices.fetch(manager,
+                            spec.commandName(), ProgramVersions.of(spec.id()), spec.minDiskMb(),
+                            this.mirror.hostname(), false), SET_UP.with(spec.commandName()))))
                     : ICliComputer.OpResult.fail(NOT_SET_UP.with(spec.commandName()));
         }
         if (machine instanceof IOsHost oc && !InstallGates.fits(oc, spec, false)) {
-            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(spec.commandName(), UNMET));
+            final Text missing = InstallGates.missing(oc, spec);
+            return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(spec.commandName(),
+                    missing == null ? UNMET.text() : missing));
         }
         if (console == null) {
             return ICliComputer.OpResult.fail(NO_STORE);
@@ -605,10 +672,31 @@ public final class PackageService {
         if (!(machine instanceof IOsHost host)) {
             return ICliComputer.OpResult.fail(NO_STORE);
         }
+        final Text locked = lockHeld(console, manager);
+        if (locked != null) {
+            return ICliComputer.OpResult.fail(locked);
+        }
         final Optional<Text> refusal = SetupRunner.begin(host, this.level, host.hostAddress(), spec, null,
                 false, manager);
         return refusal.map(ICliComputer.OpResult::fail).orElseGet(() -> ICliComputer.OpResult.ok(
                 PackageManagerVoices.fetch(manager, spec.commandName(), ProgramVersions.of(spec.id()),
                         spec.minDiskMb(), this.mirror.hostname(), spec.kind() == ProgramKind.DESKTOP_ENVIRONMENT)));
+    }
+
+    /*
+     * What a package manager says when another is at work on the machine, as one asked from a second session finds:
+     * the real ones keep a lock and name it. Null when nothing is being set up, and for a manager with no such lock,
+     * which is told by the setup itself what it is waiting for.
+     */
+    @Nullable
+    private static Text lockHeld(@Nullable final ComputerConsoleState console, final PackageManagerKind manager) {
+        if (console == null || console.setup() == null) {
+            return null;
+        }
+        return switch (manager) {
+            case APT -> APT_LOCKED.text();
+            case PACMAN -> PACMAN_LOCKED.text();
+            default -> null;
+        };
     }
 }

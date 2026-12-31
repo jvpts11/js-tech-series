@@ -14,6 +14,7 @@ import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.MoulderBlockEntity;
 import dev.jstech.computers.chain.machine.MouldCutting;
 import dev.jstech.computers.chain.machine.WaferMachineBlockEntity;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.machine.IMachineFace;
 import dev.jstech.core.client.machine.MachineArt;
 import dev.jstech.core.client.machine.MachineFaces;
@@ -47,6 +48,8 @@ public final class HandPickTab implements IMachineFace {
 
     private final PictureFace face;
     private final Mode mode;
+    /* The first row last asked for while the bar is dragged, ahead of the machine's answer. */
+    private int asked;
 
     /** The tabs' names. */
     public static final TextKey PANTOGRAPH = TextKey.of("jsc.hand_pick.pantograph", "Pantograph");
@@ -228,9 +231,22 @@ public final class HandPickTab implements IMachineFace {
             final int at = trackTop + (trackHeight - thumb) * top / Math.max(1, rows.size() - HandPicks.ROWS);
             MachineArt.fill(g, v.x(LIST_X1 - SCROLL_WIDTH), v.y(at), v.x(LIST_X1 - 1), v.y(at + thumb),
                     c.lcdGlow());
+            if (!ScrollGrips.holding()) {
+                asked = top;
+            }
+            ScrollGrips.upright(g, v.x(LIST_X1 - SCROLL_WIDTH), v.y(trackTop), SCROLL_WIDTH - 1, trackHeight, v.y(at),
+                    thumb, rows.size() - HandPicks.ROWS, to -> bringTo(v, to));
         }
         if (!picks.refusal().isEmpty()) {
             MachineArt.text(g, font, "!", v.x(BUTTON_X + BUTTON_WIDTH + 2), v.y(BUTTON_Y + 3), REFUSAL);
+        }
+    }
+
+    /* The machine's list goes a row at a time, so a drag of the bar asks for as many as it passed since the last. */
+    private void bringTo(final MachineView v, final int row) {
+        while (asked != row) {
+            v.press().accept(MachineMenu.FIRST_OWN + (row > asked ? HandPicks.DOWN : HandPicks.UP));
+            asked += row > asked ? 1 : -1;
         }
     }
 

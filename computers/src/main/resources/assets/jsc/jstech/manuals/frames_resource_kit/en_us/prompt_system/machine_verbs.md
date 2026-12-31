@@ -117,6 +117,40 @@ On Frames, a program can still open with 0 MB free, in the page file ([](jsc:fra
 id: jsc:command/mc_dos/mem
 ```
 
+## ver, systeminfo and shutdown
+
+ver prints the system and its version, on MC-DOS and on every Frames.
+
+```command
+id: jsc:command/mc_dos/ver
+```
+
+From Frames XP on, systeminfo prints everything there is to know about the machine in one list: its name, its system, how long it has been up, its processor, its memory and its network.
+
+```command
+id: jsc:command/frames/systeminfo
+```
+
+shutdown turns the computer off with /s, and starts it again with /r. /t 60 waits a minute first and counts it at the prompt; [[Ctrl+C]] there calls it off.
+
+```command
+id: jsc:command/frames/shutdown
+```
+
+## How fast it is, and what its graphics cards do
+
+si opens Morton SysInfo, which shows the parts of the machine and how many times an IMB PC XT it is. It is a program you install first, on MC-DOS or on Frames ([](jsc:benchmarks)).
+
+```command
+id: jsc:command/mc_dos/si
+```
+
+envya-smi comes with the driver of an Envya graphics card, so it is there on a computer that has one. It shows how hot each card is, what it draws, how much of its memory is taken and what is on it. envya-smi -l 1 shows it again each second until you press [[Ctrl+C]].
+
+```command
+id: jsc:command/frames/envya-smi
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] unknown setting: NAME

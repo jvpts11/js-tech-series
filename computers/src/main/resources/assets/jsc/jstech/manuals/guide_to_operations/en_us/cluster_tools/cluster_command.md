@@ -33,7 +33,7 @@ Table: The subcommands
 | `status` | Shows the install running now, or the last one. |
 | `cancel` | Stops the running install once the nodes now being written are done. |
 
-Names are matched without regard to capitals. A name with spaces in it goes between double quotes, such as cluster nodes "Router · NORTH". The install command answers with the job it started, how many nodes it writes at once, and a reminder to follow it with cluster status. The status line lists the job, then how many nodes are done, writing, queued and skipped.
+Names are matched without regard to capitals. A name with spaces in it goes between double quotes, such as cluster nodes "Router · DC1". The install command answers with the job it started, how many nodes it writes at once, and a reminder to follow it with cluster status. The status line lists the job, then how many nodes are done, writing, queued and skipped.
 
 Table: The list columns
 

@@ -17,6 +17,7 @@ import dev.jstech.computers.advancement.JscTriggers;
 import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.audio.SoundHardwareTexts;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.host.Hosts;
@@ -51,7 +52,6 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceStart;
-import dev.jstech.computers.os.SharedWindows;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.boot.BootController;
@@ -132,6 +132,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     /** Whether this monitor shows its power button: every one but the monitors of a big screen past its corner. */
     public static final BooleanProperty BUTTON = BooleanProperty.create("button");
+    /** Whether that button is lower than on a monitor alone: on a wide screen's corner, whose glass goes lower. */
+    public static final BooleanProperty LOW = BooleanProperty.create("low");
     /** Whether the monitor's own switch is on, which lights its lamp even with no picture to show. */
     public static final BooleanProperty ON = BooleanProperty.create("on");
 
@@ -145,7 +147,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     public MonitorBlock(final Properties properties, final MonitorKind kind) {
         super(properties, DEVICE);
         this.kind = kind;
-        registerDefaultState(defaultBlockState().setValue(LIT, false).setValue(BUTTON, true).setValue(ON, true));
+        registerDefaultState(defaultBlockState().setValue(LIT, false).setValue(BUTTON, true).setValue(LOW, false)
+                .setValue(ON, true));
     }
 
     /**
@@ -161,12 +164,13 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return content.block(id, properties -> new MonitorBlock(properties, kind))
                 .properties(properties -> properties.mapColor(MapColor.COLOR_BLACK).strength(1.0F)
                         .sound(SoundType.METAL).noOcclusion())
-                .look(IBlockLook.facingByState(state -> new IBlockModel.Handmade(
-                        kind.flat() && !state.getValue(BUTTON) ? model + "_bare"
-                                : state.getValue(LIT) ? model + "_on"
-                                : !state.getValue(ON) ? model
-                                : kind.sleeps() ? model + "_sleep" : model + "_on"))
-                        .frontAgainstFacing())
+                .look(IBlockLook.facingByState(state -> {
+                    final String drawn = kind.lowers() && state.getValue(LOW) ? model + "_low" : model;
+                    return new IBlockModel.Handmade(kind.flat() && !state.getValue(BUTTON) ? model + "_bare"
+                            : state.getValue(LIT) ? drawn + "_on"
+                            : !state.getValue(ON) ? drawn
+                            : kind.sleeps() ? drawn + "_sleep" : drawn + "_on");
+                }).frontAgainstFacing())
                 .item().itemLook(IItemLook.parent("block/" + model));
     }
 
@@ -227,7 +231,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(LIT, BUTTON, ON);
+        builder.add(LIT, BUTTON, LOW, ON);
     }
 
     @Override
@@ -283,7 +287,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         final double[] at = frontPoint(state, pos, hit);
-        if (at != null && state.getValue(BUTTON) && kind.onButton(at[0], at[1])) {
+        if (at != null && state.getValue(BUTTON) && kind.onButton(at[0], at[1], state.getValue(LOW))) {
             if (level instanceof ServerLevel server) {
                 monitor.switchPower(server);
             }
@@ -365,6 +369,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         NO_POWER,
         /** A fresh power-up or a restart: the power-on self-test first. */
         POST,
+        /** The machine stands at its maker's firmware, a prompt or a menu no PC ever had, until told what to do. */
+        FIRMWARE,
         /** The machine is copying a system onto a disk: the screen joins it where it has got to. */
         INSTALLING,
         /** The machine is standing at its boot manager, waiting to be told what to start. */
@@ -392,11 +398,6 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /**
-     * The same, settling nothing when {@code settle} is false: an installer or a pending install whose system is gone
-     * is passed over without being dropped, which is how the monitor's face in the world asks, since looking at a
-     * machine from across the room must not change what happens when somebody sits down at it.
-     */
-    /**
      * Whether {@code computer} is one of Quince's standing at a hardware fault: switched on with a board and a supply
      * whose parts make no computer, which its board's self-test shows as the Sad Quince (computers/docs/design/
      * quince.md). Any other machine so built only beeps, and its screen stays dark.
@@ -405,6 +406,11 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return computer.quinceStart() != QuinceStart.NONE && computer.hardwareFault() != null;
     }
 
+    /**
+     * What {@link #entryFor(IOsHost)} answers, settling nothing when {@code settle} is false: an installer or a pending
+     * install whose system is gone is passed over without being dropped, which is how the monitor's face in the world
+     * asks, since looking at a machine from across the room must not change what happens when somebody sits down at it.
+     */
     public static Entry entryFor(final IOsHost computer, final boolean settle) {
         /*
          * Before the power: a part taken out from under a running system leaves no computer at once, and the red
@@ -426,6 +432,9 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
          * anybody who was not already watching, so opening the monitor on such a machine fell through to its
          * setup with no word about why it had not booted.
          */
+        if (computer.atFirmware() || computer.haltedAtPost() && computer.firmwareHouse().standsAtSetup()) {
+            return Entry.FIRMWARE;
+        }
         if (computer.needsPost() || computer.haltedAtPost()) {
             return Entry.POST;
         }
@@ -481,6 +490,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     public static void openSession(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
                                     final IHostAddress owner) {
         if (Hosts.at(level, owner) instanceof IOsHost computer) {
+            // A hand at the screen of a machine that stands by wakes it, with everything as it was left.
+            if (computer.standingBy()) {
+                computer.wake();
+            }
             switch (entryFor(computer)) {
                 case NO_POWER -> {
                     player.displayClientMessage(GameText.component(stoppedLine(computer)), true);
@@ -488,6 +501,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                 }
                 case POST -> {
                     openPost(player, level, monitorPos, owner);
+                    return;
+                }
+                case FIRMWARE -> {
+                    openFirmwareUi(player, level, monitorPos, owner, Hosts.at(level, owner));
                     return;
                 }
                 case INSTALLING -> {
@@ -626,7 +643,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /** Sends the client the switch's channel bar: every machine this rack can put on the monitor. */
-    private static void openKvmChannels(
+    public static void openKvmChannels(
             final ServerPlayer player,
             final ServerRackBlockEntity rack,
             final IHostAddress monitorPos) {
@@ -736,13 +753,27 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         }
     }
 
-    /** Opens the firmware setup on the monitor regardless of an installed OS (a restart into setup). */
+    /**
+     * Opens the firmware setup on the monitor regardless of an installed OS (a restart into setup). At a maker's own
+     * firmware the machine then stands, whatever it was running ended as by a restart, and starts nothing until it is
+     * told what; a machine whose firmware has no setup at all only starts over.
+     */
     public static void openFirmware(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
                                     final IHostAddress owner) {
+        final BlockEntity ownerBe = Hosts.at(level, owner);
+        if (ownerBe instanceof IOsHost machine && machine.firmwareHouse().own()
+                && entryFor(machine, false) != Entry.FIRMWARE) {
+            machine.setNeedsPost(true);
+            if (!machine.firmwareHouse().hasSetup()) {
+                openPost(player, level, monitorPos, owner);
+                return;
+            }
+            machine.setNeedsPost(false);
+            machine.standAtFirmware();
+        }
         JscEvents.award(player, JscEvents.FIRMWARE_SETUP);
-        openFirmwareUi(player, level, monitorPos, owner, Hosts.at(level, owner));
+        openFirmwareUi(player, level, monitorPos, owner, ownerBe);
     }
-
 
     /** Sends the client the era-correct firmware setup screen for the host computer. */
     private static void openFirmwareUi(final ServerPlayer player, final Level level, final IHostAddress monitorPos,
@@ -785,8 +816,6 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                             buf, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era,
                             DesktopWindowsPayload.of(owner, c.openWindows(), c.desktopWorkspace()),
                             c.console() == null ? 0 : DesktopListings.scaleOf(c, c.console().settings())));
-            // What this desktop has open, which its windows are told from another player's by from here on.
-            SharedWindows.told(player.getUUID(), owner, c.openWindows());
             // A Linux system with more than one desktop greets first, until it is logged in through this start.
             final GreeterPayload greeter = GreeterPayload.dueAt(c, owner, name);
             if (greeter != null) {
@@ -819,7 +848,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             if (live != null) {
                 // A booted live medium: a root shell on the installer, named after the medium.
                 console = new ConsoleIdentity(null, true, live.hostname(),
-                        (live.distro() == LiveInstallState.Distro.ARCH ? "Arch Linux" : "Gentoo") + " live",
+                        live.distro().shown() + " live",
                         Platform.LINUX, host.processorBits(), true);
             } else {
                 final ServerCliComputer facade = posix
@@ -982,6 +1011,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             return GameText.component(MonitorTexts.NO_COMPUTER);
         }
         if (Loaded.blockEntity(serverLevel, BlockPos.of(host.getAsLong())) instanceof IPeripheralOwner owner) {
+            if (owner instanceof AbstractModularCabinetBlockEntity cabinet && cabinet.seenOnItsConsole()) {
+                return GameText.component(MonitorTexts.SEEN_ON_ITS_CONSOLE.with(
+                        GameText.of(cabinet.getBlockState().getBlock().getName())));
+            }
             final int outputs = owner.ports(PortKind.VIDEO);
             if (outputs <= 0) {
                 return GameText.component(MonitorTexts.NO_GPU);

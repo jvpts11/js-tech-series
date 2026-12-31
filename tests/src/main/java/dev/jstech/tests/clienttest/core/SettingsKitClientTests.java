@@ -23,7 +23,9 @@ import dev.jstech.tests.testkit.TestShowcaseSettings;
 import java.util.List;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -34,6 +36,9 @@ import org.lwjgl.glfw.GLFW;
 public final class SettingsKitClientTests {
 
     private static final String NEOFORGE = "NeoForge";
+    /* A setting that starts under the least it may be. */
+    private static final int STARTS_AT = 1_000;
+    private static final int LEAST = 5_000;
 
     private SettingsKitClientTests() {
     }
@@ -210,6 +215,32 @@ public final class SettingsKitClientTests {
                     ctx.assertTrue(draft.value(flag) != was[0], "the change is NeoForge's own setting now");
                     draft.toggle(flag);
                     screen(ctx).done();
+                });
+    }
+
+    /*
+     * A mod may start a setting outside the range it gives it, which NeoForge takes and mends in the mod's file. The
+     * Core's screen opens with it all the same, the setting at the end of its range, and the mod's others beside it.
+     */
+    @ClientTest(timeoutTicks = 400)
+    public static void settingsScreen_opensWithASettingThatStartsOutsideItsRange(final ClientTestContext ctx) {
+        final ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        final ModConfigSpec.IntValue capacity = builder.defineInRange("grindstone.fluid_capacity", STARTS_AT, LEAST,
+                Integer.MAX_VALUE);
+        builder.define("grindstone.noisy", true);
+        ctx.afterTest(() -> ctx.mc().setScreen(null));
+        ctx.then(0, () -> {
+                    ModList.get().getModContainerById("minecraft").orElseThrow().registerConfig(
+                            ModConfig.Type.STARTUP, builder.build(), "jstests-outside-its-range.toml");
+                    ctx.mc().setScreen(coreScreen());
+                })
+                .thenAwaitScreen(CoreConfigScreen.class, 40)
+                .then(1, () -> {
+                    ctx.assertEquals(LEAST, capacity.get(), "NeoForge mended the value");
+                    ctx.assertTrue(screen(ctx).openSection("Minecraft"), "the mod is listed among the others");
+                    ctx.assertEquals(List.of("Fluid capacity", "Noisy"), screen(ctx).rowNames(), "with both settings");
+                    ctx.assertEquals(LEAST, screen(ctx).openDraft().file().key("grindstone.fluid_capacity")
+                            .orElseThrow().defaultValue(), "the first starting where its range does");
                 });
     }
 

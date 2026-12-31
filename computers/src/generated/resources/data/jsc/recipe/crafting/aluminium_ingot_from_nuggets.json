@@ -10,7 +10,7 @@
   "category": "misc",
   "key": {
     "N": {
-      "item": "jscore:aluminium_nugget"
+      "tag": "c:nuggets/aluminium"
     }
   },
   "pattern": [

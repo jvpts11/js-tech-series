@@ -56,7 +56,9 @@ Table: Messages of pkg
 | --- | --- |
 | `pkg: could not resolve mirror://` | This computer is not on a network with a Mirror. |
 | `pkg: unable to locate package <name>` | The name is wrong, or the Mirror does not hold that package yet. |
-| `pkg: unmet requirements (hardware or free disk space)` | The computer lacks the hardware or the free disk space the package needs. |
+| `<name>: no free disk space: 0 MB of 8 MB` | The disk has the first figure free, and the package needs the second. |
+| `<name>: the processor is too slow: 40 MHz of 300 MHz` | The processor runs at the first figure, and the package needs the second. |
+| `<name>: not enough video memory: 0 MB of 64 MB` | The graphics cards hold the first figure, and the package needs the second. |
 | `pkg: <name> is not installed.` | You tried to delete a package that is not installed. |
 | `pkg: <name> comes with every system.` | The program is already there, so there is nothing to install. |
 | `pkg: <name> is already installed.` | The package is on the computer already. |
@@ -74,8 +76,8 @@ Table: Messages of pkg
 > [!PROBLEM] pkg says it cannot locate the package by its name.
 > Type pkg search and a word to find the real name, then use that name. If it is not listed, the Mirror does not hold it: take the disc it comes on to the Mirror.
 
-> [!PROBLEM] pkg says the requirements are unmet.
-> Free some disk space, or use a computer with better hardware.
+> [!PROBLEM] pkg says there is no free disk space, the processor is too slow or there is not enough video memory.
+> The message gives what the computer has and what the package needs. Free some disk space, or put in a faster processor or a graphics card with more memory.
 
 > [!PROBLEM] pkg says the package is not installed when you delete it.
 > Type pkg info to find the exact name.

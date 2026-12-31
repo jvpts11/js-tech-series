@@ -9,8 +9,10 @@ package dev.jstech.computers.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.computers.mainframe.MainframeStyle;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Quince's WAN Gateway Computer (computers/docs/design/quince.md), from the Transition on: a WAN Gateway Computer in
@@ -31,6 +33,13 @@ public class QuinceWanGatewayBlock extends WanGatewayBlock {
     @Override
     public String cabinetModel() {
         return "quince_wan_gateway_" + era().path();
+    }
+
+    /** No modules, as Quince's Mainframe takes none. */
+    @Override
+    @Nullable
+    public MainframeStyle moduleStyle() {
+        return null;
     }
 
     @Override

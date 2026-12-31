@@ -196,6 +196,8 @@ and in Σ#, the same the Interactor's Federated tab asks:
   `CRAFT 64 torch ON NETWORK 'Base B'`.
 - **QUERY ... ON NETWORK** reads a federated network's stock, by its see right, asked of its Mainframe when it is
   asked and never every tick: `QUERY items ON NETWORK 'Base B' WHERE qty > 100`, `COUNT diamond ON NETWORK 'Base B'`.
+  `QUERY hosts ON NETWORK 'Base B'` lists its computers, by its call right, under their full names, which are what
+  resolves from here, each with the address it answers at from outside.
 - **LOCK ... ON NETWORK** holds items on a federated network before they are fetched, by its take right, with a name
   and a time like any LOCK: `LOCK 64 iron_ingot ON NETWORK 'Base B' AS 'rocket' FOR 10m`.
 
@@ -494,6 +496,8 @@ Every engine and every version has its own dialect. A line that is refused says 
   with `RUN <type> [ON <machine>] [WITH field = value]`.
 - **BACKUP** runs the Backup Service's jobs, and an Automation Engine job waits on the time of day and the weekday with
   the `clock` and `weekday` fields of WHEN ([Programs](programs.md)).
+- **TELL** `'words' [IN 'room']` has the network say something in its Messenger, in the first open room or the one
+  named; it starts no Operation (*added 2026-12-30*).
 - **Longer statistics:** see [Interface](interface.md).
 
 ## What a database and an item cost

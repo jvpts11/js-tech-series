@@ -8,6 +8,7 @@
 package dev.jstech.computers.api.client;
 
 import dev.jstech.computers.client.os.AddonDesktops;
+import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
@@ -38,6 +39,16 @@ public final class Desktops {
     /** Opens the window of the program of that id, when it is installed there. */
     public static void openProgram(final IHostAddress computer, final ResourceLocation program) {
         AddonDesktops.openProgram(computer, program);
+    }
+
+    /**
+     * Whether what a program is asked to draw now is for a monitor's face in the world, which anybody passing by sees,
+     * and not for the screen of a player at the computer. The computer answers nothing a program asks from there, so
+     * one draws what it knows and asks for nothing more.
+     */
+    @ApiStatus.Experimental
+    public static boolean seenFromAfar() {
+        return OffscreenDesktop.drawingFace();
     }
 
     /** Tells the open windows that what is on the disk has changed, so what lists its files reads them again. */

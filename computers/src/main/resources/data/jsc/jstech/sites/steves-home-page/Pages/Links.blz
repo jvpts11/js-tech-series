@@ -1,0 +1,12 @@
+@page "/links"
+<title>Cool Links</title>
+<body bgcolor="#000018" background="stars.pix" text="#ffffff" link="#50c0ff">
+<center><font size="5" color="#ffa030">Cool Links</font>
+<hr src="rainbow.pix" size="2" width="90%"></center>
+<ul src="item:minecraft:redstone">
+<li><a href="http://portal/">Overworld Portal</a>, everything starts here</li>
+<li><a href="http://board/">Miners Board</a>, where I found my first vein</li>
+<li><a href="http://wiki/">BlockWiki</a>, the answer to every question</li>
+</ul>
+<center><a href="/">Back to my page</a></center>
+</body>

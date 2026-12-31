@@ -18,7 +18,19 @@ import net.minecraft.world.item.component.CustomData;
  */
 public final class DiskMarks {
 
+    /**
+     * Where a disk says which system is being copied onto it. A copy that ends takes the word off; one cut short,
+     * by the power, by its medium leaving, by the disk being pulled or its machine broken, leaves it, and that is
+     * how a disk holding half a system is known wherever it is taken.
+     */
+    public static final String COPYING = "JscInstalling";
+
     private DiskMarks() {
+    }
+
+    /** Whether a copy of a system onto {@code disk} began and never ended: the disk holds half a system. */
+    public static boolean halfInstalled(final ItemStack disk) {
+        return !disk.isEmpty() && !read(disk, COPYING).isEmpty();
     }
 
     /** The word written on {@code disk} under {@code name}, or empty when it has none. */

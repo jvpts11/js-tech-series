@@ -19,6 +19,7 @@ import dev.jstech.computers.client.NotebookScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.notebook.NotebookCatalogue;
 import dev.jstech.computers.notebook.NotebookMachines;
+import dev.jstech.computers.notebook.PowerMode;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.testkit.client.ClientTestFailure;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -99,6 +101,39 @@ public final class NotebookClientTests {
     }
 
     /**
+     * On every dock a notebook lies on the plate as it leans, in front of the row of ports at its back: the small ones
+     * within it, and the largest reaching out over its front.
+     */
+    @ClientTest(timeoutTicks = 600)
+    public static void notebooks_lieOnTheirDocksInFrontOfThePorts(final ClientTestContext ctx) {
+        ctx.thenGive(0).thenServer(0, level -> {
+            place(ctx, level, new BlockPos(0, 2, 5), "imb_thinkpack_700c", NotebookDock.EXPANSION_BASE);
+            place(ctx, level, new BlockPos(2, 2, 5), "legendo_thinkpack_t60", NotebookDock.PORT_REPLICATOR);
+            place(ctx, level, new BlockPos(4, 2, 5), "midsoft_surfaze_laptop_3", NotebookDock.USB_DOCK);
+            place(ctx, level, new BlockPos(6, 2, 5), "formwork_notebook_13", NotebookDock.USB_C_DOCK);
+            place(ctx, level, new BlockPos(8, 2, 5), "formwork_notebook_13_exa", NotebookDock.EXA_DOCK);
+            place(ctx, level, new BlockPos(3, 2, 2), "alienwarp_m17x", NotebookDock.PORT_REPLICATOR);
+            place(ctx, level, new BlockPos(5, 2, 2), "alienwarp_m18", NotebookDock.USB_C_DOCK);
+            place(ctx, level, new BlockPos(1, 2, 2), "midsoft_surfaze_pro_3", NotebookDock.USB_DOCK);
+        })
+                .thenTeleport(SETTLE, new BlockPos(1, 2, 7), Direction.NORTH)
+                .then(SETTLE, () -> {
+                    ctx.mc().gui.getChat().clearMessages(true);
+                    ctx.lookAt(Vec3.atBottomCenterOf(ctx.abs(new BlockPos(1, 2, 5))));
+                })
+                .thenScreenshot(SETTLE * 2, "docks-first")
+                .thenTeleport(SETTLE, new BlockPos(5, 2, 7), Direction.NORTH)
+                .then(SETTLE, () -> ctx.lookAt(Vec3.atBottomCenterOf(ctx.abs(new BlockPos(5, 2, 5)))))
+                .thenScreenshot(SETTLE * 2, "docks-middle")
+                .thenTeleport(SETTLE, new BlockPos(8, 2, 7), Direction.NORTH)
+                .then(SETTLE, () -> ctx.lookAt(Vec3.atBottomCenterOf(ctx.abs(new BlockPos(7, 2, 5)))))
+                .thenScreenshot(SETTLE * 2, "docks-last")
+                .thenTeleport(SETTLE, new BlockPos(3, 2, 4), Direction.NORTH)
+                .then(SETTLE, () -> ctx.lookAt(Vec3.atBottomCenterOf(ctx.abs(new BlockPos(3, 2, 2)))))
+                .thenScreenshot(SETTLE * 2, "docks-large");
+    }
+
+    /**
      * A notebook goes down from the hand as any block does, the player sneaking as they place (the kit's place step
      * sneaks, as players do to keep from using the block they click); only in the air does sneaking close its lid.
      */
@@ -131,6 +166,38 @@ public final class NotebookClientTests {
                 .thenScreenshot(SETTLE * 3, "notebook-desktop-on-the-desk")
                 .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenAwaitNoScreen(SCREEN_WAIT);
+    }
+
+    /**
+     * The battery on the taskbar opens a pane that tells how full it is, and the way it is spent is chosen there: the
+     * notebook keeps it, and works at that pace.
+     */
+    @ClientTest(timeoutTicks = BOOT_TIMEOUT)
+    public static void notebookBattery_opensOnTheTaskbarAndChangesHowItIsSpent(final ClientTestContext ctx) {
+        ctx.thenGive(0).thenServer(0, level -> {
+            place(ctx, level, DESK, SOLDERED_THROUGHOUT, NotebookDock.NONE);
+            final NotebookBlockEntity notebook = notebook(ctx, level, DESK);
+            notebook.battery().set(ComputingComponents.NOTEBOOK_BATTERY_CHARGE.get(), 720_000);
+            switchOn(ctx, notebook);
+        })
+                .thenTeleport(SETTLE, DESK.south(2), Direction.NORTH)
+                .thenRightClick(SETTLE, DESK)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                .then(SETTLE * 3, () -> {
+                    final int[] battery = ctx.screen(DesktopScreen.class).batteryPoint();
+                    ctx.click(battery[0], battery[1]);
+                })
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).batteryPanePoint("saver") != null, SCREEN_WAIT,
+                        "the battery's pane to come up")
+                .thenScreenshot(SETTLE * 2, "notebook-battery-pane")
+                .then(SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).batteryPanePoint("saver")))
+                .thenWaitUntilServer(level -> notebook(ctx, level, DESK).powerMode() == PowerMode.SAVER, SCREEN_WAIT,
+                        "the notebook to spend its battery sparingly", level -> "")
+                .thenScreenshot(SETTLE, "notebook-battery-saver")
+                .then(SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).batteryPanePoint("settings")))
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor("Settings") != null, SCREEN_WAIT,
+                        "Power settings to open the settings")
+                .thenScreenshot(SETTLE * 3, "notebook-power-settings");
     }
 
     /**
@@ -171,7 +238,7 @@ public final class NotebookClientTests {
     /* Frames 10 written on {@code notebook}'s disk, its first welcome done, and it switched on. */
     private static void switchOn(final ClientTestContext ctx, final NotebookBlockEntity notebook) {
         ctx.assertTrue(notebook.installOs(FRAMES_10), "Frames 10 goes onto the notebook's disk");
-        notebook.setSystemWelcome(notebook.systemWelcome().met());
+        notebook.setSystemWelcome(notebook.systemWelcome().met().showingAtStartup(false));
         notebook.togglePower();
     }
 

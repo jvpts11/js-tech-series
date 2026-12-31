@@ -6,7 +6,7 @@ order: 482
 
 Todo programa tem limites enquanto roda. É por causa deles que um programa só não toma toda a memória nem todo o tempo de um computador, e que um computador só não deixa o servidor inteiro lento. A maioria dos programas nunca chega perto deles, então esta página é para o dia em que um dos seus chegar. Quase todos são fixos. Só dois, os de tempo, podem ser mudados nas configurações do servidor.
 
-O primeiro limite é a memória. Cada programa tem um heap, que é a memória em que ficam os objetos que ele cria, como textos e lists. Tudo o que ele cria conta nessa memória, até ele soltar com o dispose ([](jsc:sigma_dispose)). Sem o --heap, o programa recebe 1 MB, e o máximo que você pode dar são 64 MB.
+O primeiro limite é a memória. Cada programa tem um heap, que é a memória em que ficam os objetos que ele cria, como textos e lists. Tudo o que ele cria conta nessa memória, até ele soltar com o dispose ([](jsc:sigma_dispose)). Sem o --heap, o programa recebe o que o computador dá, de 1 MB num Vintage a 32 MB num Exa ([](jsc:sigma_compile)). O máximo que você pode dar são 64 MB.
 
 A {{table}} mostra os limites de memória.
 
@@ -14,7 +14,7 @@ Table: Memória
 
 | Limite | Valor | O que acontece quando passa |
 | --- | --- | --- |
-| Memória dada a um programa com --heap | 1 MB por padrão, 64 MB no máximo | Um número maior vira 64 MB. |
+| Memória dada a um programa com --heap | De 1 a 32 MB por padrão, conforme a era do computador, e 64 MB no máximo | Um número maior vira 64 MB. |
 | O que um processo ocupa além do heap | Nada em um Vintage ou em um Legacy; 2 MB em um Transition, 4 MB em um Standard, 8 MB em um Advanced, 16 MB em um Exa | Conta na memória livre do computador. |
 | Memória livre no computador | A memória do computador, menos a que está em uso | Depende do sistema, como explicado abaixo. |
 | Um texto no heap | 16 bytes, mais 2 bytes por caractere | Conta no heap. |
@@ -25,7 +25,7 @@ Table: Memória
 
 Quando um programa pede mais memória do que o computador tem livre, quem decide o que acontece é o sistema. O MC-DOS, o MC-NET e os sistemas Quince clássicos recusam o programa, e o prompt diz que ele não cabe. Um sistema Unix encerra o programa que ocupa mais memória, até sobrar espaço. O Quince OS X e os que vieram depois param e perguntam qual programa você quer encerrar. Já o Frames cai na tela azul, então, no Frames, olhe a memória livre antes de iniciar algo grande ([](jsc:memory)).
 
-Os dois limites de tempo que um servidor pode mudar ficam no jscomputers-server.toml, na pasta config do servidor, ou na pasta serverconfig de um mundo, para valer só nele: balance.program_machine_micros, para um computador, e balance.program_server_micros, para todos os computadores juntos. Os dois são em microssegundos.
+Os dois limites de tempo que um servidor pode mudar ficam no jscomputers-server.toml, na pasta config do servidor, ou na pasta serverconfig de um mundo, para valer só nele: balance.program_machine_micros, para um computador, e balance.program_server_micros, para todos os computadores juntos. Os dois são em microssegundos. No mesmo arquivo fica um limite de memória, programs.player_system_memory_mb, em megabytes: o máximo que um sistema operacional escrito por você pode ocupar, 64 se o servidor não disser outra coisa. Ele usa até um quarto da memória do computador e para nesse limite. Tudo o que ele ocupa é salvo junto com o mundo; então, se o seu sistema ficar sem memória, procure o que ele guarda e nunca solta.
 
 A {{table}} mostra os limites de tempo:
 
@@ -58,7 +58,7 @@ Table: Chamadas, console e arquivos
 | Caracteres guardados em um console | 64.000 caracteres | As linhas mais antigas somem. |
 | Tamanho de uma linha do console | 4.096 caracteres | A linha é cortada, e o corte é marcado com reticências. |
 | Arquivos que um programa mantém abertos com File.Open | 8 em um Vintage, 20 em um Legacy, 64 do Transition em diante | O File.Open devolve null, e o Program.LastError diz por quê. |
-| Tamanho de um arquivo | 32.767 caracteres | A gravação falha e devolve false. |
+| Tamanho de um arquivo | 1.048.576 caracteres | A gravação falha e devolve false. |
 | Um valor enviado por um canal | 32 KB | O programa para, dizendo quanto o valor pode pesar. |
 | Pastas que um computador compartilha | 16 pastas | O prompt diz que o computador já compartilha essa quantidade de pastas. |
 

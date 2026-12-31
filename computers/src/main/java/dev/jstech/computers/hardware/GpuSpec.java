@@ -27,6 +27,8 @@ import org.jetbrains.annotations.ApiStatus;
  *                 {@link MatrixFactors}
  * @param outputs  whether it has video outputs: a compute card has none and lights no monitor, as the real ones
  *                 (computers/docs/design/ai.md)
+ * @param width    how wide its edge is, the narrowest PCI Express slot it goes in: x16 but for the small cards made for
+ *                 servers, whose boards have x8 slots alone
  */
 @ApiStatus.Experimental
 public record GpuSpec(Era era,
@@ -39,7 +41,8 @@ public record GpuSpec(Era era,
                       String chip,
                       GpuLink link,
                       int matrix,
-                      boolean outputs) implements IExpansionCardSpec {
+                      boolean outputs,
+                      SlotWidth width) implements IExpansionCardSpec {
 
     /** A matrix factor the card leaves to its chip. */
     public static final int CHIPS_OWN = -1;
@@ -55,6 +58,7 @@ public record GpuSpec(Era era,
         Objects.requireNonNull(arch, "arch must not be null");
         Objects.requireNonNull(chip, "chip may be empty but not missing");
         Objects.requireNonNull(link, "link is NONE for a card that does not link");
+        Objects.requireNonNull(width, "width must not be null");
         if (cores <= 0) {
             throw new IllegalArgumentException("cores must be > 0; got " + cores);
         }
@@ -84,30 +88,42 @@ public record GpuSpec(Era era,
         this(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, GpuLink.NONE, CHIPS_OWN, true);
     }
 
+    /** A card of the shape it had before it said how wide it is: an x16 one. */
+    public GpuSpec(final Era era, final PcieGeneration bus, final int cores, final int vramMb, final int tdpWatts,
+                   final int clockMhz, final Microarchitecture arch, final String chip, final GpuLink link,
+                   final int matrix, final boolean outputs) {
+        this(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, outputs, SlotWidth.X16);
+    }
+
     /** The same card, built on that design and chip, its cores running at {@code mhz}. */
     public GpuSpec on(final Microarchitecture design, final String chipName, final int mhz) {
-        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, mhz, design, chipName, link, matrix, outputs);
+        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, mhz, design, chipName, link, matrix, outputs, width);
+    }
+
+    /** The same card with an edge as wide as {@code edge}, so it goes in slots that narrow. */
+    public GpuSpec wide(final SlotWidth edge) {
+        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, outputs, edge);
     }
 
     /** The same card, linking with others of its kind as {@code how} links them. */
     public GpuSpec linking(final GpuLink how) {
-        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, how, matrix, outputs);
+        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, how, matrix, outputs, width);
     }
 
     /** The same card, its chip's matrix factor {@code factor}, as the chips of the later designs declare it. */
     public GpuSpec matrixOf(final int factor) {
-        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, factor, outputs);
+        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, factor, outputs, width);
     }
 
     /** The same card with no video outputs: a compute card, which lights no monitor. */
     public GpuSpec computeOnly() {
-        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, false);
+        return new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, false, width);
     }
 
     /** The same card with video outputs, as every card had before there were compute cards. */
     public GpuSpec withOutputs() {
         return outputs ? this
-                : new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, true);
+                : new GpuSpec(era, bus, cores, vramMb, tdpWatts, clockMhz, arch, chip, link, matrix, true, width);
     }
 
     /** Its chip's matrix factor, what its AI power is its power times (computers/docs/design/ai.md). */

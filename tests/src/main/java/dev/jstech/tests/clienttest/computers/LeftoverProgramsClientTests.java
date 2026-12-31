@@ -49,7 +49,7 @@ public final class LeftoverProgramsClientTests {
 
     /** The eight, by the label their launcher carries and the name of the shot taken of each. */
     private static final List<String> PROGRAMS = List.of(
-            "Solitaire", "Snake", "67ark", "Paint", "Exceed", "Midsoft Messenger", "Knot", "Editor");
+            "Solitaire", "Snake", "67ark", "Paint", "Exceed", "Midsoft Messenger", "Knot", "Notepad");
 
     private static DesktopScreen desktop(final ClientTestContext ctx) {
         return ctx.screen(DesktopScreen.class);

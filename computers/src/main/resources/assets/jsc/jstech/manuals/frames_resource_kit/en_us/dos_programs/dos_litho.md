@@ -24,7 +24,7 @@ id: jsc:command/mc_dos/litho
 
 ## If something goes wrong
 
-> [!PROBLEM] The prompt says "command not found: litho".
+> [!PROBLEM] The prompt says "Bad command or file name" to litho.
 > The program is not installed on this computer. Install it from its floppy disk ([](jsc:programs)).
 
 > [!PROBLEM] The screen says "No Lithography Station is linked to this computer".

@@ -3,19 +3,19 @@
   "inputs": [
     {
       "count": 2,
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     {
       "count": 2,
-      "item": "minecraft:copper_ingot"
+      "tag": "c:ingots/copper"
     },
     {
       "count": 2,
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     {
       "count": 1,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     }
   ],
   "outputs": [

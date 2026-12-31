@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.os.web.BrowserEngine;
 import dev.jstech.computers.client.os.web.BrowserTexts;
 import dev.jstech.computers.client.os.web.BrowserView;
+import dev.jstech.computers.client.os.web.PagePictures;
 import dev.jstech.computers.client.os.web.PageStyle;
 import dev.jstech.computers.client.os.web.Tiles;
 import dev.jstech.computers.client.portable.IAppKit.Tone;
@@ -295,10 +296,10 @@ final class BrowserAppView implements IMobileAppView {
                                 final MobileFamily family) {
         final MobileCanvas c = page.c();
         switch (engine.phase()) {
-            case PAGE -> laidPage(c, engine, area, family);
+            case PAGE -> laidPage(c, engine, page.browser().pictures(), area, family);
             case START -> favourites(page, engine, area);
             case LOADING -> {
-                c.rect(area.x(), area.y(), area.w(), area.h(), COLOURS.get().dBar());
+                c.rect(area.x(), area.y(), area.w(), area.h(), page.kit().ink(Tone.SURFACE));
                 page.kit().note(c, area.y() + area.h() / 3, GameText.resolve(BrowserTexts.CONNECTING
                         .with(engine.host())), Tone.DIM);
             }
@@ -307,19 +308,19 @@ final class BrowserAppView implements IMobileAppView {
     }
 
     /* The page laid out at the phone's width; a press on a link follows it, on a field fills or sends it. */
-    private static void laidPage(final MobileCanvas c, final BrowserEngine engine, final Area area,
-                                 final MobileFamily family) {
-        final MobilePageRenderer renderer = new MobilePageRenderer(c, style(family));
-        final int wide = (int) (area.w() - 2 * PAD);
-        final PageLayout.Laid laid = engine.laid(wide, renderer);
-        final float ox = area.x() + PAD;
-        final float oy = area.y() + PAD;
+    private static void laidPage(final MobileCanvas c, final BrowserEngine engine, final PagePictures pictures,
+                                 final Area area, final MobileFamily family) {
+        final MobilePageRenderer renderer = new MobilePageRenderer(c, style(family), pictures);
+        final float pad = engine.dressed() ? 0 : PAD;
+        final PageLayout.Laid laid = engine.laid((int) (area.w() - 2 * pad), renderer);
+        final float ox = area.x() + pad;
+        final float oy = area.y() + pad;
         c.press(area.x(), area.y(), area.w(), area.h(), MobileTap.run(() -> engine.pressed(null)));
-        renderer.draw(laid, area.x(), area.y(), area.w(), area.h(), PAD, engine.scroll(), engine.form(), caretOn());
+        renderer.draw(laid, area.x(), area.y(), area.w(), area.h(), pad, engine.scroll(), engine.form(), caretOn());
         for (final PageLayout.Piece piece : laid.pieces()) {
             final float py = oy + piece.y() - engine.scroll();
             final boolean pressable = piece.inline() instanceof WebInline.Field
-                    || piece.inline() instanceof WebInline.Span span && span.link();
+                    || piece.inline() != null && !piece.inline().href().isEmpty();
             if (pressable && py >= area.y() && py + piece.height() <= area.y() + area.h()) {
                 c.press(ox + piece.x(), py, piece.width(), piece.height(), MobileTap.run(() ->
                         engine.pressed(piece)));
@@ -331,14 +332,22 @@ final class BrowserAppView implements IMobileAppView {
     private static void favourites(final AppPage page, final BrowserEngine engine, final Area area) {
         final MobileCanvas c = page.c();
         final IAppKit kit = page.kit();
-        c.rect(area.x(), area.y(), area.w(), area.h(), COLOURS.get().dBar());
+        // On the kit's own ground, dark with dark mode, as the rows' words are written for it.
+        c.rect(area.x(), area.y(), area.w(), area.h(), kit.ink(Tone.SURFACE));
         float y = kit.section(c, area.y() + 3, GameText.resolve(FAVOURITES));
-        for (final Tiles.Tile site : Tiles.SITES) {
+        final List<BrowserEngine.Site> sites = engine.sites(System.currentTimeMillis());
+        for (final BrowserEngine.Site site : sites) {
             if (y + kit.rowPitch() > area.y() + area.h()) {
                 return;
             }
-            y = kit.row(c, y, null, GameText.resolve(site.name()), site.url(), Tone.DIM,
-                    MobileTap.run(() -> engine.go(site.url())), false);
+            y = kit.row(c, y, null, site.name(), site.url(), Tone.DIM, MobileTap.run(() -> engine.go(site.url())),
+                    false);
+        }
+        if (sites.isEmpty()) {
+            for (final String line : c.wrap(GameText.resolve(Tiles.NO_SITES), area.w() - 16, MobileCanvas.SMALL)) {
+                c.text(line, area.x() + 8, y + 4, kit.ink(Tone.DIM), MobileCanvas.SMALL);
+                y += 9;
+            }
         }
     }
 

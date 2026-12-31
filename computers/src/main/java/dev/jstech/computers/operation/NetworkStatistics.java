@@ -45,6 +45,8 @@ public final class NetworkStatistics {
     /** How many samples the capacity graph holds, oldest first, and how many ticks each one is. */
     public static final int GRAPH_SAMPLES = 100;
     public static final long SAMPLE_TICKS = 20L;
+    /** The hours in each part of the week's counts. */
+    public static final int QUARTER = 6;
     private static final int SLICES = 20;
     private static final long SLICE_TICKS = TICKS_PER_HOUR / SLICES;
     /* What one interval keeps: how many settled, how many fell short, the ticks waited and run, what they moved. */
@@ -143,6 +145,41 @@ public final class NetworkStatistics {
             if (sum[COUNT] > 0L) {
                 out.add(new Summary(entry.getKey(), (int) sum[COUNT], (int) sum[SHORT],
                         (int) (sum[WAITED] / sum[COUNT]), (int) (sum[RAN] / sum[COUNT]), sum[MOVED]));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * How many of each type settled in each part of a period, oldest first: the last hour in {@link #SLICES} parts, the
+     * last day hour by hour, and the last 7 days in quarters of a day. A type with none in the period is left out.
+     */
+    public Map<Integer, int[]> counts(final long now, final int hours) {
+        advance(now);
+        final Map<Integer, int[]> out = new TreeMap<>();
+        for (final Map.Entry<Integer, TypeRings> entry : rings.entrySet()) {
+            final int[] counts = new int[hours <= HOUR ? SLICES : hours <= DAY ? DAY : WEEK / QUARTER];
+            long any = 0L;
+            if (hours <= HOUR) {
+                final long current = Math.floorDiv(now, SLICE_TICKS);
+                for (int i = 0; i < SLICES; i++) {
+                    counts[i] = (int) entry.getValue().slices[(int) Math.floorMod(current - (SLICES - 1) + i,
+                            SLICES)][COUNT];
+                    any += counts[i];
+                }
+            } else {
+                final long current = Math.floorDiv(now, TICKS_PER_HOUR);
+                final int each = hours <= DAY ? 1 : QUARTER;
+                final int span = counts.length * each;
+                for (int i = 0; i < span; i++) {
+                    final long count = entry.getValue().hours[(int) Math.floorMod(current - (span - 1) + i,
+                            WEEK)][COUNT];
+                    counts[i / each] += (int) count;
+                    any += count;
+                }
+            }
+            if (any > 0L) {
+                out.put(entry.getKey(), counts);
             }
         }
         return out;

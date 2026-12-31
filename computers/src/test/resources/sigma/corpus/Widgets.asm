@@ -581,6 +581,15 @@
     call    TabView.Clear() -> void
     ldloc   14
     call    Table.Clear() -> void
+    ldloc   14
+    call    Table.ClearColumns() -> void
+    ldloc   2
+    dup
+    ldfld   TextArea.OnFocus
+    ldnull
+    ldfn    Corpus.WidgetsCorpus.Heard() -> void
+    call    Delegate.Combine(Action, Action) -> Action
+    stfld   TextArea.OnFocus
     ldloc   18
     call    TreeView.Clear() -> void
     ldloc   22

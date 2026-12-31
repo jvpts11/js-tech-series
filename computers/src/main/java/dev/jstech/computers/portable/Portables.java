@@ -10,7 +10,6 @@ package dev.jstech.computers.portable;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.machine.MirrorService;
-import dev.jstech.computers.operation.payload.MessengerActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableViewPayload;
 import dev.jstech.computers.portable.app.AppInstalls;
@@ -226,6 +225,10 @@ public final class Portables {
         if (stack.getItem() instanceof PortableItem item) {
             AppRuns.present(player, level, player.blockPosition(), stack, item);
         }
+        // What its store is bringing comes in its carrier's pocket too, as long as its network reaches it.
+        if (now % PortableStore.STEP_EVERY == 0) {
+            PortableStore.step(player, level, id, state);
+        }
         // Switched on this tick, it has been on for no time: the step of drawing waits for the next one due.
         if (wasOn && now % DRAW_EVERY == 0) {
             final int left = battery(stack, model) - PortableSystem.draw(devices, id, state, shown(stack), DRAW_EVERY);
@@ -278,10 +281,12 @@ public final class Portables {
         switch (payload.action()) {
             case INSTALL -> {
                 final MobileApp app = MobileApp.byName(payload.named());
-                if (app != null && app.inStore() && mirror) {
-                    devices.install(device, app);
+                if (app != null && mirror) {
+                    PortableStore.ask(player, level, device, state, app, PortableActionPayload.CARD.equals(
+                            payload.text()));
                 }
             }
+            case INSTALL_CANCEL -> PortableStore.cancel(player, level, device, state, payload.named());
             case WIFI -> PortableWifi.tell(player, level, held, device, true);
             case WIFI_JOIN -> PortableWifi.join(player, level, held, item.model(), device, payload.named(),
                     payload.text());
@@ -339,18 +344,16 @@ public final class Portables {
             case DELETE_PICTURE -> PortableGallery.delete(player, level, device, place(amount));
             case LIKE_PICTURE -> PortableGallery.like(player, level, device, place(amount));
             case CUT_VIDEO -> PortableGallery.cut(player, level, device, state, place(amount), payload.text());
-            case MESSENGER -> PortableMessenger.talk(player, level, device, MessengerActionPayload.LOOK,
-                    payload.named(), "");
-            case SAY -> PortableMessenger.talk(player, level, device, MessengerActionPayload.SAY, payload.named(),
-                    payload.text());
-            case LEAVE -> PortableMessenger.talk(player, level, device, MessengerActionPayload.LEAVE,
-                    payload.named(), "");
+            case MESSENGER -> PortableMessenger.act(player, level, device, held.getHoverName().getString(),
+                    payload.named(), payload.text());
             case MAP -> PortableMaps.map(player, level, device);
             case PROSPECT -> PortableMaps.prospect(player, level, device);
             case WALLET, WALLET_CREATE, WALLET_SEND -> PortableWallet.act(player, level, devices, state, joined != null,
                     payload);
             case NOTES -> PortableNotes.view(player, level, device, state, Text.EMPTY);
-            case NOTE_SAVE -> PortableNotes.save(player, level, device, state, place(amount), payload.named(),
+            // Below zero it is a new note, each numbered on the player's side until the device numbers it.
+            case NOTE_SAVE -> PortableNotes.save(player, level, device, state,
+                    amount < 0L ? (int) Math.max(Integer.MIN_VALUE, amount) : place(amount), payload.named(),
                     payload.text());
             case NOTE_DELETE -> {
                 devices.deleteNote(device, place(amount));
@@ -371,7 +374,7 @@ public final class Portables {
                 }
             }
             case SHELF -> AppInstalls.shelf(player, level, device, state, Text.EMPTY);
-            case OWN_INSTALL -> AppInstalls.fromStore(player, level, device, state, payload.named());
+            case OWN_INSTALL -> AppInstalls.ask(player, level, device, state, payload.named());
             case OWN_OPEN -> AppRuns.open(player, level, device, state, payload.named());
             case OWN_END -> AppRuns.end(device, payload.named());
             case OWN_ALLOW -> {
@@ -434,7 +437,10 @@ public final class Portables {
         CARRIED.clear();
     }
 
-    /** The device {@code device} in either of {@code player}'s hands, or an empty stack when neither holds it. */
+    /**
+     * The device {@code device} where {@code player} may use it: in either of their hands, on the screen of the
+     * computer they are at, or in the dock they are at; an empty stack anywhere else.
+     */
     public static ItemStack held(final ServerPlayer player, final UUID device) {
         for (final InteractionHand hand : InteractionHand.values()) {
             final ItemStack stack = player.getItemInHand(hand);
@@ -442,8 +448,9 @@ public final class Portables {
                 return stack;
             }
         }
+        final ItemStack mirrored = PortableMirrors.used(player, device);
         // Used where it stands in its dock, it is the dock's.
-        return PortableDocking.used(player, device);
+        return mirrored.isEmpty() ? PortableDocking.used(player, device) : mirrored;
     }
 
     /*
@@ -479,7 +486,8 @@ public final class Portables {
         }
         PortableLinks.seen(level, new PortableLinks.Joined(id, model, network,
                 new WirelessLink(point.getBlockPos(), point.nodeUuid(), model.wifi(), point.standard()),
-                onSince(stack), now));
+                onSince(stack), now, player.getGameProfile().getName(), player.blockPosition(),
+                PortableBattery.percent(battery(stack, model), PortableBattery.capacity(model))));
         return network;
     }
 
@@ -499,10 +507,13 @@ public final class Portables {
 
     /*
      * A device held up but in neither of {@code player}'s hands now (another hotbar slot, the inventory, a logout with
-     * it raised) has its screen closed, so it locks after its time and is no longer drawn held up.
+     * it raised) has its screen closed, so it locks after its time and is no longer drawn held up. One on a computer's
+     * screen is used from there, wherever it is carried.
      */
     private static void putDownOutOfHand(final ServerPlayer player, final ItemStack stack, final long now) {
-        if (stack != player.getMainHandItem() && stack != player.getOffhandItem()) {
+        final UUID device = id(stack);
+        if (stack != player.getMainHandItem() && stack != player.getOffhandItem()
+                && (device == null || !PortableMirrors.uses(player, device))) {
             putDown(stack, now);
         }
     }
@@ -521,7 +532,7 @@ public final class Portables {
     @Nullable
     private static MobileApp appOf(final PortableActionPayload.Action action) {
         return switch (action) {
-            case INSTALL, SEE_ALERTS, UNLOCK, CLEAR_ALERTS -> null;
+            case INSTALL, INSTALL_CANCEL, SEE_ALERTS, UNLOCK, CLEAR_ALERTS -> null;
             case TOGGLE_ALERT, WATCH, UNWATCH -> MobileApp.ALERTS;
             case NETWORK, REQUEST, TAKE, RETURN, DEPOSIT, DEPOSIT_ALL, CRAFT, PLAN -> MobileApp.NETWORK;
             // The camera asks for the gallery too, for its last picture and its room, whether or not the app is there.
@@ -531,7 +542,7 @@ public final class Portables {
             // The store is the system's own, and an app made by a player is on the device by its package's name.
             case SHELF, OWN_INSTALL, OWN_OPEN, OWN_END, OWN_ALLOW, OWN_PICTURE -> null;
             case FILES, FILES_COPY, FILES_INSTALL, FILES_DELETE -> MobileApp.FILES;
-            case MESSENGER, SAY, LEAVE -> MobileApp.MESSENGER;
+            case MESSENGER -> MobileApp.MESSENGER;
             case MAP -> MobileApp.MAPS;
             case PROSPECT -> MobileApp.PROSPECTING;
             case WALLET, WALLET_CREATE, WALLET_SEND -> MobileApp.CRYPTO_WALLET;

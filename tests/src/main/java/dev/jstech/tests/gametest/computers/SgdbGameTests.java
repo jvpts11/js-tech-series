@@ -18,9 +18,11 @@ import dev.jstech.computers.program.cli.SigmaCommands;
 import dev.jstech.computers.program.tty.ITtyProcess;
 import dev.jstech.computers.program.tty.ITtySink;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -155,7 +157,7 @@ public final class SgdbGameTests {
         final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
         cli.writeFile("Plant.sgs", PLANT);
         final CliShell shell = CliCommands.shellFor(cli, WIDTH);
-        final String built = text(shell.run("sgsc --debug Plant.sgs", cli).lines());
+        final String built = TestShell.text(shell.run("sgsc --debug Plant.sgs", cli));
         helper.assertTrue(built.contains("with its lines for the debugger"), "built for it; got " + built);
         final ITtyProcess sgdb = shell.run("sgdb Plant.asm", cli).started();
         helper.assertTrue(sgdb != null, "sgdb holds the terminal");
@@ -179,14 +181,6 @@ public final class SgdbGameTests {
         return out.text();
     }
 
-    private static String text(final List<CliLine> lines) {
-        final StringBuilder text = new StringBuilder();
-        for (final CliLine line : lines) {
-            text.append(line.text()).append('\n');
-        }
-        return text.toString();
-    }
-
     /** What the debugger printed, kept in order. */
     private static final class Lines implements ITtySink {
 
@@ -203,7 +197,7 @@ public final class SgdbGameTests {
         }
 
         String text() {
-            return SgdbGameTests.text(this.lines);
+            return this.lines.stream().map(CliLine::text).collect(Collectors.joining("\n"));
         }
     }
 }

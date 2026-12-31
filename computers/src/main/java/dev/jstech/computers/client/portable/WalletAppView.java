@@ -41,7 +41,7 @@ final class WalletAppView implements IMobileAppView {
 
     private static final StableIds<LedgerEntry.Kind> KINDS = StableIds.of(LedgerEntry.Kind.class);
     private static final int ASK_EVERY = 40;
-    /** Its colours, as the K0.11 apps page drew them: Blockwright's gold, a send waiting, the square, qOS's buttons. */
+    /** Its colours: Blockwright's gold, a send waiting, the square, qOS's buttons. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/crypto_wallet",
             new Colours(0xFFF0B23A, 0xFFFF9F0A, 0xFF000000, 0xFFFFFFFF, 0xFF2C2C2E));
     private static final int PLACES = 4;
@@ -149,7 +149,7 @@ final class WalletAppView implements IMobileAppView {
         // As many moves as the page holds, from where the wheel has scrolled the history to.
         final List<WalletStatePayload.Move> moves = wallet.moves();
         final int rows = Math.max(1, (int) ((page.bottom() - y) / ROW));
-        final int from = Math.min(page.frame().scroll(), Math.max(0, moves.size() - rows));
+        final int from = page.firstRow(moves.size(), rows);
         for (int n = from; n < moves.size() && n < from + rows; n++) {
             final WalletStatePayload.Move move = moves.get(n);
             c.text(who(move), 8, y, kit.ink(IAppKit.Tone.TEXT), MobileCanvas.SMALL);
@@ -268,6 +268,7 @@ final class WalletAppView implements IMobileAppView {
     private static TextKey noteOf(final int note) {
         return switch (note) {
             case WalletStatePayload.NOTE_BAD_ADDRESS -> WalletAppTexts.BAD_ADDRESS;
+            case WalletStatePayload.NOTE_MISTYPED -> WalletAppTexts.MISTYPED;
             case WalletStatePayload.NOTE_TOO_MUCH -> WalletAppTexts.TOO_MUCH;
             case WalletStatePayload.NOTE_NOTHING -> WalletAppTexts.NOTHING;
             default -> WalletAppTexts.NOT_SENT;

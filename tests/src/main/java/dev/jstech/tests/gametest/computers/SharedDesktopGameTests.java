@@ -12,7 +12,6 @@ import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.SharedWindows;
 import dev.jstech.tests.JsTests;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -20,8 +19,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Two players at one computer, each with a desktop that says only what it has open itself: what the other opened
- * meanwhile stays among the computer's windows, and what a desktop closed is closed.
+ * Two players at one computer, each with a desktop that says what it opened, moved and closed itself: what the other
+ * did meanwhile stands, and the windows are the computer's.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -29,9 +28,9 @@ public final class SharedDesktopGameTests {
 
     private static final String ARENA = "empty";
     private static final IHostAddress HOST = IHostAddress.of(new BlockPos(41, 70, -12));
-    private static final String EDITOR = "jsc:editor";
-    private static final String FILES = "jsc:files";
-    private static final String CALCULATOR = "jsc:calculator";
+    private static final int EDITOR = 11;
+    private static final int FILES = 12;
+    private static final int CALCULATOR = 13;
 
     private SharedDesktopGameTests() {
     }
@@ -39,46 +38,58 @@ public final class SharedDesktopGameTests {
     /** One player opens two programs, then the other, whose desktop knows of neither, opens a third: all three stay. */
     @GameTest(template = ARENA)
     public static void windows_theOtherPlayerOpenedStay(final GameTestHelper helper) {
-        final UUID first = UUID.randomUUID();
-        final UUID second = UUID.randomUUID();
-        SharedWindows.told(first, HOST, List.of());
-        SharedWindows.told(second, HOST, List.of());
-        final List<OpenWindow> ofFirst = List.of(window(EDITOR, 0), window(FILES, 1));
-        final List<OpenWindow> machine = SharedWindows.merged(first, HOST, List.of(), ofFirst);
-        SharedWindows.told(first, HOST, ofFirst);
-        helper.assertTrue(keys(machine).equals(List.of(EDITOR, FILES)), "the first's two; got " + keys(machine));
-        final List<OpenWindow> ofSecond = List.of(window(CALCULATOR, 0));
-        final List<OpenWindow> both = SharedWindows.merged(second, HOST, machine, ofSecond);
-        SharedWindows.told(second, HOST, ofSecond);
-        helper.assertTrue(keys(both).equals(List.of(EDITOR, FILES, CALCULATOR)),
-                "the second's over the first's; got " + keys(both));
-        helper.assertTrue(both.stream().map(OpenWindow::opened).toList().equals(List.of(0, 1, 2)),
+        final List<OpenWindow> machine = SharedWindows.merged(List.of(), List.of(window(EDITOR, 0), window(FILES, 1)),
+                List.of(), List.of(EDITOR, FILES));
+        helper.assertTrue(numbers(machine).equals(List.of(EDITOR, FILES)), "the first's two; got " + numbers(machine));
+        final List<OpenWindow> both = SharedWindows.merged(machine, List.of(window(CALCULATOR, 0)), List.of(),
+                List.of(CALCULATOR));
+        helper.assertTrue(numbers(both).equals(List.of(EDITOR, FILES, CALCULATOR)),
+                "the second's over the first's; got " + numbers(both));
+        helper.assertTrue(both.stream().map(OpenWindow::opened).sorted().toList().equals(List.of(0, 1, 2)),
                 "each with a place of its own in the order they were opened");
-        // The first closes its editor: that one goes, and the second's calculator does not.
-        final List<OpenWindow> after = SharedWindows.merged(first, HOST, both, List.of(window(FILES, 1)));
-        helper.assertTrue(keys(after).equals(List.of(CALCULATOR, FILES)), "what it closed is gone; got " + keys(after));
-        SharedWindows.forget(first);
-        SharedWindows.forget(second);
+        final List<OpenWindow> after = SharedWindows.merged(both, List.of(window(FILES, 1)), List.of(EDITOR), List.of());
+        helper.assertTrue(numbers(after).equals(List.of(CALCULATOR, FILES)),
+                "what the first closed is gone, and the second's is not; got " + numbers(after));
         helper.succeed();
     }
 
-    /** A player who left the desktop comes back with what they have open taken as it is, and none of it twice. */
+    /** A window one player closed does not come back because the other's desktop still told of it. */
     @GameTest(template = ARENA)
-    public static void windows_ofADesktopLeftAreNotAddedTwice(final GameTestHelper helper) {
-        final UUID player = UUID.randomUUID();
-        SharedWindows.told(player, HOST, List.of());
-        SharedWindows.left(player, HOST);
-        final List<OpenWindow> machine = List.of(window(EDITOR, 0));
-        final List<OpenWindow> now = SharedWindows.merged(player, HOST, machine, List.of(window(EDITOR, 0)));
-        helper.assertTrue(keys(now).equals(List.of(EDITOR)), "one editor, not two; got " + keys(now));
+    public static void windows_closedByTheOtherPlayerStayClosed(final GameTestHelper helper) {
+        final List<OpenWindow> machine = SharedWindows.merged(List.of(window(EDITOR, 0), window(FILES, 1)), List.of(),
+                List.of(EDITOR), List.of());
+        final List<OpenWindow> late = SharedWindows.merged(machine, List.of(window(EDITOR, 0), window(FILES, 1)),
+                List.of(), List.of());
+        helper.assertTrue(numbers(late).equals(List.of(FILES)), "it stays closed; got " + numbers(late));
         helper.succeed();
     }
 
-    private static OpenWindow window(final String key, final int opened) {
-        return new OpenWindow(key, 10, 10, 200, 120, false, false, "", 1, opened);
+    /** Where a window stands is said by whoever moved it last; what is in it is the computer's, told change by change. */
+    @GameTest(template = ARENA)
+    public static void windows_keepWhatTheComputerKnowsIsInThem(final GameTestHelper helper) {
+        final OpenWindow typed = window(EDITOR, 0).withState("text=both of us");
+        final List<OpenWindow> now = SharedWindows.merged(List.of(typed), List.of(new OpenWindow("jsc:editor", 40, 50, 200,
+                120, false, false, "text=an old one", 1, 0, EDITOR)), List.of(), List.of());
+        helper.assertTrue(now.size() == 1 && now.getFirst().x() == 40 && now.getFirst().y() == 50, "it was moved");
+        helper.assertTrue(now.getFirst().state().equals(typed.state()), "with its text; got " + now.getFirst().state());
+        helper.succeed();
     }
 
-    private static List<String> keys(final List<OpenWindow> windows) {
-        return windows.stream().map(OpenWindow::key).toList();
+    /** What was kept of a window's changes goes as it closes, so that the next one of its number begins anew. */
+    @GameTest(template = ARENA)
+    public static void windows_changesAreLetGoAsTheyClose(final GameTestHelper helper) {
+        SharedWindows.logOf(HOST, EDITOR);
+        helper.assertTrue(SharedWindows.revisionOf(HOST, FILES) == 0, "one nothing was told of has none");
+        SharedWindows.closed(HOST, List.of(EDITOR));
+        helper.assertTrue(SharedWindows.revisionOf(HOST, EDITOR) == 0, "and a closed one has none either");
+        helper.succeed();
+    }
+
+    private static OpenWindow window(final int number, final int opened) {
+        return new OpenWindow("jsc:program_" + number, 10, 10, 200, 120, false, false, "", 1, opened, number);
+    }
+
+    private static List<Integer> numbers(final List<OpenWindow> windows) {
+        return windows.stream().map(OpenWindow::id).toList();
     }
 }

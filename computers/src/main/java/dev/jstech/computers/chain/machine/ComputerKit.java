@@ -42,6 +42,7 @@ import java.util.function.BiPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -58,6 +59,28 @@ import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
 @TextHolder
 public final class ComputerKit {
 
+    /** What the Prebuilder builds, as its machine asks. */
+    public static final IKit KIT = new IKit() {
+        @Override
+        public boolean isCase(final ItemStack stack) {
+            return ComputerKit.isCase(stack);
+        }
+
+        @Override
+        public Built assemble(final ItemStack theCase, final List<ItemStack> parts) {
+            return ComputerKit.assemble(theCase, parts);
+        }
+
+        @Override
+        public TextKey notACase() {
+            return NOT_A_CASE;
+        }
+
+        @Override
+        public int slotHolds() {
+            return Item.ABSOLUTE_MAX_STACK_SIZE;
+        }
+    };
     /** What it says when none of what it was given is a case it builds in. */
     public static final TextKey NOT_A_CASE = TextKey.of("jsc.prebuilder.not_a_case",
             "No empty computer case among its parts: it builds Personal, Crafting and Cluster Management Computers"
@@ -150,9 +173,9 @@ public final class ComputerKit {
      * is over when a part of its kind is in already; the first of its kind refuses the kit, for the rule the first
      * seat that names one says.
      */
-    private static Seated seat(final IItemHandlerModifiable seats, final List<ItemStack> parts,
-                               final BiPredicate<Integer, ItemStack> fits,
-                               final BiFunction<Integer, ItemStack, TextKey> refusal) {
+    static Seated seat(final IItemHandlerModifiable seats, final List<ItemStack> parts,
+                       final BiPredicate<Integer, ItemStack> fits,
+                       final BiFunction<Integer, ItemStack, TextKey> refusal) {
         final List<Integer> order = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             order.add(i);
@@ -228,10 +251,15 @@ public final class ComputerKit {
         public boolean built() {
             return !computer.isEmpty();
         }
+
+        /** How many parts went in. */
+        public int parts() {
+            return used.stream().mapToInt(Integer::intValue).sum();
+        }
     }
 
     /* What seating the parts came to: whether one refused the kit, what is said of it or of what is over, and how
        many of each went in. */
-    private record Seated(boolean refused, Text said, List<Integer> used) {
+    record Seated(boolean refused, Text said, List<Integer> used) {
     }
 }

@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.CryptoShopTerminalBlockEntity;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.shop.ShopManagerPayload;
 import dev.jstech.computers.operation.payload.shop.ShopManagerPayloads;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.shop.ShopBook;
 import dev.jstech.computers.shop.ShopTrade;
 import dev.jstech.computers.shop.ShopsState;
@@ -93,6 +94,8 @@ public final class ShopTerminalGameTests {
                     helper.assertValueEqual(NetworkStorage.of(helper.getLevel(), terminal.network())
                             .count(StorageKey.of(Items.DIAMOND)), 62L, "out of the network's storage");
                     helper.assertValueEqual(chain.balance(payer.get().address()), Trc.of(80), "20 TRC paid");
+                    helper.assertValueEqual(terminal.stick().getStackInSlot(0).get(ComputingComponents.COLDKEY.get())
+                            .lastSeen(), Trc.of(80), "and the Coldkey's own screen shows what is left");
                     helper.assertValueEqual(book.log().getFirst().items(), 2, "the sale is in the shop's log");
                     helper.assertValueEqual(ShopTrade.buy(helper.getLevel(), terminal, null, List.of(9), true),
                             ShopTrade.Result.TOO_LITTLE, "nine more cost more than the wallet holds");
@@ -194,8 +197,9 @@ public final class ShopTerminalGameTests {
                             List.of(CryptoShopTerminalBlockEntity.FIRST_NAME, "lobby"), Optional.empty());
                     helper.assertValueEqual(renamed.note(), ShopManagerPayload.NOTE_DONE, "renamed");
                     helper.assertValueEqual(terminal.terminalName(), "lobby", "the kiosk is the lobby now");
-                    helper.assertValueEqual(ask(helper, network, ShopManagerPayload.SET_NAME, List.of("Ores Supply"),
-                            Optional.empty()).name(), "Ores Supply", "and the shop has its name");
+                    helper.assertValueEqual(ask(helper, network, ShopManagerPayload.SET_NAME,
+                            List.of("Overworld Supply"), Optional.empty()).name(), "Overworld Supply",
+                            "and the shop has its name");
                     helper.assertValueEqual(ask(helper, network, ShopManagerPayload.ADD_SELL, List.of("0", ""),
                             Optional.of(StorageKey.of(Items.EMERALD))).note(), ShopManagerPayload.NOTE_NO_PRICE,
                             "a listing needs a price");

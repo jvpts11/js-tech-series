@@ -85,6 +85,7 @@ final class PhoneNetwork {
                     final Values.Obj made = new Values.Obj("StockInfo");
                     made.set("Item", nameOf(held.getKey()));
                     made.set("Amount", held.getValue());
+                    made.set("Id", held.getKey().id());
                     all.items().add(made);
                 });
                 return all;

@@ -52,8 +52,9 @@ Table: As teclas do Setup do Frames XP
 | --- | --- |
 | `CIMA, BAIXO` | Escolhem uma linha da lista. |
 | `ENTER` | Segue com a linha escolhida. |
-| `D` | Na lista de partições, exclui a partição escolhida depois que você responde Y. Todo arquivo e item dela se perde. |
-| `ESC` | Na página de formatação, volta para a lista. |
+| `C` | Num espaço não particionado, cria uma partição ali, do tamanho que você disser. |
+| `D` | Numa partição, pergunta se é para excluir, numa página só para isso. Lá, a tecla L exclui. Todo arquivo e item dela se perde. |
+| `ESC` | Volta para a lista, de qualquer uma das outras páginas. |
 | `F3` | Sai do Setup, enquanto a cópia não começou. |
 
 Estas são as páginas dele, na ordem:
@@ -62,7 +63,9 @@ Table: As páginas do Frames XP
 
 | Página | O que mostra |
 | --- | --- |
-| Partições | "A lista a seguir mostra as partições existentes e o espaço não particionado neste computador." |
+| Partições | "A lista a seguir mostra as partições existentes e o espaço não particionado neste computador." A faixa cinza marca a linha escolhida. |
+| Criar | "Você pediu ao Setup para criar uma partição", com o tamanho em MB, que já vem com o maior que cabe. Digite outro e aperte ENTER. |
+| Excluir | "Você pediu ao Setup para excluir a partição", com o nome e o tamanho dela. Só o L exclui: aqui o ENTER não faz nada. |
 | Formatação | Os sistemas de arquivos que você pode usar na partição: NTFS ou FAT, cada um com a opção rápida. Numa partição que o Frames consegue usar como está, aparece uma última linha, "Deixar o sistema de arquivos atual intacto (sem alterações)". |
 | Cópia | "Aguarde enquanto o Setup copia os arquivos para o disco." |
 | Nome | "Nome do Computador", já na janela. |
@@ -73,7 +76,11 @@ Table: As páginas do Frames XP
 {"system":"jsc:frames_xp","page":"disk"}
 ```
 
-O sistema de arquivos para usar é o NTFS. O FAT é o mais antigo: acima de 2 GB ele vira FAT32, que não guarda nenhum arquivo com mais de 4 GB. Aqui não existe tecla para apagar um disco inteiro. Exclua as partições dele uma por uma com [[D]], e elas viram espaço livre.
+O sistema de arquivos para usar é o NTFS. O FAT é o mais antigo: acima de 2 GB ele vira FAT32, que não guarda nenhum arquivo com mais de 4 GB. Aqui não existe tecla para apagar um disco inteiro. Exclua as partições dele uma por uma com [[D]] e [[L]], e elas viram espaço livre.
+
+O [[C]] só faz falta para dividir um disco, por exemplo com uma partição para o Frames e outra para os seus itens. Com o espaço inteiro, o [[Enter]] em cima dele já cria a partição sozinho.
+
+O Frames Server 2003 tem as mesmas páginas azuis ([](jsc:frames_servers)). Depois delas ele segue com uma roupa própria: na esquerda ficam os cinco passos da instalação e quantos segundos ainda faltam, e na direita, o que um servidor sabe fazer.
 
 > [!DEFINE] Setup
 > O programa instalador que copia um sistema para um disco.
@@ -87,7 +94,7 @@ O sistema de arquivos para usar é o NTFS. O FAT é o mais antigo: acima de 2 GB
 > Escolha outro disco da lista, ou aperte [[E]] para apagar este, se o que está nele não faz falta.
 
 > [!PROBLEM] O Frames XP diz: "Não há espaço para o Frames XP aqui."
-> Escolha uma partição ou um espaço livre maior, ou exclua com [[D]] uma partição que você não usa mais.
+> Escolha uma partição ou um espaço livre maior, ou exclua com [[D]] e [[L]] uma partição que você não usa mais.
 
 > [!PROBLEM] O Frames XP diz: "A tabela de partições do disco não tem espaço para outra partição."
 > Um disco dessa era guarda no máximo quatro partições. Exclua uma, ou instale numa partição que já existe.

@@ -25,6 +25,8 @@ import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlSavedObject;
+import dev.jstech.computers.wan.FederatedNetwork;
+import dev.jstech.computers.wan.FederatedNetworks;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -59,6 +61,8 @@ public final class SystemTables {
     public static final List<String> PROCEDURES = List.of("database", "procedure", "body");
     /** The jobs the engine's agent fires: when, whether paused, and what each runs. */
     public static final List<String> JOBS = List.of("job", "schedule", "state", "body");
+    /** The table that lists the network's computers. */
+    public static final String HOSTS_TABLE = "hosts";
     /** The computers of the network by their hostnames: their kind, their addresses and whether they run. */
     public static final List<String> HOSTS = List.of("hostname", "kind", "ipv4", "ipv6", "state");
     /** The names the network's DNS answers for: the name, its record's type and where it points. */
@@ -72,9 +76,16 @@ public final class SystemTables {
     public static final List<String> WARNINGS = List.of("level", "machine", "message", "minutes");
     /** What the network is crafting now: the Operation, the item, its state and how far it went. */
     public static final List<String> CRAFTING = List.of("id", "item", "state", "moved", "requested");
+    /**
+     * The networks federated with this one, the nearest first: the name an ON NETWORK takes, their domain and address,
+     * how far they are, the items a tick the way carries, the milliseconds a call across it waits, how many computers
+     * they have and what this network may do there.
+     */
+    public static final List<String> NETWORKS = List.of("name", "domain", "address", "hops", "speed", "lag",
+            "computers", "rights");
     /** These tables' names, in the order the studio lists them after the others. */
     public static final List<String> NAMES = List.of("tables", "columns", "views", "procedures", "jobs", "hosts",
-            "dns", "sessions", "warnings", "crafting");
+            "dns", "sessions", "warnings", "crafting", "networks");
 
     private static final TextKey SYSTEM = TextKey.of("jsc.iql.table.kind.system", "system");
     private static final TextKey ITEMS = TextKey.of("jsc.iql.table.kind.items", "items");
@@ -88,7 +99,8 @@ public final class SystemTables {
     private static final TextKey JOB = TextKey.of("jsc.iql.table.job_session", "job %s");
     /* The system tables' columns that hold numbers; every other one holds text. */
     private static final Set<String> NUMBER_COLUMNS = Set.of("qty", "used", "free", "size", "moved", "requested",
-            "watts", "row", "starts", "ends", "slot", "rows", "bytes", "minutes", "day");
+            "watts", "row", "starts", "ends", "slot", "rows", "bytes", "minutes", "day", "parameters", "window", "hops",
+            "lag", "computers");
     /* The most warnings the table shows, newest first. */
     private static final int MOST_WARNINGS = 200;
     /* Ticks of the world's clock in one of its minutes, as the event log counts them. */
@@ -111,6 +123,7 @@ public final class SystemTables {
             case "sessions" -> SESSIONS;
             case "warnings" -> WARNINGS;
             case "crafting" -> CRAFTING;
+            case "networks" -> NETWORKS;
             default -> null;
         };
     }
@@ -129,6 +142,7 @@ public final class SystemTables {
             case "sessions" -> sessions(level, network);
             case "warnings" -> warnings(level, network);
             case "crafting" -> crafting(level, network);
+            case "networks" -> networks(level, network);
             default -> List.of();
         };
     }
@@ -182,7 +196,8 @@ public final class SystemTables {
                     rows.add(row(COLUMNS, database.name(), table.name(), column.name(),
                             column.type().serializedName().toUpperCase(Locale.ROOT),
                             column.notNull() || key ? NO.text() : YES.text(),
-                            key ? "PRIMARY KEY" : column.unique() ? "UNIQUE" : ""));
+                            key ? "PRIMARY KEY" : column.references() != null ? "REFERENCES "
+                                    + column.references().shown() : column.unique() ? "UNIQUE" : ""));
                 }
             }
         }
@@ -198,9 +213,13 @@ public final class SystemTables {
             return rows;
         }
         for (final IqlSavedObject object : mainframe.iqlCatalog().ofType(type)) {
+            // One made as scores.best is the database scores', and is listed there as best.
+            final int dot = object.name().indexOf('.');
+            final boolean own = dot > 0 && DatabaseStore.of(level.getServer()).named(network.value(),
+                    object.name().substring(0, dot)) != null;
             final Map<String, Text> row = new LinkedHashMap<>();
-            row.put("database", Text.literal(RowRunner.MASTER));
-            row.put(nameColumn, Text.literal(object.name()));
+            row.put("database", Text.literal(own ? object.name().substring(0, dot) : RowRunner.MASTER));
+            row.put(nameColumn, Text.literal(own ? object.name().substring(dot + 1) : object.name()));
             row.put(bodyColumn, Text.literal(object.body()));
             rows.add(row);
         }
@@ -299,6 +318,15 @@ public final class SystemTables {
             row.put("moved", Text.literal(Long.toString(record.moved())));
             row.put("requested", Text.literal(Long.toString(record.requested())));
             rows.add(row);
+        }
+        return rows;
+    }
+
+    private static List<Map<String, Text>> networks(final ServerLevel level, final NetworkUuid network) {
+        final List<Map<String, Text>> rows = new ArrayList<>();
+        for (final FederatedNetwork far : FederatedNetworks.of(level, network)) {
+            rows.add(row(NETWORKS, far.name(), far.domain(), far.address(), far.hops(), far.speed(), far.lagMs(),
+                    far.computers() == FederatedNetwork.UNSEEN ? "" : far.computers(), String.join(", ", far.may())));
         }
         return rows;
     }

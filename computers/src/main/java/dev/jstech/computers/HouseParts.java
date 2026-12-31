@@ -183,6 +183,24 @@ public final class HouseParts {
             .named("Sun ZX").register();
 
     /*
+     * The small graphics cards of the servers, whose boards have x8 slots and no wider one: a card with an edge that
+     * short, enough memory for the screens of its era and little else. The XVR-300 is Sun's own; the others are the
+     * plain cards every house sold beside its servers.
+     */
+    public static final DeferredItem<Item> GPU_SUN_XVR_300 = gpu("gpu_sun_xvr_300",
+            new GpuSpec(HardwareEra.TRANSITION, PcieGeneration.PCIE_1_0, 4, 128, 24)
+                    .on(Microarchitectures.R300, "RV370", 400).wide(SlotWidth.X8))
+            .named("Sun XVR-300").register();
+    public static final DeferredItem<Item> GPU_FLAREPRO_2270 = gpu("gpu_flarepro_2270",
+            new GpuSpec(HardwareEra.STANDARD, PcieGeneration.PCIE_2_0, 80, 512, 15)
+                    .on(Microarchitectures.TERASCALE, "RV810", 600).wide(SlotWidth.X8))
+            .named("Velocion FlarePro 2270").register();
+    public static final DeferredItem<Item> GPU_FLAREPRO_WX_2100 = gpu("gpu_flarepro_wx_2100",
+            new GpuSpec(HardwareEra.ADVANCED, PcieGeneration.PCIE_3_0, 512, 2048, 35)
+                    .on(Microarchitectures.GCN, "Lexa", 1219).wide(SlotWidth.X8))
+            .named("Velocion FlarePro WX 2100").register();
+
+    /*
      * Their boards, each the house's own, assembled on a jig of its own. The workstations' are closed hardware: each
      * takes the form of the one machine it goes in (HouseBoards). The SPARKstation 1's and 5's carry their processor
      * soldered where a socket would be, the SPARC 25 of the Sun-4c and the microSPARK II 110.

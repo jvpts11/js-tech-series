@@ -98,10 +98,8 @@ public final class UpdateBadgeClientTests {
                 .then(SETTLE * 4, () -> ctx.mc().getToasts().clear());
     }
 
-    /* The home's Programs entry on a system that opens on a home, the side list's otherwise. */
     private static int[] wayToPrograms(final SettingsApp app) {
-        return app.onHome() ? app.homeEntryCenter(SettingsApp.PAGE_PROGRAMS)
-                : app.navCenter(SettingsApp.PAGE_PROGRAMS);
+        return app.navCenter(SettingsApp.PAGE_PROGRAMS);
     }
 
     private static SettingsApp settings(final ClientTestContext ctx) {

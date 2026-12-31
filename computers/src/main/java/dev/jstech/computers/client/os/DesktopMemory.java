@@ -22,6 +22,7 @@ import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.crash.OomKiller;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -144,6 +145,12 @@ final class DesktopMemory {
      * a window takes past nine tenths of its memory says so first, naming what holds the most.
      */
     boolean allowOpen(final String key) {
+        // A program written onto the disk while it was in no computer, which this one falls short of.
+        final Text unfit = desktop.unfit(key);
+        if (unfit != null) {
+            desktop.notices().showError(desktop.nameOf(key), GameText.resolve(unfit));
+            return false;
+        }
         if (!videoMemoryAllows(key)) {
             return false;
         }

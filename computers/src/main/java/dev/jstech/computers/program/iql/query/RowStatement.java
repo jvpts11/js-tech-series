@@ -39,7 +39,8 @@ public sealed interface RowStatement permits RowStatement.CreateDatabase, RowSta
 
     /** A column of a table being made: its name, its type, and what it holds to. */
     record ColumnSpec(String name, IqlType type, boolean primaryKey, boolean notNull, boolean unique,
-                      @Nullable IqlValue defaultValue) {
+                      @Nullable IqlValue defaultValue, @Nullable TableName references,
+                      @Nullable String referencedColumn) {
     }
 
     /**

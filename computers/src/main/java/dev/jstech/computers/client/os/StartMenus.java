@@ -7,25 +7,23 @@
  */
 package dev.jstech.computers.client.os;
 
-import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.gui.layout.LunaStartLayout;
 import dev.jstech.computers.os.PanelStyle;
-import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollGrips;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.client.motion.FadeLayer;
 import dev.jstech.core.motion.Motion;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.motion.MotionStyles;
-import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
 
 /**
- * The launcher a desktop opens from its panel: the Start menu of each Frames edition, the Linux desktops' Kickoff,
- * Mint menu and Activities overview, and the plain list a period desktop had. Each is drawn and hit-tested by the
+ * The launcher a desktop opens from its panel: the Start menu of each Frames edition, what {@link UnixShell} opens on
+ * GNOME, KDE Plasma and Cinnamon, and the plain list a period desktop had. Each is drawn and hit-tested by the
  * family it belongs to; this holds what they share: whether it is open, the search typed into it, where it stands
  * and how big it is, and what choosing an entry does. The left button starts the program; the right one opens that
  * program's own menu, the one its icon on the wallpaper has, so a program listed anywhere answers it the same way.
@@ -33,16 +31,20 @@ import net.minecraft.resources.ResourceLocation;
 final class StartMenus {
 
     private final DesktopState desktop;
-    /** The Frames systems' own: the classic Start menu, XP's two columns, Frames 11's floating panel. */
-    private final FramesLaunchers frames;
-    /** The Linux desktops' own ways of opening a program: Kickoff, the Mint menu, the Activities overview. */
-    private final LinuxLaunchers linux;
+    /** The plain list a period desktop had. */
+    private final PeriodLauncher period;
+    /** Frames 95's menu of folders and XP's two columns. */
+    private final ClassicStartMenu classic;
+    private final LunaStartMenu luna;
     /** Frames 7's two columns in glass, and Frames 10's list and tiles. */
     private final AeroStartMenu aero;
     private final MetroStartMenu metro;
+    /** Frames 11's pane over its button, and Frames 12's in the middle of the screen. */
+    private final ElevenStart eleven;
+    private final AutopilotStart twelve;
     private boolean open;
     /** What has been typed into the launcher's search box; while it is not empty it filters what is listed. */
-    private final StringBuilder search = new StringBuilder();
+    private TypedText search = new TypedText(SEARCH_MAX);
     /*
      * Which button chose an entry, and where the cursor was. Every launcher lays its entries out differently and each
      * already does that arithmetic, so rather than a second hit test that would have to match all of them, they say
@@ -53,25 +55,15 @@ final class StartMenus {
     private int clickY;
     /** How the launcher is coming up: sliding out of the panel or growing, as its system shows one. */
     private Motion motion = Motion.FINISHED;
-    /** Whether Frames XP's All Programs list stands open beside its menu. */
-    private boolean xpAllOpen;
     /** How far the wheel has turned a launcher's program list that is longer than it has room for, in rows. */
     private int scroll;
 
     /** The longest search the box takes. */
     private static final int SEARCH_MAX = 24;
-    /** The programs the Frames XP Start menu lists in its right column, the system's own places. */
-    private static final Set<ResourceLocation> XP_PLACES = Set.of(
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "this_pc"), Programs.FILES, Programs.SETTINGS,
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "network"));
-    /* What of each launcher's height is not its program list: its margins, header, footer and Shut Down. */
+    /** The longest thing asked in Frames 12's, where Autopilot is asked too. */
+    private static final int ASK_MAX = 120;
+    /* What of each launcher's height is not its program list: its margins, header and footer. */
     private static final int PERIOD_FRAME = 8;
-    private static final int CLASSIC_FRAME = 6 + FramesLaunchers.MENU_ITEM_H + 8;
-    private static final int KDE_FRAME = LinuxLaunchers.KDE_HEADER_H + LinuxLaunchers.KDE_FOOTER_H + 8;
-    private static final int CINNAMON_FRAME = LinuxLaunchers.CIN_HEADER_H + 10;
-    /* Frames 11's: a pad, the search box, the "Pinned" label, the footer and a pad under it. */
-    private static final int W11_FRAME =
-            6 + FramesLaunchers.W11_SEARCH_H + 5 + 9 + 5 + FramesLaunchers.W11_FOOTER_H + 5;
     /** How far over the taskbar Frames 11's floats. */
     private static final int W11_FLOAT = 6;
     /** The everyday programs, by the path of their ids, in the order Kickoff's Favorites list them. */
@@ -80,10 +72,23 @@ final class StartMenus {
 
     StartMenus(final DesktopState desktop) {
         this.desktop = desktop;
-        this.frames = new FramesLaunchers(desktop);
-        this.linux = new LinuxLaunchers(desktop);
+        this.period = new PeriodLauncher(desktop);
+        this.classic = new ClassicStartMenu(desktop);
+        this.luna = new LunaStartMenu(desktop);
         this.aero = new AeroStartMenu(desktop);
         this.metro = new MetroStartMenu(desktop);
+        this.eleven = new ElevenStart(desktop);
+        this.twelve = new AutopilotStart(desktop);
+    }
+
+    /** The pane of the later editions: Frames 11's, or Frames 12's where that is the system. */
+    PaneStart<?> pane() {
+        return twelve.active() ? twelve : eleven;
+    }
+
+    /** Turns the list of programs to a row, as near as it goes. */
+    void turnTo(final int row) {
+        scroll = Math.max(0, row);
     }
 
     /** Frames 10's Start, whose tiles the machine keeps. */
@@ -112,12 +117,15 @@ final class StartMenus {
     }
 
     /**
-     * The wheel over an open launcher: Frames 10 scrolls its own list, and a launcher whose programs are more than it
-     * has room for turns its list a row a notch.
+     * The wheel over an open launcher: Frames 10 scrolls its own list and Frames 7 its All Programs, and a launcher
+     * whose programs are more than it has room for turns its list a row a notch.
      */
     boolean scrolled(final double mx, final double my, final double dy) {
         if (!open) {
             return false;
+        }
+        if (desktop.panelStyle() == PanelStyle.FRAMES_7) {
+            return aero.scrolled(dy);
         }
         if (desktop.panelStyle() == PanelStyle.FRAMES_10 && !desktop.periodPanel() && !desktop.kde4()) {
             return metro.scrolled(mx, my, dy);
@@ -144,24 +152,9 @@ final class StartMenus {
         return Math.max(0, Math.min(scroll, count - shown));
     }
 
-    /** The rows the period launcher's list shows. */
+    /** The rows the period launcher's list shows, as many as there is room for. */
     int periodRows() {
-        return listRows(desktop.launcherList().size(), PERIOD_FRAME, FramesLaunchers.MENU_ITEM_H);
-    }
-
-    /** The rows the classic Start menu's list shows, over its Shut Down. */
-    int classicRows() {
-        return listRows(desktop.launcherList().size(), CLASSIC_FRAME, FramesLaunchers.MENU_ITEM_H);
-    }
-
-    /** The rows KDE's launcher's list shows. */
-    int kdeRows() {
-        return listRows(desktop.launcherList().size(), KDE_FRAME, LinuxLaunchers.KDE_ROW_H);
-    }
-
-    /** The rows Cinnamon's menu's list shows, of {@code count} its category and search leave. */
-    int cinnamonRows(final int count) {
-        return listRows(count, CINNAMON_FRAME, LinuxLaunchers.CIN_ROW_H);
+        return listRows(desktop.launcherList().size(), PERIOD_FRAME, PeriodLauncher.ROW_H);
     }
 
     /**
@@ -176,6 +169,13 @@ final class StartMenus {
         final int thumb = Math.max(6, h * shown / count);
         final int at = y + (h - thumb) * firstRow(count, shown) / (count - shown);
         g.fill(x, at, x + 2, at + thumb, colour);
+        gripped(g, x, y, h, at, thumb, count, shown);
+    }
+
+    /** Has a launcher's own bar, two wide, take the list where it is dragged. */
+    void gripped(final GuiGraphics g, final float x, final float y, final float h, final float thumbY,
+                 final float thumb, final int count, final int shown) {
+        ScrollGrips.upright(g, x, y, 2, h, thumbY, thumb, count - shown, to -> scroll = to);
     }
 
     boolean isOpen() {
@@ -189,8 +189,8 @@ final class StartMenus {
 
     /** Opens the launcher, or closes it when it is open; it always opens with an empty search box. */
     void toggle() {
-        // GNOME 2 has no launcher of this kind: what opens its programs is its Applications menu along the top.
-        if (desktop.gnome2()) {
+        // GNOME 2 has no launcher of this kind: its Applications menu opens its programs, the Java Desktop's Launch.
+        if (desktop.clearlooks()) {
             desktop.transitionPanels().openApplications();
             return;
         }
@@ -198,11 +198,14 @@ final class StartMenus {
             close();
         } else {
             open = true;
-            xpAllOpen = false;
+            classic.reset();
+            luna.reset();
+            pane().reset();
             scroll = 0;
-            search.setLength(0);
+            search = new TypedText(twelve.active() ? ASK_MAX : SEARCH_MAX);
             metro.reset();
             desktop.kickoff4().reset();
+            desktop.unixShell().menuOpened();
             motion = desktop.motion().start(MotionKinds.MENU_SHOW);
         }
     }
@@ -210,20 +213,26 @@ final class StartMenus {
     /** Closes the launcher and clears its search, so it opens fresh next time. */
     void close() {
         open = false;
-        xpAllOpen = false;
+        classic.reset();
+        luna.reset();
+        aero.reset();
         scroll = 0;
-        search.setLength(0);
-        linux.forgetChoices();
+        search.clear();
     }
 
     /** What has been typed into the search box, empty when nothing has. */
     String searchText() {
-        return search.toString();
+        return search.text();
+    }
+
+    /** The search as it is typed, for a menu to draw in its box with the caret and what is selected. */
+    TypedText search() {
+        return search;
     }
 
     /** Empties the search box and puts the list back at its top, as another of the menu's lists comes up. */
     void searchAgain() {
-        search.setLength(0);
+        search.clear();
         scroll = 0;
     }
 
@@ -246,28 +255,22 @@ final class StartMenus {
         return Math.max(1, (count + columns - 1) / columns);
     }
 
-    /** The rows of tiles Frames 11's Start shows, sized to every program so it never resizes typing. */
-    int pinnedRows() {
-        return listRows(tileRows(desktop.launcherList().size(), FramesLaunchers.W11_COLS), W11_FRAME + W11_FLOAT + 2,
-                FramesLaunchers.W11_TILE_H);
-    }
-
     /** The programs whose names hold what was typed, or all of them when nothing was. */
     List<Launcher> filtered() {
         final List<Launcher> all = desktop.launcherList();
-        final String q = search.toString().toLowerCase(Locale.ROOT).trim();
+        final String q = search.text().toLowerCase(Locale.ROOT).trim();
         if (q.isEmpty()) {
             return all;
         }
         final List<Launcher> out = new ArrayList<>();
         for (final Launcher l : all) {
-            if (l.label().toLowerCase(Locale.ROOT).contains(q)) {
+            if (ProgramNames.holds(l, q)) {
                 out.add(l);
             }
         }
         // The Task Manager is in no list of the menu, and the Frames' search finds it all the same.
         final Launcher taskManager = desktop.catalogue().taskManager();
-        if (taskManager != null && taskManager.label().toLowerCase(Locale.ROOT).contains(q)) {
+        if (taskManager != null && ProgramNames.holds(taskManager, q)) {
             out.add(taskManager);
         }
         return out;
@@ -276,81 +279,81 @@ final class StartMenus {
     /** The launcher's width, which each edition decides. */
     int width() {
         if (desktop.periodPanel()) {
-            return classicWidth(); // the period launcher is a narrow list, whatever its desktop does today
+            return periodWidth(); // the period launcher is a narrow list, whatever its desktop does today
         }
         if (desktop.kde4()) {
             return Kickoff4Menu.W;
         }
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().menuAt()[2];
+        }
         return switch (desktop.panelStyle()) {
-            case FRAMES_XP -> FramesLaunchers.XP_MENU_W;
+            case FRAMES_95 -> classic.width();
+            case FRAMES_XP -> LunaStartLayout.W;
             case FRAMES_7 -> AeroStartMenu.MENU_W;
             case FRAMES_10 -> MetroStartMenu.MENU_W;
-            case FRAMES_11 -> FramesLaunchers.W11_MENU_W;
-            case KDE -> LinuxLaunchers.KDE_MENU_W;
-            case GNOME -> desktop.view().width();
-            case CINNAMON -> LinuxLaunchers.CIN_MENU_W;
-            default -> classicWidth();
+            case FRAMES_11 -> pane().width();
+            default -> periodWidth();
         };
     }
 
     /*
-     * The classic Start menu is as wide as its longest name needs, as the one it imitates is, never narrower than its
+     * The period launcher is as wide as its longest name needs, as the ones it imitates were, never narrower than its
      * usual width: a fixed width let "Disk Defragmenter" run out past its edge.
      */
-    private int classicWidth() {
-        int longest = desktop.textFont().width(GameText.resolve(DesktopTexts.START_SHUT_DOWN));
+    private int periodWidth() {
+        int longest = 0;
         for (final Launcher launcher : desktop.launcherList()) {
             longest = Math.max(longest, desktop.textFont().width(launcher.label()));
         }
         // The band, the gap before the icons, the icon and its gap, the name, and room for the thumb at the right.
-        final int needed = 1 + FramesLaunchers.BAND_W + 4 + 20 + longest + 8;
-        return Math.min(desktop.view().width() - 4, Math.max(FramesLaunchers.MENU_W, needed));
+        final int needed = 1 + PeriodLauncher.BAND_W + 4 + 20 + longest + 8;
+        return Math.min(desktop.view().width() - 4, Math.max(PeriodLauncher.MENU_W, needed));
     }
 
     /** The launcher's height, which what it lists decides. */
     int height() {
-        final int count = desktop.launcherList().size();
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().menuAt()[3];
+        }
         if (desktop.periodPanel()) {
             /*
              * A period launcher is a small program list, not a Plasma menu and not a full-screen overview: it is
              * sized by its own contents, like the classic launcher it is.
              */
-            return Math.max(4, periodRows()) * FramesLaunchers.MENU_ITEM_H + PERIOD_FRAME;
+            return Math.max(4, periodRows()) * PeriodLauncher.ROW_H + PERIOD_FRAME;
         }
         if (desktop.kde4()) {
             return Kickoff4Menu.H;
         }
         // A list launcher grows with its programs up to the top of the desktop, and its list scrolls past that.
         return switch (desktop.panelStyle()) {
-            case KDE -> Math.max(6, kdeRows()) * LinuxLaunchers.KDE_ROW_H + KDE_FRAME;
-            // The overview covers the whole desktop below the top bar.
-            case GNOME -> desktop.view().height() - DesktopScreen.TASKBAR_H;
-            case CINNAMON -> Math.max(5, cinnamonRows(count)) * LinuxLaunchers.CIN_ROW_H + CINNAMON_FRAME;
             case FRAMES_7 -> aero.height();
             case FRAMES_10 -> metro.height();
-            // Two columns: the taller of the programs (left) and the places (right) sets the body's height.
-            case FRAMES_XP -> FramesLaunchers.XP_HEADER_H + FramesLaunchers.XP_ORANGE_H
-                    + Math.max(xpLeftColumnHeight(), xpRight().size() * FramesLaunchers.XP_ROW_H)
-                    + FramesLaunchers.XP_FOOTER_H + 6;
-            // A pinned grid sized to every program, so the panel does not resize as the search filters it.
-            case FRAMES_11 -> pinnedRows() * FramesLaunchers.W11_TILE_H + W11_FRAME;
-            default -> classicRows() * FramesLaunchers.MENU_ITEM_H + CLASSIC_FRAME;
+            case FRAMES_95 -> classic.height();
+            case FRAMES_XP -> luna.height();
+            case FRAMES_11 -> pane().height();
+            default -> Math.max(4, periodRows()) * PeriodLauncher.ROW_H + PERIOD_FRAME;
         };
     }
 
     /** The launcher's left edge: at the corner, except Frames 11's, which opens over its Start button, clamped. */
     int left() {
         final DesktopViewport view = desktop.view();
+        if (desktop.panelStyle() == PanelStyle.FRAMES_11 && twelve.active()) {
+            return Math.max(0, (view.width() - twelve.width()) / 2);
+        }
         if (desktop.panelStyle() == PanelStyle.FRAMES_11) {
             final int w = width();
             final int startCenter = desktop.taskbar().modernStartLeft(view.width()) + DesktopScreen.WIN11_SLOT / 2;
             return Math.max(4, Math.min(view.width() - w - 4, startCenter - w / 2));
         }
-        if (view.panelOnTop()) {
-            return 0; // the Activities overview spans the desktop
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().menuAt()[0];
         }
-        // Frames 7's and 10's menus stand flush in the corner, over their Start buttons.
-        if (desktop.panelStyle() == PanelStyle.FRAMES_7 || desktop.panelStyle() == PanelStyle.FRAMES_10) {
+        // XP's, Frames 7's and 10's menus stand flush in the corner, over their Start buttons.
+        if (desktop.panelStyle() == PanelStyle.FRAMES_XP || desktop.panelStyle() == PanelStyle.FRAMES_7
+                || desktop.panelStyle() == PanelStyle.FRAMES_10) {
             return 0;
         }
         return 4;
@@ -361,108 +364,20 @@ final class StartMenus {
         if (desktop.panelStyle() == PanelStyle.FRAMES_11) {
             return Math.max(2, tbY - height() - W11_FLOAT); // it floats above the taskbar, but never off the top
         }
-        if (desktop.view().panelOnTop()) {
-            return DesktopScreen.TASKBAR_H; // the overview hangs below the top bar
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().menuAt()[1];
         }
         return tbY - height();
     }
 
-    /**
-     * The programs in the Frames XP menu's left column: those that are not the system's places, as many as the menu
-     * has room for above the taskbar. The rest wait under All Programs, which lists every one, as XP's did.
-     */
-    List<Launcher> xpLeft() {
-        final List<Launcher> all = xpPrograms();
-        return all.subList(0, Math.min(all.size(), xpLeftRoom()));
+    /** Frames XP's Start menu. */
+    LunaStartMenu luna() {
+        return luna;
     }
 
-    /** Every program the Frames XP menu has, its places aside: what its All Programs list holds. */
-    List<Launcher> xpPrograms() {
-        final List<Launcher> out = new ArrayList<>();
-        for (final Launcher l : desktop.launcherList()) {
-            if (!XP_PLACES.contains(l.programId())) {
-                out.add(l);
-            }
-        }
-        return out;
-    }
-
-    /** Whether Frames XP's All Programs list stands open beside the menu. */
-    boolean xpAllOpen() {
-        return open && xpAllOpen;
-    }
-
-    /** Opens Frames XP's All Programs list beside the menu, or closes it when it is open. */
-    void toggleXpAll() {
-        xpAllOpen = !xpAllOpen;
-    }
-
-    /** How many rows each column of the All Programs list holds: as many as stand above the foot of its row. */
-    int xpAllRows(final int tbY) {
-        return Math.max(1, (xpAllBottom(tbY) - 2 * FramesLaunchers.XP_ALL_PAD) / FramesLaunchers.XP_ROW_H);
-    }
-
-    /** How many columns the All Programs list runs to, a new one each time the last is full. */
-    int xpAllColumns(final int tbY) {
-        final int rows = xpAllRows(tbY);
-        return Math.max(1, (xpPrograms().size() + rows - 1) / rows);
-    }
-
-    /** The left edge of the All Programs list: at the left column's edge, moved in when it would run off the side. */
-    int xpAllLeft(final int tbY) {
-        final int wide = xpAllColumns(tbY) * FramesLaunchers.XP_ALL_W;
-        return Math.max(0, Math.min(left() + FramesLaunchers.XP_LEFT_W, desktop.view().width() - wide - 2));
-    }
-
-    /** The top of the All Programs list, whose foot is level with the foot of the row that opened it. */
-    int xpAllTop(final int tbY) {
-        final int rows = Math.min(xpAllRows(tbY), xpPrograms().size());
-        return xpAllBottom(tbY) - rows * FramesLaunchers.XP_ROW_H - 2 * FramesLaunchers.XP_ALL_PAD;
-    }
-
-    /** The foot of the All Programs list: the foot of the All Programs row. */
-    int xpAllBottom(final int tbY) {
-        return xpBodyTop(tbY) + xpAllRow() + FramesLaunchers.XP_ALL_ROW_H;
-    }
-
-    /** The top-left corner of entry {@code i} of the All Programs list: down each column, the columns side by side. */
-    int[] xpAllCell(final int i, final int tbY) {
-        final int rows = xpAllRows(tbY);
-        return new int[] {xpAllLeft(tbY) + i / rows * FramesLaunchers.XP_ALL_W,
-                xpAllTop(tbY) + FramesLaunchers.XP_ALL_PAD + i % rows * FramesLaunchers.XP_ROW_H};
-    }
-
-    /** The system's places in the Frames XP menu's right column, in launcher order. */
-    List<Launcher> xpRight() {
-        final List<Launcher> out = new ArrayList<>();
-        for (final Launcher l : desktop.launcherList()) {
-            if (XP_PLACES.contains(l.programId())) {
-                out.add(l);
-            }
-        }
-        return out;
-    }
-
-    /** Where the left column's row {@code i} sits below the top of the menu's body, leaving its separator's gap. */
-    int xpLeftRow(final int i) {
-        final int n = xpLeft().size();
-        final int pinned = Math.min(FramesLaunchers.XP_PINNED, n);
-        return i * FramesLaunchers.XP_ROW_H + (i >= pinned && n > pinned ? FramesLaunchers.XP_SEP_H : 0);
-    }
-
-    /** Where the "All Programs" row sits below the top of the menu's body. */
-    int xpAllRow() {
-        return xpLeftRow(xpLeft().size()) + FramesLaunchers.XP_SEP_H;
-    }
-
-    /** The left edge of the footer's "Turn Off Computer" entry, shared by the drawing and the hit test. */
-    int xpFooterOff(final int x, final int w) {
-        return x + w - 6 - (desktop.textFont().width(GameText.resolve(DesktopTexts.TURN_OFF_COMPUTER)) + 14);
-    }
-
-    /** The left edge of the footer's "Log Off" entry, just before the Turn Off one. */
-    int xpFooterLog(final int x, final int w) {
-        return xpFooterOff(x, w) - 8 - (desktop.textFont().width(GameText.resolve(DesktopTexts.XP_LOG_OFF)) + 14);
+    /** Whether the folders of a Frames' programs stand open beside its menu: XP's All Programs, or 95's Programs. */
+    boolean programsOpen() {
+        return open && (luna.allOpen() || classic.programsOpen());
     }
 
     /** Chooses the program at {@code index} in the launcher list. */
@@ -482,16 +397,6 @@ final class StartMenus {
             return;
         }
         desktop.opener().run(launcher);
-    }
-
-    /** "All Programs": the page that lists everything installed on this machine, services included. */
-    void openAllPrograms() {
-        for (final Launcher l : desktop.launcherList()) {
-            if (Programs.SETTINGS.equals(l.programId())) {
-                desktop.opener().run(l);
-                return;
-            }
-        }
     }
 
     /**
@@ -515,7 +420,7 @@ final class StartMenus {
         final DesktopViewport view = desktop.view();
         final boolean onTop = view.panelOnTop();
         if (onTop) {
-            Draw.pushScissor(g, 0, DesktopScreen.TASKBAR_H, view.width(), view.height());
+            Draw.pushScissor(g, 0, view.workAreaTop(), view.width(), view.height());
         } else {
             Draw.pushScissor(g, 0, 0, view.width(), tbY);
         }
@@ -539,22 +444,24 @@ final class StartMenus {
     /** Draws the launcher of this desktop's family where it rests. */
     private void renderLauncher(final GuiGraphics g, final int tbY) {
         if (desktop.periodPanel()) {
-            frames.renderPeriod(g, tbY);
+            period.render(g, tbY);
             return;
         }
         if (desktop.kde4()) {
             desktop.kickoff4().render(g, tbY);
             return;
         }
+        if (desktop.unixShell().active()) {
+            desktop.unixShell().renderMenu(g);
+            return;
+        }
         switch (desktop.panelStyle()) {
-            case FRAMES_XP -> frames.renderXp(g, tbY);
+            case FRAMES_95 -> classic.render(g, tbY);
+            case FRAMES_XP -> luna.render(g);
             case FRAMES_7 -> aero.render(g, tbY);
             case FRAMES_10 -> metro.render(g, tbY);
-            case FRAMES_11 -> frames.render11(g, tbY);
-            case KDE -> linux.renderKde(g, tbY);
-            case GNOME -> linux.renderGnomeOverview(g);
-            case CINNAMON -> linux.renderCinnamon(g, tbY);
-            default -> frames.render95(g, tbY);
+            case FRAMES_11 -> pane().render(g, tbY);
+            default -> period.render(g, tbY);
         }
     }
 
@@ -579,8 +486,7 @@ final class StartMenus {
 
     /** A character typed while the launcher is open: its search box takes it, when it has one and there is room. */
     boolean type(final char c) {
-        if (open && searchable() && c >= 32 && c != 127 && search.length() < SEARCH_MAX) {
-            search.append(c);
+        if (open && searchable() && search.type(c)) {
             scroll = 0;
             return true;
         }
@@ -588,11 +494,11 @@ final class StartMenus {
     }
 
     /**
-     * A key while the launcher is open. Escape closes it; a launcher with a search box takes Backspace to edit it and
-     * Enter to start the first result, and swallows every other key, so a window behind it cannot eat the letters
-     * and the inventory key cannot close the desktop. The characters themselves arrive separately, as typed.
+     * A key while the launcher is open. Escape closes it; a launcher with a search box takes the keys a field answers
+     * to and Enter to start the first result, and swallows every other key, so a window behind it cannot eat the
+     * letters and the inventory key cannot close the desktop. The characters themselves arrive separately, as typed.
      */
-    boolean keyPressed(final int key) {
+    boolean keyPressed(final int key, final int modifiers) {
         if (!open) {
             return false;
         }
@@ -603,16 +509,17 @@ final class StartMenus {
         if (!searchable()) {
             return false;
         }
-        if (key == 259) {
-            if (!search.isEmpty()) {
-                search.deleteCharAt(search.length() - 1);
-                scroll = 0;
-            }
+        final String before = search.text();
+        if (search.press(key, modifiers)) {
+            scroll = before.equals(search.text()) ? scroll : 0;
         } else if ((key == 257 || key == 335) && !search.isEmpty()) {
-            final List<Launcher> hits = filtered();
+            // The first of what its list shows, which one that orders what it finds puts first.
+            final List<Launcher> hits = desktop.unixShell().active() ? desktop.unixShell().menuListed() : filtered();
             if (!hits.isEmpty()) {
                 desktop.opener().run(hits.get(0));
                 close();
+            } else if (twelve.active()) {
+                twelve.ask();
             }
         }
         return true;
@@ -628,10 +535,7 @@ final class StartMenus {
         if (later != null) {
             return later[0];
         }
-        if (desktop.panelStyle() == PanelStyle.FRAMES_XP && index >= 0 && index < all.size()) {
-            return xpPoint(all.get(index), desktop.view().height() - DesktopScreen.TASKBAR_H)[0];
-        }
-        return left() + FramesLaunchers.BAND_W + 30;
+        return left() + PeriodLauncher.BAND_W + 30;
     }
 
     /** The desktop-local y of the middle of the launcher's entry {@code index}, where a test clicks it. */
@@ -642,10 +546,7 @@ final class StartMenus {
         if (later != null) {
             return later[1];
         }
-        if (desktop.panelStyle() == PanelStyle.FRAMES_XP && index >= 0 && index < all.size()) {
-            return xpPoint(all.get(index), tbY)[1];
-        }
-        return tbY - height() + 4 + index * FramesLaunchers.MENU_ITEM_H + FramesLaunchers.MENU_ITEM_H / 2;
+        return tbY - height() + 4 + index * PeriodLauncher.ROW_H + PeriodLauncher.ROW_H / 2;
     }
 
     /** Whether what is typed is searched for: the later Frames' Starts, Kickoff, Mint's menu and GNOME's overview. */
@@ -655,12 +556,13 @@ final class StartMenus {
         return style == PanelStyle.FRAMES_11 || style == PanelStyle.FRAMES_7 || style == PanelStyle.FRAMES_10
                 || style == PanelStyle.CINNAMON || desktop.kde4()
                 || style == PanelStyle.KDE && !desktop.periodPanel()
-                || (style == PanelStyle.GNOME && !desktop.periodPanel() && !desktop.gnome2());
+                || (style == PanelStyle.GNOME && !desktop.periodPanel() && !desktop.clearlooks());
     }
 
     /**
-     * Where Frames 7's and Frames 10's menus list entry {@code index}: the row of its column on 7; on 10 its row in the
-     * list, or its tile when the list has scrolled it away. Null on the other menus, or for no such entry.
+     * Where each Frames' menu lists entry {@code index}: on 95 and XP its entry, with the folders on the way to it
+     * opened; the row of its column on 7; on 10 its row in the list, or its tile when the list has scrolled it away.
+     * Null on the other menus, or for no such entry.
      */
     private int[] laterPoint(final int index) {
         final List<Launcher> all = desktop.launcherList();
@@ -671,32 +573,20 @@ final class StartMenus {
         if (desktop.kde4()) {
             return desktop.kickoff4().rowPoint(all.get(index).label(), tbY);
         }
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().point("app." + all.get(index).programId());
+        }
         return switch (desktop.panelStyle()) {
-            case KDE -> desktop.periodPanel() ? null : linux.kdePoint(all.get(index), tbY);
+            case FRAMES_95 -> desktop.periodPanel() ? null : classic.reveal(all.get(index), tbY);
+            case FRAMES_XP -> luna.reveal(all.get(index));
             case FRAMES_7 -> aero.pointOf(all.get(index), tbY);
-            case FRAMES_11 -> frames.point11(all.get(index), tbY);
+            case FRAMES_11 -> pane().reveal(all.get(index), tbY);
             case FRAMES_10 -> {
                 final int[] row = metro.listPoint(all.get(index));
                 yield row != null ? row : metro.tilePoint(all.get(index).programId().getPath());
             }
             default -> null;
         };
-    }
-
-    /** How tall the XP left column runs: its rows, its separator, and the "All Programs" row under them. */
-    private int xpLeftColumnHeight() {
-        return xpAllRow() + FramesLaunchers.XP_ALL_ROW_H;
-    }
-
-    /*
-     * How many programs the XP menu's left column has room for. The menu stands on the taskbar and may reach the top
-     * of the desktop, less its header, its footer, its two separators and its All Programs row.
-     */
-    private int xpLeftRoom() {
-        final int tbY = desktop.view().height() - DesktopScreen.TASKBAR_H;
-        final int frame = FramesLaunchers.XP_HEADER_H + FramesLaunchers.XP_ORANGE_H + FramesLaunchers.XP_FOOTER_H + 6
-                + 2 * FramesLaunchers.XP_SEP_H + FramesLaunchers.XP_ALL_ROW_H;
-        return Math.max(FramesLaunchers.XP_PINNED, (tbY - frame) / FramesLaunchers.XP_ROW_H);
     }
 
     /*
@@ -711,63 +601,34 @@ final class StartMenus {
         if (desktop.kde4()) {
             return desktop.kickoff4().listed();
         }
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().menuRows();
+        }
         return switch (desktop.panelStyle()) {
-            case KDE -> new int[] {linux.kdeCount(), kdeRows()};
-            case CINNAMON -> new int[] {linux.cinnamonCount(), cinnamonRows(count)};
-            case GNOME -> linux.gnomeRows();
-            case FRAMES_11 -> frames.rows11();
-            case FRAMES_XP, FRAMES_7, FRAMES_10 -> null;
-            default -> new int[] {count, classicRows()};
+            case FRAMES_11 -> pane().rows();
+            case FRAMES_95, FRAMES_XP, FRAMES_7, FRAMES_10 -> null;
+            default -> new int[] {count, periodRows()};
         };
-    }
-
-    /** The top of the XP menu's two columns, under its header and its rule of orange. */
-    private int xpBodyTop(final int tbY) {
-        return top(tbY) + FramesLaunchers.XP_HEADER_H + FramesLaunchers.XP_ORANGE_H + 3;
-    }
-
-    /*
-     * The middle of the XP menu's entry for {@code target}, where a test clicks it: its row in the column that lists
-     * it; for a program the left column has no room for, its row in All Programs while that is open, or else the All
-     * Programs row, whose click opens it.
-     */
-    private int[] xpPoint(final Launcher target, final int tbY) {
-        final int bodyTop = xpBodyTop(tbY);
-        final int half = FramesLaunchers.XP_ROW_H / 2;
-        if (XP_PLACES.contains(target.programId())) {
-            return new int[] {left() + FramesLaunchers.XP_LEFT_W + 3
-                    + (FramesLaunchers.XP_MENU_W - FramesLaunchers.XP_LEFT_W - 6) / 2,
-                    bodyTop + xpRight().indexOf(target) * FramesLaunchers.XP_ROW_H + half};
-        }
-        final int leftMiddle = left() + 3 + (FramesLaunchers.XP_LEFT_W - 6) / 2;
-        final int row = xpLeft().indexOf(target);
-        if (row >= 0) {
-            return new int[] {leftMiddle, bodyTop + xpLeftRow(row) + half};
-        }
-        if (xpAllOpen()) {
-            final int[] cell = xpAllCell(xpPrograms().indexOf(target), tbY);
-            return new int[] {cell[0] + FramesLaunchers.XP_ALL_W / 2, cell[1] + half};
-        }
-        return new int[] {leftMiddle, bodyTop + xpAllRow() + FramesLaunchers.XP_ALL_ROW_H / 2};
     }
 
     /** Hands a click to the launcher of this desktop's family, which knows where its entries are. */
     private boolean hit(final int mx, final int my, final int tbY) {
         if (desktop.periodPanel()) {
-            return frames.clickPeriod(mx, my, tbY);
+            return period.click(mx, my, tbY);
         }
         if (desktop.kde4()) {
             return desktop.kickoff4().click(mx, my, tbY);
         }
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().pressMenu(mx, my, rightButton);
+        }
         return switch (desktop.panelStyle()) {
-            case FRAMES_XP -> frames.clickXp(mx, my, tbY);
+            case FRAMES_95 -> classic.click(mx, my, tbY);
+            case FRAMES_XP -> luna.click(mx, my);
             case FRAMES_7 -> aero.click(mx, my, tbY);
             case FRAMES_10 -> metro.click(mx, my, rightButton ? 1 : 0, tbY);
-            case FRAMES_11 -> frames.click11(mx, my, tbY);
-            case KDE -> linux.clickKde(mx, my, tbY);
-            case GNOME -> linux.clickGnomeOverview(mx, my);
-            case CINNAMON -> linux.clickCinnamon(mx, my, tbY);
-            default -> frames.click95(mx, my, tbY);
+            case FRAMES_11 -> pane().click(mx, my);
+            default -> period.click(mx, my, tbY);
         };
     }
 }

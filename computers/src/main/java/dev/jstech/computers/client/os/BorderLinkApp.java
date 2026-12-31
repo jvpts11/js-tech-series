@@ -50,6 +50,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -80,8 +81,20 @@ public final class BorderLinkApp implements IDesktopApp {
     /* The port and address the field last showed, so it follows a newly picked port and not the player's typing. */
     private int linkShownFor = -1;
     private String linkShown = "";
+    /* The address dialled from here that no answer has come of yet, its port, when, and what the port said before. */
+    private String dialled = "";
+    private int diallingOn;
+    private long dialledAt;
+    private Text saidBefore = Text.EMPTY;
     /* The switches changed here and not yet applied, by port; -1 for a port left as the gateway has it. */
     private final int[] pending = new int[PORTS];
+    /*
+     * The switches applied here that the gateway has not yet shown back, by port; -1 for none. They stay what the
+     * window shows until an answer carries them: an answer asked for before Apply and come after it carried the old
+     * switches, and the window fell back to them, so the next box ticked was worked out from what was no longer so.
+     */
+    private final int[] applied = new int[PORTS];
+    private long appliedAt;
     @Nullable
     private BorderLinkStatePayload state;
     private int selected = 1;
@@ -94,10 +107,17 @@ public final class BorderLinkApp implements IDesktopApp {
     private int top;
     /* The content's right edge as last drawn, which a line of text is cut short at. */
     private int right;
+    /* How much more room than the least it had when last drawn: the list takes the width, the foot goes down. */
+    private int wider;
+    private int taller;
     private OsSkin skin = OsSkin.fallback();
 
     private static final int PORTS = 4;
     private static final long ASK_MS = 1_000L;
+    /* How long an address dialled is waited for before what the gateway says is taken as its answer. */
+    private static final long DIAL_MILLIS = 2_500L;
+    /* How long switches applied wait for the gateway to show them back before its own word is taken again. */
+    private static final long APPLIED_HOLD_MS = 3_000L;
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/borderlink",
             new Colours(0xFF10A010, 0xFFC42B1C));
 
@@ -121,6 +141,7 @@ public final class BorderLinkApp implements IDesktopApp {
         this.host = host;
         this.statusBar = desktopId != null && "frames_7".equals(desktopId.getPath());
         Arrays.fill(this.pending, -1);
+        Arrays.fill(this.applied, -1);
         for (final WanRight right : WanRight.values()) {
             this.rights.add(this.root.add(new Checkbox(
                     () -> GameText.resolve(BorderLinkTexts.rightLabel(right)), () -> settings().allows(right),
@@ -218,6 +239,15 @@ public final class BorderLinkApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        // Whose link stands in the field goes along, or the port picked would put its own over what is being typed.
+        fields.number("port", () -> this.selected, told -> this.selected = Math.clamp(told, 0, PORTS))
+                .number("link_of", () -> this.linkShownFor, told -> this.linkShownFor = told)
+                .text("link", () -> this.linkShown, told -> this.linkShown = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public boolean wantsToClose() {
         return this.closing;
     }
@@ -235,11 +265,14 @@ public final class BorderLinkApp implements IDesktopApp {
         this.left = x;
         this.top = y;
         this.right = x + width - 4;
+        this.wider = Math.max(0, width - BorderLinkLayout.W);
+        this.taller = Math.max(0, height - BorderLinkLayout.height(this.statusBar, interdimensional()));
         // A face in the world asks too, less often and from near enough; a manual's example asks nothing.
         if (!this.example && FaceReach.due(this.host, this.askedAt, Util.getMillis(), ASK_MS)) {
             ask();
         }
         this.state = shown();
+        settleApplied();
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
         final BorderLinkStatePayload shown = this.state;
         final boolean known = shown != null && shown.ports().size() == PORTS;
@@ -263,10 +296,10 @@ public final class BorderLinkApp implements IDesktopApp {
             detail(g, font, x, y, shown.ports().get(this.selected - 1));
             footer(g, font, x, y, width, shown);
         }
-        final int foot = BorderLinkLayout.shift(interdimensional());
+        final int foot = BorderLinkLayout.shift(interdimensional()) + this.taller;
         for (int i = 0; i < this.buttons.length; i++) {
-            this.buttons[i].setBounds(x + BorderLinkLayout.BUTTON_X[i], y + BorderLinkLayout.BUTTONS_Y + foot,
-                    BorderLinkLayout.BUTTON_W, BorderLinkLayout.BUTTON_H);
+            this.buttons[i].setBounds(x + BorderLinkLayout.BUTTON_X[i] + this.wider,
+                    y + BorderLinkLayout.BUTTONS_Y + foot, BorderLinkLayout.BUTTON_W, BorderLinkLayout.BUTTON_H);
         }
         this.buttons[2].setEnabled(dirty());
         this.root.render(g, new UiContext(this.skin, font, mouseX, mouseY, partialTick));
@@ -281,7 +314,7 @@ public final class BorderLinkApp implements IDesktopApp {
         final double rowsTop = this.top + BorderLinkLayout.LIST_Y + BorderLinkLayout.LIST_HEAD + 1;
         final int row = (int) Math.floor((mouseY - rowsTop) / BorderLinkLayout.ROW);
         final boolean across = mouseX >= this.left + BorderLinkLayout.LIST_X
-                && mouseX < this.left + BorderLinkLayout.LIST_X + BorderLinkLayout.LIST_W;
+                && mouseX < this.left + BorderLinkLayout.LIST_X + BorderLinkLayout.LIST_W + this.wider;
         if (across && mouseY >= rowsTop && row >= 0 && row < PORTS) {
             this.selected = row + 1;
         }
@@ -336,7 +369,7 @@ public final class BorderLinkApp implements IDesktopApp {
     /* The list of ports: a heading row, then each port with its line, far end, mode and state. */
     private void ports(final GuiGraphics g, final Font font, final int x, final int y,
                        final BorderLinkStatePayload shown, final int mouseX, final int mouseY) {
-        final int w = BorderLinkLayout.LIST_W;
+        final int w = BorderLinkLayout.LIST_W + this.wider;
         this.skin.field(g, x, y, w, BorderLinkLayout.LIST_H, false);
         g.fill(x + 1, y + 1, x + w - 1, y + BorderLinkLayout.LIST_HEAD, this.skin.panelBg());
         g.fill(x + 1, y + BorderLinkLayout.LIST_HEAD, x + w - 1, y + BorderLinkLayout.LIST_HEAD + 1,
@@ -344,7 +377,7 @@ public final class BorderLinkApp implements IDesktopApp {
         final TextKey[] headings = {BorderLinkTexts.COLUMN_PORT, BorderLinkTexts.COLUMN_LINE,
                 BorderLinkTexts.COLUMN_FAR, BorderLinkTexts.COLUMN_MODE, BorderLinkTexts.COLUMN_STATE};
         for (int c = 0; c < headings.length; c++) {
-            text(g, font, headings[c].text(), x + BorderLinkLayout.COLUMNS[c], y + 2, this.skin.dim());
+            text(g, font, headings[c].text(), x + BorderLinkLayout.column(c, this.wider), y + 2, this.skin.dim());
         }
         final Colours colours = PALETTE.get();
         for (int i = 0; i < PORTS; i++) {
@@ -356,9 +389,9 @@ public final class BorderLinkApp implements IDesktopApp {
             this.skin.listRow(g, x + 1, ry, w - 2, BorderLinkLayout.ROW, hovered, picked);
             final int ink = this.skin.listRowText(picked);
             final int ty = ry + 2;
-            text(g, font, Text.literal(String.valueOf(i + 1)), x + BorderLinkLayout.COLUMNS[0], ty, ink);
+            text(g, font, Text.literal(String.valueOf(i + 1)), x + BorderLinkLayout.column(0, this.wider), ty, ink);
             if (!port.hasCard()) {
-                text(g, font, BorderLinkTexts.NO_CARD.text(), x + BorderLinkLayout.COLUMNS[1], ty,
+                text(g, font, BorderLinkTexts.NO_CARD.text(), x + BorderLinkLayout.column(1, this.wider), ty,
                         picked ? ink : this.skin.dim());
                 continue;
             }
@@ -371,7 +404,10 @@ public final class BorderLinkApp implements IDesktopApp {
             final TextKey stateWord = port.up() ? BorderLinkTexts.UP
                     : port.state() == WanGatewayBlockEntity.LINE_NO_LINK ? BorderLinkTexts.NO_LINK
                     : BorderLinkTexts.DOWN;
-            text(g, font, stateWord.text(), x + BorderLinkLayout.COLUMNS[4], ty, stateInk);
+            // The last column runs to the list's edge, further than the window's text otherwise goes.
+            final int stateX = BorderLinkLayout.column(4, this.wider);
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(stateWord), w - stateX - 2), x + stateX, ty,
+                    stateInk);
         }
     }
 
@@ -412,15 +448,15 @@ public final class BorderLinkApp implements IDesktopApp {
     /* The picked port's switches, its rights in two columns and then Relay and On, from {@code y} down. */
     private void placeSwitches(final int x, final int y) {
         for (int i = 0; i < this.rights.size(); i++) {
-            this.rights.get(i).setBounds(x + BorderLinkLayout.CHECK_X[i % 2], y + BorderLinkLayout.CHECK_Y[i / 2],
-                    BorderLinkLayout.CHECK_W, BorderLinkLayout.CHECK_H);
+            this.rights.get(i).setBounds(x + BorderLinkLayout.checkX(i % 2, this.wider),
+                    y + BorderLinkLayout.CHECK_Y[i / 2], BorderLinkLayout.CHECK_W, BorderLinkLayout.CHECK_H);
             this.rights.get(i).setVisible(true);
         }
-        this.relay.setBounds(x + BorderLinkLayout.CHECK_X[0], y + BorderLinkLayout.SWITCHES_Y,
+        this.relay.setBounds(x + BorderLinkLayout.checkX(0, this.wider), y + BorderLinkLayout.SWITCHES_Y,
                 BorderLinkLayout.RELAY_W, BorderLinkLayout.CHECK_H);
         this.relay.setVisible(true);
-        this.on.setBounds(x + BorderLinkLayout.CHECK_X[1], y + BorderLinkLayout.SWITCHES_Y, BorderLinkLayout.ON_W,
-                BorderLinkLayout.CHECK_H);
+        this.on.setBounds(x + BorderLinkLayout.checkX(1, this.wider), y + BorderLinkLayout.SWITCHES_Y,
+                BorderLinkLayout.ON_W, BorderLinkLayout.CHECK_H);
         this.on.setVisible(true);
     }
 
@@ -440,15 +476,45 @@ public final class BorderLinkApp implements IDesktopApp {
             this.linkShownFor = this.selected;
             this.linkShown = port.ici().target();
         }
-        this.linkField.setBounds(tx + BorderLinkLayout.LINK_LABEL_W, y + BorderLinkLayout.LINK_Y,
-                BorderLinkLayout.LINK_FIELD_W, BorderLinkLayout.LINK_FIELD_H);
+        final int fieldW = BorderLinkLayout.LINK_FIELD_W + this.wider / 2;
+        this.linkField.setBounds(tx + BorderLinkLayout.LINK_LABEL_W, y + BorderLinkLayout.LINK_Y, fieldW,
+                BorderLinkLayout.LINK_FIELD_H);
         this.linkField.setVisible(true);
-        this.linkButton.setBounds(tx + BorderLinkLayout.LINK_LABEL_W + BorderLinkLayout.LINK_FIELD_W + 6,
+        this.linkButton.setBounds(tx + BorderLinkLayout.LINK_LABEL_W + fieldW + 6,
                 y + BorderLinkLayout.LINK_Y - 1, BorderLinkLayout.LINK_BUTTON_W, BorderLinkLayout.BUTTON_H);
         this.linkButton.setVisible(true);
+        if (dialling(port)) {
+            text(g, font, BorderLinkTexts.DIALLING.with(this.dialled), tx, y + BorderLinkLayout.ICI_FIRST_Y,
+                    this.skin.dim());
+            return;
+        }
         final int firstInk = port.up() ? this.skin.text() : PALETTE.get().down();
+        final List<FormattedCharSequence> first = font.split(GameText.component(port.ici().first()),
+                Math.max(1, this.right - tx));
+        // A reason longer than the window goes on along the second line, when that one has nothing of its own to say.
+        if (first.size() > 1 && port.ici().second().isEmpty()) {
+            Draw.text(g, font, first.get(0), tx, y + BorderLinkLayout.ICI_FIRST_Y, firstInk);
+            Draw.text(g, font, first.get(1), tx, y + BorderLinkLayout.ICI_SECOND_Y, firstInk);
+            return;
+        }
         text(g, font, port.ici().first(), tx, y + BorderLinkLayout.ICI_FIRST_Y, firstInk);
         text(g, font, port.ici().second(), tx, y + BorderLinkLayout.ICI_SECOND_Y, this.skin.dim());
+    }
+
+    /*
+     * Whether the picked port is still being dialled: what the gateway last said is of the address before, until it
+     * says another thing or the wait for it is over.
+     */
+    private boolean dialling(final BorderLinkStatePayload.Port port) {
+        if (this.dialled.isEmpty() || this.diallingOn != this.selected) {
+            return false;
+        }
+        if (Util.getMillis() - this.dialledAt > DIAL_MILLIS || !port.ici().first().equals(this.saidBefore)
+                && port.ici().target().equals(this.dialled)) {
+            this.dialled = "";
+            return false;
+        }
+        return true;
     }
 
     /* Whether the picked port is an interdimensional one that dials and is up: its button then unlinks. */
@@ -464,6 +530,12 @@ public final class BorderLinkApp implements IDesktopApp {
     /* Link dials what the field says; Unlink dials nothing, leaving the port to answer. */
     private void link() {
         final String target = linked() ? "" : this.linkField.edit().strip();
+        final BorderLinkStatePayload shown = this.state;
+        this.dialled = target;
+        this.diallingOn = this.selected;
+        this.dialledAt = Util.getMillis();
+        this.saidBefore = shown == null || shown.ports().size() != PORTS ? Text.EMPTY
+                : shown.ports().get(this.selected - 1).ici().first();
         PacketDistributor.sendToServer(new BorderLinkLinkPayload(this.host, this.selected, target));
         this.askedAt = Util.getMillis();
     }
@@ -486,7 +558,7 @@ public final class BorderLinkApp implements IDesktopApp {
     private void footer(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                         final BorderLinkStatePayload shown) {
         final Text count = BorderLinkTexts.LINES_UP.with(shown.linesUp(), shown.cards());
-        final int foot = BorderLinkLayout.shift(interdimensional());
+        final int foot = BorderLinkLayout.shift(interdimensional()) + this.taller;
         if (this.statusBar) {
             this.skin.statusBar(g, x, y + BorderLinkLayout.H + foot, width, BorderLinkLayout.STATUS_H);
             text(g, font, count, x + 4, y + BorderLinkLayout.H + foot + 2, this.skin.text());
@@ -499,10 +571,11 @@ public final class BorderLinkApp implements IDesktopApp {
     /* A cell of the list, cut to its column. */
     private void cell(final GuiGraphics g, final Font font, final String words, final int x, final int column,
                       final int y, final int ink) {
-        final int width = BorderLinkLayout.COLUMNS[column + 1] - BorderLinkLayout.COLUMNS[column] - 5;
+        final int from = BorderLinkLayout.column(column, this.wider);
+        final int width = BorderLinkLayout.column(column + 1, this.wider) - from - 5;
         final String fits = font.width(words) <= width ? words
                 : font.plainSubstrByWidth(words, Math.max(0, width - 6)) + "..";
-        Draw.text(g, font, fits, x + BorderLinkLayout.COLUMNS[column], y, ink);
+        Draw.text(g, font, fits, x + from, y, ink);
     }
 
     /* The switches of the port picked: as changed here, or else as the gateway has them. */
@@ -510,6 +583,10 @@ public final class BorderLinkApp implements IDesktopApp {
         final int changed = this.pending[this.selected - 1];
         if (changed >= 0) {
             return PortSettings.of(changed);
+        }
+        final int sent = this.applied[this.selected - 1];
+        if (sent >= 0) {
+            return PortSettings.of(sent);
         }
         final BorderLinkStatePayload shown = this.state;
         return shown == null || shown.ports().size() != PORTS ? PortSettings.NEW
@@ -519,8 +596,10 @@ public final class BorderLinkApp implements IDesktopApp {
     /* Changes a switch of the port picked; a port changed back to the gateway's own is no longer pending. */
     private void edit(final UnaryOperator<PortSettings> change) {
         final int bits = change.apply(settings()).bits();
+        final int sent = this.applied[this.selected - 1];
         final BorderLinkStatePayload shown = this.state;
-        final boolean asGateway = shown != null && shown.ports().size() == PORTS
+        // What the gateway has: what was applied to it a moment ago, once that is on its way, else what it last said.
+        final boolean asGateway = sent >= 0 ? sent == bits : shown != null && shown.ports().size() == PORTS
                 && shown.ports().get(this.selected - 1).bits() == bits;
         this.pending[this.selected - 1] = asGateway ? -1 : bits;
     }
@@ -530,10 +609,27 @@ public final class BorderLinkApp implements IDesktopApp {
         for (int port = 1; port <= PORTS; port++) {
             if (this.pending[port - 1] >= 0) {
                 PacketDistributor.sendToServer(new BorderLinkRequestPayload(this.host, port, this.pending[port - 1]));
+                this.applied[port - 1] = this.pending[port - 1];
                 this.pending[port - 1] = -1;
             }
         }
         this.askedAt = Util.getMillis();
+        this.appliedAt = this.askedAt;
+    }
+
+    /*
+     * Lets go of the switches applied once the gateway shows them back, or once it has had long enough to: a gateway
+     * that refused them is believed after that, rather than the window going on showing what was never kept.
+     */
+    private void settleApplied() {
+        final BorderLinkStatePayload shown = this.state;
+        final boolean known = shown != null && shown.ports().size() == PORTS;
+        final boolean late = Util.getMillis() - this.appliedAt > APPLIED_HOLD_MS;
+        for (int i = 0; i < PORTS; i++) {
+            if (this.applied[i] >= 0 && (late || (known && shown.ports().get(i).bits() == this.applied[i]))) {
+                this.applied[i] = -1;
+            }
+        }
     }
 
     private boolean dirty() {
@@ -557,7 +653,7 @@ public final class BorderLinkApp implements IDesktopApp {
     }
 
     /*
-     * {@code ici_up}, {@code ici_down}, {@code ici_refused}: Ores Network's gateway with two federations and an
+     * {@code ici_up}, {@code ici_down}, {@code ici_refused}: Iron Works' gateway with two federations and an
      * extension up, and on port 4 an Interdimensional Communication Interface linked to Nether Works in the Nether,
      * down while the far gateway's chunk is not loaded, or refused a dial to the Moon, which is marked against links.
      */
@@ -566,7 +662,7 @@ public final class BorderLinkApp implements IDesktopApp {
                 .with(WanRight.FILL, true).with(WanRight.CALL, true);
         // The names players gave the example's networks, which read the same in every language.
         final String nether = Text.literal("Nether Works").english();
-        final String ores = Text.literal("Ores Network").english();
+        final String own = Text.literal("Iron Works").english();
         final String lighthouse = Text.literal("Lighthouse Base").english();
         final String quince = Text.literal("Quince Labs").english();
         final String mesa = Text.literal("Mesa Outpost").english();
@@ -587,7 +683,7 @@ public final class BorderLinkApp implements IDesktopApp {
         };
         this.example = true;
         this.selected = PORTS;
-        this.state = new BorderLinkStatePayload(this.host, "WAN-4f5c30", ores,
+        this.state = new BorderLinkStatePayload(this.host, "WAN-4f5c30", own,
                 BorderLink.version(HardwareEra.EXA), List.of(
                 examplePort(WanGatewayBlockEntity.LINE_UP, WanMode.FEDERATION, HardwareEra.STANDARD, "lighthouse-gw",
                         "5e1b", lighthouse, PortSettings.NEW),

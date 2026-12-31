@@ -32,6 +32,8 @@ class BlazarListingsTest {
     private static final List<String> LANGUAGES = List.of("en_us", "pt_br");
     private static final Pattern LISTING = Pattern.compile("```(listing|sgs)\\R(.*?)```", Pattern.DOTALL);
     private static final String PAGE = "@page ";
+    /* The files of the guide whose every listing is a site's, whole or a piece. */
+    private static final String PAGES_ABOUT = "blazar_";
     /* Fewer pages than this in the book of sites, and its listings were lost on the way here. */
     private static final int FEWEST_PAGES = 5;
 
@@ -44,6 +46,9 @@ class BlazarListingsTest {
                 for (final Listing listing : listings(MANUALS.resolve(teacher).resolve(language))) {
                     if (listing.text().startsWith(PAGE)) {
                         pages.add(listing.text());
+                    } else if (listing.kind().equals("listing") && listing.file().startsWith(PAGES_ABOUT)) {
+                        // A piece to put in a page, or a component of its own: whole once it has an address.
+                        pages.add(PAGE + "\"/piece\"\n" + listing.text());
                     } else if (listing.kind().equals("sgs") && teacher.equals(TEACHERS.getFirst())) {
                         shared.add(new SourceText("Shared" + shared.size() + ".sgs", listing.text()));
                     }
@@ -66,9 +71,9 @@ class BlazarListingsTest {
     /* A page builds with the classes the book has written beside it and the entry a new site starts with. */
     private static void builds(final String page, final List<SourceText> shared) {
         final List<SourceText> sources = new ArrayList<>(List.of(new SourceText("Pages/Index.blz", page)));
-        if (page.contains("@using Ores")) {
+        if (page.contains("@using Coal")) {
             sources.addAll(shared);
-            sources.add(new SourceText("Site.sgs", BlazarBuild.TEMPLATE_ENTRY.formatted("Ores")));
+            sources.add(new SourceText("Site.sgs", BlazarBuild.TEMPLATE_ENTRY.formatted("Coal")));
         }
         final BlazarBuild.Built built = BlazarBuild.assemble(sources);
         assertTrue(built.complaints().isEmpty(), built.complaints() + " in\n" + page);
@@ -83,7 +88,7 @@ class BlazarListingsTest {
             for (final Path file : files.filter(path -> path.toString().endsWith(".md")).sorted().toList()) {
                 final Matcher found = LISTING.matcher(Files.readString(file));
                 while (found.find()) {
-                    out.add(new Listing(found.group(1), found.group(2)));
+                    out.add(new Listing(file.getFileName().toString(), found.group(1), found.group(2)));
                 }
             }
             return out;
@@ -95,9 +100,10 @@ class BlazarListingsTest {
     /**
      * A listing of a manual.
      *
+     * @param file the page of the manual it is on
      * @param kind the language its fence names
      * @param text what it holds
      */
-    private record Listing(String kind, String text) {
+    private record Listing(String file, String kind, String text) {
     }
 }

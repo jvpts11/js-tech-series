@@ -13,10 +13,10 @@
       "type": "neoforge:compound",
       "children": [
         {
-          "item": "jscore:phosphorus_dust"
+          "tag": "c:dusts/phosphorus"
         },
         {
-          "item": "jscore:boron_dust"
+          "tag": "c:dusts/boron"
         }
       ],
       "count": 1

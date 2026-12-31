@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.client.assembly.AssemblyPainter;
+import dev.jstech.computers.client.assembly.RigFrame;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.Box;
@@ -40,6 +41,7 @@ import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.item.GpuBridgeItem;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -198,6 +200,11 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         if (!carried.isEmpty() && over != null && !over.mayPlace(carried)) {
             final List<Component> why = refusal(over, carried);
             if (!why.isEmpty()) {
+                // The seat that keeps it out is framed in red, over whichever face shows it.
+                g.pose().pushPose();
+                g.pose().translate(0, 0, COOLING_Z + 1);
+                Draw.outline(g, leftPos + over.x - 1, topPos + over.y - 1, 18, 18, JsTechTheme.red());
+                g.pose().popPose();
                 RefusalTooltip.render(g, font, why, mouseX, mouseY);
             }
             return;
@@ -485,7 +492,7 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         drawHeader(g, geo, x, y);
         // The case, the board over its tray, and each card along its slot with its bracket on the back panel.
         final boolean boardIn = boardIn();
-        AssemblyPainter.drawCase(g, x, y, geo, era, boardIn);
+        drawMachine(g, geo, x, y, era, boardIn);
         if (geo.kind() == AssemblyGeometry.Kind.TOWER) {
             drawSlots(g, geo, x, y, era);
             for (final Seat seat : geo.seats(SeatKind.CARD)) {
@@ -992,6 +999,15 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
     }
 
     /**
+     * Draws the machine its seats lie on: its case, and the board over its tray once one is in. A rig, which has no
+     * case, draws its frame.
+     */
+    protected void drawMachine(final GuiGraphics g, final AssemblyGeometry geo, final int x, final int y,
+                               final Era era, final boolean boardIn) {
+        AssemblyPainter.drawCase(g, x, y, geo, era, boardIn);
+    }
+
+    /**
      * What a machine draws over its case once the seats and captions are, on the board's face: the cards a rig carries
      * standing on its risers. Nothing by default.
      */
@@ -1285,13 +1301,9 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
             return;
         }
         if (geo.kind() == AssemblyGeometry.Kind.RIG) {
-            final SeatKind[] kinds = {SeatKind.RISER, SeatKind.PSU, SeatKind.CPU, SeatKind.RAM, SeatKind.DISK};
-            final TextKey[] words = {AssemblyTexts.RISERS, AssemblyTexts.PSU, AssemblyTexts.CPU, AssemblyTexts.DIMM,
-                    AssemblyTexts.DISK};
-            for (int i = 0; i < kinds.length; i++) {
-                final int[] at = geo.rigCaption(kinds[i]);
-                JsTechTheme.textS(g, font, GameText.resolve(words[i]), x + at[0], y + at[1], dim);
-            }
+            // Its cables run past the word, which stands on a plate of its own over them.
+            final int[] at = geo.rigDiskCaption();
+            RigFrame.caption(g, font, GameText.resolve(AssemblyTexts.DISK), x + at[0], y + at[1], era);
             return;
         }
         final int rail = y + AssemblyGeometry.RAIL_Y;

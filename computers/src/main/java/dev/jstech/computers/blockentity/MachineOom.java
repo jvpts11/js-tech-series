@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.machine.MachineJournals;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.os.HeldGuests;
 import dev.jstech.computers.os.OpenWindow;
@@ -105,6 +106,7 @@ final class MachineOom {
         }
         final Ended ended = end(machine, plan.victims(), level.getGameTime());
         log(lines);
+        MachineJournals.kernel(machine, lines);
         machine.setChanged();
         if (!plan.fits()) {
             machine.crash(CrashCause.MEMORY, CrashPages.Moment.memory(asking, pids.getAsInt(), victims));
@@ -165,14 +167,14 @@ final class MachineOom {
 
     /*
      * Ends each of those entries: a window closes, a program stops, a service stays down for the run, and a language's
-     * runtime takes every program it runs with it. Answers the windows closed and whether the program at the terminal
+     * runtime takes every program it runs with it. Answers the windows closed and the terminals whose program in front
      * was among what ended.
      */
     private Ended end(final IKernelHost machine, final List<RamLedger.Entry> entries, final long now) {
         final MachinePrograms programs = machine.programs();
         final List<String> windows = new ArrayList<>();
         final List<OpenWindow> open = new ArrayList<>(machine.openWindows());
-        boolean front = false;
+        final Set<Integer> front = new LinkedHashSet<>();
         for (final RamLedger.Entry entry : entries) {
             switch (entry.kind()) {
                 case WINDOW -> {
@@ -180,13 +182,13 @@ final class MachineOom {
                         windows.add(entry.key());
                     }
                 }
-                case PROCESS -> front |= endProcess(machine, programs, entry, now);
+                case PROCESS -> front.addAll(endProcess(machine, programs, entry, now));
                 case SERVICE -> {
                     final ResourceLocation id = ResourceLocation.tryParse(entry.key());
                     if (id != null && JsComputersApi.languages().get(id) != null) {
                         // A language's runtime is in memory for the programs it runs, so ending it ends them all.
                         if (programs != null) {
-                            front |= programs.held() != 0;
+                            front.addAll(programs.frontTerminals());
                             programs.stopAll();
                         }
                     } else if (id != null) {
@@ -205,13 +207,12 @@ final class MachineOom {
 
     /*
      * Ends one process: a player's program, by its number; or, by its key, a guest, which stops, or what another mod's
-     * program does on the machine, which stays down for the run as a service does. Whether it was the program at the
-     * terminal.
+     * program does on the machine, which stays down for the run as a service does. The terminals it stood in front of.
      */
-    private boolean endProcess(final IKernelHost machine, @Nullable final MachinePrograms programs,
-                               final RamLedger.Entry entry, final long now) {
+    private List<Integer> endProcess(final IKernelHost machine, @Nullable final MachinePrograms programs,
+                                     final RamLedger.Entry entry, final long now) {
         if (entry.key().isEmpty()) {
-            final boolean front = programs != null && programs.held() == entry.id();
+            final List<Integer> front = programs == null ? List.of() : programs.frontedBy(entry.id());
             if (programs != null) {
                 programs.stopFallen(entry.id());
             }
@@ -221,7 +222,7 @@ final class MachineOom {
         if (!HeldGuests.end(machine, entry.key(), now) && work != null) {
             stopped.add(work);
         }
-        return false;
+        return List.of();
     }
 
     private void log(final List<String> lines) {
@@ -283,7 +284,7 @@ final class MachineOom {
         return false;
     }
 
-    /* The windows a run of ending closed, and whether it took the program at the terminal with it. */
-    private record Ended(List<String> windows, boolean front) {
+    /* The windows a run of ending closed, and the terminals whose program in front it took with it. */
+    private record Ended(List<String> windows, Set<Integer> front) {
     }
 }

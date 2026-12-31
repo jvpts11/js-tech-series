@@ -207,8 +207,12 @@ public final class LiveScreen {
 
         @Override
         public int getId() {
+            /*
+             * Before anything was drawn it is a texture of its own, empty: what asks a texture's number as it is
+             * registered, as a mod that names them for a debugger does, was given none and the driver told it off.
+             */
             final TextureTarget through = TubeFilter.ready() ? shown : picture;
-            return through == null ? -1 : through.getColorTextureId();
+            return through == null ? super.getId() : through.getColorTextureId();
         }
 
         @Override
@@ -218,7 +222,8 @@ public final class LiveScreen {
 
         @Override
         public void releaseId() {
-            // The targets own their textures and free them themselves.
+            // Only its own empty one: the targets own their textures and free them themselves.
+            super.releaseId();
         }
     }
 }

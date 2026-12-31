@@ -67,7 +67,7 @@ public final class ShopTerminalClientTests {
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(10, 2, 2);
     private static final String MANAGER = "jsc:shop_manager";
     private static final String[] NAMES = {"lobby", "market", "gate"};
-    private static final String NETWORK = "Ores Network";
+    private static final String NETWORK = "Iron Network";
 
     private ShopTerminalClientTests() {
     }
@@ -149,7 +149,7 @@ public final class ShopTerminalClientTests {
 
     /*
      * The shop's network: its storage seeded with what the kiosks sell, three kiosks named lobby, market and gate on
-     * its cable, Ores Supply's listings, and a Coldkey with TRC on the lobby's stick.
+     * its cable, Overworld Supply's listings, and a Coldkey with TRC on the lobby's stick.
      */
     private static void shop(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
@@ -191,7 +191,7 @@ public final class ShopTerminalClientTests {
                             level.getServer(), old));
                     NetworkNames.name(level.getServer(), terminal(ctx, level, 0).network(), NETWORK);
                     final ShopBook book = book(ctx, level);
-                    book.setName("Ores Supply");
+                    book.setName("Overworld Supply");
                     final TeracoinState chain = TeracoinState.of(level.getServer());
                     book.setPayout(chain.chain().createWallet(new SplittableRandom(3)).address(),
                             "shop" + WalletFiles.EXTENSION);

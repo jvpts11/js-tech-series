@@ -9,21 +9,29 @@ package dev.jstech.computers.client.os;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.client.MachineKeyboard;
+import dev.jstech.computers.client.MonitorFrame;
 import dev.jstech.computers.client.glasses.GlassesWindow;
 import dev.jstech.computers.client.monitor.ITouchGlass;
 import dev.jstech.computers.client.monitor.MonitorTubes;
+import dev.jstech.computers.client.monitor.PanelWidths;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.config.ComputersClientConfig;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.developer.ScreenGestures;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
 import dev.jstech.core.client.live.TubeFilter;
 import dev.jstech.core.client.recipeview.IKeepsViewersClear;
 import dev.jstech.core.client.recipeview.RecipeViewers;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -49,7 +57,8 @@ import org.lwjgl.glfw.GLFW;
  * inventory, and which desktop is up, the one the rest of the client reaches through {@link ActiveDesktop}.
  */
 public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
-        implements MachineKeyboard.ITakesKeysFirst, DesktopInspection, DesktopSurface, IKeepsViewersClear, ITouchGlass {
+        implements MachineKeyboard.ITakesKeysFirst, DesktopInspection, DesktopSurface, IKeepsViewersClear, ITouchGlass,
+        ScrollGrips.IHost {
 
     private final DesktopState state;
     /* A remote session over the whole screen: the far desktop at the rate its line carries, the last frame between. */
@@ -134,6 +143,19 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         return active == null ? "" : active.opener().terminalLabel();
     }
 
+    /**
+     * Opens the program that answers to {@code name}, by any of the names a player knows it by, and gives what this
+     * desktop calls it; empty when it has none, or when no desktop is up.
+     */
+    static String openNamed(final String name) {
+        final Launcher named = active == null ? null : active.catalogue().named(name);
+        if (named == null) {
+            return "";
+        }
+        requestOpen(named.key());
+        return named.label();
+    }
+
     /** The launcher labels the active desktop can open (built-in apps plus installed programs). */
     public static List<String> openableLabels() {
         return active != null ? active.launcherLabels() : List.of();
@@ -170,6 +192,43 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     @Nullable
     public int[] quinceItemPoint(final String label) {
         return state.quince() ? state.quinceShell().itemPoint(label) : null;
+    }
+
+    /** The middle of what Droidix's desk last drew that goes by {@code id}, or null off Droidix or when none is. */
+    @Nullable
+    public int[] droidixPoint(final String id) {
+        return state.panelStyle() == PanelStyle.DROIDIX ? state.droidixShell().point(id) : null;
+    }
+
+    /**
+     * The middle of what GNOME's, Plasma's or Cinnamon's panel, menu or pane last drew that goes by {@code id}, or null
+     * on another desktop or when it is not up.
+     */
+    @Nullable
+    public int[] unixPoint(final String id) {
+        return state.unixShell().active() ? state.unixShell().point(id) : null;
+    }
+
+    /** The middle of what Frames 11's or 12's Start last drew that goes by {@code id}, or null while it is not up. */
+    @Nullable
+    public int[] startPoint(final String id) {
+        return state.start().isOpen() ? state.start().pane().point(id) : null;
+    }
+
+    /** The middle of the picture of the file named {@code name} on the desk, or null when none there is. */
+    @Nullable
+    public int[] filePoint(final String name) {
+        for (int i = 0; i < state.deskFiles().size(); i++) {
+            if (DesktopIcons.baseName(state.deskFiles().get(i).path()).equals(name)) {
+                return state.iconGrid().centreOf(state.deskIcons().size() + i);
+            }
+        }
+        return null;
+    }
+
+    /** Whether somebody has still to sign in before the desktop is theirs. */
+    public boolean greeting() {
+        return state.greeter().active();
     }
 
     /** Whether {@code app} runs in the front (focused) window; what a recipe viewer's drop or transfer targets. */
@@ -294,6 +353,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         if (remote == null) {
             state.paint(g, lmx, lmy, lx, ly, partialTick);
         } else {
+            paintMonitor(g, view, remote.via());
             remotePicture.paint(g, view.left(), view.top(), view.glassWidth(), view.glassHeight(),
                     remote.line().framesPerSecond(), remote.line().fewerColours(),
                     () -> state.paint(g, lmx, lmy, lx, ly, partialTick));
@@ -319,9 +379,21 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         RenderSystem.enableDepthTest();
     }
 
+    /** The window whose scroll bar was taken hold of comes to the front, as one pressed anywhere else does. */
+    @Override
+    public void barTaken(final double mouseX, final double mouseY) {
+        state.wm().raiseAt(state.view().localX(mouseX), state.view().localY(mouseY));
+    }
+
+    @Override
+    public void barMoved() {
+        state.touched();
+    }
+
     /** A click goes down the desktop one layer at a time; only what nothing on it claimed reaches the container. */
     @Override
     public boolean mouseClicked(final double mouseXAbs, final double mouseYAbs, final int button) {
+        state.touched();
         final DesktopViewport view = state.view();
         if (RemoteSessionBar.click(menu.hostAddress(), view.left(), view.top(), view.glassWidth(), mouseXAbs,
                 mouseYAbs)) {
@@ -334,6 +406,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     @Override
     public boolean mouseDragged(final double mouseXAbs, final double mouseYAbs, final int button,
                                 final double dx, final double dy) {
+        state.touched();
         final DesktopViewport view = state.view();
         return input.drag(mouseXAbs, mouseYAbs, button) != DesktopInput.Click.CONTAINER
                 || super.mouseDragged(view.slotX(mouseXAbs), view.slotY(mouseYAbs), button, dx, dy);
@@ -346,6 +419,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
      */
     @Override
     public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
+        state.touched();
         final DesktopViewport view = state.view();
         return input.release(mouseX, mouseY, button) != DesktopInput.Click.CONTAINER
                 || super.mouseReleased(view.slotX(mouseX), view.slotY(mouseY), button);
@@ -357,6 +431,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         if (RecipeViewers.typing()) {
             return false;
         }
+        state.touched();
         return input.typed(c) || super.charTyped(c, modifiers);
     }
 
@@ -371,6 +446,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         if (RecipeViewers.any() && !state.takesTyping() && keyUnderMouse(pointerX, pointerY) != null) {
             return false;
         }
+        state.touched();
         return input.keyFirst(key, scanCode, modifiers);
     }
 
@@ -390,6 +466,12 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
                 : taken == DesktopInput.Click.TAKEN;
     }
 
+    /** Files the player let go over the game go to the window in front, for a program that takes them. */
+    @Override
+    public void onFilesDrop(final List<Path> files) {
+        input.filesDropped(files);
+    }
+
     /** A key let go goes to the window in front, for a program that tells a press from a release. */
     @Override
     public boolean keyReleased(final int key, final int scanCode, final int modifiers) {
@@ -404,6 +486,7 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
 
     @Override
     public boolean mouseScrolled(final double mouseX, final double mouseY, final double dx, final double dy) {
+        state.touched();
         return input.scrolled(mouseX, mouseY, dy) || super.mouseScrolled(mouseX, mouseY, dx, dy);
     }
 
@@ -488,6 +571,21 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
                                 final int windowSize) {
         final double fine = windowSize <= 0 ? given : onWindow * interfaceSize / windowSize;
         return Math.abs(fine - given) < 1.0 ? fine : given;
+    }
+
+    /*
+     * Draws the monitor round the glass of a session over the whole screen: the one the player sits at, as the computer
+     * at {@code via} has it, whatever computer the glass shows. The far desktop's picture is the glass and nothing
+     * outside it, so the monitor is drawn here every frame and does not come and go with the line's frames.
+     */
+    private void paintMonitor(final GuiGraphics g, final DesktopViewport view, final IHostAddress via) {
+        if (inTheAir()) {
+            GlassesWindow.frame(g, state.textFont(), view.left(), view.top(), view.glassWidth(), view.glassHeight());
+            return;
+        }
+        MonitorFrame.renderBody(g, view.left(), view.top(), view.glassWidth(), view.glassHeight(),
+                ClientHosts.at(via) instanceof IOsHost near ? near.displayEra() : null, state.textFont(),
+                menu.screenAddress());
     }
 
     /* Shows or hides the game's own pointer, telling the window only when that changes. */
@@ -576,6 +674,18 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     protected void containerTick() {
         super.containerTick();
         state.band().sync();
+        // Another monitor joined to the screen, or one of them broken, gives the desktop another width while open.
+        final DesktopViewport view = state.view();
+        if (imageWidth != view.glassWidth()) {
+            imageWidth = view.glassWidth();
+            leftPos = view.left();
+            state.refit();
+        }
+    }
+
+    @Override
+    public int glassAsks() {
+        return PanelWidths.desktopAt(menu.screenAddress());
     }
 
     private static final class KeySink extends EditBox {

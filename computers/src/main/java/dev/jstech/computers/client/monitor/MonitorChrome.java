@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.monitor;
 
 import dev.jstech.computers.client.AbstractComputerScreen;
+import dev.jstech.computers.client.KvmChannelScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.menu.IMonitorMenu;
@@ -43,8 +44,10 @@ public final class MonitorChrome {
         final TextKey tip = PowerStrip.render(event.getGuiGraphics(), frame.x(), frame.y(), event.getMouseX(),
                 event.getMouseY());
         if (tip != null) {
-            event.getGuiGraphics().renderTooltip(event.getScreen().getMinecraft().font, GameText.component(tip),
-                    event.getMouseX(), event.getMouseY());
+            final boolean turnsOn = tip == PowerStrip.POWER && event.getScreen() instanceof KvmChannelScreen channels
+                    && channels.shownIsOff();
+            event.getGuiGraphics().renderTooltip(event.getScreen().getMinecraft().font,
+                    GameText.component(turnsOn ? PowerStrip.TURN_ON : tip), event.getMouseX(), event.getMouseY());
         }
     }
 

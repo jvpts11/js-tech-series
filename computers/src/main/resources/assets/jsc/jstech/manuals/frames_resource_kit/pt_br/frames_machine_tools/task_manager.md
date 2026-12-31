@@ -25,7 +25,7 @@ Table: O Gerenciador de Tarefas em cada edição
 ## Encerrando um programa ou um processo
 
 1. Clicar na linha do programa ou do processo.
-2. Apertar Finalizar Tarefa. Na lista de processos do Frames XP e do 7, o botão se chama Finalizar Processo.
+2. Apertar Finalizar Tarefa, ou a tecla [[Delete]]. Na lista de processos do Frames XP e do 7, o botão se chama Finalizar Processo.
 3. Olhar a lista: a linha sumiu.
 
 Encerrar uma janela fecha o programa, e o que não foi salvo nele se perde. Encerrar um processo para o script ou o serviço daquele nome. Enquanto nenhuma linha dessas está escolhida, Finalizar Tarefa fica cinza.
@@ -58,7 +58,7 @@ No Frames XP e no 7, a página traz também o gráfico Uso do Arq. Pag., que é 
 
 Do Frames 10 em diante, a página Memória conta mais. Ela desenha a memória em uso e a confirmada, e lista Em uso, Disponível, Confirmada perto do limite dela, e o Arquivo de paginação, com o tamanho e quanto dele está em uso, ou nenhum. Embaixo vem a lista No arquivo de paginação: cada programa que tem uma parte ali, e a que velocidade essa parte roda.
 
-A página GPU, do Frames 10 em diante, mostra a carga da placa de vídeo, os quatro motores dela (3D, Cópia, Decodificação de Vídeo e Computação), a memória de vídeo e quem está usando. Num computador sem gráficos aparece "Este computador não tem gráficos."
+A página GPU, do Frames 10 em diante, mostra a carga da placa de vídeo, os quatro motores dela (3D, Cópia, Decodificação de Vídeo e Computação), a memória de vídeo e quem está usando. Cada janela ocupa um pouco dessa memória, um jogo ou um programa que desenha ocupa mais, e um modelo sendo servido é o que mais ocupa. Num computador sem gráficos aparece "Este computador não tem gráficos."
 
 ## Rede e energia
 

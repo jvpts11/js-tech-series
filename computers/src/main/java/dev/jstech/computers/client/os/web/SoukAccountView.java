@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os.web;
 import dev.jstech.computers.operation.payload.souk.SoukActions;
 import dev.jstech.computers.operation.payload.souk.SoukPayload;
 import dev.jstech.computers.souk.SoukPath;
+import dev.jstech.computers.souk.SoukSite;
 import dev.jstech.computers.teracoin.Coin;
 import dev.jstech.computers.teracoin.Trc;
 import dev.jstech.core.client.gui.component.Draw;
@@ -118,6 +119,13 @@ final class SoukAccountView {
             final String to = SoukPath.of(MENU[i]).target();
             page.hit("menu:" + i, x + 10, my - 3, font.width(label) + 6, 13, () -> page.go(to));
         }
+        if (SoukSite.isAdmin(page.view().account())) {
+            final int my = y + 13 + MENU.length * MENU_ROW;
+            final String label = GameText.resolve(SoukTexts.SITE_ADMIN);
+            Draw.text(g, font, label, x + 12, my, c.ink());
+            page.hit("menu:admin", x + 10, my - 3, font.width(label) + 6, 13,
+                    () -> page.go(SoukPath.of(SoukPath.Page.ADMIN).target()));
+        }
         final int mx = x + MAIN_X;
         final int mw = w - MAIN_X - SoukLook.MARGIN;
         return switch (open) {
@@ -173,6 +181,13 @@ final class SoukAccountView {
         return my - y + 10;
     }
 
+    /** What a wallet has been sent and waits for a block. */
+    static String waiting(final SoukPayload.WalletRow wallet) {
+        final Coin coin = Coin.of(wallet.address()) == Coin.ETA ? Coin.ETA : Coin.TRC;
+        return GameText.resolve(SoukTexts.TO_CONFIRM.with(SoukTexts.AMOUNT.with(Trc.money(wallet.pending()),
+                coin.symbol())));
+    }
+
     /** Where a wallet is, as a line says it: a computer's Crypto Wallet, or a hardware wallet. */
     static String where(final String where) {
         if (where.startsWith(SoukActions.WHERE_COMPUTER)) {
@@ -220,6 +235,9 @@ final class SoukAccountView {
             Draw.text(g, font, symbol, coinX, ry + 2, c.ink());
             Draw.text(g, font, GameText.resolve(SoukTexts.AMOUNT.with(Trc.money(wallet.balance()), symbol)), balanceX,
                     ry + 2, c.souk());
+            if (wallet.pending() > 0L) {
+                Draw.textScaled(g, font, waiting(wallet), balanceX, ry + 12, c.dim(), SoukLook.SMALL);
+            }
             final TextKey use = ethera ? SoukTexts.USE_PAYS : wallet.receives()
                     ? (SoukActions.WHERE_COLDKEY.equals(wallet.where()) ? SoukTexts.USE_PAID : SoukTexts.USE_BOTH)
                     : SoukActions.WHERE_COLDKEY.equals(wallet.where()) ? SoukTexts.USE_HAND : SoukTexts.USE_PAYS;

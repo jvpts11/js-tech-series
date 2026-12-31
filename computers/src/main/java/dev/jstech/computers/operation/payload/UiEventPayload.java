@@ -29,10 +29,11 @@ public record UiEventPayload(IHostAddress hostPos, int program, long window, lon
 
     /**
      * What a player's hands can do to a widget; nothing else is taken. A number set, an entry picked from a menu, a
-     * file chosen in a dialog or the dialog turned down, and what a generic component's renderer says happened.
+     * file chosen in a dialog or the dialog turned down, a box given the keyboard, what a generic component's
+     * renderer says happened, the window itself given another size, and a key pressed at it, going down or let go.
      */
     public static final Set<String> KINDS = Set.of("click", "text", "submit", "toggle", "select", "close", "number",
-            "pick", "file", "cancel", "action");
+            "pick", "file", "cancel", "focus", "action", "size", "key", "keydown", "keyup");
 
     /** The most a player can put in one of a program's widgets at once: all of a text area. */
     public static final int MAX_TEXT = UiWidgets.MOST_AREA;
@@ -48,7 +49,8 @@ public record UiEventPayload(IHostAddress hostPos, int program, long window, lon
         return switch (this.kind) {
             case "text", "submit", "file", "action" -> List.of(this.said);
             case "toggle" -> List.of(this.number != 0);
-            case "select", "number", "pick" -> List.of(this.number);
+            case "select", "number", "pick", "key", "keydown", "keyup" -> List.of(this.number);
+            case "size" -> List.of(this.number, this.second);
             case "click" -> this.number == 0 && this.second == 0 ? List.of() : List.of(this.number, this.second);
             default -> List.of();
         };

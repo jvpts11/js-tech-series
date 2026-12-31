@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.install;
 
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.install.voice.DiskVoices;
 import dev.jstech.computers.program.install.voice.Ext4Figures;
@@ -14,9 +15,12 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,6 +67,15 @@ final class LiveDisks {
     private String device = "";
     private boolean mounted;
 
+    /** The names given to the filesystems made in this session, by the device each is on. */
+    private final Map<String, String> labels = new LinkedHashMap<>();
+
+    /**
+     * The folders of the new system that are on a partition of their own ({@code /home}), each with the device mounted
+     * there, in the order they were mounted.
+     */
+    private final Map<String, String> folders = new LinkedHashMap<>();
+
     /** The partition made ready to hold a bootloader, and where it is mounted; empty when none is. */
     private String espDevice = "";
     private boolean espFormatted;
@@ -73,6 +86,8 @@ final class LiveDisks {
 
     /** The driver number every disk of this kind answers to, which a device listing prints first. */
     private static final int SCSI_DISK = 8;
+    /** The same for the ones on the bus. */
+    private static final int NVME_DISK = 259;
 
     /** How many device numbers one disk takes up, which is what leaves room for its partitions. */
     private static final int MINORS_PER_DISK = 16;
@@ -85,6 +100,12 @@ final class LiveDisks {
 
     /** The medium's own places a new system is built with, each bound to the same place under its root. */
     private static final List<String> OWN_PLACES = List.of("/proc", "/sys", "/dev", "/run");
+
+    /** Where a partition is found by the name of its filesystem. */
+    private static final String BY_LABEL = "/dev/disk/by-label/";
+
+    /** The folders of a system that may be on a partition of their own. */
+    static final List<String> OWN_FOLDERS = List.of("/home", "/boot", "/var", "/srv");
 
     /** What is mounted inside one of those, and comes along when it is bound whole. */
     private static final List<String> MOUNTED_INSIDE = List.of("/dev/pts", "/dev/shm", "/dev/mqueue",
@@ -188,8 +209,17 @@ final class LiveDisks {
      * @param kind   the row of the table of partition types it is, by the name the tools have for it
      * @param fs     the file system that was on it when the medium started, as the tools name it, or empty
      * @param label  what that file system's volume is called, or empty
+     * @param startMb how far into the disk it starts, or {@link #AFTER_THE_LAST} for one that follows the one before it
      */
-    record Partition(int number, int sizeMb, boolean esp, String kind, String fs, String label) {
+    record Partition(int number, int sizeMb, boolean esp, String kind, String fs, String label, long startMb) {
+
+        /** Where a partition starts that nobody said: right after the one before it. */
+        static final long AFTER_THE_LAST = -1L;
+
+        Partition(final int number, final int sizeMb, final boolean esp, final String kind, final String fs,
+                  final String label) {
+            this(number, sizeMb, esp, kind, fs, label, AFTER_THE_LAST);
+        }
 
         /** A partition made in this session, with nothing on it. */
         Partition(final int number, final int sizeMb, final boolean esp) {
@@ -198,12 +228,18 @@ final class LiveDisks {
 
         /** The same partition as the other of the two kinds the editor gives, what is on it staying. */
         Partition as(final boolean firmwares) {
-            return new Partition(this.number, this.sizeMb, firmwares, kindOf(firmwares), this.fs, this.label);
+            return new Partition(this.number, this.sizeMb, firmwares, kindOf(firmwares), this.fs, this.label,
+                    this.startMb);
+        }
+
+        /** The same partition, starting there. */
+        Partition from(final long start) {
+            return new Partition(this.number, this.sizeMb, this.esp, this.kind, this.fs, this.label, start);
         }
 
         /** The device name of this partition on that disk. */
         String on(final String disk) {
-            return disk + this.number;
+            return LinuxDisks.partition(disk, this.number);
         }
 
         /**
@@ -252,12 +288,9 @@ final class LiveDisks {
         this.tables.see(env.devices());
     }
 
-    /** The index of the target disk among the machine's ({@code sda} is 0), or -1 when none is chosen. */
-    int targetIndex() {
-        if (this.device.length() < 3 || !this.device.startsWith("sd")) {
-            return -1;
-        }
-        return this.device.charAt(2) - 'a';
+    /** The disk the new system goes on, by its name ({@code sda}, {@code nvme0n1}), or empty when none is chosen. */
+    String targetDisk() {
+        return diskOf(this.device);
     }
 
     /** The identifier of the filesystem the new system is on, which is what names it everywhere. */
@@ -299,8 +332,59 @@ final class LiveDisks {
         this.tables.write(disk, table, gpt);
     }
 
+    /** The folders of the new system on a partition of their own, each with its device. */
+    Map<String, String> folders() {
+        return Collections.unmodifiableMap(this.folders);
+    }
+
+    /** The name of the filesystem on that device: the one given here, or the one it was found with. */
+    String labelOf(final String dev) {
+        final Partition part = this.tables.named(dev);
+        return this.labels.getOrDefault(dev, part == null ? "" : part.label());
+    }
+
+    /** The path that device is best named by: its filesystem's name, where somebody gave it one, or its own. */
+    String pathOf(final String dev) {
+        return this.labels.getOrDefault(dev, "").isEmpty() ? "/dev/" + dev : BY_LABEL + this.labels.get(dev);
+    }
+
+    /** The partitions of that disk with where each starts and how big it is told, the last taking what is left. */
+    List<Partition> placed(final String disk, final long diskMb) {
+        final List<Partition> out = new ArrayList<>();
+        long at = 0L;
+        for (final Partition part : this.table(disk)) {
+            final long start = part.startMb() >= 0L ? part.startMb() : at;
+            final long size = part.sizeMb() > 0 ? part.sizeMb() : Math.max(0L, diskMb - start);
+            out.add(new Partition(part.number(), (int) Math.min(Integer.MAX_VALUE, size), part.esp(), part.kind(),
+                    part.fs(), part.label(), start));
+            at = start + size;
+        }
+        return out;
+    }
+
+    /** Whether a filesystem was made on that device in this session. */
+    boolean made(final String dev) {
+        return this.filesystems.contains(dev) || this.espFormatted && dev.equals(this.espDevice);
+    }
+
+    /** The device that names: by its own path, or by the name of its filesystem; what was typed when none answers. */
+    String named(final String arg) {
+        if (!arg.startsWith(BY_LABEL)) {
+            return deviceName(arg);
+        }
+        final String label = arg.substring(BY_LABEL.length());
+        for (final Map.Entry<String, String> each : this.labels.entrySet()) {
+            if (each.getValue().equals(label)) {
+                return each.getKey();
+            }
+        }
+        return arg;
+    }
+
     /** Makes the filesystem the new system goes on, which takes the disk a while. */
-    LiveTurn mkfsExt4(final String arg, final LiveInstallState.Env env) {
+    LiveTurn mkfsExt4(final List<String> words, final LiveInstallState.Env env) {
+        final String label = after(words, "-L");
+        final String arg = operand(words, List.of("-L", "-t", "-b", "-m", "-O", "-E"));
         final String dev = deviceName(arg);
         if (dev.isEmpty()) {
             return LiveTurn.refused(EXT4_USAGE.text());
@@ -327,6 +411,7 @@ final class LiveDisks {
         final long sizeMb = this.sizeOf(dev, env);
         return LiveTurn.running(DiskVoices.mke2fs(dev, sizeMb, sizeMb, formatTicks(dev, env), () -> {
             this.filesystems.add(dev);
+            this.label(dev, label);
             if (part == null) {
                 // Made over the whole disk, over the table it had too, whose partitions are gone with it.
                 this.tables.write(dev, List.of(), false);
@@ -347,13 +432,9 @@ final class LiveDisks {
     }
 
     /** Makes the filesystem the firmware reads a bootloader out of, which only the modern one needs. */
-    LiveTurn mkfsFat(final String[] parts, final LiveInstallState.Env env) {
-        String arg = "";
-        for (int i = 1; i < parts.length; i++) {
-            if (!parts[i].startsWith("-") && !parts[i].equals("32")) {
-                arg = parts[i];
-            }
-        }
+    LiveTurn mkfsFat(final List<String> words, final LiveInstallState.Env env) {
+        final String label = after(words, "-n");
+        final String arg = operand(words, List.of("-n", "-F", "-S", "-s"));
         final String dev = deviceName(arg);
         if (dev.isEmpty()) {
             return LiveTurn.refused(FAT_USAGE.text());
@@ -374,6 +455,7 @@ final class LiveDisks {
             }
             this.espDevice = dev;
             this.espFormatted = true;
+            this.label(dev, label);
             this.espMount = "";
         }));
     }
@@ -411,12 +493,19 @@ final class LiveDisks {
         if (words.size() < 2) {
             return LiveTurn.refused(MOUNT_BAD_USAGE.text(), MOUNT_TRY.with(this.root));
         }
-        final String dev = deviceName(words.get(0));
+        final String dev = this.named(words.get(0));
         final String point = words.get(1);
         /*
          * The three places the firmware's partition is mounted in practice; /boot/efi is also where grub-install
          * looks when it is not told.
          */
+        final String folder = point.startsWith(this.root + "/") ? point.substring(this.root.length()) : "";
+        if (this.mounted && OWN_FOLDERS.contains(folder) && this.filesystems.contains(dev)
+                && !dev.equals(this.device)) {
+            this.folders.put(folder, dev);
+            files.makeDir(point);
+            return LiveTurn.silent();
+        }
         if (point.equals(this.root + "/boot") || point.equals(this.root + "/boot/efi")
                 || point.equals(this.root + "/efi")) {
             if (!this.mounted) {
@@ -443,6 +532,7 @@ final class LiveDisks {
             }
             // Another disk over a root nothing is on yet: what hung inside the first one is under it now.
             this.espMount = "";
+            this.folders.clear();
             this.binds.clear();
             this.wasBoundIn = false;
         }
@@ -497,14 +587,15 @@ final class LiveDisks {
         out.add(DiskVoices.lsblkRow("loop0", 7, 0, false, mediumMb, true, "loop", mediumMount));
         int index = 0;
         for (final LiveInstallState.Device disk : env.devices()) {
-            out.add(DiskVoices.lsblkRow(disk.name(), SCSI_DISK, index * MINORS_PER_DISK, false, disk.sizeMb(),
+            final int major = disk.name().startsWith("nvme") ? NVME_DISK : SCSI_DISK;
+            out.add(DiskVoices.lsblkRow(disk.name(), major, index * MINORS_PER_DISK, false, disk.sizeMb(),
                     false, "disk", this.mountOf(disk.name())));
             final List<Partition> parts = this.table(disk.name());
             for (int i = 0; i < parts.size(); i++) {
                 final Partition part = parts.get(i);
                 final String name = part.on(disk.name());
                 /* The plain branch drawing, which is what the real tool falls back to on a plain terminal. */
-                out.add(DiskVoices.lsblkRow((i == parts.size() - 1 ? "`-" : "|-") + name, SCSI_DISK,
+                out.add(DiskVoices.lsblkRow((i == parts.size() - 1 ? "`-" : "|-") + name, major,
                         index * MINORS_PER_DISK + part.number(), false, this.sizeOf(name, env), false, "part",
                         this.mountOf(name)));
             }
@@ -517,11 +608,10 @@ final class LiveDisks {
     LiveTurn blkid(final LiveInstallState.Env env) {
         final List<CliLine> out = new ArrayList<>();
         if (this.espFormatted) {
-            out.add(DiskVoices.blkid(this.espDevice, this.espSerial(env), true,
-                    partUuid(this.espDevice)));
+            out.add(this.identified(this.espDevice, this.espSerial(env), true));
         }
         for (final String made : this.filesystems) {
-            out.add(DiskVoices.blkid(made, Ext4Figures.uuid(made, this.sizeOf(made, env)), false, partUuid(made)));
+            out.add(this.identified(made, Ext4Figures.uuid(made, this.sizeOf(made, env)), false));
         }
         for (final LiveInstallState.Device disk : env.devices()) {
             for (final Partition part : this.table(disk.name())) {
@@ -550,6 +640,9 @@ final class LiveDisks {
             if (part.sizeMb() > 0) {
                 return part.sizeMb();
             }
+            if (part.startMb() >= 0L) {
+                return Math.max(0L, disk.sizeMb() - part.startMb());
+            }
             long left = disk.sizeMb();
             for (final Partition other : this.table(disk.name())) {
                 left -= Math.max(0, other.sizeMb());
@@ -561,15 +654,12 @@ final class LiveDisks {
 
     /** The disk a device name sits on: {@code sda2} is on {@code sda}, and {@code sda} is its own. */
     static String diskOf(final String name) {
-        int end = name.length();
-        while (end > 0 && Character.isDigit(name.charAt(end - 1))) {
-            end--;
-        }
-        return name.substring(0, end);
+        final String disk = LinuxDisks.diskOf(name);
+        return disk.isEmpty() ? name : disk;
     }
 
     static String deviceName(final String arg) {
-        return arg.startsWith("/dev/") ? arg.substring(5) : arg;
+        return LinuxDisks.bare(arg);
     }
 
     void save(final LiveSaved out) {
@@ -582,6 +672,8 @@ final class LiveDisks {
         out.put("esp_mount", this.espMount);
         out.put("binds", String.join(" ", this.binds));
         out.put("bound_in", this.wasBoundIn);
+        out.put("labels", joined(this.labels));
+        out.put("folders", joined(this.folders));
         this.tables.save(out);
     }
 
@@ -607,7 +699,60 @@ final class LiveDisks {
         }
         // A session saved while nothing could be unmounted says it by its binds alone.
         this.wasBoundIn = saved.flag("bound_in") || this.binds.containsAll(OWN_PLACES);
+        split(saved.value("labels", ""), this.labels);
+        split(saved.value("folders", ""), this.folders);
         this.tables.load(saved);
+    }
+
+    /* A filesystem made in this session, as the identifier lister names it: with its own name where it has one. */
+    private CliLine identified(final String dev, final String id, final boolean fat) {
+        final String label = this.labels.getOrDefault(dev, "");
+        return label.isEmpty() ? DiskVoices.blkid(dev, id, fat, partUuid(dev))
+                : DiskVoices.blkid(dev, label, id, fat ? "vfat" : EXT4, partUuid(dev));
+    }
+
+    /* Names the filesystem just made on a device; one made with no name takes the old one away. */
+    private void label(final String dev, final String label) {
+        this.labels.values().remove(label);
+        if (label.isEmpty()) {
+            this.labels.remove(dev);
+        } else {
+            this.labels.put(dev, label);
+        }
+    }
+
+    /* What is typed after that option, or nothing. */
+    private static String after(final List<String> words, final String option) {
+        final int at = words.indexOf(option);
+        return at < 0 || at + 1 >= words.size() ? "" : words.get(at + 1).replaceAll("[^A-Za-z0-9_.-]", "");
+    }
+
+    /* The last word that is neither an option nor what one of {@code taking} takes. */
+    private static String operand(final List<String> words, final List<String> taking) {
+        String found = "";
+        for (int i = 0; i < words.size(); i++) {
+            if (taking.contains(words.get(i))) {
+                i++;
+            } else if (!words.get(i).startsWith("-")) {
+                found = words.get(i);
+            }
+        }
+        return found;
+    }
+
+    private static String joined(final Map<String, String> of) {
+        final List<String> out = new ArrayList<>();
+        of.forEach((key, value) -> out.add(key + "=" + value));
+        return String.join(" ", out);
+    }
+
+    private static void split(final String line, final Map<String, String> into) {
+        for (final String one : line.split(" ")) {
+            final int equals = one.indexOf('=');
+            if (equals > 0) {
+                into.put(one.substring(0, equals), one.substring(equals + 1));
+            }
+        }
     }
 
     /** Binds one of the running medium's own places into the new system, or takes a flag that goes with one. */
@@ -646,12 +791,13 @@ final class LiveDisks {
         final String standing = files.resolve("");
         final boolean stoodIn = standing.equals(place) || standing.startsWith(place + "/");
         if (this.mounted && place.equals(this.root)) {
-            final boolean holdsOthers = !this.espMount.isEmpty() || !this.binds.isEmpty();
+            final boolean holdsOthers = !this.espMount.isEmpty() || !this.binds.isEmpty() || !this.folders.isEmpty();
             if (!lazy && (stoodIn || holdsOthers && !recursive)) {
                 return TARGET_BUSY;
             }
             this.mounted = false;
             this.espMount = "";
+            this.folders.clear();
             this.binds.clear();
             return null;
         }
@@ -664,6 +810,13 @@ final class LiveDisks {
         }
         if (place.startsWith(this.root + "/")) {
             final String inside = place.substring(this.root.length());
+            if (this.folders.containsKey(inside)) {
+                if (stoodIn && !lazy) {
+                    return TARGET_BUSY;
+                }
+                this.folders.remove(inside);
+                return null;
+            }
             if (this.binds.remove(inside) || this.boundWith(inside)) {
                 return null;
             }
@@ -688,6 +841,11 @@ final class LiveDisks {
     private String mountOf(final String name) {
         if (this.mounted && name.equals(this.device)) {
             return this.root;
+        }
+        for (final Map.Entry<String, String> folder : this.folders.entrySet()) {
+            if (folder.getValue().equals(name)) {
+                return this.root + folder.getKey();
+            }
         }
         return !this.espMount.isEmpty() && name.equals(this.espDevice) ? this.espMount : "";
     }

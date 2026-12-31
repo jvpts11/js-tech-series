@@ -1,0 +1,13 @@
+{
+  "boxBody": "#FFD6DFF7",
+  "boxHead": "#FFFFFFFF",
+  "boxHeadFar": "#FFC6D3F7",
+  "boxInk": "#FF215DC6",
+  "boxInkOn": "#FF0A2F8C",
+  "branch": "#FFA0A0A0",
+  "paneFoot": "#FF6375D6",
+  "paneTop": "#FF7BA2E7",
+  "sourceFoot": "#FF2A62C0",
+  "sourceInk": "#FFFFFFFF",
+  "sourceTop": "#FF5A94E8"
+}

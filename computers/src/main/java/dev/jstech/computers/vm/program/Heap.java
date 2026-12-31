@@ -12,11 +12,16 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -47,6 +52,9 @@ public final class Heap implements IPureContext {
 
     /** How many of the biggest allocating lines are named when a process runs out. */
     private static final int NAMED_LINES = 3;
+
+    /** How many lines are counted for before the first one past them is seen. */
+    private static final int FIRST_LINES = 64;
 
     /** How many letters a call reads for the price of one instruction. */
     static final int LOOKS_AN_INSTRUCTION = 64;
@@ -81,8 +89,18 @@ public final class Heap implements IPureContext {
 
     private final Map<Object, Entry> live = new IdentityHashMap<>();
     private final Tombstones freed = new Tombstones();
+    /*
+     * The files held, open or closed, in the order they were opened: a file left open is closed when its program
+     * ends, whether the program still has a name for it or not, so it is found without looking through the heap.
+     */
+    private final Set<Values.Obj> files = new LinkedHashSet<>();
     private final long budget;
     private long used;
+    /*
+     * The bytes held that each line asked for, kept up as they are taken and given back: what the lines hold is
+     * then read without counting through everything held, however much that is.
+     */
+    private long[] byLine = new long[FIRST_LINES];
     /** How many things were ever put here, which is the order they were put here in. */
     private long allocations;
     /* The work the calls of the instruction being carried out did, and what is left over of an instruction's worth. */
@@ -118,8 +136,7 @@ public final class Heap implements IPureContext {
         if (this.used + bytes > this.budget) {
             throw new Halt(Halt.Reason.OUT_OF_MEMORY, line, this.outOfMemory(bytes));
         }
-        this.used += bytes;
-        this.live.put(value, new Entry(bytes, line, this.allocations++));
+        this.keep(value, bytes, line);
         if (this.making != null) {
             this.making.add(value);
         }
@@ -210,8 +227,28 @@ public final class Heap implements IPureContext {
             this.freed.add(value);
             return;
         }
-        this.used += bytes;
-        this.live.put(value, new Entry(bytes, line, this.allocations++));
+        this.keep(value, bytes, line);
+    }
+
+    /** Whether this very thing is held: allocated, and not freed since. */
+    boolean holds(final Object value) {
+        return this.live.containsKey(value);
+    }
+
+    /** The files held, open or closed, in the order they were opened. */
+    Collection<Values.Obj> files() {
+        return Collections.unmodifiableSet(this.files);
+    }
+
+    /** A line past every one that ever held anything: the lines to ask {@link #heldOn} about are below it. */
+    int lines() {
+        return this.byLine.length;
+    }
+
+    /** The bytes held that {@code line} asked for; a line before the first counts as the first. */
+    long heldOn(final int line) {
+        final int at = Math.max(0, line);
+        return at < this.byLine.length ? this.byLine[at] : 0L;
     }
 
     /**
@@ -236,6 +273,7 @@ public final class Heap implements IPureContext {
             throw new Halt(Halt.Reason.OUT_OF_MEMORY, line, this.outOfMemory(bytes - entry.bytes));
         }
         this.used = after;
+        this.tally(entry.line, bytes - entry.bytes);
         entry.bytes = bytes;
     }
 
@@ -254,12 +292,9 @@ public final class Heap implements IPureContext {
      * reference that named it is set to null by the same statement; using a freed one is.
      */
     public void dispose(final Object value) {
-        final Entry entry = this.live.remove(value);
-        if (entry == null) {
-            return;
+        if (this.let(value)) {
+            this.freed.add(value);
         }
-        this.used -= entry.bytes;
-        this.freed.add(value);
     }
 
     /**
@@ -268,10 +303,21 @@ public final class Heap implements IPureContext {
      * nothing the program holds can reach it.
      */
     void release(final Object value) {
-        final Entry entry = this.live.remove(value);
-        if (entry != null) {
-            this.used -= entry.bytes;
+        this.let(value);
+    }
+
+    /**
+     * Lets go of everything held that is not among {@code reached}. Nothing is kept to catch a later use of it, as
+     * with {@link #release}, because nothing the program holds can reach it; {@code reached} goes by identity.
+     */
+    void keepOnly(final Set<Object> reached) {
+        final List<Object> lost = new ArrayList<>();
+        for (final Object held : this.live.keySet()) {
+            if (!reached.contains(held)) {
+                lost.add(held);
+            }
         }
+        lost.forEach(this::release);
     }
 
     /** How many things held now satisfy the test, counted in place with no copy and no ordering. */
@@ -353,17 +399,52 @@ public final class Heap implements IPureContext {
 
     /** Everything still held, biggest first, for the console to show. */
     public List<Text> liveByLine() {
-        final Map<Integer, Long> byLine = new LinkedHashMap<>();
-        for (final Entry entry : this.live.values()) {
-            byLine.merge(entry.line, entry.bytes, Long::sum);
+        final Map<Integer, Long> held = new LinkedHashMap<>();
+        for (int line = 0; line < this.byLine.length; line++) {
+            if (this.byLine[line] != 0L) {
+                held.put(line, this.byLine[line]);
+            }
         }
-        final List<Map.Entry<Integer, Long>> sorted = new ArrayList<>(byLine.entrySet());
+        final List<Map.Entry<Integer, Long>> sorted = new ArrayList<>(held.entrySet());
         sorted.sort(Comparator.<Map.Entry<Integer, Long>>comparingLong(Map.Entry::getValue).reversed());
         final List<Text> lines = new ArrayList<>();
         for (int i = 0; i < Math.min(NAMED_LINES, sorted.size()); i++) {
             lines.add(LINE_HOLDS.with(sorted.get(i).getKey(), sorted.get(i).getValue()));
         }
         return lines;
+    }
+
+    /* Holds {@code value}, counted in what is used and in what its line holds. */
+    private void keep(final Object value, final long bytes, final int line) {
+        this.used += bytes;
+        this.tally(line, bytes);
+        this.live.put(value, new Entry(bytes, line, this.allocations++));
+        if (value instanceof Values.Obj file && OpenFile.TYPE.equals(file.type())) {
+            this.files.add(file);
+        }
+    }
+
+    /* Holds {@code value} no more, its bytes given back; whether it was held. */
+    private boolean let(final Object value) {
+        final Entry entry = this.live.remove(value);
+        if (entry == null) {
+            return false;
+        }
+        this.used -= entry.bytes;
+        this.tally(entry.line, -entry.bytes);
+        if (value instanceof Values.Obj file) {
+            this.files.remove(file);
+        }
+        return true;
+    }
+
+    /* Adds {@code bytes}, or takes them when below nought, to what {@code line} holds. */
+    private void tally(final int line, final long bytes) {
+        final int at = Math.max(0, line);
+        if (at >= this.byLine.length) {
+            this.byLine = Arrays.copyOf(this.byLine, Math.max(at + 1, this.byLine.length * 2));
+        }
+        this.byLine[at] += bytes;
     }
 
     private Text outOfMemory(final long wanted) {

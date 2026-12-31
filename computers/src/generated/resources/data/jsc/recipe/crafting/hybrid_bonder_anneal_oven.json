@@ -3,13 +3,13 @@
   "category": "building",
   "key": {
     "G": {
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     "R": {
       "item": "jsc:refractory_casing"
     },
     "W": {
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "pattern": [

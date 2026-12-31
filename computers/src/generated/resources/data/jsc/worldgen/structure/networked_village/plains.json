@@ -6,7 +6,8 @@
     "footprint": 40,
     "max_y": 180,
     "min_y": 55,
-    "slope": 7
+    "search": 2,
+    "slope": 12
   },
   "foundation": {
     "Name": "minecraft:dirt"

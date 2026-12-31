@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.gui.layout.ServerAssemblyLayout;
 import dev.jstech.computers.hardware.BuildValidation;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.operation.payload.RenameServerPayload;
@@ -139,7 +140,8 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     private Readout videoMemoryReadout(@Nullable final ComputerBuild build) {
         final long mb = build == null ? 0L : build.gpus().stream().mapToLong(GpuSpec::vramMb).sum();
         return new Readout(GameText.resolve(AssemblyTexts.VIDEO_MEMORY), GameText.resolve(
-                AssemblyTexts.VIDEO_MEMORY_POOLED.with(fmt.compact(mb * 1024L * 1024L, Unit.BYTES))),
+                // As each card's own label counts it, so eight cards of 80 GB read 640 GB.
+                AssemblyTexts.VIDEO_MEMORY_POOLED.with(DiskSpec.sizeLabel(mb))),
                 mb > 0 ? JsTechTheme.accent() : JsTechTheme.dim());
     }
 
@@ -190,6 +192,11 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
         final List<Component> lines = new ArrayList<>();
         for (final Text problem : problems) {
             lines.add(GameText.component(problem).withStyle(ChatFormatting.RED));
+        }
+        if (menu.aiServer() && !frameBuild.psu().autoScaling()
+                && frameBuild.powerDraw() > frameBuild.psu().wattage()) {
+            // No supply an AI Server takes feeds eight big cards: its rack's Power Shelf is what does.
+            lines.add(GameText.component(AssemblyTexts.SHELF_FEEDS).withStyle(ChatFormatting.GOLD));
         }
         for (final ItemStack card : frameIdle) {
             lines.add(GameText.component(AssemblyTexts.CARD_IDLE.with(GameText.of(card.getHoverName())))

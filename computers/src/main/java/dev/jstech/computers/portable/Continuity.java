@@ -64,6 +64,10 @@ public final class Continuity {
      */
     private static String moveMusic(final ServerLevel level, final Carried phone,
                                     final AbstractComputerBlockEntity computer) {
+        // Only to a computer that plays it aloud: moved to one with no sound card, the song would go silent.
+        if (!computer.audioHost().audioDevice().samples()) {
+            return "";
+        }
         final PortableMusic.Position at = PortableMusic.position(level, phone.device(), phone.state());
         if (at == null || at.paused() || at.index() >= phone.state().songs().songs().size()) {
             return "";

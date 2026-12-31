@@ -1,0 +1,14 @@
+{
+  "disk": "#FF5FE07A",
+  "diskOff": "#FF5A626E",
+  "done": "#FF5FE07A",
+  "firmware": "#FFF0B23A",
+  "header": "#FF1E1422",
+  "name": "#FFE4AADC",
+  "programs": "#FF46C8F0",
+  "system": "#FF5FE07A",
+  "track": "#FF1C222C",
+  "unused": "#FF464E5A",
+  "waiting": "#FF7D8A9C",
+  "word": "#FFCDD6E2"
+}

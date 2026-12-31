@@ -12,6 +12,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 /**
  * A maker's own Mainframe (computers/docs/design/computers.md): Sun's Starflare, Pakard's Hyperdome and Hyperdome 2,
@@ -37,6 +38,12 @@ public class HouseMainframeBlock extends MainframeBlock {
     @Override
     public String cabinetModel() {
         return cabinet;
+    }
+
+    /** Of the makers' own Mainframes the Exa's alone is IMB's. */
+    @Override
+    public boolean madeByImb() {
+        return !era().isAtMost(HardwareEra.ADVANCED);
     }
 
     @Override

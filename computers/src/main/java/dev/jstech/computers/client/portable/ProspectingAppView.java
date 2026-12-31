@@ -22,7 +22,7 @@ import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Prospecting (computers/docs/design/wireless.md), as the K0.11 apps page drew it on the Nebula S10: a compass, north
+ * Prospecting (computers/docs/design/wireless.md): a compass, north
  * up, with a needle for each vein near, as long as it shows strong and in the colour of what it is made of; and under
  * it a card for each, its strength in words and bars and the way it lies. J's Core's world kit tells which way and how
  * strongly, never where.
@@ -37,7 +37,7 @@ final class ProspectingAppView implements IMobileAppView {
     private static final float FAIR = 0.4F;
     private static final TextKey[] POINTS = {AppTexts.NORTH, AppTexts.NORTH_EAST, AppTexts.EAST, AppTexts.SOUTH_EAST,
         AppTexts.SOUTH, AppTexts.SOUTH_WEST, AppTexts.WEST, AppTexts.NORTH_WEST};
-    /** Its colours, as the K0.11 apps page drew them: the dial, its rings and letters, the bars. */
+    /** Its colours: the dial, its rings and letters, the bars. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/prospecting",
             new Colours(0xFFFFFFFF, 0xFFD8DCE6, 0xFFECEEF4, 0xFF9AA0AA, 0xFF20242A, 0xFF1A73E8, 0xFFDFE3EA));
 

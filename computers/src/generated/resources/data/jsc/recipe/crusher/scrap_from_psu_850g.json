@@ -1,0 +1,44 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:crusher",
+  "byproducts": [
+    {
+      "chance": 0.5,
+      "item": {
+        "count": 4,
+        "id": "jscore:aluminium_nugget"
+      }
+    },
+    {
+      "chance": 0.25,
+      "item": {
+        "count": 2,
+        "id": "jscore:tin_nugget"
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "type": "jsc:failed_supply",
+      "count": 1,
+      "item": "jsc:psu_850g"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jscore:iron_dust"
+    },
+    {
+      "count": 5,
+      "id": "jscore:copper_nugget"
+    }
+  ],
+  "ticks": 160
+}

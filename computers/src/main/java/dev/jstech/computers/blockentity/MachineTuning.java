@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.benchmark.StressTest;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.LiquidNitrogen;
 import dev.jstech.computers.hardware.Overclock;
@@ -121,6 +122,26 @@ final class MachineTuning {
             }
         }
         return Overclock.Verdict.HOLDS;
+    }
+
+    /**
+     * How far under the fastest clock the processors {@code cpus} hold at {@code celsius} the settings are, in
+     * hundredths, below 0 past it; {@link StressTest#HOLDS_EASILY} for the settings they were sold with.
+     */
+    int room(final List<ItemStack> cpus, final double celsius) {
+        int least = StressTest.HOLDS_EASILY;
+        if (this.set.stock()) {
+            return least;
+        }
+        for (final ItemStack stack : cpus) {
+            final CpuSpec cpu = HardwareRegistry.cpu(stack);
+            if (cpu != null) {
+                final String id = id(stack);
+                final Overclock its = this.set.within(OverclockTraits.unlocked(id, cpu));
+                least = Math.min(least, its.holds(cpu.era(), OverclockTraits.cheapest(id), celsius) - its.clock());
+            }
+        }
+        return least;
     }
 
     /** Back to the processors' own settings, which the next self-test says. */

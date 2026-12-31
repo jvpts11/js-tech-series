@@ -11,6 +11,7 @@ import dev.jstech.computers.backup.TapeContents;
 import dev.jstech.computers.backup.TapeFormat;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.mirror.MirrorConsoleTexts;
 import dev.jstech.computers.mirror.MirrorRepositories;
 import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -76,16 +77,27 @@ public final class TapeItem extends Item {
         }
     }
 
+    /**
+     * {@code tape} with a whole mirror on it, as a datacenter kept its own: the repository named {@code mark}, or
+     * every one there is for {@link MirrorRepositories#EVERYTHING}.
+     */
+    public static ItemStack withMirror(final ItemStack tape, final String mark) {
+        tape.set(ComputingComponents.MIRROR_TAPE.get(), mark);
+        return tape;
+    }
+
     @Override
     public void appendHoverText(final ItemStack stack, final TooltipContext context, final List<Component> tooltip,
                                 final TooltipFlag flag) {
         final TapeContents contents = contents(stack);
-        final String mirror = stack.get(ComputingComponents.MIRROR_TAPE.get());
-        final MirrorRepository repository = mirror == null ? null : MirrorRepositories.byId(mirror).orElse(null);
-        if (repository != null) {
+        final String mark = stack.get(ComputingComponents.MIRROR_TAPE.get());
+        final List<MirrorRepository> repositories = MirrorRepositories.onTape(mark);
+        if (!repositories.isEmpty()) {
             // A tape a datacenter kept its mirror on: what it holds and what restores it.
-            tooltip.add(GameText.component(COMPLETE_MIRROR.with(repository.name())).withStyle(ChatFormatting.WHITE));
-            tooltip.add(GameText.component(BACKUP_TAPE.with(MirrorRepositories.catalogue(repository).size()))
+            tooltip.add(GameText.component(COMPLETE_MIRROR.with(MirrorRepositories.EVERYTHING.equals(mark)
+                    ? MirrorConsoleTexts.EVERYTHING.text() : repositories.getFirst().name()))
+                    .withStyle(ChatFormatting.WHITE));
+            tooltip.add(GameText.component(BACKUP_TAPE.with(MirrorRepositories.packagesOf(repositories)))
                     .withStyle(ChatFormatting.GRAY));
             tooltip.add(GameText.component(RESTORE_HINT.text()).withStyle(ChatFormatting.GRAY));
             HardwareTooltip.appendEra(tooltip, format.era());

@@ -23,7 +23,7 @@ id: jsc:command/quince/keg
 
 ## Se algo der errado
 
-> [!PROBLEM] comando não encontrado: keg
+> [!PROBLEM] zsh: command not found: keg
 > O computador é mais antigo que a era Standard. Instale o programa pela mídia dele ([](jsc:programs)).
 
 > [!PROBLEM] não foi possível resolver mirror://

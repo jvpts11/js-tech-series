@@ -20,17 +20,17 @@ class SourcesListsTest {
     void read_findsEachSourceInEverySystemsOwnForm() {
         final List<SourcesLists.Source> sources = SourcesLists.read("""
                 # the network's mirror first
-                deb http://mirror.oresnetwork.com/debian bookworm main
+                deb http://mirror.ironnetwork.com/debian bookworm main
                 Server = http://mirror.lighthouse.fed/arch/$repo/os/$arch
                 mirror: { url: "pkg+http://board/freebsd/${ABI}/quarterly", enabled: yes }
-                midsoft http://mirror.oresnetwork.com/midsoft
+                midsoft http://mirror.ironnetwork.com/midsoft
                 http://plain
                 """);
         assertEquals(5, sources.size());
-        assertEquals(new SourcesLists.Source("mirror.oresnetwork.com", "debian"), sources.get(0));
+        assertEquals(new SourcesLists.Source("mirror.ironnetwork.com", "debian"), sources.get(0));
         assertEquals(new SourcesLists.Source("mirror.lighthouse.fed", "arch"), sources.get(1));
         assertEquals(new SourcesLists.Source("board", "freebsd"), sources.get(2));
-        assertEquals(new SourcesLists.Source("mirror.oresnetwork.com", "midsoft"), sources.get(3));
+        assertEquals(new SourcesLists.Source("mirror.ironnetwork.com", "midsoft"), sources.get(3));
         assertEquals(new SourcesLists.Source("plain", ""), sources.get(4));
     }
 

@@ -12,7 +12,7 @@ A Tallas HX1 é uma placa PCI Express da era Exa com um modelo gravado no própr
 
 ## Fundindo um modelo
 
-Fundir um modelo na placa é trabalho da litografia, o programa que grava as máscaras com que os chips são feitos ([](jsc:mask_writing)). Você precisa de um modelo treinado, de uma Estação de Litografia Exa ligada ao computador, e de uma Máscara Virgem dentro dela. A aba Modelos do programa de litografia lista os arquivos de modelo da rede e diz se cada um serve para um die Tallas (cabe, grande demais, com mais de 9 B, ou sem treino) e de que tamanho seriam o die e o conjunto de máscaras. Aí Gravar conjunto de máscaras grava os pesos do modelo treinado na Máscara Virgem, como as máscaras do die. A máscara carrega o modelo, e o die feito com ela e a placa em que esse die vai também carregam. Quem monta a placa com esse die é a bancada Exa ([](jsc:electronics_workbench)). Encaixe a placa num slot PCI Express, e a página Este PC do Neural Manager mostra ela com o modelo.
+Fundir um modelo na placa é trabalho da litografia, o programa que grava as máscaras com que os chips são feitos ([](jsc:mask_writing)). Você precisa de um modelo treinado, de uma Estação de Litografia Exa ligada ao computador, e de uma Máscara Virgem dentro dela. A aba Modelos do programa de litografia lista os arquivos de modelo da rede e diz se cada um serve para um die Tallas (cabe, grande demais, com mais de 9 B, ou sem treino) e de que tamanho seriam o die e o conjunto de máscaras. Aí Gravar conjunto de máscaras grava os pesos do modelo treinado na Máscara Virgem, como as máscaras do die. A máscara carrega o modelo, e o die feito com ela e a placa em que esse die vai também carregam. Quem monta a placa com esse die é a bancada Exa ([](jsc:electronics_workbench)). Encaixe a placa num slot PCI Express, e a página Este PC do Neural Manager mostra ela com o modelo. O computador também precisa de um serviço de inferência, como o vServe, ou de um framework de IA instalado, porque é ele que serve o modelo da placa para a rede ([](jsc:ai_frameworks)).
 
 ## Um modelo achado no mundo
 
@@ -25,5 +25,8 @@ De vez em quando aparece um pen drive com um modelo já treinado, num laboratór
 
 > [!PROBLEM] A aba Modelos diz que um modelo está sem treino.
 > Treine ele antes: só um modelo treinado pode ser fundido ([](jsc:neural_manager)).
+
+> [!PROBLEM] O INFER diz que o computador não tem nada para servir o modelo da placa.
+> Instale nele um serviço de inferência ou um framework de IA. O INFER continua sozinho.
 
 > [!SEE] jsc:neural_manager, jsc:mask_writing

@@ -9,8 +9,11 @@ package dev.jstech.computers.integration;
 
 import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.chain.ChipItem;
+import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.os.OsDisks;
+import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MediaItem;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,9 +26,12 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The items of the mod that come in several versions, each of which a recipe viewer lists apart, and what tells one
- * from another: a chip's class, what an installer installs and which of its disks it is, the system already on a disk.
+ * from another: a chip's class, what an installer installs and which of its disks it is, the system already on a disk,
+ * the mirror a tape holds.
  */
 public final class ItemVariants {
+
+    private static final String BY_HAND = " by_hand";
 
     private ItemVariants() {
     }
@@ -50,6 +56,9 @@ public final class ItemVariants {
         if (item instanceof MediaItem) {
             return new Variants(item, ItemVariants::installerDisk, ItemVariants::installer);
         }
+        if (item instanceof TapeItem) {
+            return new Variants(item, ItemVariants::mirror, stack -> null);
+        }
         return HardwareRegistry.disk(item) == null ? null : new Variants(item, ItemVariants::system, stack -> null);
     }
 
@@ -65,12 +74,18 @@ public final class ItemVariants {
 
     private static @Nullable String installerDisk(final ItemStack stack) {
         final String installer = installer(stack);
-        return installer == null ? null : installer + " " + MediaItem.part(stack);
+        // NixOS comes on two discs of one: the one that installs it, and the one it is installed from by hand.
+        return installer == null ? null : installer + " " + MediaItem.part(stack) + (LiveMedium.byHand(stack)
+                ? BY_HAND : "");
     }
 
     private static @Nullable String system(final ItemStack stack) {
         final ResourceLocation system = OsDisks.systemOn(stack);
         return system == null ? null : system.toString();
+    }
+
+    private static @Nullable String mirror(final ItemStack stack) {
+        return stack.get(ComputingComponents.MIRROR_TAPE.get());
     }
 
     /**

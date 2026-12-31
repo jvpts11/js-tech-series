@@ -1,0 +1,52 @@
+@page "/"
+@using MirrorFrontPage
+<title>Mirror</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="head"><div class="words"><h1>The network's Mirror</h1><p>Every package the network has, in one
+place.</p></div>
+<div class="count"><b>@Mirror.All()</b>packages</div>
+<div class="count"><b>@Mirror.Folders().Count</b>repositories</div></div>
+<div class="main">
+<div class="cards">
+@foreach (string folder in Mirror.Folders()) {
+<div class="card"><div class="top"><div class="mark" style="background: @Colour(folder)">@Letter(folder)</div>
+<div>@Name(folder)<br><span class="path">/@Path(folder)</span></div></div>
+<div class="track"><div style="width: @Mirror.Share(folder)%"></div></div>
+<div class="note">@Held(folder)</div></div>
+}
+</div>
+@if (Mirror.Folders().Count == 0) {<p>This mirror holds nothing yet.</p>}
+<h2>Add it to your computer</h2>
+<div class="tabs">
+<a href="/" class='@Here("")'>Debian, Mint</a>
+<a href="/?for=arch" class='@Here("arch")'>Arch</a>
+<a href="/?for=gentoo" class='@Here("gentoo")'>Gentoo</a>
+<a href="/?for=frames" class='@Here("frames")'>Frames</a></div>
+<div class="line">@Line()</div>
+<h2>On the shelves</h2>
+<table>
+@foreach (string line in Mirror.Shelf(12)) {
+<tr><td><a href="/">@line.Split('|').Get(0)</a></td><td class="dim" align="right">@Path(line.Split('|').Get(1))</td></tr>
+}
+</table>
+</div>
+@code {
+    string Here(string page) { return Param("for") == page ? "here" : ""; }
+    string Line() {
+        string asked = Param("for");
+        if (asked == "arch") { return "sudo pacman -Sy"; }
+        if (asked == "gentoo") { return "emerge --sync"; }
+        if (asked == "frames") { return "Update and Security, Check for updates"; }
+        return "sudo apt update";
+    }
+    string Name(string folder) { return folder.Substring(folder.IndexOf(Mirror.Sep()) + 1); }
+    string Path(string folder) { return folder.Replace(Mirror.Sep(), "/"); }
+    string Held(string folder) { return Mirror.Count(folder) == 1 ? "1 package" : Mirror.Count(folder) + " packages"; }
+    string Letter(string folder) { return Name(folder).Substring(0, 1).ToUpper(); }
+    string Colour(string folder) {
+        string colours = "#d0104a #6aa84a #0078d7 #7a3aa0 #e08a1a #1a8a8a";
+        int sum = 0;
+        for (int i = 0; i < folder.Length; i++) { sum += "abcdefghijklmnopqrstuvwxyz".IndexOf(folder.Substring(i, 1)) + 1; }
+        return colours.Split(' ').Get(sum % 6);
+    }
+}

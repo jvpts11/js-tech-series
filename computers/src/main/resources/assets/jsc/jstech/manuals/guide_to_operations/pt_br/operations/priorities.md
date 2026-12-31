@@ -33,7 +33,7 @@ O envelhecimento não mexe no nível que você escolheu. A cada tick, o Mainfram
 
 ## Mudando a prioridade
 
-1. Abra a aba Processos do Gerenciador de Rede e clique na linha da Operação.
+1. Abra a página Operations do Gerenciador de Rede e clique na linha da Operação.
 2. Clique em > para subir um nível, ou em < para descer.
 
 Isso é no Mainframe, que é onde o Gerenciador de Rede roda. Em qualquer outro computador, digite iql SET PRIORITY HIGH FOR OPERATION e o começo do id dela ([](jsc:operation_life)).

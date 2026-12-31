@@ -141,6 +141,15 @@ public final class ProphetConsoleApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        // The tab goes first: picking one starts its list from the top.
+        fields.component("tab", this.tabs)
+                .text("item", () -> this.selected, told -> this.selected = told)
+                .number("scroll", () -> this.listScroll, told -> this.listScroll = Math.max(0, told))
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }
@@ -158,7 +167,8 @@ public final class ProphetConsoleApp implements IDesktopApp {
                               final int h, final int mouseX, final int mouseY, final float partialTick) {
         width = w;
         height = h;
-        if (!askedOnce) {
+        // On a monitor's face it asks nothing: its machine answers whoever is at its screen.
+        if (!askedOnce && !OffscreenDesktop.drawingFace()) {
             askedOnce = true;
             refresh();
         }

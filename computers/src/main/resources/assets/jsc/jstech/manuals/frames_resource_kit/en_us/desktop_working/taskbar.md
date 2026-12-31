@@ -32,6 +32,10 @@ Table: A click on a program's button
 | Its one window, behind others | The window comes to the front. |
 | Several windows | A popup lists the windows of that program, so you can pick one. |
 
+On Frames 7, 10, 11 and 12 the popup shows a small live picture of each window with its title over it, and it also comes up when you rest the pointer on the button. Point at a picture, and a cross in its corner closes that window. On Frames 95 and XP the popup is a list of titles, with "Close all" at its foot.
+
+Frames 7, 10 and 11 draw the edge of a second button behind that of a program with several windows. Frames 12 splits the mark under the icon in two.
+
 ## The menu of an open program
 
 Click a program's button with the right button to open its menu. The items you see depend on its windows.
@@ -81,9 +85,10 @@ Table: The status area
 | The memory | "RAM and swap", with the memory in use and the total, in megabytes (MB). |
 | The clock | The time: 24-hour by default, or 12-hour if you choose it on Personalize. |
 | The sound | A speaker, crossed out while the sound is muted. |
+| The battery | On a notebook: how full its battery is. |
 | The day | On Frames 7 and Frames 10: the current in-game day, under the time, marked "Day". |
 
-Click the speaker to open the volume control, or turn the mouse wheel over it to make the sound louder or softer. On a computer with a wireless card, a click on the network icon lists the Wi-Fi networks in reach ([](jsc:wireless)). A program can put an icon of its own here too.
+Click the speaker to open the volume control, or turn the mouse wheel over it to make the sound louder or softer. On a computer with a wireless card, a click on the network icon lists the Wi-Fi networks in reach ([](jsc:wireless)). On a notebook, a click on the battery shows how long it lasts and the power mode ([](jsc:notebooks)). A program can put an icon of its own here too.
 
 ## The Task Manager
 

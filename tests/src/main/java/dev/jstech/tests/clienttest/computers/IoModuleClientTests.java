@@ -60,7 +60,7 @@ public final class IoModuleClientTests {
                     final IoModuleBlockEntity module = raise(ctx, level, MainframeStyle.STANDARD);
                     module.insert(1, new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
                     module.insert(IDriveFront.portSlot(1), new ItemStack(ComputingModule.USB_FLASH_DRIVE.get()));
-                    module.insert(IDriveFront.portSlot(3), new ItemStack(ComputingModule.USB_FLASH_DRIVE.get()));
+                    module.insert(IDriveFront.portSlot(3), new ItemStack(ComputingModule.VAULTIS_COLDKEY.get()));
                 })
                 .thenTeleport(SETTLE, MODULE.south(2), Direction.NORTH)
                 .then(SETTLE, () -> ctx.lookAtFront(TOP, (eject.left() + eject.right()) / 2.0,
@@ -70,7 +70,7 @@ public final class IoModuleClientTests {
                 .thenScreenshot(SETTLE, "hot-swap-bay-with-its-disk")
                 // The first port, free, on the part of its socket in the upper block.
                 .then(0, () -> ctx.lookAtFront(TOP, layout.ports().get(0).middleX(), layout.ports().get(0).top() + 1))
-                .thenScreenshot(SETTLE, "usb-port-beside-two-sticks")
+                .thenScreenshot(SETTLE, "usb-port-beside-a-stick-and-a-coldkey")
                 .then(0, () -> ctx.lookAtFront(MODULE, layout.peripheral().middleX(),
                         layout.peripheral().middleY() - EjectButton.FRONT))
                 .thenScreenshot(SETTLE, "peripheral-port");

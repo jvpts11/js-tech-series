@@ -120,6 +120,12 @@ public record InstallerActionPayload(IHostAddress hostPos, IHostAddress monitorP
     /** ChromoOS Flex's Try it first: the system run from its medium, with nothing written to any disk. */
     public static final int ACTION_TRY_FIRST = 27;
 
+    /**
+     * Puts the folder of the system the text names on the partition starting at the amount, on the disk the system goes
+     * on; with no name, puts every folder back where the system is.
+     */
+    public static final int ACTION_MOUNT = 28;
+
     public static final CustomPacketPayload.Type<InstallerActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "installer_action"));
 
@@ -198,6 +204,13 @@ public record InstallerActionPayload(IHostAddress hostPos, IHostAddress monitorP
                                                      final String fileSystem) {
         return new InstallerActionPayload(hostPos, monitorPos, ACTION_FORMAT_AS, 0,
                 TextBounds.clip(fileSystem, InstallerFlow.MOST_NAME_LETTERS), 0L);
+    }
+
+    /** A folder of the system on the partition starting at {@code startMb}; an empty one for none on their own. */
+    public static InstallerActionPayload mounted(final IHostAddress hostPos, final IHostAddress monitorPos,
+                                                 final String folder, final long startMb) {
+        return new InstallerActionPayload(hostPos, monitorPos, ACTION_MOUNT, 0,
+                TextBounds.clip(folder, InstallerFlow.MOST_NAME_LETTERS), startMb);
     }
 
     /** The name typed for the computer, trimmed to what a name may be before it is ever sent. */

@@ -45,6 +45,26 @@ Na área de trabalho do Frames, dá para fazer isso sem digitar nada: abra Este 
 
 Depois de instalar, pode tirar a mídia e usar em outro computador. Ela não se gasta.
 
+### Programas que vêm em partes
+
+Alguns programas abrem um instalador próprio, que pergunta o que você quer. O Midsoft IQL Server é um motor, e com ele vêm um estúdio, um banco de exemplo e mais coisas; já o Virtual Studio pergunta que tipos de projeto você faz. Marque as partes que quiser. O instalador diz quanto elas ocupam do disco e quanto sobra.
+
+Mudou de ideia? Rode o instalador de novo pelo disco. Ele mostra o que está instalado, e você acrescenta o que tinha deixado de fora ou tira alguma parte.
+
+Num prompt do Frames, uma palavra depois do nome do instalador já faz a escolha por você, como mostra a {{table}}.
+
+Table: O que um instalador aceita no prompt
+
+| Digite | O que faz |
+| --- | --- |
+| `setup /S` | Instala as partes de costume e não pergunta nada. |
+| `setup /S /ALL` | Instala todas as partes. |
+| `setup /ADD:<parte>` | Acrescenta uma parte a um programa já instalado. |
+| `setup /REMOVE:<parte>` | Tira uma parte. |
+| `setup /?` | Lista as partes pelo nome. |
+
+Num Quince, você arrasta o programa para Aplicativos, e não há nada para escolher.
+
 ## Instalando pelo Mirror
 
 Pelo Mirror você instala só com o nome, mas o computador precisa estar numa rede que tenha um. O Mirror é o serviço de pacotes da rede: um Mirror Server rodando num dos computadores dela, cheio do que vocês foram achando pelo mundo ([](jsc:mirror)). Cada computador baixa dele com o seu gerenciador de pacotes.
@@ -137,8 +157,8 @@ Table: Os comandos das atualizações
 > [!PROBLEM] A instalação diz que o programa só instala em um tipo de computador, como o Mainframe.
 > Instale no tipo de computador que a mensagem diz.
 
-> [!PROBLEM] A instalação diz requisitos não atendidos (hardware ou espaço livre em disco).
-> Falta um processador ou uma placa de vídeo que o programa pede, ou falta espaço no disco. Resolva o que falta e instale de novo.
+> [!PROBLEM] A instalação diz que não há espaço no disco, que o processador é lento demais ou que falta memória de vídeo.
+> A mensagem mostra o que o computador tem e o que o programa precisa, como em "não há espaço livre no disco: 0 MB de 8 MB". Resolva o que falta e instale de novo.
 
 > [!PROBLEM] A instalação diz que não foi possível resolver mirror://.
 > O computador não está numa rede com um Mirror. Ligue ele a uma ([](jsc:mirror)).

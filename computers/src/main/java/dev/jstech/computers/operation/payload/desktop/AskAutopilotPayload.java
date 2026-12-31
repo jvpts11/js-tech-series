@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.PayloadCodecs;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -25,8 +26,8 @@ import net.minecraft.resources.ResourceLocation;
 public record AskAutopilotPayload(IHostAddress hostPos, String request, boolean confirmed)
         implements CustomPacketPayload {
 
-    /** The longest request the box takes. */
-    public static final int MOST_REQUEST = 200;
+    /** The longest request the box takes: a question with the longest place of a file in it. */
+    public static final int MOST_REQUEST = PayloadCodecs.MOST_PATH + 20;
 
     public static final CustomPacketPayload.Type<AskAutopilotPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "ask_autopilot"));

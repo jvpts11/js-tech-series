@@ -28,7 +28,7 @@ final class SoundfoundryStandardSkin {
 
     /** The skin's colours, {@code jsc:app/soundfoundry_standard}. */
     static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/soundfoundry_standard",
-            new Colours(0xFF141215, 0xFF0B0A0C, 0xFF0B0A0C, 0xFF0E0D10, 0xFF2A2630, 0xFF000000,
+            new Colours(0xFF141215, 0xFF0B0A0C, 0xFF0B0A0C, 0xFF0E0D10, 0xFF2A2630,
                     0xFFFF8A2A, 0xFFF4EFE8, 0xFFA39A8E, 0xFF5F574E, 0xFFC9C0B2,
                     0xFF18161A, 0xFF4ADE80, 0xFF6B6470, 0xFF2A2630, 0xFF221E24, 0xFF221A14,
                     0xFF3A3540, 0xFF221C1E, 0xFF1C181E, 0xFF4A4550,
@@ -88,7 +88,7 @@ final class SoundfoundryStandardSkin {
 
     /** Voidsoft's anvil, fourteen pixels across at one to one, drawn at a half or three quarters of that. */
     static void anvil(final GuiGraphics g, final int x, final int y, final float scale, final int colour) {
-        final int cut = c().titleBar();
+        final int cut = c().cut();
         part(g, x, y, scale, 0, 2, 14, 3, colour);
         part(g, x, y, scale, 13, 3, 3, 1, colour);
         part(g, x, y, scale, 4, 5, 6, 3, colour);
@@ -226,9 +226,8 @@ final class SoundfoundryStandardSkin {
      * @param base     the page
      * @param side     the sidebar
      * @param foot     the bar along the foot
-     * @param titleBar the bar along the top
+     * @param cut      the notch in the anvil's face
      * @param line     the rules between parts
-     * @param frame    the edge round the window
      * @param orange   Voidsoft's molten orange: what is on, playing or on the disk
      * @param ink      the text
      * @param inkDim   the second line of a row, and what is off
@@ -248,7 +247,7 @@ final class SoundfoundryStandardSkin {
      * @param glowAlbum the glow at the top of an album's page
      * @param knob     the dark mark on a light button
      */
-    record Colours(int base, int side, int foot, int titleBar, int line, int frame,
+    record Colours(int base, int side, int foot, int cut, int line,
                    int orange, int ink, int inkDim, int inkOff, int anvil,
                    int box, int online, int offline, int swatch, int buttonOff, int banner,
                    int track, int playing, int picked, int arrowOff,

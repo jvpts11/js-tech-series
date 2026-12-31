@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.HeldItems;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkIndex;
+import dev.jstech.computers.operation.NetworkPulse;
 import dev.jstech.computers.operation.NetworkSelectOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.IPersistentOperation;
@@ -77,7 +78,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         tag.putUUID(ID_KEY, operationId);
         final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
         StorageKey.CODEC.encodeStart(ops, resultKey).result().ifPresent(t -> tag.put("Result", t));
-        tag.putLong("Requested", requested);
+        // What went to whoever it is made for is theirs already: planned again, it makes only the rest.
+        tag.putLong("Requested", requested - handedOver);
         tag.putString("Label", requesterLabel);
         tag.putByte(PRIORITY_KEY, (byte) priority.id());
         tag.putBoolean(PAUSED_KEY, paused);
@@ -416,9 +418,18 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     private BranchRuns branches;
     /* Whether its own part is done and only its branches are still to come. */
     private boolean onlyBranchesLeft;
+    /* What its network counts its traffic in, asked of the Mainframe as the first step is made. */
+    @Nullable
+    private NetworkPulse pulse;
     /* Where what it makes goes rather than its network's storage: a federated network's order it was made for. */
     @Nullable
     private IDataSink resultTo;
+    /*
+     * Whether what it makes goes there as it is made, which a craft that uses some of it on the way cannot do; and how
+     * much of it went there before the end.
+     */
+    private boolean handsOverAsMade;
+    private long handedOver;
     /*
      * The crafts it had its network make, into its pool, of raw things gone from stock since it was planned, and the
      * things it asked for, each once.
@@ -562,6 +573,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         // What it takes from the stores are its ingredients and what it puts in its products, with their share.
         SyntheticFlow.crafting(synthetic, () -> {
             tickCraft(throughputBudget);
+            handOverWhatIsMade();
             return null;
         });
     }
@@ -594,6 +606,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             final CraftPlanner.Step step = plan.steps().get(run.step);
             final long made = step.runsMade(run.runs, run.op.produced(), run.op.requested());
             runsDone[run.step] = Math.min(step.runs(), runsDone[run.step] + made);
+            counted(step.madeBy(made));
             // A step shared among machines ends when its last share does.
             if (machineRuns.stream().noneMatch(other -> other != run && other.step == run.step
                     && !other.op.isDone())) {
@@ -969,6 +982,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             stepStarted[index] = level.getGameTime();
         }
         runsDone[index] += made;
+        counted(step.madeBy(made));
+        MachineTimes.benched(level.getServer(), network, step.pattern(), made, level.getGameTime());
         if (runsDone[index] >= step.runs()) {
             stepFinished[index] = level.getGameTime();
         }
@@ -1269,6 +1284,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             }
         }
         index.unlock(operationId);
+        // Settled, it spends no hold kept for it any more.
+        index.handLocks().forget(operationId);
         if (branches != null) {
             branches.cancel();
         }
@@ -1279,15 +1296,16 @@ public final class NetworkCraftOperation implements IPersistentOperation {
          * this craft's pool (like a bench step), so both the result and any leftover intermediates sit in the
          * pool here and go back to the network from there, so nothing is ever wasted.
          */
-        deliveredResult = Math.min(pool.getOrDefault(resultKey, 0L), requested);
-        if (deliveredResult > 0) {
-            pool.merge(resultKey, -deliveredResult, Long::sum);
+        final long last = Math.min(pool.getOrDefault(resultKey, 0L), requested - handedOver);
+        if (last > 0) {
+            pool.merge(resultKey, -last, Long::sum);
             // Made for another network's order, it goes to that order; what it cannot take is stored here.
-            final long handed = resultTo == null ? 0L : resultTo.insert(resultKey, deliveredResult, false);
-            if (deliveredResult > handed) {
-                writeBack(resultKey, deliveredResult - handed);
+            final long handed = resultTo == null ? 0L : resultTo.insert(resultKey, last, false);
+            if (last > handed) {
+                writeBack(resultKey, last - handed);
             }
         }
+        deliveredResult = handedOver + Math.max(0L, last);
         for (final Map.Entry<StorageKey, Long> leftover : new LinkedHashMap<>(pool).entrySet()) {
             if (leftover.getValue() > 0) {
                 writeBack(leftover.getKey(), leftover.getValue());
@@ -1336,6 +1354,33 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         for (final Consumer<NetworkCraftOperation> observer : List.copyOf(observers)) {
             observer.accept(this);
         }
+    }
+
+    /*
+     * Hands what it has made so far to the order it is made for, so the part comes over the line as it is made and
+     * the order's row counts it on the way, rather than nothing until the end and then all of it at once.
+     */
+    private void handOverWhatIsMade() {
+        if (done || resultTo == null || !handsOverAsMade) {
+            return;
+        }
+        final long made = Math.min(pool.getOrDefault(resultKey, 0L), requested - handedOver);
+        final long taken = made <= 0L ? 0L : resultTo.insert(resultKey, made, false);
+        if (taken > 0L) {
+            pool.merge(resultKey, -taken, Long::sum);
+            handedOver += taken;
+        }
+    }
+
+    /* Whether a step of its plan takes the very thing it makes, which then has to stay in its pool until the end. */
+    private boolean usesItsOwnResult() {
+        for (final CraftPlanner.Step step : plan.steps()) {
+            if (step.pattern() != null && step.pattern().ingredientTotals().containsKey(resultKey)
+                    || step.machine() != null && step.machine().ingredientTotals().containsKey(resultKey)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* Whether any other craft work of its network is moving now, which may yet free what it waits for. */
@@ -1645,7 +1690,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
      * rest of what it needs once all of them are here, and fails when some of them cannot come.
      */
     public void supplyFrom(final MainframeBlockEntity home, final List<FederatedSupply.Import> imports) {
-        this.supply = new FederatedSupply.Run(home, imports, intoPool());
+        this.supply = new FederatedSupply.Run(home, imports, intoPool(), FederatedSupply.partOf(operationId));
     }
 
     /**
@@ -1654,7 +1699,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
      * of them cannot make after all is made here ({@link BranchRuns}). It ends once all of them are here too.
      */
     void shareOut(final MainframeBlockEntity home, final List<FederatedSupply.Import> shared) {
-        this.branches = new BranchRuns(home, shared, intoPool(), requesterLabel);
+        this.branches = new BranchRuns(home, shared, intoPool(), requesterLabel,
+                FederatedSupply.partOf(operationId));
     }
 
     /** Whether branches of it are, or were, made on federated networks: then {@link #plan} is only the rest of it. */
@@ -1668,6 +1714,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             return false;
         }
         this.resultTo = to;
+        this.handsOverAsMade = !usesItsOwnResult();
         return true;
     }
 
@@ -1679,6 +1726,15 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             }
         }
         return false;
+    }
+
+    /* Counts what a step made in the network's traffic, asking the Mainframe for its count the first time. */
+    private void counted(final long made) {
+        if (pulse == null) {
+            final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+            pulse = mainframe == null ? new NetworkPulse() : mainframe.pulse();
+        }
+        pulse.passed(NetworkPulse.Flow.CRAFTING, made);
     }
 
     private long producedSoFar() {

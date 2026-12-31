@@ -40,7 +40,7 @@ public final class Domains {
     public static final int MOST_DOMAINS = 16;
 
     private static final TextKey BAD_DOMAIN = TextKey.of("jsc.dns.bad_domain",
-            "%s is not a domain: labels of letters, digits and hyphens, with an ending, as oresnetwork.com");
+            "%s is not a domain: labels of letters, digits and hyphens, with an ending, as iron-works.com");
     /* The ending a network's own name takes as its domain. */
     private static final String COM = ".com";
     private static final TextKey HELD = TextKey.of("jsc.dns.held", "this network already holds %s");

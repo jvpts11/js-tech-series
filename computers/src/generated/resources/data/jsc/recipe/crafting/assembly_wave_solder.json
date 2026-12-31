@@ -9,7 +9,7 @@
       "item": "jscore:electric_motor"
     },
     "T": {
-      "item": "jscore:tin_ingot"
+      "tag": "c:ingots/tin"
     }
   },
   "pattern": [

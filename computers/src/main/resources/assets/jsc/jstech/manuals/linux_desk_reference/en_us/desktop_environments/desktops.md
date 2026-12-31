@@ -52,4 +52,4 @@ A computer can have more than one desktop. Then a greeter comes up at each start
 > [!PROBLEM] The computer is a Vintage one, and the screen shows only the terminal.
 > Every desktop on this page needs Legacy hardware or later, and Cinnamon needs Standard. Use a newer computer.
 
-> [!SEE] jsc:install_a_desktop, jsc:desktop_program_names, jsc:the_systems, jsc:cde
+> [!SEE] jsc:install_a_desktop, jsc:desktop_keys, jsc:desktop_program_names, jsc:the_systems, jsc:cde

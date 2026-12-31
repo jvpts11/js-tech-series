@@ -16,12 +16,12 @@ import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.SpokenWindow;
 import dev.jstech.computers.ai.StockSeries;
 import dev.jstech.computers.ai.TrainWork;
+import dev.jstech.computers.ai.WeightReading;
 import dev.jstech.computers.ai.WeightWriting;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.engine.nextgre.NextgreExtensions;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
-import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -84,7 +84,10 @@ public final class NeuralWork {
             }
             TokenLeases.tick(event.getServer());
         });
-        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> TokenLeases.clear());
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
+            TokenLeases.clear();
+            MachineWork.clear();
+        });
     }
 
     /**
@@ -108,6 +111,11 @@ public final class NeuralWork {
             servers = Set.of(server.get().node());
         }
         final Set<NodeUuid> allowed = servers;
+        // Said now, to whoever asked, rather than in the log of an Operation that found nothing to read.
+        if ((allowed == null ? NetworkStorage.of(level, network) : NetworkStorage.ofServers(level, allowed))
+                .count(key) <= 0L) {
+            return Outcome.refused(NeuralTexts.NOTHING_TO_SAMPLE.with(shownName(key)));
+        }
         final SampleOperation operation = mainframe.submitNeural((lvl, net) ->
                 SampleOperation.items(lvl, net, key, demand, allowed, from, via, path, label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
@@ -119,24 +127,36 @@ public final class NeuralWork {
     public static Outcome sampleStock(final MainframeBlockEntity mainframe, final StorageKey key, final NodeUuid via,
                                       final String into, final String label) {
         final String path = NeuralFiles.ofKind(into, DatasetFile.EXTENSION);
+        final ServerLevel level = levelOf(mainframe);
+        final NetworkUuid network = mainframe.networkUuid();
+        if (level == null || network == null) {
+            return Outcome.refused(NeuralTexts.NO_MACHINE.text());
+        }
+        // An item the network never held has no stock to learn: a history of nothing would teach a model nothing.
+        if (NetworkStorage.of(level, network).count(key) <= 0L && changes(mainframe, key).isEmpty()) {
+            return Outcome.refused(NeuralTexts.NOTHING_TO_SAMPLE.with(shownName(key)));
+        }
         final SampleOperation operation = mainframe.submitNeural((lvl, net) -> SampleOperation.stock(lvl, net, key,
                 () -> NetworkStorage.of(lvl, net).count(key), () -> changes(mainframe, key), via, path, label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
-                : Outcome.started(NeuralTexts.SAMPLE_QUEUED.with(SampleOperation.STOCK_DAYS, shownName(key), path,
-                        shortId(operation)), operation);
+                : Outcome.started(NeuralTexts.SAMPLE_STOCK_QUEUED.with(SampleOperation.STOCK_DAYS, shownName(key),
+                        path, shortId(operation)), operation);
     }
 
     /** SAMPLE PLANS OF {@code database}: the plans its engine timed, which a model learns to cost. */
     public static Outcome samplePlans(final MainframeBlockEntity mainframe, final String database,
                                       final long timedPlans, final NodeUuid via, final String into,
                                       final String label) {
+        if (timedPlans <= 0L) {
+            return Outcome.refused(NeuralTexts.NO_TRAINING_DATA.with(database));
+        }
         final String path = NeuralFiles.ofKind(into, DatasetFile.EXTENSION);
         final StorageKey key = StorageKey.of(Items.MAP);
         final SampleOperation operation = mainframe.submitNeural((lvl, net) ->
                 SampleOperation.plans(lvl, net, key, database, () -> timedPlans, via, path, label));
         return operation == null ? Outcome.refused(NeuralTexts.NO_MACHINE.text())
-                : Outcome.started(NeuralTexts.SAMPLE_QUEUED.with(timedPlans, database, path, shortId(operation)),
-                        operation);
+                : Outcome.started(NeuralTexts.SAMPLE_PLANS_QUEUED.with(timedPlans, database, path,
+                        shortId(operation)), operation);
     }
 
     /**
@@ -150,70 +170,25 @@ public final class NeuralWork {
         if (level == null || network == null) {
             return Outcome.refused(NeuralTexts.NO_MACHINE.text());
         }
-        final Optional<NeuralState.ModelEntry> model = findModel(level, network, modelName);
-        if (model.isEmpty()) {
-            return Outcome.refused(NeuralTexts.NO_SUCH_MODEL.with(modelName));
-        }
-        if (!model.get().model().made()) {
-            return Outcome.refused(NeuralTexts.NOT_MADE.with(modelName, model.get().model().writtenPermille() / 10));
-        }
-        if (model.get().model().speaks()) {
-            return Outcome.refused(NeuralTexts.COMES_TRAINED.with(modelName));
-        }
-        final Optional<NeuralState.DatasetEntry> dataset = readDataset(level, network, via, datasetPath);
-        if (dataset.isEmpty()) {
-            return Outcome.refused(NeuralTexts.NO_SUCH_DATASET.with(datasetPath));
-        }
-        final Architecture architecture = model.get().model().architecture();
-        final DatasetFile data = dataset.get().dataset();
-        final long tokensPerItem;
-        if (data.kind() == DatasetFile.Kind.ITEMS) {
-            if (!architecture.generates()) {
-                return Outcome.refused(NeuralTexts.NOT_A_GENERATOR.with(modelName, verbOf(architecture)));
-            }
-            tokensPerItem = AiSettings.list().tokens(data.item());
-            if (tokensPerItem <= 0L) {
-                return Outcome.refused(NeuralTexts.NOT_ON_LIST.with(data.item()));
-            }
-            if (!ContextWindow.fits(tokensPerItem, model.get().model().window())) {
-                return Outcome.refused(NeuralTexts.WINDOW_TOO_SMALL.with(data.item(), tokensPerItem, modelName,
-                        model.get().model().window()));
-            }
-        } else if (data.kind() == DatasetFile.Kind.CUSTOM) {
-            // An add-on's own kind of dataset says what a sample costs; J's Computers knows nothing else of it.
-            tokensPerItem = AiTypes.dataset(data.source()).map(type -> Math.max(1L, type.tokensPerSample()))
-                    .orElse(0L);
-            if (tokensPerItem <= 0L) {
-                return Outcome.refused(NeuralTexts.NO_SUCH_DATASET.with(datasetPath));
-            }
-        } else {
-            if (!architecture.forecasts()) {
-                return Outcome.refused(NeuralTexts.NOT_A_FORECASTER.with(modelName, verbOf(architecture)));
-            }
-            tokensPerItem = TOKENS_PER_READING;
-        }
-        if (data.learnable() <= 0L) {
-            return Outcome.refused(NeuralTexts.NOTHING_IN_DATASET.with(datasetPath));
-        }
-        // Each sample is learned once: a dataset the model learned whole teaches it nothing until it grows.
-        final long unseen = model.get().model().unseen(data);
-        if (unseen <= 0L) {
-            return Outcome.refused(NeuralTexts.LEARNED_ALREADY.with(modelName, datasetPath));
+        final Lesson lesson = Lesson.of(level, network, modelName, datasetPath, via);
+        if (!lesson.stands()) {
+            return Outcome.refused(lesson.refusal());
         }
         final Optional<NeuralMachines.Found> machine = on.isEmpty() ? fastestTrainer(level, network)
                 : NeuralMachines.named(level, network, on).filter(found -> found.machine().framework());
         if (machine.isEmpty()) {
             return Outcome.refused(on.isEmpty() ? NeuralTexts.NO_MACHINE.text() : NeuralTexts.NO_SUCH_MACHINE.with(on));
         }
-        final long work = TrainWork.work(unseen, tokensPerItem);
+        final long work = TrainWork.work(lesson.unseen(), lesson.tokensPerItem());
         final NeuralMachines.Found trainer = machine.get();
         final TrainOperation operation = mainframe.submitNeural((lvl, net) -> TrainOperation.start(lvl, net,
-                trainer.machine().node(), trainer.name(), model.get(), dataset.get(), work, checkpointTicks, label));
+                trainer.machine().node(), trainer.name(), lesson.model(), lesson.dataset(), work, checkpointTicks,
+                label));
         if (operation == null) {
             return Outcome.refused(NeuralTexts.NO_MACHINE.text());
         }
         final long ticks = TrainWork.ticks(operation.workLeft(),
-                trainer.machine().trainTokens(model.get().model().bytes()));
+                trainer.machine().trainTokens(lesson.model().model().bytes()));
         return Outcome.started(NeuralTexts.TRAIN_QUEUED.with(shortId(operation), trainer.name(),
                 UnitFormatter.forCurrentLocale().compact(work), NeuralMachines.duration(ticks), modelName), operation);
     }
@@ -232,7 +207,7 @@ public final class NeuralWork {
         final String item = SyntheticFlow.nameOf(key);
         final long tokens = AiSettings.list().tokens(item);
         if (tokens <= 0L) {
-            return Outcome.refused(NeuralTexts.NOT_ON_LIST.with(item));
+            return Outcome.refused(NeuralTexts.NOT_ON_LIST.with(shownName(key)));
         }
         NodeUuid target = null;
         if (!into.isEmpty()) {
@@ -242,8 +217,11 @@ public final class NeuralWork {
             }
             target = server.get().node();
         }
-        if (modelName != null && findModel(level, network, modelName).isEmpty()) {
-            return Outcome.refused(NeuralTexts.NO_SUCH_MODEL.with(modelName));
+        if (modelName != null) {
+            final Text refused = whyNotWith(level, network, modelName, key, item, tokens);
+            if (refused != null) {
+                return Outcome.refused(refused);
+            }
         }
         final NodeUuid intoNode = target;
         final InferOperation operation = mainframe.submitNeural((lvl, net) -> new InferOperation(lvl, net, key,
@@ -262,7 +240,8 @@ public final class NeuralWork {
     /**
      * LOAD the model called {@code modelName} on the machine called {@code on}, with a context window of {@code asked}
      * tokens, its own at most; 0 for its whole window or, where the machine has no memory for that, for what a language
-     * model has room for ({@link SpokenWindow}) and what one of the network's needs ({@link LoadWindow}).
+     * model has room for ({@link SpokenWindow}) and what one of the network's needs ({@link LoadWindow}). A language
+     * model's window is how long each conversation with it may grow, and takes nothing until one does.
      */
     public static Outcome load(final MainframeBlockEntity mainframe, final String modelName, final String on,
                                final long asked, final String label) {
@@ -284,19 +263,27 @@ public final class NeuralWork {
             return Outcome.refused(NeuralTexts.NO_SUCH_MACHINE.with(on));
         }
         final ModelFile whole = model.get().model();
+        // One on its way there is not read twice: whoever asks again is told how far it is.
+        final Optional<LoadOperation> under = loadsUnderWay(mainframe).stream()
+                .filter(load -> load.model().model().id().equals(whole.id())
+                        && load.machine().equals(machine.get().machine().node())).findFirst();
+        if (under.isPresent()) {
+            return Outcome.refused(NeuralTexts.LOADING_ALREADY.with(modelName, on, under.get().percent(),
+                    NeuralMachines.duration(under.get().ticksLeft())));
+        }
         final Offload free = NeuralMachines.freeFor(NeuralState.of(level.getServer()), level, network, machine.get(),
                 whole.id());
-        // One that talks takes as much of its window as there is memory for; the network's own, what it needs of it.
-        final ModelFile file = whole.windowed(asked > 0L ? Math.min(asked, whole.window()) : !whole.speaks()
-                ? LoadWindow.of(whole, AiSettings.list()::tokens, free.vramBytes(), free.memoryBytes())
-                : Math.max(Math.min(SpokenWindow.LEAST, whole.window()),
-                        SpokenWindow.fitted(whole, free.vramBytes(), free.memoryBytes())));
-        final long bytes = SpokenWindow.bytes(file, file.window());
-        final Offload offload = Offload.place(bytes, free.vramBytes(), free.memoryBytes());
-        if (offload == null) {
-            return Outcome.refused(NeuralTexts.DOES_NOT_FIT.with(modelName, bytesText(bytes), on));
+        final ModelFile file = whole.windowed(windowFor(whole, asked, free));
+        // The network's own keeps its window ready; one that talks takes room for each conversation as it grows.
+        final long least = SpokenWindow.bytes(file, file.speaks() ? Math.min(SpokenWindow.LEAST, file.window())
+                : file.window());
+        final Offload offload = Offload.place(file.speaks() ? file.bytes() : least, free.vramBytes(),
+                free.memoryBytes());
+        if (offload == null || Offload.place(least, free.vramBytes(), free.memoryBytes()) == null) {
+            return Outcome.refused(NeuralTexts.DOES_NOT_FIT.with(modelName, bytesText(least), on));
         }
-        final long ticks = WeightWriting.ticks(file.bytes(), machine.get().machine().disk());
+        final long ticks = WeightReading.ticks(file.bytes(), NeuralFiles.readingMbPerSecond(level, network,
+                model.get().via(), model.get().path()));
         final NeuralMachines.Found target = machine.get();
         final NeuralState.ModelEntry loading = new NeuralState.ModelEntry(model.get().via(), model.get().path(), file);
         final LoadOperation operation = mainframe.submitNeural((lvl, net) -> new LoadOperation(lvl, net,
@@ -306,10 +293,37 @@ public final class NeuralWork {
         }
         final String vram = bytesText(offload.vramBytes());
         final String memory = bytesText(offload.memoryBytes());
+        final String takes = NeuralMachines.duration(ticks);
         return Outcome.started(file.window() == whole.window()
-                ? NeuralTexts.LOAD_QUEUED.with(modelName, on, vram, memory, shortId(operation))
+                ? NeuralTexts.LOAD_QUEUED.with(modelName, on, vram, memory, takes, shortId(operation))
                 : NeuralTexts.LOAD_QUEUED_WINDOW.with(modelName, on, file.window(), whole.window(), vram, memory,
-                        shortId(operation)), operation);
+                        takes, shortId(operation)), operation);
+    }
+
+    /**
+     * The window {@code model} is loaded with where {@code free} is left and {@code asked} tokens were asked for, 0 for
+     * none said: one that talks, the longest a conversation with it may grow there; one of the network's own, what the
+     * items it makes need of it.
+     */
+    static long windowFor(final ModelFile model, final long asked, final Offload free) {
+        final long most = asked > 0L ? Math.min(asked, model.window()) : model.window();
+        if (model.speaks()) {
+            return Math.max(Math.min(SpokenWindow.LEAST, model.window()), Math.min(most,
+                    SpokenWindow.fitted(model, free.vramBytes(), free.memoryBytes())));
+        }
+        return asked > 0L ? most : LoadWindow.of(model, AiSettings.list()::tokens, free.vramBytes(),
+                free.memoryBytes());
+    }
+
+    /** The LOADs {@code mainframe} has under way. */
+    public static List<LoadOperation> loadsUnderWay(final MainframeBlockEntity mainframe) {
+        final List<LoadOperation> out = new ArrayList<>();
+        for (final INetworkOperation operation : mainframe.liveOperations()) {
+            if (operation instanceof LoadOperation load && !load.isDone()) {
+                out.add(load);
+            }
+        }
+        return out;
     }
 
     /** UNLOAD the model called {@code modelName} from the machine called {@code from}; at once. */
@@ -333,6 +347,10 @@ public final class NeuralWork {
             return Outcome.refused(NeuralTexts.NOT_LOADED.with(modelName, from));
         }
         state.unload(machine.get().machine().node(), asked.get().model().id());
+        // What had spilled for want of room comes back to the cards.
+        if (machine.get().machine().running()) {
+            CardAccount.settle(state, level, network, machine.get());
+        }
         return Outcome.done(NeuralTexts.UNLOADED.with(modelName, from));
     }
 
@@ -355,6 +373,10 @@ public final class NeuralWork {
         if (architecture == null) {
             return Outcome.refused(NeuralTexts.NO_SUCH_ARCHITECTURE.text());
         }
+        if (NeuralFiles.taken(level, network, via, path)) {
+            return Outcome.refused(NeuralTexts.FILE_THERE.with(path, NeuralFiles.stem(NeuralFiles.free(level, network,
+                    via, path))));
+        }
         final ModelFile model = ModelFile.create(UUID.randomUUID(), name, icon, tile, architecture, parameters,
                 window);
         if (!NeuralFiles.write(level, network, via, path, model.write())) {
@@ -362,9 +384,7 @@ public final class NeuralWork {
         }
         final NeuralState state = NeuralState.of(level.getServer());
         state.seeModel(network, via, path, model);
-        final long ticks = WeightWriting.ticks(model.bytes(), NeuralFiles.host(level, network, via)
-                .flatMap(NetworkHosts.Host::osHost).map(AiMachine::of).map(AiMachine::disk)
-                .orElse(StorageTier.HDD));
+        final long ticks = WeightWriting.ticks(model.bytes(), NeuralFiles.tierOf(level, network, via, path));
         state.startCreation(new NeuralState.Creation(network, via, path, model, Math.max(1L, ticks), 0L));
         return Outcome.done(NeuralTexts.CREATING.with(name, bytesText(model.bytes()), path,
                 NeuralMachines.duration(ticks)));
@@ -392,8 +412,12 @@ public final class NeuralWork {
         if (from.speaks()) {
             return Outcome.refused(NeuralTexts.COMES_TRAINED.with(from.name()));
         }
-        final String path = NeuralFiles.beside(model.path(), nextGeneration(NeuralFiles.stem(model.path())) + "."
-                + ModelFile.EXTENSION);
+        // The first generation with no file yet: one made before from the same model is never written over.
+        String next = nextGeneration(NeuralFiles.stem(model.path()));
+        while (NeuralFiles.taken(level, network, model.via(), generationAt(model.path(), next))) {
+            next = nextGeneration(next);
+        }
+        final String path = generationAt(model.path(), next);
         final ModelFile copy = new ModelFile(UUID.randomUUID(), from.name(), from.icon(), from.tile(),
                 from.architecture(), from.parameters(), from.window(), from.known(), from.learnedSamples(),
                 from.learnedSynthetic(), model.path(), 0, from.seen());
@@ -402,8 +426,7 @@ public final class NeuralWork {
         }
         final NeuralState state = NeuralState.of(level.getServer());
         state.seeModel(network, model.via(), path, copy);
-        final long ticks = WeightWriting.ticks(copy.bytes(), NeuralFiles.host(level, network, model.via())
-                .flatMap(NetworkHosts.Host::osHost).map(AiMachine::of).map(AiMachine::disk).orElse(StorageTier.HDD));
+        final long ticks = WeightWriting.ticks(copy.bytes(), NeuralFiles.tierOf(level, network, model.via(), path));
         state.startCreation(new NeuralState.Creation(network, model.via(), path, copy, Math.max(1L, ticks), 0L));
         return Outcome.done(NeuralTexts.CREATING.with(from.name(), bytesText(copy.bytes()), path,
                 NeuralMachines.duration(ticks)));
@@ -450,13 +473,35 @@ public final class NeuralWork {
                 return now;
             }
         }
-        for (final NeuralFiles.Found found : NeuralFiles.search(level, network, ModelFile.EXTENSION)) {
+        lookOverDisks(level, network);
+        return state.model(network, name);
+    }
+
+    /**
+     * Puts in {@code network}'s catalogue the models its computers' disks hold that nothing has seen yet, as one
+     * copied off a USB stick by hand: a look over every disk, for a window that lists them as it opens, never for one
+     * that is only kept up to date.
+     */
+    public static void lookOverDisks(final ServerLevel level, final NetworkUuid network) {
+        final List<NeuralFiles.Found> all = NeuralFiles.search(level, network, ModelFile.EXTENSION);
+        if (all.isEmpty()) {
+            return;
+        }
+        final NeuralState state = NeuralState.of(level.getServer());
+        /*
+         * One file goes by many paths: from its drive's root, from its shell's folder, or over a share from another
+         * computer, as a model made there does. By where each leads, so none is listed a second time.
+         */
+        final List<NeuralFiles.Place> listed = new ArrayList<>();
+        for (final NeuralState.ModelEntry entry : state.models(network)) {
+            NeuralFiles.placeOf(level, network, entry.via(), entry.path()).ifPresent(listed::add);
+        }
+        for (final NeuralFiles.Found found : all) {
             final ModelFile model = ModelFile.read(found.text());
-            if (model != null) {
+            if (model != null && listed.stream().noneMatch(found::isAt)) {
                 state.seeModel(network, found.via(), found.path(), model);
             }
         }
-        return state.model(network, name);
     }
 
     /** The dataset a SAMPLE wrote at {@code from}, as node {@code via} reaches it, read now. */
@@ -503,7 +548,9 @@ public final class NeuralWork {
     public static List<StockSeries.Change> changes(final MainframeBlockEntity mainframe, final StorageKey key) {
         final List<StockSeries.Change> out = new ArrayList<>();
         for (final OperationRecord record : mainframe.recentOperations()) {
-            if (record.key() == null || !record.key().equals(key) || record.moved() <= 0L) {
+            if (record.key() == null || !record.key().equals(key) || record.moved() <= 0L
+                    // A SAMPLE of a stock reads days, and one of a database plans: neither took the item away.
+                    || record.type() == OperationRecord.TYPE_SAMPLE && !record.asked().isEmpty()) {
                 continue;
             }
             final long delta = switch (record.type()) {
@@ -526,10 +573,19 @@ public final class NeuralWork {
         return UnitFormatter.forCurrentLocale().compact(bytes, Unit.BYTES);
     }
 
+    /** {@code architecture} as a refusal names it: {@code MLP}. */
+    static String verbOf(final Architecture architecture) {
+        return architecture.serializedName().toUpperCase(Locale.ROOT);
+    }
+
     /* Writes the weights of the models being made, and lets go of what the switched-off machines held. */
     private static void tick(final MinecraftServer server) {
         final NeuralState state = NeuralState.of(server);
         final ServerLevel overworld = server.overworld();
+        final long idle = AiSettings.idleTicks();
+        if (idle > 0L) {
+            state.talks().forgetIdle(overworld.getGameTime() - idle, TokenLeases::answeringOn);
+        }
         final List<NeuralState.Creation> refused = new ArrayList<>();
         for (int i = state.creations().size() - 1; i >= 0; i--) {
             final NeuralState.Creation creation = state.creations().get(i);
@@ -570,7 +626,13 @@ public final class NeuralWork {
         state.allLoaded().values().forEach(models -> models.forEach(model -> networks.add(model.network())));
         for (final NetworkUuid network : networks) {
             for (final NeuralMachines.Found found : NeuralMachines.on(overworld, network)) {
-                if (!found.machine().running() && !state.loaded(found.machine().node()).isEmpty()) {
+                if (state.loaded(found.machine().node()).isEmpty()) {
+                    continue;
+                }
+                if (found.machine().running()) {
+                    // A monitor linked or a window opened since takes its room, and what is left alone makes way.
+                    CardAccount.settle(state, overworld, network, found);
+                } else {
                     state.unloadAll(found.machine().node());
                 }
             }
@@ -639,13 +701,61 @@ public final class NeuralWork {
         return null;
     }
 
-    private static String verbOf(final Architecture architecture) {
-        return architecture.serializedName().toUpperCase(Locale.ROOT);
-    }
-
     @Nullable
     private static ServerLevel levelOf(final MainframeBlockEntity mainframe) {
         return mainframe.getLevel() instanceof ServerLevel level ? level : null;
+    }
+
+    /* The path of the generation {@code stem} beside the file at {@code path}. */
+    private static String generationAt(final String path, final String stem) {
+        return NeuralFiles.beside(path, stem + "." + ModelFile.EXTENSION);
+    }
+
+    /*
+     * Why the model called {@code name} cannot make {@code item}, or null when it can, by its file, by the copy a
+     * machine of the network holds or by the one cast in a Tallas HX1, which serves on whatever became of the file.
+     */
+    @Nullable
+    private static Text whyNotWith(final ServerLevel level, final NetworkUuid network, final String name,
+                                   final StorageKey key, final String item, final long tokens) {
+        for (final List<NeuralState.Loaded> models : NeuralState.of(level.getServer()).allLoaded().values()) {
+            for (final NeuralState.Loaded loaded : models) {
+                if (loaded.network().equals(network) && loaded.isCalled(name) && loaded.model().generates(item)
+                        && ContextWindow.fits(tokens, loaded.model().window())) {
+                    return null;
+                }
+            }
+        }
+        final Optional<ModelFile> found = findModel(level, network, name).map(NeuralState.ModelEntry::model)
+                .or(() -> castCalled(level, network, name));
+        if (found.isEmpty()) {
+            return NeuralTexts.NO_SUCH_MODEL.with(name);
+        }
+        final ModelFile model = found.get();
+        if (model.speaks()) {
+            return NeuralTexts.COMES_TRAINED.with(name);
+        }
+        if (!model.architecture().generates()) {
+            return NeuralTexts.NOT_A_GENERATOR.with(name, verbOf(model.architecture()));
+        }
+        if (!model.generates(item)) {
+            return NeuralTexts.DOES_NOT_KNOW.with(name, shownName(key));
+        }
+        return ContextWindow.fits(tokens, model.window()) ? null
+                : NeuralTexts.WINDOW_TOO_SMALL.with(shownName(key), tokens, name, model.window());
+    }
+
+    /* The model called {@code name} a Tallas HX1 in a computer of {@code network} is cast with. */
+    private static Optional<ModelFile> castCalled(final ServerLevel level, final NetworkUuid network,
+                                                  final String name) {
+        for (final NetworkHosts.Host host : NetworkHosts.on(level, network)) {
+            final Optional<ModelFile> cast = host.osHost().flatMap(Hx1Cards::castIn)
+                    .filter(model -> model.name().equalsIgnoreCase(name));
+            if (cast.isPresent()) {
+                return cast;
+            }
+        }
+        return Optional.empty();
     }
 
     /* The item as its players read it, in their own language, rather than by its id. */
@@ -671,11 +781,13 @@ public final class NeuralWork {
             return new Outcome(true, said, operation);
         }
 
-        static Outcome done(final Text said) {
+        /** Something done at once. */
+        public static Outcome done(final Text said) {
             return new Outcome(true, said, null);
         }
 
-        static Outcome refused(final Text said) {
+        /** Something refused, and why. */
+        public static Outcome refused(final Text said) {
             return new Outcome(false, said, null);
         }
     }

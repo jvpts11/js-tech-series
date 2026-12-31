@@ -14,7 +14,7 @@ Quando acaba, o processo sai da lista. Desligar o computador para todos. O que a
 
 Todo processo tem um número, o id, e é por ele que você diz qual quer parar, ou para qual vai mandar uma mensagem. Os seus programas começam no número 1000, porque os números abaixo dele são dos processos e serviços do próprio sistema. Daí o computador vai contando para cima, e pula os números que ainda estão em uso.
 
-O processo também tem um nome, que o programa se dá com o Program.SetName. Se ele nunca fizer isso, aparece com o nome do arquivo, quando foi compilado para um .exe, ou então como sigma, que é o nome do runtime. Por isso, dê um nome aos seus programas: uma lista com cinco linhas chamadas sigma não ajuda ninguém.
+O processo também tem um nome, que o programa se dá com o Program.SetName. Se ele nunca fizer isso e tiver sido compilado para um .exe, aparece com o nome do arquivo. Se não, o sigma ps mostra o arquivo dele, como Scores.asm, e as listas do próprio sistema mostram sigma, que é o nome do runtime. Por isso, dê um nome aos seus programas: um Gerenciador de Tarefas com cinco linhas chamadas sigma não ajuda ninguém.
 
 ## Iniciando um programa pelo prompt
 
@@ -27,6 +27,7 @@ Table: Comandos no prompt
 | `sigma run <file>` | Inicia o programa desse arquivo, e passa para ele, como argumentos, as palavras que vierem depois do nome. |
 | `sigma run <file> --heap 16M` | Diz quanta memória o programa recebe, em megabytes: tanto faz escrever 16M ou 16. |
 | `sigma ps` | Lista os programas que estão rodando. O sigma list faz a mesma coisa, e digitar só sigma também. |
+| `sigma log <id>` | Mostra as últimas linhas que esse programa escreveu, até 200, mesmo as que saíram sem ninguém no monitor. |
 | `sigma stop <id>` | Para o programa que tem esse número. O sigma kill faz a mesma coisa. |
 
 1. Digite sigma run, o nome do arquivo e os argumentos, se tiver, e aperte [[Enter]].
@@ -125,6 +126,6 @@ Todo objeto pode ter um lock, e soltar um lock que não é seu para o programa. 
 > O número está errado, ou esse programa já acabou. Digite sigma ps para ver os números que estão rodando.
 
 > [!PROBLEM] Um script parou de trabalhar, e o sigma ps mostra ele como halted.
-> Ele parou por causa de um erro, e a mensagem está no que ele escreveu. Pare ele com sigma stop, corrija o código, compile e inicie de novo.
+> Ele parou por causa de um erro, e a mensagem está no que ele escreveu: digite sigma log e o número dele para ler. Pare ele com sigma stop, corrija o código, compile e inicie de novo.
 
 > [!SEE] jsc:sigma_run, jsc:sigma_entry_points

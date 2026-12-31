@@ -116,6 +116,18 @@ Num computador da era Exa, depois de instalar o Quizkit pelo Mirror, quizkit bac
 id: jsc:command/frames/quizkit
 ```
 
+## Os pools de um servidor
+
+Um servidor que roda um Mining Pool ou um Staking Pool tem um comando para ele, então não precisa de área de trabalho ([](jsc:mining_pools), [](jsc:staking)). miningpool sozinho diz como o pool está: a taxa de hash, os mineradores, os blocos e quem está pedindo para entrar. Com uma palavra depois, ele muda o pool: miningpool fee 2 coloca a taxa em 2 por cento, e miningpool accept com um nome deixa aquele jogador entrar. O stakingpool faz o mesmo num Staking Pool.
+
+```command
+id: jsc:command/mc_dos/miningpool
+```
+
+```command
+id: jsc:command/mc_dos/stakingpool
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O prompt diz que não conhece o comando.

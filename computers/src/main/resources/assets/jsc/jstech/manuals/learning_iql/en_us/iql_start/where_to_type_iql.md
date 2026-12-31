@@ -23,7 +23,7 @@ All five send what you write to the engine on the Mainframe, so an engine has to
 
 ## The iql command at the prompt
 
-Type iql, a space, then one statement, and press [[Enter]]. The command also answers to the names operation, op and sql, so op SELECT 64 iron_ingot does the same. You can put the whole statement in quotes too. A line holds at most 256 characters at a prompt that fills the screen, and 511 characters in a prompt window of a desktop.
+Type iql, a space, then one statement, and press [[Enter]]. The command also answers to the names operation, op and sql, so op SELECT 64 iron_ingot does the same. You can put the whole statement in quotes too, after -Q, -e or -c if you are used to writing one of them: iql -Q "SELECT 64 iron_ingot" is the same line. A line holds at most 256 characters at a prompt that fills the screen, and 511 characters in a prompt window of a desktop.
 
 Only a computer on a network has the command. On any other, the prompt answers that it does not know the word iql.
 

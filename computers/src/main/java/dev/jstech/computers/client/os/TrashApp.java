@@ -193,6 +193,16 @@ public final class TrashApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.one("order", () -> this.order, this::orderBy, Order.values())
+                .words("selected", () -> this.selected, told -> {
+                    this.selected.clear();
+                    this.selected.addAll(told);
+                })
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }

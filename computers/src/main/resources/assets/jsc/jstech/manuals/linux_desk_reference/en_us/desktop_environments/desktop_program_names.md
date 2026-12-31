@@ -20,6 +20,7 @@ Table: The names under each desktop
 | Editor | Kate | Text Editor | xed | Text Editor |
 | Command Prompt | Konsole | Terminal | Terminal | Terminal |
 | System Monitor | System Monitor | System Monitor | System Monitor | Performance Meter |
+| Task Manager | System Monitor | System Monitor | System Monitor | Process Manager |
 | Calculator | KCalc | Calculator | Calculator | Calculator |
 | Network Manager | Network Manager | Network Manager | Network Manager | Network Manager |
 | Help | Help Center | Help | Help | Help Viewer |

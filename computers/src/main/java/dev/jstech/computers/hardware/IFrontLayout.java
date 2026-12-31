@@ -27,6 +27,11 @@ public interface IFrontLayout {
     int STICK_OUT = 18;
     /** How far an open tray stands out of its bay, in sixty-fourths: all of it but the end still in the drive. */
     int TRAY_OUT = 31;
+    /** A bay lower than this has no room for a drive's own bezel, as the pizza boxes' and the slim workstations' do. */
+    int LOW_BAY = 8;
+    /** Where the key of a low bay's drive begins and ends, from the bay's right end. */
+    int KEY_LEFT = 6;
+    int KEY_RIGHT = 2;
 
     /** Each 5.25-inch bay, top first: the bezel of the part in it. */
     List<FrontArea> bays();
@@ -44,6 +49,11 @@ public interface IFrontLayout {
             return null;
         }
         final FrontArea at = bays().get(bay);
+        if (at.bottom() - at.top() < LOW_BAY) {
+            // A workstation's low bay has a key of its own at its right end, whatever the drive.
+            return kind == BayDriveSpec.Kind.HOT_SWAP ? null
+                    : new EjectButton(at.right() - KEY_LEFT, at.top() + 1, at.right() - KEY_RIGHT, at.bottom() - 1, 0);
+        }
         // The bezels paint their button in from their right end, a texel high: from the end, in texels, and down.
         final int[] button = switch (kind) {
             case CD -> new int[] {5, 2, 3};

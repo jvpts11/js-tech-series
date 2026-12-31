@@ -20,6 +20,8 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.AutodeckActionPayload;
 import dev.jstech.computers.operation.payload.AutodeckPartPayload;
 import dev.jstech.computers.operation.payload.AutodeckReplyPayload;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.core.client.gui.viewport.CellLook;
 import dev.jstech.core.client.gui.viewport.IViewportTool;
 import dev.jstech.core.client.gui.viewport.ViewportScene;
@@ -77,12 +79,16 @@ public final class AutodeckSession implements IViewportTool {
     private final List<AdkDrawing> drafts = new ArrayList<>();
     private final List<Long> draftShort = new ArrayList<>();
     private AdkDrawing drawing;
+    /* The drawing a draft took the place of, for Undo to bring back; null when none did. */
+    private @Nullable Before before;
     private String path = "";
     private boolean dirty;
     private Tool tool = Tool.BLOCK;
     private @Nullable String block;
     private int drawnRevision = -1;
     private int revision;
+    private int standingRevision = -1;
+    private String standing = "";
     private Text status = Text.EMPTY;
     private String network = "";
     private @Nullable Consumer<AutodeckSession> onProjectors;
@@ -201,6 +207,7 @@ public final class AutodeckSession implements IViewportTool {
             return false;
         }
         this.drawing = read.get();
+        this.before = null;
         this.path = at;
         this.dirty = false;
         this.picked.clear();
@@ -209,8 +216,12 @@ public final class AutodeckSession implements IViewportTool {
         return true;
     }
 
-    /** Takes {@code other} as the drawing, as Assist's draft chosen. */
+    /**
+     * Takes {@code other} as the drawing, as Assist's draft chosen. The one it takes the place of is kept, and Undo
+     * brings it back whole once there is nothing of the new one left to undo.
+     */
     public void replace(final AdkDrawing other) {
+        this.before = new Before(this.drawing, this.dirty);
         this.drawing = other.copy();
         this.picked.clear();
         this.dirty = true;
@@ -222,6 +233,31 @@ public final class AutodeckSession implements IViewportTool {
     public void replaceQuietly(final AdkDrawing other) {
         this.drawing = other.copy();
         this.changed();
+    }
+
+    /** The drawing as it stands, changes not saved and all, as a file's text; written anew only when it changed. */
+    String standing() {
+        if (this.standingRevision != this.revision) {
+            this.standingRevision = this.revision;
+            this.standing = AdkFile.write(this.drawing);
+        }
+        return this.standing;
+    }
+
+    /** Takes the drawing as somebody else at the machine has it now, asking nothing of the computer. */
+    void follow(final String text) {
+        AdkFile.read(text).ifPresent(theirs -> {
+            this.drawing = theirs;
+            this.before = null;
+            this.picked.clear();
+            this.changed();
+        });
+    }
+
+    /** Where the drawing is saved, and whether it changed since, as whoever changes it says. */
+    void stands(final String at, final boolean changed) {
+        this.path = at;
+        this.dirty = changed;
     }
 
     /** The drawing's file text, its view kept as {@code view}. */
@@ -316,6 +352,13 @@ public final class AutodeckSession implements IViewportTool {
 
     /** Runs a whole command, saying what it did. */
     public void run(final IAdkCommand command) {
+        if (needsBlocks(command) && !ActiveDesktop.hasPart(ProgramParts.AUTODECK, ProgramParts.BLOCKS)) {
+            this.say(PartSetup.leftOut(ProgramParts.AUTODECK, ProgramParts.BLOCKS));
+            return;
+        }
+        if (!(command instanceof IAdkCommand.Undo)) {
+            this.drawing.picking(this.picked);
+        }
         switch (command) {
             case IAdkCommand.Asks asks -> this.start(asks);
             case IAdkCommand.Block b -> this.drawn(this.withBlock(id -> AdkTools.block(this.drawing, b.x(), b.y(),
@@ -338,7 +381,12 @@ public final class AutodeckSession implements IViewportTool {
             case IAdkCommand.Use u -> this.useNamed(u.block());
             case IAdkCommand.Undo undo -> {
                 final boolean undone = this.drawing.undo();
-                this.say(undone ? AdkTexts.UNDONE.text() : AdkTexts.NOTHING_TO_UNDO.text());
+                if (undone) {
+                    this.picked.clear();
+                    this.picked.addAll(this.drawing.pickedBefore());
+                }
+                final boolean back = !undone && this.takeBackDrawing();
+                this.say(undone || back ? AdkTexts.UNDONE.text() : AdkTexts.NOTHING_TO_UNDO.text());
                 if (undone) {
                     this.touched();
                 }
@@ -560,6 +608,13 @@ public final class AutodeckSession implements IViewportTool {
         this.say(GameText.resolve(text));
     }
 
+    /* FILL and WALL, whole or still waiting for their points, take their blocks from the Block Library. */
+    private static boolean needsBlocks(final IAdkCommand command) {
+        return command instanceof IAdkCommand.Fill || command instanceof IAdkCommand.Wall
+                || command instanceof IAdkCommand.Asks asks
+                && (asks.word().startsWith("FILL") || asks.word().startsWith("WALL"));
+    }
+
     private void say(final String line) {
         this.said.add(line);
         while (this.said.size() > SAID_LINES) {
@@ -569,10 +624,32 @@ public final class AutodeckSession implements IViewportTool {
 
     private void start(final IAdkCommand.Asks asks) {
         if (asks.points() == 0) {
-            this.say(AdkTexts.HELP.text());
+            // What the command alone wants, rather than every command there is.
+            final Text wanted = switch (asks.word()) {
+                case "ROTATE" -> AdkTexts.ASK_ROTATE.text();
+                case "MIRROR" -> AdkTexts.ASK_MIRROR.text();
+                case "LAYER" -> AdkTexts.ASK_LAYER.with(this.drawing.layer() + 1, AdkDrawing.SIDE);
+                case "USE" -> AdkTexts.ASK_USE.text();
+                default -> AdkTexts.HELP.text();
+            };
+            this.say(wanted);
             return;
         }
         this.prompt.start(asks);
+    }
+
+    /* Brings back the drawing a draft took the place of; false when none did. */
+    private boolean takeBackDrawing() {
+        if (this.before == null) {
+            return false;
+        }
+        this.drawing = this.before.drawing();
+        this.dirty = this.before.dirty();
+        this.before = null;
+        this.picked.clear();
+        this.changed();
+        this.askStock();
+        return true;
     }
 
     private int withBlock(final ToIntFunction<String> draw) {
@@ -707,6 +784,10 @@ public final class AutodeckSession implements IViewportTool {
         }
         PacketDistributor.sendToServer(new AutodeckActionPayload(this.host, this.window, action, arg, transfer,
                 this.drawing.count()));
+    }
+
+    /* The drawing a draft took the place of, and whether it had changes not saved. */
+    private record Before(AdkDrawing drawing, boolean dirty) {
     }
 
     /** The tool a click on the drawing uses. */

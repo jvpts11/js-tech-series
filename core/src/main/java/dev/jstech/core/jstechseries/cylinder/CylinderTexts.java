@@ -21,6 +21,9 @@ public final class CylinderTexts {
     public static final TextKey FILLS_ONLY = TextKey.of("jscore.gas_cylinder.fills_only",
             "Fills only with it. In a pattern it stands for the gas");
     public static final TextKey CLEAR = TextKey.of("jscore.gas_cylinder.clear", "Sneak and use in the air to clear it");
+    /** Over the hotbar, a cylinder of a gas a block takes used on it standing. */
+    public static final TextKey SNEAK_TO_EMPTY = TextKey.of("jscore.gas_cylinder.sneak_to_empty",
+            "Sneak and use it here to empty it");
     /* The list an empty cylinder used in the air opens. */
     public static final TextKey MARK_TITLE = TextKey.of("jscore.gas_cylinder.mark.title", "Mark Gas Cylinder");
     public static final TextKey MARK_SEARCH = TextKey.of("jscore.gas_cylinder.mark.search", "Search gases");

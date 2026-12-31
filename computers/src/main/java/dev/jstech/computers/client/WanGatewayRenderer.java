@@ -10,6 +10,7 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.block.WanGatewayStructure;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.mainframe.MainframeSide;
 import dev.jstech.core.model.ModelPose;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -32,6 +33,7 @@ public final class WanGatewayRenderer extends CabinetRenderer<WanGatewayBlockEnt
     private static final String[] PORT_DOWN_LAMPS = DeviceLamps.numbered("port_alarm_", WanGatewayStructure.PORTS, 1);
     private static final String[] MODULE_NUMBERS = new String[WanGatewayStructure.PORTS];
     private static final String[] BLANK_NUMBERS = new String[WanGatewayStructure.PORTS];
+    private static final float DISK_ROOM = 2.9F / 16.0F;
 
     static {
         for (int i = 0; i < WanGatewayStructure.PORTS; i++) {
@@ -41,12 +43,18 @@ public final class WanGatewayRenderer extends CabinetRenderer<WanGatewayBlockEnt
     }
 
     private WanGatewayRenderer() {
-        super(WORK_CLIP);
+        super(WORK_CLIP, ComputingLooks.WAN_GATEWAY);
     }
 
     /** The renderer of the gateways; the cabinet spans sixteen blocks, so it is drawn within its whole box. */
     public static BlockEntityRenderer<WanGatewayBlockEntity> create(final BlockEntityRendererProvider.Context context) {
         return build(ComputingLooks.WAN_GATEWAY, new WanGatewayRenderer());
+    }
+
+    /* Its bay of disks is narrower than a Mainframe's, and so are its sleds' labels. */
+    @Override
+    protected float diskRoom() {
+        return DISK_ROOM;
     }
 
     @Override
@@ -65,6 +73,10 @@ public final class WanGatewayRenderer extends CabinetRenderer<WanGatewayBlockEnt
             DeviceLamps.show(pose, DOWN_LAMPS[i], down);
             DeviceLamps.show(pose, PORT_UP_LAMPS[i], up);
             DeviceLamps.show(pose, PORT_DOWN_LAMPS[i], down);
+        }
+        // Each side's blanking cover comes off where a row of modules docks through its port, or by hand.
+        for (final MainframeSide side : MainframeSide.values()) {
+            DeviceLamps.show(pose, side.cover(), gateway.sideCovers().on(side, gateway.moduleSides()));
         }
     }
 }

@@ -41,12 +41,21 @@ public final class DnsResolver {
      * @param hosts   its computers by hostname, each the addresses of every computer holding that name (more than one
      *                is a conflict)
      * @param bare    what its bare {@code <name>.com} answers with: its public address, else its Mainframe's
+     * @param former  the domains it had by the names it went by before, which answer while no other network has them
      */
-    public record View(UUID network, String zone, List<OwnDomain> own, Map<String, List<Host>> hosts, Host bare) {
+    public record View(UUID network, String zone, List<OwnDomain> own, Map<String, List<Host>> hosts, Host bare,
+                       List<String> former) {
 
         public View {
             own = List.copyOf(own);
             hosts = Map.copyOf(hosts);
+            former = List.copyOf(former);
+        }
+
+        /** A network that has always gone by the name it has. */
+        public View(final UUID network, final String zone, final List<OwnDomain> own,
+                    final Map<String, List<Host>> hosts, final Host bare) {
+            this(network, zone, own, hosts, bare, List.of());
         }
     }
 
@@ -125,6 +134,15 @@ public final class DnsResolver {
                     continue;
                 }
                 return inDomain(view, domain, label, flip);
+            }
+        }
+        // Last, a name a network went by before: whatever still points at it is taken on to the one it has now.
+        for (final View view : all) {
+            for (final String former : view.former()) {
+                final String label = under(name, former);
+                if (label != null) {
+                    return new Step(view, null, label.isEmpty() ? view.zone() : label + "." + view.zone());
+                }
             }
         }
         return null;

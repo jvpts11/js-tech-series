@@ -15,15 +15,15 @@
     },
     {
       "count": 1,
-      "item": "jscore:steel_sheet"
+      "tag": "c:sheets/steel"
     },
     {
       "count": 1,
-      "item": "jscore:copper_nugget"
+      "tag": "c:nuggets/copper"
     },
     {
       "count": 1,
-      "item": "jscore:manganese_dust"
+      "tag": "c:dusts/manganese"
     }
   ],
   "outputs": [

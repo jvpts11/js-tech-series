@@ -54,7 +54,7 @@ Num catálogo criado com FOR TEAM 'Red', só entram jogadores da equipe Red. Qua
 > [!PROBLEM] Uma instrução recebe a resposta ORA-16000.
 > O catálogo está aberto só para leitura. Feche e abra de novo, sem READ ONLY.
 
-> [!PROBLEM] A resposta é "sintaxe: CREATE espera VIEW, PROCEDURE ou JOB".
+> [!PROBLEM] A resposta começa com "sintaxe: CREATE cria um DATABASE, uma TABLE, uma VIEW".
 > Você digitou depois de iql num prompt, e o prompt não conhece as instruções próprias do Prophet Database. Digite no Prophet IQL Developer.
 
 > [!SEE] jsc:prophet_features, jsc:prophet_developer

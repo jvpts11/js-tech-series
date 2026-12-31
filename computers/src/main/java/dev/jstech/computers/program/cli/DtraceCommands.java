@@ -140,7 +140,7 @@ final class DtraceCommands {
             for (final LiveProcess p : ctx.computer().liveProcesses()) {
                 final long n = probe.count().applyAsLong(p);
                 if (n > 0) {
-                    counts.merge(ProcessToolCommands.command(p), n, Long::sum);
+                    counts.merge(p.command(), n, Long::sum);
                 }
             }
             final List<Map.Entry<String, Long>> rows = new ArrayList<>(counts.entrySet());

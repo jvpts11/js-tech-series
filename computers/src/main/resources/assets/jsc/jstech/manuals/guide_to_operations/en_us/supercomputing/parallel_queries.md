@@ -5,7 +5,7 @@ icon: jsc:supercomputer_rack
 ---
 # Big queries on the supercomputer
 
-An IQL query that reads a million rows or more is a job for a supercomputer. When your network has one, the query is split across up to 32 of its nodes, which work at the same time, and you get in seconds an answer that one machine takes minutes over. This is a massively parallel plan, MPP. You do nothing for it: write the query as always ([](jsc:iql)).
+An IQL query that works through a million rows or more is a job for a supercomputer. The rows of every table it reads count, and so do the rows its joins make of them: three tables of 100 rows joined with nothing to match them make a million. When your network has one, the query is split across up to 32 of its nodes, which work at the same time, and you get in seconds an answer that one machine takes minutes over. This is a massively parallel plan, MPP. You do nothing for it: write the query as always ([](jsc:iql)).
 
 While it runs, your prompt waits and says on which supercomputer it is, over how many nodes, as which job, and about how long it takes. It is an IQL job in Slurry's queue, like any other ([](jsc:slurry)).
 
@@ -18,7 +18,7 @@ Table: What a big query does
 
 A smaller query answers at once, on any network.
 
-To see where a query would run without running it, put EXPLAIN before it. The plan names the supercomputer and the nodes, and says how long it takes there against the Mainframe alone.
+To see where a query would run, put EXPLAIN before it, as in `iql EXPLAIN QUERY COUNT(*) FROM shop.sales`. NextgreIQL and the Prophet Database have the word, at the prompt and in their studios; the Midsoft IQL Server and Prophet YourIQL do not. The plan names the supercomputer and the nodes, and says how long the query takes there against the Mainframe alone.
 
 ## If something goes wrong
 

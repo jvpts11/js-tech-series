@@ -258,7 +258,8 @@ public final class BuiltIns {
             Set.of("Console", "File", "Program", "Math", "Convert", "Time", "Computer", "Script", "Sound", "Speaker",
                     "Random", "FILE", "Bus", "BusItem", "Redstone", "CraftInterface", "CraftRouter",
                     // The calls of a player's system (computers/docs/design/player-systems.md), as Standard has them.
-                    "Boot", "Panic", "Screen", "Processes", "Disk", "Memory", "Services", "Drivers", "Desktop");
+                    "Boot", "Panic", "Screen", "Processes", "Disk", "Memory", "Services", "Drivers", "Desktop",
+                    "Keys");
 
     /**
      * The type known by exactly {@code fullName}, its namespace in front ({@code System.IO.Console}),

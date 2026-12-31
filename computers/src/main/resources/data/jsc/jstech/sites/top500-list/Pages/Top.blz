@@ -1,0 +1,10 @@
+<link rel="stylesheet" href="/Site.css">
+<div class="bar"><div class="logo">TOP<span>500</span></div>
+<a href="/" class='@Here("List")'>The List</a>
+<a href="/green" class='@Here("Green")'>Green500</a>
+<a href="/about" class='@Here("About")'>About</a>
+<div class="day">Day @Time.Day</div></div>
+@code {
+    public string Open = "";
+    string Here(string page) { return page == Open ? "here" : ""; }
+}

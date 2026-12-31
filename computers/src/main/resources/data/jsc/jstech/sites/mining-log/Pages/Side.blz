@@ -1,0 +1,11 @@
+@using MiningLog
+<div class="side">
+<h2>About me</h2>
+<div class="me"><img src="/me.pix" style="width: 44px; height: 44px" alt="Steve"><span>Miner, admin, collector of
+discs.</span></div>
+<h2>Archives</h2>
+<p>@foreach (int p in Blog.Newest()) {<a href="/post?p=@p">Day @Blog.Entries.Get(p).Day</a><br>}</p>
+<h2>Links</h2>
+<p><a href="http://wiki/">BlockWiki</a><br><a href="http://board/">Miners Board</a><br><a
+href="http://portal/">Overworld Portal</a></p>
+</div>

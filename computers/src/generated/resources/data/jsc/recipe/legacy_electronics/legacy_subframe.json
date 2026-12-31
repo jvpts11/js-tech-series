@@ -1,0 +1,35 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 6,
+      "tag": "c:plates/steel"
+    },
+    {
+      "count": 2,
+      "tag": "c:plates/aluminium"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_legacy"
+    },
+    {
+      "count": 4,
+      "tag": "c:wires/copper"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_legacy_subframe"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:legacy_subframe"
+    }
+  ]
+}

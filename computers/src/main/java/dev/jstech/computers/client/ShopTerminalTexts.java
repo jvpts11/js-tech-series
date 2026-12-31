@@ -56,7 +56,7 @@ final class ShopTerminalTexts {
     static final TextKey SOLD_TODAY = TextKey.of("jsc.shop_terminal.sold_today", "SOLD TODAY");
     static final TextKey SOLD_VALUE = TextKey.of("jsc.shop_terminal.sold_value", "%s items, %s TRC");
     static final TextKey SHOP = TextKey.of("jsc.shop_terminal.shop", "SHOP");
-    static final TextKey NO_CABLE = TextKey.of("jsc.shop_terminal.no_cable", "no network: cable on its back");
+    static final TextKey NO_CABLE = TextKey.of("jsc.shop_terminal.no_data_cable", "no data cable");
 
     static final TextKey RESULT_DONE = TextKey.of("jsc.shop_terminal.result.done", "Done: take it from the tray.");
     static final TextKey RESULT_SOLD = TextKey.of("jsc.shop_terminal.result.sold", "Done: paid to the stick.");

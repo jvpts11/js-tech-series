@@ -44,6 +44,13 @@ final class AeroSuperbar {
             new Colours(0xB83C5A82, 0xDB12203A, 0xFF33496A, 0xFF101C30, 0x8CA0C8F0,
                     0x59FFFFFF, 0x14FFFFFF, 0x80FFFFFF, 0x80FFFFFF, 0x30FFFFFF, 0x26FFFFFF,
                     0xFFFFFFFF, 0x60FFFFFF));
+    /* Frames Server 2008's: the same bar in one dark teal, with no glass, and its orb. */
+    private static final Palette<Colours> SERVER = Palettes.declare(JsComputers.MODID, "panel/frames_server_2008",
+            new Colours(0xFF1C3440, 0xFF1C3440, 0xFF1C3440, 0xFF1C3440, 0xFF5A8A94,
+                    0xFF24424F, 0xFF24424F, 0xFF2C4E5C, 0xFF8AC0C8, 0x00FFFFFF, 0x26FFFFFF,
+                    0xFFFFFFFF, 0x40FFFFFF));
+    private static final ResourceLocation SERVER_ORB =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/emblem/frames_server_2008_orb.png");
 
     AeroSuperbar(final DesktopState desktop) {
         this.desktop = desktop;
@@ -56,7 +63,8 @@ final class AeroSuperbar {
 
     /** Draws the band, the orb, the programs' buttons and the notification area. */
     void render(final GuiGraphics g, final int tbY, final int sw, final int lmx, final int lmy) {
-        final Colours c = PALETTE.get();
+        final boolean server = desktop.serverLook() != null;
+        final Colours c = server ? SERVER.get() : PALETTE.get();
         final int bottom = tbY + DesktopScreen.TASKBAR_H;
         final boolean glass = !desktop.prefs().effects().isOff(OsMotions.GLASS);
         g.fillGradient(0, tbY, sw, bottom, glass ? c.bandTop() : c.basicTop(), glass ? c.bandBottom()
@@ -67,7 +75,7 @@ final class AeroSuperbar {
         final boolean orbLit = desktop.start().isOpen() || lmx >= 0 && lmx < START_W && lmy >= tbY;
         final int ox = (START_W - ORB) / 2;
         final int oy = tbY + (DesktopScreen.TASKBAR_H - ORB) / 2;
-        Draw.blended(() -> g.blit(ORB_TEXTURE, ox, oy, 0.0F, 0.0F, ORB, ORB, ORB, ORB));
+        Draw.blended(() -> g.blit(server ? SERVER_ORB : ORB_TEXTURE, ox, oy, 0.0F, 0.0F, ORB, ORB, ORB, ORB));
         if (orbLit) {
             disc(g, ox + ORB / 2, oy + ORB / 2, ORB / 2 - 1, c.orbGlow());
         }

@@ -22,10 +22,11 @@ import java.util.List;
  * Server to client when the Command Prompt opens: this computer's persisted command history (so the prompt remembers
  * across closes and reloads) and the names and usages of every command it has (so the client can hint how one is used
  * without knowing the server's command set). Also how many drives the shell sees, of every family, for the line that
- * says which machine this is.
+ * says which machine this is, and, while something is running in front of the terminal, the last lines it printed: a
+ * terminal opened half way through shows what it is in the middle of.
  */
-public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
-                                 List<WireCommand> commands, int drives) implements CustomPacketPayload {
+public record ConsoleInitPayload(IHostAddress hostPos, List<String> history, List<WireCommand> commands, int drives,
+                                 List<WireLine> glass) implements CustomPacketPayload {
 
     public static final int MAX_HISTORY = 128;
 
@@ -41,12 +42,14 @@ public record ConsoleInitPayload(IHostAddress hostPos, List<String> history,
                     WireCommand.STREAM_CODEC.apply(ByteBufCodecs.list()),
                     ConsoleInitPayload::commands,
                     ByteBufCodecs.VAR_INT, ConsoleInitPayload::drives,
+                    WireLine.STREAM_CODEC.apply(ByteBufCodecs.list()), ConsoleInitPayload::glass,
                     ConsoleInitPayload::new);
 
     /* Copied on the way in, so what the terminal is handed cannot change under it after it arrives. */
     public ConsoleInitPayload {
         commands = List.copyOf(commands);
         history = List.copyOf(history);
+        glass = List.copyOf(glass);
     }
 
     @Override

@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:ruthenium_ingot"
+      "tag": "c:ingots/ruthenium"
     }
   ],
   "result": {

@@ -37,7 +37,10 @@ import dev.jstech.core.pack.ContentPacks;
 import dev.jstech.core.script.CoreScripts;
 import dev.jstech.core.unify.IntegrationRecipes;
 import dev.jstech.core.unify.TaggedMaterials;
+import dev.jstech.core.unify.HiddenCopies;
+import dev.jstech.core.unify.RemovedCopies;
 import dev.jstech.core.unify.UnificationSettings;
+import dev.jstech.core.unify.UnifiedCopies;
 import dev.jstech.core.unify.UnifiedDrops;
 import dev.jstech.core.loot.LootChanges;
 import dev.jstech.core.recipe.RecipeChoiceSettings;
@@ -119,6 +122,7 @@ import dev.jstech.core.jstechseries.network.NetworkAttachments;
 import dev.jstech.core.jstechseries.network.NetworkInspection;
 import dev.jstech.core.jstechseries.network.NetworkMembers;
 import dev.jstech.core.jstechseries.peripheral.ControlLinks;
+import dev.jstech.core.jstechseries.peripheral.PeripheralPlacers;
 import dev.jstech.core.jstechseries.peripheral.PeripheralReconciler;
 import dev.jstech.core.jstechseries.network.StateTables;
 import dev.jstech.core.network.payload.ClientPayloads;
@@ -195,6 +199,7 @@ import dev.jstech.core.jstechseries.hazard.SeriesPollution;
 import dev.jstech.core.jstechseries.hazard.WitheredGrass;
 import dev.jstech.core.jstechseries.energy.EnergyConverters;
 import dev.jstech.core.jstechseries.energy.JsEnergy;
+import dev.jstech.core.jstechseries.energy.PortableEnergyInterfaces;
 import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.jstechseries.energy.JsEnergySettings;
 import dev.jstech.core.jstechseries.lines.SharedPipes;
@@ -472,6 +477,8 @@ public final class JsCore {
         // The industrial control cable's line and grid, which a controller's machines meet it on in every mod.
         ControlLinks.declare();
         EnergyConverters.declare();
+        // Beside Create, the interfaces that pass energy to what a contraption carries.
+        PortableEnergyInterfaces.declare();
         SharedContainment.declare();
         StructureProjector.declare();
         // The Space Persistor, the series' chunk loader, which keeps any mod's machines working far away.
@@ -591,6 +598,7 @@ public final class JsCore {
         LineWear.declare();
         CapsuleTransit.declare();
         CapsuleTransit.listen();
+        PeripheralPlacers.listen();
         MediaLedgers.register();
         // How far each player has come along each progression axis, the series' two first, and the advancement
         // triggers every mod stands on.
@@ -665,6 +673,7 @@ public final class JsCore {
         Assembly.listen(modEventBus);
         SharedEnergy.listen(modEventBus);
         EnergyConverters.listen(modEventBus);
+        PortableEnergyInterfaces.listen(modEventBus);
         SharedContainment.listen(modEventBus);
         SharedPipes.listen(modEventBus);
         ClientPayloads.listen();
@@ -720,6 +729,9 @@ public final class JsCore {
         SimplePath.register(modEventBus);
         DataConditions.register(modEventBus);
         UnifiedDrops.register(modEventBus);
+        UnifiedCopies.listen();
+        HiddenCopies.listen(modEventBus);
+        RemovedCopies.listen(modEventBus);
         LootChanges.register(modEventBus);
         RecipeChoices.listen(modEventBus);
         MediaNetwork.listen(modEventBus);

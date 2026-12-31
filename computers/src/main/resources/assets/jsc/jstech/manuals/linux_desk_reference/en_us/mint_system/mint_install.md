@@ -26,7 +26,7 @@ Table: The installer's screens
 
 | Screen | What it asks |
 | --- | --- |
-| Installation type | To install beside the system on the disk, to erase the disk and install Linux Mint alone, or Something else, where you make the partitions yourself. |
+| Installation type | To install beside the system on the disk, to erase the disk and install Linux Mint alone, or Something else, where you make the partitions yourself ([](jsc:own_partitions)). |
 | Beside another system | Shown only beside one: how the disk is divided between the two. |
 | Who are you? | The computer's name. The password waits for accounts. |
 | The copy | Nothing: it shows what Linux Mint has while it copies. |
@@ -52,4 +52,4 @@ It worked when the computer comes up at Cinnamon from its own disk.
 > [!PROBLEM] The medium was taken out before the system was written.
 > Leave the medium in until Installation Complete, then start the installer again.
 
-> [!SEE] jsc:installing, jsc:mint_overview
+> [!SEE] jsc:installing, jsc:mint_overview, jsc:own_partitions

@@ -11,12 +11,12 @@ Estas duas máquinas entregam computadores inteiros, prontos para colocar no ch�
 Sem a Pré-Montadora você vive, já que dá para montar um computador à mão. Agora, da Pré-Instaladora você vai precisar: toda placa-mãe feita na bancada ou numa Linha de Montagem Eletrônica sai sem firmware, e um computador com uma placa dessas só gira as ventoinhas e mais nada ([](jsc:firmware)). As placas que você acha ou compra já vêm com o delas.
 
 ```table
-{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Pré-Montadora"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Pré-Instaladora"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
+{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Pré-Montadora"}, {"words": "3 × 3 × 2"}, {"words": "2 s, e meio segundo por peça"}, {"amount": 1000, "unit": "W"}], [{"words": "Pré-Instaladora"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
 ## A Pré-Montadora
 
-Coloque um gabinete vazio no slot marcado GABINETE, e as peças que vão nele nos outros, em qualquer ordem, até 16 pilhas. O gabinete pode ser de um computador de um bloco só, como um Computador Pessoal, de Crafting ou de Gerenciamento de Cluster, ou de um servidor de rack. Notebook e Mainframe ela não monta. Ela segue as mesmas regras da tela de montagem ([](jsc:assembly_screen)): começa pela placa-mãe, encaixa cada peça no lugar e entrega o computador completo.
+Coloque um gabinete vazio no slot marcado GABINETE, e as peças que vão nele nos outros, em qualquer ordem, até 16 pilhas. O gabinete pode ser de um computador de um bloco só, como um Computador Pessoal, de Crafting ou de Gerenciamento de Cluster, ou de um servidor de rack. Notebook ela não monta, e Mainframe e as outras máquinas de vários blocos ficam com a irmã maior dela ([](jsc:large_computer_machines)). Ela segue as mesmas regras da tela de montagem ([](jsc:assembly_screen)): começa pela placa-mãe, encaixa cada peça no lugar e entrega o computador completo.
 
 Se sobrar peça, como um módulo de memória a mais, ela fica na máquina para o próximo computador. Já se uma peça não couber de jeito nenhum naquele gabinete, ela não monta nada e explica o motivo, tanto na tela do terminal quanto na janela.
 
@@ -75,5 +75,8 @@ Encoste uma Interface de Crafting na entrada de cada uma, e o autocrafting da re
 
 > [!PROBLEM] A Pré-Instaladora diz que um programa precisa antes de um sistema.
 > Programa só entra num disco que já tem um sistema. Coloque a mídia do sistema junto com a do programa.
+
+> [!PROBLEM] Um programa gravado num disco solto não abre, e diz o que falta no computador.
+> Um disco solto não está em computador nenhum, então a Pré-Instaladora não tem a quem perguntar e grava o que você der. Quem confere é o computador em que você colocar o disco, na hora de abrir o programa. Dê a ele o processador ou a memória que a mensagem pede, ou leve o disco para um que já tenha.
 
 > [!SEE] jsc:building_chain_machines, jsc:firmware, jsc:crafting_interfaces

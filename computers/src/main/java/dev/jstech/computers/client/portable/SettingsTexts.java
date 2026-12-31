@@ -89,6 +89,7 @@ final class SettingsTexts {
     static final TextKey ENTER_AGAIN = TextKey.of("jsc.mobile.lock.enter_again", "Enter it again");
     static final TextKey DID_NOT_MATCH = TextKey.of("jsc.mobile.lock.did_not_match", "They did not match");
     static final TextKey WRONG = TextKey.of("jsc.mobile.lock.wrong", "Wrong, try again");
+    static final TextKey MORE_DOTS = TextKey.of("jsc.mobile.lock.more_dots", "Connect at least 4 dots");
     static final TextKey WAIT = TextKey.of("jsc.mobile.lock.wait", "Try again in %s s");
     static final TextKey EMERGENCY = TextKey.of("jsc.mobile.lock.emergency", "Emergency");
     static final TextKey BELONGS_TO = TextKey.of("jsc.mobile.lock.belongs_to", "This device belongs to");

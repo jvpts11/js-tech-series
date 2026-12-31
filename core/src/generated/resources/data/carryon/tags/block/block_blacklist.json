@@ -11,6 +11,14 @@
     "jscore:fe_converter_ehv",
     "jscore:fe_converter_uhv",
     "jscore:configurable_energy_converter",
+    {
+      "id": "jscore:portable_je_interface",
+      "required": false
+    },
+    {
+      "id": "jscore:portable_fe_interface",
+      "required": false
+    },
     "jscore:exotic_matter_containment",
     "jscore:antimatter_trap",
     "jscore:structure_projector",

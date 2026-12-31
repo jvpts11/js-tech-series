@@ -7,42 +7,32 @@
  */
 package dev.jstech.computers.program.cli;
 
-import dev.jstech.computers.program.MessengerLog;
-import java.util.List;
-import org.jetbrains.annotations.Nullable;
+import dev.jstech.computers.messenger.MessengerBook;
 
 /**
- * The conversations a server's Messenger Service keeps, as whoever is at that server manages them: {@code msgsvc} at
- * its prompt and the Kept conversations window of its Messenger. A conversation deleted here leaves every Messenger on
- * the network at once, with no word to anybody (computers/docs/design/programs.md).
+ * What a server's Messenger Service keeps, as whoever is at that server manages it with {@code msgsvc}. What is deleted
+ * here leaves every Messenger on the network at once, with no word to anybody (computers/docs/design/programs.md).
  */
 public interface IKeptConversations {
 
-    /** Every conversation kept, in the order each was first spoken in. */
-    List<MessengerLog.Conversation> list();
+    /** The service's accounts, rooms and conversations. */
+    MessengerBook book();
 
-    /** Deletes the conversation in {@code room}; answers what went, or null when no such conversation is kept. */
-    @Nullable
-    MessengerLog.Conversation delete(String room);
+    /** The name of the server it runs on. */
+    String host();
 
-    /** Deletes every conversation; answers what went. */
-    List<MessengerLog.Conversation> deleteAll();
+    /** Whether it is up, rather than installed and stopped. */
+    boolean running();
 
-    /** What the service is right now, for {@code msgsvc status}. */
-    Status status();
+    /** What stands after the at sign of everybody's address here. */
+    String domain();
 
-    /** The world's clock at the game time {@code at}, for saying when a conversation was last spoken in. */
+    /** The game's time now, which everything the service keeps is dated by. */
+    long now();
+
+    /** The world's clock at the game time {@code at}, for saying when something was. */
     long clockAt(long at);
 
-    /**
-     * What the service is right now.
-     *
-     * @param host    the name of the server it runs on
-     * @param running whether it is up, rather than installed and stopped
-     * @param bytes   what everything it keeps weighs on the server's disk
-     * @param ramMb   the memory it holds, which grows with each person who has a Messenger open
-     * @param people  how many have a Messenger open
-     */
-    record Status(String host, boolean running, long bytes, int ramMb, int people) {
-    }
+    /** Writes down what was changed in {@link #book()} and shows it to everybody with a Messenger open. */
+    void changed();
 }

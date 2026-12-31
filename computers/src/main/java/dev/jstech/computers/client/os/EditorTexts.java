@@ -44,6 +44,9 @@ final class EditorTexts {
     static final TextKey PATH_TOO_LONG =
             TextKey.of("jsc.editor.path_too_long", "Path too long to save to: %s of %s characters");
     static final TextKey SAVING = TextKey.of("jsc.editor.saving", "Saving...");
+    static final TextKey SAVED_TO = TextKey.of("jsc.editor.saved_to", "Saved to %s");
+    static final TextKey CHANGED_GO_ON = TextKey.of("jsc.editor.changed_go_on",
+            "%s has changes that are not saved. Go on without them?");
     static final TextKey TOO_LARGE = TextKey.of("jsc.editor.too_large", "%s is too large to open here");
     static final TextKey LINE_AND_COLUMN = TextKey.of("jsc.editor.line_and_column", "Ln %s, Col %s");
     static final TextKey ONE_LINE = TextKey.of("jsc.editor.one_line", "%s line");

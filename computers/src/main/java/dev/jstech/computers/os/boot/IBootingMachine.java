@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.os.boot;
 
+import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.os.SharedGlass;
 import dev.jstech.computers.os.crash.CrashPage;
 import org.jetbrains.annotations.Nullable;
 
@@ -115,6 +117,31 @@ public interface IBootingMachine {
 
     /** A key was pressed at that failure: the machine stops standing there. */
     default void resumeFromHalt() {
+    }
+
+    /**
+     * Whether the machine stands at its firmware's own setup, told to stop there or taken there by a key: it starts
+     * nothing by itself until it is told what. It counts as standing at the end of its self-test too.
+     */
+    default boolean atFirmware() {
+        return false;
+    }
+
+    /** Leaves the machine at its firmware's setup. */
+    default void standAtFirmware() {
+    }
+
+    /** The self-test it is in ends by starting its system, whatever its firmware says of stopping: it was asked to. */
+    default void bootPastFirmware() {
+    }
+
+    /**
+     * What is typed and chosen on {@code screen} of the machine, one it stands at before its desktop; null for a
+     * machine with no such screens.
+     */
+    @Nullable
+    default SharedGlass glass(final MonitorSessionMenu.Phase screen) {
+        return null;
     }
 
     /** The ticks the self-test still has to run, for a monitor opened while it is under way. */

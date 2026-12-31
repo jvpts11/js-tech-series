@@ -27,7 +27,6 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * GNOME's Connections (computers/docs/design/programs.md): the address to connect to, over VNC unless it says
@@ -56,10 +55,11 @@ public final class ConnectionsApp extends RemoteViewerApp {
 
     public ConnectionsApp(final IHostAddress host) {
         super(host);
-        root.add(address.setOnEnter(this::connectTo).setPlaceholder(GameText.resolve(HINT)));
+        // The window opens to be told where to connect, so the keyboard is in the address from the start.
+        root.focus(root.add(address.setOnEnter(this::connectTo).setPlaceholder(GameText.resolve(HINT))));
         this.connect = root.add(new Button(() -> GameText.resolve(CONNECT), () -> connectTo(address.edit()))
                 .setPrimary(true));
-        PacketDistributor.sendToServer(new RemotePayload.TargetsAsk(host));
+        RemoteBar.askTargets(host);
     }
 
     @Override

@@ -11,8 +11,8 @@ import java.util.Locale;
 
 /**
  * A connection string, as a program connects to a network's databases with it
- * (computers/docs/design/databases.md): {@code Server=mainframe.ores.com;Database=shop}, the server by hostname, full
- * name or address, an optional port (the engine's own by default), the database (master when none is named), and a
+ * (computers/docs/design/databases.md): {@code Server=srv-3.iron-works.com;Database=shop}, the server by hostname,
+ * full name or address, an optional port (the engine's own by default), the database (master when none is named), and a
  * user kept for the permissions to come. An IPv6 address names its port in brackets or after a comma,
  * {@code [fe80::1]:1433} or {@code fe80::1,1433}. Keys go in any case and any order; {@code Initial Catalog} names the
  * database and {@code User Id} the user, as the originals write them.

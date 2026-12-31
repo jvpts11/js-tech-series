@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     },
     {
       "count": 2,
@@ -11,7 +11,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:polycarbonate_sheet"
+      "tag": "c:sheets/polycarbonate"
     },
     {
       "count": 1,

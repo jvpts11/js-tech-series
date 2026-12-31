@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.machine.ProgramView;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
@@ -314,7 +315,8 @@ public final class SigmaShellGameTests {
                             Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     final CliShell shell = CliCommands.shellFor(cli, 52);
-                    shell.run("sgsc progs/asks.sgs", cli);
+                    // Read to its end, which is when it has been built.
+                    helper.assertTrue(text(shell.run("sgsc progs/asks.sgs", cli)).contains("wrote"), "asks compiles");
                     shell.run("sigma run progs/asks.asm", cli);
                     first[0] = computer.programs().held();
                     helper.assertTrue(first[0] > 0, "the first run holds the terminal");
@@ -360,11 +362,12 @@ public final class SigmaShellGameTests {
             """;
 
     /**
-     * The machine lists a program by the name it gave itself, and one that gave none by the runtime
-     * that runs it, never by the path it was started from.
+     * The runtime's own list names a program as it named itself, and one that gave itself no name by its file, never
+     * by the path to it; the machine's list, which holds other runtimes' programs too, keeps the runtime's name for
+     * it. What a program printed is read back with the log, whether or not anybody was there to see it.
      */
     @GameTest(template = ARENA)
-    public static void sigma_listsAProgramByItsOwnNameOrByTheRuntime(final GameTestHelper helper) {
+    public static void sigma_listsAProgramByItsOwnNameOrByItsFile(final GameTestHelper helper) {
         final CraftingComputerBlockEntity computer = computer(helper, new BlockPos(2, 2, 2));
         if (computer == null) {
             return;
@@ -388,13 +391,20 @@ public final class SigmaShellGameTests {
                     final CliShell shell = CliCommands.shellFor(cli, 52);
                     final String listed = text(shell.run("sigma ps", cli));
                     helper.assertTrue(listed.contains("Sorter"), "the script is listed by the name it gave itself; got " + listed);
-                    helper.assertTrue(listed.contains("sigma"), "the nameless one is listed by the runtime; got " + listed);
-                    helper.assertFalse(listed.contains("asks.asm") || listed.contains("progs"),
-                            "no path stands in for a name; got " + listed);
-                    for (final var one : computer.programs().view()) {
+                    helper.assertTrue(listed.contains("asks.asm"),
+                            "the nameless one is listed by its file; got " + listed);
+                    helper.assertFalse(listed.contains("progs"), "no path stands in for a name; got " + listed);
+                    int sorter = 0;
+                    for (final ProgramView one : computer.programs().view()) {
                         helper.assertTrue("Sorter".equals(one.name()) || "sigma".equals(one.name()),
-                                "the machine's own list agrees; got " + one.name());
+                                "the machine's own list keeps the runtime's name; got " + one.name());
+                        sorter = "Sorter".equals(one.name()) ? one.id() : sorter;
                     }
+                    final String printed = text(shell.run("sigma log " + sorter, cli));
+                    helper.assertTrue(printed.contains("I am Sorter"), "the log says what it printed; got " + printed);
+                    final String nobody = text(shell.run("sigma log 999999", cli));
+                    helper.assertTrue(nobody.contains("nothing is running as 999999"),
+                            "and there is none for a number nothing runs under; got " + nobody);
                 })
                 .thenSucceed();
     }

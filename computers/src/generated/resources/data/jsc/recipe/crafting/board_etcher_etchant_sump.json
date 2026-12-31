@@ -6,7 +6,7 @@
       "item": "jsc:lined_casing"
     },
     "V": {
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   },
   "pattern": [

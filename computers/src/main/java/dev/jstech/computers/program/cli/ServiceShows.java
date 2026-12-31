@@ -73,4 +73,15 @@ final class ServiceShows {
         computer.reloadServices();
         return find(computer, typed, suffix);
     }
+
+    /**
+     * Says why the service {@code name} did not start, under the line that says it did not: the last line of its
+     * journal, which the start wrote. The systems with no journal to look at have nowhere else to say it.
+     */
+    static void why(final CliContext ctx, final String name) {
+        final ServiceReport after = ctx.computer().serviceReport(name);
+        if (after != null && !after.journal().isEmpty()) {
+            ctx.out().line(after.journal().getLast());
+        }
+    }
 }

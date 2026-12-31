@@ -53,7 +53,7 @@ Desktops come from the network's Mirror, so the computer has to be on a network 
 ## If something goes wrong
 
 > [!PROBLEM] The installer's desktop page offers only "None, the terminal only".
-> No Mirror answers, or the Mirror holds no desktop for this system. Install without one and add it later ([](jsc:install_a_desktop)).
+> The installer came over the network, from a Mirror that holds no desktop for this system. Install from the disc, or without one and add it later ([](jsc:install_a_desktop)).
 
 > [!PROBLEM] Cinnamon is missing from the desktop list.
 > The computer is older than the Standard era. Choose KDE Plasma, GNOME or CDE, or use a Standard computer.

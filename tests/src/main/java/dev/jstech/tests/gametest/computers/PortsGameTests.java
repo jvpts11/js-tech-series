@@ -154,8 +154,14 @@ public final class PortsGameTests {
                     helper.assertFalse(DiskFilesystem.exists(machine.systemDisk(), cookie), "until clean takes it");
                     helper.assertTrue(term.type("make deinstall").contains("Deinstalling for screenfetch"),
                             "and deinstall takes the program off, in the ports' words");
-                    helper.assertTrue(term.type("make fly").contains("don't know how to make fly"),
-                            "a target make does not have is refused");
+                })
+                // Taking a package off is work of the disk, and the prompt waits for it as it does for an install.
+                .thenWaitUntil(() -> helper.assertTrue(machine.console().setup() == null && !term.busy(),
+                        "make deinstall is still at work"))
+                .thenExecute(() -> {
+                    final String fly = term.type("make fly");
+                    helper.assertTrue(fly.contains("don't know how to make fly"),
+                            "a target make does not have is refused; got " + fly);
                 })
                 .thenSucceed();
     }

@@ -89,7 +89,7 @@ public final class MachinePortsGameTests {
     }
 
     /** The same for a monitor on a running Mainframe with a graphics card, the machine a desktop is driven from. */
-    @GameTest(template = ARENA, timeoutTicks = 200)
+    @GameTest(template = ARENA, timeoutTicks = 200, batch = "jsc_monitors_on_cabinets")
     public static void mainframeScreen_holdsItsLinkTickAfterTick(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = TestWorldBuilder.forGameTest(helper).placeRunningMainframe(PC);
         mainframe.getInventory().setStackInSlot(MainframeBlockEntity.GPU_SLOTS_START,

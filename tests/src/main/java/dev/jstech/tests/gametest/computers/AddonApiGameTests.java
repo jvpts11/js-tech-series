@@ -15,6 +15,7 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.ModelFile;
+import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.api.ai.ITokenLease;
 import dev.jstech.computers.api.ai.LanguageModelDef;
@@ -253,6 +254,26 @@ public final class AddonApiGameTests {
                 .thenSucceed();
     }
 
+    /** A page of help that would open in a reader of its own is read by a program as its lines. */
+    @GameTest(template = ARENA, timeoutTicks = LONG)
+    public static void prompt_readsAPageOfHelpAsItsLines(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(
+                COMPUTER, ResourceLocation.fromNamespaceAndPath("jsc", "debian"));
+        final IComputer opened = open(helper, pc);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(opened.ready(), "its system comes up"))
+                .thenExecute(() -> {
+                    final IPrompt prompt = opened.prompt(TestAddon.PROBE, null);
+                    for (final String line : List.of("man ls", "info ls")) {
+                        final CommandAnswer said = prompt.type(line);
+                        helper.assertTrue(!said.failed() && words(said).toString().contains("ls - "),
+                                line + " is told in words: " + words(said));
+                    }
+                    helper.assertTrue(prompt.type("nano notes.txt").failed(), "an editor still wants a terminal");
+                })
+                .thenSucceed();
+    }
+
     /** A program keeps a site on the computers that have it, which the network's machines fetch. */
     @GameTest(template = ARENA, timeoutTicks = LONG)
     public static void site_answersOnTheComputersWithItsProgram(final GameTestHelper helper) {
@@ -301,6 +322,7 @@ public final class AddonApiGameTests {
             each.togglePower();
         }
         there.console().install(TestAddon.PROBE.toString());
+        there.console().install(Programs.TENSORSTREAM.toString());
         WanFixtures.line(helper);
         final List<String> came = new ArrayList<>();
         helper.startSequence()
@@ -311,6 +333,10 @@ public final class AddonApiGameTests {
                 .thenExecute(() -> {
                     final FederatedNetwork reached = reached(near, far).orElseThrow();
                     helper.assertTrue(!reached.calls(), "the far one lets nobody call");
+                    AiFixtures.load(helper.getLevel(), far.networkUuid(), there.nodeUuid(), ModelFile.read(
+                            LanguageModels.file(LanguageModels.get(TestAddon.MODEL).orElseThrow(), 8_192L)),
+                            Offload.NONE);
+                    helper.assertTrue(modelsSeenFrom(near).isEmpty(), "so its model talks to nobody here");
                     final String said = Computers.of(near).flatMap(Networks::of).orElseThrow().query(
                             "SEND 1 dirt TO NETWORK '" + reached.name() + "'", 1).said().english();
                     helper.assertFalse(said.contains("no network called"), "a statement knows it by its name: " + said);
@@ -326,9 +352,23 @@ public final class AddonApiGameTests {
                         "now it lets it call"))
                 .thenExecute(() -> askLab(here, there, came))
                 .thenWaitUntil(() -> helper.assertTrue(came.size() == 2, "and of the second"))
-                .thenExecute(() -> helper.assertTrue(came.getLast().startsWith("200 <h1>")
-                        && came.getLast().endsWith("POST"), "the far computer's site answers: " + came))
+                .thenExecute(() -> {
+                    helper.assertTrue(came.getLast().startsWith("200 <h1>") && came.getLast().endsWith("POST"),
+                            "the far computer's site answers: " + came);
+                    final List<LoadedLanguageModel> models = modelsSeenFrom(near);
+                    helper.assertTrue(models.size() == 1 && models.getFirst().computer().network().orElseThrow()
+                            .equals(far.networkUuid()), "and its model talks to the near one's computers: " + models);
+                    gateway.setPortSettings(WanFixtures.FAR_PORT, gateway.portSettings(WanFixtures.FAR_PORT)
+                            .with(WanRight.CALL, false));
+                })
+                .thenWaitUntil(() -> helper.assertTrue(modelsSeenFrom(near).isEmpty(),
+                        "until it lets nobody call again"))
                 .thenSucceed();
+    }
+
+    /* The language models a computer of the network of {@code from} may talk to, none of which is its own. */
+    private static List<LoadedLanguageModel> modelsSeenFrom(final MainframeBlockEntity from) {
+        return LanguageModels.reachable(Computers.of(from).flatMap(Networks::of).orElseThrow());
     }
 
     /* How the first network sees the second, when it reaches it. */

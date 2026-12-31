@@ -28,6 +28,9 @@ import dev.jstech.computers.notebook.NotebookCords;
 import dev.jstech.computers.notebook.NotebookMachines;
 import dev.jstech.computers.notebook.NotebookModel;
 import dev.jstech.computers.notebook.NotebookSaves;
+import dev.jstech.computers.notebook.PowerMode;
+import dev.jstech.computers.operation.payload.FirmwareStatePayload;
+import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.wireless.AccessPointMount;
 import dev.jstech.computers.wireless.WifiJoin;
@@ -129,7 +132,41 @@ public final class NotebookGameTests {
                     // Its soldered SSD is a disk the system sees, so it takes a system and keeps its files.
                     helper.assertTrue(notebook.diskSlots() == 1 && build.allDisks().size() == 1,
                             "its soldered storage is a disk: " + notebook.diskSlots());
+                    // Its firmware names what is on its board, which no seat holds an item of.
+                    final FirmwareStatePayload.Machine read = FirmwarePayloads.buildFirmwareState(helper.getLevel(),
+                            notebook, notebook.hostAddress()).machine();
+                    helper.assertTrue(read.cpuName().english().equals(notebook.model().processor().name())
+                                    && read.gpuName().english().equals(notebook.model().graphics().name())
+                                    && read.boardName().english().startsWith(notebook.model().name()),
+                            "its firmware names its own chips and board: " + read);
                 })
+                .thenSucceed();
+    }
+
+    /** Its power mode is its clock and its watts at once: less of both to save, a little more of both to be quick. */
+    @GameTest(template = ARENA)
+    public static void notebook_powerMode_changesItsClockAndItsWatts(final GameTestHelper helper) {
+        final NotebookBlockEntity notebook = place(helper, SOLDERED, ItemStack.EMPTY);
+        final int[] watts = new int[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    notebook.togglePower();
+                    watts[0] = notebook.partsWatts();
+                    helper.assertTrue(watts[0] > 0 && notebook.powerMode() == PowerMode.BALANCED,
+                            "balanced as it comes: " + watts[0] + " W, " + notebook.powerMode());
+                    helper.assertTrue(notebook.console().settings().applySetting("powermode", "saver"), "saver is a mode");
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(notebook.partsWatts() == Math.round(watts[0] * PowerMode.SAVER.watts()),
+                            "sparing, it takes less: " + notebook.partsWatts() + " of " + watts[0]);
+                    helper.assertTrue(notebook.heatClock() <= PowerMode.SAVER.clock(),
+                            "and works slower: " + notebook.heatClock());
+                    helper.assertTrue(notebook.console().settings().applySetting("powermode", "best"),
+                            "best is a mode");
+                })
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(
+                        notebook.partsWatts() == Math.round(watts[0] * PowerMode.BEST.watts()),
+                        "at its best it takes more: " + notebook.partsWatts() + " of " + watts[0]))
                 .thenSucceed();
     }
 

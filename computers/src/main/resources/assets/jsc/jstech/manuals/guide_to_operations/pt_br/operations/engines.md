@@ -12,11 +12,11 @@ Table: Os motores
 | Motor | O que oferece | Versões por era |
 | --- | --- | --- |
 | Midsoft IQL Server | IQL, com views e procedimentos. | Vintage 4.2, Legacy 2000, Transition 2008, Standard 2012, Advanced 2022, Exa 2025 |
-| NextgreIQL | Mostra o plano que fez e como ele rodou, aceita dicas que mudam o plano, e aceita extras de outros mods. | Legacy 7.0, Transition 8.3, Standard 9.0, Advanced 16, Exa 18 |
+| NextgreIQL | Mostra o plano que fez e como ele rodou, aceita dicas que mudam o plano, aceita extras de outros mods e guarda views e procedimentos. | Legacy 7.0, Transition 8.3, Standard 9.0, Advanced 16, Exa 18 |
 | Prophet YourIQL | IQL puro, rápido e leve na memória, com views e procedimentos a partir da versão 5.0. | Legacy 3.23, Transition 5.1, Standard 5.6, Advanced 9.0, Exa 11.0 |
 | Prophet Database | Você diz como a rede deve ficar, e ele descobre quais Operações fazem isso. Também atende assinaturas, e mantém catálogos plugáveis e um standby. | Vintage 7, Legacy 9i, Transition 11g, Standard 12c, Advanced 23ai, Exa 26ai |
 
-Um motor só pode ser instalado num Mainframe de uma era que esteja na linha dele, e na versão daquela era. Todo Mainframe novo já vem com o Midsoft IQL Server da era dele, e você troca por outro quando quiser o que esse outro faz. O NextgreIQL não guarda views nem procedimentos. Já os jobs funcionam com qualquer motor, porque quem cuida deles é o Motor de Automação ([](jsc:automation_engine)).
+Um motor só pode ser instalado num Mainframe de uma era que esteja na linha dele, e na versão daquela era. Todo Mainframe novo já vem com o Midsoft IQL Server da era dele, e você troca por outro quando quiser o que esse outro faz. Cada motor responde do jeito dele: onde o Midsoft IQL Server diz "Comandos concluídos com êxito", o NextgreIQL diz CREATE TABLE. Os jobs funcionam com qualquer motor, porque quem cuida deles é o Motor de Automação ([](jsc:automation_engine)).
 
 O Prophet Database trabalha de um jeito diferente dos outros. Em vez de dizer o que fazer, você diz como a rede tem que estar, e ele se encarrega de manter assim. O livro Aprendendo IQL explica cada motor a fundo ([](jsc:iql_engines_overview)).
 

@@ -14,11 +14,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:epoxy_resin_plate"
+      "tag": "c:plates/epoxy_resin"
     },
     {
       "count": 1,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     }
   ],
   "outputs": [

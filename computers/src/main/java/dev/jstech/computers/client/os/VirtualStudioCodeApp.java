@@ -303,15 +303,29 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         remember(path);
     }
 
-    /** The folder and the tabs, for the machine to hand back after the game itself was closed. */
+    /** The folder, the files open with what is written on them, the side bar's page, and the terminal below. */
     @Override
-    public String saveState() {
-        return this.folderOpen ? this.workspace.describeOpen()
-                : this.workspace.describeOpen().substring(this.workspace.folder().length());
+    public void shares(final SharedFields fields) {
+        fields.text("folder", () -> this.folderOpen ? FOLDER_MARK + this.workspace.folder() : "", told -> {
+            this.folderOpen = !told.isEmpty();
+            if (this.folderOpen) {
+                // Nothing goes to the terminal, which whoever opened the folder has standing in it already.
+                this.workspace.setFolder(told.substring(FOLDER_MARK.length()));
+            }
+        })
+                .number("term", this.terminal::session, this.terminal::attach)
+                .one("side", () -> this.side, told -> this.side = told, Side.values())
+                .number("side_w", () -> this.sideW, told -> this.sideW = told)
+                .number("panel_h", () -> this.panelH, told -> this.panelH = told)
+                .number("tab_size", () -> this.tabSize, this::setTabSize)
+                .text("runs", () -> this.runName, told -> this.runName = told);
+        this.workspace.shares(fields, this.workspace::openOnly);
+        fields.panel("parts", this.root);
     }
 
+    /** The folder and the tabs were kept in words of their own before the machine kept what is written with them. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         final String folder = CodeWorkspace.folderOf(state);
         if (!folder.isEmpty()) {
             openFolder(folder);
@@ -981,7 +995,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
      */
     private void enqueue(final String line, final boolean skipAfterFailure) {
         this.queue.add(new Queued(line, skipAfterFailure, null));
-        if (!this.terminal.busy() && this.queue.size() == 1) {
+        if (this.terminal.free() && this.queue.size() == 1) {
             runNext();
         }
     }
@@ -989,7 +1003,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     /** Does something once the lines queued before it have run, and only when the last of them did not fail. */
     private void enqueue(final Runnable then) {
         this.queue.add(new Queued("", true, then));
-        if (!this.terminal.busy() && this.queue.size() == 1) {
+        if (this.terminal.free() && this.queue.size() == 1) {
             runNext();
         }
     }
@@ -1013,9 +1027,9 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.askTitle = GameText.resolve(title);
         this.askAction = action;
         this.askField.set(initial);
-        // A file name opens with the caret before its extension, which is the part that gets typed over.
+        // A file name opens selected up to its extension, which is the part that gets typed over.
         final int dot = initial.lastIndexOf('.');
-        this.askField.setCaret(dot > 0 ? dot : initial.length());
+        this.askField.selectFirst(dot > 0 ? dot : initial.length());
         this.ask.open();
         this.ask.focus(this.askField);
     }

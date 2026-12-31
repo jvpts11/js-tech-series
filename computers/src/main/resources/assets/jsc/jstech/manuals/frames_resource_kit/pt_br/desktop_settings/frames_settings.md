@@ -69,7 +69,7 @@ Table: As categorias do Painel de Controle
 
 ## A página Sistema
 
-A página Sistema tem uma caixa com o nome do computador. Enquanto ele não tem nome, aparece "(sem nome)": digite um e aperte [[Enter]]. Se o computador está numa rede, a página também mostra o nome completo pelo qual os outros chegam nele, e o botão "Renomear este PC" muda os dois.
+A página Sistema tem uma caixa com o nome do computador. Enquanto ele não tem nome, aparece "(sem nome)": digite um e aperte [[Enter]]. Se o computador está numa rede, a página também mostra o nome completo pelo qual os outros chegam nele, e o botão "Renomear este PC" muda os dois. Num notebook, a página também tem o [modo de energia](jsc:notebooks), que diz como a bateria é gasta.
 
 Embaixo vêm os dados do hardware, em Especificações do dispositivo: a placa-mãe, o processador e a velocidade dele em megahertz (MHz), o tipo de sistema, a memória instalada em megabytes (MB), os gráficos, a fonte e os periféricos. Depois vêm as especificações do sistema, com a edição.
 

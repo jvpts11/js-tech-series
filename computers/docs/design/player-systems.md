@@ -80,7 +80,9 @@ model:
   and the system's name in a corner; the panic page shows the `Halt` message at the top, the error with its file and
   line, the system, its author, the process and the memory, and at the foot *Restarting in N seconds* with
   `RebootAfter`, or *Restart the computer* without it.
-- **Memory:** the system's process may hold up to a quarter of the machine's memory (a program, 64 MB), and the
+- **Memory:** the system's process may hold up to a quarter of the machine's memory, and never more than the ceiling
+  the server sets (`programs.player_system_memory_mb`, 64 MB, the same as a program's): all it holds is saved with the
+  world, so a system that never lets go of what it asks for stops at the ceiling instead of growing the save. The
   `MemoryMb` it declares goes into the memory ledger as the mod's systems' does. While the system itself runs,
   `OnOutOfMemory` is not asked.
 - **With no driver:** with no text driver, what the system writes goes nowhere; with no graphics driver,

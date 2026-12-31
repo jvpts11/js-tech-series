@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.ServerSetupFrame;
 import dev.jstech.computers.client.splash.ChromoSplash;
 import dev.jstech.computers.client.splash.DroidixSplash;
 import dev.jstech.computers.client.splash.Frames12Splash;
@@ -191,7 +192,8 @@ public final class BootSplashArt {
                 subtitle);
         switch (splash) {
             case FRAMES_95 -> frames95(g, font, x, y, w, h, ticks, loop, total, endsDark, subtitle);
-            case FRAMES_XP -> framesXp(g, font, x, y, w, h, ticks, loop, total, subtitle);
+            case FRAMES_XP -> framesXp(g, font, x, y, w, h, ticks, loop, total, subtitle, false);
+            case FRAMES_SERVER_2003 -> framesXp(g, font, x, y, w, h, ticks, loop, total, subtitle, true);
             case FRAMES_7 -> frames7(g, font, x, y, w, h, ticks, loop, total, who.desktopId().isEmpty(), subtitle);
             case FRAMES_10 -> frames10(g, font, x, y, w, h, ticks, loop, total, who, title, subtitle);
             case FRAMES_11 -> frames11(g, font, x, y, w, h, loop, title, subtitle);
@@ -278,7 +280,7 @@ public final class BootSplashArt {
     public static int ground(final BootSplash splash, final Era era) {
         return switch (splash) {
             case FRAMES_95 -> CLASSIC.get().runBright();
-            case FRAMES_XP -> LUNA.get().block();
+            case FRAMES_XP, FRAMES_SERVER_2003 -> LUNA.get().block();
             case FRAMES_7 -> SEVEN.get().night();
             case FRAMES_10 -> TEN.get().night();
             case FRAMES_11 -> MODERN.get().ground();
@@ -364,10 +366,13 @@ public final class BootSplashArt {
         }
     }
 
-    /** Black, the logo above the middle, the trough beneath it, and the small print at the feet. */
+    /**
+     * Black, the logo above the middle, the trough beneath it, and the small print at the feet; the server's name in
+     * the logo's place for {@code server}.
+     */
     private static void framesXp(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                                  final int h, final int ticks, final double loop, final int total,
-                                 final String message) {
+                                 final String message, final boolean server) {
         /*
          * A machine of that edition went down on the same blue bands it welcomed you on, with the logo moved
          * to one side and the sentence beside it. It never went down on the black start screen, which is the
@@ -376,8 +381,11 @@ public final class BootSplashArt {
         final Luna c = LUNA.get();
         if (!message.isEmpty()) {
             bands(g, x, y, w, h);
-            final int logoY = y + h / 2 - SplashLogos.H / 2;
-            SplashLogos.draw(g, SplashLogos.FRAMES_XP, x + w / 4 + 6, logoY);
+            if (server) {
+                ServerSetupFrame.markBetween(g, font, x + 8, x + w * 53 / 100 - 8, y + h / 2);
+            } else {
+                SplashLogos.draw(g, SplashLogos.FRAMES_XP, x + w / 4 + 6, y + h / 2 - SplashLogos.H / 2);
+            }
             g.fill(x + w * 53 / 100, y + h * 30 / 100, x + w * 53 / 100 + 1, y + h * 70 / 100, c.rule());
             Draw.text(g, font, message, x + w * 57 / 100, y + h / 2 - 4, c.message());
             return;
@@ -392,8 +400,11 @@ public final class BootSplashArt {
         }
         g.fill(x, y, x + w, y + h, c.ground());
 
-        final int logoY = y + h / 2 - SplashLogos.H - 4;
-        SplashLogos.draw(g, SplashLogos.FRAMES_XP, x + w / 2, logoY);
+        if (server) {
+            ServerSetupFrame.mark(g, font, x + w / 2, y + h / 2 - SplashLogos.H / 2 - 4);
+        } else {
+            SplashLogos.draw(g, SplashLogos.FRAMES_XP, x + w / 2, y + h / 2 - SplashLogos.H - 4);
+        }
 
         /*
          * The trough with the blocks running left to right and starting over, which is the one thing everybody
@@ -420,7 +431,8 @@ public final class BootSplashArt {
             }
         }
 
-        Draw.text(g, font, "(C) 2001 Midsoft Corp.", x + 8, y + h - 12, c.smallPrint());
+        Draw.text(g, font, server ? "(C) 2003 Midsoft Corp." : "(C) 2001 Midsoft Corp.", x + 8, y + h - 12,
+                c.smallPrint());
         Draw.text(g, font, "Midsoft", x + w - font.width("Midsoft") - 8, y + h - 12, c.maker());
     }
 
@@ -458,8 +470,9 @@ public final class BootSplashArt {
         final int ly = y + h / 2 - side / 2 - 14;
         Draw.blended(() -> g.blit(FRAMES_7_LIGHTS, lx, ly, side, side, frame * LIGHTS, 0, LIGHTS, LIGHTS,
                 LIGHTS * LIGHTS_FRAMES, LIGHTS));
+        // Under the whole of the picture, whose lights sweep past its foot on their way in.
         Draw.textCentered(g, font, GameText.resolve(MonitorScreenTexts.STARTING_SYSTEM.with("Frames")), x + w / 2,
-                ly + side * 3 / 4 + 6, c.words());
+                ly + side + 2, c.words());
         Draw.textCentered(g, font, "(C) Midsoft Corporation", x + w / 2, y + h - 14, c.smallPrint());
     }
 

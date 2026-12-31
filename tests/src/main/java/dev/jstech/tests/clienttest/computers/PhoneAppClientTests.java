@@ -240,7 +240,7 @@ public final class PhoneAppClientTests {
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).launcherLabels().contains(STUDIO), WAIT,
                         "the studio to be listed in Start")
-                .then(SETTLE, () -> DesktopSteps.launch(ctx, STUDIO))
+                .then(SETTLE, () -> DesktopScreen.requestOpen(STUDIO))
                 .thenWaitUntil(() -> studio(ctx) != null && studio(ctx).onStartWindow(), WAIT, "the studio to open")
                 .then(SETTLE, () -> studio(ctx).createProject(phoneApp, "Pickaxe"))
                 .thenWaitUntil(() -> "Pickaxe".equals(studio(ctx).solutionName()), WAIT, "the project to open")

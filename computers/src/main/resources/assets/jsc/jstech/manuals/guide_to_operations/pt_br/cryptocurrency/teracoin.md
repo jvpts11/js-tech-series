@@ -39,7 +39,7 @@ Table: As abas da carteira
 
 ## O Vaultis Coldkey
 
-O Vaultis Coldkey é uma carteira fria, e existe a partir da era Transition: um aparelho pequeno, com uma tela e dois botões, e a chave de Teracoin dele nunca sai de dentro dele. Conecte o Coldkey numa porta USB do gabinete de um computador, como se fosse um pen drive. A Carteira Cripto mostra ele junto com as carteiras do computador, com o nome cold e o número da porta USB em que está. O primeiro computador que enxerga o Coldkey é que dá o endereço a ele. Para mudar o nome, use uma bigorna.
+O Vaultis Coldkey é uma carteira fria, e existe a partir da era Transition: um aparelho pequeno, com uma tela e dois botões, e a chave de Teracoin dele nunca sai de dentro dele. Conecte o Coldkey numa porta USB do gabinete de um computador, ou do Módulo de E/S de um Mainframe, como se fosse um pen drive. A Carteira Cripto mostra ele junto com as carteiras do computador, com o nome cold e o número da porta USB em que está. O primeiro computador que enxerga o Coldkey é que dá o endereço a ele. Para mudar o nome, use uma bigorna.
 
 > [!DEFINE] Carteira fria
 > Uma carteira que tem a chave num aparelho próprio, nunca copiada para um computador. Quem está com o aparelho gasta as moedas; quem só copiou os arquivos do computador, não.

@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.mainframe;
 
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
@@ -34,6 +34,7 @@ public abstract class AbstractMainframeModuleBlockEntity extends SyncedBlockEnti
     private final IntField docked = fields().integer("DockedSides", 0).save().toClient();
     /* The side of its Mainframe its row runs along, by its ordinal; -1 docked nowhere. */
     private final IntField rowSide = fields().integer("RowSide", -1).save().toClient();
+    private final SideCovers covers = new SideCovers(this);
 
     protected AbstractMainframeModuleBlockEntity(final BlockEntityType<?> type, final BlockPos pos,
                                                  final BlockState state) {
@@ -81,6 +82,11 @@ public abstract class AbstractMainframeModuleBlockEntity extends SyncedBlockEnti
     }
 
     @Override
+    public SideCovers sideCovers() {
+        return covers;
+    }
+
+    @Override
     public ItemInteractionResult used(final ItemStack held, final BlockPos clicked, final Player player,
                                       final InteractionHand hand, final BlockHitResult hit) {
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -103,20 +109,20 @@ public abstract class AbstractMainframeModuleBlockEntity extends SyncedBlockEnti
 
     /** The Mainframe its row docks it on, while it is loaded; none for a module out of any row. */
     @Nullable
-    public MainframeBlockEntity mainframe() {
+    public AbstractModularCabinetBlockEntity mainframe() {
         if (level == null || !isDocked()) {
             return null;
         }
         final MainframeModuleChain.Docking docking = MainframeModuleChain.dockingOf(level, getBlockPos(), facing(),
                 style());
-        return docking != null && Loaded.blockEntity(level, docking.mainframe()) instanceof MainframeBlockEntity mf
-                ? mf : null;
+        return docking != null && Loaded.blockEntity(level, docking.mainframe())
+                instanceof AbstractModularCabinetBlockEntity cabinet ? cabinet : null;
     }
 
     /** Tells its Mainframe that what the module holds changed, so it works out its build again. */
     protected void partsChanged() {
         setChanged();
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         if (mainframe != null) {
             mainframe.moduleHardwareChanged();
         }
@@ -127,7 +133,7 @@ public abstract class AbstractMainframeModuleBlockEntity extends SyncedBlockEnti
      * in keeps the items it holds, as when one of the cabinet's own disks leaves.
      */
     protected void diskLeaves(final ItemStack disk) {
-        final MainframeBlockEntity mainframe = level instanceof ServerLevel ? mainframe() : null;
+        final AbstractModularCabinetBlockEntity mainframe = level instanceof ServerLevel ? mainframe() : null;
         if (mainframe != null) {
             // What the system still keeps in memory of its disks is on them before one leaves.
             mainframe.setChanged();

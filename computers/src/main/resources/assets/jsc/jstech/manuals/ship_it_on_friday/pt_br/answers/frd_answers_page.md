@@ -8,8 +8,8 @@ Uma página que só fala é um cartaz. Esta aqui escuta:
 
 ```listing
 @page "/"
-@using Ores
-<h1>Ores and More</h1>
+@using Coal
+<h1>Coal and More</h1>
 <p>Your name: <input @bind="name"></p>
 <p>Bags of coal: <input @bind="bags"></p>
 <button @onclick="Order">

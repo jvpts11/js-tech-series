@@ -27,7 +27,7 @@ public final class GreeterSessions {
     /* The greeter each system greets with, by its id; one missing here greets as its desktops say. */
     private static final Map<String, Greeter> BY_SYSTEM = Map.of("jsc:linux_mint", Greeter.LIGHTDM,
             "jsc:ubuntu", Greeter.GDM, "jsc:debian", Greeter.GDM, "jsc:fedora", Greeter.GDM,
-            "jsc:nixos", Greeter.GDM, "jsc:cachyos", Greeter.SDDM);
+            "jsc:nixos", Greeter.GDM, "jsc:cachyos", Greeter.SDDM, "jsc:droidix", Greeter.DROIDIX);
     /* The desktops with more than one way of running, and how many: Plasma and GNOME on X11 and on Wayland. */
     private static final Map<String, Integer> WAYS = Map.of("jsc:kde_plasma", 2, "jsc:gnome", 2);
     private static final String KDE = "jsc:kde_plasma";
@@ -84,6 +84,14 @@ public final class GreeterSessions {
         return desktopIds.size() > 1;
     }
 
+    /**
+     * Whether that system has whoever comes sign in at every start, though it has the one desktop, its own: Droidix,
+     * as its phones have them unlock.
+     */
+    public static boolean asksAlways(final String systemId) {
+        return BY_SYSTEM.get(systemId) == Greeter.DROIDIX;
+    }
+
     /** The greeter of that name; GDM for a name none has. */
     public static Greeter greeterNamed(final String name) {
         return NAMES.byName(name, Greeter.GDM);
@@ -98,14 +106,16 @@ public final class GreeterSessions {
         return desktopIds.contains(KDE) ? Greeter.SDDM : Greeter.GDM;
     }
 
-    /** The three greeters, each as its distribution drew it. */
+    /** The greeters, each as its system drew it. */
     public enum Greeter implements IStableName {
         /** LightDM with Mint's slick greeter: the user's box over the wallpaper, the session behind a button. */
         LIGHTDM("lightdm"),
         /** GDM: the user in the middle of a dark ground, the session behind the gear. */
         GDM("gdm"),
         /** SDDM in Breeze: the clock, the user, the power buttons, the session at the foot. */
-        SDDM("sddm");
+        SDDM("sddm"),
+        /** Droidix's own on the PC: the hour large over the wallpaper, and a pane of glass to sign in on. */
+        DROIDIX("droidix");
 
         private final String serializedName;
 

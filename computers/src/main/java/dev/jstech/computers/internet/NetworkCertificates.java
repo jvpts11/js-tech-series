@@ -35,6 +35,8 @@ import net.minecraft.server.MinecraftServer;
 public final class NetworkCertificates {
 
     private static final long TICKS_PER_DAY = 24000L;
+    /* What stands between two names typed in one field: a comma, a semicolon or spaces. */
+    private static final String BETWEEN_NAMES = "[,;\\s]+";
     private static final TextKey RUNS_ONE = TextKey.of("jsc.certs.runs_one",
             "this network runs a certificate authority already");
     private static final TextKey NO_AUTHORITY = TextKey.of("jsc.certs.no_authority",
@@ -97,16 +99,22 @@ public final class NetworkCertificates {
         return Optional.empty();
     }
 
-    /** Issues a certificate for {@code forName}, and {@code alsoFor} when it is not blank; why not, if not. */
+    /**
+     * Issues a certificate for {@code forName}, and for the names in {@code alsoFor}, any number of them with commas
+     * between; why not, if not.
+     */
     public static Optional<Text> issue(final MinecraftServer server, final NetworkUuid network, final String forName,
                                        final String alsoFor, final Certificate.Validity validity) {
         final CertificateBook book = of(server, network);
         if (book.authority().isEmpty()) {
             return Optional.of(NO_AUTHORITY.text());
         }
+        final List<String> asked = new ArrayList<>();
+        asked.add(forName == null ? "" : forName);
+        asked.addAll(List.of((alsoFor == null ? "" : alsoFor).split(BETWEEN_NAMES)));
         final List<String> names = new ArrayList<>();
-        for (final String typed : List.of(forName, alsoFor)) {
-            final String name = typed == null ? "" : typed.strip().toLowerCase(Locale.ROOT);
+        for (final String typed : asked) {
+            final String name = typed.strip().toLowerCase(Locale.ROOT);
             if (name.isEmpty()) {
                 continue;
             }

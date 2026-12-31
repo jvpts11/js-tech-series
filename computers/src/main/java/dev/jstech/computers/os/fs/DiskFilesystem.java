@@ -277,13 +277,13 @@ public final class DiskFilesystem {
         if (type.virtualProjection() || installerLocked(disk) || !holdsItsKind(type, content)) {
             return WriteResult.READ_ONLY;
         }
-        // A program too long for a file is kept packed, which whatever reads a program opens.
-        final String kept = PackedListing.fitted(content, StoredFile.MOST_CHARS);
-        if (kept.length() > StoredFile.MOST_CHARS || overItsFileSystem(disk, StoredFile.bytesOf(type, kept))) {
+        // A program with a long listing is kept packed, which whatever reads a program opens.
+        final String kept = PackedListing.fitted(content, StoredFile.PART_CHARS);
+        if (kept.length() > StoredFile.mostOf(kept) || overItsFileSystem(disk, StoredFile.bytesOf(type, kept))) {
             return WriteResult.TOO_LARGE;
         }
         final long cost = FsPaths.sizeMbEq(StoredFile.bytesOf(type, kept), eraOf(disk));
-        if (cost > freeWeight) {
+        if (cost > MountedFolders.freeFor(disk, path, freeWeight)) {
             return WriteResult.DISK_FULL;
         }
         final FilesystemContents current = DiskFiles.of(disk);
@@ -320,7 +320,11 @@ public final class DiskFilesystem {
         if (had != null && (had.type().virtualProjection() || had.type().recording())) {
             return WriteResult.READ_ONLY;
         }
-        if (namesAFolder(current, path) || standsUnderAFile(current, path)) {
+        /*
+         * A file that is already there is neither a folder nor under a file, so only a new one is looked for among
+         * the others: a line added to a log does not read the name of every file on its disk.
+         */
+        if (had == null && (namesAFolder(current, path) || standsUnderAFile(current, path))) {
             return WriteResult.INVALID_PATH;
         }
         if ((long) (had == null ? 0 : had.content().length()) + addition.length() > StoredFile.MOST_CHARS) {
@@ -332,14 +336,15 @@ public final class DiskFilesystem {
             return WriteResult.TOO_LARGE;
         }
         final long grows = FsPaths.sizeMbEq(held + added, eraOf(disk)) - FsPaths.sizeMbEq(held, eraOf(disk));
-        if (grows > freeWeight) {
+        if (grows > MountedFolders.freeFor(disk, path, freeWeight)) {
             return WriteResult.DISK_FULL;
         }
-        final String content = had == null ? addition : had.content() + addition;
-        if (!holdsItsKind(type, content)) {
+        final StoredFile file = had == null ? new StoredFile(path, type, addition, now, tickAfter(null))
+                : had.at(path, type).grown(addition, added, now, tickAfter(had));
+        if (!holdsItsKind(type, file.content())) {
             return WriteResult.READ_ONLY;
         }
-        final FilesystemContents updated = current.with(new StoredFile(path, type, content, now, tickAfter(had)));
+        final FilesystemContents updated = current.with(file);
         if (overfull(updated)) {
             return WriteResult.DISK_FULL;
         }
@@ -755,17 +760,15 @@ public final class DiskFilesystem {
     /**
      * Re-keys a file or directory from {@code src} to the full path {@code dest}.
      *
-     * <p>Returns {@code false}, without mutation, when the kind is not hierarchical, the
-     * destination is the source, the destination path is invalid, the source does not exist, the
+     * <p>Returns {@code false}, without mutation, when the destination is the source, the
+     * destination path is invalid for the kind of disk it is, the source does not exist, the
      * source is a {@code .dat} projection, the destination already holds a file, the move would
      * place a directory inside its own subtree, or what is inside a directory would outgrow the longest path.
      */
     private static boolean relocate(final ItemStack disk, final String src, final String dest,
                                     final FilesystemKind kind) {
-        if (kind != FilesystemKind.HIERARCHICAL) {
-            return false;
-        }
         final FilesystemContents fs = DiskFiles.of(disk);
+        // A flat disk takes no path with a folder in it, so there a file only ever gets another name.
         if (dest.equals(src) || !FsPaths.isValidPath(dest, kind)) {
             return false;
         }
@@ -841,17 +844,17 @@ public final class DiskFilesystem {
     }
 
     /**
-     * Copies a file or a whole directory subtree from {@code src} to {@code dest}, leaving the source in place.
+     * Copies a file or a whole directory subtree from {@code src} to {@code dest}, leaving the source in place; on a
+     * flat disk, which has no folders, a file under another name.
      * {@code freeWeight} is the disk's remaining space; the caller computes it (this class stays disk-spec-free).
-     * Returns {@code false} without mutation when the kind is not hierarchical, the destination path is invalid,
+     * Returns {@code false} without mutation when the destination path is invalid for the kind of disk it is,
      * the source is missing or a read-only projection, the destination is already occupied, the copy would place
      * a directory inside itself or give what is in it a longer path than a file keeps, or the copied weight would
      * exceed {@code freeWeight}.
      */
     public static boolean copy(final ItemStack disk, final String src, final String dest,
                                final long freeWeight, final FilesystemKind kind) {
-        if (kind != FilesystemKind.HIERARCHICAL || dest.equals(src) || !FsPaths.isValidPath(dest, kind)
-                || installerLocked(disk)) {
+        if (dest.equals(src) || !FsPaths.isValidPath(dest, kind) || installerLocked(disk)) {
             return false;
         }
         final FilesystemContents fs = DiskFiles.of(disk);
@@ -863,7 +866,7 @@ public final class DiskFilesystem {
                     || standsUnderAFile(fs, dest)) {
                 return false;
             }
-            if (file.weight(eraOf(disk)) > freeWeight) {
+            if (file.weight(eraOf(disk)) > MountedFolders.freeFor(disk, dest, freeWeight)) {
                 return false;
             }
             // The copy's kind follows its name, by the same rules as a rename's.
@@ -901,7 +904,7 @@ public final class DiskFilesystem {
                 added += fs.files().get(f).weight(era);
             }
         }
-        if (added > freeWeight) {
+        if (added > MountedFolders.freeFor(disk, dest + "/", freeWeight)) {
             return false;
         }
         FilesystemContents updated = fs.withDir(dest);

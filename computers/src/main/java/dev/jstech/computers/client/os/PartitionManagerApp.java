@@ -124,6 +124,13 @@ public final class PartitionManagerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("device", () -> this.device, told -> this.device = told)
+                .whole("part", () -> this.chosenStart, told -> this.chosenStart = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         this.disks.close();
     }
@@ -315,7 +322,7 @@ public final class PartitionManagerApp implements IDesktopApp {
             g.fill(x + 9, dy + 5, x + 11, dy + 7, c.ntfs());
             Draw.text(g, font, clip(font, disk.model(), DiskToolLayout.KPM_SIDE_W - 18), x + 16, dy, c.ink());
             // The device a disk is under, a path the same in every language.
-            final String device = "/dev/sd" + (char) ('a' + disk.index());
+            final String device = "/dev/" + disk.linux();
             Draw.text(g, font, clip(font, size(disk.sizeMb()) + " - " + device, DiskToolLayout.KPM_SIDE_W - 18),
                     x + 16, dy + 9, c.dim());
             this.hits.add(new Hit(Hit.DEVICE, x, dy - 1, DiskToolLayout.KPM_SIDE_W, 19, disk.index()));
@@ -434,9 +441,8 @@ public final class PartitionManagerApp implements IDesktopApp {
                 .buttons(() -> GameText.resolve(DiskToolTexts.OK), () -> {
                     final long size = Math.min(max, number(amount.edit()));
                     final FileSystemType fs = types.get(chosen[0]);
-                    this.queue(DiskToolTexts.KPM_OP_CREATE.with(fs.displayName(), size(size), "/dev/sd"
-                            + (char) ('a' + disk.index())), DiskCommand.create(disk.index(), start, size,
-                            fs.serializedName()));
+                    this.queue(DiskToolTexts.KPM_OP_CREATE.with(fs.displayName(), size(size), "/dev/" + disk.linux()),
+                            DiskCommand.create(disk.index(), start, size, fs.serializedName()));
                 }, () -> GameText.resolve(DiskToolTexts.CANCEL));
         this.form.open();
     }
@@ -445,7 +451,7 @@ public final class PartitionManagerApp implements IDesktopApp {
     private void resize(final DiskReport.Disk disk, final DiskReport.Part part) {
         final long room = disk.layout().roomAfter(part.entry());
         final FileSystemType fs = part.fileSystem();
-        final boolean growsOnly = part.mounted() && fs != null && !fs.resizes(false, true);
+        final boolean growsOnly = part.inUse() && fs != null && !fs.resizes(false, true);
         final TextField amount = new TextField(12).set(Long.toString(part.sizeMb() + room));
         final DiskForm resize = new DiskForm(() -> GameText.resolve(DiskToolTexts.KPM_RESIZE_TITLE
                 .with(device(disk, part))), DiskToolLayout.FORM_W, DiskToolLayout.FORM_H)
@@ -504,7 +510,7 @@ public final class PartitionManagerApp implements IDesktopApp {
         }
         final List<PartitionScheme> schemes = List.of(PartitionScheme.GPT, PartitionScheme.MBR);
         final int[] chosen = {0};
-        final String name = "/dev/sd" + (char) ('a' + disk.index());
+        final String name = "/dev/" + disk.linux();
         this.form = new DiskForm(() -> GameText.resolve(DiskToolTexts.KPM_TABLE_TITLE.with(name)),
                 DiskToolLayout.FORM_W, DiskToolLayout.FORM_H)
                 .control(() -> "", new Dropdown(List.of(() -> "GPT", () -> "MS-Dos"), () -> chosen[0],
@@ -586,7 +592,7 @@ public final class PartitionManagerApp implements IDesktopApp {
     }
 
     private static String device(final DiskReport.Disk disk, final DiskReport.Part part) {
-        return "/dev/sd" + (char) ('a' + disk.index()) + part.number();
+        return "/dev/" + disk.linux(part.number());
     }
 
     /* A partition's file system as the Partition Manager names it: fat32, ntfs, ext4, linuxswap. */
@@ -602,6 +608,9 @@ public final class PartitionManagerApp implements IDesktopApp {
         }
         if (part.mounted()) {
             return part.swap() ? "" : "/";
+        }
+        if (!part.folder().isEmpty()) {
+            return "/" + part.folder();
         }
         return part.label().isEmpty() || part.swap() ? "" : "/media/" + part.label().toLowerCase(Locale.ROOT);
     }

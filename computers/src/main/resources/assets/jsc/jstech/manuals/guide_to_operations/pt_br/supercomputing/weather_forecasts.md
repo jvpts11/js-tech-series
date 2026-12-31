@@ -30,13 +30,13 @@ Nenhum sistema traz o Weather. Procure o DVD dele nas construções abandonadas 
 
 ## A janela
 
-A aba Previsão mostra um cartão para cada dia: o número dele, o desenho do céu, o que vai acontecer ("Chuva das 09:00 às 16:40") e a certeza. Embaixo, a tabela dos alcances marca o que você tem agora. A aba Hoje lista o que o tempo faz hoje e os eventos do mundo que a previsão já vê chegando.
+A aba Previsão mostra um cartão para cada dia: o número dele, o desenho do céu, o que vai acontecer ("Chuva das 09:00 às 16:40") e a certeza. Embaixo, a tabela dos alcances marca quem fez a conta desta previsão, e um supercomputador que usou outra quantidade de nós ganha uma linha só dele. A aba Hoje lista o que o tempo faz hoje e os eventos do mundo que a previsão já vê chegando.
 
 Na aba Configurações, você escolhe como a rede calcula a previsão. Para ver vários dias à frente:
 
 1. Tenha um supercomputador na rede, com os nós ligados ([](jsc:supercomputers)).
 2. Nas Configurações, digite quantos nós ele pode usar. Se deixar o nome do supercomputador vazio, vale o primeiro da rede.
-3. Aperte Rodar agora. Isso manda um trabalho WEATHER, que leva uns cinco minutos, ou menos se os nós forem rápidos ([](jsc:slurry)).
+3. Aperte Rodar agora. Isso manda um trabalho WEATHER, que leva uns cinco minutos, ou menos se os nós forem rápidos ([](jsc:slurry)). Embaixo dos botões aparece o número do trabalho, ou o motivo de ele não ter sido aceito.
 4. Para ter sempre uma previsão nova, ligue Rodar sozinho, escolha de quantos em quantos minutos, e aperte Guardar.
 
 A previsão feita por um supercomputador fica com a rede: todos os computadores dela mostram a mesma, até ela vencer, e um site também pode mostrar o tempo de hoje ([](jsc:top500)).

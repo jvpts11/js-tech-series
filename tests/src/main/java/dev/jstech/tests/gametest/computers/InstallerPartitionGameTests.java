@@ -14,18 +14,22 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDisks;
+import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskLayout;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.ZfsMember;
 import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.MountedFolders;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
@@ -38,10 +42,12 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -68,6 +74,8 @@ public final class InstallerPartitionGameTests {
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "freebsd");
     private static final ResourceLocation FRAMES_XP =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_xp");
+    private static final ResourceLocation MINT =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "linux_mint");
     private static final long FILES_MB = 102_400L;
 
     private InstallerPartitionGameTests() {
@@ -235,6 +243,66 @@ public final class InstallerPartitionGameTests {
                             "and Frames XP can go there");
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Mint with the player's files on a partition of their own: what was there is found in its folder, what is written
+     * there stays on it, and the system installed again over its own partition leaves them as they were.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void mintWithHomeOnItsOwnPartition_keepsItsFilesThere(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = mainframeWith(helper, MINT, 1);
+        final ItemStack disk = mainframe.diskInSlot(0);
+        final DiskLayout empty = DiskLayout.empty(DiskPartitions.layout(disk).scheme(),
+                DiskPartitions.layout(disk).diskMb());
+        final long homeAt = 512L + FILES_MB;
+        DiskPartitions.relayout(disk, empty.create(0L, 512L, FileSystemType.FAT32, PartitionRole.EFI).layout()
+                .create(512L, FILES_MB, FileSystemType.EXT4, PartitionRole.DATA).layout()
+                .create(homeAt, FILES_MB, FileSystemType.EXT4, PartitionRole.DATA).layout());
+        final ItemStack home = DiskPartitions.view(disk, 3);
+        DiskFilesystem.write(home, "player/old.txt", FileType.TXT, "old", Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
+        DiskPartitions.commit(disk, home);
+        final Consumer<InstallerFlow> answers = flow -> {
+            flow.select(0);
+            flow.place(512L);
+            flow.formatAs(FileSystemType.EXT4.serializedName());
+            flow.mount("home", homeAt);
+            final CompoundTag memo = new CompoundTag();
+            Installers.savePlacement(memo, flow);
+            flow.mount("", 0L);
+            helper.assertTrue(flow.placement().folders().isEmpty(), "no folder is on its own any more");
+            Installers.restorePlacement(memo, flow);
+            helper.assertTrue(flow.placement().folders().equals(Map.of("home", homeAt)),
+                    "a world saved on the way brings the choice back: " + flow.placement());
+        };
+        helper.startSequence().thenExecuteAfter(SETTLE, () -> {
+            install(helper, mainframe, answers);
+            final ItemStack system = mainframe.diskInSlot(0);
+            helper.assertTrue(DiskPartitions.table(system).open() == 2
+                    && MountedFolders.of(system).equals(Map.of("home", 3)), "the system on the second partition and its"
+                    + " home on the third: " + MountedFolders.of(system));
+            helper.assertTrue(DiskFilesystem.read(system, "home/player/old.txt").orElse("").equals("old"),
+                    "what the partition held is in the folder");
+            DiskFilesystem.write(system, "home/player/new.txt", FileType.TXT, "new", Long.MAX_VALUE,
+                    FilesystemKind.HIERARCHICAL);
+            DiskFilesystem.write(system, "etc/ours.txt", FileType.TXT, "ours", Long.MAX_VALUE,
+                    FilesystemKind.HIERARCHICAL);
+            helper.assertTrue(DiskFilesystem.read(DiskPartitions.view(system, 3), "player/new.txt").isPresent(),
+                    "a file written there is on that partition");
+            install(helper, mainframe, answers);
+            final ItemStack again = mainframe.diskInSlot(0);
+            helper.assertTrue(DiskFilesystem.read(again, "etc/ours.txt").isEmpty(),
+                    "installed again, the system's own partition begins anew");
+            helper.assertTrue(DiskFilesystem.read(again, "home/player/new.txt").orElse("").equals("new"),
+                    "and the player's files are where they were");
+            helper.assertTrue(DiskReport.read(DiskTools.reply(mainframe, helper.getLevel(), DiskCommand.delete(0, 3)))
+                    .refusal() == DiskReport.Refusal.MOUNTED, "no tool of the running system takes the folder away");
+            DiskPartitions.relayout(again, DiskPartitions.layout(again).delete(3).layout());
+            DiskFilesystem.write(again, "home/player/late.txt", FileType.TXT, "late", Long.MAX_VALUE,
+                    FilesystemKind.HIERARCHICAL);
+            helper.assertTrue(DiskFilesystem.read(again, "home/player/late.txt").orElse("").equals("late"),
+                    "taken away from another system, the folder is the system's own again and keeps what is written");
+        }).thenSucceed();
     }
 
     /* A Mainframe of the Standard, which starts by UEFI, with {@code disks} disks and a CD drive with a system. */

@@ -24,8 +24,10 @@ import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.mouldedFor;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.nugget;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.of;
 
+import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.chain.ChainBenches;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
@@ -64,6 +66,7 @@ final class MachineBlockRecipes {
         exaMachines(output);
         largeScalePrinter(output);
         coolingPlant(output);
+        largeMachines(output);
         terminals(output);
     }
 
@@ -389,6 +392,36 @@ final class MachineBlockRecipes {
         // The CDU whole: its four ports, its two pumps' motors, its cabinet.
         grid(output, CoolingPlant.CDU.get(), 1, rows("IPO", "MCM", "IPO"), 'I', block("liquid_inlet"),
                 'P', steelPlate(), 'O', block("liquid_outlet"), 'M', motor, 'C', mc);
+    }
+
+    /*
+     * The Large Prebuilder's and the Large Preinstaller's own blocks, out of the small ones' and of what those are
+     * made of: beams and rails of steel, the heavy arm's four motors under two of the small arm's covers, the tables
+     * of its trays and the docks of its lifts, the scanner's lenses; the shelves of the disk docks, the lift's rods
+     * and motors, the head's three connectors, and the console's two tubes and its keyboard.
+     */
+    private static void largeMachines(final RecipeOutput output) {
+        final Item mc = block("machine_casing").asItem();
+        final Item motor = ChainParts.ELECTRIC_MOTOR.get();
+        final Item plate = steelPlate();
+        final Item rod = steelRod();
+        final Era vintage = HardwareEra.VINTAGE;
+        grid(output, block("gantry_beam"), 1, rows("PPP", " C ", "RRR"), 'P', plate, 'C', mc, 'R', rod);
+        made(output, vintage, block("heavy_robot_arm"), plate, 2, motor, 4, rod, 4, board(vintage), 1,
+                MouldedParts.of("prebuilder_robot_arm").item().get(), 2);
+        grid(output, block("kitting_table"), 1, rows("YYY", "PCP"), 'Y', block("prebuilder_parts_tray"), 'P', plate,
+                'C', mc);
+        grid(output, block("assembly_rail"), 1, rows("RRR", "PCP", "RRR"), 'R', rod, 'P', plate, 'C', mc);
+        grid(output, block("chassis_dock"), 1, rows("LML", " C "), 'L', block("prebuilder_case_lift"), 'M', motor,
+                'C', mc);
+        made(output, vintage, block("scanner_bar"), mc, 1, glassLens(), 4, rod, 2, board(vintage), 1);
+        grid(output, block("media_library"), 1, rows("DDD", "PCP"), 'D', block("preinstaller_disk_dock"), 'P', plate,
+                'C', mc);
+        grid(output, block("disc_lift"), 1, rows("R R", "MCM", "R R"), 'R', rod, 'M', motor, 'C', mc);
+        made(output, vintage, block("plug_head"), mc, 1, MainframeModules.CONNECTOR.get(), 3, motor, 1,
+                board(vintage), 1);
+        made(output, vintage, block("console_tower"), plate, 2, ChainParts.TUBE_SCREEN.get(), 2,
+                MainframeModules.CONSOLE_KEYBOARD.get(), 1, board(vintage), 2);
     }
 
     private static ItemLike block(final String id) {

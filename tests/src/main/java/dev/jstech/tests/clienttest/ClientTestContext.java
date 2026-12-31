@@ -8,6 +8,7 @@
 package dev.jstech.tests.clienttest;
 
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.testkit.client.ClientTestHelper;
 import dev.jstech.testkit.client.ClientTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -32,6 +33,8 @@ public final class ClientTestContext extends ClientTestHelper {
 
     ClientTestContext(final Minecraft mc, final ClientTests.Planned test, final BlockPos origin) {
         super(mc, test, origin);
+        // The tests of a Mainframe's screens read them on a monitor against its cabinet, as worlds from before do.
+        ComputersServerConfig.FILE.stage(ComputersServerConfig.MONITORS_ON_CABINETS, true);
     }
 
     /** Builds a scenario on the server with the series' fixtures, at this test's origin. */

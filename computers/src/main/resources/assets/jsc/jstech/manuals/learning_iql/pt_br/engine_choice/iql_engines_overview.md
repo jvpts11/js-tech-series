@@ -25,14 +25,14 @@ Table: Os motores
 | Motor | Dialeto | Eras | O que ele traz a mais |
 | --- | --- | --- | --- |
 | Midsoft IQL Server | IQL | Vintage a Exa | procedimentos e views |
-| NextgreIQL | NextgreIQL | Legacy a Exa | explain, dicas ao planejador, extensões |
+| NextgreIQL | NextgreIQL | Legacy a Exa | procedimentos e views, explain, dicas ao planejador, extensões |
 | Prophet YourIQL | YourIQL | Legacy a Exa | procedimentos e views, a partir da versão 5.0 |
 | Prophet Database | Prophet | Vintage a Exa | procedimentos e views, estados declarados, assinaturas, explain, processamento perto dos dados |
 
 ## Qual escolher
 
 - Fique com o Midsoft IQL Server enquanto você aprende. Ele já está lá, e o Management Studio só funciona com ele ([](jsc:midsoft_iql_server)).
-- Escolha o NextgreIQL quando os seus crafts estiverem lentos ou dando errado, e você quiser ver o plano de cada um e mudar o que não gostou. Ele não guarda views nem procedimentos ([](jsc:nextgre_iql)).
+- Escolha o NextgreIQL quando os seus crafts estiverem lentos ou dando errado, e você quiser ver o plano de cada um e mudar o que não gostou ([](jsc:nextgre_iql)).
 - Escolha o Prophet YourIQL se você só quer a linguagem básica, e mais nada ([](jsc:prophet_youriql)).
 - Escolha o Prophet Database quando você quiser que a rede cuide do estoque sozinha: você diz quanto tem que ter de um item, e ela crafta o que faltar ([](jsc:prophet_database)).
 

@@ -36,6 +36,7 @@ import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
+import dev.jstech.computers.hardware.MachineReadings;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PartFitting;
 import dev.jstech.computers.hardware.PsuCondition;
@@ -47,6 +48,7 @@ import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.internet.HostIdentities;
 import dev.jstech.computers.internet.Hostnames;
@@ -55,12 +57,19 @@ import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.TapeItem;
+import dev.jstech.computers.knot.KnotHub;
 import dev.jstech.computers.machine.BroughtWork;
 import dev.jstech.computers.machine.ComputerEvents;
+import dev.jstech.computers.machine.HarborPrograms;
+import dev.jstech.computers.machine.MachineJournals;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
+import dev.jstech.computers.machine.StartRefusal;
 import dev.jstech.computers.machine.ServiceRunner;
+import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.messenger.MessengerBook;
 import dev.jstech.computers.monitor.VideoMemory;
+import dev.jstech.computers.os.FirmwareSettings;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.plant.PlantTexts;
 import dev.jstech.computers.plant.RackCoolant;
@@ -69,12 +78,14 @@ import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.SharedGlass;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.boot.BootPhases;
@@ -98,16 +109,17 @@ import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.os.proc.ProcessTable;
 import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.program.ComputerConsoleState;
-import dev.jstech.computers.program.KnotRepository;
-import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SoundfoundryListeners;
 import dev.jstech.computers.program.install.LiveInstallState;
+import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.rack.CxlLending;
 import dev.jstech.computers.rack.IMountableRackUnit;
+import dev.jstech.computers.rack.NetworkCabinets;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.rack.NodeState;
 import dev.jstech.computers.rack.RackChassis;
@@ -196,6 +208,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -305,6 +318,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     private static final String MINING_POOL_TAG = "MiningPool";
     /** The kind a server's automatic hostname is made of: srv- and six characters of its node. */
     private static final String SERVER_KIND = "server";
+    /*
+     * What a system keeps its hostname under in its server's session (ComputerConsoleState), and what the hostname of
+     * the server in a row goes to the client under, the row after it.
+     */
+    private static final String HOSTNAME = "Hostname";
     /* Where what a player's system said while it ran rides on its server's item. */
     private static final String PLAYER_SYSTEM_TAG = "PlayerSystem";
     /** What a Mining Pool's card reads: its miners (0 for no pool), hashrate, fee, blocks and last block's age. */
@@ -369,6 +387,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * code of every row, the bay power mask and the service panel state with each block update.
      */
     private final byte[] clientUnits = new byte[CAPACITY_U];
+    /* The hostname set in each server's system, as the cabinet last told those who see it; empty where none is. */
+    private final String[] clientHostnames = new String[CAPACITY_U];
     private int clientBayPowerOff;
     private boolean clientServicePanelOff;
 
@@ -560,6 +580,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      */
     @Nullable
     private NetworkUuid cableNetwork;
+    /* The network it is listed under among the cabinets wired to one ({@link NetworkCabinets}), or null. */
+    @Nullable
+    private NetworkUuid listedOn;
 
     // Values the rack's screen shows, worked out on the server and mirrored to the client while it is open.
     private final DerivedInt linkedShown = fields().derived("Linked", () -> linked).toMenu();
@@ -657,7 +680,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
              * A machine mounted with a failed supply sits dark, its switch off, until the supply is replaced; one
              * mounted in a cabinet still too hot from a trip, until it has cooled and the switch is thrown.
              */
-            if (psuFailed(slot) || !getStackInSlot(slot).isEmpty() && !heat.mayStart()) {
+            if (supplyFailed(slot) || !getStackInSlot(slot).isEmpty() && !heat.mayStart()) {
                 bayPowerOff |= 1 << slot;
             }
             markStorageChanged(slot);
@@ -699,6 +722,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         /** What a system a player wrote has said while it runs here, as on any computer. */
         final SystemRun systemRun = new SystemRun();
         int bootDiskSlot = -1;
+        /** What a maker's firmware keeps of this machine besides that order. */
+        FirmwareSettings firmwareSettings = FirmwareSettings.NEW;
         /** The desktop this machine booted into, fixed at POST so later package changes wait for a reboot. */
         @Nullable
         ResourceLocation bootedDesktopId;
@@ -709,8 +734,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
          * so pulling a server out of a rack takes its conversations and its source history with it, which
          * is what makes a service belong to a machine rather than to the network it happens to be on.
          */
-        final MessengerLog messenger = new MessengerLog();
-        final KnotRepository knot = new KnotRepository("main");
+        final MessengerBook messenger = new MessengerBook();
+        final KnotHub knot = new KnotHub();
         final BackupJobs backups = new BackupJobs();
         /* The Mining Pool this machine runs: its settings, its round's work and the blocks it found. */
         final MiningPool miningPool = new MiningPool();
@@ -740,6 +765,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
          * addressing this machine, and saved on the Server item with the rest of its run.
          */
         final ProgramHost host;
+        /** What the jobs left with this machine are at, those put in the background and those on its schedule. */
+        final JobTools jobs = new JobTools();
         /** Its virtual machines and zones, each with its own programs, services and files. */
         final GuestSpaces guests = new GuestSpaces();
         /** Its programs as the Server item saved them, read back once the machine is in the rack's list. */
@@ -795,7 +822,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final UnitState unit = unitStates.computeIfAbsent(slot, s -> {
             final UnitState state = new UnitState(new ProgramHost(this));
             // A hostname, guest or zone changed is the cabinet's network's to know, for the index of its computers.
-            state.console.watchIdentity(() -> HostIdentities.changed(networkUuid()));
+            state.console.watchIdentity(() -> {
+                HostIdentities.changed(networkUuid());
+                if (level instanceof ServerLevel) {
+                    fields().syncToClients(); // the rack's window shows it beside the name the player gave
+                }
+            });
             state.console.watchPrograms((program, installed) -> ComputerEvents.program(unitHost(s), program,
                     installed));
             final ItemStack stack = servers.getStackInSlot(s);
@@ -812,6 +844,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 // Absent keys mean a machine that was never brought up, which still needs POST.
                 state.phases.setNeedsPost(!saved.contains("NeedsPost") || saved.getBoolean("NeedsPost"));
                 state.bootDiskSlot = saved.contains("BootDiskSlot") ? saved.getInt("BootDiskSlot") : -1;
+                state.firmwareSettings = FirmwareSettings.load(saved);
+                if (saved.getBoolean("AtFirmware")) {
+                    // Left at its firmware's setup, it had started nothing: it stands there again.
+                    state.phases.standAtFirmware();
+                }
                 state.bootedDesktopId = saved.contains("BootedDesktop")
                         ? ResourceLocation.tryParse(saved.getString("BootedDesktop")) : null;
                 state.openWindows.addAll(OpenWindow.loadAll(
@@ -834,8 +871,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                     }
                 }
                 state.installerMemo = saved.contains("Installer") ? saved.getCompound("Installer") : null;
-                ServiceStateNbt.loadMessenger(saved, state.messenger);
-                ServiceStateNbt.loadKnot(saved, state.knot);
+                MessengerNbt.load(saved, state.messenger,
+                        state.console.isInstalled(Programs.MESSENGER_SERVICE.toString()));
+                KnotNbt.load(saved, state.knot);
                 state.backups.load(saved);
                 if (saved.contains(MINING_POOL_TAG)) {
                     TeracoinNbt.load(state.miningPool, saved.getCompound(MINING_POOL_TAG));
@@ -858,6 +896,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             unit.programsMemo = null;
             asUnit(slot, () -> {
                 unit.host.load(saved);
+                unit.jobs.load(saved);
                 unit.guests.load(saved, this);
                 return null;
             });
@@ -913,6 +952,30 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     /**
+     * The hostname set in the system of the server at {@code slot}, or empty where none was: on a client, as the
+     * cabinet last told those who see it.
+     */
+    public String chosenHostnameAt(final int slot) {
+        if (slot < 0 || slot >= CAPACITY_U) {
+            return "";
+        }
+        if (level != null && level.isClientSide()) {
+            return clientHostnames[slot] == null ? "" : clientHostnames[slot];
+        }
+        final ItemStack server = servers.getStackInSlot(slot);
+        if (!(server.getItem() instanceof ServerItem)) {
+            return "";
+        }
+        final UnitState unit = unitStates.get(slot);
+        if (unit != null) {
+            return unit.console.chosenHostname();
+        }
+        // Off the session it keeps: telling who sees the cabinet its name brings up no machine nobody has asked for.
+        final CompoundTag saved = ServerConsoles.of(server);
+        return saved == null ? "" : saved.getString(HOSTNAME);
+    }
+
+    /**
      * Whether the machine at {@code slot} runs the given server service. Services are what give a
      * server its role: the hardware decides what it can do, the software decides what it does.
      */
@@ -934,6 +997,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return slot >= 0 && slot < CAPACITY_U && asUnit(slot, this::isRunning);
     }
 
+    /** Whether the machine at {@code slot} runs and has started its system, past its firmware and its loader. */
+    boolean unitSystemUp(final int slot) {
+        return unitRunning(slot) && asUnit(slot, () -> installedOsId() != null && !booting() && !atBootMenu());
+    }
+
     /**
      * The row of the first machine in this rack that is running {@code program}, or {@code -1}.
      *
@@ -950,9 +1018,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return -1;
     }
 
-    /** The conversations the machine at {@code slot} is keeping, or null when that row holds no machine. */
+    /** What the machine at {@code slot} keeps for the Messenger, or null when that row holds no machine. */
     @Nullable
-    public MessengerLog messengerAt(final int slot) {
+    public MessengerBook messengerAt(final int slot) {
         return consoleOf(slot) == null ? null : unitState(slot).messenger;
     }
 
@@ -968,9 +1036,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return consoleOf(slot) == null ? null : unitState(slot).backups;
     }
 
-    /** The source the machine at {@code slot} is keeping, or null when that row holds no machine. */
+    /** The repositories the machine at {@code slot} is keeping, or null when that row holds no machine. */
     @Nullable
-    public KnotRepository knotAt(final int slot) {
+    public KnotHub knotAt(final int slot) {
         return consoleOf(slot) == null ? null : unitState(slot).knot;
     }
 
@@ -1002,6 +1070,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     protected void reseat(final int slot) {
         final UnitState state = unitStates.get(slot);
         if (state != null) {
+            state.jobs.clear();
             state.host.programs().stopAll();
             state.guests.clear();
             // Its name is the item's, given or taken off there: the one its system kept would come back with it.
@@ -1051,6 +1120,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
          */
         tag.putBoolean("NeedsPost", state.phases.needsPost());
         tag.putInt("BootDiskSlot", state.bootDiskSlot);
+        state.firmwareSettings.save(tag);
+        tag.putBoolean("AtFirmware", state.phases.atFirmware());
         if (state.bootedDesktopId != null) {
             tag.putString("BootedDesktop", state.bootedDesktopId.toString());
         }
@@ -1086,8 +1157,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (pages != null) {
             tag.put("Installer", pages);
         }
-        ServiceStateNbt.saveMessenger(tag, state.messenger);
-        ServiceStateNbt.saveKnot(tag, state.knot);
+        MessengerNbt.save(tag, state.messenger, hasService(slot, Programs.MESSENGER_SERVICE));
+        KnotNbt.save(tag, state.knot);
         state.backups.save(tag);
         if (hasService(slot, Programs.MINING_POOL)) {
             tag.put(MINING_POOL_TAG, TeracoinNbt.save(state.miningPool));
@@ -1097,6 +1168,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         state.systemRun.save(playerSystem);
         tag.put(PLAYER_SYSTEM_TAG, playerSystem);
         state.host.save(tag);
+        state.jobs.save(tag);
         state.guests.save(tag);
         if (getLevel() != null) {
             final CompoundTag studioTag = new CompoundTag();
@@ -1104,6 +1176,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             tag.put("Studio", studioTag);
         }
         ServerConsoles.write(stack, tag);
+    }
+
+    private static List<String> programsOf(final List<OpenWindow> windows) {
+        return windows.stream().map(OpenWindow::key).toList();
     }
 
     private void flushConsoles() {
@@ -1115,14 +1191,18 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /*
      * A run of the machine at {@code slot} is over, by a restart, a power cut or a crash: its windows close, it leaves
      * the workspace it was on, a finished installer stops waiting for it, its kernel forgets what it ended, and every
-     * program it was running ends, as on any machine.
+     * program it was running ends, as on any machine. Its terminal's lines are that run's too, so the next one comes up
+     * with none of them.
      */
     private void endRun(final int slot) {
         final UnitState state = unitState(slot);
+        MachineJournals.ended(state.console, level);
+        state.console.newSession();
         state.openWindows.clear();
         state.desktopWorkspace = 0;
         state.pendingInstallSlot = IOsHost.NO_PENDING_INSTALL;
         state.kernel.runEnded();
+        state.jobs.clear();
         state.host.programs().stopAll();
         state.guests.clear();
     }
@@ -1579,9 +1659,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
          * A machine the cabinet has no energy for, whose supply has failed, or in a cabinet still too hot from a trip,
          * does not start: the switch is thrown and nothing comes up.
          */
-        final ComputerBuild build = buildAt(slot);
-        if (!bayPowerOn(slot) && build != null && build.isPowered() && (psuFailed(slot) || !heat.mayStart()
-                || !startsOn(drawnWatts() + ComputerEnergy.lineWatts(build.powerDraw(), build.psu())))) {
+        if (startRefusal(slot) != null) {
             return;
         }
         bayPowerOff ^= 1 << slot;
@@ -1590,6 +1668,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
          * whatever was under way stops, and a machine coming on owes a self-test before anything else.
          */
         unitState(slot).phases.powered(bayPowerOn(slot));
+        MachineJournals.goodbye(unitHost(slot), false);
         /*
          * Off or a cold start, no desktop survives; writing the self-test flag directly here had let it skip
          * the clearing setNeedsPost does.
@@ -1598,6 +1677,24 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         flushConsole(slot);
         setChanged();
         bayPowerSwitched(slot);
+    }
+
+    @Override
+    @Nullable
+    public Text startRefusal(final int slot) {
+        final ComputerBuild build = buildAt(slot);
+        if (bayPowerOn(slot) || build == null || !build.isPowered()) {
+            return null;
+        }
+        if (supplyFailed(slot)) {
+            return shelfFed(slot) ? StartRefusal.shelf() : StartRefusal.supply(GameText.of(
+                    ServerItem.psu(servers.getStackInSlot(slot)).getHoverName()));
+        }
+        if (!heat.mayStart()) {
+            return StartRefusal.heat();
+        }
+        final double line = ComputerEnergy.lineWatts(build.powerDraw(), build.psu());
+        return startsOn(drawnWatts() + line) ? null : StartRefusal.energy(line);
     }
 
     /**
@@ -2119,6 +2216,12 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return slot < 0 || slot >= CAPACITY_U || bayUpSince[slot] == 0L ? 0L : Math.max(0L, now - bayUpSince[slot]);
     }
 
+    /** The same for the server addressed, as any machine says it. */
+    @Override
+    public long upTicks(final long now) {
+        return upTicks(soleComputerSlot(), now);
+    }
+
     /**
      * What the machines in the powered bays take from the line now, in watts, each through its own supply and by how
      * hard it worked its last tick.
@@ -2134,10 +2237,28 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return drawn;
     }
 
+    /** What the parts of the machine in {@code slot} draw now, in watts, by how hard it worked its last tick. */
+    public double drawnWatts(final int slot) {
+        final ComputerBuild build = buildAt(slot);
+        return build == null || !bayPowerOn(slot) ? 0.0 : ComputerLoad.drawn(build.powerDraw(), bayLoad(slot));
+    }
+
     /* How hard the machine in {@code slot} worked its last tick; nothing for a bay that has never run one. */
     private double bayLoad(final int slot) {
         final UnitState unit = unitStates.get(slot);
         return unit == null ? 0.0 : unit.host.load().now();
+    }
+
+    /**
+     * What the server in {@code stack} adds up to in a cabinet, read off the item alone, as a screen has it: an AI
+     * Server on its rack's Power Shelf, {@code shelf}, runs on the shelf's supply, however little its own gives. Null
+     * for no server.
+     */
+    @Nullable
+    public static ComputerBuild builtIn(final ItemStack stack, final boolean shelf) {
+        final ComputerBuild own = ServerItem.build(stack);
+        final RackChassis chassis = own == null || !shelf ? null : ServerItem.chassisOf(stack);
+        return chassis != null && chassis.isAiServer() ? own.withSupply(SHELF_SUPPLY) : own;
     }
 
     /**
@@ -2195,6 +2316,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final NetworkSystem system = NetworkSystem.get(level);
         final NetworkUuid network = adjacentNetwork(level, system);
         cableNetwork = network;
+        listOn(network);
         // Cached rather than worked out on every menu poll: the network lookup above bridges cable segments.
         linked = network != null;
         final boolean wasOn = !registered.isEmpty();
@@ -2227,10 +2349,20 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             // Looked up once for the server's whole tick, not again by each part of it.
             final UnitState state = unitState(i);
             final ProgramHost programs = state.host;
-            // Its guests' programs run first, each guest in focus, on their own shares of its processors.
+            final int row = i;
+            // The jobs left with it, in the background or on its schedule, run on its own clock as any computer's do.
+            if (!state.jobs.idle(state.console) && asUnit(i, () -> isRunning()
+                    && state.jobs.tick(this, level, lines -> terminals.tell(level, row, lines)))) {
+                setChanged();
+            }
+            // Its guests' programs run next, each guest in focus, on their own shares of its processors.
             asUnit(i, () -> state.guests.tick(this));
             if (asUnit(i, programs::tick)) {
                 terminals.programsRan(level, i);
+            }
+            final List<WireLine> falls = asUnit(i, programs::falls);
+            if (!falls.isEmpty()) {
+                terminals.tell(level, i, falls);
             }
             // A Server is a node only when it is a valid, powered computer whose bay switch is on.
             final ComputerBuild build = buildAt(i);
@@ -2254,6 +2386,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             SetupRunner.tick(unit, level, hostAddress());
             DefragRunner.tick(unit, level);
             ServiceRunner.tick(unit, state.phases, level);
+            HarborPrograms.tick(unit, level);
             BroughtWork.tick(unit);
             MinerRunner.tick(unit, level, worldPosition, false);
             LightkeepRunner.tick(unit, level, worldPosition);
@@ -2302,6 +2435,14 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /** What its servers moved for the network since its section's router last read it. */
     public RackTraffic traffic() {
         return traffic;
+    }
+
+    /* Lists the cabinet under {@code network}, or under none for null, where its dark servers are found. */
+    private void listOn(@Nullable final NetworkUuid network) {
+        if (!Objects.equals(listedOn, network)) {
+            NetworkCabinets.moved(this, listedOn, network);
+            listedOn = network;
+        }
     }
 
     private UUID ensureNodeUuid(final ItemStack stack) {
@@ -2429,6 +2570,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final NetworkSystem system = NetworkSystem.get(level);
         registered.forEach((node, network) -> leaves(system, new NodeUuid(node), network));
         registered.clear();
+        listOn(null);
         system.connectivity().forgetBridge(worldPosition.asLong());
     }
 
@@ -2699,6 +2841,11 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     /** The name the terminal gives the server its screen acts on; a server host asks for it by the same name. */
     @Override
     public String hostname() {
+        // Answering as a guest of its server, it goes by the guest's own, which its shell and its prompt then say.
+        final GuestSpaces.Space guest = focusedGuest();
+        if (guest != null && !guest.console().chosenHostname().isEmpty()) {
+            return guest.console().chosenHostname();
+        }
         final String own = hostnameOf(soleComputerSlot());
         return own.isEmpty() ? IComputerTerminalHost.super.hostname() : own;
     }
@@ -3001,6 +3148,51 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public boolean atFirmware() {
+        final int slot = soleComputerSlot();
+        return slot >= 0 && unitState(slot).phases.atFirmware();
+    }
+
+    @Override
+    public void standAtFirmware() {
+        final int slot = soleComputerSlot();
+        if (slot >= 0) {
+            unitState(slot).phases.standAtFirmware();
+            setChanged();
+        }
+    }
+
+    @Override
+    public void bootPastFirmware() {
+        final int slot = soleComputerSlot();
+        if (slot >= 0) {
+            unitState(slot).phases.bootPastFirmware();
+        }
+    }
+
+    @Override
+    @Nullable
+    public SharedGlass glass(final MonitorSessionMenu.Phase screen) {
+        final int slot = soleComputerSlot();
+        return slot < 0 ? null : unitState(slot).phases.glass(screen);
+    }
+
+    @Override
+    public FirmwareSettings firmwareSettings() {
+        final int slot = soleComputerSlot();
+        return slot < 0 ? FirmwareSettings.NEW : unitState(slot).firmwareSettings;
+    }
+
+    @Override
+    public void setFirmwareSettings(final FirmwareSettings settings) {
+        final int slot = soleComputerSlot();
+        if (slot >= 0) {
+            unitState(slot).firmwareSettings = settings;
+            setChanged();
+        }
+    }
+
+    @Override
     public int postRemaining() {
         final int slot = soleComputerSlot();
         return slot < 0 || level == null ? 0 : unitState(slot).phases.postRemaining(level.getGameTime());
@@ -3157,6 +3349,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (slot >= 0) {
             unitState(slot).installer = flow;
             unitState(slot).installerMemo = null;
+            unitState(slot).phases.wipeGlass(MonitorSessionMenu.Phase.INSTALLER);
             flushConsole(slot);
             setChanged();
         }
@@ -3251,13 +3444,20 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         final UnitState state = unitState(slot);
         final List<OpenWindow> before = List.copyOf(state.openWindows);
         state.openWindows.clear();
-        for (final OpenWindow window : windows) {
+        for (final OpenWindow window : OpenWindow.numbered(windows)) {
             if (state.openWindows.size() >= OpenWindow.MAX) {
                 break;
             }
             state.openWindows.add(window);
         }
-        flushConsole(slot);
+        ClosedTerminals.end(state.console, programs(), state.openWindows);
+        /*
+         * The server's item is written at once when a program opens or closes. A page typed on or a window moved is
+         * told several times a second, and waits for the rack to be saved, which writes every server it holds.
+         */
+        if (!programsOf(before).equals(programsOf(state.openWindows))) {
+            flushConsole(slot);
+        }
         setChanged();
         ComputerEvents.windows(unitHost(slot), before, List.copyOf(state.openWindows));
     }
@@ -3285,6 +3485,7 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         if (slot >= 0) {
             unitState(slot).phases.setNeedsPost(value);
             if (value) {
+                MachineJournals.goodbye(unitHost(slot), true);
                 endRun(slot);
             }
             /*
@@ -3325,9 +3526,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         final UnitState state = unitState(slot);
         state.phases.beginDown(now, ticks);
+        // Whatever was running in front of its terminal goes down with it, unfinished.
         endRun(slot);
-        // Whatever was running in front of its terminal went down with it, unfinished.
-        state.console.newSession();
         flushConsole(slot);
         setChanged();
     }
@@ -3423,6 +3623,14 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         return slot < 0 ? body.get() : unitState(slot).guests.within(this, guest, body);
     }
 
+    /** Opens the console of a guest of the server the rack is addressing in a player's window. */
+    @Override
+    public boolean openGuestConsole(final GuestKey guest, final ServerPlayer viewer, final int window,
+                                    final IHostAddress at) {
+        final int slot = soleComputerSlot();
+        return slot >= 0 && unitState(slot).guests.openConsole(this, guest, viewer, window, at);
+    }
+
     /** The folder the guest in focus of the server the rack is addressing keeps its files in, null for none. */
     @Override
     @Nullable
@@ -3485,6 +3693,35 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
     }
 
+    /** The jobs left with the server the rack is addressing, or with its guest in focus. */
+    @Override
+    public List<MachineJobs.Job> listedJobs() {
+        final JobTools jobs = jobsInFocus();
+        return jobs == null ? List.of() : jobs.listed(console());
+    }
+
+    @Override
+    public boolean stopJob(final int id) {
+        final JobTools jobs = jobsInFocus();
+        final boolean stopped = jobs != null && jobs.stop(console(), id, level == null ? 0L : level.getGameTime());
+        if (stopped) {
+            flushConsole(soleComputerSlot());
+            setChanged();
+        }
+        return stopped;
+    }
+
+    /* What the jobs of the server the rack is addressing left running, or of its guest in focus; null for no server. */
+    @Nullable
+    private JobTools jobsInFocus() {
+        final int slot = soleComputerSlot();
+        if (slot < 0) {
+            return null;
+        }
+        final GuestSpaces.Space guest = focusedGuest();
+        return guest == null ? unitState(slot).jobs : guest.jobs();
+    }
+
     @Override
     public void systemCameUp() {
         final int slot = soleComputerSlot();
@@ -3535,16 +3772,14 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      */
     @Override
     public void memoryFreed(final ServerLevel level, final List<String> lines, final List<String> windows,
-                            final boolean frontKilled) {
+                            final Set<Integer> frontKilled) {
         final int slot = soleComputerSlot();
         if (slot < 0) {
             return;
         }
         final List<ServerPlayer> watching = terminals.watching(level, slot);
         ClientReplication.kernelSays(watching, ClientReplication.keyboardOf(unitState(slot).console), lines);
-        if (frontKilled) {
-            terminals.frontKilled(level, slot);
-        }
+        terminals.frontKilled(level, slot, frontKilled);
         ClientReplication.windowsEnded(watching, hostAddress(), windows);
     }
 
@@ -3728,6 +3963,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         final boolean installed = OsDisks.installOs(
                 diskSlots(), this::diskInSlot, this::setDiskInSlot, osId, preferredSlot);
+        // A system arrives with the packages it comes with, its desktop among them, on a server as on a desk computer.
+        if (installed && system != null && console() != null && OsDisks.shipPackages(system, console())) {
+            setChanged();
+        }
         /* A network system arrives with its interface on, on a rack unit as on a desk computer. */
         if (installed && OsDisks.installBundledSpace(OsRegistry.getOs(osId), console())) {
             setChanged();
@@ -3898,7 +4137,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 OsDisks.systemOn(disk);
         final OsDef os =
                 osId != null ? OsRegistry.getOs(osId) : null;
-        return os != null ? OsDisks.footprintItemsOn(disk, os, diskEra(disk)) : 0L;
+        return os != null ? OsDisks.footprintItemsOn(disk, os, diskEra(disk))
+                + OsDisks.programItemsOn(disk, osId, diskEra(disk)) : 0L;
     }
 
     /*
@@ -4090,9 +4330,17 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 });
     }
 
+    /*
+     * What may be stored on the drives of the server addressed: what its bay lends, which leaves the room of its
+     * system out already, save over an array, whose one volume is the size its mode makes it.
+     */
     private long netStorageItems() {
         final int slot = soleComputerSlot();
-        return slot < 0 ? 0L : Math.max(0L, bayStorageItems(slot) - reservedByOs());
+        if (slot < 0) {
+            return 0L;
+        }
+        final long lent = bayStorageItems(slot);
+        return raidModeOf(slot) == RaidMode.NONE ? lent : Math.max(0L, lent - reservedByOs());
     }
 
     @Override
@@ -4259,6 +4507,10 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
      * feed is cut does.
      */
     private void drawEnergy(final ServerLevel level) {
+        if (level.getGameTime() % MachineReadings.SAMPLE_TICKS == 0L) {
+            // What the programs open on each server ask of its graphics card, worked out once a second.
+            unitStates.forEach((slot, unit) -> unit.host.load().drawing(ProcessTable.drawingAsked(unitHost(slot))));
+        }
         // Each server's last tick of work becomes how hard it works, which it draws and heats the cabinet by.
         unitStates.values().forEach(unit -> unit.host.load().turn());
         // A lit holographic projection keeps the server it shows working this tick, as it does a desk computer.
@@ -4410,6 +4662,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         }
         if (mounted) {
             DiskChecks.markUnclean(unitHost(slot));
+            // A system with no page to go down on fell all the same.
+            MachineJournals.fell(unitHost(slot), cause, moment);
         }
         bayDark(slot);
         // What it stored left the network with it, and the orders that need it wait: the log says so.
@@ -4622,8 +4876,8 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
         });
     }
 
-    /* Whether the server in {@code slot} has a power supply whose every unit has failed. */
-    private boolean psuFailed(final int slot) {
+    /** Whether the server in {@code slot} has a power supply whose every unit has failed. */
+    public boolean supplyFailed(final int slot) {
         // An AI Server the Power Shelf feeds runs on the shelf, failed or not, never on its own supply.
         if (shelfFed(slot)) {
             return shelfFailed();
@@ -4678,6 +4932,13 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
                 units[slot] = (byte) unitCodeAt(slot);
             }
             tag.putByteArray("Units", units);
+            // The names the servers' own prompts go by, where one was set: the screen shows it beside the given one.
+            for (int slot = 0; slot < CAPACITY_U; slot++) {
+                final String chosen = chosenHostnameAt(slot);
+                if (!chosen.isEmpty()) {
+                    tag.putString(HOSTNAME + slot, chosen);
+                }
+            }
             tag.putInt("BayPowerOff", bayPowerOff);
             tag.putBoolean("ServicePanelOff", servicePanelOff);
             // Whether the rack is on a data network, for the notification area of a mounted server's desktop.
@@ -4695,6 +4956,9 @@ public abstract class AbstractServerHostBlockEntity extends SyncedBlockEntity
             final byte[] units = tag.getByteArray("Units");
             Arrays.fill(clientUnits, (byte) UNIT_NONE);
             System.arraycopy(units, 0, clientUnits, 0, Math.min(units.length, clientUnits.length));
+            for (int slot = 0; slot < CAPACITY_U; slot++) {
+                clientHostnames[slot] = tag.getString(HOSTNAME + slot);
+            }
             clientBayPowerOff = tag.getInt("BayPowerOff");
             clientServicePanelOff = tag.getBoolean("ServicePanelOff");
             clientNetworked = tag.getBoolean("Networked");

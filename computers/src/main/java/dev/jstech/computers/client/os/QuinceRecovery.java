@@ -24,17 +24,21 @@ import net.minecraft.network.chat.Component;
 
 /**
  * quinceOS's recovery, its start-up options' own (computers/docs/design/quince.md): quinceOS Utilities on a dark
- * ground under its menu bar, a window of its three choices, Startup Disk, Reinstall quinceOS and Disk Utility, and
- * Continue. Laid out on the glass from its top left corner.
+ * ground under its menu bar, a window of its choices, Startup Disk, Reinstall quinceOS, Disk Utility and Startup
+ * Security Utility, and Continue. Laid out on the glass from its top left corner.
  */
 @TextHolder
 @PaletteHolder
 public final class QuinceRecovery {
 
-    /** What each of the three choices does: the disk the machine starts from, a fresh system, or First Aid. */
+    /** What each of the first three choices does: the disk the machine starts from, a fresh system, or First Aid. */
     public static final int STARTUP_DISK = 0;
     public static final int REINSTALL = 1;
     public static final int DISK_UTILITY = 2;
+    /** How strictly the machine starts. */
+    public static final int SECURITY = 3;
+    /** How many choices there are. */
+    public static final int CHOICES = 4;
 
     private static final TextKey UTILITIES = TextKey.of("jsc.quince.recovery.utilities", "quinceOS Utilities");
     private static final TextKey STARTUP_DISK_NAME = TextKey.of("jsc.quince.recovery.startup_disk", "Startup Disk");
@@ -46,21 +50,29 @@ public final class QuinceRecovery {
             "Put a fresh copy of quinceOS on the disk.");
     private static final TextKey DISK_UTILITY_WHAT = TextKey.of("jsc.quince.recovery.disk_utility_what",
             "Repair or erase a disk.");
-    private static final List<TextKey> NAMES = List.of(STARTUP_DISK_NAME, REINSTALL_NAME, DISK_UTILITY_NAME);
-    private static final List<TextKey> WHATS = List.of(STARTUP_DISK_WHAT, REINSTALL_WHAT, DISK_UTILITY_WHAT);
+    private static final TextKey SECURITY_NAME = TextKey.of("jsc.quince.recovery.security", "Startup Security Utility");
+    private static final TextKey SECURITY_WHAT = TextKey.of("jsc.quince.recovery.security_what",
+            "Say which systems it may start.");
+    private static final List<TextKey> NAMES = List.of(STARTUP_DISK_NAME, REINSTALL_NAME, DISK_UTILITY_NAME,
+            SECURITY_NAME);
+    private static final List<TextKey> WHATS = List.of(STARTUP_DISK_WHAT, REINSTALL_WHAT, DISK_UTILITY_WHAT,
+            SECURITY_WHAT);
     private static final TextKey CONTINUE = TextKey.of("jsc.quince.recovery.continue", "Continue");
-    private static final TextKey CHECKING = TextKey.of("jsc.quince.recovery.checking",
+    /** What the page says while First Aid works. */
+    public static final TextKey CHECKING = TextKey.of("jsc.quince.recovery.checking",
             "First Aid is checking the startup disk.");
     /* The window, as the mock lays it on the glass. */
     private static final int X0 = 72;
     private static final int Y0 = 42;
     private static final int X1 = 312;
-    private static final int Y1 = 210;
+    private static final int Y1 = 244;
     private static final int ROW_Y = 72;
     private static final int ROW_H = 34;
     /* A choice's words from the window's left, past its tile, and a line of them. */
     private static final int TEXT_X = 40;
     private static final int LINE_H = 9;
+    /* The lines a note under the choices takes at most. */
+    private static final int NOTE_LINES = 3;
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "quince/recovery",
             new Colours(0xFF2A2A34, 0xFF3A8AE0, 0xFF6A4AC0, 0xFF7A7A86, 0xFFE2DCEE, 0xFFFFFFFF));
@@ -68,9 +80,12 @@ public final class QuinceRecovery {
     private QuinceRecovery() {
     }
 
-    /** Draws the page with the choice {@code picked} lit, and the line First Aid leaves when {@code checking}. */
+    /**
+     * Draws the page with the choice {@code picked} lit, and {@code note} under the choices when it is not empty: what
+     * First Aid is doing, or why a choice did not go on.
+     */
     public static void draw(final GuiGraphics g, final Font font, final int w, final int h, final int picked,
-                            final boolean checking) {
+                            final String note) {
         final QuinceLook look = QuinceLook.QUINCE_OS;
         final QuinceLook.Colours c = look.colours();
         final Colours own = PALETTE.get();
@@ -89,6 +104,8 @@ public final class QuinceRecovery {
             QuinceArt.roundRect(g, X0 + 14, ry, X0 + 32, ry + 18, 3, tile);
             if (i == REINSTALL) {
                 QuinceArt.fruit(g, look, X0 + 18, ry + 3, false);
+            } else if (i == SECURITY) {
+                lock(g, X0 + 14, ry, tile);
             } else {
                 disk(g, X0 + 14, ry, tile);
             }
@@ -105,10 +122,12 @@ public final class QuinceRecovery {
                 ly += LINE_H;
             }
         }
-        if (checking) {
-            Draw.text(g, font, GameText.resolve(CHECKING), X0 + 14, Y1 - 30, c.ink());
-        }
         final int[] go = continueButton(font);
+        // It ends where the button begins, so a long one goes down the window's left and never under it.
+        final List<String> lines = TextTable.wrap(note, go[0] - X0 - 20, font::width);
+        for (int i = 0; !note.isEmpty() && i < Math.min(NOTE_LINES, lines.size()); i++) {
+            Draw.text(g, font, lines.get(i), X0 + 14, Y1 - 34 + i * LINE_H, c.ink());
+        }
         QuinceArt.button(g, look, go[0], go[1], go[2], go[3], true, false);
         Draw.textCentered(g, font, GameText.resolve(CONTINUE), go[0] + go[2] / 2, go[1] + 2,
                 QuinceArt.buttonInk(look, true));
@@ -118,6 +137,15 @@ public final class QuinceRecovery {
     private static void disk(final GuiGraphics g, final int x, final int y, final int tile) {
         QuinceArt.roundRect(g, x + 5, y + 5, x + 13, y + 13, 2, PALETTE.get().glyph());
         g.fill(x + 7, y + 9, x + 11, y + 10, tile);
+    }
+
+    /* A padlock on a choice's tile: its body, its shackle and its keyhole. */
+    private static void lock(final GuiGraphics g, final int x, final int y, final int tile) {
+        final int ink = PALETTE.get().glyph();
+        g.fill(x + 5, y + 8, x + 13, y + 14, ink);
+        g.fill(x + 6, y + 4, x + 12, y + 8, ink);
+        g.fill(x + 8, y + 6, x + 10, y + 8, tile);
+        g.fill(x + 8, y + 10, x + 10, y + 12, tile);
     }
 
     /** The choice under a point of the glass, or -1. */

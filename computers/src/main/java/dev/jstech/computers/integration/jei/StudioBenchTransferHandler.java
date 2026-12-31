@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.integration.jei;
 
+import dev.jstech.computers.client.os.ParadoxApp;
 import dev.jstech.computers.client.os.PatternStudioApp;
+import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.integration.jei.logic.PatternGridFiller;
 import dev.jstech.computers.integration.jei.payload.SetPatternPayload;
 import dev.jstech.computers.menu.DesktopMenu;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.GameText;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
@@ -65,6 +68,16 @@ public final class StudioBenchTransferHandler
                                                          final RecipeHolder<CraftingRecipe> recipe,
                                                          final IRecipeSlotsView recipeSlotsView, final Player player,
                                                          final boolean maxTransfer, final boolean doTransfer) {
+        final ParadoxApp plan = JscJeiPlugin.planInFront(container);
+        if (plan != null) {
+            if (doTransfer) {
+                final ItemStack made = recipe.value().getResultItem(player.level().registryAccess());
+                plan.addRecipe(recipe.id().toString(), List.of(), made.isEmpty() ? List.of()
+                        : List.of(new PatternWorkbench.DataCell(StorageKey.of(made), made.getCount(), false)),
+                        List.of());
+            }
+            return null;
+        }
         final PatternStudioApp studio = PatternStudioApp.active();
         if (studio == null || !JscJeiPlugin.studioInFront(container)) {
             return helper.createUserErrorWithTooltip(GameText.component(JeiTexts.OPEN_STUDIO));

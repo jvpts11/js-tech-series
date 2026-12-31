@@ -8,8 +8,10 @@
 package dev.jstech.core.guide;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A table shaped to the width of a page's column, before it is placed: its columns side by side under a shaded head,
@@ -21,8 +23,10 @@ import java.util.function.Function;
  * reference does, and stands beside the others. Words are written small and a
  * column of nothing but data in the code font, a line of either eight pixels, the code standing two pixels higher so
  * both sit on one baseline. When the longest words of the columns are wider together than the column of the page, or
- * a column of words would be left too narrow to read, the table is stacked instead: each row's first cell across the
- * table in the heading's colour, then each further cell set in under it beside its column's head.
+ * a column of words would be left too narrow to read, each row's first cell goes across the table in the heading's
+ * colour, and the rest of the row under it in columns of their own; or, when not even those stand side by side, each
+ * further cell under the one before, beside its column's head or, long, with the head run into its words. Of the
+ * shapes it can take, a table takes the short one.
  *
  * <p>A row is a run of lines, so the layout can end a part of a table between two rows, and cut a row taller than a
  * page between two of its lines.
@@ -68,6 +72,10 @@ final class GuideTable {
      * letters, three or four words a line. Narrower, its rows read better stacked, where the words have half the table.
      */
     static final int MIN_PROSE_BESIDE_BROKEN_CODE = 60;
+    /** How much taller columns side by side may stand than names over the rest before the names are the better read. */
+    private static final double MUCH_SHORTER = 1.15;
+    /** The same for two columns, which lose their head to the change, so it takes more to be worth it. */
+    private static final double HALF_AS_TALL_AGAIN = 1.5;
 
     private GuideTable(final int width, final boolean stacked, final int headHeight, final List<Cell> head,
                        final List<Row> rows, final List<String> cut) {
@@ -123,11 +131,21 @@ final class GuideTable {
         if (widths == null) {
             widths = widths(heads, cells, sizes, width, text, true);
         }
-        return widths == null ? stacked(heads, cells, sizes, width, text)
-                : sideBySide(heads, cells, sizes, widths, width, text);
+        GuideTable under = stacked(heads, cells, sizes, width, text);
+        for (final GuideTable other : Arrays.asList(named(heads, cells, sizes, width, text),
+                runIn(heads, cells, sizes, width, text))) {
+            under = other != null && other.tall() < under.tall() ? other : under;
+        }
+        if (widths == null) {
+            return under;
+        }
+        // Columns side by side read best, unless one is so narrow that names over the rest make it much shorter.
+        final GuideTable beside = sideBySide(heads, cells, sizes, widths, width, text);
+        final double shorter = heads.size() > 2 ? MUCH_SHORTER : HALF_AS_TALL_AGAIN;
+        return under.height() * shorter < beside.height() ? under : beside;
     }
 
-    /** Whether its rows are stacked rather than its columns side by side. */
+    /** Whether its rows are stacked under their names rather than all its columns side by side. */
     boolean stacked() {
         return this.stacked;
     }
@@ -158,6 +176,11 @@ final class GuideTable {
             height += this.height(row, 0, this.lines(row));
         }
         return height;
+    }
+
+    /* How tall it is whole, its head with it: the measure its shapes are told apart by. */
+    private int tall() {
+        return this.headHeight + this.height();
     }
 
     /** How tall the lines {@code from} to {@code to} of a row are, with the room over and under them. */
@@ -238,17 +261,20 @@ final class GuideTable {
         final int[] most = new int[columns];
         int leastSum = 0;
         int mostSum = 0;
+        final int narrowest = breakCode ? MIN_PROSE_BESIDE_BROKEN_CODE : MIN_PROSE;
         for (int column = 0; column < columns; column++) {
-            final boolean broken = breakCode && sizes[column] == TextSize.CODE;
-            least[column] = widestWord(heads.get(column), TextSize.SMALL_BOLD, text);
-            most[column] = text.width(heads.get(column), TextSize.SMALL_BOLD);
+            final boolean code = sizes[column] == TextSize.CODE;
+            int word = widestWord(heads.get(column), TextSize.SMALL_BOLD, text);
+            int longest = 0;
             for (final List<String> row : cells) {
-                least[column] = Math.max(least[column], broken ? widestPiece(row.get(column), sizes[column], text)
+                word = Math.max(word, breakCode && code ? widestPiece(row.get(column), sizes[column], text)
                         : widestWord(row.get(column), sizes[column], text));
-                most[column] = Math.max(most[column], text.width(row.get(column), sizes[column]));
+                longest = Math.max(longest, text.width(row.get(column), sizes[column]));
             }
-            least[column] += 2 * PAD;
-            most[column] += 2 * PAD;
+            // A column of words gives up no more than its longest cell leaves it, its head running on under itself if
+            // need be: a short one keeps its line, and a long one the room to be read in.
+            least[column] = code ? word + 2 * PAD : Math.max(word + 2 * PAD, Math.min(longest + 2 * PAD, narrowest));
+            most[column] = Math.max(longest, text.width(heads.get(column), TextSize.SMALL_BOLD)) + 2 * PAD;
             leastSum += least[column];
             mostSum += most[column];
         }
@@ -268,24 +294,8 @@ final class GuideTable {
             given += widths[column];
         }
         widths[columns - 1] += width - given;
-        final int narrowest = breakCode ? MIN_PROSE_BESIDE_BROKEN_CODE : MIN_PROSE;
-        for (int column = 0; column < columns; column++) {
-            if (sizes[column] != TextSize.CODE && widths[column] < most[column] && widths[column] < narrowest) {
-                return null;
-            }
-        }
         if (mostSum > width) {
-            // A column gives up no more than its longest cell leaves it, its head running on under itself if need be.
-            final int[] floor = new int[columns];
-            for (int column = 0; column < columns; column++) {
-                int longest = 0;
-                for (final List<String> row : cells) {
-                    longest = Math.max(longest, text.width(row.get(column), sizes[column]) + 2 * PAD);
-                }
-                floor[column] = sizes[column] == TextSize.CODE ? least[column]
-                        : Math.max(least[column], Math.min(longest, narrowest));
-            }
-            GuideColumns.of(heads, cells, sizes, 2 * PAD, text).balance(widths, floor);
+            GuideColumns.of(heads, cells, sizes, 2 * PAD, text).balance(widths, least);
         }
         return widths;
     }
@@ -295,44 +305,97 @@ final class GuideTable {
                                          final TextSize[] sizes, final int[] widths, final int width,
                                          final IGuideText text) {
         final List<Cell> head = new ArrayList<>();
-        int headLines = 1;
-        int x = 0;
+        final int headLines = headsAcross(head, heads, widths, 0, 0, text);
+        final List<Row> rows = new ArrayList<>();
+        for (final List<String> row : cells) {
+            rows.add(new Row(cellsAcross(row, sizes, widths, 0, text)));
+        }
+        // Every column is as wide as its longest word, so side by side no word is ever cut.
+        return new GuideTable(width, false, HEAD_TOP + headLines * LINE + HEAD_BOTTOM, head, rows, List.of());
+    }
+
+    /**
+     * Each row's first cell across the table on lines of its own, in the heading's colour, and the rest of the row
+     * under it in columns, set in a little: how a printed list of parts writes a long name over its short figures. The
+     * head says both, the first head over the others. Null when the rest cannot stand side by side either, or when
+     * there is no rest to speak of.
+     */
+    @Nullable
+    private static GuideTable named(final List<String> heads, final List<List<String>> cells, final TextSize[] sizes,
+                                    final int width, final IGuideText text) {
+        if (heads.size() <= 2) {
+            return null;
+        }
+        final List<String> under = heads.subList(1, heads.size());
+        final List<List<String>> rest = cells.stream().map(row -> row.subList(1, row.size())).toList();
+        final TextSize[] restSizes = Arrays.copyOfRange(sizes, 1, sizes.length);
+        int[] widths = widths(under, rest, restSizes, width - STACK_INDENT, text, false);
+        if (widths == null) {
+            widths = widths(under, rest, restSizes, width - STACK_INDENT, text, true);
+        }
+        if (widths == null) {
+            return null;
+        }
+        final int nameRoom = width - 2 * PAD;
+        final List<Cell> head = new ArrayList<>();
+        final int over = headsAcross(head, heads.subList(0, 1), new int[] {width}, 0, 0, text);
+        final int headLines = over + headsAcross(head, under, widths, STACK_INDENT, over, text);
+        final List<String> cut = new ArrayList<>();
+        final List<Row> rows = new ArrayList<>();
+        for (int at = 0; at < cells.size(); at++) {
+            final String name = cells.get(at).getFirst();
+            cut.addAll(tooWide(name, nameRoom, sizes[0], text));
+            final List<Line> lines = nameLines(name, nameRoom, sizes[0], text);
+            lines.addAll(cellsAcross(rest.get(at), restSizes, widths, STACK_INDENT, text));
+            rows.add(new Row(lines));
+        }
+        return new GuideTable(width, true, HEAD_TOP + headLines * LINE + HEAD_BOTTOM, head, rows, cut);
+    }
+
+    /** Adds the heads of columns that wide to {@code head}, from {@code left} and line {@code top}; says how many lines. */
+    private static int headsAcross(final List<Cell> head, final List<String> heads, final int[] widths,
+                                   final int left, final int top, final IGuideText text) {
+        int most = 1;
+        int x = left;
         for (int column = 0; column < heads.size(); column++) {
             final List<String> lines = GuideLayout.wrap(heads.get(column), widths[column] - 2 * PAD,
                     TextSize.SMALL_BOLD, text);
             for (int line = 0; line < lines.size(); line++) {
-                head.add(new Cell(x + PAD, line * LINE, lines.get(line), TextSize.SMALL_BOLD, GuideStyle.INK));
+                head.add(new Cell(x + PAD, (top + line) * LINE, lines.get(line), TextSize.SMALL_BOLD,
+                        GuideStyle.INK));
             }
-            headLines = Math.max(headLines, lines.size());
+            most = Math.max(most, lines.size());
             x += widths[column];
         }
-        final List<Row> rows = new ArrayList<>();
-        for (final List<String> row : cells) {
-            final List<List<String>> wrapped = new ArrayList<>();
-            int count = 1;
-            for (int column = 0; column < heads.size(); column++) {
-                final List<String> lines = GuideLayout.wrap(row.get(column), widths[column] - 2 * PAD, sizes[column],
-                        text);
-                wrapped.add(lines);
-                count = Math.max(count, lines.size());
-            }
-            final List<Line> lines = new ArrayList<>();
-            for (int line = 0; line < count; line++) {
-                final List<Cell> placed = new ArrayList<>();
-                int cellX = 0;
-                for (int column = 0; column < heads.size(); column++) {
-                    if (line < wrapped.get(column).size()) {
-                        placed.add(new Cell(cellX + PAD, rise(sizes[column]), wrapped.get(column).get(line),
-                                sizes[column], GuideStyle.INK));
-                    }
-                    cellX += widths[column];
-                }
-                lines.add(new Line(LINE, placed));
-            }
-            rows.add(new Row(lines));
+        return most;
+    }
+
+    /** The lines a row's cells run to beside one another, each wrapped to its column, the first at {@code left}. */
+    private static List<Line> cellsAcross(final List<String> row, final TextSize[] sizes, final int[] widths,
+                                          final int left, final IGuideText text) {
+        final List<List<String>> wrapped = new ArrayList<>();
+        int count = 1;
+        for (int column = 0; column < row.size(); column++) {
+            final List<String> lines = GuideLayout.wrap(row.get(column), widths[column] - 2 * PAD, sizes[column],
+                    text);
+            wrapped.add(lines);
+            count = Math.max(count, lines.size());
         }
-        // Every column is as wide as its longest word, so side by side no word is ever cut.
-        return new GuideTable(width, false, HEAD_TOP + headLines * LINE + HEAD_BOTTOM, head, rows, List.of());
+        final List<Line> lines = new ArrayList<>();
+        for (int line = 0; line < count; line++) {
+            final List<Cell> placed = new ArrayList<>();
+            int cellX = left;
+            for (int column = 0; column < row.size(); column++) {
+                if (line < wrapped.get(column).size()) {
+                    placed.add(new Cell(cellX + PAD, rise(sizes[column]), wrapped.get(column).get(line),
+                            sizes[column], GuideStyle.INK));
+                }
+                cellX += widths[column];
+            }
+            // A row stacked under its name is never parted right under it, and anywhere else between two lines.
+            lines.add(new Line(LINE, placed, line > 0));
+        }
+        return lines;
     }
 
     /**
@@ -359,10 +422,7 @@ final class GuideTable {
         final List<Row> rows = new ArrayList<>();
         for (final List<String> row : cells) {
             cut.addAll(tooWide(row.getFirst(), nameRoom, sizes[0], text));
-            final List<Line> lines = new ArrayList<>();
-            for (final String name : GuideLayout.wrap(row.getFirst(), nameRoom, sizes[0], text)) {
-                lines.add(new Line(LINE, List.of(new Cell(PAD, rise(sizes[0]), name, sizes[0], GuideStyle.HEADING))));
-            }
+            final List<Line> lines = nameLines(row.getFirst(), nameRoom, sizes[0], text);
             for (int column = 1; column < heads.size(); column++) {
                 cut.addAll(tooWide(row.get(column), cellRoom, sizes[column], text));
                 lines.add(lines.removeLast().apart(STACK_GAP));
@@ -385,6 +445,60 @@ final class GuideTable {
             rows.add(new Row(lines));
         }
         return new GuideTable(width, true, 0, List.of(), rows, cut);
+    }
+
+    /**
+     * The rows stacked with each cell's head run into its own words, which go on under it across the whole room: how a
+     * dictionary writes its labels, for cells of long words, which a column kept for the heads would leave half a page
+     * to. A head as wide as most of the room stands on a line of its own. Null for a table with no heads to run in.
+     */
+    @Nullable
+    private static GuideTable runIn(final List<String> heads, final List<List<String>> cells, final TextSize[] sizes,
+                                    final int width, final IGuideText text) {
+        if (heads.size() <= 2) {
+            return null;
+        }
+        final int nameRoom = width - 2 * PAD;
+        final int left = PAD + STACK_INDENT;
+        final int room = width - PAD - left;
+        final List<String> cut = new ArrayList<>();
+        final List<Row> rows = new ArrayList<>();
+        for (final List<String> row : cells) {
+            cut.addAll(tooWide(row.getFirst(), nameRoom, sizes[0], text));
+            final List<Line> lines = nameLines(row.getFirst(), nameRoom, sizes[0], text);
+            for (int column = 1; column < heads.size(); column++) {
+                cut.addAll(tooWide(row.get(column), room, sizes[column], text));
+                lines.add(lines.removeLast().apart(STACK_GAP));
+                final int label = text.width(heads.get(column), TextSize.SMALL_BOLD) + INDENT_GAP;
+                final Cell head = new Cell(left, 0, heads.get(column), TextSize.SMALL_BOLD, GuideStyle.FAINT);
+                final String beside = label > room * 3 / 5 ? ""
+                        : GuideLayout.wrap(row.get(column), room - label, sizes[column], text).getFirst();
+                // A first word too wide for the room beside the head begins under it, whole.
+                final boolean fits = !beside.isEmpty() && widestWord(beside, sizes[column], text) <= room - label
+                        && (beside.length() == row.get(column).length() || row.get(column).charAt(beside.length()) == ' ');
+                lines.add(new Line(LINE, fits ? List.of(head, new Cell(left + label, rise(sizes[column]), beside,
+                        sizes[column], GuideStyle.INK)) : List.of(head), column > 1));
+                final String rest = row.get(column).substring(fits ? beside.length() : 0).strip();
+                if (!rest.isEmpty()) {
+                    for (final String line : GuideLayout.wrap(rest, room, sizes[column], text)) {
+                        lines.add(new Line(LINE, List.of(new Cell(left, rise(sizes[column]), line, sizes[column],
+                                GuideStyle.INK))));
+                    }
+                }
+            }
+            rows.add(new Row(lines));
+        }
+        return new GuideTable(width, true, 0, List.of(), rows, cut);
+    }
+
+    /** The lines a stacked row's name runs to across the table, in the heading's colour. */
+    private static List<Line> nameLines(final String name, final int room, final TextSize size,
+                                        final IGuideText text) {
+        final List<Line> lines = new ArrayList<>();
+        for (final String line : GuideLayout.wrap(name, room, size, text)) {
+            lines.add(new Line(LINE, List.of(new Cell(PAD, rise(size), line, size, GuideStyle.HEADING))));
+        }
+        return lines;
     }
 
     /**

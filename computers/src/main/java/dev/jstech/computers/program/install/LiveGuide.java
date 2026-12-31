@@ -37,7 +37,8 @@ final class LiveGuide {
             "steps that say so below are left out.",
             "",
             "   lsblk",
-            "       see the disks",
+            "       see the disks; an NVMe one is /dev/nvme0n1, and its",
+            "       partitions /dev/nvme0n1p1 and p2: use those for sda",
             " * fdisk /dev/sda",
             "       modern firmware only: g, n (+512M), t (1), n, w",
             " * mkfs.fat -F 32 /dev/sda1",
@@ -81,7 +82,8 @@ final class LiveGuide {
             "steps that say so below are left out.",
             "",
             "   lsblk",
-            "       see the disks",
+            "       see the disks; an NVMe one is /dev/nvme0n1, and its",
+            "       partitions /dev/nvme0n1p1 and p2: use those for sda",
             " * fdisk /dev/sda",
             "       modern firmware only: g, n (+512M), t (1), n, w",
             " * mkfs.fat -F 32 /dev/sda1",
@@ -134,6 +136,53 @@ final class LiveGuide {
             "programs come from a Mirror on this network.",
             "CTRL+C stops a tool that is running."));
 
+    private static final Text NIXOS = Text.literal(String.join("\n",
+            "Installing NixOS by hand.",
+            "",
+            "The whole computer is one file, configuration.nix. You write what",
+            "you want it to be, and nixos-install makes it.",
+            "On older firmware leave out what says so below.",
+            "",
+            "1. The disk",
+            "   lsblk",
+            "       see the disks; an NVMe one is /dev/nvme0n1, and its",
+            "       partitions /dev/nvme0n1p1 and p2: use those for sda",
+            "   parted /dev/sda -- mklabel gpt",
+            "   parted /dev/sda -- mkpart ESP fat32 1MB 512MB",
+            "       modern firmware only: the partition it reads",
+            "   parted /dev/sda -- set 1 esp on",
+            "       modern firmware only",
+            "   parted /dev/sda -- mkpart root ext4 512MB 100%",
+            "       fdisk is here too, for whoever prefers it",
+            "",
+            "2. The file systems",
+            "   mkfs.fat -F 32 -n boot /dev/sda1",
+            "       modern firmware only",
+            "   mkfs.ext4 -L nixos /dev/sda2",
+            "   mount /dev/disk/by-label/nixos /mnt",
+            "   mount --mkdir /dev/disk/by-label/boot /mnt/boot",
+            "       modern firmware only",
+            "",
+            "3. The file",
+            "   nixos-generate-config --root /mnt",
+            "       writes what the machine is made of, and a configuration",
+            "       to begin from",
+            "   nano /mnt/etc/nixos/configuration.nix",
+            "       the name, the desktop, the services, the programs and the",
+            "       ports; Tab ends the name of an option",
+            "",
+            "4. The machine",
+            "   nixos-install",
+            "       if something in the file is wrong it says where, and",
+            "       changes nothing: mend it and run it again",
+            "   reboot",
+            "",
+            "No network is needed for a system with nothing added. A desktop,",
+            "services and programs come from a Mirror on this network.",
+            "Afterwards the same file is /etc/nixos/configuration.nix, and",
+            "nixos-rebuild switch makes the machine what it says.",
+            "CTRL+C stops a tool that is running."));
+
     /*
      * What help says, a line each, kept as short as the lines were so it still fits the monitor's columns. The one
      * sentence that runs over two lines is two keys, so the break stays where it reads well.
@@ -154,13 +203,17 @@ final class LiveGuide {
 
     /** The walkthrough file, in the English every file on a machine is kept in. */
     static String of(final LiveInstallState.Distro distro) {
-        return (distro == LiveInstallState.Distro.ARCH ? ARCH : GENTOO).english();
+        return (switch (distro) {
+            case ARCH -> ARCH;
+            case GENTOO -> GENTOO;
+            case NIXOS -> NIXOS;
+        }).english();
     }
 
     /** What {@code help} says, which is where the walkthrough is. */
     static Text[] help(final LiveInstallState.Distro distro) {
         return new Text[]{
-            HELP_MEDIUM.with(Text.literal(distro == LiveInstallState.Distro.ARCH ? "Arch Linux" : "Gentoo")),
+            HELP_MEDIUM.with(distro.shown()),
             HELP_BY_HAND.text(),
             HELP_REAL_TOOLS.text(),
             Text.EMPTY,

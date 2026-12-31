@@ -14,9 +14,9 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.X86Level;
 import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.os.FirmwareSettings;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.LiveOverlay;
-import dev.jstech.computers.os.NixGenerations;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
@@ -37,6 +37,8 @@ import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.os.nix.NixGenerations;
+import dev.jstech.computers.os.nix.NixInstall;
 import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.rescue.RescueStick;
 import dev.jstech.computers.program.ComputerConsoleState;
@@ -104,6 +106,8 @@ final class OsSession {
     private ResourceLocation bootedDesktop;
     /* The firmware's preferred boot disk slot (-1 = the first disk with a system). Persisted, so dual boot sticks. */
     private int bootDisk = -1;
+    /* What a maker's firmware keeps of the machine besides that. */
+    private FirmwareSettings firmwareSettings = FirmwareSettings.NEW;
     /*
      * A disk picked from the one-time boot menu, for this boot and no other. Deliberately not persisted and
      * dropped with the session: "this boot only" means exactly that, and the order saved in setup is untouched.
@@ -383,6 +387,16 @@ final class OsSession {
         this.machine.markBuildDirty();
     }
 
+    /** What the machine's firmware keeps besides that order. */
+    FirmwareSettings firmwareSettings() {
+        return this.firmwareSettings;
+    }
+
+    void setFirmwareSettings(final FirmwareSettings settings) {
+        this.firmwareSettings = settings;
+        this.machine.setChanged();
+    }
+
     /**
      * The desktop environment this computer boots into: the system's bundled one (the Frames editions), else
      * the first desktop-environment package installed on it (a Linux distribution after {@code apt install
@@ -465,7 +479,8 @@ final class OsSession {
         for (final ResourceLocation osId : OsDisks.systemsOn(disk).ids()) {
             final OsDef os = OsRegistry.getOs(osId);
             if (os != null) {
-                reserved += OsDisks.footprintItemsOn(disk, os, diskEra(disk));
+                reserved += OsDisks.footprintItemsOn(disk, os, diskEra(disk))
+                        + OsDisks.programItemsOn(disk, osId, diskEra(disk));
             }
         }
         return reserved;
@@ -519,17 +534,10 @@ final class OsSession {
                 OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, X86Level.CONFIG_PATH,
                         level.config());
             }
-            // NixOS lays down the file the machine is declared in, and its first generation, built from it.
+            // NixOS lays down the files the machine is declared in, and its first generation, built from them.
             if (system != null && NixGenerations.keepsGenerations(osId.toString())) {
-                final String named = Hostnames.normalize(this.machine.customName());
-                final String host = named.isEmpty() ? "nixos" : named;
-                OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, NixGenerations.CONFIG,
-                        NixGenerations.configuration(host, "player"));
-                final long day = this.machine.getLevel() == null ? 0L : this.machine.getLevel().getDayTime() / 24_000L;
-                final List<String> shipped = new ArrayList<>();
-                system.packages().forEach(id -> shipped.add(id.toString()));
-                OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, NixGenerations.pathOf(1),
-                        new NixGenerations.Generation(1, day, shipped).text());
+                NixInstall.files(this.machine, system, this.machine.getLevel()).forEach((path, text) ->
+                        OsDisks.writeSystemFile(diskCount(), this::diskInSlot, this::putDisk, osId, path, text));
             }
             /*
              * A network system arrives with its interface on, which is the one install that also puts a
@@ -703,6 +711,7 @@ final class OsSession {
         if (this.bootDisk >= 0) {
             tag.putInt("BootDisk", this.bootDisk);
         }
+        this.firmwareSettings.save(tag);
         if (!this.liveDisk.isEmpty()) {
             tag.put("LiveDisk", this.liveDisk.save(registries));
         }
@@ -776,6 +785,7 @@ final class OsSession {
 
     void load(final CompoundTag tag, final HolderLookup.Provider registries) {
         this.bootDisk = tag.contains("BootDisk") ? tag.getInt("BootDisk") : -1;
+        this.firmwareSettings = FirmwareSettings.load(tag);
         this.liveDisk = tag.contains("LiveDisk")
                 ? ItemStack.parse(registries, tag.getCompound("LiveDisk")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
         this.liveRequested = tag.contains("LiveRequested")

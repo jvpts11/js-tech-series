@@ -11,11 +11,11 @@
     },
     {
       "count": 4,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 1,
-      "item": "jscore:tin_nugget"
+      "tag": "c:nuggets/tin"
     },
     {
       "type": "neoforge:components",

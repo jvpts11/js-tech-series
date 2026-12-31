@@ -32,6 +32,10 @@ Table: O que faz um clique no botão de um programa
 | Um com uma janela só, atrás de outras | A janela vem para a frente. |
 | Um com várias janelas | Uma lista mostra as janelas dele, para você escolher uma. |
 
+No Frames 7, no 10, no 11 e no 12 essa lista mostra uma miniatura de cada janela, com o título em cima, e também aparece se você deixar o mouse parado no botão. Aponte para uma miniatura e um X no canto fecha aquela janela. No Frames 95 e no XP são só os títulos, com "Fechar tudo" no pé.
+
+O Frames 7, o 10 e o 11 desenham a beirada de um segundo botão atrás do de um programa com várias janelas. Já o Frames 12 divide em dois o traço embaixo do ícone.
+
 ## O menu de um programa aberto
 
 Clique no botão do programa com o botão direito e o menu dele abre. Os itens mudam conforme as janelas.
@@ -81,9 +85,10 @@ Table: A área de status
 | A memória | "RAM e swap", com quanto está em uso e o total, em megabytes (MB). |
 | O relógio | A hora, em 24 horas, ou em 12 se você mudar em Personalizar. |
 | O som | Um alto-falante, riscado quando o som está mudo. |
+| A bateria | Num notebook: quanto a bateria tem. |
 | O dia | No Frames 7 e no Frames 10: o dia atual do mundo, embaixo da hora, escrito "Dia". |
 
-Clique no alto-falante para abrir o controle de volume, ou gire a roda do mouse em cima dele para aumentar e diminuir o som. Se o computador tem uma placa wireless, um clique no ícone da rede mostra as redes Wi-Fi ao alcance ([](jsc:wireless)). Um programa também pode pôr um ícone dele ali.
+Clique no alto-falante para abrir o controle de volume, ou gire a roda do mouse em cima dele para aumentar e diminuir o som. Se o computador tem uma placa wireless, um clique no ícone da rede mostra as redes Wi-Fi ao alcance ([](jsc:wireless)). Num notebook, um clique na bateria mostra quanto tempo ela dura e o modo de energia ([](jsc:notebooks)). Um programa também pode pôr um ícone dele ali.
 
 ## O Gerenciador de Tarefas
 

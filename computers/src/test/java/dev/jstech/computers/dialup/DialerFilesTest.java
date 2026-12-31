@@ -32,8 +32,8 @@ class DialerFilesTest {
              set device /dev/cuau0
              set speed 115200
              set authname steve
-            # the Ores network
-            ores:
+            # the Iron network
+            iron:
              set phone 555-0142
              set authkey "secret word"
             """;
@@ -59,7 +59,7 @@ class DialerFilesTest {
     @Test
     void ppp_readsALabelOverTheDefaultOneAndUnquotes() {
         assertEquals(Optional.of(new DialerFiles.Dialer("555-0142", "steve", "secret word")),
-                DialerFiles.ppp(PPP, "ores"));
+                DialerFiles.ppp(PPP, "iron"));
     }
 
     @Test

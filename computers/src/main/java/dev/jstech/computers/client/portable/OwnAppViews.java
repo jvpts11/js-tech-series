@@ -11,11 +11,13 @@ import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.portable.PortableAppPayload;
 import dev.jstech.computers.operation.payload.portable.PortableAppPayload.Stands;
 import dev.jstech.computers.operation.payload.portable.PortableAppPicturePayload;
+import dev.jstech.computers.operation.payload.portable.PortableDownloadsPayload;
 import dev.jstech.computers.operation.payload.portable.PortableFilesPayload;
 import dev.jstech.computers.operation.payload.portable.PortableShelfPayload;
 import dev.jstech.computers.operation.payload.portable.PortableViewPayload;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.app.AppCard;
+import dev.jstech.computers.portable.store.AppDownloads;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +33,7 @@ public final class OwnAppViews {
 
     private static final Map<UUID, PortableAppPayload> OPEN = new HashMap<>();
     private static final Map<UUID, PortableShelfPayload> SHELVES = new HashMap<>();
+    private static final Map<UUID, PortableDownloadsPayload> DOWNLOADS = new HashMap<>();
     private static final Map<UUID, PortableFilesPayload> FILES = new HashMap<>();
 
     private OwnAppViews() {
@@ -63,6 +66,31 @@ public final class OwnAppViews {
     /** The store's shelf of apps made by players came. */
     public static void take(final PortableShelfPayload told) {
         SHELVES.put(told.device(), told);
+    }
+
+    /** How far the apps on their way to a device have come. */
+    public static void take(final PortableDownloadsPayload told) {
+        DOWNLOADS.put(told.device(), told);
+    }
+
+    /** How the app {@code id} is coming to {@code device}, or null when it is not on its way. */
+    @Nullable
+    static AppDownloads.Coming coming(@Nullable final UUID device, final String id) {
+        final PortableDownloadsPayload told = device == null ? null : DOWNLOADS.get(device);
+        if (told != null) {
+            for (final AppDownloads.Coming one : told.coming()) {
+                if (one.id().equals(id)) {
+                    return one;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** What is on its way to {@code device}, or null when it was told nothing of it. */
+    @Nullable
+    static PortableDownloadsPayload downloads(final UUID device) {
+        return DOWNLOADS.get(device);
     }
 
     /** The packages among a device's files came. */
@@ -157,6 +185,7 @@ public final class OwnAppViews {
     public static void clear() {
         OPEN.clear();
         SHELVES.clear();
+        DOWNLOADS.clear();
         FILES.clear();
         OwnPictures.clear();
         BroughtAppView.forget();

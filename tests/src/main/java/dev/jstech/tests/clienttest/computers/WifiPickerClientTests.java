@@ -67,6 +67,8 @@ public final class WifiPickerClientTests {
     private static final String WIFI = "Workshop";
     private static final String PASSWORD = "tin-roof-7";
     private static final String UBUNTU = "ubuntu";
+    /** The Wi-Fi's tile among GNOME's quick settings. */
+    private static final String QUICK_WIFI = "tile.wifi";
     /* The Apple menu's title, the first along Quince's bar, and the item Quince OS 9 keeps AirPort under. */
     private static final int FRUIT = 0;
     private static final String AIRPORT = "AirPort";
@@ -168,6 +170,12 @@ public final class WifiPickerClientTests {
                                 "the Apple menu to hold AirPort")
                         .then(SETTLE, () -> ctx.clickDesktop(desktop(ctx).quinceItemPoint(AIRPORT)))
                 : steps.then(SETTLE, () -> click(ctx, desktop(ctx).wifiIconPoint(), "the network icon"));
+        // GNOME's signs open its quick settings, whose Wi-Fi tile has the networks.
+        if ("GNOME3".equals(look)) {
+            steps = steps.thenWaitUntil(() -> desktop(ctx).unixPoint(QUICK_WIFI) != null, SCREEN_WAIT,
+                            "the quick settings to open with the Wi-Fi among them")
+                    .then(SETTLE, () -> click(ctx, desktop(ctx).unixPoint(QUICK_WIFI), "the Wi-Fi's tile"));
+        }
         steps = steps
                 .thenWaitUntil(() -> desktop(ctx).wifiPickerOpen() && desktop(ctx).wifiLook().equals(look),
                         SCREEN_WAIT, "it opens its system's own picker, " + look)

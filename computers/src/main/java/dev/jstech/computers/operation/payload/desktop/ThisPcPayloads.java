@@ -19,15 +19,17 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.FilesApps;
 import dev.jstech.computers.client.os.SettingsApp;
-import dev.jstech.computers.client.os.SystemPropertiesApp;
 import dev.jstech.computers.client.os.ThisPcApp;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.item.HardwareTooltip;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.operation.payload.AskSetupPayload;
 import dev.jstech.computers.operation.payload.CancelSetupPayload;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -45,7 +47,9 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.SolderedParts;
 import dev.jstech.computers.os.WorkstationFacts;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.SetupRunner;
@@ -56,10 +60,14 @@ import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.storage.DriveVolumes;
+import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.text.TextLists;
 import dev.jstech.core.util.Loaded;
@@ -69,6 +77,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -77,7 +86,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -87,7 +95,24 @@ import static dev.jstech.computers.operation.payload.network.NetworkLookup.netwo
  * The payloads of This PC: the machine's page and its media, ejecting and installing from a disc, and the progress
  * of a setup.
  */
+@TextHolder
 public final class ThisPcPayloads {
+
+    /* What a desktop says once a stick has been let go of and may be pulled out. */
+    private static final TextKey SAFE_TO_REMOVE = TextKey.of("jsc.this_pc.safe_to_remove",
+            "Safe To Remove Hardware");
+    private static final TextKey SAFE_TO_REMOVE_SAID = TextKey.of("jsc.this_pc.safe_to_remove.said",
+            "The 'USB Mass Storage Device' device can now be safely removed from the computer.");
+    private static final TextKey UNPLUG = TextKey.of("jsc.this_pc.unplug", "You can now unplug the USB drive");
+    private static final TextKey UNPLUG_SAID = TextKey.of("jsc.this_pc.unplug.said",
+            "Device can be safely removed.");
+
+    /*
+     * The families whose desktops open This PC as an About page: the ones GNOME, KDE Plasma or Cinnamon runs on. A
+     * Solarix comes with GNOME, and left out of these its page stayed empty for good.
+     */
+    private static final Set<Platform> ABOUT_PLATFORMS = Set.of(Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD,
+            Platform.NETBSD, Platform.SOLARIX, Platform.PK_UX);
 
     private ThisPcPayloads() {
     }
@@ -103,10 +128,16 @@ public final class ThisPcPayloads {
                 ComputerAccess.machine(EjectMediaPayload::hostPos), ThisPcPayloads::handleEjectMedia);
         ComputerAccess.accept(registrar, InstallFromMediaPayload.TYPE, InstallFromMediaPayload.STREAM_CODEC,
                 ComputerAccess.machine(InstallFromMediaPayload::hostPos), ThisPcPayloads::handleInstallFromMedia);
+        registrar.playToClient(SetupOfferPayload.TYPE, SetupOfferPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread(ThisPcPayloads::handleSetupOffer));
+        ComputerAccess.accept(registrar, BeginSetupPayload.TYPE, BeginSetupPayload.STREAM_CODEC,
+                ComputerAccess.machine(BeginSetupPayload::hostPos), ThisPcPayloads::handleBeginSetup);
         registrar.playToClient(SetupProgressPayload.TYPE, SetupProgressPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(ThisPcPayloads::handleSetupProgress));
         ComputerAccess.accept(registrar, CancelSetupPayload.TYPE, CancelSetupPayload.STREAM_CODEC,
                 ComputerAccess.machine(CancelSetupPayload::hostPos), ThisPcPayloads::handleCancelSetup);
+        ComputerAccess.accept(registrar, AskSetupPayload.TYPE, AskSetupPayload.STREAM_CODEC,
+                ComputerAccess.machine(AskSetupPayload::hostPos), ThisPcPayloads::handleAskSetup);
     }
 
     private static void handleRequestThisPc(final RequestThisPcPayload payload, final ServerPlayer player,
@@ -239,33 +270,44 @@ public final class ThisPcPayloads {
         int cpus = 0;
         int gpus = 0;
         Text psu = Text.EMPTY;
-        boolean valid = false;
-        if (computer instanceof AbstractComputerBlockEntity be) {
-            final ItemStackHandler hardware = be.getHardware();
-            for (int i = 0; i < hardware.getSlots(); i++) {
-                final ItemStack part = hardware.getStackInSlot(i);
-                if (part.isEmpty()) {
-                    continue;
+        /*
+         * Off whatever the machine says it is built from, so a server in a rack answers as a machine that is its own
+         * block does: read off a block's own slots alone, a server's card had no board, no processor and no supply.
+         */
+        for (final ItemStack part : computer.hardwareStacks()) {
+            if (part.isEmpty()) {
+                continue;
+            }
+            final HardwareRegistry.Part seated = HardwareRegistry.part(part.getItem());
+            switch (seated == null ? null : seated.spec()) {
+                case MotherboardSpec ignored -> board = GameText.of(part.getHoverName());
+                case CpuSpec chip -> {
+                    cpus++;
+                    if (cpu.isEmpty()) {
+                        cpu = GameText.of(part.getHoverName());
+                        // A machine has one instruction set, so the first chip answers for all of them.
+                        isa = HardwareTooltip.isa(chip);
+                    }
                 }
-                final HardwareRegistry.Part seated = HardwareRegistry.part(part.getItem());
-                switch (seated == null ? null : seated.spec()) {
-                    case MotherboardSpec ignored -> board = GameText.of(part.getHoverName());
-                    case CpuSpec chip -> {
-                        cpus++;
-                        if (cpu.isEmpty()) {
-                            cpu = GameText.of(part.getHoverName());
-                            // A machine has one instruction set, so the first chip answers for all of them.
-                            isa = HardwareTooltip.isa(chip);
-                        }
-                    }
-                    case GpuSpec ignored -> gpus++;
-                    case PsuSpec ignored -> psu = GameText.of(part.getHoverName());
-                    case null, default -> {
-                    }
+                case GpuSpec ignored -> gpus++;
+                case PsuSpec ignored -> psu = GameText.of(part.getHoverName());
+                case null, default -> {
                 }
             }
-            valid = be.buildValid();
         }
+        // What is soldered in it is no item, and is named by the machine: a notebook's board, chips and charger.
+        final SolderedParts soldered = computer.solderedParts();
+        board = board.isEmpty() ? soldered.board() : board;
+        psu = psu.isEmpty() ? soldered.supply() : psu;
+        final ComputerBuild build = computer.currentBuild();
+        if (cpu.isEmpty() && !soldered.processor().isEmpty() && build != null && !build.cpus().isEmpty()) {
+            cpu = soldered.processor();
+            cpus = 1;
+            isa = HardwareTooltip.isa(build.cpus().getFirst());
+        }
+        gpus = gpus == 0 && !soldered.graphics().isEmpty() ? 1 : gpus;
+        final boolean valid = computer instanceof AbstractComputerBlockEntity be ? be.buildValid()
+                : computer.currentBuild() != null;
         final ThisPcPayload.AboutFacts about = aboutFactsOf(computer);
         final int mhz = computer.maxCpuMhz();
         if (!cpu.isEmpty() && mhz > 0) {
@@ -276,14 +318,28 @@ public final class ThisPcPayloads {
                 MinSpecTooltip.eraLabel(computer.displayEra()),
                 osLabel, osYear, network == null ? "" : networkLabel(level, network), board, cpu, cpus, isa,
                 (int) Math.min(Integer.MAX_VALUE, computer.ramBuffer()), computer.totalVramMb(), gpus, psu,
-                valid, peripherals(level, computer), about);
+                valid, peripherals(level, computer), about, graphicsOf(computer, gpus));
+    }
+
+    /* The graphics by name: the cards with the memory on them, or what the processor has on its own die. */
+    private static Text graphicsOf(final IOsHost computer, final int gpus) {
+        final SettingsSnapshotPayload.Gpu gpu = SettingsSnapshots.gpuOf(computer);
+        final Text card = gpu.card().isEmpty() ? computer.solderedParts().graphics() : gpu.card();
+        if (card.isEmpty()) {
+            return Text.EMPTY;
+        }
+        if (computer.totalVramMb() <= 0) {
+            return ThisPcPayload.IN_THE_PROCESSOR.with(card);
+        }
+        return ThisPcPayload.WITH_MEMORY.with(gpus > 1 ? ThisPcPayload.COUNTED.with(gpus, card) : card,
+                DiskSpec.sizeLabel(computer.totalVramMb()));
     }
 
     /**
      * What an About-style This PC page needs (KDE's Info Center, GNOME's About, Cinnamon's System Info), reusing
      * the same facts Workstation Info reads on CDE rather than asking the machine twice for the system's name,
-     * its architecture and its desktop. {@link ThisPcPayload.AboutFacts#EMPTY} on every other platform, since
-     * none of those three desktops ever bundles This PC there.
+     * its architecture and its desktop. {@link ThisPcPayload.AboutFacts#EMPTY} on a platform none of those three
+     * desktops runs on, where This PC is never such a page.
      *
      * <p>Public and self-contained (it asks nothing but the machine) so it is called the same way from a test as
      * from {@link #machineCard}.
@@ -291,17 +347,17 @@ public final class ThisPcPayloads {
     public static ThisPcPayload.AboutFacts aboutFactsOf(final IOsHost computer) {
         final OsDef os = computer.installedOs();
         final Platform platform = os == null ? Platform.FRAMES : os.platform();
-        if (!platform.bsd() && platform != Platform.LINUX) {
+        if (!ABOUT_PLATFORMS.contains(platform)) {
             return ThisPcPayload.AboutFacts.EMPTY;
         }
         final ItemStack disk = computer.systemDisk();
         final long diskMb = DiskShares.capacityMbOf(disk);
         /*
-         * A Linux names its distribution alone here: the kernel row already carries the version this system
-         * put beside its name, and repeating it in both places is the same fact twice.
+         * A Linux, and a Solarix or a PK-UX whose name carries its own version, is named alone here: the kernel row
+         * already carries the release, and repeating it in both places is the same fact twice. A BSD's release is the
+         * system's own.
          */
-        final String operatingSystem = platform == Platform.LINUX ? os.displayName()
-                : WorkstationInfoPayloads.systemOf(os);
+        final String operatingSystem = platform.bsd() ? WorkstationInfoPayloads.systemOf(os) : os.displayName();
         return new ThisPcPayload.AboutFacts(Text.literal(operatingSystem),
                 Text.literal(KernelNames.architecture(platform, computer.processorBits(), computer.processorIsa())),
                 Text.literal(KernelNames.kernelLine(platform, os == null ? "" : os.id().getPath())),
@@ -367,12 +423,33 @@ public final class ThisPcPayloads {
         final IMediaDrive drive = MachineMedia.of(computer, level)
                 .find(new MediaVolume(payload.readerPos(), payload.bay()));
         if (drive != null) {
+            final boolean stick = drive.format() == MediaFormat.USB;
             final Text stays = drive.eject(level, player);
             // The desktop says why nothing came out: the player at it does not see the drive's own words.
             if (stays != null) {
                 PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(payload.hostPos(),
                         drive.type().driveName(), stays, ""));
+            } else if (stick) {
+                safeToRemove(computer, player, payload.hostPos());
             }
+        }
+    }
+
+    /*
+     * A stick let go of is said so by the systems that say it: the Frames from XP on by their own notice, the Linux
+     * desktops by theirs. Frames 95 and Quince's say nothing, and neither does any of them of a disc.
+     */
+    private static void safeToRemove(final IOsHost computer, final ServerPlayer player, final IHostAddress host) {
+        final OsDef os = computer.installedOs();
+        if (os == null) {
+            return;
+        }
+        if (os.platform() == Platform.FRAMES && os.familyRank() > 1) {
+            PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(host, SAFE_TO_REMOVE.text(),
+                    SAFE_TO_REMOVE_SAID.text(), ""));
+        } else if (os.platform() == Platform.LINUX) {
+            PacketDistributor.sendToPlayer(player, new DesktopBalloonPayload(host, UNPLUG.text(), UNPLUG_SAID.text(),
+                    ""));
         }
     }
 
@@ -380,7 +457,6 @@ public final class ThisPcPayloads {
         ThisPcApp.accept(payload);
         SettingsApp.acceptMachine(payload);
         FilesApps.acceptMachine(payload);
-        SystemPropertiesApp.accept(payload);
     }
 
     private static void handleInstallFromMedia(final InstallFromMediaPayload payload, final ServerPlayer player,
@@ -397,6 +473,11 @@ public final class ThisPcPayloads {
         if (spec == null) {
             return;
         }
+        // One already copying says so, in the window that shows it.
+        if (SetupOffers.asks(computer, spec) && computer.console() != null && computer.console().setup() == null) {
+            SetupOffers.offer(computer, level, player, payload.hostPos(), payload.volume(), spec, drive.format());
+            return;
+        }
         /*
          * Whether the machine can take the program, and why not, is the machine's answer, given in
          * the Setup window that opens for it. It used to be a line in the chat, or nothing at all
@@ -404,6 +485,37 @@ public final class ThisPcPayloads {
          */
         SetupRunner.begin(computer, level, payload.hostPos(), spec,
                 drive.format(), false, PackageManagerKind.NONE);
+    }
+
+    /** What a player chose in a setup that asks: put in from the same disc, which must still be there. */
+    private static void handleBeginSetup(final BeginSetupPayload payload, final ServerPlayer player,
+                                         final ServerLevel level) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
+            return;
+        }
+        if (payload.bay() == BeginSetupPayload.MIRROR) {
+            // Asked of the Mirror again now: it may have stopped, or no longer serve the machine that program.
+            final ResourceLocation id = ResourceLocation.tryParse(payload.program());
+            final ProgramSpec served = id == null ? null : OsRegistry.getProgram(id);
+            if (served != null && computer instanceof IComputerTerminalHost terminal
+                    && new ServerCliComputer(terminal, level).packageServed(served.commandName())) {
+                SetupOffers.begin(computer, level, payload.hostPos(), served, null, payload);
+            }
+            return;
+        }
+        final IMediaDrive drive = MachineMedia.of(computer, level)
+                .find(new MediaVolume(payload.readerPos(), payload.bay()));
+        if (drive == null || !drive.installs(MediaKind.PROGRAM_INSTALL)) {
+            return;
+        }
+        final ProgramSpec spec = OsRegistry.getProgram(drive.payload());
+        if (spec != null) {
+            SetupOffers.begin(computer, level, payload.hostPos(), spec, drive.format(), payload);
+        }
+    }
+
+    private static void handleSetupOffer(final SetupOfferPayload payload, final Player player) {
+        ActiveDesktop.acceptSetupOffer(payload);
     }
 
     /** A machine telling a desktop how its setup is going: the desktop's Setup window is a view of it. */
@@ -416,6 +528,14 @@ public final class ThisPcPayloads {
                                           final ServerLevel level) {
         if (Hosts.at(level, payload.hostPos()) instanceof IOsHost host) {
             SetupRunner.cancel(host, level, payload.hostPos());
+        }
+    }
+
+    private static void handleAskSetup(final AskSetupPayload payload, final ServerPlayer player,
+                                       final ServerLevel level) {
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost host) {
+            SetupRunner.stands(host, payload.hostPos(), payload.programId())
+                    .ifPresent(now -> PacketDistributor.sendToPlayer(player, now));
         }
     }
 }

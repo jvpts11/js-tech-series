@@ -135,7 +135,8 @@ final class CdeLaunchers {
     }
 
     /**
-     * A click while a subpanel is up. A line starts what it names and the subpanel stays where it is.
+     * A click while a subpanel is up. A line starts what it names and the subpanel goes down after it, as CDE's does,
+     * out of the way of the window that comes.
      *
      * @return whether the click landed on the subpanel at all, so nothing under it reacts
      */
@@ -151,6 +152,7 @@ final class CdeLaunchers {
         final int first = box.y() + PAD + HEAD_H + 1;
         final int row = (int) Math.floor((my - first) / ROW_H);
         if (my >= first && row >= 0 && row < rows.size()) {
+            this.close();
             rows.get(row).action().run();
         }
         return true;
@@ -185,6 +187,7 @@ final class CdeLaunchers {
             out.add(new Row(GameText.resolve(ApplicationManagerTexts.NAME), APPLICATION_MANAGER,
                     () -> desktop.opener().openApplicationManager(null)));
             program(out, "system_monitor");
+            program(out, "task_manager");
             program(out, "workstation_info");
         }
         return out;

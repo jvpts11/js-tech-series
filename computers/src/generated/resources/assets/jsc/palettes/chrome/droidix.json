@@ -1,0 +1,13 @@
+{
+  "button": "#FF2F2F27",
+  "closeHover": "#FFD65F43",
+  "closeMark": "#FFFFFFFF",
+  "closePressed": "#FFB5472E",
+  "edge": "#FF45443A",
+  "hover": "#FF3A3A30",
+  "mark": "#FFE2EAB9",
+  "panel": "#FF23231D",
+  "pressed": "#FF4A4A3C",
+  "status": "#FF23231D",
+  "thumb": "#FF57564A"
+}

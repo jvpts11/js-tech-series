@@ -26,14 +26,14 @@ Table: Até onde vai um levantamento
 | 128 x 128 | 48 |
 | 256 x 256 | 48, de um supercomputador Exa |
 
-A estação fica no meio do quadrado que ela examina. Ela encontra todo bloco que o jogo considera minério, inclusive os de outros mods.
+A estação fica no meio do quadrado que ela examina. Ela encontra todo bloco que o jogo considera minério, inclusive os de outros mods. E não importa em que rocha ele está: ferro em ardósia profunda conta como ferro.
 
 ## Fazendo um levantamento
 
 1. Coloque a estação em cima do chão que você quer conhecer. Ela tem dois blocos de comprimento.
 2. Ligue um cabo de dados na porta que fica atrás do bloco traseiro dela. Serve um cabo de acesso ou de backbone, até os da era Standard ([](jsc:data_cables)).
 3. Abra a janela dela. Ali estão o nome e o endereço da estação, o quadrado, os supercomputadores que podem fazer a imagem (basta ou pequeno demais) e o levantamento em andamento.
-4. Escolha o quadrado, e o supercomputador, se você tiver mais de um.
+4. Escolha o quadrado, e o supercomputador, se você tiver mais de um. Enquanto você não escolhe, a estação já deixa marcado o maior quadrado que os seus supercomputadores aguentam. Se nenhum der conta do que você escolheu, a janela avisa em âmbar: o INICIAR grava mesmo assim, e o arquivo fica esperando um supercomputador maior.
 5. Aperte INICIAR. São 512 golpes, um a cada meio segundo, então leva pouco mais de quatro minutos. PARAR joga fora o que já foi gravado.
 6. Espere a imagem. A estação manda o arquivo sozinha, como um trabalho SEISMIC ([](jsc:slurry)), e mostra o quanto já andou. Um quadrado de 64 x 64 leva uns 12 minutos em nós comuns da era Standard.
 7. Quando a janela disser que a imagem está completa, abra o resultado no Seismic Viewer.

@@ -53,6 +53,8 @@ import dev.jstech.computers.client.audio.SoundfoundryPages;
 import dev.jstech.computers.client.audio.SoundfoundryShares;
 import dev.jstech.computers.client.audio.SoundfoundryStates;
 import dev.jstech.computers.client.bus.ExportBusScreen;
+import dev.jstech.computers.client.module.MainframeModuleScreen;
+import dev.jstech.computers.client.monitor.HoloWords;
 import dev.jstech.computers.client.monitor.MonitorPictureCache;
 import dev.jstech.computers.client.monitor.MonitorScreenRenderer;
 import dev.jstech.computers.client.printer.PrintedPaperFrames;
@@ -82,6 +84,7 @@ import dev.jstech.computers.item.CabinetBlockItem;
 import dev.jstech.computers.item.SeismicMapItem;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
+import dev.jstech.computers.menu.MainframeMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.ComputingMenus;
@@ -125,6 +128,8 @@ public final class ComputingClientSetup {
         CameraAim.listen(modBus);
         // A program asked to look at the desktop takes its picture once the frame is drawn.
         DesktopPhoto.listen();
+        // The names over a hologram are written once all that stands behind them is drawn.
+        HoloWords.listen();
         // The chain's machines: what each gives off while it works, and letting it go.
         ChainEmitters.listen(modBus);
         ChainRigs.listen(modBus);
@@ -166,7 +171,7 @@ public final class ComputingClientSetup {
 
     public static void registerScreens(final RegisterMenuScreensEvent event) {
         // Wire the client-side firmware screen opener so blocks can open it without importing Minecraft.
-        IFirmwareScreenOpener.Holder.set((pos, monitorPos, kind, name) -> FirmwareScreen.expect(kind));
+        IFirmwareScreenOpener.Holder.set((pos, monitorPos, kind, house, name) -> FirmwareScreen.expect(kind, house));
         IDebugStateSink.Holder.set(StudioDebug::deliver);
         IStudioPhonesSink.Holder.set(VirtualStudioApp::deliver);
         SeismicMapItem.reader(map -> Minecraft.getInstance().setScreen(new SeismicMapScreen(map)));
@@ -249,7 +254,8 @@ public final class ComputingClientSetup {
                             default -> new SystemBootScreen(menu, inv, title);
                         });
         event.register(ComputingMenus.DESKTOP_MENU.get(), DesktopScreen::new);
-        event.register(ComputingMenus.MAINFRAME_MENU.get(), MainframeScreen::new);
+        event.<MainframeMenu, MainframeScreen>register(ComputingMenus.MAINFRAME_MENU.get(), (menu, inv, title) ->
+                menu.madeToLend() ? new SubframeScreen(menu, inv, title) : new MainframeScreen(menu, inv, title));
         event.register(ComputingMenus.WAN_GATEWAY_MENU.get(), WanGatewayScreen::new);
         event.register(ComputingMenus.MINING_COMPUTER_MENU.get(), MiningComputerScreen::new);
         event.register(ComputingMenus.ASIC_MENU.get(), AsicScreen::new);
@@ -279,6 +285,7 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.NET_TERMINAL_MENU.get(), NetTerminalScreen::new);
         event.register(ComputingMenus.SERVER_RACK_MENU.get(), ServerRackScreen::new);
         event.register(ComputingMenus.IMMERSION_TANK_MENU.get(), ImmersionTankScreen::new);
+        event.register(ComputingMenus.MAINFRAME_MODULE_MENU.get(), MainframeModuleScreen::new);
         event.register(ComputingMenus.QUANTUM_COMPUTER_MENU.get(), QuantumComputerScreen::new);
         event.register(ComputingMenus.SERVER_ROUTER_MENU.get(), ServerRouterScreen::new);
         event.register(ComputingMenus.SPEAKER_MENU.get(), SpeakerScreen::new);
@@ -316,6 +323,7 @@ public final class ComputingClientSetup {
         event.registerBlockEntityRenderer(QuantumDevices.COMPUTER_BE.get(), QuantumComputerRenderer::create);
         // The Mainframe is the same idea: one cabinet per era, drawn from the origin block.
         event.registerBlockEntityRenderer(ComputingModule.MAINFRAME_BE.get(), CabinetRenderer::mainframe);
+        event.registerBlockEntityRenderer(ComputingModule.SUBFRAME_BE.get(), SubframeRenderer::create);
         // Its modules, each kind's block entity drawn as the module of its style.
         event.registerBlockEntityRenderer(MainframeModules.PARTS_BE.get(), MainframeModuleRenderer::create);
         event.registerBlockEntityRenderer(MainframeModules.TAPE_BE.get(), MainframeModuleRenderer::create);
@@ -434,8 +442,9 @@ public final class ComputingClientSetup {
      */
     private static BlockEntityRenderer<ChainMachineBlockEntity> chainRenderer(final ChainMachine machine) {
         return PortMarkPainter.marked(switch (machine.id()) {
-            case "prebuilder" -> PrebuilderRenderer.create(machine);
+            case "prebuilder", "large_prebuilder" -> PrebuilderRenderer.create(machine);
             case "preinstaller" -> PreinstallerRenderer.create(machine);
+            case "large_preinstaller" -> LargePreinstallerRenderer.create(machine);
             default -> ChainMachineRenderer.create(machine);
         });
     }

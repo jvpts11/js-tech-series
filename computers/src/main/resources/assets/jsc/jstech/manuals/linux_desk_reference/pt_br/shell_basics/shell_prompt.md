@@ -41,6 +41,8 @@ Table: As teclas do prompt
 | `Tab` | Completa a palavra que você está digitando. |
 | `Ctrl+C` | Copia o texto selecionado com o mouse. Sem nada selecionado, para a ferramenta que está rodando. |
 | `Ctrl+V` | Cola um texto de até 16 linhas. Todas menos a última rodam na hora em que chegam. |
+| `Ctrl+L` | Limpa o terminal, como o clear. O que você estava digitando fica, e funciona também em uma sessão com outro computador. |
+| `Page Up, Page Down` | Sobem e descem pelo que já foi respondido, uma página de cada vez. |
 | Roda do mouse | Sobe pelo que já foi respondido. |
 
 ## Completando uma palavra com Tab

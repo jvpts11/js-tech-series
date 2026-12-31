@@ -33,7 +33,7 @@ id: jsc:command/mc_net/miner
 
 ## O Computador de Mineração
 
-O Computador de Mineração é um rig: uma estrutura aberta com uma placa de mineração, um processador, memória, uma fonte, um disco e placas de vídeo em risers, tudo à mostra. O da era Transition ocupa um bloco só e leva 4 placas de vídeo. Os da Standard, da Advanced e da Exa têm dois blocos de largura e levam 6, 8 e 8. Ele é um computador de verdade, mas não precisa de um monitor para trabalhar: você entra nele por ssh ([](jsc:remote_access)) ou acompanha ele pelo Painel de Mineração.
+O Computador de Mineração é um rig: uma estrutura aberta de três andares, com tudo à mostra. Embaixo ficam as fontes, até quatro. No meio, a placa de mineração, com o processador e a memória, e o disco. E em cima, em pé nos risers, as placas de vídeo. O da era Transition ocupa um bloco só e leva 4 placas de vídeo. Os da Standard, da Advanced e da Exa têm dois blocos de largura e levam 6, 8 e 8. Ele é um computador de verdade, mas não precisa de um monitor para trabalhar: você entra nele por ssh ([](jsc:remote_access)) ou acompanha ele pelo Painel de Mineração.
 
 ```scene
 {"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}, {"state": "jsc:mining_computer_exa[facing=south]", "x": 9, "y": 0, "z": 0}], "caption": "Os Computadores de Mineração da Transition, da Standard, da Advanced e da Exa. Arraste para girar.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
@@ -42,7 +42,7 @@ O Computador de Mineração é um rig: uma estrutura aberta com uma placa de min
 Quando você coloca o rig, a frente dele fica virada para você. Da era Standard em diante, o segundo bloco dele fica à sua esquerda, olhando de frente, então deixe esse espaço livre: se tiver qualquer coisa no caminho, nada é colocado, e umas partículas mostram o que está atrapalhando. Todos os blocos do rig aceitam energia, o cabo de acesso da era dele ou de uma mais antiga, e um cabo periférico, em qualquer face ([](jsc:power_supplies)).
 
 1. Coloque o Computador de Mineração e abra ele.
-2. Ponha a placa de mineração da era dele, um processador, memória, uma fonte, um disco, e um riser da mesma era para cada placa de vídeo que ele vai levar.
+2. Ponha a placa de mineração da era dele, um processador, memória, um disco, um riser da mesma era para cada placa de vídeo que ele vai levar, e uma fonte no primeiro lugar, o da esquerda. Se as placas pedirem mais, coloque outras fontes ao lado.
 3. Com o rig desligado e uma placa de vídeo na mão, mire num riser livre e clique para encaixar a placa. Para tirar uma, agache com a mão vazia e clique nela.
 4. Ligue o rig, com um monitor e a unidade de onde você vai instalar no cabo periférico dele, e instale um sistema e o minerador ([](jsc:installing)).
 5. Defina o endereço de pagamento no prompt dele, com miner --address.
@@ -51,6 +51,27 @@ Quando você coloca o rig, a frente dele fica virada para você. Da era Standard
 Deu certo quando a tela diz MINERANDO no lugar de RODANDO, e HASHRATE mostra o quanto as placas estão fazendo. Daí em diante, pode até tirar o monitor.
 
 Um riser aceita placas de vídeo da era dele ou de uma mais antiga. E, num riser, a placa minera com toda a potência: a mineração não sofre com o corte do slot.
+
+### As quatro fontes
+
+Um rig funciona com uma fonte só, mas tem lugar para mais três, para quando as placas pedem mais watts do que uma consegue dar. A potência delas se soma. O rig divide as placas entre as fontes que estão nele, na ordem, da esquerda para a direita: com quatro fontes e oito placas, a primeira alimenta as placas 1 e 2, a segunda as placas 3 e 4, e assim por diante. A primeira também alimenta a placa-mãe, com o processador, a memória e o disco.
+
+Cada fonte tem uma cor: laranja, azul, vermelho e verde, da esquerda para a direita. Os cabos que saem dela levam essa cor, no rig e na tela de montagem, e a luz dos risers das placas dela também.
+
+Table: O que acontece com as placas
+
+| Quando | O que para |
+| --- | --- |
+| Uma fonte é tirada ou falha | Só as placas que ela alimenta |
+| As placas pedem mais watts do que a fonte delas dá | Só as placas que ela alimenta |
+| A primeira fonte é tirada, falha ou não aguenta | O rig inteiro |
+| Você põe de volta uma fonte no lugar | Nada: as placas dela voltam a trabalhar |
+
+Se você tira uma fonte com o rig ligado, as placas dela não passam para as outras, e assim nenhuma fica sobrecarregada. Desligue o rig, e ele divide as placas de novo entre as fontes que sobraram.
+
+Na tela de montagem, cada fonte mostra quantos watts ela tem e quanto está dando, e FONTES diz quantas das quatro estão trabalhando. Deixe o mouse ali em cima para ver quanto sai de cada uma. Quando uma não dá nada, a palavra no canto de cima, à direita, diz qual é, como em FONTE 3. A telinha dos rigs Standard, Advanced e Exa também avisa.
+
+E as fontes se gastam uma por uma, cada uma pelos watts que ela dá ([](jsc:power_supplies)).
 
 ## Os ASICs
 
@@ -119,6 +140,12 @@ making: jsc:asic_forge_a2
 
 > [!PROBLEM] Uma placa de vídeo não encaixa num riser.
 > Desligue o rig, mire num riser livre, e veja se a placa é da era do riser ou de uma mais antiga.
+
+> [!PROBLEM] A tela do rig diz FONTE 2, e algumas placas estão paradas.
+> Essa fonte saiu do lugar, falhou, ou as placas dela pedem mais watts do que ela dá. Deixe o mouse em cima de FONTES para ver qual é o caso. Coloque uma fonte nova ali, ou tire uma das placas que ela alimenta.
+
+> [!PROBLEM] O rig não liga, e o consumo dele passa do que a fonte dá.
+> A primeira fonte alimenta a placa-mãe e a parte dela das placas de vídeo. Coloque mais uma fonte, para ela ficar com menos placas, ou uma mais forte no primeiro lugar.
 
 > [!PROBLEM] O minerador diz que não tem endereço de pagamento.
 > Passe um para ele: miner --address e o endereço da sua carteira. No ASIC, é na janela dele.

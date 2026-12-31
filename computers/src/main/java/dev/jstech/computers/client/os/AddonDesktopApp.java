@@ -13,6 +13,8 @@ import dev.jstech.computers.os.GraphicsPrograms;
 import dev.jstech.core.api.client.SurfaceRenderer;
 import dev.jstech.core.client.gui.surface.SurfaceHost;
 import dev.jstech.core.gui.SurfaceTexts;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -169,6 +171,13 @@ public final class AddonDesktopApp implements IDesktopApp {
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         return this.showsHere() && (this.surface != null ? this.surface.keyPressed(key, scanCode, modifiers)
                 : this.app.keyPressed(key, scanCode, modifiers));
+    }
+
+    @Override
+    public void filesDropped(final List<Path> files) {
+        if (this.showsHere()) {
+            this.app.filesDropped(files);
+        }
     }
 
     @Override

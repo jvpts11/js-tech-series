@@ -26,14 +26,21 @@ history: graphics cards take over from the processors in the Transition, and ASI
   of four cards mines about 13,600 H/s, a Standard one of six about 157,000, an Advanced one of eight about 467,000,
   and the ASICs pass them all.
 - **The Mining Computer** is the mining **rig**, the cheap option. A computer with no case, an open frame with mounting
-  points that hold everything: a motherboard, a processor, memory, a power supply, one disk and graphics cards on risers
-  (4 in the Transition, 6 in the Standard, 8 in the Advanced), all in view on the model. It is a real computer: it runs
-  a system and the miner, with no monitor needed, reached by ssh or the Mining Panel. It exists per era, from the
-  Transition on: the Transition's in one block, the Standard's and the Advanced's two blocks wide. It takes one
-  power supply. Its motherboard is the mining board of its era, with 4, 6 or 8 x1 slots, and each slot a riser of its
-  era; both are items. The risers go in at the assembly window; the graphics cards are seated in the world: with a card
-  in hand, the player aims at a free riser and seats it, and takes one out sneaking with an empty hand, only with the
-  rig switched off. A riser takes cards of its era or older.
+  points that hold everything: a motherboard, a processor, memory, up to four power supplies, one disk and graphics
+  cards on risers (4 in the Transition, 6 in the Standard, 8 in the Advanced and the Exa), all in view on the model:
+  the supplies on the lowest of its three decks, the board on the middle one, the cards over it. It is a real computer:
+  it runs a system and the miner, with no monitor needed, reached by ssh or the Mining Panel. It exists per era, from
+  the Transition on: the Transition's in one block, the others two blocks wide. Its motherboard is the mining board of
+  its era, with 4, 6 or 8 x1 slots, and each slot a riser of its era; both are items. The risers go in at the assembly
+  window; the graphics cards are seated in the world: with a card in hand, the player aims at a free riser and seats it,
+  and takes one out sneaking with an empty hand, only with the rig switched off. A riser takes cards of its era or
+  older.
+- **Its supplies add their watts** and share its cards in order, from the left; the first feeds the board too. The
+  cards are shared among the supplies in it as it is switched on, and one put in later joins them. A supply that comes
+  out, fails or is asked for more than it gives turns off the cards it feeds and no others: they do not pass to the
+  other supplies until the rig is switched off. Without its first supply the whole rig stops. Each wears by what it
+  gives ([Power](power.md)), and each has a colour, on its cables, on its cards' lamps and on the assembly window. A rig
+  works with one supply, as every rig did before; its recipe is the same.
 - **An ASIC** is a block made only to mine, per era, by Blockwright: the Standard's Forge S1 mines 1,000,000 H/s at
   1,400 W, the Advanced's Forge A2 10,000,000 at 3,200 W. It has no system: its window sets its payout address.
   Much more expensive in resources and in energy, but it earns much more.

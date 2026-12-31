@@ -9,7 +9,7 @@ A forecasting model, an RNN, an LSTM, a Transformer or an SSM trained on a stock
 
 To get one, sample the stock of an item with SAMPLE STOCK OF, which uses up nothing, train a model of one of those architectures on the file, and load it on a machine of the network ([](jsc:ai_statements)). A stock is read from the Mainframe's log, so the longer your network has held the item, the more there is to learn.
 
-The Automation Manager's Forecast job ([](jsc:automation_manager)) crafts the amount of an item before a loaded forecasting model predicts its stock falls below it, one to three days ahead; in IQL, CRAFT n item WHEN forecast(item, days) < n. With no forecasting model loaded that knows the item, the job waits until you load one.
+The Automation Manager's Forecast job ([](jsc:automation_manager)) crafts the amount of an item before a loaded forecasting model predicts its stock falls below it, one to three days ahead. In IQL the same job is one line, with the item, the days and the amount you want: `iql CREATE JOB bread_ahead AS CRAFT 64 bread WHEN forecast(bread, 2) < 64` ([](jsc:iql_jobs)). With no forecasting model loaded that knows the item, the job waits until you load one.
 
 The Predictive Cache service ([](jsc:network_services)), in Frames' Services, takes a forecasting model in its Properties: Forecast model. With one loaded on the cache's machine it stages the next half hour of reads as forecast, and reads come 20% sooner instead of 15%.
 

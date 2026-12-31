@@ -4,7 +4,7 @@ order: 426
 ---
 # Liberando objetos com dispose
 
-Todo objeto que o programa cria com new ocupa um pedaço da memória que ele tem para usar: 1 MB, a não ser que você inicie ele com mais ([](jsc:sigma_run)). E esta linguagem não tem coletor de lixo. Aqui, um objeto fica na memória até o seu programa descartar ele, ou até o programa acabar.
+Todo objeto que o programa cria com new ocupa um pedaço da memória que ele tem para usar: de 1 MB num computador Vintage a 32 MB num Exa, a não ser que você inicie ele com mais ([](jsc:sigma_run)). E esta linguagem não tem coletor de lixo. Aqui, um objeto fica na memória até o seu programa descartar ele, ou até o programa acabar.
 
 > [!DEFINE] Coletor de lixo
 > A parte de uma máquina que acha os objetos que ninguém usa mais e libera a memória deles. Esta linguagem não tem um.

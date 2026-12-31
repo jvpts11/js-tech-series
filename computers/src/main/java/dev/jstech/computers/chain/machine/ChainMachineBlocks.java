@@ -230,6 +230,17 @@ public final class ChainMachineBlocks {
         put(part("preinstaller_console", HardwareEra.VINTAGE).named("Console").register());
         put(part("preinstaller_board_fixture", HardwareEra.VINTAGE).named("Board Fixture").register());
         put(part("preinstaller_disk_dock", HardwareEra.VINTAGE).named("Disk Dock").register());
+        // The two large ones', the Chassis Dock of both.
+        put(part("gantry_beam", HardwareEra.VINTAGE).named("Gantry Beam").register());
+        put(part("heavy_robot_arm", HardwareEra.VINTAGE).named("Heavy Robot Arm").register());
+        put(part("kitting_table", HardwareEra.VINTAGE).named("Kitting Table").register());
+        put(part("assembly_rail", HardwareEra.VINTAGE).named("Assembly Rail").register());
+        put(part("chassis_dock", HardwareEra.VINTAGE).named("Chassis Dock").register());
+        put(part("scanner_bar", HardwareEra.VINTAGE).named("Scanner Bar").register());
+        put(part("media_library", HardwareEra.VINTAGE).named("Media Library").register());
+        put(part("disc_lift", HardwareEra.VINTAGE).named("Disc Lift").register());
+        put(part("plug_head", HardwareEra.VINTAGE).named("Plug Head").register());
+        put(part("console_tower", HardwareEra.VINTAGE).named("Console Tower").register());
         // The Large Scale Printer's, from the Legacy (computers/docs/design/peripherals.md).
         put(part("large_scale_printer_paper_feeder", HardwareEra.LEGACY).named("Paper Feeder").register());
         put(part("large_scale_printer_print_unit", HardwareEra.LEGACY).named("Print Unit").register());

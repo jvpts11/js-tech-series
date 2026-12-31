@@ -64,7 +64,8 @@ final class CopyPlans {
         if (destDir.startsWith(NET_ROOT)) {
             rate = CopyTiming.slowest(rate, cableRate(level, computer, destDir));
         }
-        return new FileCopyJobs.Copy(kind, name, from, to, size, rate);
+        return new FileCopyJobs.Copy(kind, name, from, to, size, rate, src.startsWith(NET_ROOT) ? FileCopyJobs.Way.IN
+                : destDir.startsWith(NET_ROOT) ? FileCopyJobs.Way.OUT : FileCopyJobs.Way.HERE);
     }
 
     /** What a file in the trash weighs and how fast its disk lets it go, for a deletion that takes time. */

@@ -134,7 +134,8 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
 
     @Override
     protected int powerButton() {
-        return AbstractAssemblyComputerMenu.BUTTON_POWER;
+        return hasShiftDown() ? AbstractAssemblyComputerMenu.BUTTON_POWER_CHOICES
+                : AbstractAssemblyComputerMenu.BUTTON_POWER;
     }
 
     /*
@@ -201,6 +202,12 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
         final Readout graphics = graphicsReadout();
         if (graphics != null) {
             return graphics;
+        }
+        final NetworkTrouble trouble = menu.isOnNetwork() || minecraft == null || minecraft.level == null ? null
+                : NetworkTrouble.of(minecraft.level, List.of(menu.computerPos()));
+        if (trouble != null) {
+            return new Readout(GameText.resolve(AssemblyTexts.NETWORK), trouble.word().getString(), JsTechTheme.dim(),
+                    List.of(trouble.why()));
         }
         return new Readout(GameText.resolve(AssemblyTexts.NETWORK),
                 menu.isOnNetwork() ? GameText.resolve(AssemblyTexts.LINKED) : "--",

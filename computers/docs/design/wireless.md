@@ -95,7 +95,8 @@ The tablets wear the look of their family's phone of the same era.
   when its owner has set one (below). Alerts arrive in each system's own place (Frames Pocket's balloon and Today
   page, qOS's lock screen and Notification Center, Droidix's lock screen and shade) and as a badge on the app's
   icon.
-- **The apps by era:** the Crypto Wallet from the Transition, the Messenger from the Standard, the camera, the gallery
+- **The apps by era:** the Crypto Wallet from the Transition, the Messenger from the Standard (the account of the
+  computers, its talks, people and rooms, pictures shown and files left for a computer), the camera, the gallery
   and Maps only on the smartphones and tablets, prospecting from the Standard. A photo is the view cut to 4:3, and the
   gallery keeps 60. The stores (the Frames Marketplace,
   the Quince Store and the Droidix Store) are served by the Mirror, and everything in them is free. The **Clock**

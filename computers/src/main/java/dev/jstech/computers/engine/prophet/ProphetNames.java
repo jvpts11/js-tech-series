@@ -81,7 +81,7 @@ final class ProphetNames {
         final Map<String, StorageKey> out = new LinkedHashMap<>();
         for (final ResourceLocation id : BuiltInRegistries.ITEM.keySet()) {
             if (id.getPath().equals(path)) {
-                out.put(id.toString(), StorageKey.of(BuiltInRegistries.ITEM.get(id)));
+                put(out, BuiltInRegistries.ITEM.get(id));
             }
         }
         for (final ResourceLocation id : BuiltInRegistries.FLUID.keySet()) {
@@ -102,7 +102,7 @@ final class ProphetNames {
         final Map<String, StorageKey> out = new LinkedHashMap<>();
         for (final Item item : BuiltInRegistries.ITEM) {
             if (item != Items.AIR && item.getName(item.getDefaultInstance()).getString().equalsIgnoreCase(shown)) {
-                out.put(BuiltInRegistries.ITEM.getKey(item).toString(), StorageKey.of(item));
+                put(out, item);
             }
         }
         for (final Fluid fluid : BuiltInRegistries.FLUID) {
@@ -120,6 +120,12 @@ final class ProphetNames {
             }
         }
         return out;
+    }
+
+    /* The item under the id of what the network keeps it as, so copies of one thing are one answer and no question. */
+    private static void put(final Map<String, StorageKey> out, final Item item) {
+        final Item kept = StorageKey.kept(item);
+        out.put(BuiltInRegistries.ITEM.getKey(kept).toString(), StorageKey.of(kept));
     }
 
     /* The one thing found, after each preference in turn narrowed several down to those it holds for, if any. */

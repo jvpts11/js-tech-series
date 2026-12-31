@@ -121,11 +121,12 @@ public record NetworkServicesPayload(IHostAddress hostPos, Engine engine, List<E
      * @param role         the part it plays on its Mainframe, by the {@code EngineRole}'s id
      * @param orchestrator what the network calls its orchestrator, or empty with none
      * @param successor    what the network calls the one that takes it over should its orchestrator fall, or empty
+     * @param madeToLend   whether the machine is a Subframe, whose part nobody changes by hand
      */
     public record Engine(String program, String name, String version, String vendor, String host, byte state,
                          String dialect, int memoryMb, List<String> capabilities, int itemTypes, int servers,
                          long upTicks, int plansToday, int inFlight, byte role, String orchestrator,
-                         String successor) {
+                         String successor, boolean madeToLend) {
 
         // Hand-written because the field count is past what StreamCodec.composite overloads accept.
         public static final StreamCodec<RegistryFriendlyByteBuf, Engine> STREAM_CODEC =
@@ -161,6 +162,7 @@ public record NetworkServicesPayload(IHostAddress hostPos, Engine engine, List<E
             buf.writeByte(engine.role);
             buf.writeUtf(engine.orchestrator, MAX_NAME);
             buf.writeUtf(engine.successor, MAX_NAME);
+            buf.writeBoolean(engine.madeToLend);
         }
 
         private static Engine decode(final RegistryFriendlyByteBuf buf) {
@@ -179,7 +181,7 @@ public record NetworkServicesPayload(IHostAddress hostPos, Engine engine, List<E
             }
             return new Engine(program, name, version, vendor, host, state, dialect, memoryMb, capabilities,
                     buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readByte(), buf.readUtf(MAX_NAME), buf.readUtf(MAX_NAME));
+                    buf.readByte(), buf.readUtf(MAX_NAME), buf.readUtf(MAX_NAME), buf.readBoolean());
         }
     }
 

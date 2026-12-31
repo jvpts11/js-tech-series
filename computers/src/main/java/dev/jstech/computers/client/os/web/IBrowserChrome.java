@@ -25,17 +25,30 @@ public interface IBrowserChrome {
     /** How it draws a page. */
     PageStyle style();
 
-    /** The window's default size inside its frame, or whole for a browser that draws its frame. */
+    /** The window's default width. */
     int defaultWidth();
 
     /** The window's default height. */
     int defaultHeight();
 
+    /** The titles of its menu bar, in their order; none for a browser that has no menu bar. */
+    default List<BrowserMenus.Title> menus() {
+        return List.of();
+    }
+
     /**
-     * Draws everything but the page: the frame and title for a browser that draws them, the menus, the toolbar, the
-     * address, the tabs, the status line. {@code x} and {@code y} are the window's content corner.
+     * Draws everything inside the window but the page: the menus, the toolbar, the address, the tabs, the status line.
+     * {@code x} and {@code y} are the window's content corner.
      */
     void drawChrome(GuiGraphics g, Font font, int x, int y, BrowserLayout.Parts parts, BrowserView view);
+
+    /**
+     * Draws what it keeps on the window's title bar, for one whose look has {@link BrowserLayout.Look#titleRoom room}
+     * there: its tabs, or its toolbar. {@code x} and {@code y} are the content corner still, the bar standing over it.
+     */
+    default void drawTitle(final GuiGraphics g, final Font font, final int x, final int y,
+                           final BrowserLayout.Parts parts, final BrowserView view) {
+    }
 
     /** Draws its own page for why no page came, on {@code page}; what on it can be clicked. */
     List<PageButton> drawRefusal(GuiGraphics g, Font font, BrowserLayout.Box page, BrowserView view);

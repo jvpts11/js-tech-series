@@ -58,6 +58,7 @@ public final class TtyScript {
             total += switch (step) {
                 case Pause pause -> pause.ticks();
                 case Redraw redraw -> redraw.ticks();
+                case Board board -> board.ticks();
                 case Flood flood -> flood.ticks();
                 default -> 0;
             };
@@ -66,7 +67,7 @@ public final class TtyScript {
     }
 
     /** One thing a tool does. */
-    public sealed interface IStep permits Say, Pause, Redraw, Flood, Ask, Effect, Stop {
+    public sealed interface IStep permits Say, Pause, Redraw, Board, Flood, Ask, Effect, Stop {
     }
 
     /** Prints a line, at once. */
@@ -79,6 +80,13 @@ public final class TtyScript {
 
     /** Draws one line over and over for a while, as a bar or a counter does, and leaves its last drawing. */
     public record Redraw(int ticks, IDrawing drawing) implements IStep {
+    }
+
+    /**
+     * Draws several lines over and over for a while, which is a tool with more than one bar going, and leaves their
+     * last drawing. There are as many of them at every moment as at the first.
+     */
+    public record Board(int ticks, ILines drawing) implements IStep {
     }
 
     /** Pours out that many lines, spread over that long. */
@@ -105,6 +113,16 @@ public final class TtyScript {
          * @param progress how far along, from 0 to 1, and exactly 1 on the last drawing
          */
         CliLine at(double progress);
+    }
+
+    /** Several lines that change as something proceeds, always as many of them. */
+    @FunctionalInterface
+    public interface ILines {
+
+        /**
+         * @param progress how far along, from 0 to 1, and exactly 1 on the last drawing
+         */
+        List<CliLine> at(double progress);
     }
 
     /**
@@ -174,6 +192,12 @@ public final class TtyScript {
 
         public Builder redraw(final int ticks, final IDrawing drawing) {
             this.steps.add(new Redraw(Math.max(1, ticks), drawing));
+            return this;
+        }
+
+        /** Several lines drawn over themselves together, as a tool with more than one bar going does. */
+        public Builder board(final int ticks, final ILines drawing) {
+            this.steps.add(new Board(Math.max(1, ticks), drawing));
             return this;
         }
 

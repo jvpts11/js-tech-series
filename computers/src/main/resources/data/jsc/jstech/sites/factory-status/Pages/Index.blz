@@ -1,0 +1,37 @@
+@page "/"
+@using FactoryStatus
+<title>Factory Status</title>
+<div class="page">
+<Side Open="Overview"/>
+<div class="main">
+<div class="head"><h1>Factory Status</h1><span class="live">Live, day @Time.Day</span></div>
+<div class="tiles">
+<div class="tile">Machines<b>@Status.On() / @Status.Machines().Count</b><span
+class="green">@(Status.Machines().Count - Status.On()) off</span></div>
+<div class="tile" style="border-top: 3px solid #4a9cff">Operations<b>@Status.Running().Count</b><span
+class="blue">@Status.Settled() this hour</span></div>
+<div class="tile" style="border-top: 3px solid #ffb44a">Storage<b>@Status.Full()%</b><span
+class="amber">in use</span></div>
+<div class="tile" style="border-top: 3px solid #ff6a5a">Alerts<b>@Status.Alerts().Count</b><span class="@Mood()">@First()</span></div>
+</div>
+<div class="row">
+<div class="card" style="flex: 9"><h2>Items moved, last hour<span class="blue">@Status.Moved()</span></h2>
+<div class="chart">@foreach (int height in Status.Chart()) {<div style="height: @(height)px"></div>}</div></div>
+<div class="card" style="flex: 8"><h2>Stock</h2>
+@foreach (StockInfo row in Status.Stock(5)) {
+<div class="item"><img src="item:@row.Id" style="width: 24px; height: 24px" alt="*"><span>@Read.Short(row.Item, 14)</span>
+<div class="track"><div class="@Low(row.Amount)" style="width: @Share(row.Amount)%"></div></div><b>@Short(row.Amount)</b></div>
+}
+</div></div>
+<div class="card"><h2>Operations</h2><Table/></div>
+</div></div>
+@code {
+    string First() { return Status.Alerts().Count == 0 ? "all is well" : Read.Short(Status.Alerts().Get(0), 20); }
+    string Mood() { return Status.Alerts().Count == 0 ? "green" : "red"; }
+    int Share(long amount) {
+        List<StockInfo> top = Status.Stock(1);
+        return top.Count == 0 ? 0 : Math.Max(2, (int) (amount * 100 / Math.Max(1, top.Get(0).Amount)));
+    }
+    string Low(long amount) { return amount < 64 ? "low" : ""; }
+    string Short(long amount) { return amount >= 10000 ? (amount / 1000) + "k" : "" + amount; }
+}

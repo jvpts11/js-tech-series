@@ -15,7 +15,7 @@
     },
     {
       "count": 2,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     }
   ],
   "outputs": [

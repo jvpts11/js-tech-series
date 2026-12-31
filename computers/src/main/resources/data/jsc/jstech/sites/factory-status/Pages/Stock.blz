@@ -1,0 +1,13 @@
+@page "/stock"
+@using FactoryStatus
+<title>Factory Status: Stock</title>
+<div class="page">
+<Side Open="Stock"/>
+<div class="main">
+<div class="head"><h1>Stock</h1><span class="live">@Status.Full()% of the storage in use</span></div>
+<div class="card"><table>
+@foreach (StockInfo row in Status.Stock(40)) {
+<tr><td style="width: 34px"><img src="item:@row.Id" style="width: 24px; height: 24px" alt="*"></td><td><b>@row.Item</b></td>
+<td style="text-align: right">@row.Amount</td></tr>
+}
+</table></div></div></div>

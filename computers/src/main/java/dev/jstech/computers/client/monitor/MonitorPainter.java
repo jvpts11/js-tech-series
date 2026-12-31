@@ -9,20 +9,23 @@ package dev.jstech.computers.client.monitor;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.os.OffscreenDesktop;
+import dev.jstech.computers.client.os.ShellViews;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermPalette;
 import dev.jstech.computers.client.term.TermText;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.CommandPromptLayout;
-import dev.jstech.computers.gui.term.TermBuffer;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.monitor.IMonitorPicture;
+import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.RequestFaceListingPayload;
+import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsMotions;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.client.gui.component.Draw;
@@ -30,6 +33,7 @@ import dev.jstech.core.client.live.LiveGraphics;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.motion.MotionKinds;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -42,8 +46,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -107,9 +113,9 @@ public final class MonitorPainter {
                 // The glass with nothing on it is the ground already laid.
             }
             case IMonitorPicture.Console console -> console(g, width, height, console, inks);
-            case IMonitorPicture.Desktop desktop -> desktop(g, desktop, monitor, partialTick);
+            case IMonitorPicture.Desktop desktop -> desktop(g, width, height, desktop, monitor, partialTick);
             // A session is drawn by the very screen it opens, so the face is what a player at it sees.
-            case IMonitorPicture.Session session -> SessionFaces.paint(g, session, monitor, partialTick);
+            case IMonitorPicture.Session session -> SessionFaces.paint(g, width, session, monitor, partialTick);
         }
     }
 
@@ -184,6 +190,16 @@ public final class MonitorPainter {
         return monitor == null ? null : desktopOf(monitor);
     }
 
+    /**
+     * The live desktop of {@code systemId} on that screen, for its installer to stand over; null until the face draws
+     * that one, so a machine started from a medium never shows the desktop of the system on its disk behind it.
+     */
+    @Nullable
+    public static OffscreenDesktop liveDesktopOf(final IHostAddress screen, final String systemId) {
+        final OffscreenDesktop desktop = desktopOf(screen);
+        return desktop != null && desktop.runs(systemId) ? desktop : null;
+    }
+
     /** Hands the face of the monitor at {@code monitor} what its desktop holds, if it still draws a desktop. */
     public static void takeListing(final BlockPos monitor, final DesktopFilesPayload listing) {
         final Shown shown = DESKTOPS.get(monitor);
@@ -217,10 +233,13 @@ public final class MonitorPainter {
      */
     private static void console(final GuiGraphics g, final int width, final int height,
                                 final IMonitorPicture.Console picture, final Inks inks) {
+        // A DOS knows its eighty columns and no more: on a wide screen it is in the middle, as its open prompt is.
+        final int glass = picture.platform() == Platform.MC_DOS ? Math.min(width, MonitorGlass.WIDTH) : width;
+        final int left = (width - glass) / 2 + CommandPromptLayout.GLASS_LEFT;
         final Font font = Minecraft.getInstance().font;
         final TermFace.Fitted fitted = TermFace.forGlass(
-                width - CommandPromptLayout.GLASS_LEFT - CommandPromptLayout.GLASS_RIGHT_MARGIN,
-                TermBuffer.MONITOR_COLUMNS, picture.scalePercent());
+                glass - CommandPromptLayout.GLASS_LEFT - CommandPromptLayout.GLASS_RIGHT_MARGIN,
+                CommandPromptLayout.columns(glass, picture.scalePercent()), picture.scalePercent());
         final TermFace face = fitted.face();
         final float scale = fitted.scale();
         final int pitch = Math.max(1, Math.round(face.height() * scale));
@@ -228,7 +247,7 @@ public final class MonitorPainter {
         final List<WireLine> lines = picture.lines();
         int y = MARGIN;
         for (int i = Math.max(0, lines.size() - rows); i < lines.size(); i++) {
-            int x = CommandPromptLayout.GLASS_LEFT;
+            int x = left;
             for (final WireLine.Span span : lines.get(i).spans()) {
                 final String text = GameText.resolve(span.text());
                 final CliStyle style = CliStyle.byId(span.style());
@@ -243,15 +262,28 @@ public final class MonitorPainter {
             y += pitch;
         }
         final int prompt = TermPalette.colorOf(CliStyle.PROMPT);
-        TermText.draw(face, g, font, picture.prompt(), CommandPromptLayout.GLASS_LEFT, y, scale, prompt);
+        TermText.draw(face, g, font, picture.prompt(), left, y, scale, prompt);
         // The underline cursor where the next letter goes, blinking to the beat of the system's console.
         if (MotionClock.blinkOn(OsMotions.console(picture.platform()).get().spec(MotionKinds.CARET_BLINK))) {
-            final int at = CommandPromptLayout.GLASS_LEFT + TermText.width(face, picture.prompt(), scale);
+            final int at = left + TermText.width(face, picture.prompt(), scale);
             g.fill(at, y + pitch - 1, at + Math.max(1, Math.round(face.width() * scale)), y + pitch, prompt);
         }
     }
 
-    private static void desktop(final GuiGraphics g, final IMonitorPicture.Desktop picture, final BlockPos monitor,
+    /*
+     * Whether this player stands near enough the monitor for its machine to answer what its face asks: a face is drawn
+     * from further off than it is answered from, and one drawn out there asked every few seconds and was refused each
+     * time. Measured as the server measures it, a block short so the two never disagree at the edge.
+     */
+    private static boolean inReach(final BlockPos monitor) {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        final double reach = ComputerAccess.GLASS_REACH - 1.0;
+        return player != null && player.distanceToSqr(MovingStructures.inWorld(player.level(),
+                Vec3.atCenterOf(monitor))) <= reach * reach;
+    }
+
+    private static void desktop(final GuiGraphics g, final int width, final int height,
+                                final IMonitorPicture.Desktop picture, final BlockPos monitor,
                                 final float partialTick) {
         Shown shown = DESKTOPS.get(monitor);
         if (shown == null || !shown.matches(picture)) {
@@ -267,30 +299,50 @@ public final class MonitorPainter {
          */
         final long now = Minecraft.getInstance().level == null ? 0L : Minecraft.getInstance().level.getGameTime();
         shown.paintedAt = now;
-        if (windowsMoved || now - shown.askedAt >= LISTING_EVERY) {
+        // Not for a window moved or a page typed on, which is told several times a second and changes no folder.
+        final boolean others = windowsMoved && !programsOf(picture.windows()).equals(programsOf(shown.windows));
+        if ((others || now - shown.askedAt >= LISTING_EVERY) && inReach(monitor)) {
             shown.askedAt = now;
             PacketDistributor.sendToServer(new RequestFaceListingPayload(monitor.immutable()));
         }
-        if (windowsMoved || programs != shown.programs) {
+        // Monitors joined to this one, or broken off it, give the desktop another width, and its windows another room.
+        final boolean again = windowsMoved || programs != shown.programs || !picture.programs().equals(shown.running)
+                || width != shown.width;
+        if (again) {
+            shown.width = width;
+            shown.desktop.sizeFor(width + GLASS_SIDES, height + GLASS_ENDS);
             shown.programs = programs;
+            shown.running = picture.programs();
             final List<OpenWindow> windows = new ArrayList<>(picture.windows().size());
             for (final DesktopWindowsPayload.WireWindow window : picture.windows()) {
                 windows.add(window.toOpenWindow());
             }
-            shown.desktop.showWindows(windows, picture.workspace());
+            shown.desktop.showWindows(windows, picture.workspace(), picture.programs());
             shown.windows = picture.windows();
             shown.workspace = picture.workspace();
+        }
+        if (again || !picture.terminals().equals(shown.terminals)) {
+            shown.terminals = picture.terminals();
+            for (final IMonitorPicture.Terminal terminal : picture.terminals()) {
+                ShellViews.mirror(picture.host(), terminal.number(), terminal.wiped(), terminal.lines(),
+                        terminal.prompt());
+            }
         }
         /*
          * The desktop lays itself out round a monitor's glass on the area it is given, as it does on the game's window;
          * the area is made just big enough for the whole glass, and moved so the glass falls on the picture.
          */
-        final int areaWidth = MonitorGlass.WIDTH + GLASS_SIDES;
-        final int areaHeight = MonitorGlass.HEIGHT + GLASS_ENDS;
+        final int areaWidth = width + GLASS_SIDES;
+        final int areaHeight = height + GLASS_ENDS;
         if (g instanceof LiveGraphics live) {
             live.shift(-GLASS_SIDES / 2, -GLASS_ENDS / 2);
         }
         shown.desktop.paint(g, areaWidth, areaHeight, Integer.MIN_VALUE / 2, Integer.MIN_VALUE / 2, partialTick);
+    }
+
+    /* Which programs have the windows, whatever is in them and wherever they stand. */
+    private static List<String> programsOf(final List<DesktopWindowsPayload.WireWindow> windows) {
+        return windows.stream().map(DesktopWindowsPayload.WireWindow::key).sorted().toList();
     }
 
     /** A desktop drawn for a face, the identity it was made for, and the layout it shows. */
@@ -299,7 +351,11 @@ public final class MonitorPainter {
         private final IMonitorPicture.Desktop made;
         private final OffscreenDesktop desktop;
         private List<DesktopWindowsPayload.WireWindow> windows = List.of();
+        private List<UiWindowPayload> running = List.of();
+        private List<IMonitorPicture.Terminal> terminals = List.of();
         private int workspace = -1;
+        /** How wide the picture its windows were last laid out on was. */
+        private int width;
         /** Which hands this client's programs were in when the windows were last shown. */
         private int programs = -1;
         /** The game time what the desktop holds was last asked for; long ago for a face just made. */

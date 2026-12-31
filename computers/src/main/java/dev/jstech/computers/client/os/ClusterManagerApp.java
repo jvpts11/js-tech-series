@@ -48,6 +48,7 @@ import dev.jstech.core.text.TextKey;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.FormattedText;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -85,6 +86,8 @@ public final class ClusterManagerApp implements IDesktopApp {
     private static final int CELL = 18;
     private static final int SWITCH_W = 18;
     private static final int RENAME_W = 44;
+    /* The widest line of a tooltip before it breaks. */
+    private static final int TIP_W = 240;
     /** Milliseconds between state requests, so the request rate does not follow the frame rate. */
     private static final long REFRESH_MILLIS = 2000L;
     /* How long a machine that says nothing is waited for before the asks sent to it are taken as lost. */
@@ -361,6 +364,14 @@ public final class ClusterManagerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, this::selectTab)
+                .number("cluster", () -> this.selIndex, told -> this.selIndex = told)
+                .number("page", () -> this.subTab, told -> this.subTab = told)
+                .panel("parts", this.root);
+    }
+
+    @Override
     public void onClosed() {
         sections.onClosed();
         WINDOWS.closed(host, this);
@@ -380,17 +391,6 @@ public final class ClusterManagerApp implements IDesktopApp {
     @Override
     public int defaultHeight() {
         return DesktopWindow.windowHeightFor(ClusterSectionsLayout.HEIGHT);
-    }
-
-    @Override
-    public int minWidth() {
-        return 330;
-    }
-
-    /* Room for a section's Diagnostics in the desktop's own text: its tiles, its chart and one alert. */
-    @Override
-    public int minHeight() {
-        return 180;
     }
 
     // state readers
@@ -492,6 +492,15 @@ public final class ClusterManagerApp implements IDesktopApp {
         return GameText.resolve(popupNode.slotIndex() >= 0
                 ? ClusterManagerTexts.CLUSTER_SLOT.with(popupNode.slotIndex() + 1)
                 : (popupNode.bayOn() ? ClusterManagerTexts.BAY_ON_LINE : ClusterManagerTexts.BAY_OFF_LINE).text());
+    }
+
+    /* How wide the longest of these is in the player's language. */
+    private static int widest(final Font font, final TextKey... keys) {
+        int widest = 0;
+        for (final TextKey key : keys) {
+            widest = Math.max(widest, font.width(GameText.resolve(key)));
+        }
+        return widest;
     }
 
     /* The words of a strip of tabs or of a table's columns, in the player's language. */
@@ -817,7 +826,13 @@ public final class ClusterManagerApp implements IDesktopApp {
             noNodesLabel.setBounds(c0, dy + ROW_H, dw - PAD * 2, 8);
         } else if (mapTab) {
             mapColumns.setBounds(dx, dy - 1, dw, ROW_H);
-            mapColumns.setColumnX(dx + PAD, dx + PAD + 30, dx + PAD + 66, dx + dw - PAD - 60);
+            // By the headings' own widths, so none runs into the next, and the state as wide as its longest word.
+            final int crafts = dx + PAD + font.width(GameText.resolve(ClusterManagerTexts.SLOT_COLUMN)) + GAP;
+            final int stateW = widest(font, ClusterManagerTexts.ONLINE, ClusterManagerTexts.BAY_OFF,
+                    ClusterManagerTexts.IN_A_JOB, ClusterManagerTexts.RATING_LOW, ClusterManagerTexts.NO_PHI_CARD);
+            mapColumns.setColumnX(dx + PAD, crafts,
+                    crafts + font.width(GameText.resolve(ClusterManagerTexts.CRAFTS_COLUMN)) + GAP,
+                    dx + dw - PAD - stateW);
             final int listH = Math.min(LADDER.length * ROW_H, Math.max(ROW_H, bottom - (dy + ROW_H)));
             slotList.setBounds(dx, dy + ROW_H, dw, listH);
             pastLabel.setBounds(dx + PAD, dy + ROW_H + listH, dw - PAD * 2, 8);
@@ -946,11 +961,8 @@ public final class ClusterManagerApp implements IDesktopApp {
         Draw.text(g, font, Texts.clip(font, GameText.resolve(ClusterManagerTexts.RACK_UNIT.with(node.rackIndex(),
                         node.row() + 1)) + " " + node.name(),
                 mapColumns.columnX(3) - mapColumns.columnX(2) - GAP), mapColumns.columnX(2), ty, ctx.skin().text());
-        final String st = GameText.resolve(node.code() >= 16 ? ClusterManagerTexts.ONLINE
-                : node.code() == 3 ? ClusterManagerTexts.BAY_OFF : node.code() == 2 ? ClusterManagerTexts.RATING_LOW
-                : node.code() == 1 ? ClusterManagerTexts.NO_PHI_CARD : ClusterManagerTexts.SLOT_NO_NODE);
-        Draw.text(g, font, st, mapColumns.columnX(3), ty,
-                node.code() >= 16 ? PALETTE.get().good() : PALETTE.get().busy());
+        Draw.text(g, font, GameText.resolve(ClusterSlotWords.of(node.code())), mapColumns.columnX(3), ty,
+                ClusterSlotWords.countsForCrafts(node.code()) ? PALETTE.get().good() : PALETTE.get().busy());
     }
 
     private void renderQueueRow(final GuiGraphics g, final UiContext ctx, final WireCraft c, final int index, final int x,
@@ -981,19 +993,18 @@ public final class ClusterManagerApp implements IDesktopApp {
 
     @Override
     public boolean modalActive() {
-        return nodePopup.isOpen() || movePopup.isOpen() || renamePopup.isOpen();
+        return openPopup() != null || sections.asking();
     }
 
     @Override
     public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                             final int height, final int mouseX, final int mouseY) {
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, 0f);
-        if (nodePopup.isOpen()) {
-            nodePopup.renderIn(g, ctx, x, y, width, height);
-        } else if (movePopup.isOpen()) {
-            movePopup.renderIn(g, ctx, x, y, width, height);
-        } else if (renamePopup.isOpen()) {
-            renamePopup.renderIn(g, ctx, x, y, width, height);
+        final Popup popup = openPopup();
+        if (popup != null) {
+            popup.renderIn(g, ctx, x, y, width, height);
+        } else {
+            sections.renderDialog(g, ctx, x, y, width, height);
         }
     }
 
@@ -1090,7 +1101,7 @@ public final class ClusterManagerApp implements IDesktopApp {
         if (openPopup() != null) {
             return true;
         }
-        if (!sections.showsClusterViews() || lastMouseX < lastX + LIST_W) {
+        if (sections.asking() || !sections.showsClusterViews() || lastMouseX < lastX + LIST_W) {
             sections.mouseScrolled(delta);
             return true;
         }
@@ -1112,10 +1123,23 @@ public final class ClusterManagerApp implements IDesktopApp {
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         final Popup popup = openPopup();
-        if (popup == null && sections.typing()) {
-            return sections.keyPressed(key, scanCode, modifiers);
+        return popup != null ? popup.keyPressed(key, scanCode, modifiers)
+                : sections.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return openPopup() != null || sections.wantsEscape();
+    }
+
+    /** The whole of what a table or the status line cut, under the cursor. */
+    @Override
+    public void renderTooltip(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                              final int height, final int mouseX, final int mouseY) {
+        final String whole = openPopup() != null ? "" : sections.tipAt(mouseX, mouseY);
+        if (!whole.isEmpty()) {
+            g.renderTooltip(font, font.split(FormattedText.of(whole), TIP_W), mouseX, mouseY);
         }
-        return popup != null && popup.keyPressed(key, scanCode, modifiers);
     }
 
     @Override
@@ -1144,6 +1168,21 @@ public final class ClusterManagerApp implements IDesktopApp {
      */
     public int[] groupPoint(final int index) {
         return sections.groupPoint(index);
+    }
+
+    /** The middle of the button, choice or row nearest {@code x, y} of the window's content, for a test. */
+    public int[] pointNear(final int x, final int y) {
+        return sections.pointNear(x, y);
+    }
+
+    /** Whether a dialog is open over the tab shown, for a test. */
+    public boolean asking() {
+        return sections.asking();
+    }
+
+    /** The middle of the open dialog's field {@code index}, for a test. */
+    public int[] fieldPoint(final int index) {
+        return sections.fieldPoint(index);
     }
 
     /** The middle of the chosen cluster's tab {@code index}, a section's Diagnostics the third, for a test. */

@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.gui.layout.WifiPopupLayout.Look;
 import dev.jstech.computers.wireless.WifiInReach;
+import dev.jstech.core.client.gui.component.TypedText;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,9 +36,9 @@ import org.jetbrains.annotations.Nullable;
  * @param skin      the desktop's look
  * @param quince    Quince's look, for its systems
  */
-record WifiView(Look look, WifiPopup.Stage stage, List<WifiInReach> networks, int opened, String password,
-                String confirm, boolean onConfirm, boolean visible, boolean remember, boolean radio, boolean wrong,
-                boolean keysDiffer, boolean choosing, String search, boolean searching, @Nullable WifiInReach asked,
+record WifiView(Look look, WifiPopup.Stage stage, List<WifiInReach> networks, int opened, TypedText password,
+                TypedText confirm, boolean onConfirm, boolean visible, boolean remember, boolean radio, boolean wrong,
+                boolean keysDiffer, boolean choosing, TypedText search, boolean searching, @Nullable WifiInReach asked,
                 @Nullable WifiInReach on, OsSkin skin, QuinceLook quince) {
 
     /** The name of the network the password is asked for, empty for none. */

@@ -69,7 +69,6 @@ public final class ComputerPickerClientTests {
                     ctx.clickDesktop(point(ctx, interactor(ctx).gridCellCenter(0)));
                 })
                 .thenWaitUntil(() -> interactor(ctx).isRequestPopupOpen(), SCREEN_WAIT, "the coal's request dialog")
-                .then(2, () -> ctx.clickDesktop(point(ctx, interactor(ctx).requestAdvancedCenter())))
                 // The server is listed by its name once the network's computers arrive, its names under it.
                 .thenWaitUntil(() -> serverDetail(ctx).startsWith("srv-") && serverDetail(ctx).contains(" 10."),
                         SCREEN_WAIT, "the server listed with its srv- full name and its address",

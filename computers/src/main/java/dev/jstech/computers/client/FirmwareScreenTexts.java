@@ -101,8 +101,13 @@ public final class FirmwareScreenTexts {
     public static final TextKey EXIT = TextKey.of("jsc.firmware.screen.exit", "Exit");
     public static final TextKey NO_INSTALLER_ON_MEDIUM =
             TextKey.of("jsc.firmware.screen.no_installer_on_medium", "There is no installer on that medium.");
+    /*
+     * A medium's system and the note of its row, which says in a few words of its own why it does not start: "for
+     * x86 / IA-64 processors", "Legacy era or later". The note is set after the sentence, whole, since one built round
+     * it read wrong for one of the two.
+     */
     public static final TextKey NEEDS_HARDWARE =
-            TextKey.of("jsc.firmware.screen.needs_hardware", "%s needs %s hardware.");
+            TextKey.of("jsc.firmware.screen.needs_hardware", "%s does not start on this machine (%s).");
     public static final TextKey NO_INSTALLABLE =
             TextKey.of("jsc.firmware.screen.no_installable", "No installable system in a linked drive.");
     public static final TextKey AUTOMATIC = TextKey.of("jsc.firmware.screen.automatic", "automatic");
@@ -118,6 +123,7 @@ public final class FirmwareScreenTexts {
     public static final TextKey DETECTING = TextKey.of("jsc.firmware.screen.detecting", "detecting ...");
     public static final TextKey ARCH_BITS = TextKey.of("jsc.firmware.screen.arch_bits", "%s  (%s-bit)");
     public static final TextKey CORES_AT = TextKey.of("jsc.firmware.screen.cores_at", "%s @ %s MHz");
+    public static final TextKey RAM_SOLDERED = TextKey.of("jsc.firmware.screen.ram_soldered", "%s MB  (soldered)");
     public static final TextKey RAM_SLOTS = TextKey.of("jsc.firmware.screen.ram_slots", "%s MB  (%s of %s slots)");
     public static final TextKey MONITORS_PORTS = TextKey.of("jsc.firmware.screen.monitors_ports",
             "%s of %s video outputs in use");
@@ -178,10 +184,14 @@ public final class FirmwareScreenTexts {
             "The highlighted entry will be executed automatically in %ss.");
     /* systemd-boot's own count, under its list of NixOS's generations, and what a generation is for. */
     public static final TextKey SYSTEMD_BOOT_IN = TextKey.of("jsc.firmware.screen.systemd_boot_in", "Boot in %s s.");
-    public static final TextKey NIX_GENERATIONS_FIRST = TextKey.of("jsc.firmware.screen.nix_generations_first",
-            "Each change to /etc/nixos/configuration.nix makes a generation;");
-    public static final TextKey NIX_GENERATIONS_SECOND = TextKey.of("jsc.firmware.screen.nix_generations_second",
-            "start an older one to roll the whole machine back.");
+    public static final TextKey SYSTEMD_KEEPS =
+            TextKey.of("jsc.firmware.screen.systemd_keeps", "d keeps it as the one it starts");
+    public static final TextKey SYSTEMD_KEPT =
+            TextKey.of("jsc.firmware.screen.systemd_kept", "this is the one it starts");
+    public static final TextKey NIX_AGAINST = TextKey.of("jsc.firmware.screen.nix_against",
+            "Generation %s against the newest one");
+    public static final TextKey NIX_YOUR_FILES = TextKey.of("jsc.firmware.screen.nix_your_files",
+            "Your files are the same in every one of them.");
 
     // The network boot: the PXE agent's screen, and the UEFI's HTTP Boot list.
     public static final TextKey PXE_AGENT = TextKey.of("jsc.firmware.screen.pxe_agent", "%s PXE Boot Agent v2.1");

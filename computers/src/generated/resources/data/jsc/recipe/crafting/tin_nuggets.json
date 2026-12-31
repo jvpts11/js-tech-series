@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:tin_ingot"
+      "tag": "c:ingots/tin"
     }
   ],
   "result": {

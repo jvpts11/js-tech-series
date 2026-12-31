@@ -30,13 +30,13 @@ Weather comes with no system. Find its DVD in the abandoned buildings of the Sta
 
 ## The window
 
-The Forecast tab shows a card for each day: its number, the sky's picture, what it does ("Rain 09:00 to 16:40") and how sure. Under them, the reach table marks the one you have now. The Today tab lists today's spells and the world events the forecast sees coming.
+The Forecast tab shows a card for each day: its number, the sky's picture, what it does ("Rain 09:00 to 16:40") and how sure. Under them, the reach table marks the computer that worked this one out; a supercomputer's run on another number of nodes gets a row of its own there. The Today tab lists today's spells and the world events the forecast sees coming.
 
 The Settings tab says how the network works it out. To see days ahead:
 
 1. Have a supercomputer on the network, with its nodes on ([](jsc:supercomputers)).
 2. In Settings, type how many nodes it may take. Leave the supercomputer's name empty for the first one.
-3. Press Run now. It sends a WEATHER job, which takes about five minutes, less on faster nodes ([](jsc:slurry)).
+3. Press Run now. It sends a WEATHER job, which takes about five minutes, less on faster nodes ([](jsc:slurry)). Under the buttons you read the job's number, or why it was not taken.
 4. To have it always fresh, turn Run on its own on, choose every how many minutes, and press Save.
 
 A forecast made by a supercomputer is kept by the network: every computer on it shows the same forecast until it runs out, and a site can show today's weather from it ([](jsc:top500)).

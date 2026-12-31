@@ -45,10 +45,10 @@ Table: What goes to each port
 
 | Port | What it takes |
 | --- | --- |
-| Liquid Inlet | Cold Water, a millibucket a second for each kilowatt it draws |
+| Liquid Inlet | Cold Water, a millibucket a second for each kilowatt it draws; a water bucket used on it puts the first in |
 | Liquid Outlet | Gives that water back as Hot Water: a Dry Cooler or a Cooling Tower makes it cold again, and the bigger processors take more than one ([](jsc:liquid_cooling)) |
 | Power Entry | Energy |
-| Gas Inlet | 60 mB of helium, once: its refrigerator's mixture, which stays in it. The Air Separation Unit makes it, slowly ([](jsc:chemistry_machines)) |
+| Gas Inlet | 60 mB of helium, once: its refrigerator's mixture, which stays in it. The Air Separation Unit makes it, slowly ([](jsc:chemistry_machines)), and a pipe or a Gas Cylinder brings it: sneak and use the cylinder on the port to empty it there |
 | Data Port | An HBW Cable or a fibre cable of your network |
 
 ## Getting it cold

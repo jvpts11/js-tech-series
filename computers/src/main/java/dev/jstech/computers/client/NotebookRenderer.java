@@ -9,6 +9,7 @@ package dev.jstech.computers.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.jstech.computers.ComputingLooks;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.NotebookBlock;
 import dev.jstech.computers.block.NotebookDock;
 import dev.jstech.computers.blockentity.NotebookBlockEntity;
@@ -29,6 +30,9 @@ import dev.jstech.core.model.ModelBone;
 import dev.jstech.core.model.ModelCube;
 import dev.jstech.core.model.ModelPose;
 import dev.jstech.core.moving.MovingStructures;
+import dev.jstech.core.palette.Palette;
+import dev.jstech.core.palette.PaletteHolder;
+import dev.jstech.core.palette.Palettes;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -36,7 +40,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3fc;
 
 /**
  * Draws a notebook on a desk as its own model (computers/docs/design/computers.md): its base, its lid open, leaning as
@@ -44,6 +50,7 @@ import net.minecraft.world.phys.Vec3;
  * riding with the lid, as a Personal Computer's monitor shows it. The picture lies on the model's own glass, so it
  * meets the model whatever notebook it is.
  */
+@PaletteHolder
 public final class NotebookRenderer implements IKitDriver<NotebookBlockEntity> {
 
     /* The lid's bone, turned on its hinge, and the glass's, which rides with it. */
@@ -51,12 +58,16 @@ public final class NotebookRenderer implements IKitDriver<NotebookBlockEntity> {
     private static final String LIVE = "live";
     /* A model's sixteenths of a block, how far in front of the glass the picture stands, the texture pixels a unit. */
     private static final float PIXEL = 1.0F / 16.0F;
-    private static final float LIFT = 0.003F;
+    private static final float LIFT = 0.008F;
     private static final int SCALE = 2;
     /* How far the lid turns from open down onto the base: upright, and the lean back it stands open at. */
     private static final float UPRIGHT = 90.0F;
     /* The bones a dock raises: the base and the lid, the glass riding on the lid. */
-    private static final List<String> RAISED = List.of("base", LID);
+    private static final String BASE = "base";
+    private static final List<String> RAISED = List.of(BASE, LID);
+    /** What the glass of one switched off is tinted with, over the picture its model has there. */
+    private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "notebook/glass",
+            new Colours(0xFF000000));
 
     private NotebookRenderer() {
     }
@@ -76,8 +87,7 @@ public final class NotebookRenderer implements IKitDriver<NotebookBlockEntity> {
 
     /*
      * Asleep, its lid is closed down on the base: turned forward by upright and its lean. In the Core's space a turn
-     * about X that leans the lid back is positive (the model file's -20 reads as 20), so forward is negative. On a
-     * dock, base and lid stand raised by the dock's plate.
+     * about X that leans the lid back is positive (the model file's -20 reads as 20), so forward is negative.
      */
     @Override
     public void move(final NotebookBlockEntity notebook, final ModelPose pose, final double seconds) {
@@ -85,14 +95,39 @@ public final class NotebookRenderer implements IKitDriver<NotebookBlockEntity> {
         if (lid >= 0 && !notebook.lidOpen()) {
             pose.addEuler(lid, -(UPRIGHT + (float) notebook.model().shape().lean()), 0.0F, 0.0F);
         }
-        final float raised = notebook.getBlockState().getValue(NotebookBlock.DOCK).height();
-        if (raised > 0.0F) {
-            for (final String bone : RAISED) {
-                final int at = pose.index(bone);
-                if (at >= 0) {
-                    pose.addMove(at, 0.0F, raised, 0.0F);
-                }
+        // Switched off, its glass is dark: the picture painted on the model is only what one lit far away shows.
+        final int live = pose.index(LIVE);
+        if (live >= 0 && MonitorPictureCache.of(notebook.getBlockPos()) instanceof IMonitorPicture.Dark) {
+            pose.setTint(live, COLOURS.get().dark());
+        }
+        final NotebookDock dock = notebook.getBlockState().getValue(NotebookBlock.DOCK);
+        if (dock != NotebookDock.NONE) {
+            onDock(pose, dock);
+        }
+    }
+
+    /*
+     * On a dock, base and lid stand raised by its plate, moved forward until they end before its row of ports, and
+     * leaning as the plate leans: turned about its front edge, back up, which in the Core's space is negative.
+     */
+    private static void onDock(final ModelPose pose, final NotebookDock dock) {
+        float back = 0.0F;
+        for (final ModelCube cube : pose.model().bone(BASE).map(ModelBone::cubes).orElse(List.of())) {
+            back = Math.max(back, cube.from().z() + cube.size().z());
+        }
+        final float forward = dock.forward(back);
+        final float lean = (float) Math.toRadians(dock.lean());
+        for (final String bone : RAISED) {
+            final int at = pose.index(bone);
+            if (at < 0) {
+                continue;
             }
+            final Vector3fc pivot = pose.model().bones().get(at).pivot();
+            final float up = pivot.y() + dock.height();
+            final float along = pivot.z() - forward - NotebookDock.FRONT;
+            pose.addEuler(at, -dock.lean(), 0.0F, 0.0F);
+            pose.addMove(at, 0.0F, up * Mth.cos(lean) + along * Mth.sin(lean) - pivot.y(),
+                    along * Mth.cos(lean) - up * Mth.sin(lean) + NotebookDock.FRONT - pivot.z());
         }
     }
 
@@ -146,5 +181,9 @@ public final class NotebookRenderer implements IKitDriver<NotebookBlockEntity> {
             LiveScreens.draw(poses, buffers, screen, at[0], at[1], at[2], at[3], LightTexture.FULL_BRIGHT);
         }
         poses.popPose();
+    }
+
+    /** The glass's colours, as the palette above names them. */
+    private record Colours(int dark) {
     }
 }

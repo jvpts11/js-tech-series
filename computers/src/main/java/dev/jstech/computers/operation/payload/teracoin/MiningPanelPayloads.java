@@ -59,8 +59,12 @@ public final class MiningPanelPayloads {
         if (!pools.isEmpty() && payload.action() != MiningPanelRequestPayload.LOOK
                 && MiningPools.ownedFrom(pools.get(chosen), payload.hostPos())) {
             final ServerServices.Host pool = pools.get(chosen);
-            change(MiningPools.state(pool), payload);
-            pool.changed();
+            // An address with a letter wrong is not taken, and the panel shows the one there was.
+            if (payload.action() != MiningPanelRequestPayload.SET_OWNER || payload.text().isBlank()
+                    || TeracoinState.of(level.getServer()).chain().pays(payload.text().trim())) {
+                change(MiningPools.state(pool), payload);
+                pool.changed();
+            }
         }
         PacketDistributor.sendToPlayer(player, state(level, host, payload.hostPos(), pools, chosen));
     }

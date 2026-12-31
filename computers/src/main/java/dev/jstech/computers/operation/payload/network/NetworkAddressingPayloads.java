@@ -37,7 +37,10 @@ import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.PayloadNumbers;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.PosixPath;
+import dev.jstech.computers.wan.FederatedSends;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.core.persistence.NetworkNames;
@@ -100,17 +103,20 @@ public final class NetworkAddressingPayloads {
         ComputerAccess.accept(registrar, NetworkAddressingPayload.Request.TYPE,
                 NetworkAddressingPayload.Request.STREAM_CODEC,
                 ComputerAccess.machineOrFace(NetworkAddressingPayload.Request::hostPos),
-                (payload, player, level) -> tell(player, level, payload.hostPos(), Text.EMPTY));
+                (payload, player, level) -> tell(player, level, payload.hostPos(), Text.EMPTY, false));
         ComputerAccess.accept(registrar, NetworkAddressingPayload.Act.TYPE, NetworkAddressingPayload.Act.STREAM_CODEC,
                 ComputerAccess.machine(NetworkAddressingPayload.Act::hostPos), NetworkAddressingPayloads::handleAct);
         registrar.playToClient(NetworkAddressingPayload.TYPE, NetworkAddressingPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> NetworkManagerApp.acceptAddressing(payload)));
     }
 
-    /** What the Addressing tab of the Network Manager on {@code mainframe} shows; null when it is on no network. */
+    /**
+     * What the Addressing tab of the Network Manager on {@code mainframe} shows, null when it is on no network:
+     * {@code answer} to something done on the tab, {@code notice} being why it was refused, or a look at it.
+     */
     @Nullable
     public static NetworkAddressingPayload collect(final ServerLevel level, final MainframeBlockEntity mainframe,
-                                                   final Text notice) {
+                                                   final Text notice, final boolean answer) {
         final NetworkUuid network = mainframe.networkUuid();
         if (network == null) {
             return null;
@@ -122,14 +128,13 @@ public final class NetworkAddressingPayloads {
         owned.forEach(domain -> domains.add(domain.name()));
         final Federated federated = federated(level, network);
         final CertificateBook book = NetworkCertificates.of(server, network);
-        final List<NetworkAddressingPayload.Row> rows = rows(level, network);
         return new NetworkAddressingPayload(mainframe.hostAddress(), domains,
                 Addresses.publicOf(server, network).map(Ipv4::toString).orElse(""), federated.gateways(),
                 Addresses.prefixOf(server, network),
-                AddressPlan.privateBase(network.value()) + "/" + AddressPlan.PREFIX_LENGTH, rows,
+                AddressPlan.privateBase(network.value()) + "/" + AddressPlan.PREFIX_LENGTH, rows(level, network),
                 owned.stream().map(one -> domain(level, network, one)).toList(), notice, federated.gateway(),
                 federated.names(), rules(level, network), authority(level, network, book),
-                certificates(server, book), rows.size());
+                certificates(server, book), answer);
     }
 
     /* The network's computers, servers in their cabinets among them, each with its addresses; a shared name marked. */
@@ -154,7 +159,10 @@ public final class NetworkAddressingPayloads {
                 .map(other -> NetworkNames.of(server, other).orElseGet(() -> NetworkDns.zone(server, other)))
                 .orElse("");
         return new NetworkAddressingPayload.Domain(domain.name(), domain.everyComputer(), domain.records().stream()
-                .map(r -> new NetworkAddressingPayload.Name(r.name(), r.type().id(), r.target())).toList(), conflict);
+                .map(r -> new NetworkAddressingPayload.Name(r.name(), r.type().id(), r.target(),
+                        NetworkDns.resolve(level, network, "@".equals(r.name()) ? domain.name()
+                                : r.name() + "." + domain.name()).isPresent()))
+                .toList(), conflict);
     }
 
     /* The forwarding rules, each with the address its computer inside holds now, empty when none answers to it. */
@@ -180,10 +188,8 @@ public final class NetworkAddressingPayloads {
                 gateway = gateway.isEmpty() ? WanFederation.gatewayName(level, out) : gateway;
                 lines.add(out);
             }
-            final String far = WanFederation.farName(level, path);
-            if (!far.isEmpty()) {
-                names.add(far);
-            }
+            // The network's own name, as SEND TO NETWORK and net list have it, and not its gateway's.
+            names.add(FederatedSends.nameOf(level, path.target()));
         }
         return new Federated(gateway, lines.size(), List.copyOf(names));
     }
@@ -194,7 +200,8 @@ public final class NetworkAddressingPayloads {
         final List<NetworkAddressingPayload.Cert> certificates = new ArrayList<>();
         for (final Certificate one : book.certificates()) {
             certificates.add(new NetworkAddressingPayload.Cert(one.serial(), one.name(),
-                    one.names().size() > 1 ? one.names().get(1) : "", one.issued(), one.expires(),
+                    String.join(", ", one.names().subList(Math.min(1, one.names().size()), one.names().size())),
+                    one.issued(), one.expires(),
                     one.state(today).id()));
         }
         return certificates;
@@ -222,7 +229,7 @@ public final class NetworkAddressingPayloads {
         }
         final Text notice = "ca_export".equals(payload.verb()) ? export(level, mainframe)
                 : act(level, mainframe.networkUuid(), payload.verb(), payload.args()).orElse(Text.EMPTY);
-        tell(player, level, payload.hostPos(), notice);
+        tell(player, level, payload.hostPos(), notice, true);
     }
 
     /*
@@ -237,9 +244,11 @@ public final class NetworkAddressingPayloads {
         if (authority.isEmpty() || files == null) {
             return NO_AUTHORITY.text();
         }
-        final boolean frames = mainframe.installedOs() != null
-                && mainframe.installedOs().platform() == Platform.FRAMES;
-        final String path = (frames ? "C:\\" : "/root/") + RootCertificates.fileName(authority.get().name());
+        final Platform system = mainframe.installedOs() == null ? null : mainframe.installedOs().platform();
+        // The player's own folder, which ~ means at the prompt and the file manager opens on.
+        final UnixTree tree = system == null ? UnixTree.HOME_AND_MEDIA : UnixTree.of(system);
+        final String path = (system == Platform.FRAMES ? "C:\\" : PosixPath.render(tree, PosixPath.home(tree)) + "/")
+                + RootCertificates.fileName(authority.get().name());
         final ICliComputer.FsResult written = files.writeFile(path, RootCertificates.text(network.value().toString(),
                 authority.get().name()));
         return written.ok() ? EXPORTED.with(path) : written.message();
@@ -406,9 +415,9 @@ public final class NetworkAddressingPayloads {
     }
 
     private static void tell(final ServerPlayer player, final ServerLevel level, final IHostAddress host,
-                             final Text notice) {
+                             final Text notice, final boolean answer) {
         if (Hosts.at(level, host) instanceof MainframeBlockEntity mainframe) {
-            final NetworkAddressingPayload payload = collect(level, mainframe, notice);
+            final NetworkAddressingPayload payload = collect(level, mainframe, notice, answer);
             if (payload != null) {
                 PacketDistributor.sendToPlayer(player, payload);
             }

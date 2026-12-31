@@ -9,7 +9,7 @@
       "item": "jsc:machine_casing"
     },
     "S": {
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     }
   },
   "pattern": [

@@ -77,7 +77,9 @@ public record BranchPlanner(List<CraftingPattern> patterns, List<ProcessingPatte
                 continue;
             }
             final Map<StorageKey, Long> there = Map.copyOf(far.networkIndex().snapshot());
-            sites.add(new Site(path, WanFederation.farName(level, path), List.copyOf(far.resolvedNetworkPatterns(there)),
+            // Known by the network's own name, as every other row of an order names it, not by its gateway's.
+            sites.add(new Site(path, FederatedSends.nameOf(level, path.target()),
+                    List.copyOf(far.resolvedNetworkPatterns(there)),
                     List.copyOf(far.networkProcessingPatterns()), there, farSpeed,
                     Math.max(1L, path.speed()) / (double) Math.max(1, path.ticksPerItem())));
         }

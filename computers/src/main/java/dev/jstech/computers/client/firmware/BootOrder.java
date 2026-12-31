@@ -17,14 +17,20 @@ final class BootOrder {
     private BootOrder() {
     }
 
-    /** The machine's boot devices in order, the network last when it boots from it. */
+    /**
+     * The machine's boot devices in order, the network last when it boots from it, and after them all what it does not
+     * start: a disk with no system on it takes no place in the order, the first one least of all.
+     */
     static List<FirmwareStatePayload.Entry> of(final FirmwareStatePayload state) {
-        final List<FirmwareStatePayload.Entry> out = new ArrayList<>();
-        state.entries().stream().filter(e -> isFirst(state, e)).forEach(out::add);
-        state.entries().stream().filter(e -> !isFirst(state, e)).forEach(out::add);
+        final List<FirmwareStatePayload.Entry> all = new ArrayList<>();
+        state.entries().stream().filter(e -> isFirst(state, e)).forEach(all::add);
+        state.entries().stream().filter(e -> !isFirst(state, e)).forEach(all::add);
         if (state.network() != null) {
-            out.add(state.network());
+            all.add(state.network());
         }
+        final List<FirmwareStatePayload.Entry> out = new ArrayList<>();
+        all.stream().filter(FirmwareStatePayload.Entry::bootable).forEach(out::add);
+        all.stream().filter(e -> !e.bootable()).forEach(out::add);
         return List.copyOf(out);
     }
 

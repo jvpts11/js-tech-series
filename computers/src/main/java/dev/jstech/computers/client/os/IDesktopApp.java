@@ -7,10 +7,14 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.UiComponent;
+import java.nio.file.Path;
+import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +35,14 @@ public interface IDesktopApp {
 
     /** The window title. */
     String title();
+
+    /**
+     * What the window is about besides its name, a folder's path or what is being copied, for a desktop that writes it
+     * under the name (Frames 12); empty for one with nothing to add.
+     */
+    default String titleAbout() {
+        return "";
+    }
 
     /**
      * The window's default width in pixels, its frame included: a program that knows how much room it needs inside
@@ -59,6 +71,51 @@ public interface IDesktopApp {
      * {@link DesktopWindow#CONTENT_INSET} in from it, for one that paints a ground of its own.
      */
     default boolean fillsWindow() {
+        return false;
+    }
+
+    /**
+     * Whether what the program draws is laid on its window's own plate, glass and all, on a desktop whose windows are
+     * of it; elsewhere, and for most programs, the page under the bar is solid.
+     */
+    default boolean onGlass() {
+        return false;
+    }
+
+    /**
+     * Draws what the program has of its own on its window's bar, which is {@code width} wide from ({@code x}, {@code
+     * y}) with the window's own buttons starting at {@code end}: GNOME's programs keep their buttons there. Answers
+     * whether it wrote the window's name itself.
+     */
+    default boolean renderTitleBar(final GuiGraphics graphics, final Font font, final int x, final int y,
+                                   final int width, final int end, final int mouseX, final int mouseY) {
+        return false;
+    }
+
+    /**
+     * How tall the program needs its window's title bar for the tabs or the toolbar it keeps there, as the browsers
+     * of the later desktops do; 0 for a bar as tall as the desktop's, with the window's name on it. The bar, its
+     * frame and its buttons are the desktop's all the same: the program draws only {@link #drawTitle its own} on it.
+     */
+    default int titleRoom() {
+        return 0;
+    }
+
+    /** Draws what a program that asked for {@link #titleRoom room} on its title bar keeps there. */
+    default void drawTitle(final GuiGraphics graphics, final Font font, final TitleBand band, final int mouseX,
+                           final int mouseY) {
+    }
+
+    /**
+     * The menus the program has at the top of the screen while its window is in front, on the systems that keep them
+     * there; none for a program that is content with the system's own.
+     */
+    default List<MenuStrip.Menu> barMenus() {
+        return List.of();
+    }
+
+    /** Whether a press at that point of the window's bar is the program's, rather than one that takes hold of it. */
+    default boolean onTitleBar(final double mouseX, final double mouseY) {
         return false;
     }
 
@@ -100,8 +157,9 @@ public interface IDesktopApp {
     }
 
     /**
-     * For a program that draws its own frame, each frame before it draws: whether its window is the one in front, and
-     * which of the window's buttons is held down, so it draws them pushed in.
+     * Each frame before the program draws: whether its window is the one in front, so one shown again looks at what
+     * changed while it was behind; and which of the window's buttons is held down, for a program that draws its own
+     * frame to draw them pushed in.
      */
     default void frameState(final boolean focused, final int pressedControl) {
     }
@@ -170,14 +228,24 @@ public interface IDesktopApp {
     }
 
     /**
-     * What this app has open, for the machine to remember with its window and hand back to a fresh
-     * instance after the game itself was closed: a studio's solution and tabs, an explorer's folder.
+     * Declares what the window shows that a person put there ({@link SharedFields}): the page picked, the row chosen,
+     * what is typed. A window is its machine's and everybody at it sees the same one, so what is declared here is told
+     * to the others as it is done, and comes back with the window. A program that declares nothing says it in words of
+     * its own, in the three methods below.
+     */
+    default void shares(SharedFields fields) {
+    }
+
+    /**
+     * What this app has open, for the machine to keep with its window, show to whoever else looks at it, and hand back
+     * to a fresh instance after the game itself was closed: a studio's solution and tabs, an explorer's folder.
      *
-     * <p>A few lines of the app's own making, read back by {@link #restoreState}; empty when the app
-     * has nothing worth handing back, which is what an app that does not answer this says.
+     * <p>What {@link #shares} declares, unless the app writes it in a form of its own, read back by
+     * {@link #restoreState}; empty when the app has nothing worth handing back.
      */
     default String saveState() {
-        return "";
+        final SharedFields shared = SharedFields.of(this);
+        return shared.none() ? "" : shared.write();
     }
 
     /**
@@ -185,6 +253,33 @@ public interface IDesktopApp {
      * the desktop. What it names may be gone from the disk in the meantime; an app opens what it can.
      */
     default void restoreState(String state) {
+        if (KeptFields.inOwnWords(state)) {
+            this.restoreWords(state);
+        } else {
+            SharedFields.of(this).read(state);
+        }
+    }
+
+    /**
+     * Takes back what this program wrote in words of its own before it declared what it shares, from a world saved by
+     * then; ignored by one that never did.
+     */
+    default void restoreWords(String state) {
+    }
+
+    /**
+     * Follows what {@link #saveState} of this very window says now, while somebody else works in it, on another
+     * player's screen at the same machine: called each time they did something, on the program in this player's window
+     * and on the one a monitor's face draws. Answers false when it cannot, and a fresh instance is then made and handed
+     * the state, which loses what that one had asked for.
+     */
+    default boolean followState(String state) {
+        final SharedFields shared = SharedFields.of(this);
+        if (shared.none()) {
+            return false;
+        }
+        shared.read(state);
+        return true;
     }
 
     /**
@@ -252,6 +347,13 @@ public interface IDesktopApp {
         return focused != null && focused.takesTyping();
     }
 
+    /**
+     * Files of the player's real machine were let go over the game while this app's window has the focus. It is they
+     * who chose them, so an app may read those and no others.
+     */
+    default void filesDropped(List<Path> files) {
+    }
+
     /** Handles a key being let go while this app's window is focused; returns true if consumed. */
     default boolean keyReleased(int key, int scanCode, int modifiers) {
         return false;
@@ -295,6 +397,14 @@ public interface IDesktopApp {
 
     /** Handles a mouse-wheel scroll over this app's window ({@code delta} &gt; 0 is up); true if consumed. */
     default boolean mouseScrolled(double delta) {
+        return false;
+    }
+
+    /**
+     * A file dragged from the desktop or from a file manager was let go over the program at a desktop-local point.
+     * Whether it takes it: the file stays where it is, and the program does with it what it does.
+     */
+    default boolean takesDropped(DiskFilesPayload.WireFile file, double mouseX, double mouseY) {
         return false;
     }
 

@@ -1,0 +1,8 @@
+{
+  "bad": "#FFC42B1C",
+  "darkBad": "#FFFF8A80",
+  "darkGood": "#FF6CCB7F",
+  "darkWarn": "#FFF0B45A",
+  "good": "#FF1E8E3E",
+  "warn": "#FFB06000"
+}

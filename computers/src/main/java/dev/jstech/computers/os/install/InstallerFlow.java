@@ -8,7 +8,9 @@
 package dev.jstech.computers.os.install;
 
 import dev.jstech.computers.os.FileSystemType;
+import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.os.disk.DiskLayout;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
@@ -42,6 +44,8 @@ public final class InstallerFlow {
 
     /** No disk chosen, and the answer a page gives when the machine has none at all. */
     public static final int NO_DISK = -1;
+    /** The folders of a system that may have a partition of their own. */
+    public static final List<String> OWN_FOLDERS = List.of("home", "boot", "var", "srv");
 
     /** No desktop: the system comes up at its terminal, which is an answer and not a missing one. */
     public static final int NO_DESKTOP = -1;
@@ -87,8 +91,12 @@ public final class InstallerFlow {
      * offers it says so (ChromoOS Flex's); not set where the machine keeps no live session, nor inside one.
      */
     public static final int TRY_FIRST = 64;
+    /** The medium carries the system's desktops, as every disc of a system does: they need no Mirror to be put in. */
+    public static final int OWN_DESKTOPS = 128;
     /* What the machine says of the install, which no answer of a player's takes away. */
-    private static final int THE_MACHINES = JUMPSTART | TRY_FIRST;
+    private static final int THE_MACHINES = JUMPSTART | TRY_FIRST | OWN_DESKTOPS;
+    /* How long the last page of an install nobody answers stands before the machine starts over, in ticks: 5 s. */
+    private static final int LAST_PAGE_TICKS = 100;
     /* OpenBSD's own answers, the bits a player sets. */
     private static final int OPENBSD_ANSWERS = NO_BSD_RD | NO_COMP | NO_MAN | NO_X | XENODM;
 
@@ -140,6 +148,8 @@ public final class InstallerFlow {
     /** The volume the system is read off, or the network; null while the machine has not said. */
     @Nullable
     private MediaVolume source;
+    /* How many ticks an install nobody answers has stood on its last page. */
+    private int rested;
 
     private InstallerFlow(final InstallerStyle style, final String systemId, final String systemName,
                           final int footprintMb, final int copyTicks, final double baseRate,
@@ -285,6 +295,12 @@ public final class InstallerFlow {
         return this.disks;
     }
 
+    /** What a Linux calls each of those disks. */
+    public LinuxDisks linuxDisks() {
+        return LinuxDisks.of(this.disks.stream().map(disk -> disk.speed() >= StorageTier.NVME.speedMultiplier())
+                .toList());
+    }
+
     /** The desktops a Mirror could serve with this system, empty when it serves none or none answers. */
     public List<Desktop> desktops() {
         return this.desktops;
@@ -382,10 +398,25 @@ public final class InstallerFlow {
         return this.has(JUMPSTART);
     }
 
+    /**
+     * Whether the last page of an install nobody answers has stood long enough to be read, asked once a tick: the
+     * machine then starts over by itself, as there is nobody to tell it to. Droidix does so whoever is there.
+     */
+    public boolean restedOnTheLastPage() {
+        return (this.handsOff() || this.style == InstallerStyle.DROIDIX) && this.page() == InstallerPage.DONE
+                && ++this.rested >= LAST_PAGE_TICKS;
+    }
+
     /** Makes this a JumpStart server's install, which nobody at the machine answers, and starts its work. */
     public void startHandsOff() {
         this.options |= JUMPSTART;
         this.begin();
+    }
+
+    /** Says that the desktops offered are the ones the medium carries. */
+    public void bringsItsDesktops() {
+        this.options |= OWN_DESKTOPS;
+        this.rebuildSteps();
     }
 
     /** Lets the first page offer to run the system from its medium first, on an installer that has the offer. */
@@ -490,6 +521,21 @@ public final class InstallerFlow {
     public void mirrorOn(final int slot) {
         if (!this.started()) {
             this.placement = this.placement.mirroredOn(slot == this.targetSlot ? NO_DISK : slot);
+        }
+    }
+
+    /**
+     * Puts a folder of the system, one of {@link #OWN_FOLDERS}, on the partition starting at {@code mb} of its disk;
+     * an empty name puts every one of them back where the system is.
+     */
+    public void mount(final String folder, final long mb) {
+        if (this.started()) {
+            return;
+        }
+        if (folder.isEmpty()) {
+            this.placement = this.placement.mountingNone();
+        } else if (OWN_FOLDERS.contains(folder)) {
+            this.placement = this.placement.mounting(folder, mb);
         }
     }
 
@@ -692,8 +738,10 @@ public final class InstallerFlow {
             case HUB -> !this.wants(InstallerPage.DISK) && !this.wants(InstallerPage.NAME);
             // Only the drive answers a page asking for the next disk, when that disk goes in.
             case COPY, DONE, INSERT -> false;
-            // The Quince System's Easy Install is its disk page too: it installs onto the disk it shows.
-            case WELCOME -> this.style != InstallerStyle.QUINCE_SYSTEM || !this.wants(InstallerPage.DISK);
+            // The Quince System's Easy Install is its disk page too, and MC-NET's one page: each installs onto the disk
+            // it shows, and never over what is on one with no room left.
+            case WELCOME -> this.style != InstallerStyle.QUINCE_SYSTEM && this.style != InstallerStyle.MC_NET
+                    || !this.wants(InstallerPage.DISK);
             default -> true;
         };
     }
@@ -798,9 +846,10 @@ public final class InstallerFlow {
      */
     private boolean hiddenStage(final int index) {
         final InstallerPage page = this.stages.get(index).page();
-        // The divider is only there beside another system: a disk taken whole has nothing to divide.
+        // The divider is only there beside another system: a disk taken whole has nothing to divide, nor has one whose
+        // partition the player picked by hand.
         if (page == InstallerPage.ALONGSIDE) {
-            return !this.alongside();
+            return !this.alongside() || this.placement.startMb() != Placement.ANYWHERE;
         }
         // The ZFS page is only there when the system is going on ZFS.
         if (page == InstallerPage.POOL) {
@@ -993,7 +1042,8 @@ public final class InstallerFlow {
         }
         final Desktop chosen = this.desktop();
         if (chosen != null) {
-            final Text label = this.mirrorAnswers() ? INSTALLING_FROM_MIRROR.with(chosen.name(), this.mirrorHost)
+            final Text label = this.mirrorAnswers() && !this.has(OWN_DESKTOPS)
+                    ? INSTALLING_FROM_MIRROR.with(chosen.name(), this.mirrorHost)
                     : INSTALLING_DESKTOP.with(chosen.name());
             final int attachAt = afterDesktop < 0 ? lastWithSteps
                     : Math.max(lastWithSteps, Math.min(afterDesktop, this.stages.size() - 1));

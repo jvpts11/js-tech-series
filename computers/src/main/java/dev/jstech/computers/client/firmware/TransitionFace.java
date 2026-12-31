@@ -78,8 +78,14 @@ final class TransitionFace implements ISetupFace {
         };
         c.wrapped(SetupPaint.say(help), HELP_X, 38, 114, 11, 11, m.ink(), 1);
         keys(c, setup);
-        c.fill(0, 246, W, 10, m.head());
         final String warning = setup.warning();
+        if (c.width(warning) > W - 8) {
+            // The band at the foot grows a line for what does not go in one, so a refusal is read whole.
+            c.fill(0, 236, W, 20, m.head());
+            c.wrapped(warning, 4, 238, W - 8, 2, 9, m.white(), 1);
+            return;
+        }
+        c.fill(0, 246, W, 10, m.head());
         c.textMid(warning.isEmpty() ? HOUSE : warning, W / 2, 247, W - 8, m.white());
     }
 

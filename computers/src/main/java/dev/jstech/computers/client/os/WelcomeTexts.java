@@ -57,6 +57,11 @@ final class WelcomeTexts {
 
     // The way out.
     static final TextKey SHOW_AT_STARTUP = TextKey.of("jsc.welcome.show_at_startup", "Show this at startup");
+    // Frames 12's cards, a line each.
+    static final TextKey HARDWARE_SHORT = TextKey.of("jsc.welcome.hardware_short", "%s, %s");
+    static final TextKey MIRROR_SHORT = TextKey.of("jsc.welcome.mirror_short", "Programs from %s");
+    static final TextKey NO_MIRROR_SHORT = TextKey.of("jsc.welcome.no_mirror_short", "No Mirror on the network");
+    static final TextKey FOLDERS_SHORT = TextKey.of("jsc.welcome.folders_short", "The folders on Disk %s");
     static final TextKey CLOSE = TextKey.of("jsc.welcome.close", "Close");
 
     private WelcomeTexts() {

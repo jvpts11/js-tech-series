@@ -8,9 +8,11 @@
 package dev.jstech.computers.os.install;
 
 import dev.jstech.computers.os.PackageManagerKind;
+import dev.jstech.computers.os.parts.SetupChoice;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One program being set up on one machine: what it is, where it comes from, how it was asked for,
@@ -38,8 +40,18 @@ public final class SetupJob {
     private final PackageManagerKind manager;
     /** The package's short name, the word the prompt and the managers use for it. */
     private final String packageName;
+    /** The parts and the folder asked for, for a program that comes in parts; null for one that goes in whole. */
+    @Nullable
+    private final SetupChoice choice;
     /** Whether a prompt has drawn the bar once; not saved, a prompt can draw it again from scratch. */
     private boolean barDrawn;
+    /**
+     * Whether it was told to show nothing while it works, and what it says at its end when that is not the usual line.
+     * Neither is saved: a job a world was closed on goes on as any other does.
+     */
+    private boolean quiet;
+    @Nullable
+    private Text closing;
 
     /** What the window says is happening, in the order a setup went through it. */
     private static final TextKey REMOVING_FILES = TextKey.of("jsc.install.setup_job.removing_files", "Removing files");
@@ -64,6 +76,18 @@ public final class SetupJob {
     public SetupJob(final String programId, final String name, final String house, final int sizeMb,
                     final Text source, final boolean removing, final int ticksTotal, final int ticksLeft,
                     final PackageManagerKind manager, final String packageName) {
+        this(programId, name, house, sizeMb, source, removing, ticksTotal, ticksLeft, manager, packageName, null);
+    }
+
+    /**
+     * The same, for a program that comes in parts.
+     *
+     * @param choice the parts and the folder asked for, or null for a program that goes in whole
+     */
+    public SetupJob(final String programId, final String name, final String house, final int sizeMb,
+                    final Text source, final boolean removing, final int ticksTotal, final int ticksLeft,
+                    final PackageManagerKind manager, final String packageName, @Nullable final SetupChoice choice) {
+        this.choice = choice;
         this.programId = programId;
         this.name = name;
         this.house = house;
@@ -93,6 +117,24 @@ public final class SetupJob {
                     final Text source, final boolean removing, final int ticksTotal,
                     final PackageManagerKind manager, final String packageName) {
         this(programId, name, house, sizeMb, source, removing, ticksTotal, ticksTotal, manager, packageName);
+    }
+
+    /** The same job, showing nothing while it works when {@code still}, and ending with {@code said} when not null. */
+    public SetupJob told(final boolean still, @Nullable final Text said) {
+        this.quiet = still;
+        this.closing = said;
+        return this;
+    }
+
+    /** Whether it was told to show nothing while it works. */
+    public boolean quiet() {
+        return this.quiet;
+    }
+
+    /** What it says at its end, or null for the usual line. */
+    @Nullable
+    public Text closing() {
+        return this.closing;
     }
 
     private static String pathOf(final String id) {
@@ -136,6 +178,12 @@ public final class SetupJob {
     /** The package manager that was asked for it, or {@link PackageManagerKind#NONE} for a setup program. */
     public PackageManagerKind manager() {
         return this.manager;
+    }
+
+    /** The parts and the folder asked for, or null for a program that goes in whole. */
+    @Nullable
+    public SetupChoice choice() {
+        return this.choice;
     }
 
     /** The package's short name, the word the prompt and the managers use for it. */

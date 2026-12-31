@@ -8,8 +8,11 @@
 package dev.jstech.computers.engine;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IIqlView;
+import dev.jstech.core.text.Text;
 
 /**
  * Prophet YourIQL, the light and popular engine (computers/docs/design/databases.md): the network's language as it is
@@ -31,6 +34,8 @@ public final class YourIqlEngine implements INetworkEngine {
                                    final int rowLimit) {
         final String version = core.installedEngines().getOrDefault(def().program(), "");
         final boolean saved = !version.isEmpty() && EngineVersions.atLeast(version, SAVED_OBJECTS_SINCE);
-        return new IqlEngine(core, caller, rowLimit, saved).run(statement);
+        final boolean there = PartSetup.has(core, ProgramParts.YOURIQL, ProgramParts.VIEWS);
+        return new IqlEngine(core, caller, rowLimit, saved && there).withoutObjects(saved && !there
+                ? PartSetup.leftOut(ProgramParts.YOURIQL, ProgramParts.VIEWS) : Text.EMPTY).run(statement);
     }
 }

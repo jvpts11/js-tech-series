@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.client.studio;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -28,6 +29,21 @@ public final class UnificationTexts {
     public static final TextKey TURN_ON = TextKey.of("gui.jscore.studio.unify.turn_on", "Turn it on");
     public static final TextKey TURNED_ON = TextKey.of("gui.jscore.studio.unify.turned_on",
             "Unification is on, and the world's data loaded again");
+    /** Writes the copies on the list of those left out of the game, pressed twice. */
+    public static final TextKey TAKE_OUT = TextKey.of("gui.jscore.studio.unify.take_out",
+            "Take the copies out of the game");
+    public static final TextKey TAKE_OUT_SURE = TextKey.of("gui.jscore.studio.unify.take_out_sure",
+            "Sure? Worlds keep it");
+    /** What was written, and where: how many copies, and the file. */
+    public static final CountText TAKEN_OUT = new CountText(
+            TextKey.of("gui.jscore.studio.unify.taken_out.one",
+                    "%s copy goes from the next start on. Give config/jstech-removed-copies.json to every player."),
+            TextKey.of("gui.jscore.studio.unify.taken_out",
+                    "%s copies go from the next start on. Give config/jstech-removed-copies.json to every player."));
+    /** How many copies are on the list. */
+    public static final CountText LISTED = new CountText(
+            TextKey.of("gui.jscore.studio.unify.listed.one", "%s copy is on the list of those out of the game."),
+            TextKey.of("gui.jscore.studio.unify.listed", "%s copies are on the list of those out of the game."));
     public static final TextKey BY_TAG = TextKey.of("gui.jscore.studio.unify.by_tag",
             "By tag, the one kept and those replaced");
     public static final TextKey NOTHING = TextKey.of("gui.jscore.studio.unify.nothing",

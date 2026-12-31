@@ -19,6 +19,9 @@ import dev.jstech.computers.dialup.TelephoneNumbers;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.internet.Addresses;
+import dev.jstech.computers.internet.NetTools;
+import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.remote.RemoteConnect;
 import dev.jstech.computers.remote.RemoteLine;
 import dev.jstech.computers.remote.RemoteProtocol;
@@ -69,7 +72,8 @@ public final class DialUpGameTests {
 
     /**
      * A call with the right password comes up after the modems' handshake and federates the two networks at the
-     * V.92's pace, allowing what the Dial-Up Server allows; a wrong password is refused, and hanging up ends it.
+     * V.92's pace, allowing what the Dial-Up Server allows; a wrong password is turned down once the modems agree and
+     * not before, ping waits what the line does, and hanging up ends it.
      */
     @GameTest(template = ARENA, timeoutTicks = 800)
     public static void aCall_federatesTheTwoNetworksAtTheModemsPaceUntilHungUp(final GameTestHelper helper) {
@@ -86,8 +90,16 @@ public final class DialUpGameTests {
                     answerer.console().dialUp().setServer(DialUpServer.OFF.allowing(true).withPassword("secret"));
                     final Optional<Text> wrong = DialUpCalls.of(helper.getLevel()).dial(helper.getLevel(), caller,
                             answerer.modem().number(), "guess");
-                    helper.assertTrue(wrong.map(t -> t.english().contains("did not accept")).orElse(false),
-                            "a wrong password is refused; got " + wrong.map(Text::english).orElse("a call"));
+                    helper.assertTrue(wrong.isEmpty() && refusal(helper, caller).isEmpty(),
+                            "a wrong password dials like any other: the far end has not asked for it yet");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(DialUpCalls.of(helper.getLevel()).callOf(caller.getBlockPos())
+                        .isEmpty(), "asked for it, the far end hangs up"))
+                .thenExecute(() -> {
+                    final Text why = refusal(helper, caller);
+                    helper.assertTrue(why.english().contains("did not accept"), "and says why; got " + why.english());
+                    helper.assertTrue(refusal(helper, caller).isEmpty(), "once");
+                    helper.assertTrue(path(helper, caller, answerer).isEmpty(), "the networks never federated");
                     final Optional<Text> right = DialUpCalls.of(helper.getLevel()).dial(helper.getLevel(), caller,
                             answerer.modem().number(), "secret");
                     helper.assertTrue(right.isEmpty(), "the right one dials; got "
@@ -105,6 +117,12 @@ public final class DialUpGameTests {
                             && !way.allows(WanRight.CRAFT), "the caller may do what the Dial-Up Server allows");
                     helper.assertTrue(path(helper, answerer, caller).map(p -> !p.allows(WanRight.SEE)).orElse(false),
                             "and the answering network nothing on the caller's");
+                    final String far = Addresses.handPublic(helper.getLevel().getServer(), answerer.networkUuid())
+                            .toString();
+                    final NetTools.Target reached = NetTools.self(caller).flatMap(self -> NetTools.reach(self, far))
+                            .orElseThrow();
+                    helper.assertTrue(reached.waitMs() >= 150.0,
+                            "ping across the call waits what the line does; got " + reached.waitMs() + " ms");
                     DialUpCalls.of(helper.getLevel()).hangUp(helper.getLevel(), caller.getBlockPos(),
                             DialUpCalls.hungUp());
                 })
@@ -213,6 +231,14 @@ public final class DialUpGameTests {
                     near.type("echo '[Dialer Defaults]' > /etc/wvdial.conf");
                     near.type("echo 'Phone = " + answerer.modem().number() + "' >> /etc/wvdial.conf");
                     near.type("echo 'Username = steve' >> /etc/wvdial.conf");
+                    near.type("echo 'Password = guess' >> /etc/wvdial.conf");
+                    near.type("wvdial");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(caller.console().glass().stream()
+                                .anyMatch(line -> line.text().contains("did not accept")),
+                        "a password turned down is said at the terminal once the modems have agreed"))
+                .thenExecute(() -> {
+                    final TerminalAt near = new TerminalAt(caller, helper.getLevel());
                     near.type("echo 'Password = secret' >> /etc/wvdial.conf");
                     final String dialled = near.type("wvdial");
                     helper.assertTrue(dialled.contains("--> Waiting for carrier.") && dialled.contains("poff hangs up"),
@@ -229,6 +255,66 @@ public final class DialUpGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A federated network that lets this one call its computers is worked from here: ssh opens a shell on one of them
+     * by its full name and is cut off as the federation ends, scp carries files and folders both ways, and the prompt
+     * and IQL say which networks there are.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void sshAndScp_reachAComputerOfAFederatedNetwork(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity caller = network(helper, NEAR_ROW, DEBIAN,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        final PersonalComputerBlockEntity answerer = network(helper, FAR_ROW, DEBIAN,
+                ComputingModule.HAYZES_ACCURA_V92.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ready(helper, caller) && ready(helper, answerer),
+                        "both computers run"))
+                .thenExecute(() -> {
+                    answerer.console().dialUp().setServer(DialUpServer.OFF.allowing(true));
+                    final Optional<Text> refused = DialUpCalls.of(helper.getLevel()).dial(helper.getLevel(), caller,
+                            answerer.modem().number(), "");
+                    helper.assertTrue(refused.isEmpty(), "the call starts");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isPresent(), "the call is up"))
+                .thenExecute(() -> {
+                    final String far = NetTools.self(answerer).flatMap(NetTools::hostOf).orElseThrow()
+                            .fqdn(helper.getLevel(), answerer.networkUuid());
+                    final String domain = far.substring(far.indexOf('.') + 1);
+                    final TerminalAt near = new TerminalAt(caller, helper.getLevel());
+                    final TerminalAt there = new TerminalAt(answerer, helper.getLevel());
+                    final String listed = near.type("net list");
+                    helper.assertTrue(listed.contains(domain) && listed.contains("0.2 it/t"),
+                            "net list names the network called; got " + listed);
+                    final String queried = near.type("iql QUERY networks");
+                    helper.assertTrue(!queried.contains("no rows") && !queried.contains("no table"),
+                            "and so does IQL's networks table; got " + queried);
+                    near.type("echo hello > note.txt");
+                    final String sent = near.type("scp note.txt " + far + ":");
+                    helper.assertTrue(sent.contains("100%") && there.type("cat note.txt").contains("hello"),
+                            "scp puts the file in the home folder there; got " + sent);
+                    there.type("mkdir box");
+                    there.type("echo inside > box/a.txt");
+                    helper.assertTrue(near.type("scp " + far + ":box .").contains("not a regular file"),
+                            "a folder goes only with -r");
+                    final String brought = near.type("scp -r " + far + ":box .");
+                    helper.assertTrue(near.type("cat box/a.txt").contains("inside"),
+                            "and with it, all that is in it; got " + brought);
+                    helper.assertTrue(near.type("ssh nobody." + domain).contains("Could not resolve hostname"),
+                            "a name nobody has is said to be one");
+                    final String opened = near.type("ssh " + far);
+                    helper.assertTrue(opened.contains("Connected to " + far), "ssh connects; got " + opened);
+                    final SshTerminal.Session session = SshTerminal.open(caller, helper.getLevel());
+                    helper.assertTrue(session != null && session.terminal() == answerer,
+                            "to the computer of the other network");
+                    DialUpCalls.of(helper.getLevel()).hangUp(helper.getLevel(), caller.getBlockPos(),
+                            DialUpCalls.hungUp());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, caller, answerer).isEmpty(), "the call is over"))
+                .thenExecute(() -> helper.assertTrue(SshTerminal.open(caller, helper.getLevel()) == null,
+                        "and the session with it"))
+                .thenSucceed();
+    }
+
     /** On FreeBSD, ppp -background dials a label of /etc/ppp/ppp.conf, and pppctl tells of the call and ends it. */
     @GameTest(template = ARENA, timeoutTicks = 1200)
     public static void pppAndPppctl_dialFromFreeBsdAndHangUp(final GameTestHelper helper) {
@@ -242,11 +328,11 @@ public final class DialUpGameTests {
                 .thenExecute(() -> {
                     answerer.console().dialUp().setServer(DialUpServer.OFF.allowing(true));
                     final TerminalAt near = new TerminalAt(caller, helper.getLevel());
-                    helper.assertTrue(near.type("ppp -background ores").contains("ppp.conf"),
+                    helper.assertTrue(near.type("ppp -background iron").contains("ppp.conf"),
                             "without its file ppp says so");
-                    near.type("echo 'ores:' > /etc/ppp/ppp.conf");
+                    near.type("echo 'iron:' > /etc/ppp/ppp.conf");
                     near.type("echo ' set phone " + answerer.modem().number() + "' >> /etc/ppp/ppp.conf");
-                    final String dialled = near.type("ppp -background ores");
+                    final String dialled = near.type("ppp -background iron");
                     helper.assertTrue(dialled.contains("Working in background mode"),
                             "ppp dials the label; got " + dialled);
                 })
@@ -320,6 +406,11 @@ public final class DialUpGameTests {
                                               final PersonalComputerBlockEntity from, final String typed) {
         return RemoteConnect.connect(helper.getLevel(), player, from, Hosts.addressOf(from), typed,
                 RemoteProtocol.PC_ELSEWHERE, true);
+    }
+
+    /* Why the call {@code caller} dialled last was turned down, as its window would hear of it. */
+    private static Text refusal(final GameTestHelper helper, final PersonalComputerBlockEntity caller) {
+        return caller.console().dialUp().takeRefusal(helper.getLevel().getGameTime());
     }
 
     private static boolean said(final Optional<Text> refusal, final String words) {

@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.files;
 
 import dev.jstech.computers.operation.payload.PayloadCodecs;
-import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -40,7 +40,7 @@ public record SaveBuiltPayload(IHostAddress hostPos, String path, String listing
             StreamCodec.composite(
                     IHostAddress.STREAM_CODEC, SaveBuiltPayload::hostPos,
                     PayloadCodecs.PATH, SaveBuiltPayload::path,
-                    ByteBufCodecs.stringUtf8(SaveFilePayload.MAX_CONTENT), SaveBuiltPayload::listing,
+                    ByteBufCodecs.stringUtf8(StoredFile.MOST_PROGRAM_CHARS), SaveBuiltPayload::listing,
                     ByteBufCodecs.VAR_INT, SaveBuiltPayload::heapMb,
                     ByteBufCodecs.stringUtf8(MOST_BUILT_FOR), SaveBuiltPayload::builtFor,
                     SaveBuiltPayload::new);

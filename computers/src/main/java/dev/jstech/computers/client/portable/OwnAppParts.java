@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload.Stroke;
 import dev.jstech.computers.operation.payload.UiWindowPayload.Widget;
 import dev.jstech.computers.portable.MobileSystem;
+import dev.jstech.computers.vm.program.UiWidgets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -101,6 +102,7 @@ public final class OwnAppParts {
             case "ItemSlot" -> item(widget, y);
             case "Chart" -> chart(widget, y);
             case "Canvas" -> canvas(widget, y);
+            case "TextGrid" -> sheet(widget, y);
             // A menu and a dialog of a desktop have no place on a telephone's page.
             default -> y;
         };
@@ -283,6 +285,50 @@ public final class OwnAppParts {
             }
         }));
         return y + tall * scale + GAP;
+    }
+
+    /* A sheet of letters, as large as the page's width lets it be, each letter in the middle of a cell of its own. */
+    private float sheet(final Widget widget, final float top) {
+        final int rows = Math.min(widget.rows().size(), widget.details().size());
+        final int columns = Math.max(1, widget.row(0).length());
+        final float cell = Math.min((c.width() - 2 * SIDE) / columns,
+                Math.max(0.1F, (c.height() - 40) / Math.max(1, rows)) * UiWidgets.CELL_W / UiWidgets.CELL_H);
+        final float pitch = cell * UiWidgets.CELL_H / UiWidgets.CELL_W;
+        final float x = (c.width() - columns * cell) / 2;
+        final float y = top + 2;
+        for (int row = 0; row < rows; row++) {
+            letters(widget.rows().get(row), widget.details().get(row), x, y + row * pitch, cell, pitch);
+        }
+        c.press(x, y, columns * cell, rows * pitch, MobileTap.drag((across, down, done) -> {
+            if (done) {
+                state.touch(widget.id(), "click", "",
+                        Math.min(columns - 1, (int) (Math.clamp(across, 0.0F, 1.0F) * columns)),
+                        Math.min(rows - 1, (int) (Math.clamp(down, 0.0F, 1.0F) * rows)));
+            }
+        }));
+        return y + rows * pitch + GAP;
+    }
+
+    private void letters(final String letters, final String colours, final float x, final float y, final float cell,
+                         final float pitch) {
+        final int end = Math.min(letters.length(), colours.length());
+        int start = 0;
+        while (start < end) {
+            final int ground = UiWidgets.inkOf(colours.charAt(start), true);
+            int next = start + 1;
+            while (next < end && UiWidgets.inkOf(colours.charAt(next), true) == ground) {
+                next++;
+            }
+            c.rect(x + start * cell, y, (next - start) * cell, pitch, SigmaCanvas.paint(ground));
+            start = next;
+        }
+        for (int at = 0; at < end; at++) {
+            if (letters.charAt(at) != ' ') {
+                c.text(String.valueOf(letters.charAt(at)), x + (at + 0.5F) * cell, y,
+                        SigmaCanvas.paint(UiWidgets.inkOf(colours.charAt(at), false)),
+                        MobileCanvas.NORMAL * cell / UiWidgets.CELL_W, Align.CENTRE, false);
+            }
+        }
     }
 
     private void stroke(final Stroke stroke, final float x, final float y, final float wide, final float tall,

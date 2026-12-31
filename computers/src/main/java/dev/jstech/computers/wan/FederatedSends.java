@@ -41,6 +41,7 @@ public final class FederatedSends {
     private static final TextKey NOTHING = TextKey.of("jsc.wan.send.nothing", "nothing is kept here to send");
     private static final TextKey SENDING = TextKey.of("jsc.wan.send.sending",
             "sending %s of %s kinds of thing to %s");
+    private static final TextKey SENDING_ONE = TextKey.of("jsc.wan.send.sending_one", "sending %s %s to %s");
     /* Nothing sent: the far network has room for none of it, so nothing left this one. */
     private static final TextKey NO_ROOM = TextKey.of("jsc.wan.send.no_room",
             "Refused: %s has no room for %s (its storage is full). Nothing was moved; the %s %s stay here.");
@@ -82,6 +83,7 @@ public final class FederatedSends {
         int kinds = 0;
         long refused = 0L;
         StorageKey refusedKind = null;
+        StorageKey sentKind = null;
         for (final Map.Entry<StorageKey, Long> held : NetworkStorage.of(level, from).query().entrySet()) {
             final long count = amount == ALL ? held.getValue() : Math.min(amount, held.getValue());
             if (only != null && !only.id().equals(held.getKey().id()) || count <= 0L) {
@@ -99,6 +101,7 @@ public final class FederatedSends {
                     priority) != null) {
                 items += sent;
                 kinds++;
+                sentKind = held.getKey();
             }
         }
         if (kinds == 0 && refused > 0L) {
@@ -107,8 +110,12 @@ public final class FederatedSends {
                     ? NO_ROOM.with(name, what, String.format(Locale.ROOT, "%,d", refused), what)
                     : NO_ROOM_FOR_ANY.with(name));
         }
-        return kinds == 0 ? ICliComputer.OpResult.fail(NOTHING)
-                : ICliComputer.OpResult.ok(SENDING.with(items, kinds, name));
+        if (kinds == 0) {
+            return ICliComputer.OpResult.fail(NOTHING);
+        }
+        // One kind is said by its name: "3 of 1 kinds of thing" tells nobody what left.
+        return ICliComputer.OpResult.ok(kinds == 1 ? SENDING_ONE.with(items, sentKind.displayName().getString(), name)
+                : SENDING.with(items, kinds, name));
     }
 
     /* The way to the federated network called {@code network}, or null when this one reaches none of that name. */

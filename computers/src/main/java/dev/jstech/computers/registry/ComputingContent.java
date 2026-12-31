@@ -11,7 +11,11 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.ExaProcessors;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.abandoned.AbandonedLoadouts;
 import dev.jstech.computers.integration.IntegrationBlocks;
+import dev.jstech.computers.item.TapeItem;
+import dev.jstech.computers.mirror.MirrorRepositories;
+import dev.jstech.computers.mirror.MirrorRepository;
 import dev.jstech.computers.os.OsBootstrap;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ProgramSpec;
@@ -227,6 +231,13 @@ public final class ComputingContent {
         for (final ProgramSpec program : OsBootstrap.builtinPrograms()) {
             if (program.installable() && program.era() == era) {
                 output.accept(InstallerStacks.forProgram(program));
+            }
+        }
+        // And the mirrors on tapes of the era, whole: one tape with every repository, then one of each.
+        if (!AbandonedLoadouts.tape(era).isEmpty()) {
+            output.accept(TapeItem.withMirror(AbandonedLoadouts.tape(era), MirrorRepositories.EVERYTHING));
+            for (final MirrorRepository repository : MirrorRepositories.ALL) {
+                output.accept(TapeItem.withMirror(AbandonedLoadouts.tape(era), repository.id()));
             }
         }
     }

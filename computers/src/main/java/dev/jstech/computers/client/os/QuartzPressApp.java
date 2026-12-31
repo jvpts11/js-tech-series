@@ -14,13 +14,17 @@ import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.printer.PrintPayload;
 import dev.jstech.computers.operation.payload.printer.PrintersPayload;
 import dev.jstech.computers.operation.payload.printer.RequestPrintersPayload;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.os.press.PressDocument;
 import dev.jstech.computers.printer.LargeScalePrinters;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TextKeys;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -49,18 +53,29 @@ import org.lwjgl.glfw.GLFW;
  */
 @PaletteHolder
 @TextHolder
-public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReader {
+public final class QuartzPressApp implements IMenuedApp, CodeFileReplies.IReader {
 
     private final IHostAddress host;
     private final FileDialog dialog;
-    private final ContextMenu context = new ContextMenu(130, 11);
+    private final ProgramMenus menus = ProgramMenus.of(this, "quartzpress",
+            List.of(FILE, EDIT, STYLE, ITEM, PAGE, VIEW), this::menuItems);
     private PressDocument doc = PressDocument.blank();
-    /* The publication as it was last on the disk, or as it began: one unlike it has work that is not saved. */
+    /*
+     * The publication as it was last on the disk, or as it began: one unlike it has work that is not saved. Null for
+     * one found with changes on a machine left on, which nobody here knows the disk's own of.
+     */
+    @Nullable
     private PressDocument kept = doc;
     /* What the machine is writing, the oldest first, so its answer is held against what was really sent. */
     private final Deque<PressDocument> saving = new ArrayDeque<>();
     private int page;
     private Box chosen = Box.BODY;
+    /* The words of a box as they are written, which box of which page they are, and its lines as last drawn. */
+    private final TextDocument writing = new TextDocument();
+    @Nullable
+    private Box writtenIn;
+    private int writtenOn;
+    private final List<Drawn> drawn = new ArrayList<>();
     private int tool = 1;
     private boolean full;
     private String path = "";
@@ -70,7 +85,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private List<PrintersPayload.Row> printers = List.of();
     private boolean listed;
     private int printer;
-    private String copies = "1";
+    private final TypedText copies = new TypedText(2, Character::isDigit);
     private int paper;
     private int binding;
     private OsSkin skin = OsSkin.fallback();
@@ -90,6 +105,10 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private static final int SHEET_W = 300;
     private static final int SHEET_H = 186;
     private static final int MOST_COPIES = 99;
+    private static final int COPIES_W = 22;
+    /* What is selected on the page is washed in the guides' colour, about a third as strong. */
+    private static final int RGB = 0xFFFFFF;
+    private static final int SELECTED = 0x60 << 24;
     private static final String UNTITLED = "Untitled.qxd";
     /* The tools' pictures, in the palette's order. */
     private static final List<String> TOOL_PICTURES = List.of("item", "content", "rotate", "zoom", "text_box",
@@ -184,6 +203,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     public QuartzPressApp(final IHostAddress host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
+        this.copies.set("1");
     }
 
     public IHostAddress host() {
@@ -265,48 +285,32 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         lastH = height;
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : menus()) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 9;
-        }
         renderTools(g, font, c, x + 2, y + MENU_H + 2);
         renderDocument(g, font, c, x + TOOLS_W + 4, y + MENU_H + 2, width - TOOLS_W - LAYOUT_W - 8,
                 height - MENU_H - MEAS_H - 4);
         renderLayout(g, font, c, x + width - LAYOUT_W - 2, y + MENU_H + 2, LAYOUT_W, height - MENU_H - MEAS_H - 4);
         renderMeasurements(g, font, c, x, y + height - MEAS_H, width);
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
         if (printing) {
             renderSheet(g, font, c, x + (width - SHEET_W) / 2, y + (height - SHEET_H) / 2);
-        }
-        if (context.isOpen()) {
-            context.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
         }
     }
 
     @Override
+    public ProgramMenus menus() {
+        return menus;
+    }
+
+    @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
-        if (context.isOpen()) {
-            context.mouseClicked(mouseX, mouseY, button);
-            return;
-        }
         if (printing) {
             clickSheet(mouseX - lastX - (lastW - SHEET_W) / 2.0, mouseY - lastY - (lastH - SHEET_H) / 2.0);
             return;
         }
-        final Font font = Minecraft.getInstance().font;
-        if (mouseY < lastY + MENU_H) {
-            int mx = lastX + 4;
-            for (final TextKey menu : menus()) {
-                final int w = font.width(GameText.resolve(menu));
-                if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                    context.open(menuItems(menu), mx - 2, lastY + MENU_H, lastX, lastY, lastW, lastH);
-                    return;
-                }
-                mx += w + 9;
-            }
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
+        final Font font = Minecraft.getInstance().font;
         if (mouseX < lastX + TOOLS_W + 2) {
             final int index = (int) ((mouseY - lastY - MENU_H - 4) / TOOL_H);
             if (index >= 0 && index < TOOLS) {
@@ -328,6 +332,9 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         for (final Box box : Box.values()) {
             final int[] r = rect(box);
             if (r != null && mouseX >= r[0] && mouseX < r[0] + r[2] && mouseY >= r[1] && mouseY < r[1] + r[3]) {
+                if (box == chosen && typing()) {
+                    placeCaret(font, mouseX, mouseY);
+                }
                 chosen = box;
                 if (box == Box.PICTURE && tool == 5) {
                     doc = doc.withPage(page, doc.pages().get(page).withNextPicture());
@@ -339,16 +346,16 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        if (context.isOpen()) {
-            return context.keyPressed(key, scanCode, modifiers);
+        if (menus.keyPressed(key, scanCode, modifiers)) {
+            return true;
         }
         if (printing) {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
                 closeSheet();
             } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
                 print();
-            } else if (key == GLFW.GLFW_KEY_BACKSPACE && !copies.isEmpty()) {
-                copies = copies.substring(0, copies.length() - 1);
+            } else {
+                copies.press(key, modifiers);
             }
             return true;
         }
@@ -372,18 +379,14 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         if (!typing()) {
             return false;
         }
-        if (key == GLFW.GLFW_KEY_BACKSPACE) {
-            final String text = textOf(chosen);
-            if (!text.isEmpty()) {
-                setText(chosen, text.substring(0, text.length() - 1));
-            }
-            return true;
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            return false;
         }
-        if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && chosen == Box.BODY) {
-            setText(chosen, textOf(chosen) + "\n");
-            return true;
+        // Only the body has more lines than one.
+        if (chosen == Box.BODY || key != GLFW.GLFW_KEY_ENTER && key != GLFW.GLFW_KEY_KP_ENTER) {
+            TextKeys.pressed(writing(), key, modifiers, this::written);
         }
-        return false;
+        return true;
     }
 
     @Override
@@ -392,16 +395,13 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
             return false;
         }
         if (printing) {
-            if (Character.isDigit(ch) && copies.length() < 2) {
-                copies += ch;
-            }
+            copies.type(ch);
             return true;
         }
         if (!typing()) {
             return false;
         }
-        setText(chosen, textOf(chosen) + ch);
-        status = "";
+        TextKeys.typed(writing(), ch, this::written);
         return true;
     }
 
@@ -412,13 +412,49 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
 
     @Override
     public boolean wantsEscape() {
-        return printing;
+        return printing || menus.isOpen();
     }
 
     @Override
     public void onClosed() {
         CodeFileReplies.forget(this);
         PrintReplies.forget(this);
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return !doc.equals(kept);
+    }
+
+    /** The publication as it is laid out, saved or not, the file it is of, and the page in front. */
+    @Override
+    public String saveState() {
+        return new KeptFields().put("path", path).put("changed", !doc.equals(kept)).put("page", page)
+                .put("publication", doc.write()).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields told = KeptFields.read(state);
+        if (!told.has("path")) {
+            return;
+        }
+        if (!told.has("publication")) {
+            // Too long to be told whole: the file it came from says the rest.
+            openFile(told.get("path"));
+            return;
+        }
+        this.path = told.get("path");
+        this.doc = PressDocument.read(told.get("publication"));
+        // One with changes is of nothing the disk has, so it is kept as different from whatever that is.
+        this.kept = told.on("changed") ? null : doc;
+        this.page = Math.max(0, Math.min(doc.pages().size() - 1, told.number("page", 0)));
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        restoreState(state);
+        return true;
     }
 
     /* Typing goes into the chosen text box while the content tool or the text box tool is in hand. */
@@ -432,6 +468,80 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
 
     private void setText(final Box box, final String value) {
         doc = box.write.apply(doc, page, value);
+    }
+
+    /* The words of the chosen box as they are being written, with the caret and what is selected in them. */
+    private TextDocument writing() {
+        final String now = textOf(chosen);
+        if (writtenIn != chosen || writtenOn != page) {
+            writtenIn = chosen;
+            writtenOn = page;
+            writing.setText(now);
+            writing.setCursor(Integer.MAX_VALUE, Integer.MAX_VALUE);
+        } else {
+            writing.follow(now);
+        }
+        return writing;
+    }
+
+    private void written() {
+        // What is pasted in a box of one line comes as one.
+        setText(chosen, chosen == Box.BODY ? writing.text() : writing.text().replace('\n', ' '));
+        status = "";
+    }
+
+    private int offsetOf(final int line, final int column) {
+        int at = column;
+        for (int i = 0; i < line; i++) {
+            at += writing.line(i).length() + 1;
+        }
+        return at;
+    }
+
+    /* Puts the caret where a click landed on the words of the chosen box. */
+    private void placeCaret(final Font font, final double mouseX, final double mouseY) {
+        for (final Drawn line : drawn) {
+            if (mouseY < line.y() || mouseY >= line.y() + line.height() || mouseX < line.x()
+                    || mouseX >= line.x() + line.width()) {
+                continue;
+            }
+            int column = 0;
+            while (column < line.text().length() && line.x() + line.across(font, column + 1) <= mouseX + 1) {
+                column++;
+            }
+            int left = line.start() + column;
+            int row = 0;
+            final TextDocument words = writing();
+            while (row < words.lineCount() - 1 && left > words.line(row).length()) {
+                left -= words.line(row).length() + 1;
+                row++;
+            }
+            words.setCursor(row, left);
+            return;
+        }
+    }
+
+    /* What is selected in the chosen box, and the caret, over the lines it was just drawn in. */
+    private void marks(final GuiGraphics g, final Font font, final Colours c) {
+        final TextDocument words = writing();
+        final int caret = offsetOf(words.cursorLine(), words.cursorCol());
+        final int from = words.hasSelection() ? offsetOf(words.selectionStart().line(), words.selectionStart().col())
+                : 0;
+        final int to = words.hasSelection() ? offsetOf(words.selectionEnd().line(), words.selectionEnd().col()) : 0;
+        Drawn at = null;
+        for (final Drawn line : drawn) {
+            final int first = Math.max(0, from - line.start());
+            final int last = Math.min(line.text().length(), to - line.start());
+            if (last > first) {
+                g.fill(line.x() + line.across(font, first), line.y(), line.x() + line.across(font, last),
+                        line.y() + line.height(), c.guide() & RGB | SELECTED);
+            }
+            at = line.start() <= caret ? line : at;
+        }
+        if (at != null && TypedText.blinks()) {
+            final int x = at.x() + at.across(font, Math.min(at.text().length(), caret - at.start()));
+            g.fill(x, at.y(), x + 1, at.y() + at.height(), c.ink());
+        }
     }
 
     /* The tools, one above another: item, content, rotate, zoom, text box, picture box, oval, line, linking, bezier. */
@@ -478,11 +588,14 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     /* The boxes of the page as its master lays them out, the chosen one with its handles. */
     private void renderPage(final GuiGraphics g, final Font font, final Colours c) {
         final PressDocument.Page p = doc.pages().get(page);
+        drawn.clear();
         final int[] mast = rect(Box.MASTHEAD);
         if (mast != null) {
             scaled(g, font, doc.masthead(), mast[0], mast[1], 2F, doc.styled(PressDocument.MASTHEAD, 'b'),
                     doc.styled(PressDocument.MASTHEAD, 'u'), c.ink(), mast[2]);
+            this.drawnIn(Box.MASTHEAD, new Drawn(doc.masthead(), 0, mast[0], mast[1], mast[2], 18, 2F, false));
             final int[] sub = rect(Box.SUBTITLE);
+            this.drawnIn(Box.SUBTITLE, new Drawn(doc.subtitle(), 0, sub[0], sub[1], sub[2], 7, 0.7F, true));
             scaled(g, font, spaced(doc.subtitle()), sub[0], sub[1], 0.7F, doc.styled(PressDocument.SUBTITLE, 'b'),
                     doc.styled(PressDocument.SUBTITLE, 'u'), c.ink(), sub[2]);
             g.fill(sub[0], sub[1] + sub[3], sub[0] + sub[2], sub[1] + sub[3] + 1, c.ink());
@@ -495,6 +608,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         final String headline = p.headline().isEmpty() ? GameText.resolve(HEADLINE_HINT) : p.headline();
         scaled(g, font, headline, head[0], head[1] + 1, 1F, doc.styled(PressDocument.HEADLINE, 'b'),
                 doc.styled(PressDocument.HEADLINE, 'u'), p.headline().isEmpty() ? c.shade() : c.ink(), head[2]);
+        this.drawnIn(Box.HEADLINE, new Drawn(p.headline(), 0, head[0], head[1] + 1, head[2], 9, 1F, false));
         final int[] body = rect(Box.BODY);
         final String text = p.body().isEmpty() ? GameText.resolve(BODY_HINT) : p.body();
         final float scale = full ? 0.65F : 0.5F;
@@ -502,8 +616,16 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         final int gutter = 4;
         final int colW = (body[2] - gutter * (columns - 1)) / columns;
         final List<String> lines = new ArrayList<>();
+        // Where each line starts in the body, which the caret and what is selected are told by.
+        final List<Integer> starts = new ArrayList<>();
+        int start = 0;
         for (final String para : text.split("\n", -1)) {
-            lines.addAll(wrap(font, para, (int) (colW / scale)));
+            for (final String line : wrap(font, para, (int) (colW / scale))) {
+                lines.add(line);
+                starts.add(start);
+                start += line.length();
+            }
+            start++;
         }
         final int lineH = Math.max(1, (int) (10 * scale));
         final int perColumn = Math.max(1, body[3] / lineH);
@@ -513,6 +635,11 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
             final int ly = body[1] + (i % perColumn) * lineH;
             scaled(g, font, lines.get(i), lx, ly, scale, doc.styled(PressDocument.BODY, 'b'),
                     doc.styled(PressDocument.BODY, 'u'), p.body().isEmpty() ? c.shade() : c.ink(), colW);
+            this.drawnIn(Box.BODY, new Drawn(p.body().isEmpty() ? "" : lines.get(i), starts.get(i), lx, ly, colW, lineH,
+                    scale, false));
+        }
+        if (typing() && !printing) {
+            marks(g, font, c);
         }
         final int[] r = rect(chosen);
         if (r != null) {
@@ -521,6 +648,13 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
                     {r[0] + r[2], r[1] + r[3]}, {r[0] + r[2] / 2, r[1]}, {r[0] + r[2] / 2, r[1] + r[3]}}) {
                 g.fill(at[0] - 1, at[1] - 1, at[0] + 2, at[1] + 2, c.ink());
             }
+        }
+    }
+
+    /* Remembers a line of the chosen box as it is drawn, for the caret and the clicks. */
+    private void drawnIn(final Box box, final Drawn line) {
+        if (box == chosen) {
+            drawn.add(line);
         }
     }
 
@@ -681,7 +815,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         combo(g, font, x + 70, y + 16, 90, GameText.resolve(DOCUMENT));
         Draw.text(g, font, GameText.resolve(COPIES), x + 8, y + 34, skin.text());
         skin.field(g, x + 50, y + 32, 26, 12, true);
-        Draw.text(g, font, copies + "_", x + 53, y + 34, skin.text());
+        copies.draw(g, font, x + 53, y + 34, COPIES_W, skin.text(), TypedText.blinks());
         Draw.text(g, font, GameText.resolve(PAGES), x + 100, y + 34, skin.text());
         combo(g, font, x + 136, y + 32, 50, GameText.resolve(ALL));
         int tx = x + 8;
@@ -741,7 +875,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         Draw.text(g, font, Texts.clip(font, doc.masthead(), 34), x + 37, y + 8, c.ink());
         renderPicture(g, c, doc.pages().getFirst().picture() == 0 ? 1 : doc.pages().getFirst().picture(), x + 37,
                 y + 20, 32, 24);
-        final int count = Math.max(1, number(copies));
+        final int count = Math.max(1, number(copies.text()));
         final String total = GameText.resolve(books(currentPrinter())
                 ? BOOKS.with(doc.pages().size(), count, count) : SHEETS.with(doc.pages().size(), count,
                 doc.pages().size() * count));
@@ -814,7 +948,7 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         if (row == null) {
             return;
         }
-        final int count = Math.max(1, Math.min(MOST_COPIES, number(copies)));
+        final int count = Math.max(1, Math.min(MOST_COPIES, number(copies.text())));
         final String name = stem(path.isEmpty() ? UNTITLED : leaf(path));
         final String author = Minecraft.getInstance().player == null ? ""
                 : Minecraft.getInstance().player.getGameProfile().getName();
@@ -890,10 +1024,6 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
         }
         y += 12;
         return new int[] {x, y, w, Math.max(8, p[1] + p[3] - 6 - y)};
-    }
-
-    private List<TextKey> menus() {
-        return List.of(FILE, EDIT, STYLE, ITEM, PAGE, VIEW);
     }
 
     private List<ContextMenu.Item> menuItems(final TextKey menu) {
@@ -1072,6 +1202,19 @@ public final class QuartzPressApp implements IDesktopApp, CodeFileReplies.IReade
     private static String stem(final String name) {
         final int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    /**
+     * A line of the chosen box as it was drawn: its words and where they start in the box's text, its place on the
+     * screen and its size against the font's, and whether its letters stand apart.
+     */
+    private record Drawn(String text, int start, int x, int y, int width, int height, float scale, boolean apart) {
+
+        /* How far across the screen its first {@code letters} go. */
+        private int across(final Font font, final int letters) {
+            final String words = this.text.substring(0, Math.min(this.text.length(), letters));
+            return Math.min(this.width, Math.round(font.width(this.apart ? spaced(words) : words) * this.scale));
+        }
     }
 
     /* The boxes of a page: whether each takes words, its style's id, and the size its type is set in. */

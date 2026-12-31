@@ -40,10 +40,15 @@ final class ProgramWindows<A> {
      * monitor's face in the world asks as {@link FaceReach} lets it, which its program sees to as it is drawn.
      */
     void ask(final IHostAddress host, final A window, final CustomPacketPayload question) {
+        this.asks(host, window);
+        PacketDistributor.sendToServer(question);
+    }
+
+    /** Takes in that {@code window} asks something next, sent by a page of its own: what is answered is for it. */
+    void asks(final IHostAddress host, final A window) {
         final List<WeakReference<A>> there = this.up.computeIfAbsent(host, at -> new ArrayList<>());
         there.removeIf(one -> one.refersTo(null) || one.refersTo(window));
         there.add(new WeakReference<>(window));
-        PacketDistributor.sendToServer(question);
     }
 
     /** Hands {@code answer} every window of the machine at {@code host}. */

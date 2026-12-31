@@ -39,7 +39,7 @@ id: jsc:command/solarix/showmount
 JumpStart installs this server's Solarix on other machines, with nobody at their keyboards. The machines have to be of a kind this Solarix runs on ([](jsc:solarix_editions)).
 
 1. On the server, type setup_install_server. It makes the machine an install server.
-2. Type add_install_client, the hostname of the machine to install and its kind, as in add_install_client web sun4u.
+2. Type add_install_client, the name of the machine to install and its kind, as in add_install_client web sun4u. A new machine goes by the name you gave it in its window; one with a system already, by its hostname.
 3. Type check. It reads the rules and lists the clients named.
 4. Start the named machine from the network, in its firmware: on a Vintage Sun it is NET, in the Boot Sequence ([](jsc:network_boot)). It finds the server, installs and restarts by itself.
 

@@ -20,6 +20,7 @@ import dev.jstech.core.look.IDescribedAt;
 import dev.jstech.core.moving.BlockMove;
 import dev.jstech.core.multiblock.IMultiblockPortHost;
 import dev.jstech.core.multiblock.MultiblockPartBlockEntity;
+import dev.jstech.core.multiblock.MultiblockPorts;
 import dev.jstech.core.multiblock.shape.FormedPort;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.multipart.IPartHost;
@@ -89,6 +90,11 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
      */
     private final int[] links = new int[Lane.COUNT];
     /*
+     * Each lane's faces its wire was plugged into a structure on, where no port is drawn, in a world of before a wire
+     * was held to the port: it stays plugged there until it, or what it plugs into, is taken away.
+     */
+    private final int[] kept = new int[Lane.COUNT];
+    /*
      * Where the port of the structure beyond each face is drawn, when its model says, which a wire plugging into it
      * ends on: three numbers to a face, in pixels from the block's middle, and a bit for each face that has one.
      */
@@ -112,6 +118,8 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
     private @Nullable VoxelShape solid;
 
     private static final String LINKS = "Links";
+    /* The faces kept from before; that it is there says the cable was saved with its wires held to the ports. */
+    private static final String KEPT = "Kept";
     private static final String SPOTS = "Spots";
     private static final String FLOWS = "Flows";
     private static final String NETWORKS = "Networks";
@@ -206,6 +214,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         }
         this.bundle.remove(type);
         this.links[wire.slot().id()] = 0;
+        this.kept[wire.slot().id()] = 0;
         this.savedNetworks.remove(wire.slot());
         this.ends.clear(wire.slot());
         // Its line never says again what it carries, so the next wire laid in the lane would show what this one did.
@@ -752,13 +761,20 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
             }
             if (state.getBlock() instanceof IFaceConnector device
                     && device.accepts(state, face.getOpposite(), wire.type().line())) {
-                linked |= bit | bit << PLUG_SHIFT;
+                // A formed structure takes a wire where its port is drawn, never through the face beside it.
+                final boolean port = MultiblockPorts.meets(server, next, face.getOpposite(),
+                        (before & bit << PLUG_SHIFT) != 0);
+                if (port || (this.kept[wire.slot().id()] & bit) != 0) {
+                    linked |= bit | bit << PLUG_SHIFT;
+                }
             } else if (wire.type().grid().policy().plugsInto(server, next, face.getOpposite())) {
                 // A wire plugs into any block that takes what its grid carries: an energy wire into a block that
                 // offers the game's energy on that face, a pipe into one that holds fluids.
                 linked |= bit | bit << PLUG_SHIFT;
             }
         }
+        // What was kept lasts no longer than the plug it kept.
+        this.kept[wire.slot().id()] &= linked >> PLUG_SHIFT;
         return shaped(wire.type(), linked, before);
     }
 
@@ -999,6 +1015,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
             // Faces not worked out yet stay so through a save: a structure's cable saved before its first tick.
             if (!CableBlockEntity.this.linksUnknown) {
                 tag.putIntArray(LINKS, CableBlockEntity.this.links.clone());
+                tag.putIntArray(KEPT, CableBlockEntity.this.kept.clone());
                 writeSpots(tag);
             }
             final ListTag networks = new ListTag();
@@ -1024,6 +1041,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         @Override
         public void load(final CompoundTag tag, final HolderLookup.Provider registries) {
             readLinks(tag);
+            readKept(tag);
             CableBlockEntity.this.linksUnknown = !tag.contains(LINKS);
             // Read into a world it already stands in (a structure placed where the world is loaded), it heard of the
             // world before it read its wires: the faces are worked out on its first tick all the same.
@@ -1068,6 +1086,16 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
             }
             CableBlockEntity.this.shape = null;
             CableBlockEntity.this.voxels = null;
+        }
+
+        /* Every plug of a cable saved before its wires were held to the ports is kept; those on a port need it not. */
+        private void readKept(final CompoundTag tag) {
+            final boolean before = !tag.contains(KEPT);
+            final int[] read = tag.getIntArray(KEPT);
+            for (int i = 0; i < CableBlockEntity.this.kept.length; i++) {
+                final int old = i < read.length ? read[i] : 0;
+                CableBlockEntity.this.kept[i] = before ? CableBlockEntity.this.links[i] >> PLUG_SHIFT & FACE_BITS : old;
+            }
         }
 
         private void writeSpots(final CompoundTag tag) {

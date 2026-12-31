@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import java.util.Random;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The pure rules of Minesweeper: a grid of cells, a set of mines, flood-fill reveal, flagging, and the
@@ -36,6 +37,17 @@ public final class MinesweeperGame {
     }
 
     public enum State { PLAYING, WON, LOST }
+
+    /* How a board is written down: its size and mines, whether they are laid yet, and a letter for each cell. */
+    private static final int PARTS = 5;
+    private static final String LAID = "laid";
+    private static final String BARE = "bare";
+    private static final char PLAIN = '.';
+    private static final char MINE = 'm';
+    private static final char FLAG = 'f';
+    private static final char FLAG_ON_MINE = 'F';
+    private static final char OPEN = 'o';
+    private static final char BLOWN = 'X';
 
     private final int rows;
     private final int cols;
@@ -150,6 +162,55 @@ public final class MinesweeperGame {
         flagCount += flagged[i] ? 1 : -1;
     }
 
+    /** The board as it stands, for a machine to keep: its size, then a letter for each cell. */
+    public String write() {
+        final StringBuilder out = new StringBuilder(rows * cols + 16).append(rows).append(' ').append(cols).append(' ')
+                .append(mineCount).append(' ').append(minesPlaced ? LAID : BARE).append(' ');
+        for (int i = 0; i < rows * cols; i++) {
+            out.append(revealed[i] ? mine[i] ? BLOWN : OPEN : flagged[i] ? mine[i] ? FLAG_ON_MINE : FLAG
+                    : mine[i] ? MINE : PLAIN);
+        }
+        return out.toString();
+    }
+
+    /** The board {@code written} tells of, or null for what is no board. */
+    @Nullable
+    public static MinesweeperGame read(final String written) {
+        final String[] parts = written.split(" ", -1);
+        if (parts.length != PARTS) {
+            return null;
+        }
+        final MinesweeperGame game;
+        try {
+            game = new MinesweeperGame(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
+                    Integer.parseInt(parts[2]), System.nanoTime());
+        } catch (final IllegalArgumentException noBoard) {
+            return null;
+        }
+        final String cells = parts[PARTS - 1];
+        if (cells.length() != game.rows * game.cols) {
+            return null;
+        }
+        for (int i = 0; i < cells.length(); i++) {
+            final char cell = cells.charAt(i);
+            game.mine[i] = cell == MINE || cell == FLAG_ON_MINE || cell == BLOWN;
+            game.flagged[i] = cell == FLAG || cell == FLAG_ON_MINE;
+            game.revealed[i] = cell == OPEN || cell == BLOWN;
+            game.flagCount += game.flagged[i] ? 1 : 0;
+            game.revealedCount += cell == OPEN ? 1 : 0;
+            if (cell == BLOWN) {
+                game.state = State.LOST;
+            }
+        }
+        game.minesPlaced = parts[3].equals(LAID);
+        game.countAll();
+        if (game.minesPlaced && game.state == State.PLAYING
+                && game.revealedCount == game.rows * game.cols - game.mineCount) {
+            game.state = State.WON;
+        }
+        return game;
+    }
+
     private void floodReveal(final int startR, final int startC) {
         // Iterative flood fill so a large empty region never overflows the stack. A cell is put on it at most once,
         // however many of its neighbours reach it, so the board's size is all the room it ever needs.
@@ -216,12 +277,16 @@ public final class MinesweeperGame {
             mine[i] = true;
             placed++;
         }
+        countAll();
+        minesPlaced = true;
+    }
+
+    private void countAll() {
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 adjacent[idx(r, c)] = countAdjacentMines(r, c);
             }
         }
-        minesPlaced = true;
     }
 
     private int countAdjacentMines(final int r, final int c) {

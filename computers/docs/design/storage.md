@@ -41,6 +41,20 @@ the inventories the External Storage Buses face. Each is a place with its own **
 ([Storage devices](storage-devices.md)), cut by the bay's Cache Card and by the server's Predictive Cache
 ([Servers and racks](servers-and-racks.md)), and its server's memory wait ([Hardware](hardware.md)).
 
+The volume a server's system runs from is never the network's to fill whole: the network leaves what the system, its
+page file and its files take, and 5% of the volume beyond that, as ext4 keeps 5% of a volume for root, so that the
+server can always install a program, write a log or save a file. A volume with no system on it is lent whole. What a
+system's volume already held past that share when the rule came stays there, readable and never moved: only new
+storage is turned away (*changed 2026-12-26*).
+
+**A server needs a system to take anything new**: with none, a computer has nothing that says how and where a thing is
+kept. What its disks hold already is read and taken out as before, so an old world loses nothing, and the network says
+why when no server of it has a system (*changed 2026-12-27*).
+
+**A material is one item**, whichever mod a copy of it came from: where the Core's unification keeps one item for
+several, the network keeps that one too. A copy put in is stored, counted, listed and handed out as the item kept, a
+disk that held both holds the sum, and a query by either name finds it.
+
 ### Where the network reads and writes first
 
 - **Reading** (SELECT and the like): the Mainframe serves first from the place with the **shortest effective wait** and,

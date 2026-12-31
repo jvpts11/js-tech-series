@@ -25,6 +25,7 @@ public final class LockEntry {
     private String typed = "";
     /* A pattern being drawn: whether the finger is down, and where it is, as shares of the square of dots. */
     private boolean drawing;
+    private boolean tooShort;
     private float fingerX;
     private float fingerY;
     private double wrongAt = Double.NEGATIVE_INFINITY;
@@ -40,6 +41,7 @@ public final class LockEntry {
         kind = of;
         typed = "";
         drawing = false;
+        tooShort = false;
         wrongAt = Double.NEGATIVE_INFINITY;
     }
 
@@ -93,6 +95,7 @@ public final class LockEntry {
         }
         if (!drawing) {
             drawing = true;
+            tooShort = false;
             typed = "";
         }
         fingerX = x;
@@ -122,14 +125,21 @@ public final class LockEntry {
         if (kind.takes(typed)) {
             return typed;
         }
+        tooShort = !typed.isEmpty();
         typed = "";
         return "";
+    }
+
+    /** Whether the last pattern drawn went through too few dots to be one, until another is begun. */
+    public boolean tooShort() {
+        return tooShort;
     }
 
     /** The secret was wrong, at {@code now}: it shakes and starts again. */
     public void wrong(final double now) {
         typed = "";
         drawing = false;
+        tooShort = false;
         wrongAt = now;
     }
 

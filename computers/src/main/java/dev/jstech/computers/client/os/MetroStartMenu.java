@@ -23,9 +23,11 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -35,12 +37,12 @@ import org.jetbrains.annotations.Nullable;
  * Frames 10's Start menu, dark, flush in the corner over the taskbar: the narrow rail at its left (the menu's button at
  * the top; the account, the files, Settings and the power button at the foot), the list beside it (the programs used
  * most this session, then every program from A to Z under its letter, or what matches the search being typed), and
- * the tiles at its right in their group, each a program's white glyph on the accent with its name, small tiles four to
- * the room of a medium one.
+ * the tiles at its right in their group, each a program's picture on the accent with its name, small tiles four to the
+ * room of a medium one.
  *
  * <p>The tiles are the machine's, arranged by the player: the right button on a tile unpins or resizes it, on a
  * program in the list pins it, and a tile dragged onto another takes its place. The tiles with something to show are
- * live: the Network Manager's turns over between its glyph and the state of the network, the System Monitor's draws
+ * live: the Network Manager's turns over between its picture and the state of the network, the System Monitor's draws
  * the processor's load and the memory held. With "Play animations" off they stop turning.
  *
  * <p>Its colours are {@code jsc:launcher/frames_10}.
@@ -56,6 +58,8 @@ final class MetroStartMenu {
     private String listScrolledFor = "";
     /** Whether the rail is unfolded with its words, as its top button unfolds it. */
     private boolean railOpen;
+    /** The folders of the list that stand open, by name. */
+    private final Set<String> openFolders = new HashSet<>();
     /** The tile the button went down on, where it went down, and whether it has moved far enough to be a drag. */
     @Nullable
     private String pressedTile;
@@ -69,23 +73,31 @@ final class MetroStartMenu {
     private long lastSample;
     private final Random noise = new Random();
 
-    static final int MENU_W = 272;
-    static final int RAIL_W = 18;
-    static final int LIST_W = 96;
-    static final int CELL = 18;
+    static final int MENU_W = 392;
+    static final int RAIL_W = 24;
+    static final int LIST_W = 142;
+    static final int CELL = 26;
     static final int ROW_H = 18;
+    /** The least it is tall where there is room, and how large a tile's picture is, on a small one and on the rest. */
+    private static final int LEAST_H = 243;
+    private static final int PICTURE = 20;
+    private static final int SMALL_PICTURE = 16;
+    /** How far a tile's second line of name is under its first, and how far its words are from its edge. */
+    private static final float NAME_STEP = 8;
+    private static final int TILE_PAD = 3;
     private static final int TILES_X = RAIL_W + LIST_W + 6;
-    private static final int HEADER_H = 14;
+    private static final int HEADER_H = 22;
     private static final int RAIL_OPEN_W = 80;
-    private static final int RAIL_ROW = 18;
+    private static final int RAIL_ROW = 20;
     private static final int MOST_USED = 4;
     private static final int DRAG_SLOP = 3;
     /** A live tile turns every seven seconds, the turn taking six tenths of one. */
     private static final long TURN_EVERY_MS = 7_000L;
     private static final long TURN_MS = 600L;
     private static final long SAMPLE_MS = 1_000L;
-    /** The look the white glyphs of the tiles are drawn from. */
-    private static final String TILE_LOOK = "frames_10_tile";
+    /** Where the list's pictures and words begin, from its own left edge. */
+    private static final int LIST_PAD = 8;
+    private static final int LIST_WORDS = 21;
     private static final String NETWORK_MANAGER = "network_manager";
     private static final String SYSTEM_MONITOR = "system_monitor";
 
@@ -125,7 +137,7 @@ final class MetroStartMenu {
         final int rows = TileGrid.rows(TileGrid.place(sizes(shown())));
         final int tilesH = HEADER_H + rows * CELL + 10;
         final int room = desktop.view().height() - DesktopScreen.TASKBAR_H - 2;
-        return Math.max(Math.min(170, room), Math.min(room, tilesH));
+        return Math.max(Math.min(LEAST_H, room), Math.min(room, tilesH));
     }
 
     void render(final GuiGraphics g, final int tbY) {
@@ -155,7 +167,14 @@ final class MetroStartMenu {
             return true;
         }
         if (mx < RAIL_W + LIST_W) {
-            final Launcher hit = listAt(my, y, h);
+            final Row row = listAt(my, y, h);
+            if (row != null && row.folder() != null) {
+                if (!openFolders.remove(row.heading())) {
+                    openFolders.add(row.heading());
+                }
+                return true;
+            }
+            final Launcher hit = row == null ? null : row.launcher();
             if (hit != null) {
                 if (button == 1) {
                     openListMenu(hit, mx, my);
@@ -242,6 +261,7 @@ final class MetroStartMenu {
     void reset() {
         listScroll = 0;
         railOpen = false;
+        openFolders.clear();
         pressedTile = null;
         draggingTile = false;
     }
@@ -262,11 +282,18 @@ final class MetroStartMenu {
         return null;
     }
 
-    /** The desktop-local centre of the list's entry for that program, or null when it is not in view. */
+    /**
+     * The desktop-local centre of the list's entry for that program, its folder opened when it stands in one; null when
+     * it is not in view.
+     */
     @Nullable
     int[] listPoint(final Launcher target) {
         final int tbY = desktop.view().height() - DesktopScreen.TASKBAR_H;
         final int h = height();
+        if (desktop.start().searchText().isEmpty()) {
+            entries().stream().filter(node -> node.folder() && node.holds(target))
+                    .forEach(node -> openFolders.add(node.label()));
+        }
         final List<Row> rows = listRows();
         for (int i = listScroll; i < rows.size(); i++) {
             final int ry = tbY - h + 6 + (i - listScroll) * ROW_H;
@@ -320,7 +347,7 @@ final class MetroStartMenu {
         }
         // The menu's button: three lines.
         for (int i = 0; i < 3; i++) {
-            g.fill(5, y + 6 + i * 3, 13, y + 7 + i * 3, c.ink());
+            g.fill(8, y + 8 + i * 3, 16, y + 9 + i * 3, c.ink());
         }
         final int[] rows = railRows(y, h);
         for (int i = 0; i < rows.length; i++) {
@@ -329,16 +356,15 @@ final class MetroStartMenu {
                 g.fill(0, ry, w, ry + RAIL_ROW, c.hover());
             }
             switch (i) {
-                case 0 -> avatar(g, c, 4, ry + 4);
-                case 1 -> ProgramIcons.draw(g, 1, ry + 1, ProgramIcons.SIZE, ProgramIcons.SIZE, Programs.FILES,
-                        TILE_LOOK);
-                case 2 -> ProgramIcons.draw(g, 1, ry + 1, ProgramIcons.SIZE, ProgramIcons.SIZE, Programs.SETTINGS,
-                        TILE_LOOK);
-                default -> power(g, 5, ry + 5, c.ink());
+                case 0 -> avatar(g, c, 7, ry + 5);
+                case 1 -> ProgramIcons.draw(g, 4, ry + 2, ProgramIcons.SIZE, ProgramIcons.SIZE, Programs.FILES,
+                        desktop.icons());
+                case 2 -> ProgramIcons.draw(g, 4, ry + 2, ProgramIcons.SIZE, ProgramIcons.SIZE, Programs.SETTINGS,
+                        desktop.icons());
+                default -> power(g, 8, ry + 6, c.ink());
             }
             if (railOpen) {
-                Draw.text(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(railLabel(i),
-                        RAIL_OPEN_W - 22), 20, ry + 5, c.ink());
+                small(g, railLabel(i), 26, ry + 7, RAIL_OPEN_W - 28, c.ink());
             }
         }
     }
@@ -355,10 +381,7 @@ final class MetroStartMenu {
                     case 0 -> railOpen = !railOpen;
                     case 1 -> runProgram(Programs.FILES);
                     case 2 -> runProgram(Programs.SETTINGS);
-                    default -> {
-                        desktop.start().close();
-                        desktop.power().open();
-                    }
+                    default -> desktop.power().menuOver(2, rows[i], false);
                 }
                 return;
             }
@@ -391,32 +414,59 @@ final class MetroStartMenu {
                 break;
             }
             final Row row = rows.get(i);
-            if (row.launcher() == null) {
-                Draw.text(g, desktop.textFont(), row.heading(), x + 4, ry + 5, row.dim() ? c.dim() : c.ink());
+            if (row.launcher() == null && row.folder() == null) {
+                small(g, row.heading(), x + LIST_PAD + 2, ry + 7, LIST_W - LIST_PAD - 4, row.dim() ? c.dim()
+                        : c.ink());
                 continue;
             }
             if (desktop.hoverIn(x, ry, LIST_W, ROW_H)) {
                 g.fill(x, ry, x + LIST_W, ry + ROW_H, c.hover());
             }
-            // Each program on its small square of the accent, its white glyph drawn whole on it.
-            g.fill(x + 2, ry + 1, x + 2 + ProgramIcons.SIZE, ry + 1 + ProgramIcons.SIZE,
-                    desktop.prefs().skin().accent());
-            ProgramIcons.draw(g, x + 2, ry + 1, ProgramIcons.SIZE, ProgramIcons.SIZE, row.launcher().programId(),
-                    TILE_LOOK);
-            Draw.text(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(row.launcher().label(),
-                    LIST_W - 23), x + 21, ry + 5, c.ink());
+            // Each program on its small square of the accent, its picture drawn whole on it; a folder on its own.
+            final int at = x + LIST_PAD + (row.inside() ? 6 : 0);
+            final int accent = desktop.prefs().skin().accent();
+            g.fill(at, ry + 1, at + ProgramIcons.SIZE, ry + 1 + ProgramIcons.SIZE, accent);
+            if (row.folder() == null) {
+                ProgramIcons.draw(g, at, ry + 1, ProgramIcons.SIZE, ProgramIcons.SIZE, row.launcher().programId(),
+                        desktop.icons());
+            } else {
+                g.fill(at + 3, ry + 5, at + 8, ry + 7, c.ink());
+                g.fill(at + 3, ry + 6, at + 13, ry + 13, c.ink());
+                chevron(g, x + LIST_W - 9, ry + 7, openFolders.contains(row.heading()), c.dim());
+            }
+            final String name = row.folder() == null ? row.launcher().label() : row.heading();
+            final int room = x + LIST_W - at - LIST_WORDS - (row.folder() == null ? 2 : 10);
+            small(g, name, at + LIST_WORDS, ry + (row.fresh() ? 2 : 6), room, c.ink());
+            if (row.fresh()) {
+                Draw.textScaled(g, desktop.textFont(), GameText.resolve(DesktopTexts.NEW_PROGRAM), at + LIST_WORDS,
+                        ry + 11, c.dim(), 0.7F);
+            }
         }
         Draw.popScissor(g);
     }
 
+    /* Words of the menu's own size, two dots at the end of what has no room. */
+    private void small(final GuiGraphics g, final String words, final int x, final int y, final int room,
+                       final int colour) {
+        Texts.small(g, desktop.textFont(), Texts.clip(desktop.textFont(), words, Texts.smallFits(room)), x, y, colour);
+    }
+
+    /* The mark of a folder: pointing down while it is shut, up while what it holds stands under it. */
+    private static void chevron(final GuiGraphics g, final int x, final int y, final boolean open, final int colour) {
+        for (int i = 0; i < 5; i++) {
+            final int down = open ? Math.abs(i - 2) : 2 - Math.abs(i - 2);
+            g.fill(x + i, y + down, x + i + 1, y + down + 1, colour);
+        }
+    }
+
     @Nullable
-    private Launcher listAt(final int my, final int y, final int h) {
+    private Row listAt(final int my, final int y, final int h) {
         final List<Row> rows = listRows();
         final int i = listScroll + (my - (y + 6)) / ROW_H;
         if (my < y + 6 || i < 0 || i >= rows.size()) {
             return null;
         }
-        return rows.get(i).launcher();
+        return rows.get(i);
     }
 
     /** What the list shows, top to bottom: headings and programs; another search starts from its best match. */
@@ -436,36 +486,57 @@ final class MetroStartMenu {
             }
             return out;
         }
-        final List<Launcher> all = new ArrayList<>(desktop.launcherList());
-        final List<Launcher> used = new ArrayList<>();
-        for (final Launcher l : all) {
-            if (desktop.wm().openedCount(l.key()) > 0) {
-                used.add(l);
-            }
-        }
-        used.sort(Comparator.comparingInt((Launcher l) -> -desktop.wm().openedCount(l.key())));
+        final List<Launcher> used = StartHabits.at(desktop.host()).started(desktop.launcherList());
         if (!used.isEmpty()) {
             out.add(Row.titled(GameText.resolve(DesktopTexts.MOST_USED), true));
             for (int i = 0; i < Math.min(MOST_USED, used.size()); i++) {
                 out.add(Row.of(used.get(i)));
             }
         }
-        all.sort(Comparator.comparing(l -> l.label().toLowerCase(Locale.ROOT)));
         String letter = "";
-        for (final Launcher l : all) {
-            final String first = l.label().isEmpty() ? "#" : l.label().substring(0, 1).toUpperCase(Locale.ROOT);
+        for (final StartNode entry : entries()) {
+            final String name = entry.label();
+            final String first = name.isEmpty() ? "#" : name.substring(0, 1).toUpperCase(Locale.ROOT);
             if (!first.equals(letter)) {
                 letter = first;
                 out.add(Row.titled(first, false));
             }
-            out.add(Row.of(l));
+            if (entry.launcher() != null) {
+                out.add(Row.of(entry, false));
+                continue;
+            }
+            out.add(Row.folder(entry));
+            if (openFolders.contains(name)) {
+                entry.programsInside().forEach(inside -> out.add(Row.of(inside, true)));
+            }
         }
+        return out;
+    }
+
+    /*
+     * Everything the list goes through from A to Z: the folders that hold more than one program, each a row that opens
+     * under itself, and every other program by its own name, one alone in its folder among them.
+     */
+    private List<StartNode> entries() {
+        final List<StartNode> out = new ArrayList<>();
+        for (final StartNode node : StartNode.programs(desktop, List.of())) {
+            if (node.rule()) {
+                continue;
+            }
+            final List<StartNode> inside = node.programsInside();
+            if (inside.size() == 1) {
+                out.addAll(inside);
+            } else {
+                out.add(node);
+            }
+        }
+        out.sort(Comparator.comparing(node -> node.label().toLowerCase(Locale.ROOT)));
         return out;
     }
 
     /* The tiles: their group's name, and each tile in its place, the live ones with what they show. */
     private void drawTiles(final GuiGraphics g, final Colours c, final int y) {
-        Draw.text(g, desktop.textFont(), GameText.resolve(DesktopTexts.LIFE_AT_A_GLANCE), TILES_X, y + 4, c.ink());
+        small(g, GameText.resolve(DesktopTexts.LIFE_AT_A_GLANCE), TILES_X, y + 9, MENU_W - TILES_X, c.ink());
         final List<Shown> shown = shown();
         final List<TileGrid.Cell> cells = TileGrid.place(sizes(shown));
         final int accent = desktop.prefs().skin().accent();
@@ -493,7 +564,7 @@ final class MetroStartMenu {
         }
     }
 
-    /** One tile: the accent, the program's white glyph, its name on the larger ones, and what a live one shows. */
+    /** One tile: the accent, the program's picture, its name on the larger ones, and what a live one shows. */
     private void drawTile(final GuiGraphics g, final Colours c, final Shown tile, final int[] r, final int accent) {
         g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], accent);
         final StartTiles.Size size = tile.tile().size();
@@ -514,38 +585,54 @@ final class MetroStartMenu {
         drawFace(g, c, tile, r, false);
     }
 
-    /** The side of a tile: its glyph and name, or, on the back of a live one, what that program shows. */
+    /** The side of a tile: its picture and name, or, on the back of a live one, what that program shows. */
     private void drawFace(final GuiGraphics g, final Colours c, final Shown tile, final int[] r, final boolean back) {
         final StartTiles.Size size = tile.tile().size();
         if (!back) {
-            final int glyph = size == StartTiles.Size.SMALL ? 8 : 16;
-            final int gy = size == StartTiles.Size.SMALL ? r[1] + (r[3] - glyph) / 2 : r[1] + (r[3] - glyph) / 2 - 3;
-            ProgramIcons.draw(g, r[0] + (r[2] - glyph) / 2, gy, glyph, glyph, tile.launcher().programId(),
-                    TILE_LOOK);
+            final int side = size == StartTiles.Size.SMALL ? SMALL_PICTURE : PICTURE;
+            final int top = r[1] + (r[3] - side) / 2 - (size == StartTiles.Size.SMALL ? 0 : 5);
+            ProgramIcons.draw(g, r[0] + (r[2] - side) / 2, top, side, side, tile.launcher().programId(),
+                    desktop.icons());
             if (size != StartTiles.Size.SMALL) {
-                Texts.small(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(tile.launcher().label(),
-                        Texts.smallFits(r[2] - 4)), r[0] + 2, r[1] + r[3] - 7, c.ink());
+                name(g, tile, r, c.ink());
             }
             return;
         }
         if (NETWORK_MANAGER.equals(tile.tile().id())) {
-            Texts.small(g, desktop.textFont(), GameText.resolve(desktop.onNetwork() ? DesktopTexts.TILE_ONLINE
-                    : DesktopTexts.TILE_OFFLINE), r[0] + 2, r[1] + 3, c.ink());
-            Texts.small(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(desktop.accountLabel(),
-                    Texts.smallFits(r[2] - 4)), r[0] + 2, r[1] + 11, c.ink());
+            small(g, GameText.resolve(desktop.onNetwork() ? DesktopTexts.TILE_ONLINE : DesktopTexts.TILE_OFFLINE),
+                    r[0] + TILE_PAD, r[1] + 4, r[2] - 2 * TILE_PAD, c.ink());
+            small(g, desktop.accountLabel(), r[0] + TILE_PAD, r[1] + 13, r[2] - 2 * TILE_PAD, c.ink());
         } else {
             sample();
             final int percent = (int) Math.round(load);
             // The load as a bar standing in the tile, and the figures beside it.
-            final int barH = Math.max(1, (r[3] - 12) * percent / 100);
-            g.fill(r[0] + 3, r[1] + r[3] - 9 - barH, r[0] + 7, r[1] + r[3] - 9, c.bar());
-            Texts.small(g, desktop.textFont(), GameText.resolve(DesktopTexts.TILE_CPU.with(percent)), r[0] + 10,
-                    r[1] + 3, c.ink());
-            Texts.small(g, desktop.textFont(), GameText.resolve(DesktopTexts.TILE_MEMORY.with(
-                    desktop.memory().meterText())), r[0] + 10, r[1] + 11, c.ink());
+            final int barH = Math.max(1, (r[3] - 16) * percent / 100);
+            g.fill(r[0] + TILE_PAD, r[1] + r[3] - 12 - barH, r[0] + TILE_PAD + 4, r[1] + r[3] - 12, c.bar());
+            figure(g, GameText.resolve(DesktopTexts.TILE_CPU.with(percent)), r, 4, c.ink());
+            figure(g, GameText.resolve(DesktopTexts.TILE_MEMORY.with(desktop.memory().meterText())), r, 13, c.ink());
         }
-        Texts.small(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(tile.launcher().label(),
-                Texts.smallFits(r[2] - 4)), r[0] + 2, r[1] + r[3] - 7, c.ink());
+        small(g, tile.launcher().label(), r[0] + TILE_PAD, r[1] + r[3] - 9, r[2] - 2 * TILE_PAD, c.ink());
+    }
+
+    /* A figure beside the System Monitor's bar, written smaller where a machine's memory makes it a long one. */
+    private void figure(final GuiGraphics g, final String words, final int[] r, final int down, final int ink) {
+        final ShellPen pen = new ShellPen(g, desktop.textFont(), null, -1, -1);
+        final float room = r[2] - 3 * TILE_PAD - 5;
+        final float size = PaneStart.nameSize(pen, words, room);
+        pen.text(pen.cut(words, room, size), r[0] + 2 * TILE_PAD + 5, r[1] + down, ink, size);
+    }
+
+    /* A tile's name along its foot, on two lines where one has no room for it, and smaller where a word has none. */
+    private void name(final GuiGraphics g, final Shown tile, final int[] r, final int ink) {
+        final ShellPen pen = new ShellPen(g, desktop.textFont(), null, -1, -1);
+        final float room = r[2] - 2 * TILE_PAD;
+        final List<String> lines = PaneStart.lines(pen, tile.launcher().label(), room);
+        float y = r[1] + r[3] - 9 - (lines.size() - 1) * NAME_STEP;
+        for (final String line : lines) {
+            final float size = PaneStart.nameSize(pen, line, room);
+            pen.text(pen.cut(line, room, size), r[0] + TILE_PAD, y, ink, size);
+            y += NAME_STEP;
+        }
     }
 
     /** Whether the live tiles turn: they do while animations are on. */
@@ -691,15 +778,27 @@ final class MetroStartMenu {
     record Shown(StartTiles.Tile tile, Launcher launcher) {
     }
 
-    /** A row of the list: a heading, dim or not, or a program. */
-    private record Row(String heading, boolean dim, @Nullable Launcher launcher) {
+    /**
+     * A row of the list: a heading, dim or not, a folder, or a program, which may stand inside the folder over it and
+     * may be new.
+     */
+    private record Row(String heading, boolean dim, @Nullable Launcher launcher, @Nullable StartNode folder,
+                       boolean inside, boolean fresh) {
 
         static Row titled(final String text, final boolean dim) {
-            return new Row(text, dim, null);
+            return new Row(text, dim, null, null, false, false);
         }
 
         static Row of(final Launcher launcher) {
-            return new Row("", false, launcher);
+            return new Row("", false, launcher, null, false, false);
+        }
+
+        static Row of(final StartNode program, final boolean inside) {
+            return new Row("", false, program.launcher(), null, inside, program.fresh());
+        }
+
+        static Row folder(final StartNode folder) {
+            return new Row(folder.label(), false, null, folder, false, folder.fresh());
         }
     }
 

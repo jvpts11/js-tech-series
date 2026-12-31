@@ -1,6 +1,6 @@
 ---
 kind: chapter
-order: 3
+order: 4
 own_books_only: true
 ---
 # Going on

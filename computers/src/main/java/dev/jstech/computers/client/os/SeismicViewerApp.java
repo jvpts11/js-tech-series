@@ -8,13 +8,11 @@
 package dev.jstech.computers.client.os;
 
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.BAR_H;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.BUTTONS_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.BUTTON_H;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.BUTTON_TEXT;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.BUTTON_W;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.FACTS_ROW0;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.FACT_PITCH;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.FACT_VALUE_X;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.FOUND_PITCH;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.FOUND_ROW0;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.FOUND_TEXT_X;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.HEADER_H;
@@ -22,58 +20,63 @@ import static dev.jstech.computers.gui.layout.SeismicViewerLayout.HEADER_TEXT;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.IMAGING_BAR_W;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.LEFT;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.NOTE_PITCH;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.NOTE_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_BUTTON_W;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_BUTTON_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_CANCEL_X;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_COLUMNS;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_H;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_HEADER;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_NOTE_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_OK_X;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_ROW0;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_ROWS;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_TITLE_H;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_W;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_X;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.OPEN_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_COLUMNS;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_HEADER;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_NAME_X;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_PERCENT_X;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_NAME_DX;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_ROW0;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_ROWS;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORES_SURE_W;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORE_BUTTON_DY;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORE_BUTTON_STEP;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ORE_BUTTON_W;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.PANEL_TITLE_Y;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.PANEL_X;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.RIGHT;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.ROW_PITCH;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.STATUS_H;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SURVEY_LINE;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.SWATCH;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.TITLE_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEWS_COLUMNS;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEWS_HEADER;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEWS_ROW0;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEWS_ROWS;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEWS_TITLE_Y;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEW_H;
-import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEW_W;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.VIEW_Y;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.buttonX;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.buttonsY;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.columns;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.factPitch;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.foundNotesY;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.foundRows;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.len;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.openButtonsY;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.openH;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.openNoteY;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.openRows;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.oresRows;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.panelX;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.right;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.row;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.surveyLine;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.viewH;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.viewNotes;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.viewRow;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.viewRows;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.viewW;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.viewsHeaderY;
+import static dev.jstech.computers.gui.layout.SeismicViewerLayout.viewsTitleY;
 import static dev.jstech.computers.gui.layout.SeismicViewerLayout.y;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.SeismicViewerLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.SupercomputerAppPayload;
 import dev.jstech.computers.operation.payload.SupercomputerAppReplyPayload;
+import dev.jstech.computers.operation.payload.supercomputer.AnswerText;
 import dev.jstech.computers.operation.payload.supercomputer.SeismicAnswers;
 import dev.jstech.computers.seismic.SeismicViewFile;
 import dev.jstech.computers.seismic.SurveyView;
@@ -82,11 +85,7 @@ import dev.jstech.computers.weather.WeatherDays;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.TabStrip;
-import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
-import dev.jstech.core.palette.Palette;
-import dev.jstech.core.palette.PaletteHolder;
-import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -100,8 +99,10 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.FormattedText;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The Seismic Viewer (computers/docs/design/servers-and-racks.md): it opens a survey station of the network by the
@@ -109,7 +110,6 @@ import org.jetbrains.annotations.Nullable;
  * survey's facts with the views saved of it; a view saves to a {@code .svw} file and opens again, and the slice's
  * map is printed on a map item.
  */
-@PaletteHolder
 public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IWindow, CodeFileReplies.IReader {
 
     private final IHostAddress host;
@@ -123,6 +123,9 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
     private final List<String[]> views = new ArrayList<>();
     private final List<Hit> hits = new ArrayList<>();
     private final Every refresh = new Every(REFRESH_MS);
+    private final CutWords cut = new CutWords();
+    private final DrawnDialog stationBox = new DrawnDialog(() -> GameText.resolve(SeismicViewerTexts.OPEN_TITLE),
+            () -> this.opening, this::openDialog, () -> this.opening = false);
     @Nullable
     private SupercomputerAppReplyPayload stations;
     @Nullable
@@ -131,6 +134,13 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
     private SurveyView survey;
     private boolean opening = true;
     private int pickedStation;
+    private int stationScroll;
+    /* Why the station picked did not open; empty until Open is pressed on one with nothing to open. */
+    private Text openNote = Text.EMPTY;
+    /* The survey its ores were last counted of, and how many blocks of each kind. */
+    @Nullable
+    private SurveyView countedOf;
+    private int[] counted = new int[0];
     private String station = "";
     private int surveyId;
     private String network = "";
@@ -144,11 +154,15 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
     private long noteUntil;
     private int lastX;
     private int lastY;
+    private int contentW = SeismicViewerLayout.WIDTH;
+    private int contentH = SeismicViewerLayout.HEIGHT;
     private int lastMouseX;
     private int lastMouseY;
     private OsSkin skin = OsSkin.fallback();
 
-    private static final long REFRESH_MS = 5000L;
+    private static final long REFRESH_MS = 3000L;
+    /* The widest line of a tooltip before it breaks. */
+    private static final int TIP_W = 240;
     private static final long NOTE_MS = 5000L;
     private static final int VOLUME = 0;
     private static final int SLICES = 1;
@@ -159,9 +173,6 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
     private static final int MOST_VIEWS = 12;
     private static final int TICKS_PER_SECOND = 20;
     private static final String CELL = "|";
-    private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/seismic_viewer",
-            new Colours(0xFFDADBDC, 0xFFE5F3FF, 0xFFCCE8FF, 0xFF0078D7, 0xFF1E8E3E, 0xFFB06000, 0xFFE6E6E6,
-                    0xFFFFFFFF, 0xFFF0F0F0, 0xFFEEF3FA, 0xFF9E9E9E));
 
     public SeismicViewerApp(final IHostAddress host) {
         this.host = host;
@@ -215,8 +226,11 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
             case SeismicAnswers.SURVEY -> SurveyView.read(reply.rows(), reply.numbers()).ifPresent(this::took);
             case SeismicAnswers.SLICE -> slices.accept(reply);
             case SeismicAnswers.SHELL -> shell = reply.ok() ? reply : null;
-            case SeismicAnswers.MAP -> say(reply.ok() ? GameText.resolve(SeismicViewerTexts.EXPORTED.with(mapTitle()))
-                    : GameText.resolve(SeismicViewerTexts.NO_PRINTER));
+            // A refusal is the printer's own: none joined to this computer, or one whose queue is full.
+            case SeismicAnswers.MAP -> say(reply.ok() || reply.rows().isEmpty()
+                    ? GameText.resolve(reply.ok() ? SeismicViewerTexts.EXPORTED.with(mapTitle())
+                            : SeismicViewerTexts.NO_PRINTER.text())
+                    : GameText.resolve(AnswerText.read(reply.rows().getFirst())));
             case SeismicAnswers.MARK -> say(GameText.resolve(SeismicViewerTexts.MARKED.with(
                     reply.rows().isEmpty() ? "" : reply.rows().getFirst())));
             default -> {
@@ -229,34 +243,68 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         lastX = x;
         lastY = y;
+        contentW = width;
+        contentH = height;
         lastMouseX = mouseX;
         lastMouseY = mouseY;
-        if (!OffscreenDesktop.drawingFace() && refresh.due() && survey != null && !survey.whole()) {
-            askSurvey();
-        }
+        askAgain();
         hits.clear();
+        cut.clear();
         g.fill(x, y, x + width, y + height, skin.windowBg());
         TabbedWindowLook.tabRow(g, skin, x, y, width);
         TabbedWindowLook.placeTabs(tabs, x, y, width);
         tabs.setSelected(tab);
         volume.view().setVisible(false);
         final SurveyView s = survey;
-        if (opening || s == null) {
-            g.fill(x + LEFT, y + VIEW_Y, x + RIGHT, y + BUTTONS_Y + BUTTON_H, PALETTE.get().empty());
+        if (s == null) {
+            g.fill(x + LEFT, y + VIEW_Y, x + right(width), y + buttonsY(height) + BUTTON_H, Tones.of(skin).ground());
+            nothingOpen(g, font, x, y);
         } else {
             switch (tab) {
-                case SLICES -> slices.render(g, font, x, y, s, depth, sideAt, hidden, skin);
+                case SLICES -> slices.render(g, font, x, y, width, height, s, depth, sideAt, hidden, skin, cut);
                 case ORES -> ores(g, font, x, y, s);
                 case SURVEY -> facts(g, font, x, y, s);
                 default -> volumeTab(g, font, x, y, s);
             }
             bottomButtons(g, font, x, y);
         }
-        root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
+        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
+        root.render(g, ctx);
         if (opening) {
-            openDialog(g, font, x, y);
+            // What the window under it has is not under the cursor now.
+            cut.clear();
+            hits.clear();
+            stationBox.show(g, ctx, OPEN_W, openH(contentH) - OPEN_TITLE_H, x, y, width, height);
         }
         TabbedWindowLook.statusBar(g, font, skin, x, y + height - STATUS_H, width, statusLeft(), statusRight());
+    }
+
+    /** The whole of a name a list had no room to say, under the cursor. */
+    @Override
+    public void renderTooltip(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                              final int height, final int mouseX, final int mouseY) {
+        final String whole = cut.at(mouseX, mouseY);
+        if (!whole.isEmpty()) {
+            g.renderTooltip(font, font.split(FormattedText.of(whole), TIP_W), mouseX, mouseY);
+        }
+    }
+
+    @Override
+    public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (opening && key == GLFW.GLFW_KEY_ESCAPE) {
+            opening = false;
+            return true;
+        }
+        if (opening && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+            openPicked();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean wantsEscape() {
+        return opening;
     }
 
     @Override
@@ -305,10 +353,19 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
 
     @Override
     public boolean mouseScrolled(final double delta) {
-        if (tab == VOLUME && !opening) {
-            return volume.view().mouseScrolled(lastMouseX, lastMouseY, delta);
+        final int step = delta > 0 ? -1 : 1;
+        if (opening) {
+            stationScroll = Math.max(0, stationScroll + step);
+            return true;
         }
-        scroll = Math.max(0, scroll + (delta > 0 ? -1 : 1));
+        if (tab == VOLUME && volume.view().mouseScrolled(lastMouseX, lastMouseY, delta)) {
+            return true;
+        }
+        if (tab == SLICES && slices.overFilters(lastMouseX, lastMouseY, lastX, lastY)) {
+            slices.scrollFilters(step);
+            return true;
+        }
+        scroll = Math.max(0, scroll + step);
         return true;
     }
 
@@ -338,36 +395,40 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
         remember(target, view.what());
     }
 
+    /** The survey open and how it is looked at: its page, its cuts, what is left out of it, the camera. */
     @Override
-    public String saveState() {
-        final StringBuilder out = new StringBuilder();
-        if (!station.isEmpty()) {
-            out.append(String.join(CELL, "S", station, Integer.toString(surveyId), network, Integer.toString(tab),
-                    Integer.toString(depth), Integer.toString(sideAt), String.join(",", hidden))).append('\n');
-        }
-        for (final String[] view : views) {
-            out.append(String.join(CELL, "V", view[0], view[1], view[2])).append('\n');
-        }
-        return out.toString();
-    }
-
-    @Override
-    public void restoreState(final String state) {
-        for (final String line : state.split("\n", -1)) {
-            final String[] cells = line.split("\\|", -1);
-            if (cells.length >= 8 && "S".equals(cells[0])) {
-                tab = ClusterRows.number(cells, 4);
-                for (final String kind : cells[7].split(",", -1)) {
-                    if (!kind.isBlank()) {
-                        hidden.add(kind);
-                    }
-                }
-                open(cells[1], ClusterRows.number(cells, 2), cells[3], ClusterRows.number(cells, 5),
-                        ClusterRows.number(cells, 6));
-            } else if (cells.length >= 4 && "V".equals(cells[0])) {
-                views.add(new String[] {cells[1], cells[2], cells[3]});
+    public void shares(final SharedFields fields) {
+        fields.words("survey", () -> station.isEmpty() ? List.of()
+                : List.of(station, Integer.toString(surveyId), network), told -> {
+            if (told.size() == 3) {
+                open(told.get(0), ClusterRows.number(told.toArray(String[]::new), 1), told.get(2), depth, sideAt);
             }
-        }
+        })
+                // The tab goes before its list: picking one starts the list from the top.
+                .component("tab", tabs)
+                .number("depth", () -> depth, told -> depth = told)
+                .number("side", () -> sideAt, told -> sideAt = told)
+                .words("hidden", () -> hidden.stream().sorted().toList(), told -> {
+                    hidden.clear();
+                    hidden.addAll(told);
+                })
+                .words("views", () -> views.stream().map(view -> String.join(CELL, view)).toList(), told -> {
+                    views.clear();
+                    told.stream().map(view -> view.split("\\|", -1)).filter(view -> view.length == 3)
+                            .forEach(views::add);
+                })
+                .on("opening", () -> opening, told -> {
+                    if (told) {
+                        openStations();
+                    } else {
+                        opening = false;
+                    }
+                })
+                .number("station", () -> pickedStation, told -> pickedStation = told)
+                .number("stations_from", () -> stationScroll, told -> stationScroll = Math.max(0, told))
+                .number("body", () -> chosenBody, told -> chosenBody = Math.max(0, told))
+                .number("scroll", () -> scroll, told -> scroll = Math.max(0, told))
+                .text("camera", volume::camera, volume::look);
     }
 
     @Override
@@ -409,8 +470,50 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
         this.survey = null;
         this.shell = null;
         this.chosenBody = 0;
+        this.scroll = 0;
         slices.clear();
+        // Another survey's camera looks at another box of ground; a view file puts its own back after this.
+        volume.restoreLater("");
         askSurvey();
+    }
+
+    /** Opens the dialog that picks a station, its list asked for again. */
+    private void openStations() {
+        opening = true;
+        openNote = Text.EMPTY;
+        ask(SeismicAnswers.STATIONS, "");
+    }
+
+    /* Opens the last survey of the station picked, or says why there is none to open. */
+    private void openPicked() {
+        final List<String[]> rows = ClusterRows.all(stations);
+        if (pickedStation >= rows.size()) {
+            openNote = SeismicViewerTexts.NO_STATIONS.text();
+            return;
+        }
+        final String[] picked = rows.get(pickedStation);
+        if (ClusterRows.number(picked, 2) <= 0) {
+            openNote = (ClusterRows.yes(picked, 11) ? SeismicViewerTexts.STILL_RECORDING
+                    : SeismicViewerTexts.NO_SURVEY).with(picked[0]);
+            return;
+        }
+        open(picked[0], ClusterRows.number(picked, 2), ClusterRows.yes(picked, 6) ? ClusterRows.word(picked, 7) : "",
+                Integer.MIN_VALUE, Integer.MIN_VALUE);
+    }
+
+    /*
+     * What may have changed asked for again: the stations while one is being picked, a survey being imaged, and one
+     * that did not come, as a view's of a station out of reach when the window was opened.
+     */
+    private void askAgain() {
+        if (OffscreenDesktop.drawingFace() || !refresh.due()) {
+            return;
+        }
+        if (opening) {
+            ask(SeismicAnswers.STATIONS, "");
+        } else if (survey == null ? !station.isEmpty() : !survey.whole()) {
+            askSurvey();
+        }
     }
 
     private void ask(final int action, final String arg) {
@@ -437,7 +540,7 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
                 ask(SeismicAnswers.SHELL, surveyId + CELL + network);
             }
         }
-        volume.update(taken, taken.whole() ? null : shell, hidden);
+        volume.update(taken, taken.whole() ? null : shell, hidden, skin.isDark());
     }
 
     private void askSlices() {
@@ -480,10 +583,12 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
 
     /* The volume in 3D and the list beside it: what was found, or how the imaging goes. */
     private void volumeTab(final GuiGraphics g, final Font font, final int x, final int y, final SurveyView s) {
-        volume.update(s, s.whole() ? null : shell, hidden);
+        final Tones c = Tones.of(skin);
+        volume.update(s, s.whole() ? null : shell, hidden, skin.isDark());
         volume.view().setVisible(true);
-        volume.view().setBounds(x + LEFT, y + VIEW_Y, VIEW_W, VIEW_H);
-        final int px = x + PANEL_X;
+        volume.place(x + LEFT, y + VIEW_Y, viewW(contentW), viewH(contentH));
+        final int px = x + panelX(contentW);
+        final int edge = x + right(contentW);
         if (!s.whole()) {
             imagingPanel(g, font, px, y, s);
             return;
@@ -491,41 +596,66 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
         TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.FOUND), px, y + PANEL_TITLE_Y,
                 skin.text());
         if (s.kinds().isEmpty()) {
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.NOTHING_FOUND), px, y + row(FOUND_ROW0, 22, 0),
-                    skin.dim());
+            cut.draw(g, font, GameText.resolve(SeismicViewerTexts.NOTHING_FOUND), px,
+                    y + row(FOUND_ROW0, FOUND_PITCH, 0), edge - px, skin.dim());
         }
-        for (int i = 0; i < s.kinds().size() && i < 6; i++) {
-            final String kind = s.kinds().get(i);
-            final int rowY = y + row(FOUND_ROW0, 22, i);
+        final int kinds = s.kinds().size();
+        final int fits = foundRows(contentH);
+        scroll = Math.max(0, Math.min(scroll, kinds - fits));
+        final int shown = Math.min(fits, kinds - scroll);
+        final int listTop = y + row(FOUND_ROW0, FOUND_PITCH, 0);
+        SeismicListBar.draw(g, edge, listTop, row(FOUND_ROW0, FOUND_PITCH, fits) - row(FOUND_ROW0, FOUND_PITCH, 0) - 4,
+                kinds, fits, scroll, c.track(), c.accent());
+        final int countEnd = edge - (kinds > fits ? SeismicListBar.ROOM : 0);
+        for (int i = 0; i < shown; i++) {
+            final String kind = s.kinds().get(scroll + i);
+            final int rowY = y + row(FOUND_ROW0, FOUND_PITCH, i);
             g.fill(px, rowY + 1, px + SWATCH, rowY + 1 + SWATCH, SeismicOres.colour(kind));
-            Draw.text(g, font, SeismicOres.name(kind), px + FOUND_TEXT_X, rowY, skin.text());
-            final String count = GameText.resolve(SeismicViewerTexts.ABOUT.with(grouped(s.blocksOf(i))));
-            Draw.text(g, font, count, x + RIGHT - font.width(count), rowY, skin.text());
+            final String count = GameText.resolve(SeismicViewerTexts.ABOUT.with(grouped(blocksOf(s, scroll + i))));
+            final int countX = countEnd - font.width(count);
+            Draw.text(g, font, count, countX, rowY, skin.text());
+            cut.draw(g, font, SeismicOres.name(kind), px + FOUND_TEXT_X, rowY, countX - 5 - px - FOUND_TEXT_X,
+                    skin.text());
         }
+        final int notes = y + foundNotesY(shown);
         final SurveyView.Body deepest = deepest(s);
         if (deepest != null) {
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.DEEPEST.with(SeismicOres.name(s.kindId(
-                    deepest.kind())), deepest.lowY(), deepest.highY())), px, y + NOTE_Y, skin.dim());
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.UNDER_HALF.with(GameText.resolve(half(s,
-                    deepest)))), px, y + NOTE_Y + NOTE_PITCH, skin.dim());
+            cut.draw(g, font, GameText.resolve(SeismicViewerTexts.DEEPEST.with(SeismicOres.name(s.kindId(
+                    deepest.kind())), deepest.lowY(), deepest.highY())), px, notes, edge - px, skin.dim());
+            cut.draw(g, font, GameText.resolve(SeismicViewerTexts.UNDER_HALF.with(GameText.resolve(half(s,
+                    deepest)))), px, notes + NOTE_PITCH, edge - px, skin.dim());
         }
-        Draw.text(g, font, GameText.resolve(SeismicViewerTexts.FINER), px, y + NOTE_Y + NOTE_PITCH * 5 / 2,
+        cut.draw(g, font, GameText.resolve(SeismicViewerTexts.FINER), px, notes + NOTE_PITCH * 5 / 2, edge - px,
                 skin.dim());
+    }
+
+    /* How many blocks of each kind the survey found, counted once for each survey answered and not each frame. */
+    private int blocksOf(final SurveyView s, final int kind) {
+        if (countedOf != s) {
+            countedOf = s;
+            counted = new int[s.kinds().size()];
+            for (final SurveyView.Cell cell : s.cells()) {
+                if (cell.kind() < counted.length) {
+                    counted[cell.kind()]++;
+                }
+            }
+        }
+        return counted[kind];
     }
 
     /* How the imaging goes: its share, the layer it has reached of how many, the nodes at it, and the hatching. */
     private void imagingPanel(final GuiGraphics g, final Font font, final int px, final int y, final SurveyView s) {
-        final Colours c = PALETTE.get();
+        final Tones c = Tones.of(skin);
         TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.IMAGING), px, y + PANEL_TITLE_Y,
                 skin.text());
-        final int width = RIGHT - PANEL_X;
+        final int width = right(contentW) - panelX(contentW);
         int at = y + y(142);
         at += TabbedWindowLook.paragraph(g, font, GameText.resolve(SeismicViewerTexts.TOP_DOWN), px, at, width, 11,
                 skin.dim()) + 4;
         g.fill(px, at, px + IMAGING_BAR_W, at + BAR_H, c.track());
         g.renderOutline(px, at, IMAGING_BAR_W, BAR_H, c.line());
         g.fill(px + 1, at + 1, px + 1 + (IMAGING_BAR_W - 2) * Math.min(1000, s.imaged()) / 1000, at + BAR_H - 1,
-                c.green());
+                c.good());
         at += BAR_H + 4;
         Draw.text(g, font, GameText.resolve(SeismicViewerTexts.PERCENT.with(s.imaged() / 10)), px, at, skin.text());
         Draw.text(g, font, GameText.resolve(SeismicViewerTexts.LAYER.with(s.reached())), px, at + 12, skin.text());
@@ -535,49 +665,59 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
             Draw.text(g, font, GameText.resolve(SeismicViewerTexts.NODES_BUSY.with(s.nodes())), px, at + 40,
                     skin.dim());
         }
-        TabbedWindowLook.paragraph(g, font, GameText.resolve(SeismicViewerTexts.HATCHED), px, at + 56, width, 11,
-                skin.dim());
+        final String hatched = GameText.resolve(SeismicViewerTexts.HATCHED);
+        final int lines = font.split(FormattedText.of(hatched), width).size();
+        // In a window too short for it, it is the one thing left out: the picture's hatching shows it.
+        if (at + 56 + lines * 11 <= y + buttonsY(contentH)) {
+            TabbedWindowLook.paragraph(g, font, hatched, px, at + 56, width, 11, skin.dim());
+        }
     }
 
     /* The ore bodies, the chosen one's buttons under them. */
     private void ores(final GuiGraphics g, final Font font, final int x, final int y, final SurveyView s) {
-        final Colours c = PALETTE.get();
+        final Tones c = Tones.of(skin);
         TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.ORE_BODIES), x + LEFT, y + TITLE_Y,
                 skin.text());
         final TextKey[] heads = {SeismicViewerTexts.ORE, SeismicViewerTexts.CENTRE, SeismicViewerTexts.DEPTH_COLUMN,
             SeismicViewerTexts.SPANS, SeismicViewerTexts.BLOCKS, SeismicViewerTexts.SURE};
-        header(g, font, x, y, ORES_HEADER, ORES_COLUMNS, heads);
+        final int[] col = columns(ORES_COLUMNS, contentW);
+        final int edge = right(contentW);
+        header(g, font, x, y, ORES_HEADER, col, heads);
         final List<SurveyView.Body> bodies = byHeight(s);
-        scroll = Math.max(0, Math.min(scroll, bodies.size() - ORES_ROWS));
-        final int shown = Math.min(ORES_ROWS, bodies.size() - scroll);
+        final int fits = oresRows(contentH);
+        scroll = Math.max(0, Math.min(scroll, bodies.size() - fits));
+        final int shown = Math.min(fits, bodies.size() - scroll);
+        SeismicListBar.draw(g, x + edge, y + row(ORES_ROW0, ROW_PITCH, 0) - 2,
+                row(ORES_ROW0, ROW_PITCH, fits) - row(ORES_ROW0, ROW_PITCH, 0), bodies.size(), fits, scroll, c.track(),
+                c.accent());
         for (int i = 0; i < shown; i++) {
             final int index = scroll + i;
             final SurveyView.Body b = bodies.get(index);
             final int rowY = y + row(ORES_ROW0, ROW_PITCH, i);
             if (index == chosenBody) {
-                g.fill(x + LEFT, rowY - 2, x + RIGHT, rowY + len(17), c.selected());
+                g.fill(x + LEFT, rowY - 2, x + edge, rowY + len(17), c.chosen());
             }
-            hits.add(new Hit(x + LEFT, rowY - 2, RIGHT - LEFT, len(20), () -> chosenBody = index));
+            hits.add(new Hit(x + LEFT, rowY - 2, edge - LEFT, len(20), () -> chosenBody = index));
             final String kind = s.kindId(b.kind());
-            g.fill(x + ORES_COLUMNS[0], rowY + 1, x + ORES_COLUMNS[0] + SWATCH, rowY + 1 + SWATCH,
-                    SeismicOres.colour(kind));
-            Draw.text(g, font, SeismicOres.name(kind), x + ORES_NAME_X, rowY, skin.text());
-            Draw.text(g, font, grouped(b.x()) + ", " + b.y() + ", " + b.z(), x + ORES_COLUMNS[1], rowY, skin.text());
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.DEPTH_RANGE.with(b.lowY(), b.highY())),
-                    x + ORES_COLUMNS[2], rowY, skin.text());
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.SPAN.with(b.spanX(), b.spanZ())),
-                    x + ORES_COLUMNS[3], rowY, skin.text());
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.ABOUT.with(b.blocks())), x + ORES_COLUMNS[4], rowY,
-                    skin.text());
-            final int bx = x + ORES_COLUMNS[5];
+            g.fill(x + col[0], rowY + 1, x + col[0] + SWATCH, rowY + 1 + SWATCH, SeismicOres.colour(kind));
+            cell(g, font, SeismicOres.name(kind), x + col[0] + ORES_NAME_DX, rowY, x + col[1]);
+            // Each number as the game's own coordinates write it, for one to be typed or compared with them.
+            cell(g, font, b.x() + ", " + b.y() + ", " + b.z(), x + col[1], rowY, x + col[2]);
+            cell(g, font, GameText.resolve(SeismicViewerTexts.DEPTH_RANGE.with(b.lowY(), b.highY())), x + col[2], rowY,
+                    x + col[3]);
+            cell(g, font, GameText.resolve(SeismicViewerTexts.SPAN.with(b.spanX(), b.spanZ())), x + col[3], rowY,
+                    x + col[4]);
+            cell(g, font, GameText.resolve(SeismicViewerTexts.ABOUT.with(b.blocks())), x + col[4], rowY, x + col[5]);
+            final int bx = x + col[5];
             g.fill(bx, rowY + 1, bx + ORES_SURE_W, rowY + 1 + BAR_H, c.track());
             g.renderOutline(bx, rowY + 1, ORES_SURE_W, BAR_H, c.line());
-            g.fill(bx + 1, rowY + 2, bx + 1 + (ORES_SURE_W - 2) * b.sure() / 1000, rowY + BAR_H, c.green());
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.PERCENT.with(b.sure() / 10)), x + ORES_PERCENT_X,
-                    rowY, skin.dim());
+            g.fill(bx + 1, rowY + 2, bx + 1 + (ORES_SURE_W - 2) * b.sure() / 1000, rowY + BAR_H, c.good());
+            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.PERCENT.with(b.sure() / 10)), x + col[6], rowY,
+                    skin.dim());
         }
         final int end = row(ORES_ROW0, ROW_PITCH, Math.max(shown, 1));
-        Draw.text(g, font, GameText.resolve(SeismicViewerTexts.ESTIMATE), x + LEFT, y + end + len(12), skin.dim());
+        cut.draw(g, font, GameText.resolve(SeismicViewerTexts.ESTIMATE), x + LEFT, y + end + len(12), edge - LEFT,
+                skin.dim());
         final SurveyView.Body chosen = chosenBody < bodies.size() ? bodies.get(chosenBody) : null;
         final TextKey[] labels = {SeismicViewerTexts.SHOW_IN_VOLUME, SeismicViewerTexts.MARK_ON_MAP,
             SeismicViewerTexts.COPY};
@@ -600,14 +740,20 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
             }
         });
         for (int i = 0; i < labels.length; i++) {
-            button(g, font, x + LEFT + i * ORE_BUTTON_STEP, y + end + len(40), ORE_BUTTON_W,
+            button(g, font, x + LEFT + i * ORE_BUTTON_STEP, y + end + ORE_BUTTON_DY, ORE_BUTTON_W,
                     GameText.resolve(labels[i]), false, chosen != null, actions.get(i));
         }
     }
 
+    /* A table's cell, held to the room before the next column. */
+    private void cell(final GuiGraphics g, final Font font, final String words, final int cx, final int cy,
+                      final int next) {
+        cut.draw(g, font, words, cx, cy, next - cx - 4, skin.text());
+    }
+
     /* The survey's facts, and the views saved of it. */
     private void facts(final GuiGraphics g, final Font font, final int x, final int y, final SurveyView s) {
-        final Colours c = PALETTE.get();
+        final Tones c = Tones.of(skin);
         TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.THE_SURVEY), x + LEFT, y + TITLE_Y,
                 skin.text());
         final int x1 = s.x0() + s.side() - 1;
@@ -630,49 +776,67 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
             {GameText.resolve(SeismicViewerTexts.FACT_GRID), GameText.resolve(SeismicViewerTexts.GRID.with(
                 Math.max(1, s.nodes())))},
             {GameText.resolve(SeismicViewerTexts.FACT_IMAGED), imaged}};
+        final int edge = right(contentW);
         for (int i = 0; i < facts.length; i++) {
-            final int rowY = y + row(FACTS_ROW0, FACT_PITCH, i);
+            final int rowY = y + row(FACTS_ROW0, factPitch(contentH), i);
             Draw.text(g, font, facts[i][0], x + LEFT, rowY, skin.dim());
-            Draw.text(g, font, Texts.clip(font, facts[i][1], RIGHT - FACT_VALUE_X), x + FACT_VALUE_X, rowY,
-                    skin.text());
+            cut.draw(g, font, facts[i][1], x + FACT_VALUE_X, rowY, edge - FACT_VALUE_X, skin.text());
         }
-        g.fill(x + LEFT, y + SURVEY_LINE, x + RIGHT, y + SURVEY_LINE + 1, c.line());
+        g.fill(x + LEFT, y + surveyLine(contentH), x + edge, y + surveyLine(contentH) + 1, c.line());
         TabbedWindowLook.heading(g, font, GameText.resolve(SeismicViewerTexts.SAVED_VIEWS), x + LEFT,
-                y + VIEWS_TITLE_Y, skin.text());
-        header(g, font, x, y, VIEWS_HEADER, VIEWS_COLUMNS, new TextKey[] {SeismicViewerTexts.VIEW_FILE_COLUMN,
-            SeismicViewerTexts.WHAT_IT_SHOWS, SeismicViewerTexts.SAVED});
+                y + viewsTitleY(contentH), skin.text());
+        final int[] col = columns(VIEWS_COLUMNS, contentW);
+        band(g, font, x, y + viewsHeaderY(contentH), col, new TextKey[] {SeismicViewerTexts.VIEW_FILE_COLUMN,
+            SeismicViewerTexts.WHAT_IT_SHOWS, SeismicViewerTexts.SAVED}, LEFT, edge);
         if (views.isEmpty()) {
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.NO_VIEWS), x + VIEWS_COLUMNS[0],
-                    y + row(VIEWS_ROW0, FACT_PITCH, 0), skin.dim());
+            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.NO_VIEWS), x + col[0], y + viewRow(contentH, 0),
+                    skin.dim());
         }
-        final int shown = Math.min(VIEWS_ROWS, views.size());
+        final int fits = viewRows(contentH);
+        scroll = Math.max(0, Math.min(scroll, views.size() - fits));
+        final int shown = Math.min(fits, views.size() - scroll);
+        SeismicListBar.draw(g, x + edge, y + viewRow(contentH, 0), viewRow(contentH, fits) - viewRow(contentH, 0) - 3,
+                views.size(), fits, scroll, c.track(), c.accent());
         for (int i = 0; i < shown; i++) {
-            final String[] view = views.get(views.size() - 1 - i);
-            final int rowY = y + row(VIEWS_ROW0, FACT_PITCH, i);
-            Draw.text(g, font, Texts.clip(font, baseName(view[0]), VIEWS_COLUMNS[1] - VIEWS_COLUMNS[0] - 4),
-                    x + VIEWS_COLUMNS[0], rowY, skin.text());
-            Draw.text(g, font, Texts.clip(font, view[1], VIEWS_COLUMNS[2] - VIEWS_COLUMNS[1] - 4),
-                    x + VIEWS_COLUMNS[1], rowY, skin.text());
-            Draw.text(g, font, GameText.resolve(SeismicViewerTexts.DAY.with(view[2])), x + VIEWS_COLUMNS[2], rowY,
-                    skin.text());
-            hits.add(new Hit(x + LEFT, rowY - 2, RIGHT - LEFT, len(20), () -> openFile(view[0])));
+            final String[] view = views.get(views.size() - 1 - scroll - i);
+            final int rowY = y + viewRow(contentH, i);
+            cell(g, font, baseName(view[0]), x + col[0], rowY, x + col[1]);
+            cell(g, font, view[1], x + col[1], rowY, x + col[2]);
+            cell(g, font, GameText.resolve(SeismicViewerTexts.DAY.with(view[2])), x + col[2], rowY,
+                    x + edge - SeismicListBar.ROOM);
+            hits.add(new Hit(x + LEFT, rowY - 2, edge - LEFT, len(16), () -> openFile(view[0])));
         }
-        final int notes = y + row(VIEWS_ROW0, FACT_PITCH, Math.max(shown, 1)) + len(10);
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(SeismicViewerTexts.VIEW_NOTE), RIGHT - LEFT), x + LEFT,
-                notes, skin.dim());
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(SeismicViewerTexts.VIEW_NOTE_2), RIGHT - LEFT),
-                x + LEFT, notes + len(18), skin.dim());
+        if (viewNotes(contentH)) {
+            final int notes = y + viewRow(contentH, Math.max(shown, 1)) + len(10);
+            cut.draw(g, font, GameText.resolve(SeismicViewerTexts.VIEW_NOTE), x + LEFT, notes, edge - LEFT,
+                    skin.dim());
+            cut.draw(g, font, GameText.resolve(SeismicViewerTexts.VIEW_NOTE_2), x + LEFT, notes + NOTE_PITCH,
+                    edge - LEFT, skin.dim());
+        }
     }
 
-    /* The dialog that opens a station: each station by its name, its address and its last survey. */
-    private void openDialog(final GuiGraphics g, final Font font, final int x, final int y) {
-        final Colours c = PALETTE.get();
-        final int dx = x + OPEN_X;
-        final int dy = y + OPEN_Y;
-        g.fill(dx, dy, dx + OPEN_W, dy + OPEN_H, c.white());
-        g.renderOutline(dx, dy, OPEN_W, OPEN_H, c.frame());
-        g.fill(dx + 1, dy + 1, dx + OPEN_W - 1, dy + OPEN_TITLE_H, c.dialogTitle());
-        Draw.text(g, font, GameText.resolve(SeismicViewerTexts.OPEN_TITLE), dx + len(18), dy + len(8), skin.text());
+    /* The window with no station open: what to do, and the button that does it. */
+    private void nothingOpen(final GuiGraphics g, final Font font, final int x, final int y) {
+        final String words = GameText.resolve(station.isEmpty() ? SeismicViewerTexts.PICK.text()
+                : SeismicViewerTexts.ASKING.with(station));
+        final int middle = x + (LEFT + right(contentW)) / 2;
+        final int at = y + (VIEW_Y + buttonsY(contentH)) / 2;
+        Draw.text(g, font, words, middle - font.width(words) / 2, at - 12, skin.dim());
+        button(g, font, middle - BUTTON_W / 2, at + 4, BUTTON_W, GameText.resolve(SeismicViewerTexts.OPEN_STATION),
+                true, true, this::openStations);
+    }
+
+    /*
+     * The dialog that opens a station, a window of the viewer's own: each station by its name, its address and its last
+     * survey. The layout places it on the viewer's page with its title over it, so what is in it is placed from there.
+     */
+    private void openDialog(final GuiGraphics g, final UiContext ctx, final int left, final int top, final int width,
+                            final int height) {
+        final Tones c = Tones.of(skin);
+        final Font font = ctx.font();
+        final int x = left - OPEN_X;
+        final int y = top - OPEN_TITLE_H - OPEN_Y;
+        final int dx = left;
         header(g, font, x, y, OPEN_HEADER, OPEN_COLUMNS, new TextKey[] {SeismicViewerTexts.STATION,
             SeismicViewerTexts.ADDRESS, SeismicViewerTexts.SURVEY_COLUMN}, OPEN_X + len(18),
                 OPEN_X + OPEN_W - len(18));
@@ -681,49 +845,64 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
             Draw.text(g, font, GameText.resolve(SeismicViewerTexts.NO_STATIONS), x + OPEN_COLUMNS[0],
                     y + row(OPEN_ROW0, ROW_PITCH, 0), skin.dim());
         }
-        for (int i = 0; i < Math.min(OPEN_ROWS, rows.size()); i++) {
-            final String[] r = rows.get(i);
+        final int fits = openRows(contentH);
+        stationScroll = Math.max(0, Math.min(stationScroll, rows.size() - fits));
+        final int listTop = y + row(OPEN_ROW0, ROW_PITCH, 0) - 3;
+        SeismicListBar.draw(g, dx + OPEN_W - len(18), listTop, y + row(OPEN_ROW0, ROW_PITCH, fits) - 3 - listTop,
+                rows.size(), fits, stationScroll, c.track(), c.accent());
+        for (int i = 0; i < Math.min(fits, rows.size() - stationScroll); i++) {
+            final int index = stationScroll + i;
+            final String[] r = rows.get(index);
             final int rowY = y + row(OPEN_ROW0, ROW_PITCH, i);
-            final int index = i;
-            if (i == pickedStation) {
-                g.fill(dx + len(18), rowY - 3, dx + OPEN_W - len(18), rowY + len(17), c.selected());
+            if (index == pickedStation) {
+                g.fill(dx + len(18), rowY - 3, dx + OPEN_W - len(18), rowY + len(17), c.chosen());
             }
-            hits.add(new Hit(dx + len(18), rowY - 3, OPEN_W - len(36), len(22), () -> pickedStation = index));
-            Draw.text(g, font, Texts.clip(font, r[0], OPEN_COLUMNS[1] - OPEN_COLUMNS[0] - 6), x + OPEN_COLUMNS[0],
-                    rowY, skin.text());
-            Draw.text(g, font, Texts.clip(font, ClusterRows.word(r, 1), OPEN_COLUMNS[2] - OPEN_COLUMNS[1] - 6),
-                    x + OPEN_COLUMNS[1], rowY, skin.dim());
-            final Text summary = summary(r);
-            Draw.text(g, font, Texts.clip(font, GameText.resolve(summary), OPEN_X + OPEN_W - OPEN_COLUMNS[2] - 8),
-                    x + OPEN_COLUMNS[2], rowY, summaryColour(r));
+            hits.add(new Hit(dx + len(18), rowY - 3, OPEN_W - len(36), len(22), () -> {
+                pickedStation = index;
+                openNote = Text.EMPTY;
+            }));
+            cell(g, font, r[0], x + OPEN_COLUMNS[0], rowY, x + OPEN_COLUMNS[1]);
+            cut.draw(g, font, ClusterRows.word(r, 1), x + OPEN_COLUMNS[1], rowY, OPEN_COLUMNS[2] - OPEN_COLUMNS[1] - 6,
+                    skin.dim());
+            cut.draw(g, font, GameText.resolve(summary(r)), x + OPEN_COLUMNS[2], rowY,
+                    OPEN_X + OPEN_W - OPEN_COLUMNS[2] - len(18) - SeismicListBar.ROOM, summaryColour(r));
         }
-        Draw.text(g, font, GameText.resolve(SeismicViewerTexts.OPEN_NOTE), x + OPEN_COLUMNS[0], y + OPEN_NOTE_Y,
-                skin.dim());
-        final String[] picked = pickedStation < rows.size() ? rows.get(pickedStation) : null;
-        final boolean openable = picked != null && ClusterRows.number(picked, 2) > 0;
-        button(g, font, x + OPEN_OK_X, y + OPEN_BUTTON_Y, OPEN_BUTTON_W, GameText.resolve(SeismicViewerTexts.OPEN),
-                true, openable, () -> open(picked[0], ClusterRows.number(picked, 2),
-                        ClusterRows.yes(picked, 6) ? ClusterRows.word(picked, 7) : "", Integer.MIN_VALUE,
-                        Integer.MIN_VALUE));
-        button(g, font, x + OPEN_CANCEL_X, y + OPEN_BUTTON_Y, OPEN_BUTTON_W,
-                GameText.resolve(SeismicViewerTexts.CANCEL), false, survey != null, () -> opening = false);
+        // How the stations are named or, once Open was pressed on one with nothing to open, why it did not.
+        final boolean refused = !openNote.isEmpty();
+        cut.draw(g, font, GameText.resolve(refused ? openNote : SeismicViewerTexts.OPEN_NOTE.text()),
+                x + OPEN_COLUMNS[0], y + openNoteY(contentH), OPEN_X + OPEN_W - len(18) - OPEN_COLUMNS[0],
+                refused ? c.warn() : skin.dim());
+        final int by = y + openButtonsY(contentH);
+        button(g, font, x + OPEN_OK_X, by, OPEN_BUTTON_W, GameText.resolve(SeismicViewerTexts.OPEN), true,
+                !rows.isEmpty(), this::openPicked);
+        button(g, font, x + OPEN_CANCEL_X, by, OPEN_BUTTON_W, GameText.resolve(SeismicViewerTexts.CANCEL), false,
+                true, () -> opening = false);
     }
 
-    /* Save view..., Open view..., and Export map... along the bottom. */
+    /* Save view..., Open view..., Export map... and Open station... along the bottom. */
     private void bottomButtons(final GuiGraphics g, final Font font, final int x, final int y) {
-        button(g, font, x + buttonX(0), y + BUTTONS_Y, BUTTON_W, GameText.resolve(SeismicViewerTexts.SAVE_VIEW), false,
-                true, this::saveView);
-        button(g, font, x + buttonX(1), y + BUTTONS_Y, BUTTON_W, GameText.resolve(SeismicViewerTexts.OPEN_VIEW), false,
-                true, () -> files.openFile(SeismicViewerTexts.TITLE.text(), "", List.of(FileDialog.Filter.of(
+        final int by = y + buttonsY(contentH);
+        button(g, font, x + buttonX(0), by, BUTTON_W, GameText.resolve(SeismicViewerTexts.SAVE_VIEW), false, true,
+                this::saveView);
+        button(g, font, x + buttonX(1), by, BUTTON_W, GameText.resolve(SeismicViewerTexts.OPEN_VIEW), false,
+                true, () -> files.openFile(SeismicViewerTexts.TITLE.text(), homeFolder(), List.of(FileDialog.Filter.of(
                         SeismicViewerTexts.VIEWS, SeismicViewFile.EXTENSION), FileDialog.Filter.ALL), this::openFile));
-        button(g, font, x + buttonX(2), y + BUTTONS_Y, BUTTON_W, GameText.resolve(SeismicViewerTexts.EXPORT_MAP), true,
+        button(g, font, x + buttonX(2), by, BUTTON_W, GameText.resolve(SeismicViewerTexts.EXPORT_MAP), true,
                 survey != null, () -> ask(SeismicAnswers.MAP, String.join(CELL, Integer.toString(surveyId),
                         Integer.toString(depth - BAND), Integer.toString(depth + BAND), network)));
+        button(g, font, x + buttonX(3), by, BUTTON_W, GameText.resolve(SeismicViewerTexts.OPEN_STATION), false, true,
+                this::openStations);
+    }
+
+    /* The folder this system keeps the user's own files in, where a view is saved and looked for first. */
+    private String homeFolder() {
+        return DrivePaths.parentOf(FilesApp.desktopDirAt(host, !ActiveDesktop.platform().unixLike()));
     }
 
     private void saveView() {
         final String name = station.replace(' ', '_') + "_" + surveyId + "." + SeismicViewFile.EXTENSION;
-        files.saveAs(SeismicViewerTexts.TITLE.text(), "", name, List.of(FileDialog.Filter.of(SeismicViewerTexts.VIEWS,
+        files.saveAs(SeismicViewerTexts.TITLE.text(), homeFolder(), name, List.of(FileDialog.Filter.of(
+                SeismicViewerTexts.VIEWS,
                 SeismicViewFile.EXTENSION)), target -> {
                     if (target == null || target.isEmpty()) {
                         return;
@@ -826,26 +1005,30 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
     /* A table's header band from screen y {@code screenY}, its labels dim at their columns. */
     private void header(final GuiGraphics g, final Font font, final int x, final int y, final int screenY,
                         final int[] columns, final TextKey[] labels) {
-        header(g, font, x, y, screenY, columns, labels, LEFT, RIGHT);
+        header(g, font, x, y, screenY, columns, labels, LEFT, right(contentW));
     }
 
     private void header(final GuiGraphics g, final Font font, final int x, final int y, final int screenY,
                         final int[] columns, final TextKey[] labels, final int from, final int to) {
-        final int top = y + SeismicViewerLayout.y(screenY);
-        g.fill(x + from, top, x + to, top + HEADER_H, PALETTE.get().header());
+        band(g, font, x, y + SeismicViewerLayout.y(screenY), columns, labels, from, to);
+    }
+
+    /* The header band with its top at {@code top}, each label held to the room before the next column. */
+    private void band(final GuiGraphics g, final Font font, final int x, final int top, final int[] columns,
+                      final TextKey[] labels, final int from, final int to) {
+        g.fill(x + from, top, x + to, top + HEADER_H, Tones.of(skin).band());
         for (int i = 0; i < columns.length && i < labels.length; i++) {
-            Draw.text(g, font, GameText.resolve(labels[i]), x + columns[i], top + HEADER_TEXT, skin.dim());
+            final int end = i + 1 < columns.length && i + 1 < labels.length ? columns[i + 1] : to;
+            cut.draw(g, font, GameText.resolve(labels[i]), x + columns[i], top + HEADER_TEXT, end - columns[i] - 4,
+                    skin.dim());
         }
     }
 
     /* A button in the window's look; one that cannot be pressed now is dim and takes no press. */
     private void button(final GuiGraphics g, final Font font, final int bx, final int by, final int w,
                         final String label, final boolean primary, final boolean enabled, final Runnable action) {
-        final Colours c = PALETTE.get();
-        g.fill(bx, by, bx + w, by + BUTTON_H, primary && enabled ? c.blue() : c.white());
-        g.renderOutline(bx, by, w, BUTTON_H, primary && enabled ? c.blue() : c.line());
-        Draw.text(g, font, label, bx + (w - font.width(label)) / 2, by + BUTTON_TEXT,
-                !enabled ? skin.dim() : primary ? c.white() : skin.text());
+        final boolean over = lastMouseX >= bx && lastMouseX < bx + w && lastMouseY >= by && lastMouseY < by + BUTTON_H;
+        skin.button(g, font, bx, by, w, BUTTON_H, label, over, false, primary, enabled);
         if (enabled) {
             hits.add(new Hit(bx, by, w, BUTTON_H, action));
         }
@@ -871,11 +1054,11 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
     }
 
     private int summaryColour(final String[] r) {
-        final Colours c = PALETTE.get();
+        final Tones c = Tones.of(skin);
         if (ClusterRows.number(r, 2) == 0 || ClusterRows.yes(r, 6)) {
             return skin.dim();
         }
-        return ClusterRows.number(r, 5) < 1000 ? c.amber() : c.green();
+        return ClusterRows.number(r, 5) < 1000 ? c.warn() : c.good();
     }
 
     /* The bodies, highest first, as the table lists them. */
@@ -922,10 +1105,5 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
 
     /* A place a press lands on. */
     private record Hit(int x, int y, int w, int h, Runnable action) {
-    }
-
-    /* The window's colours: lines, header bands, the chosen row, buttons, bars and the open dialog. */
-    private record Colours(int line, int header, int selected, int blue, int green, int amber, int track, int white,
-                           int empty, int dialogTitle, int frame) {
     }
 }

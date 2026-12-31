@@ -10,6 +10,7 @@ package dev.jstech.tests.testkit.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.CoolingItems;
 import dev.jstech.computers.ExaBoards;
+import dev.jstech.computers.ExaGraphics;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.DatasetFile;
@@ -20,7 +21,6 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
-import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.neural.ModelIcons;
 import dev.jstech.computers.neural.NeuralMachines;
@@ -215,7 +215,7 @@ public final class AiFixtures {
                     new ItemStack(CoolingItems.ADVANCED_CASE_FAN.get()));
         }
         hardware.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START,
-                new ItemStack(EraParts.cardFor(board, GpuSpec.class)));
+                new ItemStack(ExaGraphics.GPU_VERTEX_RTX_6080.get()));
         // The board's last slot is a full-length one (its second is x1, which takes no x16 card).
         hardware.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + EXA_CARD_SLOT, card);
         hardware.setStackInSlot(PersonalComputerBlockEntity.DISK_SLOTS_START,

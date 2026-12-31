@@ -69,6 +69,18 @@ final class ProgramWindows {
         this.open.remove(window);
     }
 
+    /**
+     * A program says the picture in that widget is whole: the windows showing it can be shown as they stand, whatever
+     * else of the program is in the middle of its work.
+     */
+    void presented(final Values.Obj picture) {
+        for (final Values.Obj window : this.open) {
+            if (UiWidgets.shows(window, picture)) {
+                window.set(UiWidgets.WHOLE, window.get(UiWidgets.REVISION));
+            }
+        }
+    }
+
     /** The windows open, in the order they were opened. */
     List<Values.Obj> all() {
         return new ArrayList<>(this.open);

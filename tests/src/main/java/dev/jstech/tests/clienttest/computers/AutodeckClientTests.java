@@ -277,7 +277,7 @@ public final class AutodeckClientTests {
     }
 
     /* An Exa Personal Computer built from the parts its board takes, switched off, with no system yet. */
-    private static PersonalComputerBlockEntity exaComputer(final TestWorldBuilder world) {
+    static PersonalComputerBlockEntity exaComputer(final TestWorldBuilder world) {
         world.setBlock(COMPUTER, ComputingModule.EXA_PERSONAL_COMPUTER.get());
         final PersonalComputerBlockEntity computer = world.blockEntity(COMPUTER, PersonalComputerBlockEntity.class);
         final ItemStackHandler hardware = computer.getHardware();

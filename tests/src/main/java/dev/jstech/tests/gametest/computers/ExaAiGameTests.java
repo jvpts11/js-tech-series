@@ -23,6 +23,7 @@ import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.lithography.LithographyModelsPayload;
+import dev.jstech.computers.operation.payload.neural.MachineRow;
 import dev.jstech.computers.operation.payload.neural.NeuralStatePayload;
 import dev.jstech.computers.operation.payload.neural.NeuralStates;
 import dev.jstech.computers.os.IOsHost;
@@ -165,8 +166,8 @@ public final class ExaAiGameTests {
                     helper.assertTrue(infer[0].made() == ASKED, "the card made the four asked");
                     final NeuralStatePayload.PcRow pc = NeuralStates.build(helper.getLevel(), net.mainframe(),
                             net.mainframe().networkUuid(), exa, Text.EMPTY).pc();
-                    helper.assertTrue(pc.hx1().equals("on-card") && pc.running().stream()
-                                    .anyMatch(run -> run.on() == NeuralStatePayload.RunRow.ON_HX1),
+                    helper.assertTrue(pc.hx1().equals("on-card") && pc.machine().held().stream()
+                                    .anyMatch(row -> row.kind() == MachineRow.HeldRow.CAST),
                             "This PC lists the card running its model; got " + pc);
                 })
                 .thenSucceed();

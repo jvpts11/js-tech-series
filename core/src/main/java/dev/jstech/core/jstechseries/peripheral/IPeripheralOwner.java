@@ -10,6 +10,7 @@ package dev.jstech.core.jstechseries.peripheral;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.Set;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -59,6 +60,16 @@ public interface IPeripheralOwner {
 
     /** How many of its ports of {@code kind} linked endpoints take. */
     int portsInUse(PortKind kind);
+
+    /**
+     * Whether an endpoint not linked yet may take one of its own ports of {@code kind}: while one is free, unless the
+     * owner takes no new one there, as a cabinet that is seen on a console of its own takes no monitor. Those linked
+     * already keep their ports all the same.
+     */
+    @ApiStatus.Experimental
+    default boolean takesMore(final PortKind kind) {
+        return portsInUse(kind) < ports(kind);
+    }
 
     /**
      * Whether the endpoint at {@code endpointPos} is linked and still has a port: false once the owner lost ports

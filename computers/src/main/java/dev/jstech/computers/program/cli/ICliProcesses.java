@@ -9,9 +9,11 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.machine.DebugSession;
 import dev.jstech.computers.os.proc.LiveProcess;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What a command reaches of the Σ# programs a computer runs: which are running, starting one from a file and stopping
@@ -63,6 +65,15 @@ public interface ICliProcesses {
     }
 
     /**
+     * The last lines the program of that number printed, oldest first, whether or not anybody was at the terminal to
+     * see them; null when no program runs here under it.
+     */
+    @Nullable
+    default List<Text> sigmaLog(final int id) {
+        return null;
+    }
+
+    /**
      * What the system runs of its own, as a Unix process list shows it before the programs: its first process and the
      * services it is running, with their numbers. Nothing for a system that lists only the programs.
      */
@@ -95,6 +106,9 @@ public interface ICliProcesses {
     @TextHolder
     final class ProcessWords {
 
+        /** What asking after a number no program runs under is answered with. */
+        public static final TextKey NOTHING_RUNNING_AS =
+                TextKey.of("jsc.service.programs.nothing_running_as", "nothing is running as %s");
         static final TextKey NOT_INSTALLED = TextKey.of("jsc.cli.processes.not_installed", "not installed");
         /** renice's own words for a number no process runs under. */
         public static final TextKey NO_SUCH_PROCESS = TextKey.of("jsc.cli.processes.no_such_process",

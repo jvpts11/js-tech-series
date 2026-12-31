@@ -7,10 +7,8 @@
  */
 package dev.jstech.computers.client.os;
 
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARDS;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_BAR_W;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_BAR_X;
-import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_COLUMNS;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_H;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_HEAT_Y;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_HOT_Y;
@@ -19,8 +17,11 @@ import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_PAD;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_TOP;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_W;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.LEFT;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.TITLE_SCALE;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.TITLE_Y;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.card;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.cardColumns;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.cardRows;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.len;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.right;
 
@@ -91,12 +92,14 @@ final class ClusterMonitoringTab implements IClusterTab {
             return;
         }
         kit.title(kit.clip(GameText.resolve(ClusterSectionTexts.MONITORING_OF.with(ClusterKit.list(names,
-                ClusterSectionTexts.AND))), right(width) - LEFT), LEFT, TITLE_Y);
-        final int rows = (cards.size() + CARD_COLUMNS - 1) / CARD_COLUMNS;
-        scroll = Math.max(0, Math.min(scroll, rows - CARDS / CARD_COLUMNS));
-        final int first = scroll * CARD_COLUMNS;
-        for (int i = first; i < Math.min(cards.size(), first + CARDS); i++) {
-            drawCard(kit, cards.get(i), card(i - first));
+                ClusterSectionTexts.AND))), Math.round((right(width) - LEFT) / TITLE_SCALE)), LEFT, TITLE_Y);
+        final int across = cardColumns(width);
+        final int down = cardRows(height);
+        final int rows = (cards.size() + across - 1) / across;
+        scroll = Math.max(0, Math.min(scroll, rows - down));
+        final int first = scroll * across;
+        for (int i = first; i < Math.min(cards.size(), first + across * down); i++) {
+            drawCard(kit, cards.get(i), card(i - first, across));
         }
     }
 
@@ -122,8 +125,7 @@ final class ClusterMonitoringTab implements IClusterTab {
         final boolean hot = ClusterRows.yes(m, 8);
         kit.fill(at[0], at[1], CARD_W, CARD_H, hot ? c.hot() : c.side());
         kit.outline(at[0], at[1], CARD_W, CARD_H, hot ? c.red() : c.line());
-        kit.text(kit.clip(ClusterRows.word(m, 1), CARD_W - 2 * CARD_PAD), at[0] + CARD_PAD, at[1] + CARD_NAME_Y,
-                c.ink());
+        kit.words(ClusterRows.word(m, 1), at[0] + CARD_PAD, at[1] + CARD_NAME_Y, CARD_W - 2 * CARD_PAD, c.ink());
         for (int j = 0; j < BARS.length; j++) {
             final int share = ClusterRows.number(m, 2 + j);
             final int y = at[1] + len(28 + j * BAR_PITCH);

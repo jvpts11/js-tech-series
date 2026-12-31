@@ -39,4 +39,13 @@ class PackageInfoTest {
     void matches_aStrangerTermFindsNothing() {
         assertFalse(editor().matches("compiler"));
     }
+
+    @Test
+    void matches_readsWhatThePackageIsAsWellAsItsName() {
+        final ICliComputer.PackageInfo gnome = new ICliComputer.PackageInfo("gnome", "GNOME", false, false,
+                "A desktop for a Linux. desktop environment");
+
+        assertTrue(gnome.matches("desktop"));
+        assertFalse(gnome.matches("browser"));
+    }
 }

@@ -39,6 +39,8 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
     private final IHostAddress monitorPos;
     private final int activeChannel;
     private final List<OpenKvmPayload.Channel> channels;
+    /* The row the arrows stand on, which Enter takes: the machine shown now when the bar opens. */
+    private int picked;
 
     public KvmChannelScreen(final MonitorSessionMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title);
@@ -50,11 +52,26 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
         this.activeChannel = pending == null ? -1 : pending.activeChannel();
         this.channels = pending == null ? List.of() : pending.channels();
         this.imageHeight = this.listHeight();
+        for (int i = 0; i < this.channels.size(); i++) {
+            if (this.channels.get(i).slot() == this.activeChannel) {
+                this.picked = i;
+            }
+        }
     }
 
     /** The bar the rack is showing, said before the session that shows it is opened. */
     public static void expect(final OpenKvmPayload payload) {
         pending = payload;
+    }
+
+    /** Whether the machine the switch shows now is off, which the monitor's power button then switches on. */
+    public boolean shownIsOff() {
+        for (final OpenKvmPayload.Channel channel : channels) {
+            if (channel.slot() == activeChannel) {
+                return !channel.running();
+            }
+        }
+        return false;
     }
 
     /** The rack's own generation, so the switch wears the monitor that rack would really have. */
@@ -109,6 +126,15 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
             select(keyCode - InputConstants.KEY_1);
             return true;
         }
+        // The arrows go along the bar and Enter takes the machine they stand on.
+        if ((keyCode == InputConstants.KEY_UP || keyCode == InputConstants.KEY_DOWN) && !channels.isEmpty()) {
+            picked = Math.floorMod(picked + (keyCode == InputConstants.KEY_DOWN ? 1 : -1), channels.size());
+            return true;
+        }
+        if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
+            select(picked);
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
@@ -133,6 +159,10 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
             final boolean active = channel.slot() == activeChannel;
             JsTechTheme.panel(g, x + KvmChannelLayout.PAD, rowY,
                     KvmChannelLayout.WIDTH - KvmChannelLayout.PAD * 2, KvmChannelLayout.ROW_BOX_H);
+            if (i == picked) {
+                g.renderOutline(x + KvmChannelLayout.PAD, rowY, KvmChannelLayout.WIDTH - KvmChannelLayout.PAD * 2,
+                        KvmChannelLayout.ROW_BOX_H, JsTechTheme.accent());
+            }
             if (hovered || active) {
                 g.fill(x + KvmChannelLayout.PAD, rowY, x + KvmChannelLayout.PAD + KvmChannelLayout.MARK_W,
                         rowY + KvmChannelLayout.ROW_BOX_H, active ? JsTechTheme.accent() : JsTechTheme.dim());

@@ -17,6 +17,7 @@ import dev.jstech.core.text.TextLists;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * What the Unix systems say about the machine's hardware and its ports: on Linux {@code lspci} for what sits on the
@@ -232,8 +233,9 @@ final class DeviceCommands {
         @Override public Text usage() { return Text.literal("-l [-v]"); }
 
         @Override public void run(final CliContext ctx) {
-            final boolean listed = ctx.argCount() == 1 && (ctx.arg(0).equals("-l") || ctx.arg(0).equals("-lv"));
-            if (!listed) {
+            // The two switches in one word or each on its own, in either order.
+            final PosixOptions asked = PosixOptions.of(ctx.args(), "lv", Map.of());
+            if (!asked.has('l') || !asked.names().isEmpty() || !asked.unknown().isEmpty()) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
                 return;
             }
@@ -241,7 +243,7 @@ final class DeviceCommands {
             if (map == null) {
                 return;
             }
-            final boolean verbose = ctx.arg(0).equals("-lv");
+            final boolean verbose = asked.has('v');
             for (final PciEntry entry : pci(map)) {
                 final String[] parts = entry.slot().split("[:.]");
                 ctx.out().line(String.format(Locale.ROOT, "%s@pci0:%d:%d:%d:  class=0x%06x", entry.freebsdName(),

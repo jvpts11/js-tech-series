@@ -15,21 +15,30 @@ Table: The Start menus
 
 | Edition | Start button | What the menu holds |
 | --- | --- | --- |
-| Frames 95 | Start, at the left corner of the taskbar | One vertical list of programs, under a side band that carries the name of the system. |
-| Frames XP | A green pill labelled "start" | Two columns: programs on the left, places on the right. |
+| Frames 95 | Start, at the left corner of the taskbar | A short list whose rows open beside one another, with the name of the system up its side. |
+| Frames XP | A green pill labelled "start" | Two columns: programs on the left, places on the right, and the two ways out at the foot. |
 | Frames 7 | A round glass button at the left end | Two columns in a frame of glass: programs on the white side, places on the glass side. |
 | Frames 10 | Start, beside the search box | A rail, a list of programs and a set of tiles. |
-| Frames 11 and 12 | Centred with the program icons | A floating panel: a search box, a grid of pinned programs and a power button. |
+| Frames 11 | Centred with the program icons | A floating pane: a search box, the pinned programs and the files you opened last. |
+| Frames 12 | Centred, beside the box of Autopilot | A pane with a box for a program or a question, your pinned programs, what Autopilot suggests and your last files. |
 
-## Frames 95 and Frames XP
+## Programs in folders
 
-The menu of Frames 95 is a single vertical list, one row for each program. Below the programs, a row labelled "Shut Down" opens the [power controls](jsc:shutting_down).
+Up to Frames 10, the programs of the Start menu stand in folders, as their setup left them. Accessories holds the small programs of the system, with Communications, Entertainment and System Tools inside it, and Games and Administrative Tools stand beside it. A program you install has a folder of its own name, or that of the house that made it. A program just installed is marked as new until somebody starts it.
 
-Frames XP splits its menu into two columns. The left column lists your programs, as many as fit, and the first two are in bold. All Programs, under them, opens the whole list beside the menu. The right column holds the places: My Computer, Files, Settings and Network. The header shows your own name, and the footer holds "Log Off" and "Turn Off Computer".
+## Frames 95
+
+The menu of Frames 95 is short: Programs, Documents, Settings, Find, Help and Run, and "Shut Down..." under a rule. The first four open beside the menu as you point at them, each folder beside the last. Programs holds every program in its folders, and Documents the files you opened last. "Shut Down..." opens the [power controls](jsc:shutting_down).
+
+## Frames XP
+
+Frames XP splits its menu into two columns, with your picture and your name over them. The white column starts with the browser and the mail. Under a rule come the programs you start the most, which the computer learns by itself. All Programs, at the foot, opens every other one in its folders.
+
+The blue column holds the places of the system: your documents, pictures and music, My Computer, the Control Panel, Printers and Faxes, Search and Run. The footer holds "Log Off" and "Turn Off Computer", and each of them opens a [window with its choices](jsc:shutting_down).
 
 ## Frames 7
 
-The menu of Frames 7 is drawn in glass. Its left column is white and lists your programs, with the first two in bold. A search box at the foot of that column filters the list as you type. All Programs, over it, opens the Control Panel, whose Programs page lists what is installed.
+The menu of Frames 7 is drawn in glass. Its left column is white and lists the programs you start the most, with the first two in bold. A search box at the foot of that column filters the list as you type. All Programs, over it, turns the column into every program in its folders, and Back returns to the first list.
 
 The right column is the glass itself. At its head is the picture of your account, and under it are the places in white: Files, Computer, Network, Control Panel and Device Manager. "Shut down" sits at the foot of the column.
 
@@ -51,15 +60,23 @@ Table: Tile sizes
 | Medium | 2 by 2 cells | Resize: Medium |
 | Wide | 4 by 2 cells | Resize: Wide |
 
-A Frames 10 machine keeps up to 24 tiles. A new machine starts with File Explorer, Calculator, System Monitor, Settings, Editor, Command Prompt, Paint, Minesweeper and Network Manager on its tiles.
+A Frames 10 machine keeps up to 24 tiles. A new machine starts with File Explorer, Calculator, System Monitor, Settings, the media player, Messenger, Remote Desktop Connection, Network, Paint and Network Manager on its tiles. The tile of a program the machine does not have waits unseen, and appears in its place once the program is installed.
 
 Two tiles are live: they change by themselves. The Network Manager tile reads "Connected to a network" or "No network". The System Monitor tile shows the processor in use, marked "CPU" (central processing unit), and the memory in use, marked "Memory". A live tile turns over every 7 seconds, between its picture and its reading.
 
 You arrange the tiles with the mouse. A right click on a tile unpins it or changes its size. A right click on a program in the list pins it, with "Pin to Start". Drag a tile onto another tile to take its place.
 
-## Frames 11 and 12
+## Frames 11
 
-Frames 11 uses a compact floating panel, and Frames 12 keeps it. It has a search box that reads "Type here to search", a grid with every program under the heading "Pinned", and a footer. The account is at the left of the footer, and the power button at the right. The grid is 5 columns wide.
+Frames 11 uses a pane that floats over the middle of the taskbar. At its top is a search box that reads "Type here to search". Under "Pinned" stand up to 18 programs, six in a row, and "All programs", at the right of that heading, turns the pane into the list of every program, from A to Z.
+
+"Recommended" keeps the files you opened last, each with the folder it is in, and a click opens the file. In the footer are your account, at the left, and the power button, at the right. The pane is dark when the system is in its dark mode.
+
+## Frames 12
+
+The Start menu of Frames 12 comes up over the middle of the taskbar. Its box reads "Ask Autopilot, or search". Type in it, and the programs that match come first, with "Ask Autopilot" and your words under them ([](jsc:frames_12)). On a computer with no Autopilot it only searches.
+
+Under the box are your pinned programs, with "All programs" for the rest. Then comes "Autopilot suggests", with one thing you may want to do now: put a screenshot of the desktop in Pictures, or turn the dark mode on as night falls. "Recommended" keeps the files you opened last. A click does what each says.
 
 ## Using the Start menu
 

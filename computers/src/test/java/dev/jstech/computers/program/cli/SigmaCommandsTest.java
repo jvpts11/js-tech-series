@@ -9,11 +9,16 @@ package dev.jstech.computers.program.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.program.tty.ITtyProcess;
+import dev.jstech.computers.program.tty.ITtySink;
+import dev.jstech.computers.sigma.BuildTime;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +48,9 @@ class SigmaCommandsTest {
             }
             """;
 
+    /** More ticks than a build whose sources are still being compiled when its time is up is ever given. */
+    private static final int LATE = 400;
+
     private CliShell shell;
     private Fake computer;
 
@@ -54,29 +62,124 @@ class SigmaCommandsTest {
 
     private String run(final String line) {
         final StringBuilder text = new StringBuilder();
-        for (final CliLine written : this.shell.run(line, this.computer).lines()) {
+        for (final CliLine written : this.printed(line)) {
             text.append(written.text()).append('\n');
         }
         return text.toString();
     }
 
     private boolean errored(final String line) {
-        return this.shell.run(line, this.computer).lines().stream()
-                .anyMatch(written -> written.style() == CliStyle.ERROR);
+        return this.printed(line).stream().anyMatch(written -> written.style() == CliStyle.ERROR);
+    }
+
+    /* All a line prints, with what a build it left running says once that is over. */
+    private List<CliLine> printed(final String line) {
+        final CliShell.Response said = this.shell.run(line, this.computer);
+        final List<CliLine> all = new ArrayList<>(said.lines());
+        if (said.started() instanceof SigmaBuildRun<?> build) {
+            all.addAll(build.doneNow());
+        }
+        return all;
+    }
+
+    /** A build holds the terminal for as long as the computer takes over it, and writes nothing before that is up. */
+    @Test
+    void compile_holdsTheTerminalUntilTheBuildsTimeIsUp() {
+        this.computer.add(SigmaCommands.COMPILER);
+        this.computer.files.put("Monitor.sgs", SCRIPT);
+        final ITtyProcess build = this.shell.run("sgsc Monitor.sgs", this.computer).started();
+        final int ticks = BuildTime.ticks(SCRIPT.length(), this.computer.cpuCapacity(), false);
+        final Screen screen = new Screen();
+        build.begin(0L);
+        for (int now = 0; now < ticks; now++) {
+            build.advance(now, screen);
+        }
+        assertFalse(build.over());
+        assertFalse(this.computer.files.containsKey("Monitor.asm"));
+        assertEquals("[1/1] Monitor.sgs", screen.lines.get(1).text(), screen.lines.toString());
+        assertTrue(screen.lines.get(2).text().matches("\\[#+\\.+] \\d+%"), screen.lines.toString());
+        assertEquals("Ctrl+C stops it.", screen.lines.getLast().text(), screen.lines.toString());
+
+        for (int now = ticks; now < ticks + LATE && !build.over(); now++) {
+            build.advance(now, screen);
+        }
+
+        assertTrue(build.over());
+        assertTrue(this.computer.files.containsKey("Monitor.asm"));
+        assertTrue(screen.lines.stream().anyMatch(line -> line.text().contains("wrote Monitor.asm")),
+                screen.lines.toString());
+    }
+
+    /** Each source has a line of its own, with when it was done, over the bar; what it came to takes the hint's place. */
+    @Test
+    void compile_givesEachSourceALineOverTheBar() {
+        this.computer.add(SigmaCommands.COMPILER);
+        this.computer.files.put("Monitor.sgs", SCRIPT);
+        final String shelf = "namespace Work;\nclass Shelf { }\n";
+        this.computer.files.put("Shelf.sgs", shelf);
+        final ITtyProcess build = this.shell.run("sgsc Monitor.sgs Shelf.sgs", this.computer).started();
+        final int ticks = BuildTime.ticks(SCRIPT.length() + shelf.length(), this.computer.cpuCapacity(), false);
+        final Screen screen = new Screen();
+        build.begin(0L);
+        for (int now = 0; now <= ticks * 9 / 10; now++) {
+            build.advance(now, screen);
+        }
+
+        assertTrue(screen.lines.get(1).text().matches("\\[1/2] Monitor\\.sgs +\\d\\.\\d s"), screen.lines.toString());
+        assertEquals("[2/2] Shelf.sgs", screen.lines.get(2).text(), screen.lines.toString());
+        assertTrue(screen.lines.get(3).text().matches("\\[#{17,19}\\.+] \\d\\d%"), screen.lines.toString());
+        assertEquals("", screen.lines.get(4).text());
+
+        for (int now = ticks; now < ticks + LATE && !build.over(); now++) {
+            build.advance(now, screen);
+        }
+
+        assertTrue(screen.lines.get(3).text().endsWith("100%"), screen.lines.toString());
+        assertTrue(screen.lines.stream().noneMatch(line -> line.text().contains("Ctrl+C")), screen.lines.toString());
+    }
+
+    /** What a build says goes along a pipe or into a file, neither of which has a terminal to hold meanwhile. */
+    @Test
+    void compile_intoAFileEndsWithTheLine() {
+        this.computer.add(SigmaCommands.COMPILER);
+        this.computer.files.put("Monitor.sgs", SCRIPT);
+        final CliShell.Response said = this.shell.run("sgsc Monitor.sgs > build.log", this.computer);
+
+        assertNull(said.started());
+        assertTrue(this.computer.files.containsKey("Monitor.asm"), said.lines().toString());
+        assertTrue(this.computer.files.getOrDefault("build.log", "").contains("wrote Monitor.asm"),
+                this.computer.files.toString());
+    }
+
+    /** Ctrl+C ends a build with everything as it was. */
+    @Test
+    void compile_interruptedWritesNothing() {
+        this.computer.add(SigmaCommands.COMPILER);
+        this.computer.files.put("Monitor.sgs", SCRIPT);
+        final ITtyProcess build = this.shell.run("sgsc Monitor.sgs", this.computer).started();
+        final Screen screen = new Screen();
+        build.begin(0L);
+        build.advance(1L, screen);
+
+        build.interrupt(2L, screen);
+
+        assertTrue(build.over());
+        assertEquals("^C", screen.lines.getLast().text(), screen.lines.toString());
+        assertFalse(this.computer.files.containsKey("Monitor.asm"));
     }
 
     @Test
     void run_hasNoSigmaVerbsUntilThePackagesAreInstalled() {
         this.computer.files.put("Monitor.sgs", SCRIPT);
-        assertTrue(this.run("sgsc Monitor.sgs").contains("command not found"));
-        assertTrue(this.run("sigma ps").contains("command not found"));
+        assertTrue(this.run("sgsc Monitor.sgs").contains("Bad command or file name"));
+        assertTrue(this.run("sigma ps").contains("Bad command or file name"));
     }
 
     /** The smaller language's compiler is its own package, and brings its own verb with it. */
     @Test
     void scc_isNotThereUntilItsOwnPackageIs() {
         this.computer.files.put("Watch.sg", SUBSET);
-        assertTrue(this.run("scc Watch.sg").contains("command not found"));
+        assertTrue(this.run("scc Watch.sg").contains("Bad command or file name"));
         this.computer.add(SigmaCommands.SUBSET_COMPILER);
         assertTrue(this.run("scc Watch.sg").contains("wrote Watch.asm"));
     }
@@ -224,7 +327,7 @@ class SigmaCommandsTest {
 
     @Test
     void sgpack_isNotThereUntilTheRuntimeIs() {
-        assertTrue(this.run("sgpack init").contains("command not found"));
+        assertTrue(this.run("sgpack init").contains("Bad command or file name"));
     }
 
     @Test
@@ -486,6 +589,29 @@ class SigmaCommandsTest {
     }
 
     @Test
+    void sigma_listsAProgramWithNoNameOfItsOwnByItsFile() {
+        this.computer.add(SigmaCommands.RUNTIME);
+        this.computer.running.add(new ICliComputer.SigmaProcess(1, "sigma", "parked", 2048, 65536,
+                "C:\\scores\\Scores.asm"));
+        final String out = this.run("sigma ps");
+        assertTrue(out.contains("Scores.asm"), out);
+        assertFalse(out.contains("C:"), out);
+    }
+
+    @Test
+    void sigma_printsWhatAProgramWroteWhileNobodyWasThere() {
+        this.computer.add(SigmaCommands.RUNTIME);
+        this.computer.printed.put(1000, List.of(Text.literal("postcard from Ember"),
+                Text.literal("postcard from Oslo")));
+        this.computer.printed.put(1001, List.of());
+        final String out = this.run("sigma log 1000");
+        assertTrue(out.contains("postcard from Ember") && out.contains("postcard from Oslo"), out);
+        assertTrue(this.run("sigma log 1001").contains("1001 has printed nothing"));
+        assertTrue(this.run("sigma log 7").contains("nothing is running as 7"));
+        assertTrue(this.run("sigma log").contains("usage: sigma log <id>"));
+    }
+
+    @Test
     void sigma_startsAProgramAndHandsOnTheRoomItWasAskedFor() {
         this.computer.add(SigmaCommands.RUNTIME);
         assertTrue(this.run("sigma run Monitor.asm --heap 16M").contains("started"));
@@ -514,6 +640,27 @@ class SigmaCommandsTest {
         assertTrue(this.run("sigma frobnicate").contains("usage: sigma"));
     }
 
+    /** What a build drew, kept in order. */
+    private static final class Screen implements ITtySink {
+
+        private final List<CliLine> lines = new ArrayList<>();
+
+        @Override
+        public void line(final CliLine line) {
+            this.lines.add(line);
+        }
+
+        @Override
+        public void redraw(final CliLine line) {
+            this.redraw(line, 1);
+        }
+
+        @Override
+        public void redraw(final CliLine line, final int fromLast) {
+            this.lines.set(this.lines.size() - fromLast, line);
+        }
+    }
+
     /**
      * A computer with only the parts the Σ# commands reach: a name to sign a package with, a disk, the programs it has
      * installed, and a note of what it was asked to run.
@@ -524,6 +671,7 @@ class SigmaCommandsTest {
         private final Map<String, String> versions = new LinkedHashMap<>();
         private final List<ProgramInfo> installed = new ArrayList<>();
         private final List<SigmaProcess> running = new ArrayList<>();
+        private final Map<Integer, List<Text>> printed = new LinkedHashMap<>();
         private String started;
         private int startedHeap = -1;
         private int stopped = -1;
@@ -566,6 +714,10 @@ class SigmaCommandsTest {
 
         @Override public List<SigmaProcess> sigmaProcesses() {
             return List.copyOf(this.running);
+        }
+
+        @Override public List<Text> sigmaLog(final int id) {
+            return this.printed.get(id);
         }
 
         @Override public OpResult startSigma(final String path, final int heapMb) {

@@ -41,7 +41,7 @@ Para abrir um editor, digite o nome dele, um espaço e o nome do arquivo. O arqu
 
 ## Se algo der errado
 
-> [!PROBLEM] O prompt diz "comando não encontrado: vim" e "digite 'help' para listar os comandos".
+> [!PROBLEM] O prompt diz "bash: vim: comando não encontrado" e "digite 'help' para listar os comandos".
 > O editor não está instalado neste computador. Instale ele ([](jsc:software_commands)) e digite o nome de novo. No FreeBSD, a mesma coisa aparece como "vim: não encontrado. Tente: apropos <palavra>, ou man intro".
 
 > [!PROBLEM] Você digita ee ou vi, e o prompt diz que não encontrou o comando.

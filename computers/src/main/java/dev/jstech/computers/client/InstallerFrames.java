@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.ServerSetupFrame;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermText;
 import dev.jstech.computers.gui.layout.InstallerLayout;
@@ -17,11 +18,13 @@ import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.ServerEditions;
 import dev.jstech.computers.os.install.InstallerChrome;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.InstallerStyle;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -58,6 +61,8 @@ final class InstallerFrames {
     private static final int BUTTON = 14;
 
     /** The maker's lockup in a page header, at the size that bar has room for. */
+    /* How wide the steps are down the side of Frames XP's Setup. */
+    private static final int SIDE_W = 116;
     private static final int HEADER_MARK_W = 72;
     private static final int HEADER_MARK_H = 18;
 
@@ -270,15 +275,17 @@ final class InstallerFrames {
         final TermFace.Fitted wall = wall();
         final TermFace face = wall.face();
         final float scale = wall.scale();
-        final String title = GameText.resolve(flow.style().title(flow.systemName()));
+        final String title = GameText.resolve(flow.style().title(GameText.resolve(
+                ServerEditions.named(flow.systemId(), flow.systemName()))));
         TermText.draw(face, g, font, title, sx + 8, sy + 8, scale, ink.bright());
         if (flow.style() == InstallerStyle.FRAMES_95 || flow.style() == InstallerStyle.FRAMES_XP) {
             // The Frames text setups underlined their heading, as far as it ran.
             final int under = sy + 8 + Math.round(TITLE_GLYPH_H * scale) + 1;
             g.fill(sx + 8, under, sx + 8 + TermText.width(face, title, scale), under + 1, ink.bright());
         }
-        // A heading longer than the screen goes on in a second line, as Frames XP's list of partitions does.
-        final List<String> heading = wrapTerm(face, scale,
+        // A heading longer than the screen goes on in a second line. Frames XP's pages of partitions write their own.
+        final boolean ownWords = flow.style() == InstallerStyle.FRAMES_XP && flow.page() == InstallerPage.DISK;
+        final List<String> heading = ownWords ? List.of() : wrapTerm(face, scale,
                 GameText.resolve(flow.style().heading(flow.page(), flow.systemName())), sw - 16);
         for (int line = 0; line < Math.min(2, heading.size()); line++) {
             TermText.draw(face, g, font, heading.get(line), sx + 8, sy + 20 + line * TextWall.ROW, scale,
@@ -439,6 +446,14 @@ final class InstallerFrames {
                                    final int ticksDone, final int sx, final int sy, final int sw, final int sh,
                                    final Held held) {
         final SidePanel c = SIDE_PANEL.get();
+        final Paint plain = new Paint(c.groundText(), c.groundBright(), c.groundDim(), c.groundAccent(),
+                c.groundSelect(), c.groundSelectText());
+        // The server on XP's Setup wears its own name over it, and tells what it is for while it copies.
+        if (ServerSetupFrame.draws(flow)) {
+            ServerSetupFrame.paint(g, font, flow, ticksDone, sx, sy);
+            return flow.stage().asks() ? sideDialog(g, font, flow, sx, sy, sw, sh, held)
+                    : new Frame(sx + SIDE_W + 8, sy + 46, sw - SIDE_W - 16, sh - 90, plain, null, null, null, null);
+        }
         g.fill(sx, sy, sx + sw, sy + sh, c.ground());
         g.fill(sx, sy, sx + sw, sy + 22, c.band());
         g.fill(sx, sy + 22, sx + sw, sy + 23, c.headerRule());
@@ -453,7 +468,7 @@ final class InstallerFrames {
         g.fill(sx, sy + sh - 14, sx + sw, sy + sh, c.band());
         g.fill(sx, sy + sh - 15, sx + sw, sy + sh - 14, c.footerRule());
 
-        final int panelW = 116;
+        final int panelW = SIDE_W;
         g.fillGradient(sx, sy + 23, sx + panelW, sy + sh - 15, c.stepsFrom(), c.stepsTo());
         int ty = sy + 30;
         final int running = flow.stepAt(ticksDone);
@@ -461,8 +476,14 @@ final class InstallerFrames {
             final boolean done = i < running;
             final boolean now = i == running;
             g.fill(sx + 8, ty + 2, sx + 13, ty + 7, done ? c.stepDone() : now ? c.stepNow() : c.stepTodo());
-            Draw.text(g, font, clip(font, GameText.resolve(flow.steps().get(i).label()), panelW - 26), sx + 17, ty,
-                    done || now ? c.stepInk() : c.stepTodoInk());
+            // A step whose name is longer than the bar is written smaller rather than cut.
+            final String step = GameText.resolve(flow.steps().get(i).label());
+            final int ink = done || now ? c.stepInk() : c.stepTodoInk();
+            if (font.width(step) > panelW - 22) {
+                Texts.small(g, font, Texts.clip(font, step, Texts.smallFits(panelW - 22)), sx + 17, ty + 1, ink);
+            } else {
+                Draw.text(g, font, step, sx + 17, ty, ink);
+            }
             ty += 11;
         }
         ty += 6;
@@ -483,10 +504,17 @@ final class InstallerFrames {
              * where the maker's name is the picture, on its own rather than beside a smaller mark.
              */
             SplashLogos.draw(g, SplashLogos.FRAMES_XP, cx + cw / 2, sy + 58);
-            final Paint plain = new Paint(c.groundText(), c.groundBright(), c.groundDim(), c.groundAccent(),
-                    c.groundSelect(), c.groundSelectText());
             return new Frame(cx, sy + 104, cw, sh - 122, plain, null, null, null, null);
         }
+        return sideDialog(g, font, flow, sx, sy, sw, sh, held);
+    }
+
+    /** The dialog a question sits in beside the steps, with its two buttons. */
+    private static Frame sideDialog(final GuiGraphics g, final Font font, final InstallerFlow flow, final int sx,
+                                    final int sy, final int sw, final int sh, final Held held) {
+        final SidePanel c = SIDE_PANEL.get();
+        final int cx = sx + SIDE_W + 8;
+        final int cw = sw - SIDE_W - 16;
         final int dy = sy + 40;
         final int dh = sh - 80;
         g.fill(cx, dy, cx + cw, dy + dh, c.dialog());
@@ -961,7 +989,7 @@ final class InstallerFrames {
             case MC_NET -> MC_NET_INK.get();
             case FRAMES_95, FRAMES_XP -> FRAMES_INK.get();
             /* The later editions draw no page in text, so they borrow the newest one's ink for the screens that ask. */
-            case FRAMES_7, FRAMES_10, FRAMES_11 -> FRAMES_11_INK.get();
+            case FRAMES_7, FRAMES_10, FRAMES_11, FRAMES_12 -> FRAMES_11_INK.get();
             case UBUNTU -> UBUNTU_INK.get();
             case DEBIAN -> DEBIAN_INK.get();
             case FEDORA -> FEDORA_INK.get();
@@ -971,11 +999,11 @@ final class InstallerFrames {
             case PK_UX -> PK_UX_INK.get();
             /*
              * bsdinstall paints its own navy ground in dialogBox(), Quince's installers their own desktop, and the
-             * installers that draw their whole page (OpenBSD's, NetBSD's, Mint's, Calamares, ChromoOS Flex's) their
-             * own, and none asks the plain-text ink for it.
+             * installers that draw their whole page (OpenBSD's, NetBSD's, NonStop's, Mint's, Calamares, ChromoOS
+             * Flex's, Droidix's) their own, and none asks the plain-text ink for it.
              */
-            case BSD_INSTALL, QUINCE_SYSTEM, QUINCE_OS_9, QUINCE_OS_X, OPENBSD, MINT, NETBSD, CALAMARES_NIXOS,
-                 CALAMARES_CACHYOS, CHROMO ->
+            case BSD_INSTALL, QUINCE_SYSTEM, QUINCE_OS_9, QUINCE_OS_X, OPENBSD, MINT, NETBSD, NONSTOP,
+                 CALAMARES_NIXOS, CALAMARES_CACHYOS, CHROMO, DROIDIX ->
                     PLAIN_INK.get();
         };
     }

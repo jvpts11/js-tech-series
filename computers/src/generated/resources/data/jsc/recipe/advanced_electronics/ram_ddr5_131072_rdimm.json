@@ -18,15 +18,15 @@
     },
     {
       "count": 1,
-      "item": "jscore:lead_free_solder_wire"
+      "tag": "c:wires/lead_free_solder"
     },
     {
       "count": 6,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 1,
-      "item": "minecraft:gold_nugget"
+      "tag": "c:nuggets/gold"
     },
     {
       "count": 1,

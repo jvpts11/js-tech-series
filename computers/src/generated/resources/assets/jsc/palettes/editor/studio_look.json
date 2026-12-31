@@ -1,0 +1,18 @@
+{
+  "accent": "#FF7A4AD8",
+  "band": "#FFECEEF5",
+  "dim": "#FF6B7488",
+  "dock": "#FFFBFBFE",
+  "field": "#FFFFFFFF",
+  "go": "#FF2A9A4A",
+  "ground": "#FFF5F6FA",
+  "hover": "#FFE4E6F0",
+  "ink": "#FF202434",
+  "line": "#FFC0C4D2",
+  "onAccent": "#FFFFFFFF",
+  "onAccentDim": "#FFE8E0F8",
+  "picked": "#FFDCD2F5",
+  "pickedInk": "#FF202434",
+  "side": "#FFF0F1F7",
+  "thumb": "#FFB4B9C8"
+}

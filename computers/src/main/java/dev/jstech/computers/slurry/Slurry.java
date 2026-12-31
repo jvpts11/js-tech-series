@@ -11,12 +11,14 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
+import dev.jstech.computers.cluster.ClusterAlerts;
 import dev.jstech.computers.supercomputer.Flops;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.core.gui.screen.ScreenCodecs;
 import dev.jstech.core.state.CoreState;
 import dev.jstech.core.state.CoreStates;
 import dev.jstech.core.state.DimensionState;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
@@ -59,6 +61,7 @@ public final class Slurry {
             NODE.fieldOf("supercomputer").forGetter(SlurryJob::supercomputer),
             Codec.INT.fieldOf("nodes").forGetter(SlurryJob::nodes),
             Codec.INT.fieldOf("cards").forGetter(SlurryJob::cards),
+            Codec.INT.optionalFieldOf("phis", 0).forGetter(SlurryJob::phis),
             ScreenCodecs.named(JobState.class).fieldOf("state").forGetter(SlurryJob::state),
             Codec.DOUBLE.fieldOf("work").forGetter(SlurryJob::work),
             Codec.DOUBLE.fieldOf("done").forGetter(SlurryJob::done),
@@ -106,18 +109,29 @@ public final class Slurry {
                                     final int nodes, final double work, final String detail,
                                     @Nullable final UUID owner) {
         if (!kind.taken()) {
-            return Submission.refused(Refusal.NOT_YET);
+            return Submission.refused(Refusal.NOT_YET, SlurryTexts.NOT_YET.text());
         }
         if (nodes > hub.clusterNodes().size()) {
-            return Submission.refused(Refusal.TOO_SMALL);
+            return tooSmall(level, hub, nodes);
         }
         final Queue queue = queueOf(level, network);
-        final SlurryJob job = new SlurryJob(queue.next(), kind, what, hub.nodeUuid(), nodes, 0, JobState.WAITING,
+        final SlurryJob job = new SlurryJob(queue.next(), kind, what, hub.nodeUuid(), nodes, 0, 0, JobState.WAITING,
                 work, 0.0, level.getGameTime(), 0L, 0L, detail, Optional.ofNullable(owner));
         final List<SlurryJob> jobs = new ArrayList<>(queue.jobs());
         jobs.add(job);
         save(level, network, new Queue(queue.next() + 1, jobs));
-        return new Submission(job, null);
+        return new Submission(job);
+    }
+
+    /**
+     * A job refused because {@code hub} has fewer than the {@code nodes} it takes, saying how many of each: of all it
+     * has, or, with enough of them there, of the ones that are up.
+     */
+    public static Submission tooSmall(final ServerLevel level, final HbwInterfaceBlockEntity hub, final int nodes) {
+        final String name = Supercomputers.name(level, hub);
+        final int all = hub.clusterNodes().size();
+        return Submission.refused(Refusal.TOO_SMALL, all < nodes ? SlurryTexts.TOO_FEW_NODES.with(nodes, name, all)
+                : SlurryTexts.TOO_FEW_UP.with(nodes, name, Supercomputers.figures(level, hub).readyNodes()));
     }
 
     /** The jobs of {@code network}'s queue, the finished ones it keeps among them, in the order they were sent. */
@@ -175,6 +189,7 @@ public final class Slurry {
             save(level, network, new Queue(queue.next(), trimmed(jobs)));
             for (final SlurryJob job : failed) {
                 workOf(job).ifPresent(work -> work.dropped(level, network, job));
+                ClusterAlerts.over(level, network, null, job.in(JobState.FAILED));
             }
         }
     }
@@ -229,6 +244,7 @@ public final class Slurry {
                 final SlurryJob done = worked.endedAt(level.getGameTime(), JobState.DONE);
                 jobs.set(i, done);
                 workOf(done).ifPresent(work -> work.finished(level, network, done));
+                ClusterAlerts.over(level, network, hub, done);
             } else {
                 jobs.set(i, worked);
                 workOf(worked).ifPresent(work -> work.progressed(level, network, worked));
@@ -245,10 +261,13 @@ public final class Slurry {
             final Supercomputers.Figures figures = measured.computeIfAbsent(entry.getKey(),
                     node -> Supercomputers.figures(level, entry.getValue()));
             for (final SlurryJob start : SlurryPlanner.starting(mine, figures.readyNodes(), WHOLES)) {
-                final int cards = figures.ready().stream().skip(Math.max(0, figures.readyNodes() - start.nodes()))
-                        .mapToInt(Supercomputers.Node::cards).sum();
+                final List<Supercomputers.Node> taken = figures.ready().subList(
+                        Math.max(0, figures.readyNodes() - start.nodes()), figures.readyNodes());
+                final int cards = taken.stream().mapToInt(Supercomputers.Node::cards).sum();
+                final int phis = taken.stream().mapToInt(Supercomputers.Node::phis).sum();
                 // By its number: one that takes the machine whole comes back resized to the nodes it found.
-                jobs.replaceAll(job -> job.id() == start.id() ? start.startedAt(level.getGameTime(), cards) : job);
+                jobs.replaceAll(job -> job.id() == start.id() ? start.startedAt(level.getGameTime(), cards, phis)
+                        : job);
             }
             entry.getValue().setJobNodes(nodesHeld(jobs, entry.getKey()));
         }
@@ -330,18 +349,40 @@ public final class Slurry {
         /** The machine has fewer nodes than the job asks for. */
         TOO_SMALL,
         /** None of the machine's nodes is up, and the job measures the machine as it is. */
-        NOT_READY
+        NOT_READY,
+        /** What it was asked to work on is not there, or holds nothing for it to do. */
+        NOTHING_TO_WORK_ON,
+        /** The queue has the same job already, waiting, held or running. */
+        QUEUED_ALREADY
     }
 
-    /** What sending a job came to: the job queued, or why it was refused. */
-    public record Submission(@Nullable SlurryJob job, @Nullable Refusal refusal) {
+    /**
+     * What sending a job came to: the job queued, or why it was refused.
+     *
+     * @param job     the job, or null when it was refused
+     * @param refusal why it was refused, or null when it was queued
+     * @param why     the same, said to whoever sent it: how many nodes it wanted, or what is not there; empty for one
+     *                queued
+     */
+    public record Submission(@Nullable SlurryJob job, @Nullable Refusal refusal, Text why) {
 
-        static Submission refused(final Refusal why) {
-            return new Submission(null, why);
+        /** A job queued. */
+        public Submission(final SlurryJob job) {
+            this(job, null, Text.EMPTY);
+        }
+
+        /** A job refused, and what to tell whoever sent it. */
+        public static Submission refused(final Refusal refusal, final Text why) {
+            return new Submission(null, refusal, why);
         }
 
         public boolean queued() {
             return job != null;
+        }
+
+        /** What to tell whoever sent it: the job's number in the queue, or why there is none. */
+        public Text said() {
+            return job == null ? why : SlurryTexts.SENT.with(job.id());
         }
     }
 

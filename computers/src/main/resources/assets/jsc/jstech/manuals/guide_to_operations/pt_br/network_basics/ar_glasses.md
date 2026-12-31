@@ -32,7 +32,7 @@ No Mainframe da rede, abra o Mapa do Gerenciador de Rede, escolha uma máquina e
 
 ## Uma área de trabalho no ar
 
-Olhe para um computador da rede e aperte [[B]]: a área de trabalho dele se abre na sua frente, com o mundo continuando em volta. Se você não estiver olhando para nenhum, [[B]] abre o computador até onde os óculos estão levando você. Por baixo dos panos é uma sessão de área de trabalho remota ([](jsc:remote_desktop)), então dá para abrir os mesmos computadores, e o monitor deles avisa que tem alguém ali. As duas teclas podem ser trocadas nos controles do jogo.
+Olhe para um computador da rede e aperte [[Y]]: a área de trabalho dele se abre na sua frente, com o mundo continuando em volta. Se você não estiver olhando para nenhum, [[Y]] abre o computador até onde os óculos estão levando você. Por baixo dos panos é uma sessão de área de trabalho remota ([](jsc:remote_desktop)), então dá para abrir os mesmos computadores, e o monitor deles avisa que tem alguém ali. As duas teclas podem ser trocadas nos controles do jogo.
 
 ## Carregando os óculos
 

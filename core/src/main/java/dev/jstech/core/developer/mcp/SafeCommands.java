@@ -43,8 +43,14 @@ public final class SafeCommands {
     /** Why {@code command} is not run, or none when it may be; a slash before it is left out. */
     public static Optional<Text> refusal(final String command) {
         final String plain = command.strip().startsWith("/") ? command.strip().substring(1) : command.strip();
-        if (plain.isEmpty() || plain.length() > LONGEST || plain.indexOf('\n') >= 0 || plain.indexOf('\r') >= 0) {
+        if (plain.isEmpty()) {
             return Optional.of(McpWords.COMMAND_EMPTY.text());
+        }
+        if (plain.length() > LONGEST) {
+            return Optional.of(McpWords.COMMAND_LONG.with(plain.length(), LONGEST));
+        }
+        if (plain.indexOf('\n') >= 0 || plain.indexOf('\r') >= 0) {
+            return Optional.of(McpWords.COMMAND_LINES.text());
         }
         final int space = plain.indexOf(' ');
         String root = (space < 0 ? plain : plain.substring(0, space)).toLowerCase(Locale.ROOT);

@@ -70,10 +70,18 @@ O whoami mostra o nome deste computador, o tipo e o nó dele, um por linha. Um c
 id: jsc:command/mc_dos/whoami
 ```
 
-O exit fecha uma sessão remota aberta com o ssh ([](jsc:network_verbs)) e também um Megashell iniciado nesta janela. No prompt do próprio computador, ele só diz que não está conectado. Para sair da janela, feche ela como qualquer outra.
+O exit fecha uma sessão remota aberta com o ssh ([](jsc:network_verbs)) e também um Megashell iniciado nesta janela. Quando não sobra nenhum dos dois para fechar, ele fecha a janela do prompt. No MC-DOS, que não tem janelas, quem tira você do monitor é o [[Esc]].
 
 ```command
 id: jsc:command/mc_dos/exit
+```
+
+## title
+
+No Frames, o title dá outro nome à janela do prompt, o que ajuda quando você tem várias abertas: title Copiando para o arquivo. Sem nenhuma palavra depois dele, a janela volta a ter o nome dela.
+
+```command
+id: jsc:command/frames/title
 ```
 
 ## set e as variáveis
@@ -109,8 +117,5 @@ id: jsc:command/mc_dos/set
 
 > [!PROBLEM] O set diz "uso: set NOME=valor".
 > Falta o sinal de igual entre o nome e o valor: set NOME=valor.
-
-> [!PROBLEM] O exit diz "não conectado - feche a janela para sair deste terminal".
-> O exit só fecha uma sessão de ssh. Para sair do monitor, aperte [[Esc]].
 
 > [!SEE] jsc:finding_a_command, jsc:help_on_a_computer, jsc:network_verbs

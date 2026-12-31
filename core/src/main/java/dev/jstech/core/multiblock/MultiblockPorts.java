@@ -182,6 +182,23 @@ public final class MultiblockPorts {
         return Optional.empty();
     }
 
+    /**
+     * Whether a cable, whatever its line, may enter the block at {@code part} through its face {@code side}: any face
+     * of a block that is part of no structure, and only the faces a structure's port is on for one that is.
+     * {@code unknown} is the answer while the structure's terminal is not loaded.
+     */
+    @ApiStatus.Experimental
+    public static boolean meets(final Level level, final BlockPos part, final Direction side, final boolean unknown) {
+        if (!(level.getBlockEntity(part) instanceof MultiblockPartBlockEntity entry) || entry.terminalPos() == null) {
+            return true;
+        }
+        final BlockPos terminal = entry.terminalPos();
+        if (!level.isLoaded(terminal)) {
+            return unknown;
+        }
+        return !(level.getBlockEntity(terminal) instanceof IMultiblockPortHost host) || host.portMeets(part, side);
+    }
+
     /* Whether {@code part} is bound to another terminal than {@code terminal}, whose structure stands and holds it. */
     private static boolean isAnothers(final Level level, final MultiblockPartBlockEntity part,
                                       final BlockPos terminal) {

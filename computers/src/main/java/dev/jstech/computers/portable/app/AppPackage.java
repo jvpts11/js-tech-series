@@ -40,8 +40,8 @@ public record AppPackage(MobileFamily family, AppFacts facts, String listing, Ma
     public static final String KIND = Manifest.APP;
     /** The file its program goes in, packed as the real packages keep theirs. */
     public static final String PROGRAM = "app.asm";
-    /** The most a package is, in characters, since a computer keeps it as a file; and the most pictures it brings. */
-    public static final int MOST_CHARS = StoredFile.MOST_CHARS;
+    /** The most a package is, in characters, since a phone keeps it whole; and the most pictures it brings. */
+    public static final int MOST_CHARS = StoredFile.PART_CHARS;
     public static final int MOST_PICTURES = 16;
     /* The memory an app is given, in megabytes, which its manifest asks for as every package's does. */
     private static final int MEMORY = 16;

@@ -22,7 +22,9 @@ Table: Os operadores
 | `>` | Grava a resposta num arquivo, no lugar do que ele tinha. |
 | `>>` | Acrescenta a resposta no fim de um arquivo. |
 | `<` | Lê um arquivo como entrada do comando. |
-| `&` | Roda o comando em segundo plano, quando é a última palavra da linha. |
+| `&` | Roda em segundo plano o comando que vem antes dele. |
+
+Também existem sinais que vão entre comandos inteiros, para rodar um depois do outro, e uma seta para aquilo de que um comando reclama ([](jsc:command_lines)).
 
 O nome do arquivo pode vir grudado na seta, como em >notes.txt, ou separado, como em > notes.txt. Numa linha com pipes, só o primeiro comando pode ler de um arquivo, e só o último pode gravar em um. Entre aspas, um operador vira texto comum, então echo "a > b" mostra isso mesmo.
 
@@ -38,7 +40,7 @@ Alguns comandos tomam o terminal inteiro, por isso não aceitam pipe nem seta: o
 
 ## Jobs em segundo plano
 
-Coloque um & como última palavra da linha, separado da palavra anterior, e o comando roda em segundo plano. O shell responde com o número do job, como [1], e devolve o prompt na hora.
+Coloque um & depois de um comando, separado da palavra anterior, e ele roda em segundo plano. O shell responde com o número do job, como [1], e devolve o prompt na hora.
 
 O que um job mostra não aparece na tela. Então, se você quer ler depois, mande para um arquivo: ls -l > list.txt &. Se ele fizer uma pergunta, a resposta é a padrão. Para ver as linhas que ainda esperam a vez, digite jobs ([](jsc:processes_and_jobs)).
 
@@ -68,8 +70,11 @@ Table: Os nomes que a máquina conhece
 | --- | --- |
 | `HOSTNAME` | O hostname do computador. |
 | `USER` | O nome de quem está usando, que é sempre player. |
+| `HOME` | A sua pasta pessoal. Um til no começo de um caminho vale por ela também, como em cd ~/work. |
+| `PWD` | A pasta em que você está. |
 | `OS` | O sistema: Linux, FreeBSD, UNIX e por aí vai. |
 | `PATH` | As pastas em que o UNIX System V procura um programa. Nos outros, fica vazia até você dar um valor. |
+| `?` | O número com que o último comando terminou ([](jsc:command_lines)). |
 
 A variável é do computador, e não da janela: ela vale em qualquer terminal dele, e continua lá depois de reiniciar.
 
@@ -77,7 +82,7 @@ A variável é do computador, e não da janela: ela vale em qualquer terminal de
 
 O asterisco vale por qualquer texto num nome de arquivo, e a interrogação, por um caractere só. Antes de rodar o comando, o shell troca a palavra pelos nomes dos arquivos que combinam com ela: cat *.txt mostra todos os arquivos que terminam em .txt, um depois do outro, e echo *.txt mostra só os nomes.
 
-Uma palavra que não combina com nada fica como você digitou. E o rm, o cp e o mv trabalham com um arquivo por vez, então dê a eles um nome só, sem asterisco.
+Uma palavra que não combina com nada fica como você digitou. O rm, o cp e o mv aceitam quantos arquivos você indicar, então o asterisco também serve para eles: mv *.txt notes leva todos os arquivos de texto para a pasta notes. Antes de dar um asterisco ao rm, dê ele ao echo e veja quais arquivos seriam apagados.
 
 > [!DEFINE] Curinga
 > Um símbolo, como o asterisco, que vale por outro texto num nome. O shell troca ele pelos nomes que combinam.
@@ -96,8 +101,6 @@ Table: O que não existe aqui
 
 | Recurso | O que acontece |
 | --- | --- |
-| `;` | O ponto e vírgula, o && e o \|\| são palavras comuns, que o comando recebe como texto. Digite uma linha para cada comando. |
-| `2>` | Não dá para mandar os erros para um arquivo; só existem as setas acima. |
 | `$(command)` | Um comando não pode ficar no lugar da resposta dele. |
 | `alias` | Não existe o comando alias, nem o histórico com !. A seta para cima traz as suas linhas de volta. |
 | `find` | Não no Unix, porque find é um comando do DOS; para procurar nas linhas de um arquivo, use o grep. |
@@ -120,4 +123,4 @@ Table: O que não existe aqui
 > [!PROBLEM] O shell diz que um nome tem letras, dígitos e sublinhados, e não começa com um dígito.
 > Escolha um nome de variável só com esses caracteres, como BASE_2.
 
-> [!SEE] jsc:shell_prompt, jsc:processes_and_jobs
+> [!SEE] jsc:command_lines, jsc:shell_prompt, jsc:processes_and_jobs

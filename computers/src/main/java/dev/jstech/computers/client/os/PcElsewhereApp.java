@@ -29,7 +29,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -47,6 +46,11 @@ public final class PcElsewhereApp extends RemoteViewerApp {
     private Extra extra = Extra.NONE;
     private int left;
     private int top;
+    /* How much taller the window is than its layout: the list and the host's screen take it, the rest moves down. */
+    private int grown;
+    /* The computers that can be called, kept until the ones offered change. */
+    private List<RemotePayload.Target> hosts = List.of();
+    private List<RemotePayload.Target> hostsOf = List.of();
 
     static final TextKey TITLE = TextKey.of("jsc.pc_elsewhere.title", "PC Elsewhere - Remote Control");
     static final TextKey HEADING = TextKey.of("jsc.pc_elsewhere.heading", "Be a remote: call a host");
@@ -58,6 +62,7 @@ public final class PcElsewhereApp extends RemoteViewerApp {
     static final TextKey LAN = TextKey.of("jsc.pc_elsewhere.lan", "LAN · %s");
     static final TextKey WAN = TextKey.of("jsc.pc_elsewhere.wan", "WAN · %s");
     static final TextKey MODEM = TextKey.of("jsc.pc_elsewhere.modem", "Modem · %s");
+    static final TextKey FULL = TextKey.of("jsc.pc_elsewhere.full", "%s: full colour, %s");
     static final TextKey SIXTEEN = TextKey.of("jsc.pc_elsewhere.sixteen", "%s: 16 colours, %s");
     static final TextKey GREY = TextKey.of("jsc.pc_elsewhere.grey", "%s: grey, %s");
     static final TextKey NO_CALL = TextKey.of("jsc.pc_elsewhere.no_call", "No host called.");
@@ -79,7 +84,7 @@ public final class PcElsewhereApp extends RemoteViewerApp {
         super(host);
         root.add(added.setOnEnter(this::connectTo));
         this.add = root.add(new Button(() -> GameText.resolve(ADD), () -> connectTo(added.edit())));
-        PacketDistributor.sendToServer(new RemotePayload.TargetsAsk(host));
+        RemoteBar.askTargets(host);
     }
 
     /** Calls the host in the list's {@code row}, for the client tests. */
@@ -109,10 +114,18 @@ public final class PcElsewhereApp extends RemoteViewerApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        super.shares(fields);
+        fields.number("host", () -> this.selected, told -> this.selected = told)
+                .one("extra", () -> this.extra, told -> this.extra = told, Extra.values());
+    }
+
+    @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                               final int h, final int mouseX, final int mouseY, final float partialTick) {
         this.left = x;
         this.top = y;
+        this.grown = Math.max(0, h - PcElsewhereLayout.HEIGHT);
         takeRefusal();
         final Colours c = PALETTE.get();
         skin.panel(g, x, y, w, h);
@@ -121,26 +134,24 @@ public final class PcElsewhereApp extends RemoteViewerApp {
         drawList(g, font, c, x + PcElsewhereLayout.PAD, y + PcElsewhereLayout.LIST_Y);
         for (int n = 0; n < BUTTONS.length; n++) {
             final int bx = x + PcElsewhereLayout.buttonX(n);
-            final int by = y + PcElsewhereLayout.BUTTON_Y;
+            final int by = y + PcElsewhereLayout.BUTTON_Y + grown;
             final boolean over = mouseX >= bx && mouseX < bx + PcElsewhereLayout.BUTTON_W && mouseY >= by
                     && mouseY < by + PcElsewhereLayout.BUTTON_H;
-            skin.button(g, font, bx, by, PcElsewhereLayout.BUTTON_W, PcElsewhereLayout.BUTTON_H,
-                    Texts.clip(font, GameText.resolve(BUTTONS[n]), PcElsewhereLayout.BUTTON_W - 4), over, false,
-                    n == 0);
+            drawButton(g, font, bx, by, GameText.resolve(BUTTONS[n]), over, n == 0);
         }
         final int paneX = x + PcElsewhereLayout.PANE_X;
         final int paneY = y + PcElsewhereLayout.LIST_Y;
         final int paneW = PcElsewhereLayout.paneW(w);
-        Draw.outline(g, paneX - 1, paneY - 1, paneW + 2, PcElsewhereLayout.LIST_H + 2, c.frame());
+        Draw.outline(g, paneX - 1, paneY - 1, paneW + 2, listH() + 2, c.frame());
         final RemoteView view = view();
-        paintSession(g, paneX, paneY, paneW, PcElsewhereLayout.LIST_H, mouseX, mouseY, partialTick);
-        Draw.text(g, font, Texts.clip(font, caption(view), paneW), paneX, y + PcElsewhereLayout.CAPTION_Y,
+        paintSession(g, paneX, paneY, paneW, listH(), mouseX, mouseY, partialTick);
+        Draw.text(g, font, Texts.clip(font, caption(view), paneW), paneX, y + PcElsewhereLayout.CAPTION_Y + grown,
                 skin.text());
-        drawExtra(g, font, x, y, w);
+        drawExtra(g, font, x, y + grown, w);
         final List<FormattedCharSequence> hint = font.split(GameText.component(HINT), w - 2 * PcElsewhereLayout.PAD);
         for (int line = 0; line < hint.size() && line < PcElsewhereLayout.HINT_LINES; line++) {
             Draw.text(g, font, hint.get(line), x + PcElsewhereLayout.PAD,
-                    y + PcElsewhereLayout.HINT_Y + line * PcElsewhereLayout.LINE, c.dimInk());
+                    y + PcElsewhereLayout.HINT_Y + grown + line * PcElsewhereLayout.LINE, c.dimInk());
         }
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
     }
@@ -155,14 +166,14 @@ public final class PcElsewhereApp extends RemoteViewerApp {
         final int listX = left + PcElsewhereLayout.PAD;
         final int listY = top + PcElsewhereLayout.LIST_Y;
         if (mouseX >= listX && mouseX < listX + PcElsewhereLayout.LIST_W && mouseY >= listY + 1
-                && mouseY < listY + PcElsewhereLayout.LIST_H) {
+                && mouseY < listY + listH()) {
             final int row = (int) ((mouseY - listY - 1) / PcElsewhereLayout.ROW);
-            if (row < RemoteBar.targetsOf(host).size()) {
+            if (row < hosts().size()) {
                 selected = row;
             }
             return;
         }
-        final int by = top + PcElsewhereLayout.BUTTON_Y;
+        final int by = top + PcElsewhereLayout.BUTTON_Y + grown;
         if (mouseY < by || mouseY >= by + PcElsewhereLayout.BUTTON_H) {
             return;
         }
@@ -171,7 +182,11 @@ public final class PcElsewhereApp extends RemoteViewerApp {
             if (mouseX >= bx && mouseX < bx + PcElsewhereLayout.BUTTON_W) {
                 switch (n) {
                     case 0 -> callSelected();
-                    case 1 -> extra = extra == Extra.ADD ? Extra.NONE : Extra.ADD;
+                    case 1 -> {
+                        extra = extra == Extra.ADD ? Extra.NONE : Extra.ADD;
+                        // The host's name is typed as soon as its field shows, with no click on it first.
+                        root.focus(extra == Extra.ADD ? added : null);
+                    }
                     default -> extra = extra == Extra.DETAILS ? Extra.NONE : Extra.DETAILS;
                 }
                 return;
@@ -189,16 +204,49 @@ public final class PcElsewhereApp extends RemoteViewerApp {
 
     @Nullable
     private RemotePayload.Target target() {
-        final List<RemotePayload.Target> targets = RemoteBar.targetsOf(host);
+        final List<RemotePayload.Target> targets = hosts();
         return selected >= 0 && selected < targets.size() ? targets.get(selected) : null;
+    }
+
+    /*
+     * The computers that can be called, of all the network's: the ones PC Elsewhere waits on. Any other turns every
+     * call away, and is called by its name with Add host... once PC Elsewhere is on it.
+     */
+    private List<RemotePayload.Target> hosts() {
+        final List<RemotePayload.Target> all = RemoteBar.targetsOf(host);
+        if (all != hostsOf) {
+            hostsOf = all;
+            hosts = all.stream().filter(RemotePayload.Target::waits).toList();
+        }
+        return hosts;
+    }
+
+    /* How tall the list and the host's screen beside it are, in the window as it stands. */
+    private int listH() {
+        return PcElsewhereLayout.LIST_H + grown;
+    }
+
+    /* A button under the list: a label too long for it is written small before any of it is cut. */
+    private void drawButton(final GuiGraphics g, final Font font, final int x, final int y, final String label,
+                            final boolean over, final boolean primary) {
+        final int room = PcElsewhereLayout.BUTTON_W - 4;
+        final boolean fits = font.width(label) <= room;
+        skin.button(g, font, x, y, PcElsewhereLayout.BUTTON_W, PcElsewhereLayout.BUTTON_H, fits ? label : "", over,
+                false, primary);
+        if (!fits) {
+            final String shown = Texts.clip(font, label, Texts.smallFits(room));
+            Texts.small(g, font, shown, x + (PcElsewhereLayout.BUTTON_W - Texts.smallWidth(font, shown)) / 2, y + 3,
+                    skin.buttonText(primary));
+        }
     }
 
     /* The hosts, a row each: the picture, the name, and how it is reached. */
     private void drawList(final GuiGraphics g, final Font font, final Colours c, final int x, final int y) {
-        g.fill(x, y, x + PcElsewhereLayout.LIST_W, y + PcElsewhereLayout.LIST_H, c.list());
-        Draw.outline(g, x, y, PcElsewhereLayout.LIST_W, PcElsewhereLayout.LIST_H, c.frame());
-        final List<RemotePayload.Target> targets = RemoteBar.targetsOf(host);
-        for (int i = 0; i < targets.size() && i < PcElsewhereLayout.rows(); i++) {
+        g.fill(x, y, x + PcElsewhereLayout.LIST_W, y + listH(), c.list());
+        Draw.outline(g, x, y, PcElsewhereLayout.LIST_W, listH(), c.frame());
+        final List<RemotePayload.Target> targets = hosts();
+        final int rows = PcElsewhereLayout.rows() + grown / PcElsewhereLayout.ROW;
+        for (int i = 0; i < targets.size() && i < rows; i++) {
             final RemotePayload.Target target = targets.get(i);
             final int ry = y + 1 + i * PcElsewhereLayout.ROW;
             final boolean picked = i == selected;
@@ -264,7 +312,8 @@ public final class PcElsewhereApp extends RemoteViewerApp {
             case TELEPHONE -> HOW_MODEM;
         };
         final String name = session.given().isBlank() ? session.name() : session.given();
-        return GameText.resolve((session.line().grey() ? GREY : SIXTEEN).with(name, GameText.resolve(how)));
+        final TextKey colours = session.line().grey() ? GREY : session.line().fewerColours() ? SIXTEEN : FULL;
+        return GameText.resolve(colours.with(name, GameText.resolve(how)));
     }
 
     /** The line under the buttons: nothing, the host to add, or the chosen host's properties. */

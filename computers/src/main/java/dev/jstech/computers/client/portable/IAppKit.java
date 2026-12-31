@@ -15,8 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How a family of mobile systems draws the inside of its apps (computers/docs/design/wireless.md): the K0.11 apps page
- * drew each app in one family's look, and each family draws every app with its own parts, in its year's look: the
+ * How a family of mobile systems draws the inside of its apps (computers/docs/design/wireless.md): each family draws
+ * every app with its own parts, in its year's look: the
  * bar with the app's name, the tabs, the lists and their rows, the buttons, the switches, the fields typed into, and
  * the panels its settings are made of. An app says what it shows and what each part does; the kit says how it looks
  * and marks what can be pressed.
@@ -25,6 +25,9 @@ import org.jetbrains.annotations.Nullable;
  * draw them on the page.
  */
 public sealed interface IAppKit permits FramesPocketKit, QosKit, DroidixKit {
+
+    /** How far apart the lines of small words stand. */
+    float NOTE_PITCH = 9.0F;
 
     /** The kit of {@code system}, as its settings have it drawn. */
     static IAppKit of(final MobileSystem system, final MobileStyle style) {
@@ -52,6 +55,11 @@ public sealed interface IAppKit permits FramesPocketKit, QosKit, DroidixKit {
      * returns where the page under it starts.
      */
     float bar(MobileCanvas c, MobileApp app, float top, String title, @Nullable String right, boolean back);
+
+    /** Whether an app's bar is the page's own ground, its title at the left: a face and two lines fit on it. */
+    default boolean plainBar() {
+        return false;
+    }
 
     /**
      * The large title a first page has where the look writes one, over a plain ground; the app's bar on the others.
@@ -99,6 +107,16 @@ public sealed interface IAppKit permits FramesPocketKit, QosKit, DroidixKit {
 
     /** A line of small words, centred across the page. */
     void note(MobileCanvas c, float y, String words, Tone tone);
+
+    /** The same over as many lines as it takes, for words longer than the page is wide; returns where it ends. */
+    default float notes(final MobileCanvas c, final float y, final String words, final Tone tone) {
+        float at = y;
+        for (final String line : c.wrap(words, c.width() - 10, MobileCanvas.SMALL)) {
+            note(c, at, line, tone);
+            at += NOTE_PITCH;
+        }
+        return at;
+    }
 
     /** Where an app's page ends, above what {@link #keys} draws at its foot. */
     float bottom(MobileCanvas c);

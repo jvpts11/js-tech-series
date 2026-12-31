@@ -9,7 +9,7 @@ package dev.jstech.computers.mainframe;
 
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.block.MonitorBlock;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.client.monitor.MonitorPictureCache;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.MachinePorts;
@@ -24,6 +24,7 @@ import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableIds;
 import dev.jstech.core.live.LiveFeed;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.BlockDrops;
@@ -99,7 +100,7 @@ public class ConsoleModuleBlockEntity extends AbstractMainframeModuleBlockEntity
     @Override
     @Nullable
     public IHostAddress shownMachine() {
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         if (!lit() || mainframe == null) {
             return null;
         }
@@ -108,7 +109,7 @@ public class ConsoleModuleBlockEntity extends AbstractMainframeModuleBlockEntity
 
     @Override
     public boolean shows(final IHostAddress machine) {
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         return lit() && mainframe != null && (mainframe.hostAddress().equals(machine)
                 || machine.equals(remoteSession));
     }
@@ -157,15 +158,25 @@ public class ConsoleModuleBlockEntity extends AbstractMainframeModuleBlockEntity
         if (!held.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        final MainframeBlockEntity mainframe = mainframe();
-        if (mainframe == null) {
-            player.displayClientMessage(GameText.component(NOT_DOCKED), true);
-        } else if (signal() == Signal.SHOWN && player instanceof ServerPlayer serverPlayer) {
-            MonitorBlock.sitDown(serverPlayer, server, this, mainframe.hostAddress());
-        } else {
-            player.displayClientMessage(GameText.component(signal().why()), true);
+        final Text why = player instanceof ServerPlayer serverPlayer ? sitDown(serverPlayer, server) : null;
+        if (why != null) {
+            player.displayClientMessage(GameText.component(why), true);
         }
         return ItemInteractionResult.SUCCESS;
+    }
+
+    /** Sits {@code player} down at its screen; why not when it shows nothing, or null once they sit. */
+    @Nullable
+    public Text sitDown(final ServerPlayer player, final ServerLevel server) {
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
+        if (mainframe == null) {
+            return NOT_DOCKED.text();
+        }
+        if (signal() != Signal.SHOWN) {
+            return signal().why().text();
+        }
+        MonitorBlock.sitDown(player, server, this, mainframe.hostAddress());
+        return null;
     }
 
     @Override
@@ -197,7 +208,7 @@ public class ConsoleModuleBlockEntity extends AbstractMainframeModuleBlockEntity
 
     /* The cable to an I/O Module beside it, a Mainframe that runs, and an output of it for this console. */
     private Signal signalNow(final ServerLevel level) {
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         if (mainframe == null || ConsoleJumper.partner(level, this) == null) {
             return Signal.NO_CABLE;
         }

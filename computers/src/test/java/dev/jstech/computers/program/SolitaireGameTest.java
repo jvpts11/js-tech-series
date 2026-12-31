@@ -224,6 +224,29 @@ class SolitaireGameTest {
     }
 
     @Test
+    void read_givesBackTheGameAsItWasLeft() {
+        game.drawFromStock();
+        game.drawFromStock();
+        final SolitaireGame back = SolitaireGame.read(game.write());
+        assertNotNull(back);
+        assertEquals(game.write(), back.write());
+        assertEquals(game.wasteTop(), back.wasteTop());
+        assertEquals(2, back.moves());
+        assertEquals(game.faceDownCount(6), back.faceDownCount(6));
+        assertEquals(SolitaireGame.State.PLAYING, back.state());
+    }
+
+    @Test
+    void read_ofNoGameOrOneWithACardMissingIsNothing() {
+        assertNull(SolitaireGame.read(""));
+        assertNull(SolitaireGame.read("a game"));
+        final String written = game.write();
+        final String card = written.substring(written.length() - 2);
+        assertNull(SolitaireGame.read(written.substring(0, written.length() - 2)), "a deck of fifty one");
+        assertNull(SolitaireGame.read(written + card), "a deck with one twice");
+    }
+
+    @Test
     void seed_isKept() {
         assertEquals(1234L, game.seed());
     }

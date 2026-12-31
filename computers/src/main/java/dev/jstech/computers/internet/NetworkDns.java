@@ -82,7 +82,7 @@ public final class NetworkDns {
     public static DnsResolver.View view(final ServerLevel level, final NetworkUuid network) {
         final MinecraftServer server = level.getServer();
         return new DnsResolver.View(network.value(), zone(server, network), Domains.of(server, network),
-                HostIndex.of(level, network).dns(), bareHost(server, network));
+                HostIndex.of(level, network).dns(), bareHost(server, network), FormerDomains.of(server, network));
     }
 
     /* What the network's own domain, no hostname before it, answers with: its public address, else its Mainframe. */

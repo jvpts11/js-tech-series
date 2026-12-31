@@ -23,7 +23,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:silicon_wafer"
+      "tag": "c:wafers/silicon"
     }
   ],
   "matter_inputs": [

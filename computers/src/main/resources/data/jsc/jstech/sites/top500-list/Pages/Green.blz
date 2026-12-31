@@ -1,0 +1,20 @@
+@page "/green"
+@using Top500List
+<title>Green500</title>
+<Top Open="Green"/>
+<table><tr><th>Place</th><th>System</th><th>Speed</th><th>Power</th><th style="text-align: right">For each kW</th></tr>
+@foreach (int place in Places()) {
+<tr><td class="rank">@(place + 1)</td><td><span class="name">@At(place).System</span><br><span
+class="site">@At(place).Owner</span></td><td>@At(place).Rmax</td><td>@At(place).Power</td>
+<td style="text-align: right">@Top500Site.Thrift(At(place)) TF</td></tr>
+}
+</table>
+<p class="note">The same machines by how much they do with what they draw.</p>
+@code {
+    List<int> Places() {
+        List<int> places = new List<int>();
+        for (int i = 0; i < Top500Site.Green().Count; i++) { places.Add(i); }
+        return places;
+    }
+    Top500Entry At(int place) { return Top500Site.Green().Get(place); }
+}

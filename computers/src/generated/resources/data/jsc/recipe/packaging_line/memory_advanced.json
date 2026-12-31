@@ -14,11 +14,11 @@
     },
     {
       "count": 8,
-      "item": "jscore:lead_free_solder_nugget"
+      "tag": "c:nuggets/lead_free_solder"
     },
     {
       "count": 2,
-      "item": "jscore:epoxy_resin_plate"
+      "tag": "c:plates/epoxy_resin"
     }
   ],
   "outputs": [

@@ -85,7 +85,7 @@ Table: As funções de memória
 | `memset(p, value, size)` | Coloca value em size bytes. |
 | `memcmp(a, b, size)` | Compara size bytes, como o strcmp compara textos. |
 
-Quando a memória do programa acaba, o malloc e o calloc não devolvem NULL: eles param o programa com uma mensagem de falta de memória. Um programa tem 1 MB, a não ser que você inicie ele com mais ([](jsc:sigma_run)).
+Quando a memória do programa acaba, o malloc e o calloc não devolvem NULL: eles param o programa com uma mensagem de falta de memória. Um programa tem de 1 MB num computador Vintage a 32 MB num Exa, a não ser que você inicie ele com mais ([](jsc:sigma_run)).
 
 ## Arquivos, a rede e os erros
 

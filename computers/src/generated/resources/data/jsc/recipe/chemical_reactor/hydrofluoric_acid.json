@@ -22,7 +22,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:fluorspar_dust"
+      "tag": "c:dusts/fluorspar"
     }
   ]
 }

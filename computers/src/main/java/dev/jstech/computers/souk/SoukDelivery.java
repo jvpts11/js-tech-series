@@ -169,6 +169,27 @@ public final class SoukDelivery {
                 order -> !SoukTransfers.going(state.id(), SoukTransfers.Way.TO_BUYER, order.id())) >= listing.count();
     }
 
+    /** How many of the items of {@code order} are in its buyer's network by now, counted as they get there. */
+    public static int arrived(final SoukSite state, final SoukSite.Order order) {
+        return order.sent() + SoukTransfers.landed(state.id(), SoukTransfers.Way.TO_BUYER, order.id());
+    }
+
+    /**
+     * Whether the network {@code order} goes to has room for none of its items now, so none leave the site until it
+     * makes some. Those crossing already have theirs, and a network that is not loaded cannot say: neither is said to
+     * be short of it.
+     */
+    public static boolean noRoom(final ServerLevel level, final SoukSite state, final SoukSite.Order order,
+                                 final SoukSite.Listing listing) {
+        if (SoukTransfers.going(state.id(), SoukTransfers.Way.TO_BUYER, order.id())) {
+            return false;
+        }
+        final Optional<NetworkUuid> buyer = networkOf(order.deliverTo());
+        final MainframeBlockEntity there = buyer.isEmpty() ? null : DataWires.mainframeOf(level, buyer.get());
+        return there != null && SoukItems.decode(listing.item(), level.registryAccess())
+                .filter(key -> FederatedOperation.roomFor(level, there, key) <= 0L).isPresent();
+    }
+
     /** The network an order's way names, when it names one. */
     public static Optional<NetworkUuid> networkOf(final String deliverTo) {
         return deliverTo.startsWith(TO_NETWORK) ? NetworkUuid.parse(deliverTo.substring(TO_NETWORK.length()))

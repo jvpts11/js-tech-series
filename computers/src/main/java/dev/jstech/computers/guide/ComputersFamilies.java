@@ -38,6 +38,7 @@ import dev.jstech.computers.block.ScannerBlock;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRouterBlock;
 import dev.jstech.computers.block.SpeakerBlock;
+import dev.jstech.computers.block.SubframeBlock;
 import dev.jstech.computers.block.SubwooferBlock;
 import dev.jstech.computers.block.UpsBlock;
 import dev.jstech.computers.block.VinylDriveBlock;
@@ -147,7 +148,9 @@ final class ComputersFamilies {
         family("workstation_computers", blocksOf(WORKSTATIONS));
         family("quince_computers", blocksOf(QuinceComputerBlock.class));
         family("crafting_computers", blocksOf(CraftingComputerBlock.class));
-        family("mainframes", blocksOf(MainframeBlock.class));
+        // A Subframe's block is a Mainframe's too, and its page is its own as well.
+        family("mainframes", without(blocksOf(MainframeBlock.class), SubframeBlock.class));
+        family("subframes", blocksOf(SubframeBlock.class));
         family("wan_gateways", blocksOf(WanGatewayBlock.class));
         family("mainframe_modules", blocksOf(MainframeModuleBlock.class), MainframeModules::parts);
         family("server_racks", blocksOf(ServerRackBlock.class), itemsOf(ServerItem.class, ServerCaseItem.class));

@@ -26,11 +26,29 @@ public interface ICliRemote {
 
     /**
      * Opens a remote shell on {@code hostname}: from here on the session's commands run on that
-     * machine until it is closed. Same network means access, and authentication arrives with the
-     * security module.
+     * machine until it is closed. Same network means access, a federated one its leave to call its
+     * computers, and authentication arrives with the security module.
      */
     default ICliComputer.OpResult sshConnect(final String hostname) {
         return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with("ssh", RemoteWords.NOT_SUPPORTED));
+    }
+
+    /**
+     * Runs one line on {@code hostname}, as {@code ssh <host> <line>} does: in a login of its own that ends with it,
+     * whatever session is open here, with what it prints and what it ends with brought back.
+     *
+     * @param width how many columns the terminal it is read at has
+     */
+    default SecureRun sshRun(final String hostname, final String line, final int width) {
+        return SecureRun.refused(CliTexts.SAID_BY.with("ssh", RemoteWords.NOT_SUPPORTED));
+    }
+
+    /**
+     * Copies a file between this machine and one a remote shell reaches, each end written {@code [user@]host:path} or
+     * as a path of this machine; {@code folders} lets a folder go with all in it.
+     */
+    default SecureCopied secureCopy(final String from, final String to, final boolean folders) {
+        return SecureCopied.refused(RemoteWords.NOT_SUPPORTED.text());
     }
 
     /**

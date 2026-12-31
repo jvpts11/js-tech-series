@@ -18,6 +18,7 @@ import dev.jstech.computers.program.cli.SigmaCommands;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,7 +74,7 @@ public final class SigmaMessagingGameTests {
                             "the computer is on the network");
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     cli.writeFile("Listener.sgs", LISTENER);
-                    CliCommands.shellFor(cli, 80).run("sgsc Listener.sgs", cli);
+                    TestShell.text(CliCommands.shellFor(cli, 80).run("sgsc Listener.sgs", cli));
                     helper.assertTrue(cli.startSigma("Listener.asm", 0).ok(), "the listener starts");
                     computer.programs().view().stream().filter(one -> one.file().endsWith("Listener.asm"))
                             .forEach(one -> started.add(one.id()));

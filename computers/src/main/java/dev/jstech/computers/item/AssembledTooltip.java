@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.item;
 
+import dev.jstech.computers.block.MainframeBlock;
+import dev.jstech.computers.block.WanGatewayBlock;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CaseFanSpec;
 import dev.jstech.computers.hardware.CoolerSpec;
@@ -17,6 +19,7 @@ import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.RamSpec;
+import dev.jstech.computers.mainframe.MainframeModuleBlock;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
@@ -33,6 +36,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -58,6 +62,9 @@ public final class AssembledTooltip {
     private static final TextKey SYSTEM = TextKey.of("jsc.assembled.system", "System: %s");
     private static final TextKey NEEDS_PREINSTALLER = TextKey.of("jsc.assembled.needs_preinstaller",
             "Needs a Preinstaller before it starts");
+    /* The same of a Mainframe, a Subframe or a WAN Gateway, which only the large one takes in. */
+    private static final TextKey NEEDS_LARGE_PREINSTALLER = TextKey.of("jsc.assembled.needs_large_preinstaller",
+            "Needs a Large Preinstaller before it starts");
     private static final TextKey NOT_STARTED = TextKey.of("jsc.assembled.not_started",
             "Not started yet: its first start runs the self-test");
     /* The firmware under its board and the system under its disk stand in by two spaces. */
@@ -74,6 +81,9 @@ public final class AssembledTooltip {
         }
         final List<ItemStack> parts = new ArrayList<>();
         contents.nonEmptyItems().forEach(parts::add);
+        // A Mainframe's module is no computer: it starts with its Mainframe, and its disks need no system.
+        final Block block = Block.byItem(stack.getItem());
+        final boolean computer = !(block instanceof MainframeModuleBlock);
         boolean blankBoard = false;
         boolean anySystem = false;
         boolean noneSaid = false;
@@ -98,15 +108,17 @@ public final class AssembledTooltip {
             if (kind == DISK) {
                 final ResourceLocation system = OsDisks.systemOn(part);
                 anySystem |= system != null;
-                if (system != null || !noneSaid && !anyDiskHasSystem(parts)) {
+                if (system != null || computer && !noneSaid && !anyDiskHasSystem(parts)) {
                     noneSaid |= system == null;
                     tooltip.add(under(GameText.component(SYSTEM.with(systemName(system))), system == null));
                 }
             }
             at += same;
         }
-        if (blankBoard || !anySystem) {
-            tooltip.add(GameText.component(NEEDS_PREINSTALLER).withStyle(ChatFormatting.DARK_GRAY));
+        if (computer && (blankBoard || !anySystem)) {
+            final boolean large = block instanceof MainframeBlock || block instanceof WanGatewayBlock;
+            tooltip.add(GameText.component(large ? NEEDS_LARGE_PREINSTALLER : NEEDS_PREINSTALLER)
+                    .withStyle(ChatFormatting.DARK_GRAY));
         } else if (stack.has(ComputingComponents.NEVER_STARTED.get())) {
             tooltip.add(GameText.component(NOT_STARTED).withStyle(ChatFormatting.DARK_GRAY));
         }

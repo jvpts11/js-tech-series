@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:titanium_sponge"
+      "tag": "c:sponges/titanium"
     }
   ],
   "outputs": [

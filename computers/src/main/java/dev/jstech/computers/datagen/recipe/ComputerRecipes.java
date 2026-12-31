@@ -384,6 +384,10 @@ final class ComputerRecipes {
             final Item mainframe = ofEra(era, "mainframe");
             made(output, era, mainframe, steelPlate(), 12, lightPlate(era), 4, caseFan(era), 4, board(era), 2, wire,
                     8, mouldedFor(output, mainframe, bezelPlastic(era), 2), 1);
+            // About half of what the Mainframe's cabinet takes, with its own door.
+            final Item subframe = ofEra(era, "subframe");
+            made(output, era, subframe, steelPlate(), 6, lightPlate(era), 2, caseFan(era), 2, board(era), 1, wire, 4,
+                    mouldedFor(output, subframe, bezelPlastic(era), 1), 1);
             made(output, era, ofEra(era, "wan_gateway"), steelPlate(), 16, lightPlate(era), 4, caseFan(era), 4,
                     board(era), 2, wire, 8, controller(era), 4);
         }

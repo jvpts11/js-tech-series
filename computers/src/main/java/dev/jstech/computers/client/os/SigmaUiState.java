@@ -37,6 +37,8 @@ final class SigmaUiState {
     final Map<Long, Integer> dialogsShown = new HashMap<>();
     /** Whether the player scrolled each log away from its newest line, which keeps it from following. */
     final Set<Long> logsHeld = new HashSet<>();
+    /** The text box whose whole text Ctrl+A selected, which what is typed or pasted next takes the place of. */
+    final LineSelection selection = new LineSelection();
     long focused;
     long pressed;
     /** The slider being dragged, and the value last sent for it. */

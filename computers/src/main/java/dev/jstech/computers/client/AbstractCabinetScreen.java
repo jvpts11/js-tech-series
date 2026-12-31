@@ -89,7 +89,7 @@ public abstract class AbstractCabinetScreen<M extends AbstractCabinetMenu<?>> ex
 
     @Override
     protected int powerButton() {
-        return AbstractCabinetMenu.BUTTON_POWER;
+        return hasShiftDown() ? AbstractCabinetMenu.BUTTON_POWER_CHOICES : AbstractCabinetMenu.BUTTON_POWER;
     }
 
     /*

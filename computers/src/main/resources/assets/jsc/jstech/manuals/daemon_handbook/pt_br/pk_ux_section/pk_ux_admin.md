@@ -11,7 +11,7 @@ Com o PK-UX rodando, o prompt dele faz quatro trabalhos para você: instala o PK
 O Ignis-UX instala o PK-UX desta máquina em outras máquinas Itanic, sem ninguém no teclado delas.
 
 1. Digite make_depots. Esta máquina vira um servidor de instalação.
-2. Digite add_new_client e o hostname da máquina que vai ser instalada.
+2. Digite add_new_client e o nome da máquina que vai ser instalada: o que você deu na janela dela, ou o hostname, se ela já tiver um sistema.
 3. Inicie essa máquina pela rede, no firmware dela ([](jsc:network_boot)). Ela acha o servidor e se instala sozinha.
 
 O remove_client tira uma máquina da lista.
@@ -52,6 +52,36 @@ O glance mostra o uso dos processadores, do disco e da memória, e depois cada p
 
 ```command
 id: jsc:command/pk_ux/glance
+```
+
+## Conhecendo a máquina
+
+Seis comandos contam do que uma máquina com PK-UX é feita, e nenhum deles muda nada. O machinfo mostra os processadores, a memória, a placa e o sistema. O ioscan lista cada dispositivo com o driver dele, e ioscan -C disk lista só os discos. O bdf diz o quanto cada sistema de arquivos está cheio, em kilobytes; o df diz a mesma coisa em unidades maiores.
+
+```command
+id: jsc:command/pk_ux/machinfo
+```
+
+```command
+id: jsc:command/pk_ux/ioscan
+```
+
+```command
+id: jsc:command/pk_ux/bdf
+```
+
+O parstatus mostra em quantas partições físicas a máquina está dividida, que é uma só quando ela tem uma placa. O kctune lista os limites do kernel, como quantos processos e arquivos abertos pode haver, e eles crescem com a memória. O setboot diz de qual disco a máquina inicia, e qual ela tenta quando esse falha. Quem escolhe os dois é você, na configuração do firmware ([](jsc:firmware)).
+
+```command
+id: jsc:command/pk_ux/parstatus
+```
+
+```command
+id: jsc:command/pk_ux/kctune
+```
+
+```command
+id: jsc:command/pk_ux/setboot
 ```
 
 ## Mantendo os serviços de um cluster no ar

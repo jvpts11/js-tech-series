@@ -10,7 +10,7 @@
   "category": "misc",
   "key": {
     "N": {
-      "item": "jscore:copper_nugget"
+      "tag": "c:nuggets/copper"
     }
   },
   "pattern": [

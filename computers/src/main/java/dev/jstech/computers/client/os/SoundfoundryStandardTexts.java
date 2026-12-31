@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -34,7 +35,8 @@ final class SoundfoundryStandardTexts {
     static final TextKey ALBUM_META = TextKey.of("jsc.soundfoundry.standard.album_meta", "%s, %s, %s songs, %s min");
     static final TextKey ALBUM_META_UNDATED = TextKey.of("jsc.soundfoundry.standard.album_meta_undated",
             "%s, %s songs, %s min");
-    static final TextKey SONGS = TextKey.of("jsc.soundfoundry.standard.songs", "%s songs");
+    static final CountText SONGS = new CountText(TextKey.of("jsc.soundfoundry.standard.songs.one", "%s song"),
+            TextKey.of("jsc.soundfoundry.standard.songs.many", "%s songs"));
     static final TextKey CATALOG = TextKey.of("jsc.soundfoundry.standard.catalog", "Voidsoft Music catalog");
     static final TextKey DOWNLOAD_ALBUM = TextKey.of("jsc.soundfoundry.standard.download_album", "Download album");
     static final TextKey DOWNLOADED_OF = TextKey.of("jsc.soundfoundry.standard.downloaded_of", "%s of %s downloaded");
@@ -51,10 +53,12 @@ final class SoundfoundryStandardTexts {
     static final TextKey IMPORT = TextKey.of("jsc.soundfoundry.standard.import", "Import from Your Computer...");
     static final TextKey UPLOAD = TextKey.of("jsc.soundfoundry.standard.upload", "Upload to network");
     static final TextKey OUT = TextKey.of("jsc.soundfoundry.standard.out", "OUT");
-    static final TextKey ONLINE = TextKey.of("jsc.soundfoundry.standard.online", "Online, %s songs");
+    static final CountText ONLINE = new CountText(TextKey.of("jsc.soundfoundry.standard.online.one",
+            "Online, %s song"), TextKey.of("jsc.soundfoundry.standard.online.many", "Online, %s songs"));
     static final TextKey NO_SERVER_BOX = TextKey.of("jsc.soundfoundry.standard.no_server_box", "No Soundfoundry");
     static final TextKey NO_SERVER_BOX_2 = TextKey.of("jsc.soundfoundry.standard.no_server_box_2", "Server found");
-    static final TextKey SERVER_CHOICE = TextKey.of("jsc.soundfoundry.standard.server_choice", "%s, %s songs");
+    static final CountText SERVER_CHOICE = new CountText(TextKey.of("jsc.soundfoundry.standard.server_choice.one",
+            "%s, %s song"), TextKey.of("jsc.soundfoundry.standard.server_choice.many", "%s, %s songs"));
     static final TextKey SEARCH_HINT = TextKey.of("jsc.soundfoundry.standard.search_hint",
             "What do you want to listen to?");
     static final TextKey NOTHING_FOUND = TextKey.of("jsc.soundfoundry.standard.nothing_found",

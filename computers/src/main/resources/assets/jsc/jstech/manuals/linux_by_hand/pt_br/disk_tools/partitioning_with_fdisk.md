@@ -92,6 +92,19 @@ O w grava a tabela no disco. O editor avisa que ela foi alterada e que está sin
 > [!DEFINE] Partição de sistema EFI
 > Uma partição pequena onde o firmware procura o bootloader. Só as máquinas com UEFI precisam dela.
 
+## O mesmo em quatro linhas (parted)
+
+O parted é outra ferramenta para o mesmo trabalho. Ele não faz perguntas: você diz tudo numa linha, e ela vale na hora, sem um w no fim. É o que o disco do NixOS usa, e os outros discos também têm.
+
+```text
+parted /dev/sda -- mklabel gpt
+parted /dev/sda -- mkpart ESP fat32 1MB 512MB
+parted /dev/sda -- set 1 esp on
+parted /dev/sda -- mkpart root ext4 512MB 100%
+```
+
+A primeira linha cria uma GPT nova, e pergunta antes de levar embora o que o disco tinha. A segunda cria a partição pequena, e a terceira diz que o firmware lê ela. A última dá o resto do disco ao sistema. Digite parted /dev/sda -- print para ver a tabela.
+
 ## Num disco que já tem alguma coisa
 
 O primeiro p mostra as partições que estão no disco agora, não importa quem criou. Só olhar não estraga nada: quem muda o disco é o w.

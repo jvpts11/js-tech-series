@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     {
       "count": 1,
-      "item": "jscore:glass_lens"
+      "tag": "c:lenses/glass"
     },
     {
       "count": 1,
@@ -15,7 +15,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     }
   ],
   "outputs": [

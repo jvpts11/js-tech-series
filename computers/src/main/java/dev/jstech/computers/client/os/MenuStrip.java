@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -24,13 +25,15 @@ import org.jetbrains.annotations.Nullable;
  * titles in a row, the one under the pointer lit. A title opens its menu, read when it opens so it offers what can be
  * done right then.
  */
-final class MenuStrip {
+public final class MenuStrip {
 
     private final List<Menu> menus;
     /* Where each title was drawn, left and right, in the order of the menus. */
     private final List<int[]> spans = new ArrayList<>();
     /* Whether the last menu, Help, stands at the bar's right end, as a Motif bar sets it. */
     private final boolean helpRight;
+    /* Whether its titles are in small letters on the window's own ground, as a later desktop's are. */
+    private boolean small;
     private int top;
     private int height;
 
@@ -45,12 +48,17 @@ final class MenuStrip {
     }
 
     /** One menu of the bar: its title, what it offers when it opens, and whether the bar shows it right now. */
-    record Menu(TextKey title, Supplier<List<ContextMenu.Item>> items, BooleanSupplier shown) {
+    public record Menu(TextKey title, Supplier<List<ContextMenu.Item>> items, BooleanSupplier shown) {
 
         /** A menu the bar always shows. */
-        Menu(final TextKey title, final Supplier<List<ContextMenu.Item>> items) {
+        public Menu(final TextKey title, final Supplier<List<ContextMenu.Item>> items) {
             this(title, items, () -> true);
         }
+    }
+
+    /** Writes the titles in small letters on whatever ground is there, or as the older bars had them. */
+    void setSmall(final boolean value) {
+        small = value;
     }
 
     /** Draws the titles from {@code (x, y)} in a band {@code h} tall, the one under the pointer lit. */
@@ -59,8 +67,10 @@ final class MenuStrip {
         spans.clear();
         top = y;
         height = h;
-        g.fill(x, y, x + w, y + h, skin.windowBg());
-        int tx = x + 2;
+        if (!small) {
+            g.fill(x, y, x + w, y + h, skin.windowBg());
+        }
+        int tx = x + (small ? 0 : 2);
         for (int i = 0; i < menus.size(); i++) {
             final Menu menu = menus.get(i);
             if (!menu.shown().getAsBoolean()) {
@@ -69,14 +79,18 @@ final class MenuStrip {
                 continue;
             }
             final String title = GameText.resolve(menu.title());
-            final int tw = font.width(title) + 8;
+            final int tw = (small ? Math.round(font.width(title) * Texts.SMALL) : font.width(title)) + 8;
             if (helpRight && i == menus.size() - 1) {
                 tx = Math.max(tx, x + w - 2 - tw);
             }
             if (mouseX >= tx && mouseX < tx + tw && mouseY >= y && mouseY < y + h) {
                 g.fill(tx, y, tx + tw, y + h, skin.listSelect());
             }
-            Draw.text(g, font, title, tx + 4, y + (h - 8) / 2, skin.text());
+            if (small) {
+                Texts.small(g, font, title, tx + 4, y + h / 2 - 3, skin.text());
+            } else {
+                Draw.text(g, font, title, tx + 4, y + (h - 8) / 2, skin.text());
+            }
             spans.add(new int[] {tx, tx + tw});
             tx += tw;
         }

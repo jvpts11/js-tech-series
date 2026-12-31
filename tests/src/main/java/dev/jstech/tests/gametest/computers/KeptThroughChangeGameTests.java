@@ -339,7 +339,7 @@ public final class KeptThroughChangeGameTests {
                 .placeRunningPersonalComputer(AT, DEBIAN);
         helper.assertTrue(Harbor.run(pc, "", "webshop", 0, "", 0L).ok()
                 && Harbor.run(pc, "", "webshop", 0, "", 0L).ok(), "two of one image run");
-        helper.assertTrue(Harbor.stop(pc, "webshop-1", 0L).ok() && Harbor.remove(pc, "webshop-1").ok(),
+        helper.assertTrue(Harbor.stop(pc, "webshop-1", 0L).ok() && Harbor.remove(pc, "webshop-1", 0L).ok(),
                 "the first is removed");
         final Harbor.Result third = Harbor.run(pc, "", "webshop", 0, "", 0L);
         helper.assertTrue(third.ok(), "and another runs; said " + GameText.resolve(third.message()));

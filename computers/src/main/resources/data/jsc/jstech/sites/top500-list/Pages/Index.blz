@@ -1,0 +1,24 @@
+@page "/"
+@using Top500List
+<title>TOP500</title>
+<Top Open="List"/>
+@foreach (Top500Entry one in Supercomputers.Top500()) {
+@if (one.Rank == 1) {
+<div class="first"><div class="shade"><div class="place">1</div>
+<div><h1>@one.System</h1>@one.Owner of @one.Network, on @one.Nodes @(one.Nodes == 1 ? "node" : "nodes")</div>
+<div class="speed"><b>@one.Rmax</b>at @one.Power</div></div></div>
+}
+}
+<table><tr><th>Rank</th><th>System</th><th>Nodes</th><th style="width: 40%">LINPACK</th><th
+style="text-align: right">Power</th></tr>
+@foreach (Top500Entry one in Supercomputers.Top500()) {
+@if (one.Rank > 1) {
+<tr><td class="rank">@one.Rank</td><td><span class="name">@one.System</span><br><span class="site">@one.Owner,
+@one.Network</span></td><td>@one.Nodes</td><td><div class="power"><div
+style="width: @(Top500Site.Bar(one.Rmax))px"></div><span>@one.Rmax</span></div></td>
+<td style="text-align: right">@one.Power</td></tr>
+}
+}
+</table>
+@if (Supercomputers.Top500().Count == 0) {<p class="note">No supercomputer has run LINPACK yet.</p>}
+<p class="note">The supercomputers of this server, by the speed LINPACK measured.</p>

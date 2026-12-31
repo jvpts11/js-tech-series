@@ -10,8 +10,10 @@ package dev.jstech.core.developer.studio;
 import dev.jstech.core.config.ConfigSync;
 import dev.jstech.core.team.CorePermissions;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.unify.RemovedCopies;
 import dev.jstech.core.unify.Unification;
 import dev.jstech.core.unify.UnifyPreview;
+import java.io.IOException;
 import java.util.function.Consumer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -21,8 +23,9 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * What unification does to the world's recipes, or would do turned on ({@link Unification#preview}): each tag with
  * the item kept, those it stands for, how many recipes it changes and one of them before and after. Asked with
- * {@link StudioKeys#TURN_ON}, it first turns unification on and loads the world's data again, for a player who may
- * change the server's settings.
+ * {@link StudioKeys#TURN_ON}, it first turns unification on and loads the world's data again; with
+ * {@link StudioKeys#TAKE_OUT}, it writes the copies on the list of those left out of the game from its next start on
+ * ({@link RemovedCopies}). Both are for a player who may change the server's settings.
  */
 final class UnificationService implements IStudioService {
 
@@ -30,12 +33,22 @@ final class UnificationService implements IStudioService {
 
     @Override
     public void answer(final ServerPlayer player, final CompoundTag args, final Consumer<CompoundTag> reply) {
-        if (!args.getBoolean(StudioKeys.TURN_ON)) {
+        final boolean takingOut = args.getBoolean(StudioKeys.TAKE_OUT);
+        if (!args.getBoolean(StudioKeys.TURN_ON) && !takingOut) {
             reply.accept(written(Unification.preview(player.server)));
             return;
         }
         if (!CorePermissions.has(player, CorePermissions.EDIT_SETTINGS)) {
             reply.accept(refused(GameText.resolve(ConfigSync.REFUSED)));
+            return;
+        }
+        if (takingOut) {
+            try {
+                RemovedCopies.write(RemovedCopies.removable(Unification.current()));
+                reply.accept(written(Unification.preview(player.server)));
+            } catch (final IOException unwritten) {
+                reply.accept(refused(String.valueOf(unwritten.getMessage())));
+            }
             return;
         }
         // The answer waits for the data to load again, so it tells what unification changed, not what it would.
@@ -49,6 +62,8 @@ final class UnificationService implements IStudioService {
         out.putBoolean(StudioKeys.ON, preview.on());
         out.putBoolean(StudioKeys.ASIDE, preview.steppedAside());
         out.putBoolean(StudioKeys.DROPS, preview.drops());
+        out.putInt(StudioKeys.REMOVABLE, preview.on() ? RemovedCopies.removable(Unification.current()).size() : 0);
+        out.putInt(StudioKeys.LISTED, RemovedCopies.written());
         final ListTag prefer = new ListTag();
         preview.prefer().forEach(mod -> prefer.add(StringTag.valueOf(mod)));
         out.put(StudioKeys.PREFER, prefer);

@@ -9,6 +9,7 @@ package dev.jstech.computers.menu;
 
 import dev.jstech.computers.block.FloorServerBlock;
 import dev.jstech.computers.blockentity.FloorServerBlockEntity;
+import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.PowerShown;
 import dev.jstech.computers.gui.layout.ServerAssemblyLayout;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -75,7 +76,7 @@ public class ServerAssemblyMenu extends CoreMenu {
         this(containerId, playerInventory,
                 () -> floor.getServers().getStackInSlot(FloorServerBlockEntity.SERVER_ROW), floor::serverChanged,
                 MenuValidity.blockEntity(floor)
-                        .and(player -> !floor.bayPowerOn(FloorServerBlockEntity.SERVER_ROW)));
+                        .and(player -> !floor.unitRunning(FloorServerBlockEntity.SERVER_ROW)));
     }
 
     /*
@@ -149,9 +150,16 @@ public class ServerAssemblyMenu extends CoreMenu {
         return HardwareRegistry.board(hw.getStackInSlot(ServerHardwareHandler.MOBO));
     }
 
+    /** A double click gathers the parts the player carries, never the ones seated in the server. */
+    @Override
+    public boolean canTakeItemForPickAll(final ItemStack stack, final Slot slot) {
+        return slot.container instanceof Inventory && super.canTakeItemForPickAll(stack, slot);
+    }
+
     /** Why {@code stack} stays out of {@code slot}, when it is one of the server's part slots; nothing otherwise. */
     public List<Component> refusal(final Slot slot, final ItemStack stack) {
-        return PartSlots.refusal(slot, hw, stack, hw::refusal, true);
+        return PartSlots.refusal(slot, hw, stack, hw::refusal,
+                (why, part) -> PartRefusals.seatLines(why, part, true, boardSpec(), null));
     }
 
     /** The drive bays the server has of its own, which its screen lays out; none for a Floor Server's server. */

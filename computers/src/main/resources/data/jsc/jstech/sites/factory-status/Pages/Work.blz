@@ -1,0 +1,9 @@
+@page "/operations"
+@using FactoryStatus
+<title>Factory Status: Operations</title>
+<div class="page">
+<Side Open="Operations"/>
+<div class="main">
+<div class="head"><h1>Operations</h1></div>
+<div class="card"><h2>In flight</h2><Table/></div>
+</div></div>

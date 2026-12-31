@@ -35,6 +35,16 @@ public final class AiSettings {
             .comment("Whether each item an INFER fails to make comes out as one AI Slop. Off, the failures give "
                     + "nothing.")
             .named("AI Slop");
+    private static final long TICKS_A_MINUTE = 1_200L;
+    private static final int USUAL_IDLE = 60;
+    private static final int LONGEST_IDLE = 1_440;
+    /** How long a conversation nobody goes on with stays in the memory of the machine that answers it. */
+    public static final ConfigKey<Integer> IDLE_CONVERSATIONS = ConfigKey.whole(SECTION
+                    + ".idle_conversation_minutes", USUAL_IDLE).range(0, LONGEST_IDLE)
+            .comment("How many minutes a conversation with a language model stays in the memory of the machine that "
+                    + "answers it after it was last gone on with. What is let go is read again when somebody goes on "
+                    + "with it, so nothing said is lost. 0 keeps every one until it is cleared.")
+            .named("Conversations left alone").unit("minutes");
 
     /* The list as last read, kept while the setting it was read from is the same. */
     private static List<String> readFrom = List.of();
@@ -45,7 +55,7 @@ public final class AiSettings {
 
     /** Adds the settings to the server's file, with their section. */
     public static ConfigFile.Builder addTo(final ConfigFile.Builder file) {
-        return file.key(LIST).key(SLOP)
+        return file.key(LIST).key(SLOP).key(IDLE_CONVERSATIONS)
                 .sectionNamed(SECTION, "Artificial intelligence")
                 .sectionComment(SECTION, "What the AI generates and what each item costs it.");
     }
@@ -63,5 +73,10 @@ public final class AiSettings {
     /** Whether an INFER's misses come out as AI Slop. */
     public static boolean slop() {
         return ConfigFiles.forData(ComputersServerConfig.FILE).get(SLOP);
+    }
+
+    /** How many ticks a conversation nobody goes on with is kept for, or 0 for as long as nobody clears it. */
+    static long idleTicks() {
+        return ConfigFiles.forData(ComputersServerConfig.FILE).get(IDLE_CONVERSATIONS) * TICKS_A_MINUTE;
     }
 }

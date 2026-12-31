@@ -6,7 +6,7 @@
       "item": "jsc:clean_room_casing"
     },
     "L": {
-      "item": "jscore:calcium_fluoride_lens"
+      "tag": "c:lenses/calcium_fluoride"
     }
   },
   "pattern": [

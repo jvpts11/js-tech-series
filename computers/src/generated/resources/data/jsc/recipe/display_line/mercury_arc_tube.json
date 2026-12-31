@@ -16,11 +16,11 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:quartz"
+      "tag": "c:gems/quartz"
     },
     {
       "count": 1,
-      "item": "jscore:tungsten_nugget"
+      "tag": "c:nuggets/tungsten"
     }
   ],
   "outputs": [

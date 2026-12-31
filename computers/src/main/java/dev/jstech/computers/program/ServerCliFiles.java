@@ -15,6 +15,8 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.nix.INixTools;
+import dev.jstech.computers.os.nix.NixMachine;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
@@ -64,6 +66,10 @@ abstract class ServerCliFiles extends ServerCliShell {
             // Megashell stands at the same place and says so before it: PS C:\Users>.
             return (megashell() ? MEGASHELL_PROMPT : "") + currentLocation().dosPath() + ">";
         }
+        final CliLine nix = nixPrompt();
+        if (nix != null) {
+            return nix.text();
+        }
         final OsDef os = hostBlock instanceof IOsHost c ? c.installedOs() : null;
         return ConsoleIdentity.promptOf(os == null ? null : os.platform(), os == null ? null : os.shell(),
                 hostname(), PosixPath.renderForPrompt(tree(), currentLocation()));
@@ -76,6 +82,10 @@ abstract class ServerCliFiles extends ServerCliShell {
         if (live != null) {
             return live.promptLine();
         }
+        final CliLine nix = nixPrompt();
+        if (nix != null) {
+            return nix;
+        }
         final OsDef os = hostBlock instanceof IOsHost c ? c.installedOs() : null;
         if (shellFamily() == ShellFamily.POSIX && os != null) {
             return ConsoleIdentity.promptLineOf(os.platform(), os.shell(), hostname(),
@@ -84,23 +94,35 @@ abstract class ServerCliFiles extends ServerCliShell {
         return new CliLine(prompt(), CliStyle.ACCENT);
     }
 
+    /* NixOS's prompt, in brackets and green; in a shell of nix-shell's, that one's. Null on any other machine. */
+    @Nullable
+    private CliLine nixPrompt() {
+        final INixTools nix = shellFamily() == ShellFamily.POSIX ? nix() : null;
+        if (nix == null) {
+            return null;
+        }
+        final String where = PosixPath.renderForPrompt(tree(), currentLocation());
+        return nix.inShell() ? new CliLine("[nix-shell:" + where + "]$", CliStyle.PURPLE)
+                : new CliLine("[" + NixMachine.ACCOUNT + "@" + hostname() + ":" + where + "]$", CliStyle.OK);
+    }
+
     @Override
     public boolean megashell() {
         final ComputerConsoleState console = host.console();
-        return console != null && console.locations().megashell(windowOn(console));
+        return console != null && console.locations().megashell(session);
     }
 
     @Override
     public boolean megashellWindow() {
         final ComputerConsoleState console = host.console();
-        return console != null && console.locations().megashellWindow(windowOn(console));
+        return console != null && console.locations().megashellWindow(session);
     }
 
     @Override
     public void enterMegashell(final boolean window) {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().enterMegashell(windowOn(console), window);
+            console.locations().enterMegashell(session, window);
         }
     }
 
@@ -108,7 +130,7 @@ abstract class ServerCliFiles extends ServerCliShell {
     public void leaveMegashell() {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().leaveMegashell(windowOn(console));
+            console.locations().leaveMegashell(session);
         }
     }
 
@@ -116,40 +138,47 @@ abstract class ServerCliFiles extends ServerCliShell {
     public void cmdInMegashell() {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().cmdInMegashell(windowOn(console));
+            console.locations().cmdInMegashell(session);
         }
     }
 
     @Override
     public boolean returnsToMegashell() {
         final ComputerConsoleState console = host.console();
-        return console != null && console.locations().returnsToMegashell(windowOn(console));
+        return console != null && console.locations().returnsToMegashell(session);
     }
 
     @Override
     public void backToMegashell() {
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().backToMegashell(windowOn(console));
+            console.locations().backToMegashell(session);
         }
     }
 
     @Override
     public DosPath.Location currentLocation() {
+        if (this.jobAt != null) {
+            return this.jobAt;
+        }
         final ComputerConsoleState console = host.console();
         if (console == null) {
             return DosPath.Location.root('C');
         }
         // A fresh POSIX session starts in the home directory, a DOS one at the drive root.
-        return console.locations().where(windowOn(console),
+        return console.locations().where(session,
                 shellFamily() == ShellFamily.POSIX ? PosixPath.home(tree()) : null);
     }
 
     @Override
     public void setCurrentLocation(final DosPath.Location location) {
+        if (this.jobAt != null) {
+            this.jobAt = location;
+            return;
+        }
         final ComputerConsoleState console = host.console();
         if (console != null) {
-            console.locations().moveTo(windowOn(console), location);
+            console.locations().moveTo(session, location);
         }
     }
 
@@ -161,9 +190,13 @@ abstract class ServerCliFiles extends ServerCliShell {
     @Override
     public FsResult changeDrive(final char drive) {
         return files().changeDrive(drive, letter -> {
+            if (this.jobAt != null) {
+                this.jobAt = DosPath.Location.root(letter);
+                return;
+            }
             final ComputerConsoleState console = host.console();
             if (console != null) {
-                console.locations().switchDrive(windowOn(console), letter);
+                console.locations().switchDrive(session, letter);
             }
         });
     }
@@ -329,14 +362,5 @@ abstract class ServerCliFiles extends ServerCliShell {
             report(JscEvents.SYSTEM_ERASED, "");
         }
         return result;
-    }
-
-    /*
-     * Which terminal window this shell speaks for, among those the machine keeps: the window's number and who types
-     * in it, by the number their player has while they are on the server, since every player's game counts its own
-     * windows from one.
-     */
-    private ShellLocations.Window windowOn(final ComputerConsoleState console) {
-        return console.locations().window(typist == null ? 0 : typist.getId(), session);
     }
 }

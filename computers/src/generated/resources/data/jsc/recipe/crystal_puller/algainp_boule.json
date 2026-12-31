@@ -10,19 +10,19 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:aluminium_ingot"
+      "tag": "c:ingots/aluminium"
     },
     {
       "count": 1,
-      "item": "jscore:gallium_ingot"
+      "tag": "c:ingots/gallium"
     },
     {
       "count": 1,
-      "item": "jscore:indium_ingot"
+      "tag": "c:ingots/indium"
     },
     {
       "count": 1,
-      "item": "jscore:phosphorus_dust"
+      "tag": "c:dusts/phosphorus"
     }
   ],
   "outputs": [

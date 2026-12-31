@@ -116,7 +116,7 @@ public final class EraEverydayClientTests {
 
     /* A note written and saved under a name through Save As, and the file on the disk with what was written. */
     private static void editor(final ClientTestContext ctx, final EraKit kit) {
-        final String label = "Editor";
+        final String label = "Notepad";
         final String[] saved = new String[1];
         open(ctx, kit, label)
                 .then(EraJourney.SETTLE, () -> ctx.type(NOTE))

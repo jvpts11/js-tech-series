@@ -10,7 +10,9 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.gui.TaskbarGroups;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.core.client.gui.component.ContextMenu;
+import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,10 +38,7 @@ final class TaskbarModel {
     private static final int TASK_GAP = 4;
     private static final int TASK_MIN_W = 44;
     private static final int TASK_MAX_W = 84;
-    /**
-     * A program as its icon alone: a pinned one with no window, on the panels that keep it in place (KDE, Cinnamon),
-     * and every open one once they are too many for their names.
-     */
+    /** A program as its icon alone: every open one once they are too many for their names. */
     private static final int LAUNCHER_W = 22;
     /** The least a button is asked a title for: under it, it is its icon alone, whose title would run off its end. */
     private static final int TITLED_W = 30;
@@ -90,9 +89,13 @@ final class TaskbarModel {
         if (desktop.periodPanel() || desktop.transitionPanel()) {
             return false;
         }
+        // Plasma's panel, Cinnamon's, and GNOME's dash.
+        if (desktop.unixShell().active()) {
+            return true;
+        }
         final PanelStyle style = desktop.panelStyle();
         return style == PanelStyle.FRAMES_11 || style == PanelStyle.FRAMES_XP || style == PanelStyle.FRAMES_7
-                || style == PanelStyle.FRAMES_10 || style == PanelStyle.KDE || style == PanelStyle.CINNAMON;
+                || style == PanelStyle.FRAMES_10;
     }
 
     /** Whether the panel's popup shows the windows' live pictures (a modern panel) rather than their titles. */
@@ -143,7 +146,7 @@ final class TaskbarModel {
         final List<TaskbarGroups.Window> list = new ArrayList<>();
         for (final DesktopWindow w : desktop.wm().all()) {
             // A panel lists what is on the workspace that is up; the rest are met by going to theirs.
-            if (w.on(desktop.workspace())) {
+            if (w.on(desktop.workspace()) && !w.dialog()) {
                 list.add(new TaskbarGroups.Window(w.groupKey(), w.minimized(), w.openedOrder()));
             }
         }
@@ -157,7 +160,7 @@ final class TaskbarModel {
         if (entry.windows() > 1) {
             return entry.windows() + " " + desktop.nameOf(entry.key());
         }
-        final List<DesktopWindow> mine = desktop.wm().group(entry.key());
+        final List<DesktopWindow> mine = desktop.wm().tasks(entry.key());
         return mine.isEmpty() ? desktop.nameOf(entry.key()) : desktop.titleOf(mine.get(mine.size() - 1));
     }
 
@@ -172,18 +175,27 @@ final class TaskbarModel {
         }
         // Frames 12's Autopilot box sits right of Start, inside the centred group.
         final int group = (entries().size() + 1) * DesktopScreen.WIN11_SLOT + FramesAutopilot.room(desktop);
-        return Math.max(4, (sw - group) / 2);
+        // A group too long to stand in the middle moves left, so its last programs stay clear of the tray.
+        return Math.max(4, Math.min((sw - group) / 2, modernRight(sw) - group));
+    }
+
+    /* Where Frames 11's programs end: at the tray, or at the mark of the neural processor Frames 12 has beside it. */
+    private int modernRight(final int sw) {
+        return desktop.tray().taskStripRight(sw) - FramesAutopilot.markRoom(desktop);
     }
 
     /**
      * The strip shared out between the programs, never wider than is comfortable nor narrower than a name can be
      * read in. A taskbar that keeps one fixed width simply runs out of room, which is what hid the open programs
      * behind the notification area. Frames 11 gives every program one slot, right after the Start button; Frames XP
-     * keeps the pinned programs on a quick launch beside Start; KDE and Cinnamon keep a pinned program in place as an
-     * icon until it opens; the older panels list only what is open.
+     * keeps the pinned programs on a quick launch beside Start; {@link UnixShell}'s panels lay out their own; the older
+     * panels list only what is open.
      */
     TaskStrip strip(final int sw) {
         final List<TaskbarGroups.Entry> entries = entries();
+        if (desktop.unixShell().active()) {
+            return desktop.unixShell().strip(entries, sw);
+        }
         final int n = entries.size();
         final int[] x = new int[n];
         final int[] w = new int[n];
@@ -197,7 +209,7 @@ final class TaskbarModel {
                 x[i] = appsX + i * DesktopScreen.WIN11_SLOT;
                 w[i] = DesktopScreen.WIN11_SLOT;
             }
-            return new TaskStrip(entries, x, w, 0, 0, right);
+            return new TaskStrip(entries, x, w, 0, 0, modernRight(sw));
         }
         // Frames 7 and 10 give every program one button of icon alone, pinned and open in one row after Start.
         if (style == PanelStyle.FRAMES_7 || style == PanelStyle.FRAMES_10) {
@@ -222,17 +234,11 @@ final class TaskbarModel {
             }
             left = quickCount > 0 ? quickX + quickCount * TaskStrip.QL_W + 6 : TASK_X;
         }
-        final boolean launcherCells = desktop.linuxDesktop() && !desktop.periodPanel() && !transition;
         int openCount = 0;
-        int launcherCount = 0;
         for (final TaskbarGroups.Entry entry : entries) {
-            if (entry.open()) {
-                openCount++;
-            } else if (launcherCells) {
-                launcherCount++;
-            }
+            openCount += entry.open() ? 1 : 0;
         }
-        final int room = Math.max(0, right - left - launcherCount * LAUNCHER_W);
+        final int room = Math.max(0, right - left);
         final int share = openCount == 0 ? 0 : room / openCount - TASK_GAP;
         // Too many for their names, each is its icon alone, so the last ones are not pushed off the strip's end.
         final int btnW = openCount == 0 ? 0 : share < TASK_MIN_W ? LAUNCHER_W : Math.min(TASK_MAX_W, share);
@@ -243,10 +249,6 @@ final class TaskbarModel {
                 x[i] = cx;
                 w[i] = btnW;
                 cx += btnW + TASK_GAP;
-            } else if (launcherCells) {
-                x[i] = cx;
-                w[i] = LAUNCHER_W;
-                cx += LAUNCHER_W;
             }
         }
         return new TaskStrip(entries, x, w, quickX, quickCount, right);
@@ -259,6 +261,11 @@ final class TaskbarModel {
      */
     int[] entryRect(final String groupKey) {
         final DesktopViewport view = desktop.view();
+        // A dock of GNOME's shows a program wherever it drew it last.
+        final int[] docked = desktop.unixShell().active() ? desktop.unixShell().placeOf(groupKey) : null;
+        if (docked != null) {
+            return docked;
+        }
         final TaskStrip strip = strip(view.width());
         final int index = TaskbarGroups.indexOf(strip.entries(), groupKey);
         final int top = view.panelOnTop() ? 0 : view.height() - view.panelBand();
@@ -292,10 +299,9 @@ final class TaskbarModel {
             return;
         }
         if (entry.windows() == 1) {
-            final List<DesktopWindow> mine = desktop.wm().group(entry.key());
             if (entry.state() == TaskbarGroups.State.ACTIVE) {
                 desktop.wm().minimizeGroup(entry.key());
-            } else if (mine.get(0).minimized()) {
+            } else if (entry.state() == TaskbarGroups.State.MINIMIZED) {
                 desktop.wm().restoreGroup(entry.key());
             } else {
                 desktop.wm().bringGroupToFront(entry.key());
@@ -304,6 +310,53 @@ final class TaskbarModel {
         }
         // Several windows: the popup lists them, and stays until a click puts it away.
         desktop.taskPopup().openFor(entry.key());
+    }
+
+    /** Opens the menu of the program of {@code key} at {@code atX}, over a panel whose top is {@code tbY} or under it. */
+    void openMenu(final String key, final int atX, final int tbY) {
+        for (final TaskbarGroups.Entry entry : entries()) {
+            if (entry.key().equals(key)) {
+                openMenu(entry, atX, tbY);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Opens a window's own menu at a point, which a title bar gives under the right button: what its buttons do, and
+     * on a desktop with several desks which of them it stands on.
+     */
+    void openWindowMenu(final DesktopWindow window, final int atX, final int atY) {
+        final List<ContextMenu.Item> items = new ArrayList<>();
+        if (!window.dialog()) {
+            items.add(DeskMenu.item(window.maximized() ? DesktopTexts.RESTORE : DesktopTexts.MAXIMIZE, true,
+                    window::toggleMaximize));
+            items.add(DeskMenu.item(DesktopTexts.MINIMIZE, true, () -> window.setMinimized(true)));
+            if (desktop.hasWorkspaces()) {
+                addDesks(items, window);
+            }
+            items.add(ContextMenu.Item.separator());
+        }
+        items.add(DeskMenu.item(DesktopTexts.CLOSE, true, () -> desktop.wm().askClose(window)));
+        desktop.taskPopup().dismiss();
+        final DesktopViewport view = desktop.view();
+        menu.open(items, atX, atY, 0, 0, view.width(), view.height());
+    }
+
+    /* The desks a window may be sent to, and all of them at once. */
+    private void addDesks(final List<ContextMenu.Item> items, final DesktopWindow window) {
+        final boolean everywhere = window.workspaces() == WorkspaceSet.EVERY;
+        items.add(ContextMenu.Item.separator());
+        for (int i = 0; i < WorkspaceSet.COUNT; i++) {
+            final int desk = i;
+            if (everywhere || i != desktop.workspace()) {
+                items.add(new ContextMenu.Item(GameText.resolve(UnixTexts.MOVE_TO_DESK.with(i + 1)), true,
+                        () -> desktop.wm().occupy(window, WorkspaceSet.only(desk))));
+            }
+        }
+        items.add(DeskMenu.item(everywhere ? UnixTexts.ONLY_HERE : UnixTexts.ON_EVERY_DESK, true,
+                () -> desktop.wm().occupy(window, everywhere ? WorkspaceSet.only(desktop.workspace())
+                        : WorkspaceSet.EVERY)));
     }
 
     /** Opens a program's menu over its panel entry: what can be done with its windows and its pin. */
@@ -322,7 +375,7 @@ final class TaskbarModel {
             if (!several) {
                 items.add(DeskMenu.item(DesktopTexts.MAXIMIZE, true, () -> {
                     desktop.wm().restoreGroup(key);
-                    final List<DesktopWindow> mine = desktop.wm().group(key);
+                    final List<DesktopWindow> mine = desktop.wm().tasks(key);
                     if (!mine.isEmpty()) {
                         mine.get(0).setMaximized(!mine.get(0).maximized());
                     }
@@ -347,8 +400,9 @@ final class TaskbarModel {
         desktop.taskPopup().dismiss();
         final DesktopViewport view = desktop.view();
         final int h = items.size() * DeskMenu.ITEM_H + 2;
-        // Above a bottom panel, below a top one: the menu never covers the entry it came from.
-        final int y = view.panelOnTop() ? DesktopScreen.TASKBAR_H + 2 : tbY - h - 2;
+        // Above a panel or a dash at the foot, below a bar at the top: the menu never covers what it came from.
+        final int y = view.panelOnTop() && tbY < view.height() / 2 ? Math.max(tbY, view.workAreaTop()) + 2
+                : tbY - h - 2;
         menu.open(items, atX, y, 0, 0, view.width(), view.height());
     }
 

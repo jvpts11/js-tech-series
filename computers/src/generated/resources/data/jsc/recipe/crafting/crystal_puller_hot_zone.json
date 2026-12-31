@@ -3,10 +3,10 @@
   "category": "building",
   "key": {
     "G": {
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     "K": {
-      "item": "jscore:coke_lump"
+      "tag": "c:lumps/coke"
     },
     "R": {
       "item": "jsc:refractory_casing"

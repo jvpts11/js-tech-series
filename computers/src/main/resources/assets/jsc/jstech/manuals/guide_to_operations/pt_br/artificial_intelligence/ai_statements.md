@@ -32,6 +32,8 @@ INFER 500 iron_ingot INTO srv-3 USING MODEL 'forge'
 
 Só que o modelo precisa existir antes, e quem cria ele é o Novo modelo, no Neural Manager. O final dos nomes você não precisa escrever: um dataset termina em .ds, e um modelo, em .mdl.
 
+O LOAD lê o modelo do disco em que o arquivo está. Por isso, um modelo grande carrega bem mais rápido de um NVMe do que de um HD, e a resposta diz mais ou menos quanto vai demorar. A cópia que fica na memória não muda depois de carregada: se você treinar mais o modelo, dê LOAD de novo para usar o que ele aprendeu.
+
 > [!DEFINE] Token
 > O pedacinho com que um modelo trabalha. Todo item custa uma quantidade deles: quanto mais valioso o item, mais tokens.
 
@@ -52,5 +54,11 @@ A janela inteira de um modelo grande pode pedir muito mais memória do que os pe
 
 > [!PROBLEM] O INFER diz que nenhum modelo carregado conhece o item.
 > Carregue numa máquina da rede um modelo que tenha aprendido esse item, ou diga qual usar com USING.
+
+> [!PROBLEM] O INFER é recusado, porque o modelo que você disse "não conhece" o item.
+> Faça um SAMPLE do item, um TRAIN do modelo nesse dataset, e carregue ele de novo com LOAD.
+
+> [!PROBLEM] O LOAD diz que o modelo "já está carregando" ali.
+> O primeiro LOAD ainda não terminou. A resposta diz quanto já foi e mais ou menos quanto falta.
 
 > [!SEE] jsc:neural_manager, jsc:ai_datasets, jsc:iql

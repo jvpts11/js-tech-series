@@ -50,6 +50,8 @@ Table: What the first page offers
 
 The page names the disk it will use. Press "Another disk" to change it. ChromoOS takes the whole disk, and goes beside no other system, so what the disk holds is erased.
 
+The keyboard does it all too: [[Up]] and [[Down]] walk the choices, [[Page Up]] and [[Page Down]] go from disk to disk, and [[Enter]] takes the choice you are on.
+
 It worked when the page says "ChromoOS Flex is installed". Take the stick out, and press Restart.
 
 > [!DEFINE] Install ChromoOS Flex

@@ -54,7 +54,7 @@ A catalogue made FOR TEAM 'Red' lets only players of the team Red set their sess
 > [!PROBLEM] A statement is answered ORA-16000.
 > The catalogue is open only for reading. Close it, and open it again without READ ONLY.
 
-> [!PROBLEM] The answer is "syntax: CREATE expects VIEW, PROCEDURE, or JOB".
+> [!PROBLEM] The answer begins "syntax: CREATE makes a DATABASE, a TABLE, a VIEW".
 > You typed it after iql at a prompt, which does not know the Prophet Database's own statements. Type it in Prophet IQL Developer.
 
 > [!SEE] jsc:prophet_features, jsc:prophet_developer

@@ -92,8 +92,12 @@ public final class SongSources {
         } else {
             song = SongFiles.read(level, computer, path);
         }
-        return song == null ? null : new Described(song.media(), titleOf(song, path), song.info().tags().artist(),
-                song.info().tags().album(), song.info(), SoundfoundryCovers.mediaKey(song.media()));
+        if (song == null) {
+            return null;
+        }
+        final SongName name = nameOf(song, path);
+        return new Described(song.media(), name.title(), name.artist(), song.info().tags().album(), song.info(),
+                SoundfoundryCovers.mediaKey(song.media()));
     }
 
     /** Where the song the list names so plays from on that computer. */
@@ -112,8 +116,8 @@ public final class SongSources {
         if (!kept(song.media())) {
             return Found.not(SoundfoundryTexts.NOT_KEPT.with(SongFiles.nameOf(path)));
         }
-        return Found.of(new Source(song.media(), song.info(), titleOf(song, path), song.info().tags().artist(),
-                null));
+        final SongName name = nameOf(song, path);
+        return Found.of(new Source(song.media(), song.info(), name.title(), name.artist(), null));
     }
 
     /** The songs of the machine's music folder, by the recording each names: what it has downloaded or brought. */
@@ -128,11 +132,11 @@ public final class SongSources {
         return found;
     }
 
-    /** A song's title: its tag, or its file's name without the kind. */
-    public static String titleOf(final RecordingFile song, final String path) {
+    /** A song's title and artist: its tags, or what its file's name without the kind says. */
+    public static SongName nameOf(final RecordingFile song, final String path) {
         final String title = song.info().tags().title();
         final String file = SongFiles.nameOf(path);
-        return title.isEmpty() ? RecordingFile.stemOf(file, file) : title;
+        return SongName.of(title.isEmpty() ? RecordingFile.stemOf(file, file) : title, song.info().tags().artist());
     }
 
     private static Found catalog(final ServerLevel level, final AbstractComputerBlockEntity computer,
@@ -154,8 +158,8 @@ public final class SongSources {
         if (song == null) {
             return Found.not(SoundfoundryTexts.NOT_IN_LIBRARY.with(SongFiles.nameOf(path)));
         }
-        return streamedOrLocal(level, computer, song.media(), song.info(), titleOf(song, path),
-                song.info().tags().artist());
+        final SongName name = nameOf(song, path);
+        return streamedOrLocal(level, computer, song.media(), song.info(), name.title(), name.artist());
     }
 
     /* The machine's own copy of the recording when it has one, else the stream of the server it picked. */

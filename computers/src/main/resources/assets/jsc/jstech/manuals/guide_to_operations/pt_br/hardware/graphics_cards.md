@@ -34,7 +34,11 @@ Table: Uma placa num slot mais antigo
 
 Essa perda vale também para a memória de vídeo que o computador conta e para a fila da placa.
 
-São 140 placas, da VGA-256 à Envya Vertex RTX 11090 da Exa. A dica de cada uma mostra os núcleos, a memória de vídeo, o consumo e o slot para o qual ela foi feita.
+São 143 placas, da VGA-256 à Envya Vertex RTX 11090 da Exa. A dica de cada uma mostra os núcleos, a memória de vídeo, o consumo e o slot para o qual ela foi feita.
+
+## A placa de um servidor
+
+Quase toda placa-mãe de servidor tem slots x8, curtos demais para uma placa de vídeo comum. Três placas pequenas foram feitas para eles, com o conector desse tamanho: a Sun XVR-300, na Transition, a Velocion FlarePro 2270, na Standard, e a Velocion FlarePro WX 2100, na Advanced. Elas acendem as telas de um sistema gráfico e pouca coisa além disso, gastando no máximo 35 W. Se você só usa o servidor pelo prompt, nem precisa de uma.
 
 ## Os três fabricantes
 
@@ -75,7 +79,7 @@ Table: As ligações e as pontes
 | Ligação | Placas | Ponte |
 | --- | --- | --- |
 | SLI | A Voodoo GFX da Tridex, no máximo duas | Cabo SLI da Tridex, uma fita: cada placa desenha uma linha sim, outra não |
-| SLX | As Vertex da Envya, da 6600 GT à GTX 1080 Ti, até quatro | Ponte SLX, de 2, 3 ou 4 vias; a GTX 1080 e a 1080 Ti ligam no máximo duas, na Ponte SLX HB |
+| SLX | As Vertex da Envya, da 6600 GT à GTX 1080 Ti, até quatro | Ponte SLX, de 2, 3 ou 4 vias; a GTX 1080 e a 1080 Ti ligam no máximo duas, na Ponte SLX HB (numa Ponte SLX comum elas rendem 1,5 vez uma placa, e não 1,8) |
 | CrossWire | As Radiance da Atrion e da Velocion de uma mesma família, da X800 XT à HD 7970, no máximo duas | Ponte CrossWire |
 | CrossWire sem ponte | A R9 290X, a R9 Fury X, a RX 480, a RX 580 e a RX Vega 64, até quatro | nenhuma: elas se ligam pelos próprios slots |
 | EVLink | As placas de computação Tessera da Envya, no máximo duas | Ponte EVLink |

@@ -3,11 +3,11 @@
   "inputs": [
     {
       "count": 3,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "count": 2,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     },
     {
       "count": 1,
@@ -15,7 +15,7 @@
     },
     {
       "count": 4,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     },
     {
       "count": 1,

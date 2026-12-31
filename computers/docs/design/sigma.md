@@ -67,6 +67,11 @@ one, and what came later is refused where it was written. The editors follow the
 3. `sgsc Low.sgs` gives `Low.asm`. Errors come with file, line, column and code (`Low.sgs(4,5): error S3057: ...`).
    A project in Virtual Studio builds `bin\Debug\Low.exe` or `bin\Release\Low.exe` instead (the bare name on a Unix,
    `.app` on Quince), which runs by its own name at the prompt, as any program of the system does.
+   A build **takes time**, one second to twenty: by how much source there is, how good the processor is, and longer for
+   a release. The compiler is a process meanwhile, with memory of its own, and the terminal is its own: a line to each
+   source over a bar, and Ctrl+C ends it with nothing written. Virtual Studio takes the same time, ticks each source as
+   the compiler is through with it and can be told to stop. A project, or a library of one, with nothing changed since
+   its last good build there is kept and costs nothing.
 4. `sigma run Low.asm`, or the built program by its name. The program is a **process** of that computer: it shows in the
    Task Manager and the System
    Monitor, takes memory, spends credits every tick, writes to its console, and stops with `sigma stop`, from the Task
@@ -118,9 +123,9 @@ Three choices of form that the listing makes visible:
   `stloc` or `stfld`.
 - **A property is a field** in the listing; the rule of who may write it was checked before the listing existed.
 
-A listing longer than a file holds (32,767 characters) is kept **packed**, as the tools that pack an executable do: the
-line `.packed`, and the listing compressed under it. Whatever reads a listing opens it, so it runs and is debugged as
-any other. The packages of the telephones' apps keep their program so, whatever its length, as an `.apk` does.
+A listing longer than 32,767 characters is kept **packed**, as the tools that pack an executable do: the line
+`.packed`, and the listing compressed under it. Whatever reads a listing opens it, so it runs and is debugged as any
+other. The packages of the telephones' apps keep their program so, whatever its length, as an `.apk` does.
 
 **Instruction sets.** A listing is compiled for an instruction set: IA-16 (16 bits, Vintage), x86 (32 bits, Legacy) and
 x86-64 (64 bits, from the Transition on). Each also runs the programs of the ones before (x86-64 runs x86 and IA-16).
@@ -194,12 +199,13 @@ At most 256 calls wait their turn, with 64 KB between them; a click that finds n
 | `System.Network` | `Network`, `Mainframe`, `RemoteComputer`, `Iql`, `Bus`, `BusItem`, `CraftInterface`, `CraftRouter` |
 | `System.Operations` | `Operations`: `Pull`, `Push`, `Craft`, `Update`, `Cancel`, `Get`, `Send`, `Receive`, `Lock`, `Unlock`, `Pause`, `Resume`, `Retry`, `Compose` |
 | `System.Execution` | `Program`, `Process`, `ProcessMessage` |
-| `System.Threading` | `Thread` and `lock` |
+| `System.Threading` | `Thread` and `lock`; `Gpu` (Σ# 3) |
 | `System.Sound` | `Sound` (beeps, melodies, songs), `Speaker` |
 | `System.UI` | windows and their widgets |
 
 `Console` also reads: `ReadLine`, one character, or one value at a time; a program waiting for a line asks with what it
-left open. `File` works on the machine's disks with the shell's paths (`C:\logs\stock.log` on Frames,
+left open. It reads a key as it is pressed too, puts the cursor where it likes, chooses its colours and knows how large
+the glass is, so a game may be written at the prompt; Σ has the same under the names of `conio.h`. `File` works on the machine's disks with the shell's paths (`C:\logs\stock.log` on Frames,
 `/home/logs/stock.log` on Linux) and on the network's **shares** (`config share C:\pub`; `\\host\pub` or `//host/pub`,
 read only or also write); what is written weighs like any file, and files from another machine are copied, never moved.
 Σ 2 reads files the way C's stdio does (`fopen` and the rest), with a limit of open files by era (8, 20, 64).
@@ -225,6 +231,13 @@ read only or also write); what is written weighs like any file, and files from a
   program looks like Frames 95 on Frames 95 and like KDE on Linux). Widgets are objects in the program's memory and are
   saved with it: a machine loaded again reopens the same windows. On a terminal-only machine, windows are drawn in
   characters, like the full-screen dialogs of the time. A `GenericComponent` is a widget of a type another mod adds.
+  A window hears the keyboard (Escape and what Control or Alt go with stay the desktop's), asks how much room there is
+  and is told when it changes, and scrolls when it is taller than the screen. A `TextGrid` is a sheet of coloured
+  letters that costs little to redraw, `Monospaced` gives letters of one width, and `Present` shows a picture only once
+  it is whole.
+- `Gpu`: the machine's graphics card works out many cells at once (`Run`, `Start`), from the Transition's cards on. The
+  card's 32 cores count as one of a processor (an estimate), the work shows on the card, and a machine without one is
+  told by `Available`.
 - `Sound` and `Speaker` ([Sound](sound.md)).
 - `Gateway`: the bridge to ComputerCraft ([Peripherals](peripherals.md)): its peripherals and its computers' power
   switch, never their files or their prompt.
@@ -442,7 +455,7 @@ what it does, its icon's colour and drawing, and why it wants what it asks for.
 - **Midsoft Blazar**, `.blz` components mixing the browser's simple HTML with Σ#, run on the server; a "Blazar Web App"
   template in Virtual Studio, built by `sigma build` and installed as a service; it joins the language registry
   ([The Internet of the world](internet.md)).
-- **`Iql.Connect`** with a connection string (`Server=mainframe.ores.com;Database=shop`), `@parameters` against
+- **`Iql.Connect`** with a connection string (`Server=mainframe.mesa-works.com;Database=shop`), `@parameters` against
   injection ([Databases](databases.md)).
 
 ## To build

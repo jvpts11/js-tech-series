@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.operation.payload.AskSetupPayload;
 import dev.jstech.computers.operation.payload.CancelSetupPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.os.OsRegistry;
@@ -68,7 +69,8 @@ public final class SetupApp implements IDesktopApp {
     private static final int LINE_H = 10;
     /* The window's least size, and the widest a line may make it before the line is cut short instead. */
     private static final int LEAST_W = 160;
-    private static final int LEAST_H = 84;
+    /* From the top of the body: its two lines, the bar and the figure under it, and the room kept below that. */
+    private static final int LEAST_H = DesktopWindow.windowHeightFor(BODY_TOP + 11 + 12 + BAR_H + 3 + LINE_H + EDGE);
     private static final int MOST_LINE_W = 240;
     /** How long a finished setup keeps its window up before going on its own, in milliseconds. */
     private static final long LINGER_MS = 2500;
@@ -123,6 +125,14 @@ public final class SetupApp implements IDesktopApp {
         this.line.setVisible(!told());
         this.bar.setVisible(!payload.over() || payload.state() == SetupProgressPayload.STATE_DONE && !advised());
         this.percent.setVisible(this.bar.visible());
+    }
+
+    /** The setup went on while nobody was at the screen, so how it stands now is asked. */
+    @Override
+    public void onRestored() {
+        if (this.state != null && !this.state.over()) {
+            PacketDistributor.sendToServer(new AskSetupPayload(this.host, this.state.programId()));
+        }
     }
 
     /**
@@ -234,7 +244,7 @@ public final class SetupApp implements IDesktopApp {
 
     @Override
     public int defaultHeight() {
-        return 96;
+        return LEAST_H;
     }
 
     /* The window is never smaller than its words: it grows as a longer line, or a refusal's reason, comes. */

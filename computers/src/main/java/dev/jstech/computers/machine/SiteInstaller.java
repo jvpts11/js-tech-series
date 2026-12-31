@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.os.IOsHost;
@@ -21,6 +20,7 @@ import dev.jstech.computers.os.service.ServiceUnit;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Virtual Studio's Install as Service for a Blazar site (computers/docs/design/internet.md): the site built on the
@@ -58,6 +59,8 @@ public final class SiteInstaller {
     static final TextKey NAME_TAKEN = TextKey.of("jsc.site_install.name_taken",
             "%s is not a service yet: %s has a service of its own by that name. Give the site another name.");
     static final TextKey ANSWERS = TextKey.of("jsc.site_install.answers", "%s answers.");
+    static final TextKey PORT_TAKEN = TextKey.of("jsc.site_install.port_taken",
+            "Port %s is taken here by %s: give the site another port, or stop what holds it.");
     static final TextKey NO_NETWORK = TextKey.of("jsc.site_install.no_network",
             "This computer is on no network, so it has no server to install on.");
     static final TextKey NO_SERVER = TextKey.of("jsc.site_install.no_server",
@@ -78,10 +81,10 @@ public final class SiteInstaller {
 
     /**
      * Installs the site built at {@code built} on {@code dev} on the server {@code server} of its network, as asked;
-     * what was done, and whether it all was.
+     * what was done, and whether it all was. The studio runs on a server in a rack as on a computer that is its own
+     * block, so {@code dev} is either.
      */
-    public static Installed install(final ServerLevel level, final AbstractComputerBlockEntity dev,
-                                    final Request request) {
+    public static Installed install(final ServerLevel level, final IOsHost dev, final Request request) {
         final List<Text> lines = new ArrayList<>();
         if (!ServiceUnit.validName(request.name())) {
             lines.add(BAD_NAME.with(request.name()));
@@ -146,6 +149,12 @@ public final class SiteInstaller {
     static boolean serve(final IOsHost server, final Platform platform,
                          final ServerCliComputer to, final String path, final Request request, final boolean startNow,
                          final List<Text> lines) {
+        // Another program answering at that port would go on answering, and the new site never be seen.
+        final String holder = portHolder(server, request);
+        if (holder != null) {
+            lines.add(PORT_TAKEN.with(request.port(), holder));
+            return false;
+        }
         final List<String> args = new ArrayList<>(List.of("--port", String.valueOf(request.port())));
         if (request.https()) {
             args.add("--https");
@@ -206,6 +215,25 @@ public final class SiteInstaller {
 
     /** What was done, line by line, and whether all of it was. */
     public record Installed(List<Text> lines, boolean ok) {
+    }
+
+    /* The program on {@code server} that has the port asked for open, by its file's name; null when none but itself. */
+    @Nullable
+    private static String portHolder(final IOsHost server, final Request request) {
+        final MachinePrograms programs = server.programs();
+        if (programs == null) {
+            return null;
+        }
+        final String own = MachineListing.builtSite(request.name());
+        for (final MachinePrograms.OpenPort open : programs.openPorts()) {
+            final ProgramEntry<IMachineRuntime> holder = open.datagrams() || open.port() != request.port() ? null
+                    : programs.byId(open.program());
+            // Set up again over itself, the site there now is stopped and started anew.
+            if (holder != null && !holder.file().equals(own)) {
+                return holder.file();
+            }
+        }
+        return null;
     }
 
     /* The site's systemd unit: its line in the lists, the program with its port, its restart, its memory limit. */

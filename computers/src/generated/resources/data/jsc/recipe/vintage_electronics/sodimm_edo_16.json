@@ -18,15 +18,15 @@
     },
     {
       "count": 1,
-      "item": "jscore:solder_wire"
+      "tag": "c:wires/solder"
     },
     {
       "count": 8,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 1,
-      "item": "jscore:tin_nugget"
+      "tag": "c:nuggets/tin"
     }
   ],
   "outputs": [

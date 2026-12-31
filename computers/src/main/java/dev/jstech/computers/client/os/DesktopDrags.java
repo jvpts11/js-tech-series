@@ -189,6 +189,10 @@ final class DesktopDrags {
             origin.cancelDrag();
             return true;
         }
+        if (takenByProgram(dragged, dx, dy)) {
+            origin.cancelDrag();
+            return true;
+        }
         final DesktopWindow other = fileManagerAt(dx, dy);
         if (other != null && other != front && other.app() instanceof FilesApp dest) {
             moveFrom(origin, dest, dragged, dest.crossWindowDropDir(other, dx, dy));
@@ -297,6 +301,9 @@ final class DesktopDrags {
             }
             return;
         }
+        if (src != null && takenByProgram(src, dx, dy)) {
+            return;
+        }
         final DesktopWindow fileManager = fileManagerAt(dx, dy);
         if (fileManager != null && fileManager.app() instanceof FilesApp to && src != null) {
             final String destDir = to.crossWindowDropDir(fileManager, dx, dy);
@@ -385,6 +392,19 @@ final class DesktopDrags {
             }
         }
         return null;
+    }
+
+    /* Whether the program whose window is on top at that point took the file let go over it. */
+    private boolean takenByProgram(final DiskFilesPayload.WireFile file, final double mx, final double my) {
+        final DesktopWindows wm = desktop.wm();
+        final List<DesktopWindow> windows = wm.all();
+        for (int i = windows.size() - 1; i >= 0; i--) {
+            final DesktopWindow w = windows.get(i);
+            if (!wm.away(w) && mx >= w.x() && mx <= w.x() + w.width() && my >= w.y() && my <= w.y() + w.height()) {
+                return w.app().takesDropped(file, mx, my);
+            }
+        }
+        return false;
     }
 
     /** Whether {@code destDir} is already the folder {@code srcPath} is in, which makes a move a no-op. */

@@ -51,6 +51,11 @@ final class ProcessCalls {
     /** What one character takes in memory, and the most a text read out of memory runs to. */
     private static final int CHAR_BYTES = 2;
     private static final int MOST_TEXT = 1 << 16;
+    /* The dots of a canvas as large as a window's, the most one stroke lays down, and of a letter. */
+    private static final long CANVAS_DOTS = 320L * 200L;
+    private static final long LETTER_DOTS = 40L;
+    /* What starting a stroke comes to besides its dots, however small it is. */
+    private static final long STROKE_DOTS = 64L;
     /** The type the calls of raw memory are on, beside what the machine's memory answers. */
     private static final String MEMORY = "Memory";
     /** The kinds of variable a read of one value fills in, each a version of Console.Scan of its own. */
@@ -68,6 +73,15 @@ final class ProcessCalls {
             return false;
         }
         process.park();
+        return true;
+    };
+
+    /** The same for a key, while none has been pressed there. */
+    private static final IProcessWait KEY = (process, frame, count, line) -> {
+        if (process.glass().hasKey()) {
+            return false;
+        }
+        process.parkForKey();
         return true;
     };
 
@@ -334,21 +348,44 @@ final class ProcessCalls {
     private static void console(final Map<MemberId, Binding> bindings) {
         // Print leaves the line open for what follows it; PrintLine ends it.
         bind(bindings, "Console", "Print", null, (process, target, arguments, line) -> {
-            process.console0().print(String.valueOf(arguments[0]));
+            process.print(String.valueOf(arguments[0]));
             return null;
         }, STRING);
         bind(bindings, "Console", "Print", null, (process, target, arguments, line) -> {
-            process.console0().print(String.valueOf((char) Numbers.toInt(arguments[0])));
+            process.print(String.valueOf((char) Numbers.toInt(arguments[0])));
             return null;
         }, "char");
         bind(bindings, "Console", "PrintLine", null, (process, target, arguments, line) -> {
-            process.console0().print(arguments[0] + "\n");
+            process.print(arguments[0] + "\n");
             return null;
         }, STRING);
         bind(bindings, "Console", "Clear", null, (process, target, arguments, line) -> {
-            process.console0().clear();
+            process.clearConsole();
             return null;
         });
+        // A key at a time, and the glass as a grid of letters.
+        bind(bindings, "Console", "ReadKey", KEY, (process, target, arguments, line) -> process.glass().takeKey());
+        bind(bindings, "Console", "HasKey", null, (process, target, arguments, line) -> process.glass().hasKey());
+        bind(bindings, "Console", "SetCursorPosition", null, (process, target, arguments, line) -> {
+            process.takeGlass().cursor(Numbers.toInt(arguments[0]), Numbers.toInt(arguments[1]));
+            return null;
+        }, INT, INT);
+        bind(bindings, "Console", "GotoXY", null, (process, target, arguments, line) -> {
+            process.takeGlass().cursor(Numbers.toInt(arguments[0]) - 1, Numbers.toInt(arguments[1]) - 1);
+            return null;
+        }, INT, INT);
+        bind(bindings, "Console", "ResetColor", null, (process, target, arguments, line) -> {
+            process.takeGlass().startingColoursAgain();
+            return null;
+        });
+        bind(bindings, "Console", "TextColor", null, (process, target, arguments, line) -> {
+            process.takeGlass().colour(true, SystemScreen.OF_SIXTEEN.get(Numbers.toInt(arguments[0]) & 0xF));
+            return null;
+        }, INT);
+        bind(bindings, "Console", "TextBackground", null, (process, target, arguments, line) -> {
+            process.takeGlass().colour(false, SystemScreen.OF_SIXTEEN.get(Numbers.toInt(arguments[0]) & 0xF));
+            return null;
+        }, INT);
         bind(bindings, "Console", "ReadLine", LINE,
                 (process, target, arguments, line) -> process.heap().adopt(process.takeInput(), line));
         bind(bindings, "Console", "HasLine", null, (process, target, arguments, line) -> process.hasInput());
@@ -451,6 +488,11 @@ final class ProcessCalls {
             process.stop(target, line);
             return null;
         });
+        // The same few lines over many cells, on the graphics card: beside the program, or with it waiting for them.
+        bind(bindings, "Gpu", "Start", null, (process, target, arguments, line) ->
+                process.startOnCard(arguments[0], arguments[1], line), "int", "Action<int>");
+        bind(bindings, "Gpu", "Run", Process::cardWaits, (process, target, arguments, line) -> null, "int",
+                "Action<int>");
     }
 
     /*
@@ -577,6 +619,22 @@ final class ProcessCalls {
         drawn(bindings, "Canvas", "DrawLine", "int", "int", "int", "int", "int");
         drawn(bindings, "Canvas", "DrawText", STRING, "int", "int", "int");
         drawn(bindings, "Canvas", "SetPixel", "int", "int", "int");
+        drawn(bindings, "TextGrid", "Put", "int", "int", STRING, "int");
+        drawn(bindings, "TextGrid", "Put", "int", "int", STRING, "int", "int");
+        drawn(bindings, "TextGrid", "Fill", "int", "int", "int", "int", "int");
+        drawn(bindings, "TextGrid", "Clear", "int");
+        drawn(bindings, "TextGrid", "Scroll", "int");
+        for (final String picture : List.of("Canvas", "TextGrid")) {
+            // The picture is whole: a program at rest is shown as it stands, so it rests until the next tick.
+            bind(bindings, picture, "Present", null, (process, target, arguments, line) -> {
+                process.windows0().presented(widget(target, picture, "Present", line));
+                process.sleep(1L);
+                return null;
+            });
+        }
+        read(bindings, "Window", "OnKey", "Action<int>");
+        bind(bindings, "Window", "IsDown", null, (process, target, arguments, line) ->
+                process.events().isDown(widget(target, "Window", "IsDown", line), Numbers.toInt(arguments[0])), "int");
         bind(bindings, "MessageBox", "Show", null, (process, target, arguments, line) -> {
             process.charge(SigmaCosts.WRITE);
             open(process, UiWidgets.message(String.valueOf(arguments[0]), String.valueOf(arguments[1]), line), line);
@@ -600,6 +658,7 @@ final class ProcessCalls {
         drawn(bindings, "Table", "AddItemRow", STRING, STRING, STRING);
         drawn(bindings, "Table", "AddItemRow", STRING, STRING, STRING, STRING);
         drawn(bindings, "Table", "Clear");
+        drawn(bindings, "Table", "ClearColumns");
         read(bindings, "Table", "Cell", "int", "int");
         drawn(bindings, "TreeView", "Add", STRING);
         drawn(bindings, "TreeView", "Add", STRING, "int");
@@ -636,8 +695,26 @@ final class ProcessCalls {
         bind(bindings, owner, name, null, (process, target, arguments, line) -> {
             final Values.Obj widget = widget(target, owner, name, line);
             process.charge(SigmaCosts.DRAW);
-            return process.windows0().mutator().call(widget, name, Arrays.asList(arguments), line);
+            final Object answer = process.windows0().mutator().call(widget, name, Arrays.asList(arguments), line);
+            if (UiWidgets.CANVAS.equals(owner)) {
+                process.drew(STROKE_DOTS + dotsOf(name, arguments));
+            }
+            return answer;
         }, parameters);
+    }
+
+    /* How many dots a stroke on a canvas lays down, which is what a graphics card draws it by. */
+    private static long dotsOf(final String stroke, final Object... arguments) {
+        final long dots = switch (stroke) {
+            case "Clear" -> CANVAS_DOTS;
+            case "FillRect" -> Math.abs((long) Numbers.toInt(arguments[2]) * Numbers.toInt(arguments[3]));
+            case "DrawLine" -> Math.max(Math.abs((long) Numbers.toInt(arguments[2]) - Numbers.toInt(arguments[0])),
+                    Math.abs((long) Numbers.toInt(arguments[3]) - Numbers.toInt(arguments[1])));
+            case "DrawText" -> LETTER_DOTS * String.valueOf(arguments[0]).length();
+            default -> 1L;
+        };
+        // What falls outside the canvas is never drawn, however large the program says it is.
+        return Math.min(CANVAS_DOTS, dots);
     }
 
     /** The window or widget a call is made on, or a halt when what it is made on is none. */

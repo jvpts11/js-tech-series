@@ -11,6 +11,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.files.SaveBuiltPayload;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.vm.listing.PackedListing;
 import dev.jstech.core.text.Text;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -70,8 +71,8 @@ public final class FileSaves {
     public static boolean sendBuilt(final IHostAddress host, final String path, final String listing, final int heapMb,
                                     final String builtFor) {
         // One too long for a file goes packed, as the machine's own build keeps it.
-        final String program = PackedListing.fitted(listing, SaveFilePayload.MAX_CONTENT);
-        if (program.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
+        final String program = PackedListing.fitted(listing, StoredFile.PART_CHARS);
+        if (program.length() > StoredFile.mostOf(program) || path.length() > FsPaths.MAX_PATH_LENGTH) {
             return false;
         }
         // The build says for itself how it went; the machine's answer is still not the next save's.
@@ -84,6 +85,13 @@ public final class FileSaves {
     /** What the player is told about a file too long to save. */
     public static Text tooLong(final String content) {
         return EditorTexts.TOO_LONG.with(content.length(), SaveFilePayload.MAX_CONTENT);
+    }
+
+    /** What the player is told of a program {@link #sendBuilt} refused: its length packed, and the most it may be. */
+    public static Text tooLongBuilt(final String path, final String listing) {
+        return path.length() > FsPaths.MAX_PATH_LENGTH ? tooLong(path, listing)
+                : EditorTexts.TOO_LONG.with(PackedListing.fitted(listing, StoredFile.PART_CHARS).length(),
+                        StoredFile.MOST_PROGRAM_CHARS);
     }
 
     /** What the player is told about a file {@link #send} refused: its path too long, or else its content. */

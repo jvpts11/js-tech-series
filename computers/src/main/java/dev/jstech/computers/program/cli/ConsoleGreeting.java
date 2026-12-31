@@ -10,6 +10,7 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.nix.NixGenerations;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -50,6 +51,12 @@ public final class ConsoleGreeting {
             TextKey.of("jsc.cli.greeting.auto_login", "%s login: root (automatic login)");
     private static final TextKey LIVE_HELP =
             TextKey.of("jsc.cli.greeting.live_help", "Type 'help' for the installation walkthrough.");
+    /* What the NixOS disc calls itself, whose greeting is its own. */
+    private static final String NIXOS_LIVE = "NixOS live";
+    private static final TextKey FROM_MEMORY = TextKey.of("jsc.cli.greeting.from_memory",
+            "The disc is running from memory. Nothing on this computer has changed.");
+    private static final TextKey NIXOS_HELP =
+            TextKey.of("jsc.cli.greeting.nixos_help", "opens the walkthrough.");
     private static final TextKey LOGIN_AS = TextKey.of("jsc.cli.greeting.login_as", "%s login: %s");
     private static final TextKey LOGIN = TextKey.of("jsc.cli.greeting.login", "login:");
     private static final TextKey PASSWORD = TextKey.of("jsc.cli.greeting.password", "Password:");
@@ -86,6 +93,10 @@ public final class ConsoleGreeting {
     private static final TextKey PK_UX_LOGIN = TextKey.of("jsc.cli.greeting.pk_ux_login", "Console Login:");
     private static final TextKey PK_UX_TIP = TextKey.of("jsc.cli.greeting.pk_ux_tip",
             "Tip: swlist lists every bundle installed here; swinstall -s brings one from the depot.");
+    private static final TextKey NONSTOP_WELCOME =
+            TextKey.of("jsc.cli.greeting.nonstop_welcome", "WELCOME TO \\%s");
+    private static final TextKey NONSTOP_TIP = TextKey.of("jsc.cli.greeting.nonstop_tip",
+            "Tip: STATUS * lists the processes, and STATUS PAIR says how this server stands with its partner.");
     /* The house on Solarix's banner: Sun's until Prophet bought it, from Solarix 11. */
     private static final Map<String, String> SOLARIX_HOUSES = Map.of("solarix_11", "Prophet Corporation",
             "solarix_11_4", "Prophet Corporation");
@@ -101,7 +112,8 @@ public final class ConsoleGreeting {
             Platform.FREEBSD, ConsoleGreeting::freeBsd,
             Platform.NETBSD, ConsoleGreeting::netBsd,
             Platform.SOLARIX, ConsoleGreeting::solarix,
-            Platform.PK_UX, ConsoleGreeting::pkUx));
+            Platform.PK_UX, ConsoleGreeting::pkUx,
+            Platform.NONSTOP, ConsoleGreeting::nonStop));
 
     private ConsoleGreeting() {
     }
@@ -174,6 +186,21 @@ public final class ConsoleGreeting {
                 CliLine.plain(""));
     }
 
+    /* NonStop OS: the node's welcome, the logon typed at TACL's first prompt, and TACL's own banner. */
+    private static List<CliLine> nonStop(final ConsoleIdentity console) {
+        return List.of(
+                new CliLine(NONSTOP_WELCOME.with(console.hostname().toUpperCase(Locale.ROOT)), CliStyle.BRIGHT),
+                CliLine.plain(""),
+                CliLine.of(new CliSpan("TACL 1> LOGON", CliStyle.PLAIN), new CliSpan(" ", CliStyle.PLAIN),
+                        new CliSpan(PLAYER, CliStyle.BRIGHT)),
+                CliLine.plain(PASSWORD.text()),
+                CliLine.plain("TACL (T9205J01), Operating System J06, Release J06.14.00"),
+                CliLine.plain("(C)2012 Pakard Development Company, L.P."),
+                CliLine.plain(""),
+                new CliLine(NONSTOP_TIP.text(), CliStyle.DIM),
+                CliLine.plain(""));
+    }
+
     /* When the player last logged in, by the clock of the machine the game runs on, as the consoles print it. */
     private static String lastLogin() {
         return LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEE MMM d HH:mm:ss", Locale.ENGLISH));
@@ -199,6 +226,15 @@ public final class ConsoleGreeting {
 
     /** An installer medium: its own banner, and root already logged in, as such a medium comes up. */
     private static List<CliLine> live(final ConsoleIdentity console) {
+        if (NIXOS_LIVE.equals(console.osLabel())) {
+            return List.of(
+                    new CliLine("<<< Welcome to NixOS " + NixGenerations.RELEASE + " (" + NixGenerations.CODENAME
+                            + "), minimal >>>", CliStyle.OK),
+                    CliLine.plain(""),
+                    CliLine.plain(FROM_MEMORY.text()),
+                    CliLine.build().add("nixos-help", CliStyle.CYAN).plain(" ").plain(NIXOS_HELP.text()).done(),
+                    CliLine.plain(""));
+        }
         return List.of(
                 new CliLine(LIVE_BANNER.with(console.osLabel()), CliStyle.ACCENT),
                 CliLine.plain(""),

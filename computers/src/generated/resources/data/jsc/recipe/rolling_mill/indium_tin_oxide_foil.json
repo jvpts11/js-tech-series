@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:indium_tin_oxide_ingot"
+      "tag": "c:ingots/indium_tin_oxide"
     }
   ],
   "outputs": [

@@ -311,7 +311,7 @@ class StakingTest {
     @Test
     void labels_readBackWhatTheyWrite() {
         assertEquals(3, Staking.labelledValidator(Staking.validatorLabel(3)));
-        assertEquals("ores-stake", Staking.labelledPool(Staking.poolLabel("ores-stake")));
+        assertEquals("iron-stake", Staking.labelledPool(Staking.poolLabel("iron-stake")));
         assertEquals(0, Staking.labelledValidator("Bob"));
         assertEquals("", Staking.labelledPool("Bob"));
     }
@@ -319,14 +319,14 @@ class StakingTest {
     @Test
     void saved_restoresValidatorsAndPools() {
         deposit(1);
-        staking.poolOn("srv", "srv-vault").rename("ores-stake");
+        staking.poolOn("srv", "srv-vault").rename("iron-stake");
         staking.merge(5L, 6L, 7);
 
         final Staking copy = new Staking();
         copy.restore(staking.saved());
 
         assertEquals(1, copy.validators().size());
-        assertEquals("ores-stake", copy.pool("srv").shownName());
+        assertEquals("iron-stake", copy.pool("srv").shownName());
         assertTrue(copy.merged());
         assertEquals(7, copy.mergedHeight());
     }

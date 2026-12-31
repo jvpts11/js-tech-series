@@ -16,6 +16,7 @@ import dev.jstech.computers.chain.machine.WaferMachineBlockEntity;
 import dev.jstech.computers.neural.CastModels;
 import dev.jstech.computers.neural.Hx1Cards;
 import dev.jstech.computers.neural.NeuralState;
+import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.operation.payload.lithography.LithographyModelsPayload;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -47,6 +48,17 @@ public final class ModelCasting {
             "That model is no longer on the network");
 
     private ModelCasting() {
+    }
+
+    /**
+     * Lists the models on {@code computer}'s network that nothing has seen yet, as one copied off a USB stick by hand:
+     * a look over its disks, for the tab as it opens and never for one only kept up to date.
+     */
+    public static void lookOver(final ServerLevel level, final AbstractComputerBlockEntity computer) {
+        final NetworkUuid network = computer.networkUuid();
+        if (network != null) {
+            NeuralWork.lookOverDisks(level, network);
+        }
     }
 
     /** The models on {@code computer}'s network, by their files' names, each with whether a die takes it. */

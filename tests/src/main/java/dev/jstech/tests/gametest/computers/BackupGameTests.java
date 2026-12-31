@@ -154,6 +154,7 @@ public final class BackupGameTests {
                     for (int i = 0; i < 3; i++) {
                         rack.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1)));
                     }
+                    TestWorldBuilder.giveSystemOnLastDrive(rack, 0);
                 })
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerRackBlockEntity rack = NetworkFixtures.seededRack(helper);

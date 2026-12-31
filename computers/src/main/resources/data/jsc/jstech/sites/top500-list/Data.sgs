@@ -1,0 +1,54 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Network.*;
+using System.Utils.*;
+using Blazar.*;
+
+namespace Top500List;
+
+// The list of the server's supercomputers, read as a page is asked for.
+class Top500Site {
+    static bool filled = false;
+
+    // The number a speed or a power is written with, a hundred times over so nothing after its point is lost.
+    public static long Number(string written) {
+        string number = written;
+        int space = number.IndexOf(" ");
+        if (space > 0) { number = number.Substring(0, space); }
+        int point = number.IndexOf(".");
+        if (point < 0) { return Read.Long(number.Replace(",", "")) * 100; }
+        string after = (number.Substring(point + 1) + "00").Substring(0, 2);
+        return Read.Long(number.Substring(0, point).Replace(",", "")) * 100 + Read.Long(after);
+    }
+
+    // How long a speed's bar is against the first's, of a hundred: by the root, so the small ones are seen.
+    public static int Bar(string rmax) {
+        long first = 1;
+        foreach (Top500Entry one in Supercomputers.Top500()) {
+            if (Number(one.Rmax) > first) { first = Number(one.Rmax); }
+        }
+        return Math.Max(2, (int) (Math.Sqrt((double) Number(rmax) / first) * 100));
+    }
+
+    // The list by how much each does with what it draws, the best first.
+    public static List<Top500Entry> Green() {
+        List<Top500Entry> found = new List<Top500Entry>();
+        foreach (Top500Entry one in Supercomputers.Top500()) {
+            int at = 0;
+            while (at < found.Count && Thrift(found.Get(at)) >= Thrift(one)) { at++; }
+            found.Insert(at, one);
+        }
+        return found;
+    }
+
+    public static long Thrift(Top500Entry one) {
+        long power = Number(one.Power);
+        return power <= 0 ? 0 : Number(one.Rmax) * 1000 / power;
+    }
+
+    public static void Fill(bool sample) {
+        if (filled) { return; }
+        filled = true;
+    }
+}

@@ -9,13 +9,13 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.DataWires;
-import dev.jstech.computers.block.MainframeStructure;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.identity.MachineIdentities;
 import dev.jstech.computers.internet.GoneNetworks;
+import dev.jstech.computers.machine.NetworkLenders;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
@@ -47,6 +47,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -112,7 +113,7 @@ final class MainframeNetworking {
     private FailoverRole failoverRole = FailoverRole.NONE;
     private int waitTicks;
     // The part its network engine plays: the network's orchestrator, or a Subframe lending to it.
-    private EngineRole role = EngineRole.ORCHESTRATOR;
+    private EngineRole role;
     // The network a Subframe lends on, which it leaves when its role, its network or its power changes.
     @Nullable
     private NetworkUuid lentOn;
@@ -136,6 +137,8 @@ final class MainframeNetworking {
 
     MainframeNetworking(final MainframeBlockEntity mainframe) {
         this.mainframe = mainframe;
+        // A Subframe lends from the moment it is put down, so wired to a network it never contests it.
+        this.role = mainframe.madeToLend() ? EngineRole.SUBFRAME : EngineRole.ORCHESTRATOR;
         final long here = mainframe.getBlockPos().asLong();
         this.touching = new GridMemo<>(GridKind.DATA, here);
         this.along = new GridMemo<>(GridKind.DATA, here);
@@ -283,7 +286,9 @@ final class MainframeNetworking {
             failoverRole = FailoverRole.byId(tag.getByte("FailoverRole"));
         }
         waitTicks = tag.getInt("FailoverWaitTicks");
-        role = EngineRole.byId(tag.getByte("EngineRole"));
+        if (tag.contains("EngineRole") || !mainframe.madeToLend()) {
+            role = EngineRole.byId(tag.getByte("EngineRole"));
+        }
         orchestratorSeen = null;
         if (tag.contains("OrchestratorSeen")) {
             final CompoundTag seen = tag.getCompound("OrchestratorSeen");
@@ -348,7 +353,7 @@ final class MainframeNetworking {
             }
         }
         adopted = keptOver(level, system, adopted);
-        settleReturn(level, adopted, peers);
+        settleReturn(level, system, adopted, peers);
         // A Subframe owns nothing and a standby only stands by, so only another owner contests the network.
         final boolean primaryPeerPresent = peers.stream().anyMatch(peer -> owns(peer) && !isFallen(peer));
 
@@ -416,10 +421,18 @@ final class MainframeNetworking {
     /*
      * An orchestrator that fell and is back finds its network run by the Subframe that took it over
      * (computers/docs/design/computers.md): it goes on as a Subframe of that one, and the two are no conflict, which
-     * would cost both their storage. The other then holds the network as any owner does.
+     * would cost both their storage. The other then holds the network as any owner does. One made to lend holds it only
+     * for as long as no Mainframe is there to run it: it gives it to the first that comes.
      */
-    private void settleReturn(final ServerLevel level, @Nullable final NetworkUuid adopted,
+    private void settleReturn(final ServerLevel level, final NetworkSystem system, @Nullable final NetworkUuid adopted,
                               final List<MainframeBlockEntity> peers) {
+        if (owns(mainframe) && !mainframe.madeToLend()) {
+            for (final MainframeBlockEntity peer : peers) {
+                if (peer.madeToLend() && owns(peer)) {
+                    peer.networking().handBack(level, system, adopted);
+                }
+            }
+        }
         final NodeUuid node = mainframe.nodeUuid();
         if (node != null && owns(mainframe) && peers.stream().anyMatch(peer -> owns(peer)
                 && peer.networking().tookOverFrom(node))) {
@@ -433,13 +446,35 @@ final class MainframeNetworking {
         }
     }
 
+    /*
+     * A Mainframe is here to run the network this Subframe held meanwhile: it lends again from this moment, so at no
+     * tick are there two owners, and what it ran is settled on its own next tick.
+     */
+    private void handBack(final ServerLevel level, final NetworkSystem system, @Nullable final NetworkUuid network) {
+        final NetworkUuid held = mainframe.networkAttachment().registered();
+        setRole(EngineRole.SUBFRAME);
+        unregister(system);
+        if (held != null) {
+            mainframe.giveUp(held);
+        }
+        final NodeUuid node = mainframe.nodeUuid();
+        if (node != null) {
+            NetworkEvents.record(level, network, EventLevel.INFO, node, NetworkEvents.machineName(
+                    mainframe.customName(), HostScope.MAINFRAME, node), NetworkEvents.HANDED_BACK.text());
+        }
+    }
+
     private boolean tookOverFrom(final NodeUuid node) {
         return node.equals(tookOverFrom);
     }
 
-    /* Whether {@code peer} is the orchestrator this one took over from, back and about to find so on its own tick. */
+    /*
+     * Whether {@code peer} is the orchestrator this one took over from, back and about to find so on its own tick; to a
+     * Subframe that holds the network meanwhile, any Mainframe is.
+     */
     private boolean isFallen(final MainframeBlockEntity peer) {
-        return tookOverFrom != null && tookOverFrom.equals(peer.nodeUuid());
+        return tookOverFrom != null && tookOverFrom.equals(peer.nodeUuid())
+                || mainframe.madeToLend() && !peer.madeToLend();
     }
 
     /*
@@ -487,6 +522,9 @@ final class MainframeNetworking {
         if (lentOn != null && node != null && !lentOn.equals(network)) {
             system.unregisterSubframe(lentOn, node);
         }
+        if (!Objects.equals(lentOn, network)) {
+            NetworkLenders.moved(mainframe, lentOn, network);
+        }
         lentOn = network;
         mainframe.networkAttachment().attachTo(network);
         if (network == null || node == null) {
@@ -503,6 +541,7 @@ final class MainframeNetworking {
         if (lentOn != null && node != null) {
             system.unregisterSubframe(lentOn, node);
         }
+        NetworkLenders.moved(mainframe, lentOn, null);
         lentOn = null;
     }
 
@@ -562,7 +601,8 @@ final class MainframeNetworking {
                         .with(engineName(engine));
         NetworkEvents.record(level, network, EventLevel.INFO, null, "", engineLine);
         NetworkEvents.record(level, network, EventLevel.INFO, null, "",
-                NetworkEvents.OPERATIONS_DISCARDED.with(fallen.inFlight()));
+                fallen.inFlight() == 0 ? NetworkEvents.NO_OPERATION_LOST.text()
+                        : NetworkEvents.OPERATIONS_DISCARDED.of(fallen.inFlight()));
     }
 
     /* Whether {@code peer} owns its network: neither a Subframe nor a standby in failover. */
@@ -997,7 +1037,7 @@ final class MainframeNetworking {
     /**
      * Every data wire crossing into the outside of the cabinet, by the number its grid knows it by.
      *
-     * <p>The Mainframe is 3x2x2, so it looks across its whole footprint rather than at one side, and it takes
+     * <p>The cabinet is several blocks, so it looks across its whole footprint rather than at one side, and it takes
      * every wire it finds rather than the first, because it bridges all of them into its single network.
      */
     Set<Long> adjacentCables(final ServerLevel level) {
@@ -1008,7 +1048,7 @@ final class MainframeNetworking {
         final Direction facing = mainframe.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
         final BlockPos origin = mainframe.getBlockPos();
         final Set<Long> inside = new HashSet<>();
-        for (final BlockPos p : MainframeStructure.allPositions(origin, facing)) {
+        for (final BlockPos p : mainframe.cabinetBlocks(facing)) {
             if (p.equals(origin)) {
                 inside.add(p.asLong());
             } else if (Loaded.blockEntity(level, p) instanceof MainframePartBlockEntity part

@@ -19,8 +19,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Droidix's apps, as the K0.11 apps page drew its network app, its alerts, its Messenger, its gallery and its
- * prospecting: the black of 2009 under a grey title band, its lists in white and its accents orange; the dark 2014
+ * Droidix's apps: the black of 2009 under a grey title band, its lists in white and its accents orange; the dark 2014
  * under a band in the app's own colour, its sections in pale blue and its switches pills; and the light 2019, its
  * large title on the left, its tabs pills, its parts on white cards and its buttons round, which dark mode turns to
  * light words on dark cards.
@@ -48,7 +47,7 @@ public final class DroidixKit implements IAppKit {
     private static final float HEADING = 3.0F;
     private static final String[] BACK = {"..X", ".X.", "X..", ".X.", "..X"};
     private static final String[] TICK = {"....X", "...X.", "X.X..", ".X..."};
-    /** Its colours, as the K0.11 apps page drew them. */
+    /** Its colours. */
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "mobile/droidix_apps",
             new Colours(0xFFFFFFFF, 0xFF000000, 0xFF20242A, 0xFF7A8090, 0xFFF4F5F9, 0xFF1A73E8, 0xFFE8F0FE,
                     0xFF202326, 0xFF33373C, 0xFF7FD0FF, 0xFFA0A8B0, 0xFF4A4E54, 0xFFA0A4AA, 0xFF101010, 0xFF5A5A5A,
@@ -110,6 +109,11 @@ public final class DroidixKit implements IAppKit {
     }
 
     @Override
+    public boolean plainBar() {
+        return round;
+    }
+
+    @Override
     public float bar(final MobileCanvas c, final MobileApp app, final float top, final String title,
                      @Nullable final String right, final boolean back) {
         final Colours k = COLOURS.get();
@@ -131,7 +135,7 @@ public final class DroidixKit implements IAppKit {
         if (old) {
             c.gradient(0, top, w, 15, k.bar2009Top(), k.bar2009Bottom());
         } else {
-            // The alerts' band is the green-blue the K0.11 page drew it in; the others wear their icon's colour.
+            // The alerts' band is a green-blue of its own; the others wear their icon's colour.
             c.rect(0, top, w, 16, app == MobileApp.ALERTS ? k.teal() : MobileArt.colour(app));
         }
         if (back) {
@@ -201,8 +205,8 @@ public final class DroidixKit implements IAppKit {
 
     @Override
     public float section(final MobileCanvas c, final float y, final String label) {
-        c.text(c.fit(label, c.width() - 10, MobileCanvas.SMALL), 5, y + 1, round ? ink(Tone.DIM) : ink(Tone.ACCENT),
-                MobileCanvas.SMALL);
+        c.text(label, 5, y + 1, round ? ink(Tone.DIM) : ink(Tone.ACCENT), MobileCanvas.SMALL, Align.LEFT, false,
+                c.width() - 10);
         return y + 10;
     }
 
@@ -238,21 +242,19 @@ public final class DroidixKit implements IAppKit {
             case DROIDIX_2019 -> {
                 h = 16;
                 c.rounded(x, y, w, h, 8, primary ? k.blue() : light ? k.paleBlue() : NIGHT.get().pale(), null);
-                c.text(c.fit(label, w - 6, MobileCanvas.SMALL), x + w / 2, y + 4.5F, primary ? k.white()
-                        : ink(Tone.ACCENT), MobileCanvas.SMALL, Align.CENTRE, false);
+                c.text(label, x + w / 2, y + 4.5F, primary ? k.white() : ink(Tone.ACCENT), MobileCanvas.SMALL,
+                        Align.CENTRE, false, w - 6);
             }
             case DROIDIX_2014 -> {
                 h = 14;
                 c.rounded(x, y, w, h, 2, primary ? k.teal() : k.fieldDark(), null);
-                c.text(c.fit(label, w - 6, MobileCanvas.SMALL), x + w / 2, y + 3.5F, k.white(), MobileCanvas.SMALL,
-                        Align.CENTRE, primary);
+                c.text(label, x + w / 2, y + 3.5F, k.white(), MobileCanvas.SMALL, Align.CENTRE, primary, w - 6);
             }
             default -> {
                 h = 14;
                 c.gradient(x, y, w, h, k.bar2009Top(), k.bar2009Bottom());
                 c.rounded(x, y, w, h, 2, null, primary ? k.orange() : k.button2009Edge());
-                c.text(c.fit(label, w - 6, MobileCanvas.SMALL), x + w / 2, y + 3.5F, k.white(), MobileCanvas.SMALL,
-                        Align.CENTRE, false);
+                c.text(label, x + w / 2, y + 3.5F, k.white(), MobileCanvas.SMALL, Align.CENTRE, false, w - 6);
             }
         }
         c.press(x, y, w, h, tap);
@@ -308,8 +310,8 @@ public final class DroidixKit implements IAppKit {
 
     @Override
     public void note(final MobileCanvas c, final float y, final String words, final Tone tone) {
-        c.text(c.fit(words, c.width() - 8, MobileCanvas.SMALL), c.width() / 2.0F, y,
-                tone == Tone.DIM && light ? COLOURS.get().hint() : ink(tone), MobileCanvas.SMALL, Align.CENTRE, false);
+        c.text(words, c.width() / 2.0F, y, tone == Tone.DIM && light ? COLOURS.get().hint() : ink(tone),
+                MobileCanvas.SMALL, Align.CENTRE, false, c.width() - 8);
     }
 
     @Override
@@ -417,13 +419,17 @@ public final class DroidixKit implements IAppKit {
             y += LINE_H;
         }
         final float foot = top + tall - ANSWERS_H;
-        final float yesW = c.width(yes.label(), MobileCanvas.SMALL) + 12;
-        final float noW = c.width(no.label(), MobileCanvas.SMALL) + 12;
+        // Answers too long to stand side by side take the panel's width between them, and are written smaller.
+        final float asked = c.width(yes.label(), MobileCanvas.SMALL) + c.width(no.label(), MobileCanvas.SMALL) + 24;
+        final float share = Math.min(1.0F, (wide - 6) / asked);
+        final float yesW = (c.width(yes.label(), MobileCanvas.SMALL) + 12) * share;
+        final float noW = (c.width(no.label(), MobileCanvas.SMALL) + 12) * share;
         final float right = x + wide - 3;
-        c.text(yes.label(), right - yesW / 2, foot + 5, ink(Tone.ACCENT), MobileCanvas.SMALL, Align.CENTRE, true);
+        c.text(yes.label(), right - yesW / 2, foot + 5, ink(Tone.ACCENT), MobileCanvas.SMALL, Align.CENTRE, true,
+                yesW - 5);
         c.press(right - yesW, foot, yesW, ANSWERS_H, yes.tap());
         c.text(no.label(), right - yesW - noW / 2, foot + 5, ink(Tone.ACCENT), MobileCanvas.SMALL, Align.CENTRE,
-                true);
+                true, noW - 5);
         c.press(right - yesW - noW, foot, noW, ANSWERS_H, no.tap());
     }
 
@@ -525,8 +531,7 @@ public final class DroidixKit implements IAppKit {
     /* The words read on a page, at the size and the weight its settings give them. */
     private void said(final MobileCanvas c, final String words, final float x, final float y, final float room) {
         final float size = style.small();
-        c.text(c.fit(words, room, size), x, y - (size - MobileCanvas.SMALL) * 2, ink(Tone.TEXT), size, Align.LEFT,
-                style.bold());
+        c.text(words, x, y - (size - MobileCanvas.SMALL) * 2, ink(Tone.TEXT), size, Align.LEFT, style.bold(), room);
     }
 
     /** Dark mode's colours, as the palette above names them. */

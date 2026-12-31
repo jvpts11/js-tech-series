@@ -50,7 +50,6 @@ public final class TouchScreens {
     private static double lastY;
 
     /* A held screen is laid out on an area just bigger than the glass, as a face is, the glass at half the margin. */
-    private static final int AREA_WIDTH = MonitorGlass.WIDTH + MonitorGlass.BESIDE;
     private static final int AREA_HEIGHT = MonitorGlass.HEIGHT + MonitorGlass.ABOVE_AND_BELOW;
     private static final int GLASS_X = MonitorGlass.BESIDE / 2;
     private static final int GLASS_Y = MonitorGlass.ABOVE_AND_BELOW / 2;
@@ -196,7 +195,8 @@ public final class TouchScreens {
             before.screen().removed();
         }
         glass.holdOnGlass();
-        screen.init(Minecraft.getInstance(), AREA_WIDTH, AREA_HEIGHT);
+        // As wide as the monitors under the finger are together, where a screen of the usual width is in the middle.
+        screen.init(Minecraft.getInstance(), PanelWidths.desktopAt(monitor) + MonitorGlass.BESIDE, AREA_HEIGHT);
     }
 
     /* Leaves the monitor as closing its screen would, without a screen to close: the server is told, and it is let go. */

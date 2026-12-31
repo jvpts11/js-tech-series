@@ -11,6 +11,7 @@ import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -162,7 +163,7 @@ public final class MirrorJobs {
     private static MirrorChange changeOf(final ServerLevel level, final Job job, final int done) {
         final long time = level.getDayTime();
         final int minutes = (int) ((time % DAY_TICKS) * MINUTES_A_DAY / DAY_TICKS + 6 * 60) % MINUTES_A_DAY;
-        return new MirrorChange(time / DAY_TICKS + 1, minutes, done, job.how(), job.from());
+        return new MirrorChange(GameCalendar.day(time), minutes, done, job.how(), job.from());
     }
 
     /**

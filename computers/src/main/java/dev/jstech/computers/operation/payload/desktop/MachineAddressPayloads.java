@@ -23,6 +23,7 @@ import dev.jstech.computers.internet.NetworkDns;
 import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -60,11 +61,13 @@ public final class MachineAddressPayloads {
                 }));
     }
 
-    /** What the Address page of {@code machine} shows. */
-    public static MachineAddressPayload collect(final ServerLevel level, final AbstractComputerBlockEntity machine,
-                                                final Text notice) {
+    /**
+     * What the Address page of {@code machine} shows: a machine that is its own block, or the server its rack shows,
+     * which has a name and an address of its own as every computer has.
+     */
+    public static MachineAddressPayload collect(final ServerLevel level, final IOsHost machine, final Text notice) {
         final NetworkUuid network = machine.networkUuid();
-        final Optional<MachineAddresses.Address> address = MachineAddresses.of(level.getServer(), machine);
+        final Optional<MachineAddresses.Address> address = addressOf(level, machine);
         final String hostname = machine instanceof IComputerTerminalHost terminal ? terminal.hostname() : "";
         if (network == null || address.isEmpty()) {
             // Off a network the computer still has its hostname, with no zone after it and no address.
@@ -82,7 +85,7 @@ public final class MachineAddressPayloads {
 
     /* The hostnames the network's other computers hold, servers in their cabinets among them, each once. */
     private static List<String> takenBesides(final ServerLevel level, final NetworkUuid network,
-                                             final AbstractComputerBlockEntity machine) {
+                                             final IOsHost machine) {
         final Set<String> out = new TreeSet<>();
         for (final NetworkHosts.Host other : HostIndex.of(level, network).byNode().values()) {
             if (!other.node().equals(machine.nodeUuid())) {
@@ -94,12 +97,11 @@ public final class MachineAddressPayloads {
 
     private static void handleSet(final MachineAddressPayload.Set payload, final ServerPlayer player,
                                   final ServerLevel level) {
-        if (!(Hosts.at(level, payload.hostPos()) instanceof AbstractComputerBlockEntity machine)
-                || machine.networkUuid() == null) {
+        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine) || machine.networkUuid() == null) {
             return;
         }
         // The network's own addresses are not set by hand: the page offers no choice, and a stray ask changes nothing.
-        final Optional<MachineAddresses.Address> held = MachineAddresses.of(level.getServer(), machine);
+        final Optional<MachineAddresses.Address> held = addressOf(level, machine);
         if (held.isEmpty() || reserved(held.get().host())) {
             tell(player, level, payload.hostPos(), Text.EMPTY);
             return;
@@ -115,13 +117,26 @@ public final class MachineAddressPayloads {
         tell(player, level, payload.hostPos(), notice);
     }
 
+    /*
+     * {@code machine}'s addresses, or none while it is on no network. A server in a rack holds none of the numbers the
+     * network keeps for its gateway and its Mainframe, which are machines that are their own blocks.
+     */
+    private static Optional<MachineAddresses.Address> addressOf(final ServerLevel level, final IOsHost machine) {
+        if (machine instanceof AbstractComputerBlockEntity computer) {
+            return MachineAddresses.of(level.getServer(), computer);
+        }
+        final NetworkUuid network = machine.networkUuid();
+        return network == null ? Optional.empty() : Optional.of(MachineAddresses.of(level.getServer(), network,
+                machine.nodeUuid(), machine.installedOsId(), 0));
+    }
+
     private static boolean reserved(final int host) {
         return host == AddressPlan.GATEWAY || host == AddressPlan.MAINFRAME;
     }
 
     private static void tell(final ServerPlayer player, final ServerLevel level, final IHostAddress host,
                              final Text notice) {
-        if (Hosts.at(level, host) instanceof AbstractComputerBlockEntity machine) {
+        if (Hosts.at(level, host) instanceof IOsHost machine) {
             PacketDistributor.sendToPlayer(player, collect(level, machine, notice));
         }
     }

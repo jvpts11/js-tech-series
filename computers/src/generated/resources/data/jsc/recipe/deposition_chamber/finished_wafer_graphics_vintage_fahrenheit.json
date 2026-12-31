@@ -11,7 +11,7 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:aluminium_nugget"
+      "tag": "c:nuggets/aluminium"
     },
     {
       "count": 1,

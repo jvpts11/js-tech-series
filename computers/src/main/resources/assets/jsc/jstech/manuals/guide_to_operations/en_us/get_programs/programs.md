@@ -45,6 +45,26 @@ On a Frames desktop you can also open This PC, double-click the drive with the d
 
 You may take the medium out once the program is installed, and use it on another computer: installing does not use it up.
 
+### Programs that come in parts
+
+Some programs open a setup of their own, which asks what you want. The Midsoft IQL Server is an engine, and with it come a studio, an example database and more; Virtual Studio asks which kinds of project you make. Tick the parts you want. The setup says how much of the disk they take and how much is left.
+
+Changed your mind? Run the setup again from the disc. It shows what is installed, and you add the parts you left out or take some off.
+
+At a prompt of Frames, a word after the setup's name does the choosing for you, as {{table}} shows.
+
+Table: What a setup takes at the prompt
+
+| Type | What it does |
+| --- | --- |
+| `setup /S` | Installs the usual parts and asks nothing. |
+| `setup /S /ALL` | Installs every part. |
+| `setup /ADD:<part>` | Adds a part to a program that is installed. |
+| `setup /REMOVE:<part>` | Takes a part off. |
+| `setup /?` | Lists the parts by name. |
+
+On a Quince, you drag the program into Applications instead, and there is nothing to choose.
+
 ## Installing from the Mirror
 
 From the Mirror you install by name, and the computer needs a network with one. The Mirror is the network's package service: a Mirror Server on one of its computers, filled from what you find in the world ([](jsc:mirror)). Each computer installs from it with its package manager.
@@ -137,8 +157,8 @@ Table: The commands for updates
 > [!PROBLEM] The install says that the program only installs on one kind of computer, such as the Mainframe.
 > Install it on the kind of computer the message names.
 
-> [!PROBLEM] The install says unmet requirements (hardware or free disk space).
-> The computer lacks a processor or a graphics card the program needs, or it has too little free disk space. Give it what is missing, then install again.
+> [!PROBLEM] The install says there is no free disk space, the processor is too slow or there is not enough video memory.
+> The message gives what the computer has and what the program needs, as in "no free disk space: 0 MB of 8 MB". Give it what is missing, then install again.
 
 > [!PROBLEM] The install says could not resolve mirror://.
 > Connect the computer to a network with a Mirror ([](jsc:mirror)).

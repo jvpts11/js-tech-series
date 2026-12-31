@@ -141,7 +141,7 @@ final class OpenRcCommands {
         }
 
         @Override public List<Example> examples() {
-            return List.of(new Example("rc-service ores-status start", EXAMPLE_START),
+            return List.of(new Example("rc-service factory-status start", EXAMPLE_START),
                     new Example("rc-service -l", EXAMPLE_LIST));
         }
 
@@ -198,6 +198,7 @@ final class OpenRcCommands {
                     == ServiceReport.Outcome.DONE : ctx.computer().startUnit(service.name(), true);
             if (!started) {
                 ctx.out().error(FAILED.with(service.name()));
+                ServiceShows.why(ctx, service.name());
             }
         }
 
@@ -264,7 +265,7 @@ final class OpenRcCommands {
         }
 
         @Override public List<Example> examples() {
-            return List.of(new Example("rc-update add ores-status default", EXAMPLE_ADD));
+            return List.of(new Example("rc-update add factory-status default", EXAMPLE_ADD));
         }
 
         @Override public List<String> seeAlso() {

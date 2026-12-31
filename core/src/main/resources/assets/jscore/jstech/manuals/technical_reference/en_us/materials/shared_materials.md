@@ -56,4 +56,4 @@ In creative, every material in use is in the tab J's Tech.
 > No mod you have uses it, so it is not in your game. The recipes your recipe viewer shows are all there are.
 
 > [!PROBLEM] Another mod's ingot no longer comes out of its own recipe.
-> When several mods make the same material, one item stands for all of them: the game's own first, then J's Core's. Every recipe makes that one and asks for it, so nothing of yours goes to waste. A server sets it in `jstech-unification.toml`.
+> When several mods make the same material, one item stands for all of them: the game's own first, then J's Core's. Every recipe makes that one and asks for it, so nothing of yours goes to waste. The others are left out of the creative inventory and of your recipe viewer, and one you hold or pick up turns by itself into the one that is kept. A server sets all of it in `jstech-unification.toml`.

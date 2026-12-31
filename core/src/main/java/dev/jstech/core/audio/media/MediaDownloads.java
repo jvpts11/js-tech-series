@@ -25,13 +25,15 @@ import org.slf4j.Logger;
 /**
  * The recordings on their way from the server to its players, a queue for each player, sent in pieces a tick at a
  * time and no faster than the server's owner lets them: a player who walks into a room of music is not handed a
- * hundred megabytes at once, and the other players on the server do not feel it.
+ * hundred megabytes at once, and the other players on the server do not feel it. Only so many pieces are ever on their
+ * way to a player ({@link MediaNetwork#ON_THE_WAY}), so one whose connection carries less than the pace is not buried
+ * under them either.
  */
 public final class MediaDownloads {
 
     private static final Logger LOGGER = CoreLogs.MEDIA.logger();
 
-    private static final Map<UUID, Deque<Outgoing>> QUEUES = new HashMap<>();
+    private static final Map<UUID, Line> QUEUES = new HashMap<>();
 
     private MediaDownloads() {
     }
@@ -44,7 +46,7 @@ public final class MediaDownloads {
             return;
         }
         store.get().used(media);
-        final Deque<Outgoing> queue = QUEUES.computeIfAbsent(player.getUUID(), uuid -> new ArrayDeque<>());
+        final Deque<Outgoing> queue = QUEUES.computeIfAbsent(player.getUUID(), uuid -> new Line()).waiting;
         for (final Outgoing waiting : queue) {
             if (waiting.media.equals(media)) {
                 return;
@@ -65,8 +67,16 @@ public final class MediaDownloads {
                 return true;
             }
             send(player, store.get(), entry.getValue());
-            return entry.getValue().isEmpty();
+            return entry.getValue().waiting.isEmpty() && entry.getValue().onTheWay == 0;
         });
+    }
+
+    /** The player's game got a piece: there is room for another on its way to them. */
+    public static synchronized void taken(final UUID player) {
+        final Line line = QUEUES.get(player);
+        if (line != null) {
+            line.onTheWay = Math.max(0, line.onTheWay - 1);
+        }
     }
 
     /** The player left: nothing more is sent them. */
@@ -76,18 +86,20 @@ public final class MediaDownloads {
 
     /** Whether anything is on its way to that player, for a test. */
     public static synchronized boolean sending(final UUID player) {
-        final Deque<Outgoing> queue = QUEUES.get(player);
-        return queue != null && !queue.isEmpty();
+        final Line line = QUEUES.get(player);
+        return line != null && !line.waiting.isEmpty();
     }
 
-    private static void send(final ServerPlayer player, final MediaStore store, final Deque<Outgoing> queue) {
+    private static void send(final ServerPlayer player, final MediaStore store, final Line line) {
+        final Deque<Outgoing> queue = line.waiting;
         int budget = MediaBalance.downloadBytesPerTick();
-        while (budget > 0 && !queue.isEmpty()) {
+        while (budget > 0 && !queue.isEmpty() && line.onTheWay < MediaNetwork.ON_THE_WAY) {
             final Outgoing next = queue.peekFirst();
             try {
                 final byte[] piece = next.read(store);
                 PacketDistributor.sendToPlayer(player,
                         new MediaPiecePayload(next.media.hash(), next.index, next.count, piece));
+                line.onTheWay++;
                 budget -= Math.max(1, piece.length);
                 next.index++;
             } catch (final IOException unreadable) {
@@ -100,6 +112,13 @@ public final class MediaDownloads {
                 queue.removeFirst();
             }
         }
+    }
+
+    /** What one player waits for, in the order they asked, and how many pieces are on their way to them. */
+    private static final class Line {
+
+        private final Deque<Outgoing> waiting = new ArrayDeque<>();
+        private int onTheWay;
     }
 
     /** One recording on its way to one player, and the next piece of it to send. */

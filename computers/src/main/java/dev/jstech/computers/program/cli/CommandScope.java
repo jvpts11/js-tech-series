@@ -47,7 +47,9 @@ public record CommandScope(Set<Platform> platforms, int minOsRank, HostScope hos
         /** The manual's pages, which OpenBSD leaves off a machine its installer was told to leave the man set off. */
         MANUAL,
         /** The compiler and its tools, which OpenBSD leaves off with the comp set in the same way. */
-        COMPILER
+        COMPILER,
+        /** A graphics card of Envya's, whose driver brings tools of its own. */
+        ENVYA_CARD
     }
 
     /** Every system there is, which is what a command of the machines themselves reaches. */

@@ -1,0 +1,18 @@
+@using BlockWiki
+<div class="side">
+<div class="logo"><a href="/"><img src="item:minecraft:book" style="width: 80px; height: 80px" alt="BlockWiki"></a><br>
+BlockWiki</div>
+<h3>navigation</h3>
+<ul class="box"><li><a href="/">Main page</a></li><li><a href="/history">Recent changes</a></li>
+<li><a href="/page?p=@Any()">Random page</a></li><li><a href="/all">All pages</a></li></ul>
+<h3>pages</h3>
+<ul class="box">@foreach (int p in Few()) {<li><a href="/page?p=@p">@Wiki.Titles.Get(p)</a></li>}</ul>
+</div>
+@code {
+    int Any() { return Wiki.Titles.Count == 0 ? 0 : Random.Next(Wiki.Titles.Count); }
+    List<int> Few() {
+        List<int> few = new List<int>();
+        for (int i = Wiki.Titles.Count - 1; i > 0 && few.Count < 4; i--) { few.Add(i); }
+        return few;
+    }
+}

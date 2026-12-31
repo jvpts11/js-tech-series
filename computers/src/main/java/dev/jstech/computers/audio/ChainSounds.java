@@ -62,10 +62,11 @@ public final class ChainSounds {
             work(loop("chiller").subtitle("Chiller compressor runs")));
     /*
      * The machines that run another's loop, by their id: the Dry Cooler's fans sound as the Cooling Tower's, the
-     * Hybrid Bonder's head as an assembly line's, and the Fibre Draw Tower pulls its fibre as the Wire Drawer its wire.
+     * Hybrid Bonder's head as an assembly line's, the Fibre Draw Tower pulls its fibre as the Wire Drawer its wire, and
+     * the Large Preinstaller writes as the small one.
      */
     private static final Map<String, String> SHARED = Map.of("dry_cooler", "cooling_tower", "hybrid_bonder", ASSEMBLY,
-            "fibre_draw_tower", "wire_drawer");
+            "fibre_draw_tower", "wire_drawer", "large_preinstaller", "preinstaller");
 
     private ChainSounds() {
     }

@@ -24,6 +24,10 @@ final class ProgramThread {
      */
     private boolean timedOut;
     boolean yielded;
+    /** What it computes on the graphics card, or null for a thread of the processor's. */
+    CardWork card;
+    /** The thread on the card that the {@code Gpu.Run} it is stopped at put to work, or 0 at any other call. */
+    int runs;
 
     ProgramThread(final int id) {
         this.id = id;

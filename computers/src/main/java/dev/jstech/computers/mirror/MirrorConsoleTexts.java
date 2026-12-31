@@ -70,7 +70,9 @@ public final class MirrorConsoleTexts {
             "say which mirror to sync from: mirror sync <address>");
     public static final TextKey NO_TAPE = TextKey.of("jsc.mirror.console.no_tape",
             "no tape library of this network holds the tape of a complete mirror");
-    public static final TextKey RESTORING = TextKey.of("jsc.mirror.console.restoring", "restoring %s from %s");
+    /** What a tape of every repository is said to hold. */
+    public static final TextKey EVERYTHING = TextKey.of("jsc.mirror.everything", "every repository");
+    public static final TextKey RESTORING =TextKey.of("jsc.mirror.console.restoring", "restoring %s from %s");
     public static final TextKey MADE = TextKey.of("jsc.mirror.console.made",
             "made %s: anyone on the network may publish to it");
     public static final TextKey NOT_MADE = TextKey.of("jsc.mirror.console.not_made",

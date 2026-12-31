@@ -10,6 +10,8 @@ package dev.jstech.computers.portable;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.SongFiles;
+import dev.jstech.computers.audio.SongName;
+import dev.jstech.computers.audio.SongSources;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.operation.payload.portable.PortableMusicPayload;
 import dev.jstech.computers.operation.payload.portable.PortableTunerPayload;
@@ -25,6 +27,7 @@ import dev.jstech.core.audio.media.MediaSessions;
 import dev.jstech.core.audio.media.MediaStore;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,10 +51,12 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class PortableMusic {
 
-    static final TextKey FETCHED = TextKey.of("jsc.portable.music.fetched", "%s songs copied from %s");
+    static final CountText FETCHED = new CountText(TextKey.of("jsc.portable.music.fetched.one",
+            "%s song copied from %s"), TextKey.of("jsc.portable.music.fetched.many", "%s songs copied from %s"));
     static final TextKey NONE_NEW = TextKey.of("jsc.portable.music.none_new", "No new songs on %s");
-    static final TextKey NO_ROOM = TextKey.of("jsc.portable.music.no_room",
-            "%s songs copied from %s; the rest did not fit");
+    static final CountText NO_ROOM = new CountText(TextKey.of("jsc.portable.music.no_room.one",
+            "%s song copied from %s; the rest did not fit"), TextKey.of("jsc.portable.music.no_room.many",
+            "%s songs copied from %s; the rest did not fit"));
     static final TextKey NOT_KEPT = TextKey.of("jsc.portable.music.not_kept", "This song's recording is gone");
 
     /* The devices playing now: each one's world, and the game time its carrier last had it. */
@@ -82,9 +87,9 @@ public final class PortableMusic {
         final List<PortableMusicPayload.Song> songs = new ArrayList<>();
         for (final PortableSongs.Song song : state.songs().songs()) {
             final RecordingFile file = song.file();
-            final String title = file == null || file.info().tags().title().isEmpty()
-                    ? SongFiles.nameOf(song.fileName()) : file.info().tags().title();
-            songs.add(new PortableMusicPayload.Song(title, file == null ? "" : file.info().tags().artist(),
+            final SongName name = file == null ? SongName.of(SongFiles.nameOf(song.fileName()), "")
+                    : SongSources.nameOf(file, song.fileName());
+            songs.add(new PortableMusicPayload.Song(name.title(), name.artist(),
                     file == null ? 0L : file.info().millis()));
         }
         final String key = keyOf(device);
@@ -211,8 +216,8 @@ public final class PortableMusic {
                 full = true;
             }
         }
-        return full ? NO_ROOM.with(copied, from.name())
-                : copied == 0 ? NONE_NEW.with(from.name()) : FETCHED.with(copied, from.name());
+        return full ? NO_ROOM.of(copied, copied, from.name())
+                : copied == 0 ? NONE_NEW.with(from.name()) : FETCHED.of(copied, copied, from.name());
     }
 
     /** Deletes the song at {@code index}, stopping it when it is the one playing. */

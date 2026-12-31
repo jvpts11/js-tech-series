@@ -12,8 +12,13 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.desktop.HyperDeckPayload;
 import dev.jstech.computers.os.hyper.HyperScript;
+import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.TextArea;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -28,7 +33,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,14 +53,18 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
     private List<HyperDeckPayload.Item> items = List.of();
     private boolean home = true;
     private int card;
-    private int level = 4;
-    private String script = DEFAULT_SCRIPT;
+    private int level = SCRIPTING_LEVEL;
+    /* The window a script is written in, and the script on it. */
+    private final Panel editor = new Panel();
+    private final TextArea script;
     private boolean editing;
-    private int caret = DEFAULT_SCRIPT.length();
     private boolean noting;
+    /* The note as it is written on the card in front, and whose card that is. */
+    private final TypedText note = new TypedText(MOST_NOTED);
+    private String noteOf = "";
     private String answer = "";
     private boolean finding;
-    private String findText = "";
+    private final TypedText findText = new TypedText(MOST_SOUGHT);
     /* Whether this window asked for a craft and the network has not said what came of it. */
     private boolean ordering;
     /* When the script or a note was last written in and not yet put on the disk, or 0 with nothing to put there. */
@@ -64,19 +72,25 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
     private final Every refresh = new Every(REFRESH_MS);
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("hyperdeck");
+    private final ProgramMenus menus = new ProgramMenus(this, "hyperdeck").file(FILE, List::of).add(GO, this::places)
+            .add(OBJECTS, () -> List.of(ProgramMenus.item(BUTTON_SCRIPT, true, this::openScript))).help(HELP);
     private int lastX;
     private int lastY;
     private int lastW;
     private int lastH;
 
     private static final Set<HyperDeckApp> OPEN = new HashSet<>();
-    private static final int MENU_H = 11;
+    private static final int MENU_H = ProgramMenus.HEIGHT;
     private static final int BAR_H = 16;
+    /* The last of the user levels, the one scripts are written at. */
+    private static final int SCRIPTING_LEVEL = 4;
     /* How often an open catalog reads the network's stock again, and how long after the last key a stack is saved. */
     private static final long REFRESH_MS = 1000L;
     private static final long SAVE_AFTER_MS = 1000L;
     private static final int ANSWER_W = 208;
     private static final int ANSWER_LINES = 2;
+    private static final int MOST_NOTED = 1_024;
+    private static final int MOST_SOUGHT = 64;
     private static final String DEFAULT_SCRIPT = String.join("\n",
             "on mouseUp",
             "  put field \"Item\" into what",
@@ -95,10 +109,11 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
 
     private static final TextKey TITLE = TextKey.of("jsc.hyperdeck.title", "HyperDeck");
     private static final TextKey FILE = TextKey.of("jsc.hyperdeck.file", "File");
-    private static final TextKey EDIT = TextKey.of("jsc.hyperdeck.edit", "Edit");
     private static final TextKey GO = TextKey.of("jsc.hyperdeck.go", "Go");
-    private static final TextKey TOOLS = TextKey.of("jsc.hyperdeck.tools", "Tools");
+    private static final TextKey PREVIOUS_CARD = TextKey.of("jsc.hyperdeck.previous_card", "Previous Card");
+    private static final TextKey NEXT_CARD = TextKey.of("jsc.hyperdeck.next_card", "Next Card");
     private static final TextKey OBJECTS = TextKey.of("jsc.hyperdeck.objects", "Objects");
+    private static final TextKey BUTTON_SCRIPT = TextKey.of("jsc.hyperdeck.button_script", "Button Script...");
     private static final TextKey HOME = TextKey.of("jsc.hyperdeck.home", "Home");
     private static final TextKey WELCOME = TextKey.of("jsc.hyperdeck.welcome", "Welcome to HyperDeck");
     private static final TextKey ITEM_CATALOG = TextKey.of("jsc.hyperdeck.item_catalog", "Item Catalog");
@@ -134,6 +149,8 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
 
     public HyperDeckApp(final IHostAddress host) {
         this.host = host;
+        this.script = this.editor.add(new TextArea().setText(DEFAULT_SCRIPT)
+                .setOnEdit(() -> this.changedAt = Util.getMillis()));
         OPEN.add(this);
         PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
         if (!OffscreenDesktop.drawingFace()) {
@@ -163,8 +180,7 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
             return;
         }
         final HyperDeckStack stack = HyperDeckStack.read(content, DEFAULT_SCRIPT);
-        script = stack.script();
-        caret = script.length();
+        script.setText(stack.script());
         notes.clear();
         notes.putAll(stack.notes());
     }
@@ -214,12 +230,6 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         }
         final Colours c = PALETTE.get();
         g.fill(x, y, x + width, y + height, c.paper());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, EDIT, GO, TOOLS, OBJECTS)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, c.ink());
-            mx += font.width(words) + 10;
-        }
         g.fill(x, y + MENU_H, x + width, y + MENU_H + 1, c.ink());
         if (home) {
             renderHome(g, font, c, x, y + MENU_H + 3, width);
@@ -228,13 +238,17 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         } else {
             renderCard(g, font, c, x, y + MENU_H + 1, width, y + height);
         }
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
         if (editing) {
-            renderEditor(g, font, c, x + 20, y + MENU_H + 18, width - 30, height - MENU_H - 24);
+            renderEditor(g, font, c, x + 20, y + MENU_H + 18, width - 30, height - MENU_H - 24, mouseX, mouseY);
         }
         if (finding) {
             box(g, c, x + width / 2 - 90, y + height / 2 - 14, 180, 28);
-            Draw.text(g, font, GameText.resolve(FIND_PROMPT) + " " + findText + "_", x + width / 2 - 84,
-                    y + height / 2 - 4, c.ink());
+            final String prompt = GameText.resolve(FIND_PROMPT) + " ";
+            final int after = font.width(prompt);
+            Draw.text(g, font, prompt, x + width / 2 - 84, y + height / 2 - 4, c.ink());
+            findText.draw(g, font, x + width / 2 - 84 + after, y + height / 2 - 4, 168 - after, c.ink(),
+                    TypedText.blinks());
         }
         if (!answer.isEmpty()) {
             box(g, c, x + width / 2 - 110, y + height / 2 - 22, 220, 44);
@@ -252,12 +266,14 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
             answer = "";
             return;
         }
-        if (editing || finding) {
+        if (editing) {
+            editor.mouseClicked(mouseX, mouseY, button);
             return;
         }
-        final Font font = Minecraft.getInstance().font;
-        if (mouseY < lastY + MENU_H) {
-            clickMenu(font, mouseX);
+        if (finding) {
+            return;
+        }
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
         if (home) {
@@ -273,39 +289,38 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
             answer = "";
             return true;
         }
+        if (menus.keyPressed(key, scanCode, modifiers)) {
+            return true;
+        }
         if (finding) {
             if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-                find(findText);
+                find(findText.text());
                 finding = false;
             } else if (key == GLFW.GLFW_KEY_ESCAPE) {
                 finding = false;
-            } else if (key == GLFW.GLFW_KEY_BACKSPACE && !findText.isEmpty()) {
-                findText = findText.substring(0, findText.length() - 1);
+            } else {
+                findText.press(key, modifiers);
             }
             return true;
         }
         if (editing) {
             if (key == GLFW.GLFW_KEY_ESCAPE) {
                 editing = false;
-            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-                insert('\n');
-            } else if (key == GLFW.GLFW_KEY_BACKSPACE && caret > 0) {
-                script = script.substring(0, caret - 1) + script.substring(caret);
-                caret--;
-                changedAt = Util.getMillis();
-            } else if (key == GLFW.GLFW_KEY_LEFT && caret > 0) {
-                caret--;
-            } else if (key == GLFW.GLFW_KEY_RIGHT && caret < script.length()) {
-                caret++;
+            } else {
+                editor.focus(script);
+                editor.keyPressed(key, scanCode, modifiers);
             }
             return true;
         }
-        if (noting && key == GLFW.GLFW_KEY_BACKSPACE && !home && !items.isEmpty()) {
-            final String id = items.get(card).id();
-            final String note = notes.getOrDefault(id, "");
-            notes.put(id, note.isEmpty() ? note : note.substring(0, note.length() - 1));
-            changedAt = Util.getMillis();
-            return true;
+        if (noting && !home && !items.isEmpty()) {
+            final TypedText written = noteOnCard();
+            final String was = written.text();
+            if (written.press(key, modifiers)) {
+                if (!was.equals(written.text())) {
+                    noted(written);
+                }
+                return true;
+            }
         }
         if (!home && !noting && key == GLFW.GLFW_KEY_RIGHT) {
             go(1);
@@ -324,16 +339,18 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
             return false;
         }
         if (finding) {
-            findText += c;
+            findText.type(c);
             return true;
         }
         if (editing) {
-            insert(c);
-            return true;
+            editor.focus(script);
+            return editor.charTyped(c);
         }
         if (noting && !home && !items.isEmpty()) {
-            notes.merge(items.get(card).id(), String.valueOf(c), String::concat);
-            changedAt = Util.getMillis();
+            final TypedText written = noteOnCard();
+            if (written.type(c)) {
+                noted(written);
+            }
             return true;
         }
         return false;
@@ -346,7 +363,20 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
 
     @Override
     public boolean wantsEscape() {
-        return editing || finding || !answer.isEmpty();
+        return editing || finding || !answer.isEmpty() || menus.isOpen();
+    }
+
+    /** The card in front, the stack's script and notes as they stand, and what is being looked for. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.on("home", () -> this.home, told -> this.home = told)
+                .number("card", () -> this.card, told -> this.card = Math.max(0, told))
+                .number("level", () -> this.level, told -> this.level = told)
+                .on("editing", () -> this.editing, told -> this.editing = told)
+                .text("script", this.script::text, this.script.document()::follow)
+                .map("notes", this.notes)
+                .on("finding", () -> this.finding, told -> this.finding = told)
+                .text("find", this.findText::text, this.findText::follow);
     }
 
     @Override
@@ -363,16 +393,28 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
     }
 
-    private void insert(final char c) {
-        script = script.substring(0, caret) + c + script.substring(caret);
-        caret++;
+    /* The note of the card in front, as it is written on it. */
+    private TypedText noteOnCard() {
+        final String id = items.get(card).id();
+        final String kept = notes.getOrDefault(id, "");
+        if (id.equals(noteOf)) {
+            note.follow(kept);
+        } else {
+            noteOf = id;
+            note.set(kept);
+        }
+        return note;
+    }
+
+    private void noted(final TypedText written) {
+        notes.put(noteOf, written.text());
         changedAt = Util.getMillis();
     }
 
     /* Puts the script and the notes on the computer's disk, which is where a stack lives between two openings. */
     private void save() {
         changedAt = 0L;
-        final String text = new HyperDeckStack(script, notes).write();
+        final String text = new HyperDeckStack(script.text(), notes).write();
         if (FileSaves.send(host, HyperDeckStack.FILE, text, this)) {
             FilesApps.diskChanged();
         } else {
@@ -422,8 +464,8 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
             }
             Draw.text(g, font, GameText.resolve(levels[i]), lx + 10, ly - 1, c.ink());
         }
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(level == 4 ? SCRIPTING_TOLD : BELOW_SCRIPTING),
-                width - 16), x + 8, y + 124, c.ink());
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(level == SCRIPTING_LEVEL
+                ? SCRIPTING_TOLD : BELOW_SCRIPTING), width - 16), x + 8, y + 124, c.ink());
     }
 
     private void clickHome(final double mouseX, final double mouseY) {
@@ -431,8 +473,7 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         if (mouseY >= y + 40 && mouseY < y + 76) {
             final int index = (int) Math.floor((mouseX - lastX - 18) / 80.0);
             if (index == 0) {
-                home = false;
-                PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
+                openCatalog();
             } else if (index == 1) {
                 answer = GameText.resolve(HELP_TEXT);
             }
@@ -460,8 +501,7 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         fy = field(g, font, c, x + 8, fy, 90, IN_NETWORK, String.valueOf(item.count()));
         Draw.text(g, font, GameText.resolve(NOTES), x + 8, fy, c.ink());
         box(g, c, x + 8, fy + 9, width - 16, 30);
-        Draw.text(g, font, Texts.clip(font, notes.getOrDefault(item.id(), "") + (noting ? "_" : ""), width - 24),
-                x + 12, fy + 13, c.ink());
+        noteOnCard().draw(g, font, x + 12, fy + 13, width - 24, c.ink(), noting && TypedText.blinks());
         final int by = bottom - 18;
         Draw.text(g, font, "<", x + 10, by + 2, c.ink());
         Draw.text(g, font, ">", x + 26, by + 2, c.ink());
@@ -488,8 +528,7 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         } else if (rx >= 22 && rx < 36) {
             go(1);
         } else if (rx >= lastW - 170 && rx < lastW - 110) {
-            finding = true;
-            findText = "";
+            askWhat();
         } else if (rx >= lastW - 100 && rx < lastW - 24) {
             runOrder();
         } else if (rx >= lastW - 18) {
@@ -503,7 +542,7 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
             return;
         }
         final HyperDeckPayload.Item item = items.get(Math.min(card, items.size() - 1));
-        final HyperScript.Outcome outcome = HyperScript.run(script, "mouseUp", new HyperScript.IHost() {
+        final HyperScript.Outcome outcome = HyperScript.run(script.text(), "mouseUp", new HyperScript.IHost() {
             @Override
             public String field(final String name) {
                 return name.equalsIgnoreCase("Item") ? item.name() : name.equalsIgnoreCase("Notes")
@@ -568,49 +607,46 @@ public final class HyperDeckApp implements IDesktopApp, CodeFileReplies.IReader 
         }
     }
 
-    private void clickMenu(final Font font, final double mouseX) {
-        int mx = lastX + 4;
-        for (final TextKey menu : List.of(FILE, EDIT, GO, TOOLS, OBJECTS)) {
-            final int w = font.width(GameText.resolve(menu));
-            if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                if (menu == GO) {
-                    home = !home;
-                } else if (menu == OBJECTS) {
-                    if (level == 4) {
-                        editing = true;
-                        caret = script.length();
-                    } else {
-                        answer = GameText.resolve(BELOW_SCRIPTING);
-                    }
-                }
-                return;
-            }
-            mx += w + 10;
+    /* The Go menu: between the two stacks, and through the cards of the one in front. */
+    private List<ContextMenu.Item> places() {
+        final boolean cards = !home && !items.isEmpty();
+        return List.of(ProgramMenus.item(HOME, !home, () -> home = true),
+                ProgramMenus.item(ITEM_CATALOG, home, this::openCatalog), ContextMenu.Item.separator(),
+                ProgramMenus.item(PREVIOUS_CARD, cards, () -> go(-1)),
+                ProgramMenus.item(NEXT_CARD, cards, () -> go(1)), ProgramMenus.item(FIND, cards, this::askWhat));
+    }
+
+    private void openCatalog() {
+        home = false;
+        PacketDistributor.sendToServer(HyperDeckPayload.asking(host, ""));
+    }
+
+    private void askWhat() {
+        finding = true;
+        findText.clear();
+    }
+
+    /* The script behind the button, to be written; below the Scripting level the stack says why it stays shut. */
+    private void openScript() {
+        if (level == SCRIPTING_LEVEL) {
+            editing = true;
+            editor.focus(script);
+            script.document().setCursor(Integer.MAX_VALUE, Integer.MAX_VALUE);
+        } else {
+            answer = GameText.resolve(BELOW_SCRIPTING);
         }
     }
 
     private void renderEditor(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,
-                              final int w, final int h) {
+                              final int w, final int h, final int mouseX, final int mouseY) {
         box(g, c, x, y, w, h);
         g.fill(x, y, x + w, y + 11, c.paper());
         Draw.outline(g, x, y, w, 11, c.ink());
         final String title = GameText.resolve(SCRIPT_OF);
         Draw.text(g, font, Texts.clip(font, title, w - 8), x + w / 2 - Math.min(font.width(title), w - 8) / 2, y + 2,
                 c.ink());
-        int ly = y + 15;
-        int at = 0;
-        for (final String line : script.split("\n", -1)) {
-            if (ly > y + h - 9) {
-                break;
-            }
-            Draw.text(g, font, line, x + 6, ly, c.ink());
-            if (caret >= at && caret <= at + line.length()) {
-                final int cx = x + 6 + font.width(line.substring(0, caret - at));
-                g.fill(cx, ly - 1, cx + 1, ly + 8, c.ink());
-            }
-            at += line.length() + 1;
-            ly += 10;
-        }
+        script.setBounds(x + 2, y + 13, w - 4, h - 15);
+        editor.render(g, new UiContext(skin, font, mouseX, mouseY, 0F));
     }
 
     private static int field(final GuiGraphics g, final Font font, final Colours c, final int x, final int y,

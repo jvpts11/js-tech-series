@@ -45,6 +45,8 @@ Table: The two fluids
 
 A Chemical Reactor makes both: the oil from acetylene and hydrogen, and the two-phase fluid from hydrofluoric acid and methanol ([](jsc:chemistry_machines)).
 
+You see the fluid through the front of the tank, as high as there is of it, with the servers in it and their lamps working. The oil is amber. The two-phase fluid is pale blue: while the servers run it bubbles off their chips, its vapour lies over it, and drops run back from the coil.
+
 Below three quarters full, the servers' tops stand out of the fluid and it takes less heat away. Below nine tenths, the FLUID lamp turns amber and the screen asks you to top it up.
 
 ## Its water

@@ -23,14 +23,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The Prebuilder at work (computers/docs/design/survival.md): it takes a computer's empty case and its parts through
- * its inlet and puts them together by the rules of the computer's own assembly window, about ten seconds a computer;
- * what leaves its outlet is the computer with its parts inside, its board's firmware and its disk's system as they
- * came, never started. Parts that do not go together it leaves where they are, saying why. The computer it is
- * building, and how far, is kept for the players' games, which draw it going together.
+ * The Prebuilder and the Large Prebuilder at work (computers/docs/design/survival.md): each takes a computer's empty
+ * case and its parts through its inlet and puts them together by the rules of the computer's own assembly window, in
+ * about half a second a part; what leaves its outlet is the computer with its parts inside, its board's firmware and
+ * its disk's system as they came, never started. The two differ only in what they build ({@link IKit}). Parts that do
+ * not go together it leaves where they are, saying why. The computer it is building, and how far, is kept for the
+ * players' games, which draw it going together.
  */
 public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
 
+    private final IKit kit;
     private final ValueField<ItemStack> building;
     private final DerivedInt shown;
     /* The inputs last worked out and what they made, so a kit is put together once and not every tick. */
@@ -44,13 +46,29 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
     public static final int CASE_SLOT = INPUTS - 1;
     /* How far through its work it is, in thousandths, as the players' games draw it. */
     private static final int WHOLE = 1_000;
-    private static final int TICKS_A_SECOND = 20;
+    /* What a kit takes, in ticks: the case brought in and the computer sent out, then each part. */
+    private static final int IN_AND_OUT_TICKS = 40;
+    private static final int PART_TICKS = 10;
 
-    public PrebuilderBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state) {
+    public PrebuilderBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state,
+                                 final IKit kit) {
         super(machine, pos, state);
+        this.kit = kit;
         this.building = fields().value("Building", ItemStack.OPTIONAL_CODEC, ItemStack.EMPTY).toClient();
         this.shown = fields().derived("Shown", () -> getMaxProgress() <= 0 ? 0
                 : (int) ((long) getProgress() * WHOLE / getMaxProgress())).toClient();
+        getInventory().stackLimit((slot, stack) -> slot < CASE_SLOT
+                ? Math.min(kit.slotHolds(), stack.getMaxStackSize()) : stack.getMaxStackSize());
+    }
+
+    /** The one of the computers of one block and of the rack servers. */
+    public static PrebuilderBlockEntity small(final ChainMachine machine, final BlockPos pos, final BlockState state) {
+        return new PrebuilderBlockEntity(machine, pos, state, ComputerKit.KIT);
+    }
+
+    /** The one of the cabinets: the Mainframes, the Subframes, the WAN Gateways, the Floor Servers, the modules. */
+    public static PrebuilderBlockEntity large(final ChainMachine machine, final BlockPos pos, final BlockState state) {
+        return new PrebuilderBlockEntity(machine, pos, state, LargeKit.KIT);
     }
 
     /** The computer it is putting together, as it will come out; empty while it builds nothing. */
@@ -83,7 +101,7 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
     /* Each thing where its window shows it, by hand and by pipe: the case in its own slot, the parts in the others. */
     @Override
     protected boolean goesIn(final int slot, final ItemStack stack) {
-        return slot == CASE_SLOT ? ComputerKit.isCase(stack) : ComputerKit.isPart(stack);
+        return slot == CASE_SLOT ? kit.isCase(stack) : ComputerKit.isPart(stack);
     }
 
     /*
@@ -118,26 +136,26 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
     }
 
     private void workOut(final List<ItemStack> items) {
-        int caseAt = ComputerKit.isCase(items.get(CASE_SLOT)) ? CASE_SLOT : -1;
+        int caseAt = kit.isCase(items.get(CASE_SLOT)) ? CASE_SLOT : -1;
         for (int i = 0; i < items.size() && caseAt < 0; i++) {
-            if (ComputerKit.isCase(items.get(i))) {
+            if (kit.isCase(items.get(i))) {
                 caseAt = i;
             }
         }
         final List<Integer> from = new ArrayList<>();
         final List<ItemStack> parts = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
-            if (i != caseAt && !items.get(i).isEmpty() && !ComputerKit.isCase(items.get(i))) {
+            if (i != caseAt && !items.get(i).isEmpty() && !kit.isCase(items.get(i))) {
                 from.add(i);
                 parts.add(items.get(i));
             }
         }
         lastWork = Optional.empty();
-        lastRefusal = caseAt < 0 && !parts.isEmpty() ? ComputerKit.NOT_A_CASE.text() : Text.EMPTY;
+        lastRefusal = caseAt < 0 && !parts.isEmpty() ? kit.notACase().text() : Text.EMPTY;
         if (caseAt < 0 || parts.isEmpty()) {
             return;
         }
-        final ComputerKit.Built built = ComputerKit.assemble(items.get(caseAt), parts);
+        final ComputerKit.Built built = kit.assemble(items.get(caseAt), parts);
         lastRefusal = built.said();
         if (built.built()) {
             // Only what went in is taken: what is over stays in its slot for the next computer.
@@ -149,7 +167,7 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
             }
             takes.add(new Take(caseAt, 1));
             lastWork = Optional.of(new Processing(takes, List.of(), List.of(built.computer()), List.of(),
-                    machine().seconds() * TICKS_A_SECOND, 0));
+                    IN_AND_OUT_TICKS + built.parts() * PART_TICKS, 0));
         }
     }
 

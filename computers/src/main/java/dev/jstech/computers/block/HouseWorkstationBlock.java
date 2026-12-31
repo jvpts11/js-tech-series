@@ -14,6 +14,14 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.hardware.FrontArea;
 import dev.jstech.computers.hardware.HouseWorkstation;
 import dev.jstech.computers.hardware.HouseWorkstations;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -35,10 +43,20 @@ public class HouseWorkstationBlock extends PersonalComputerBlock {
     ).apply(i, HouseWorkstationBlock::new));
 
     private final HouseWorkstation machine;
+    private final Map<Direction, VoxelShape> shapes;
+
+    /* How tall each pizza box stands, in sixteenths; a tower is a texel short of its block. */
+    private static final Map<HouseWorkstation, Double> HEIGHTS = Map.of(HouseWorkstations.SPARKSTATION_1, 4.25,
+            HouseWorkstations.SPARKSTATION_5, 4.75, HouseWorkstations.SPARKSTATION_20, 5.75,
+            HouseWorkstations.ULTRA_1, 7.25);
+    private static final double TOWER = 15.0;
 
     public HouseWorkstationBlock(final Properties properties, final HouseWorkstation machine) {
         super(properties, machine.era(), CaseStyle.SOLE, machine.front());
         this.machine = machine;
+        this.shapes = FacingShapes.of(machine.pizza()
+                ? new double[] {0.5, 0, 1, 15.5, HEIGHTS.getOrDefault(machine, TOWER), 15}
+                : new double[] {0, 0, 0, 16, TOWER, 16});
     }
 
     /** Which workstation it is. */
@@ -65,6 +83,13 @@ public class HouseWorkstationBlock extends PersonalComputerBlock {
     @Override
     public boolean drawsSupplyLead() {
         return false;
+    }
+
+    /** As large as its model is: a pizza box lies low, a tower fills its block but for its top. */
+    @Override
+    protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos,
+                                  final CollisionContext context) {
+        return shapes.get(state.getValue(HorizontalDirectionalBlock.FACING));
     }
 
     @Override

@@ -12,12 +12,16 @@ import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -37,6 +41,8 @@ public final class MonitorLinkGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 4;
+    /* The tests of a monitor linked to a cabinet itself, which only its setting allows, on for them alone. */
+    private static final String ON_CABINETS = "jsc_monitors_on_cabinets";
 
     private MonitorLinkGameTests() {
     }
@@ -97,7 +103,33 @@ public final class MonitorLinkGameTests {
                 .thenSucceed();
     }
 
+    @BeforeBatch(batch = ON_CABINETS)
+    public static void cabinetsTakeMonitors(final ServerLevel level) {
+        ComputersServerConfig.FILE.set(ComputersServerConfig.MONITORS_ON_CABINETS, true);
+    }
+
+    @AfterBatch(batch = ON_CABINETS)
+    public static void cabinetsTakeNoMore(final ServerLevel level) {
+        ComputersServerConfig.FILE.set(ComputersServerConfig.MONITORS_ON_CABINETS, false);
+    }
+
+    /** A Mainframe is seen on the console of its I/O Module: a new monitor put against its cabinet links to nothing. */
     @GameTest(template = ARENA)
+    public static void monitor_againstAMainframesCabinetLinksToNothing(final GameTestHelper helper) {
+        final BlockPos origin = new BlockPos(3, 2, 3);
+        final MainframeBlockEntity mainframe = formRunningMainframe(helper, origin, Direction.NORTH);
+        mainframe.getInventory().setStackInSlot(MainframeBlockEntity.GPU_SLOTS_START,
+                new ItemStack(ComputingModule.GPU_HD_7970.get()));
+        final BlockPos at = origin.relative(Direction.NORTH.getClockWise(), 2);
+        helper.setBlock(at, monitorFacing(Direction.NORTH.getCounterClockWise()));
+        final MonitorBlockEntity monitor = helper.getBlockEntity(at);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 4, () -> helper.assertTrue(monitor.ownerPos() == null,
+                        "the cabinet takes no monitor; it linked to " + monitor.ownerPos()))
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, batch = ON_CABINETS)
     public static void monitor_linksThroughMainframePartFace(final GameTestHelper helper) {
         final BlockPos origin = new BlockPos(3, 2, 3);
         final Direction facing = Direction.NORTH;

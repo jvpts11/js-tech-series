@@ -387,6 +387,30 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
+                  "Value": "jsc:contraption_manager"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
                   "Value": "jsc:craft_planner"
                 }
               },
@@ -514,6 +538,30 @@
             }
           ],
           "name": "jsc:usb_flash_drive"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:nerdbench"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
         },
         {
           "type": "minecraft:item",
@@ -843,6 +891,30 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
+                  "Value": "jsc:visual_paradox"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
                   "Value": "jsc:weather"
                 }
               },
@@ -867,7 +939,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_mirror_page"
+                  "Value": "jsc:youriql_workbench"
                 }
               },
               "function": "minecraft:set_components"
@@ -891,7 +963,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_status"
+                  "Value": "jsc:factory_status"
                 }
               },
               "function": "minecraft:set_components"
@@ -915,7 +987,7 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_supply"
+                  "Value": "jsc:mirror_front_page"
                 }
               },
               "function": "minecraft:set_components"
@@ -939,7 +1011,31 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
-                  "Value": "jsc:ores_top500"
+                  "Value": "jsc:overworld_supply"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:dvd_rom"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
+                  "Value": "jsc:top500_list"
                 }
               },
               "function": "minecraft:set_components"

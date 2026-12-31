@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.ApiStatus;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -46,6 +47,18 @@ public final class TreeView extends UiComponent {
         this.model = Objects.requireNonNull(model, "model");
         this.icon = Objects.requireNonNull(icon, "icon");
         this.onSelect = Objects.requireNonNull(onSelect, "onSelect");
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        return Integer.toString(this.scroll);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        this.scroll = Math.max(0, StateNumbers.of(told, this.scroll)[0]);
     }
 
     @Override

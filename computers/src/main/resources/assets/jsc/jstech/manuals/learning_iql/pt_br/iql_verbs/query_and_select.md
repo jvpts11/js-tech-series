@@ -26,6 +26,7 @@ Table: As tabelas que você pode consultar
 | `power` | Cada servidor de um rack com PDU: em qual unidade do rack ele começa, quantos watts ele gasta, e se a baia dele está ligada. |
 | `local` | O que este computador tem no armazenamento dele. |
 | `locks` | Todas as travas feitas à mão ([](jsc:lock_unlock)). |
+| `models` | Os modelos de IA que a rede conhece: name (o nome), kind (a arquitetura), parameters (quantos parâmetros tem), bytes (quanto ocupa no disco), window (a janela, em tokens), file (o arquivo), host (a máquina que guarda o arquivo) e loaded (as máquinas que estão com ele na memória). |
 | `inventory` | O que você está carregando, num prompt em que você digita ([](jsc:insert_delete_move_drop)). |
 
 As máquinas de outros mods que estão na rede têm as próprias tabelas. Chame a tabela pelo id, como QUERY mymod:reactors, ou só pela parte depois dos dois-pontos, se nenhuma outra tabela tiver esse nome. Cada linha é uma máquina, com as colunas dela (a unidade vai no cabeçalho) e com at, que é onde ela está.

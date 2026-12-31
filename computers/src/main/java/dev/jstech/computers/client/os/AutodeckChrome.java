@@ -21,7 +21,6 @@ import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -59,8 +58,9 @@ final class AutodeckChrome {
     private static final int MARK = 10;
     /* A block's item in 2002's toolbar box, small enough for its ten pixels. */
     private static final float BOX_ICON_SCALE = 0.5F;
-    private static final int DIALOG_W = 210;
-    private static final int DIALOG_H = 132;
+    /** The room the Send to projector window's content takes. */
+    static final int DIALOG_W = 210;
+    static final int DIALOG_H = 121;
     /* The menus: wide enough for a picture and a note's words beside it. */
     private static final int MENU_W = 206;
 
@@ -273,22 +273,8 @@ final class AutodeckChrome {
 
     /* 2002's face: menus, toolbars, the left rail, the tool palette and bill on the right, a white command window. */
     private void classic() {
-        final AutodeckLayout.Area menu = this.area("menu");
         final AutodeckLayout.Area bar = this.area("toolbar");
-        this.fill(menu, this.c.panel());
         this.fill(bar, this.c.window());
-        int mx = this.x + 3;
-        for (final TextKey key : AutodeckTexts.MENUS) {
-            final String name = GameText.resolve(key);
-            final int tw = this.font.width(name) + 8;
-            this.text(name, mx + 4, this.y + 2, this.c.text());
-            if (key == AutodeckTexts.MENU_FILE) {
-                this.app.hit(mx, this.y, tw, menu.h(), this.app::openFileMenu);
-            } else if (key == AutodeckTexts.MENU_PROJECT) {
-                this.app.hit(mx, this.y, tw, menu.h(), this.app::openSend);
-            }
-            mx += tw;
-        }
         final Glyph[] tools = {Glyph.BLOCK, Glyph.FILL, Glyph.WALL, Glyph.COPY, Glyph.MOVE, Glyph.MIRROR,
             Glyph.ROTATE, Glyph.ERASE, Glyph.SEND};
         int bx = this.x + 3;
@@ -412,7 +398,8 @@ final class AutodeckChrome {
         ay += 11;
         this.g.fill(ax - 1, ay - 1, ax + right.w() - 9, ay + 30, this.c.edge());
         this.g.fill(ax, ay, ax + right.w() - 10, ay + 29, this.c.field());
-        final String said = this.app.sentence().isEmpty() ? GameText.resolve(AutodeckTexts.ASSIST_HINT)
+        final String said = this.app.sentence().isEmpty() ? GameText.resolve(AutodeckApp.hasAssist()
+                ? AutodeckTexts.ASSIST_HINT : AutodeckTexts.ASSIST_LEFT_OUT)
                 : this.app.sentence();
         final List<String> lines = TextTable.wrap(said, right.w() - 14, this.font::width);
         for (int i = 0; i < Math.min(3, lines.size()); i++) {
@@ -447,20 +434,13 @@ final class AutodeckChrome {
         this.app.hit(ax, by + 15, right.w() - 10, 10, this.app::openSend);
     }
 
-    /** The Send to projector dialog over the view, as it stands. */
+    /** What the Send to projector window holds, as it stands: this chrome is that window's, not the program's. */
     void sendDialog(final int turn, final boolean mirrored, final boolean layerByLayer, final boolean missingOnly,
                     final int chosen) {
-        final AutodeckLayout.Area view = this.area("view");
-        final int dx = this.x + view.x() + Math.max(4, (view.w() - DIALOG_W) / 2);
-        final int dy = this.y + view.y() + Math.max(4, (view.h() - DIALOG_H) / 2);
-        this.app.hit(this.x, this.y, this.w, this.h, () -> { });
-        this.g.fill(dx - 1, dy - 1, dx + DIALOG_W + 1, dy + DIALOG_H + 1, this.c.edge());
-        this.g.fill(dx, dy, dx + DIALOG_W, dy + DIALOG_H, this.c.panel());
-        this.text(GameText.resolve(AutodeckTexts.SEND_TITLE), dx + 4, dy + 3, this.c.text());
-        this.text("x", dx + DIALOG_W - 8, dy + 3, this.c.dim());
-        this.app.hit(dx + DIALOG_W - 10, dy, 10, 11, this.app::closeDialogs);
-        this.line(dx - this.x, dy + 12 - this.y, DIALOG_W);
-        int ly = dy + 15;
+        final int dx = this.x;
+        final int dy = this.y;
+        this.g.fill(dx, dy, dx + this.w, dy + this.h, this.c.panel());
+        int ly = dy + 4;
         this.text(GameText.resolve(AutodeckTexts.ON_THIS_CABLE), dx + 4, ly, this.c.dim());
         ly += 10;
         if (this.session.projectors().isEmpty()) {
@@ -484,7 +464,7 @@ final class AutodeckChrome {
             this.app.hit(dx + 2, ly - 1, DIALOG_W - 4, 19, () -> this.app.chooseProjector(index));
             ly += 20;
         }
-        ly = Math.max(ly, dy + 47) + 2;
+        ly = Math.max(ly, dy + 36) + 2;
         this.text(GameText.resolve(AutodeckTexts.TURN), dx + 4, ly, this.c.dim());
         final String[] degrees = {"0", "90", "180", "270"};
         for (int i = 0; i < degrees.length; i++) {
@@ -526,24 +506,8 @@ final class AutodeckChrome {
                 new Row("schematic", AutodeckTexts.EXPORT_PRINTED, AutodeckTexts.EXPORT_PRINTED_NOTE,
                         CreateIntegration.isLoaded(), () -> this.app.export(AutodeckApp.Export.PRINTED)),
                 new Row("schematic", AutodeckTexts.EXPORT_SAVED, AutodeckTexts.EXPORT_SAVED_NOTE,
-                        CreateIntegration.isLoaded(), () -> this.app.export(AutodeckApp.Export.SAVED))), true);
-    }
-
-    /** 2002's File menu: open, save, and the exports. */
-    void fileMenu() {
-        this.menuRows(this.x + 4, this.y + AutodeckLayout.MENU_H, List.of(
-                new Row(null, AutodeckTexts.OPEN, null, true, () -> {
-                    this.app.closeDialogs();
-                    this.app.chooseOpen();
-                }),
-                new Row(null, AutodeckTexts.SAVE, null, true, () -> {
-                    this.app.closeDialogs();
-                    this.app.save();
-                }),
-                new Row(null, AutodeckTexts.EXPORT, null, true, () -> {
-                    this.app.closeDialogs();
-                    this.app.openExport();
-                })), false);
+                        CreateIntegration.isLoaded(), () -> this.app.export(AutodeckApp.Export.SAVED))),
+                !CreateIntegration.isLoaded());
     }
 
     private void menuRows(final int mx, final int my, final List<Row> rows, final boolean createNote) {

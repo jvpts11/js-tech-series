@@ -38,10 +38,12 @@ Table: As chaves de uma string de conexão
 
 | Chave | Também se escreve | O que diz |
 | --- | --- | --- |
-| `Server` | `Data Source`, `Host` | O Mainframe da rede, pelo hostname ou pelo endereço, com :porta ou ,porta depois. É a única chave obrigatória. |
+| `Server` | `Data Source`, `Host` | O Mainframe da rede: a palavra mainframe, o hostname ou o endereço dele, com :porta ou ,porta depois. É a única chave obrigatória. |
 | `Port` | | A porta, um número de 1 a 65535. |
 | `Database` | `Initial Catalog` | O banco em que as instruções rodam. Sem ela, vale o master. |
 | `User` | `User Id`, `UID` | Um nome para quem está conectando, que a conexão guarda. |
+
+`Server=mainframe` é sempre o Mainframe da rede em que o programa está rodando, seja qual for o hostname dele. Assim, o mesmo programa funciona em qualquer rede. Só se algum computador da sua rede tiver mesmo o hostname mainframe é que a palavra passa a ser ele.
 
 As chaves podem vir em qualquer ordem, em maiúsculas ou minúsculas. Como a rede tem um motor só, a porta e o usuário não mudam nada: eles existem para a string de conexão ser igual a uma de verdade.
 
@@ -65,7 +67,7 @@ Você não precisa fechar uma conexão, porque ela não gasta nada enquanto exis
 ## Se algo der errado
 
 > [!PROBLEM] O Iql.Connect para o programa e diz que o servidor não é o Mainframe desta rede.
-> Escreva o hostname ou o endereço do Mainframe da rede em que o seu computador está. O Network.Computers lista ele, com o tipo Mainframe ([](jsc:remote_computers)).
+> Escreva Server=mainframe, ou o hostname que a mensagem mostra, que é o do Mainframe da rede em que o seu computador está. O Network.Computers também lista ele, com o tipo Mainframe ([](jsc:remote_computers)).
 
 > [!PROBLEM] O Iql.Connect para o programa e diz que não é possível ler um pedaço da string.
 > Escreva cada pedaço como Chave=valor, separados por ponto e vírgula.

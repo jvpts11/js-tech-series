@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:metallurgical_silicon_lump"
+      "tag": "c:lumps/metallurgical_silicon"
     }
   ],
   "matter_inputs": [

@@ -197,8 +197,11 @@ public final class ClusterManagerStateBuilder {
                 final var host = rack.unitHost(node.row());
                 final var phi = HbwInterfaceBlockEntity.installedPhi(server);
                 final int slotIndex = i < slots.size() ? i : -1;
-                final int code = slotIndex >= 0 ? slots.get(slotIndex).code()
-                        : HbwInterfaceBlockEntity.SLOT_EMPTY;
+                // A slot whose node a job holds counts for no craft while it does, and says so: its budget dropped.
+                final int code = slotIndex < 0 ? HbwInterfaceBlockEntity.SLOT_EMPTY
+                        : slots.get(slotIndex).code() >= HbwInterfaceBlockEntity.SLOT_OK_BASE
+                        && slots.get(slotIndex).crafts() == 0L ? HbwInterfaceBlockEntity.SLOT_IN_JOB
+                        : slots.get(slotIndex).code();
                 nodes.add(new ClusterManagerStatePayload.WireNode(node.rack().asLong(), rIdx, node.row(),
                         ClusterManagementComputerBlockEntity.nodeName(rack, node.row()),
                         osLabel(host), programsLabel(host),

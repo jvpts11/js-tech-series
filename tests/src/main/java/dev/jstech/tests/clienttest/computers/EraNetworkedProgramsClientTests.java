@@ -71,11 +71,9 @@ public final class EraNetworkedProgramsClientTests {
     private static final int WAIT = 80;
     /** What the player says in the Messenger, and reads on the other computer. */
     private static final String SAID = "hello from the journey";
-    /** The folder Knot keeps as a working copy, and the file in it, written on the computer beforehand. */
+    /** The folder Knot makes a repository of, and the file in it, written on the computer beforehand. */
     private static final String KNOT_FOLDER = "progs/plant";
     private static final String KNOT_FILE = "plant.sgs";
-    /** The file as the repository keeps it: under the repository's name, which is the folder's. */
-    private static final String KNOT_KEPT = "plant/" + KNOT_FILE;
     /** The program the Mirror serves to pckmgr. */
     private static final String FROM_THE_MIRROR = "screenfetch";
     private static final String SOUNDFOUNDRY = "Soundfoundry";
@@ -140,6 +138,9 @@ public final class EraNetworkedProgramsClientTests {
                             Programs.MESSENGER_SERVICE, Programs.KNOT_HUB)) {
                         rack.consoleOf(0).install(service.toString());
                     }
+                    // An account with no password, which opens for its own player on any of the computers.
+                    final String player = ctx.serverPlayer().getGameProfile().getName();
+                    rack.messengerAt(0).make("dev", player, "", "", player);
                     TestMirrors.whole(mainframe(ctx, level));
                 })
                 .thenTeleport(EraJourney.SETTLE, EraNetwork.AT_THE_DESK, Direction.WEST)
@@ -204,8 +205,7 @@ public final class EraNetworkedProgramsClientTests {
                 .thenWaitUntil(() -> page(ctx) != null && !page(ctx).albums().isEmpty(), WAIT,
                         "Soundfoundry's home to list the catalogue")
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(standard(ctx).point(SoundfoundryStandardLayout.SIDE_W
-                        + SoundfoundryStandardLayout.PAD + 30, SoundfoundryStandardLayout.TITLE_H
-                        + SoundfoundryStandardLayout.CARD_Y + 30)))
+                        + SoundfoundryStandardLayout.PAD + 30, SoundfoundryStandardLayout.CARD_Y + 30)))
                 .thenWaitUntil(() -> standard(ctx).page() == SoundfoundryPagePayload.ALBUM && page(ctx) != null
                         && !page(ctx).rows().isEmpty(), WAIT, "a click on the album to open its page")
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(standard(ctx).point(inPage(
@@ -224,9 +224,13 @@ public final class EraNetworkedProgramsClientTests {
      */
     private static void messenger(final ClientTestContext ctx, final EraKit kit) {
         open(ctx, kit, MESSENGER)
-                .thenWaitUntil(() -> app(ctx, MESSENGER, MessengerApp.class).online(), WAIT,
-                        "the Messenger to reach the service on the rack")
-                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, MESSENGER, MessengerApp.class).composePoint()))
+                .thenWaitUntil(() -> app(ctx, MESSENGER, MessengerApp.class).signedInAs() != null, WAIT,
+                        "the Messenger to reach the service on the rack, the player's own account open to them")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, MESSENGER, MessengerApp.class)
+                        .point("row.lobby")))
+                .thenWaitUntil(() -> app(ctx, MESSENGER, MessengerApp.class).composePoint()[0] > 0, WAIT, "the room")
+                .then(EraJourney.SETTLE * 6, () -> ctx.clickDesktop(app(ctx, MESSENGER, MessengerApp.class)
+                        .composePoint()))
                 .then(EraJourney.SETTLE, () -> {
                     ctx.type(SAID);
                     ctx.key(GLFW.GLFW_KEY_ENTER);
@@ -240,6 +244,10 @@ public final class EraNetworkedProgramsClientTests {
                 .thenRightClick(EraJourney.SETTLE, EraNetwork.SECOND_MONITOR)
                 .thenAwaitScreen(EraJourney.systemScreen(kit), EraJourney.BOOT_WAIT);
         open(ctx, kit, MESSENGER)
+                .thenWaitUntil(() -> app(ctx, MESSENGER, MessengerApp.class).signedInAs() != null, WAIT,
+                        "the same account on the other computer")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, MESSENGER, MessengerApp.class)
+                        .point("row.lobby")))
                 .thenWaitUntil(() -> app(ctx, MESSENGER, MessengerApp.class).conversationText().contains(SAID), WAIT,
                         "the other computer's Messenger to show the line")
                 .thenScreenshot(EraJourney.SETTLE, shot(kit, "messenger-read"));
@@ -251,23 +259,25 @@ public final class EraNetworkedProgramsClientTests {
     }
 
     /*
-     * The folder kept as a working copy, its new file committed with a summary: KnotHub on the rack keeps it in the
-     * repository named as the folder is, and the history lists the one commit.
+     * The folder made a repository, its file committed with a summary: the history lists the one commit, and what it
+     * saved is in the folder's own repository on the disk.
      */
     private static void knot(final ClientTestContext ctx, final EraKit kit) {
         open(ctx, kit, KNOT)
-                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).online(), WAIT, "Knot to reach KnotHub on the rack")
-                .then(EraJourney.SETTLE, () -> app(ctx, KNOT, KnotApp.class).openWorkingCopy(KNOT_FOLDER))
-                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).changeCount() == 1, WAIT,
+                .then(EraJourney.SETTLE, () -> app(ctx, KNOT, KnotApp.class).openRepository(KNOT_FOLDER))
+                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).at("begin.here")[0] > 0, WAIT,
+                        "Knot to say the folder is no repository")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).at("begin.here")))
+                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).state().files().size() == 1, WAIT,
                         "Knot to list the folder's new file as a change")
-                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).summaryPoint()))
-                .then(EraJourney.SETTLE, () -> ctx.type("the first plant"))
-                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).commitPoint()));
-        ctx.thenWaitUntilServer(level -> rack(ctx, level).knotAt(0).revisionsOf(KNOT_KEPT).size() == 1, WAIT,
-                        "KnotHub to keep the committed file",
-                        level -> "revisions=" + rack(ctx, level).knotAt(0).revisionsOf(KNOT_KEPT).size())
-                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).commitCount() == 1, WAIT,
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).at("changes")))
+                .then(EraJourney.SETTLE, () -> app(ctx, KNOT, KnotApp.class).say("the first plant"))
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).at("commit")))
+                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).state().log().rows().size() == 1, WAIT,
                         "Knot's history to list the commit")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).at("history")))
+                .thenWaitUntil(() -> !app(ctx, KNOT, KnotApp.class).state().lines().lines().isEmpty(), WAIT,
+                        "the lines the commit saved")
                 .thenScreenshot(EraJourney.SETTLE, shot(kit, "knot"));
         shut(ctx, KNOT);
     }
@@ -367,8 +377,7 @@ public final class EraNetworkedProgramsClientTests {
 
     /* A part of a page, measured from the page's corner, as a part of the window. */
     private static Rect inPage(final Rect part) {
-        return new Rect(SoundfoundryStandardLayout.SIDE_W + part.x(), SoundfoundryStandardLayout.TITLE_H + part.y(),
-                part.w(), part.h());
+        return new Rect(SoundfoundryStandardLayout.SIDE_W + part.x(), part.y(), part.w(), part.h());
     }
 
     private static int status(final ClientTestContext ctx) {

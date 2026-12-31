@@ -28,7 +28,7 @@ Table: Messages of NextgreIQL, Prophet YourIQL and the Prophet Database
 | Message | When you see it | What to do |
 | --- | --- | --- |
 | `EXPLAIN needs a statement to explain` | EXPLAIN has nothing after it. | Write the CRAFT or the SELECT after EXPLAIN. |
-| `EXPLAIN shows the plans of CRAFT, SELECT and a QUERY with FROM` | EXPLAIN comes before another statement. | Put EXPLAIN only before one of those three. |
+| `EXPLAIN shows the plans of CRAFT, SELECT and QUERY` | EXPLAIN comes before another statement. | Put EXPLAIN only before one of those three. |
 | `hints change the plan of a CRAFT` | A hint follows another statement. | Remove the hint, or make the statement a CRAFT. |
 | `MAX PARALLEL takes a whole number above nought` | What follows MAX PARALLEL is a word, or 0. | Write a whole number of 1 or more. |
 | `no server on the network is called <name>` | A PREFER or AVOID SOURCE names no server on the network. | Write the server's name as the network shows it. |
@@ -37,7 +37,7 @@ Table: Messages of NextgreIQL, Prophet YourIQL and the Prophet Database
 | `the network could not start the craft of <item>` | The planned craft cannot start. | Check the network's storage and machines. |
 | `nothing on the network knows how to make <item>` | No recipe makes the item. | Choose an item that some recipe makes. |
 | `every plan for <item> was set aside` | The planner's rules rejected every plan. | Look at the Rules tab of the Nextgre Planner Studio ([](jsc:nextgre_planner_studio)). |
-| `the network's engine keeps no views or procedures` | CREATE, DROP or EXEC of a view or a procedure on NextgreIQL, or on Prophet YourIQL older than 5.0. | Use the Midsoft IQL Server, YourIQL 5.0 or newer, or the Prophet Database for views and procedures. |
+| `the network's engine keeps no views or procedures` | CREATE, DROP or EXEC of a view or a procedure on Prophet YourIQL older than 5.0. | Use YourIQL 5.0 or newer, or any other engine, for views and procedures. |
 | `jobs are kept by the Automation Engine; install it on the Mainframe first` | CREATE JOB, when the Automation Engine is not installed. | Install the Automation Engine on the Mainframe ([](jsc:automation_engine)). |
 | `syntax: <the parser's message>` | A statement cannot be read; the message names the word it stopped at. | Fix the word the message names ([](jsc:iql_errors)). |
 | `syntax: unknown verb: KEEP` | KEEP, WATCH, FORGET or EXPLAIN on an engine that has no such word, or typed after iql at a prompt. | Run the engine that has the word, and type it in that engine's own program. |

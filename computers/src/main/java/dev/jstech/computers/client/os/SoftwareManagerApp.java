@@ -18,6 +18,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -62,7 +63,7 @@ public final class SoftwareManagerApp implements IDesktopApp {
     private int category;
     /** The program a program's page shows, by the name it is got by. */
     private String program = "";
-    private final StringBuilder search = new StringBuilder();
+    private final TypedText search = new TypedText(MOST_SOUGHT);
     private String searched = "";
     private boolean typing;
     private int scroll;
@@ -70,6 +71,8 @@ public final class SoftwareManagerApp implements IDesktopApp {
     private int left;
     private int top;
 
+    /** The longest its search takes, past any program's name. */
+    private static final int MOST_SOUGHT = 64;
     private static final TextKey CATEGORY_ACCESSORIES =
             TextKey.of("jsc.mint.software.category.accessories", "Accessories");
     private static final TextKey CATEGORY_GRAPHICS = TextKey.of("jsc.mint.software.category.graphics", "Graphics");
@@ -164,6 +167,17 @@ public final class SoftwareManagerApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.one("page", () -> this.page, told -> this.page = told, Page.values())
+                .one("back", () -> this.backTo, told -> this.backTo = told, Page.values())
+                .number("category", () -> this.category, told -> this.category = Math.max(0, told))
+                .text("program", () -> this.program, told -> this.program = told)
+                .text("searched", () -> this.searched, told -> this.searched = told)
+                .text("search", this.search::text, this.search::follow)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
+    }
+
+    @Override
     public void onClosed() {
         OPEN.remove(this);
     }
@@ -241,7 +255,7 @@ public final class SoftwareManagerApp implements IDesktopApp {
         if (!this.typing || c < ' ') {
             return false;
         }
-        this.search.append(c);
+        this.search.type(c);
         return true;
     }
 
@@ -250,10 +264,11 @@ public final class SoftwareManagerApp implements IDesktopApp {
         if (!this.typing) {
             return false;
         }
-        if (key == GLFW.GLFW_KEY_BACKSPACE && !this.search.isEmpty()) {
-            this.search.setLength(this.search.length() - 1);
-        } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-            this.searched = this.search.toString().strip();
+        if (this.search.press(key, modifiers)) {
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            this.searched = this.search.text().strip();
             this.page = this.searched.isEmpty() ? Page.FRONT : Page.SEARCH;
             this.scroll = 0;
             this.typing = false;
@@ -283,10 +298,12 @@ public final class SoftwareManagerApp implements IDesktopApp {
         }
         final Rect field = SoftwareManagerLayout.SEARCH;
         this.skin.field(g, x + field.x(), y + field.y(), field.w(), field.h(), this.typing);
-        final String typed = this.search.toString();
-        Draw.text(g, font, typed.isEmpty() && !this.typing ? GameText.resolve(SEARCH_HINT)
-                        : Texts.tail(font, typed + (this.typing ? "_" : ""), field.w() - 6),
-                x + field.x() + 3, y + field.y() + 2, typed.isEmpty() ? this.skin.dim() : this.skin.text());
+        if (this.search.isEmpty() && !this.typing) {
+            Draw.text(g, font, GameText.resolve(SEARCH_HINT), x + field.x() + 3, y + field.y() + 2, this.skin.dim());
+        } else {
+            this.search.draw(g, font, x + field.x() + 3, y + field.y() + 2, field.w() - 6, this.skin.text(),
+                    this.typing && TypedText.blinks());
+        }
         final Rect menu = SoftwareManagerLayout.MENU;
         for (int i = 0; i < 3; i++) {
             g.fill(x + menu.x() + 1, y + menu.y() + 2 + i * 3, x + menu.right() - 1, y + menu.y() + 3 + i * 3,

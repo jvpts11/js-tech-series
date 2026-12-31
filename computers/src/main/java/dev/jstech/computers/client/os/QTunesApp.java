@@ -66,6 +66,9 @@ final class QTunesApp implements IDesktopApp {
     private static final TextKey ARTIST = TextKey.of("jsc.quince.qtunes.artist", "Artist");
     private static final TextKey ALBUM = TextKey.of("jsc.quince.qtunes.album", "Album");
     private static final TextKey NOTHING = TextKey.of("jsc.quince.qtunes.nothing", "No songs on this computer yet.");
+    private static final TextKey NO_CARD = TextKey.of("jsc.quince.qtunes.no_card", "This computer has no sound card");
+    /* How wide the sources' column stands: its longest name, "Recently Added", and its edges. */
+    private static final int SOURCES_W = 86;
     private static final long LOOK_EVERY = 1000L;
     private static final long DOUBLE_CLICK = 300L;
     private static final int ROW = 11;
@@ -97,12 +100,18 @@ final class QTunesApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return 280;
+        return 370;
     }
 
     @Override
     public int defaultHeight() {
         return 170;
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("song", () -> this.picked, told -> this.picked = told)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told));
     }
 
     @Override
@@ -138,9 +147,15 @@ final class QTunesApp implements IDesktopApp {
                     c.ink());
             Draw.textCentered(g, font, clip(font, now.artist(), lcdW - 8), lcdX + lcdW / 2, y + 15,
                     c.ink());
+        } else if (state != null && !state.device()) {
+            // With nothing to play through, the box says so, or Play would seem to do nothing at all.
+            Draw.textCentered(g, font, clip(font, GameText.resolve(NO_CARD), lcdW - 8), lcdX + lcdW / 2, y + 10,
+                    c.ink());
+        } else {
+            QuinceArt.fruit(g, QuinceLook.PULP, lcdX + lcdW / 2 - 5, y + 8, false);
         }
         // The sources down the left, the library picked.
-        this.sourcesW = 70;
+        this.sourcesW = SOURCES_W;
         final int top = y + TOP_H;
         g.fill(x, top, x + this.sourcesW, y + height, c.sidebar());
         g.fill(x + this.sourcesW, top, x + this.sourcesW + 1, y + height, c.shade());
@@ -155,9 +170,9 @@ final class QTunesApp implements IDesktopApp {
         this.listX = x + this.sourcesW + 1;
         final int lw = width - this.sourcesW - 1;
         g.fill(this.listX, top, this.listX + lw, top + ROW, c.face());
-        final int timeX = this.listX + lw * 45 / 100;
-        final int artistX = timeX + 30;
-        final int albumX = this.listX + lw * 75 / 100;
+        final int timeX = this.listX + lw * 38 / 100;
+        final int artistX = timeX + 32;
+        final int albumX = artistX + (this.listX + lw - artistX) / 2;
         Draw.text(g, font, GameText.resolve(NAME), this.listX + 3, top + 2, c.ink());
         Draw.text(g, font, GameText.resolve(TIME), timeX, top + 2, c.ink());
         Draw.text(g, font, GameText.resolve(ARTIST), artistX, top + 2, c.ink());
@@ -182,7 +197,7 @@ final class QTunesApp implements IDesktopApp {
             Draw.text(g, font, clip(font, song.title(), timeX - this.listX - 14), this.listX + 10,
                     ry + 2, ink);
             Draw.text(g, font, minutes(song.millis()), timeX, ry + 2, ink);
-            Draw.text(g, font, clip(font, song.artist(), albumX - artistX - 4), artistX, ry + 2,
+            Draw.text(g, font, clip(font, song.artist(), albumX - artistX - 8), artistX, ry + 2,
                     ink);
             Draw.text(g, font, clip(font, song.album(), this.listX + lw - albumX - 2), albumX,
                     ry + 2, ink);

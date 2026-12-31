@@ -11,12 +11,12 @@ import dev.jstech.computers.portable.MobileApp;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What pressing a place on a portable's screen does: unlock it, go home or back, open a page or an app, install an
- * app from the store, choose a tab of the alerts' list, let the alerts go, put away the balloon an alert came in,
- * something an app does on its own page, or following the finger as it is drawn over the place, a slider or a pattern.
+ * What pressing a place on a portable's screen does: unlock it, go home or back, open a page or an app, choose a tab
+ * of the alerts' list, let the alerts go, put away the balloon an alert came in, something an app or the store does on
+ * its own page, or following the finger as it is drawn over the place, a slider or a pattern.
  *
  * @param action what it does
- * @param app    the app it opens or installs; null for the rest
+ * @param app    the app it opens; null for the rest
  * @param tab    the tab it chooses, for {@link Action#TAB}
  * @param run    what an app does, for {@link Action#RUN}; null for the rest
  * @param drag   what is told where the finger is, for {@link Action#DRAG}; null for the rest
@@ -51,11 +51,6 @@ public record MobileTap(Action action, @Nullable MobileApp app, int tab, @Nullab
     /** Opens {@code app}, whoever made it. */
     static MobileTap open(final OpenApp app) {
         return new MobileTap(Action.OPEN, app.app(), 0, null, null, app.own());
-    }
-
-    /** Installs {@code app} from the store. */
-    public static MobileTap install(final MobileApp app) {
-        return new MobileTap(Action.INSTALL, app, 0, null, null, "");
     }
 
     /** Chooses the tab {@code tab} of the alerts' list. */
@@ -100,7 +95,6 @@ public record MobileTap(Action action, @Nullable MobileApp app, int tab, @Nullab
         PROGRAMS,
         CONTROL,
         SWITCHER,
-        INSTALL,
         TAB,
         CLEAR_ALERTS,
         DISMISS,

@@ -154,6 +154,7 @@ stable 23
 34 dev.jstech.computers.api.ai.ITokenLease  type interface
 34 dev.jstech.computers.api.ai.ITokenLease  abstract boolean stands()
 34 dev.jstech.computers.api.ai.ITokenLease  abstract long tokens()
+38 dev.jstech.computers.api.ai.ITokenLease  abstract void reaches(long)
 34 dev.jstech.computers.api.ai.ITokenLease  abstract void release()
 34 dev.jstech.computers.api.ai.ITokenLease  abstract void renew()
 34 dev.jstech.computers.api.ai.LanguageModelDef  type record(ResourceLocation id, String name, String icon, String tile, long parameters, long largestWindow, long tokens)
@@ -163,14 +164,18 @@ stable 23
 34 dev.jstech.computers.api.ai.LanguageModels  static ItemStack on(ItemStack, LanguageModelDef, long)
 34 dev.jstech.computers.api.ai.LanguageModels  static List<LanguageModelDef> all()
 34 dev.jstech.computers.api.ai.LanguageModels  static List<LoadedLanguageModel> loaded(INetwork)
+38 dev.jstech.computers.api.ai.LanguageModels  static List<LoadedLanguageModel> reachable(INetwork)
+38 dev.jstech.computers.api.ai.LanguageModels  static Optional<ITokenLease> hold(LoadedLanguageModel, ModelConversation)
 34 dev.jstech.computers.api.ai.LanguageModels  static Optional<ITokenLease> hold(LoadedLanguageModel, String)
 34 dev.jstech.computers.api.ai.LanguageModels  static Optional<LanguageModelDef> get(ResourceLocation)
 34 dev.jstech.computers.api.ai.LanguageModels  static String file(LanguageModelDef, long)
 34 dev.jstech.computers.api.ai.LanguageModels  static long memoryMb(LanguageModelDef, long)
 34 dev.jstech.computers.api.ai.LanguageModels  static long windowOn(IComputer, LanguageModelDef)
+38 dev.jstech.computers.api.ai.LanguageModels  static void forget(INetwork, UUID)
 34 dev.jstech.computers.api.ai.LanguageModels.Answer  type record(boolean ok, Text said)
 34 dev.jstech.computers.api.ai.LoadedLanguageModel  type record(LanguageModelDef model, IComputer computer, long window, long tokens, long free)
 34 dev.jstech.computers.api.ai.LoadedLanguageModel  int roomFor()
+38 dev.jstech.computers.api.ai.ModelConversation  type record(UUID id, String title, String holder, long tokens)
 35 dev.jstech.computers.api.chain.ChipDef  type record(ResourceLocation id, MaskFamily family, Era era, Text name, ItemLike mask, ItemLike chip, Map<WaferStep, ItemLike> wafers)
 35 dev.jstech.computers.api.chain.FilmFamily  type enum
 35 dev.jstech.computers.api.chain.FilmFamily  LAYOUTS
@@ -208,6 +213,10 @@ stable 23
 5 dev.jstech.computers.api.client.ComponentRenderers  static void register(ResourceLocation, IComponentRenderer)
 5 dev.jstech.computers.api.client.DesktopApps  type final class
 5 dev.jstech.computers.api.client.DesktopApps  static void register(ResourceLocation, boolean, IDesktopProgramFactory)
+42 dev.jstech.computers.api.client.DesktopClipboard  type final class
+42 dev.jstech.computers.api.client.DesktopClipboard  static List<String> files(IHostAddress)
+42 dev.jstech.computers.api.client.DesktopClipboard  static Optional<byte[]> picture()
+42 dev.jstech.computers.api.client.DesktopClipboard  static void copy(byte[])
 34 dev.jstech.computers.api.client.DesktopLooks  type final class
 34 dev.jstech.computers.api.client.DesktopLooks  static void register(ResourceLocation, Frames, Supplier<Colours>, ResourceLocation)
 34 dev.jstech.computers.api.client.DesktopLooks  static void wallpaper(ResourceLocation)
@@ -226,7 +235,10 @@ stable 23
 34 dev.jstech.computers.api.client.DesktopNotifications  type final class
 34 dev.jstech.computers.api.client.DesktopNotifications  static void show(IHostAddress, Component, Component, Component, ResourceLocation)
 34 dev.jstech.computers.api.client.DesktopPictures  type final class
+42 dev.jstech.computers.api.client.DesktopPictures  static List<String> windows(IHostAddress)
 34 dev.jstech.computers.api.client.DesktopPictures  static boolean take(IHostAddress, int, Consumer<byte[]>)
+42 dev.jstech.computers.api.client.DesktopPictures  static boolean takeWindow(IHostAddress, String, int, Consumer<WindowPicture>)
+42 dev.jstech.computers.api.client.DesktopPictures  static void ofFile(String, Consumer<byte[]>)
 5 dev.jstech.computers.api.client.DesktopProgram  type abstract class
 5 dev.jstech.computers.api.client.DesktopProgram  SurfaceRenderer renderer()
 5 dev.jstech.computers.api.client.DesktopProgram  abstract String title()
@@ -244,9 +256,11 @@ stable 23
 5 dev.jstech.computers.api.client.DesktopProgram  int width()
 5 dev.jstech.computers.api.client.DesktopProgram  void closed()
 5 dev.jstech.computers.api.client.DesktopProgram  void draw(GuiGraphics, Font, ISkin, int, int, int, int, int, int)
+42 dev.jstech.computers.api.client.DesktopProgram  void filesDropped(List<Path>)
 5 dev.jstech.computers.api.client.DesktopProgram  void mouseClicked(double, double, int)
 5 dev.jstech.computers.api.client.DesktopProgram  void mouseReleased(double, double, int)
 34 dev.jstech.computers.api.client.Desktops  type final class
+42 dev.jstech.computers.api.client.Desktops  static boolean seenFromAfar()
 34 dev.jstech.computers.api.client.Desktops  static void filesChanged()
 34 dev.jstech.computers.api.client.Desktops  static void openFile(IHostAddress, String)
 34 dev.jstech.computers.api.client.Desktops  static void openFolder(IHostAddress, String)
@@ -336,11 +350,14 @@ stable 23
 34 dev.jstech.computers.api.client.TerminalProgram  boolean keyPressed(ITerminal, int, int)
 34 dev.jstech.computers.api.client.TerminalProgram  boolean scrolled(ITerminal, double)
 34 dev.jstech.computers.api.client.TerminalProgram  void closed()
+42 dev.jstech.computers.api.client.TerminalProgram  void filesDropped(ITerminal, List<Path>)
 34 dev.jstech.computers.api.client.TerminalProgram  void opened(ITerminal)
 34 dev.jstech.computers.api.client.TerminalPrograms  type final class
 34 dev.jstech.computers.api.client.TerminalPrograms  static void register(ResourceLocation, Supplier<? extends TerminalProgram>)
 34 dev.jstech.computers.api.client.TrayPrograms  type final class
 34 dev.jstech.computers.api.client.TrayPrograms  static void register(ITrayProgram)
+42 dev.jstech.computers.api.client.WindowPicture  type record(String title, int width, int height, List<String> words, byte[] png)
+42 dev.jstech.computers.api.client.WindowPicture  byte[] png()
 34 dev.jstech.computers.api.event.ComputerEvent  type abstract class extends Event
 34 dev.jstech.computers.api.event.ComputerEvent  IComputer computer()
 34 dev.jstech.computers.api.event.ComputerEvent  new(IComputer)
@@ -1026,12 +1043,13 @@ stable 23
 24 dev.jstech.computers.hardware.GpuLink  boolean sameChip()
 24 dev.jstech.computers.hardware.GpuLink  int most()
 24 dev.jstech.computers.hardware.GpuLink  static double gain(int)
-24 dev.jstech.computers.hardware.GpuSpec  type record(Era era, PcieGeneration bus, int cores, int vramMb, int tdpWatts, int clockMhz, Microarchitecture arch, String chip, GpuLink link, int matrix, boolean outputs) implements IExpansionCardSpec
+42 dev.jstech.computers.hardware.GpuSpec  type record(Era era, PcieGeneration bus, int cores, int vramMb, int tdpWatts, int clockMhz, Microarchitecture arch, String chip, GpuLink link, int matrix, boolean outputs, SlotWidth width) implements IExpansionCardSpec
 8 dev.jstech.computers.hardware.GpuSpec  ExpansionCardKind kind()
 24 dev.jstech.computers.hardware.GpuSpec  GpuSpec computeOnly()
 24 dev.jstech.computers.hardware.GpuSpec  GpuSpec linking(GpuLink)
 24 dev.jstech.computers.hardware.GpuSpec  GpuSpec matrixOf(int)
 8 dev.jstech.computers.hardware.GpuSpec  GpuSpec on(Microarchitecture, String, int)
+42 dev.jstech.computers.hardware.GpuSpec  GpuSpec wide(SlotWidth)
 34 dev.jstech.computers.hardware.GpuSpec  GpuSpec withOutputs()
 8 dev.jstech.computers.hardware.GpuSpec  String designLabel()
 24 dev.jstech.computers.hardware.GpuSpec  int matrixFactor()
@@ -1039,6 +1057,7 @@ stable 23
 8 dev.jstech.computers.hardware.GpuSpec  long threads()
 8 dev.jstech.computers.hardware.GpuSpec  new(Era, PcieGeneration, int, int, int)
 24 dev.jstech.computers.hardware.GpuSpec  new(Era, PcieGeneration, int, int, int, int, Microarchitecture, String)
+42 dev.jstech.computers.hardware.GpuSpec  new(Era, PcieGeneration, int, int, int, int, Microarchitecture, String, GpuLink, int, boolean)
 24 dev.jstech.computers.hardware.GpuSpec  static final int CHIPS_OWN
 8 dev.jstech.computers.hardware.IExpansionCardSpec  type interface
 8 dev.jstech.computers.hardware.IExpansionCardSpec  abstract ExpansionCardKind kind()
@@ -1181,6 +1200,7 @@ stable 23
 34 dev.jstech.computers.mainframe.MainframeStyle  TRANSITION
 34 dev.jstech.computers.mainframe.MainframeStyle  VINTAGE
 34 dev.jstech.computers.mainframe.MainframeStyle  static MainframeStyle ofCabinet(String)
+40 dev.jstech.computers.mainframe.MainframeStyle  static MainframeStyle ofEra(Era)
 11 dev.jstech.computers.os.DesktopEnvironmentDef  type record(ResourceLocation id, String displayName, PanelStyle panelStyle, List<ResourceLocation> bundledPrograms, Map<ResourceLocation, TextKey> nativeNames, SoftwareHouse house, Set<ResourceLocation> menuOnly)
 1 dev.jstech.computers.os.DesktopEnvironmentDef  SoftwareHouse houseOf(ProgramSpec)
 2 dev.jstech.computers.os.DesktopEnvironmentDef  TextKey launcherLabel(ProgramSpec)
@@ -1246,6 +1266,7 @@ stable 23
 34 dev.jstech.computers.os.PackageManagerKind  type enum implements IStableName
 34 dev.jstech.computers.os.PackageManagerKind  APT
 34 dev.jstech.computers.os.PackageManagerKind  DNF
+36 dev.jstech.computers.os.PackageManagerKind  DROIDIX_STORE
 34 dev.jstech.computers.os.PackageManagerKind  EMERGE
 34 dev.jstech.computers.os.PackageManagerKind  IPS
 34 dev.jstech.computers.os.PackageManagerKind  KEG
@@ -1376,13 +1397,16 @@ stable 23
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse DOODLE
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse FIREFERRET_FOUNDATION
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse FLAGSTAFF_FOUNDATION
+37 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse FUTUREMARC
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse GENTOO_FOUNDRY
+37 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse GIBBON_LABS
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse GNOME_TRUST
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse IMB
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse JSC
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse KDE_GUILD
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse METTA
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse MIDSOFT
+37 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse MORTON
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NETSCOPE
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NETSMITH
 34 dev.jstech.computers.os.SoftwareHouse  static final SoftwareHouse NEUROTIC
@@ -1449,9 +1473,11 @@ stable 23
 34 dev.jstech.computers.os.install.InstallerStyle  CALAMARES_NIXOS
 34 dev.jstech.computers.os.install.InstallerStyle  CHROMO
 34 dev.jstech.computers.os.install.InstallerStyle  DEBIAN
+39 dev.jstech.computers.os.install.InstallerStyle  DROIDIX
 34 dev.jstech.computers.os.install.InstallerStyle  FEDORA
 34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_10
 34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_11
+41 dev.jstech.computers.os.install.InstallerStyle  FRAMES_12
 34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_7
 34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_95
 34 dev.jstech.computers.os.install.InstallerStyle  FRAMES_XP
@@ -1461,6 +1487,7 @@ stable 23
 34 dev.jstech.computers.os.install.InstallerStyle  MC_NET
 34 dev.jstech.computers.os.install.InstallerStyle  MINT
 34 dev.jstech.computers.os.install.InstallerStyle  NETBSD
+41 dev.jstech.computers.os.install.InstallerStyle  NONSTOP
 34 dev.jstech.computers.os.install.InstallerStyle  OPENBSD
 34 dev.jstech.computers.os.install.InstallerStyle  PK_UX
 34 dev.jstech.computers.os.install.InstallerStyle  PLAIN
@@ -1556,6 +1583,8 @@ stable 23
 34 dev.jstech.computers.program.cli.CliOutput  ITtyProcess started()
 34 dev.jstech.computers.program.cli.CliOutput  List<CliLine> lines()
 34 dev.jstech.computers.program.cli.CliOutput  boolean isEmpty()
+36 dev.jstech.computers.program.cli.CliOutput  boolean settled()
+42 dev.jstech.computers.program.cli.CliOutput  int status()
 34 dev.jstech.computers.program.cli.CliOutput  int width()
 34 dev.jstech.computers.program.cli.CliOutput  new()
 34 dev.jstech.computers.program.cli.CliOutput  new(int)
@@ -1573,6 +1602,7 @@ stable 23
 34 dev.jstech.computers.program.cli.CliOutput  void error(String)
 34 dev.jstech.computers.program.cli.CliOutput  void error(Text)
 34 dev.jstech.computers.program.cli.CliOutput  void error(TextKey)
+42 dev.jstech.computers.program.cli.CliOutput  void fail(int)
 34 dev.jstech.computers.program.cli.CliOutput  void header(String)
 34 dev.jstech.computers.program.cli.CliOutput  void header(Text)
 34 dev.jstech.computers.program.cli.CliOutput  void header(TextKey)
@@ -1661,6 +1691,7 @@ stable 23
 34 dev.jstech.computers.program.cli.CommandScope  static final Set<Platform> UNIX_SYSTEMS
 34 dev.jstech.computers.program.cli.CommandScope.Need  type enum
 34 dev.jstech.computers.program.cli.CommandScope.Need  COMPILER
+38 dev.jstech.computers.program.cli.CommandScope.Need  ENVYA_CARD
 34 dev.jstech.computers.program.cli.CommandScope.Need  FILES
 34 dev.jstech.computers.program.cli.CommandScope.Need  MANUAL
 34 dev.jstech.computers.program.cli.CommandScope.Need  NETWORK
@@ -1675,6 +1706,7 @@ stable 23
 34 dev.jstech.computers.program.tty.ITtySink  type interface
 34 dev.jstech.computers.program.tty.ITtySink  abstract void line(CliLine)
 34 dev.jstech.computers.program.tty.ITtySink  abstract void redraw(CliLine)
+39 dev.jstech.computers.program.tty.ITtySink  default void redraw(CliLine, int)
 34 dev.jstech.computers.program.tty.TtyQuestion  type record(CliLine text, boolean masked, boolean key)
 34 dev.jstech.computers.program.tty.TtyQuestion  new(CliLine, boolean)
 8 dev.jstech.computers.rack.RackChassis  type record(ComputerDef computer, int heightU, RackType rackType, Look look)
@@ -1751,6 +1783,7 @@ stable 23
 34 dev.jstech.computers.storage.StorageKey  boolean isItem()
 34 dev.jstech.computers.storage.StorageKey  boolean isMatter()
 34 dev.jstech.computers.storage.StorageKey  boolean isResource()
+42 dev.jstech.computers.storage.StorageKey  boolean names(ItemStack)
 34 dev.jstech.computers.storage.StorageKey  int batch()
 34 dev.jstech.computers.storage.StorageKey  int hashCode()
 34 dev.jstech.computers.storage.StorageKey  long weight(long)

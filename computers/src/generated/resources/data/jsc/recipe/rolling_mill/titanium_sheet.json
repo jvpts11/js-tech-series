@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:titanium_plate"
+      "tag": "c:plates/titanium"
     }
   ],
   "outputs": [

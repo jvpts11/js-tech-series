@@ -7,11 +7,11 @@
     },
     {
       "count": 4,
-      "item": "jscore:copper_foil"
+      "tag": "c:foils/copper"
     },
     {
       "count": 1,
-      "item": "jscore:aluminium_plate"
+      "tag": "c:plates/aluminium"
     }
   ],
   "outputs": [

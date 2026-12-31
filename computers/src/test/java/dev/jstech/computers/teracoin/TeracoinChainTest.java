@@ -93,6 +93,10 @@ class TeracoinChainTest {
                 chain.send(alice.address(), bob.key(), bob.address(), 1L, "", 0L, 0L));
         assertEquals(TeracoinChain.SendResult.BAD_ADDRESS,
                 chain.send(alice.address(), alice.key(), "trc1qnot", 1L, "", 0L, 0L));
+        final String mistyped = bob.address().substring(0, TeracoinAddress.LENGTH - 1)
+                + (bob.address().endsWith("q") ? 'p' : 'q');
+        assertEquals(TeracoinChain.SendResult.MISTYPED,
+                chain.send(alice.address(), alice.key(), mistyped, 1L, "", 0L, 0L));
         assertEquals(TeracoinChain.SendResult.TOO_MUCH,
                 chain.send(alice.address(), alice.key(), bob.address(), Trc.of(51), "", 0L, 0L));
         assertEquals(TeracoinChain.SendResult.NOTHING,

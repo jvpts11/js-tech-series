@@ -55,6 +55,9 @@ final class InteractorOps {
 
     private final NetworkInteractorApp app;
 
+    /** The least of a craft step's name worth showing: under it, two steps read the same. */
+    private static final int STEP_NAME_W = 42;
+
     InteractorOps(final NetworkInteractorApp app) {
         this.app = app;
     }
@@ -209,21 +212,23 @@ final class InteractorOps {
         final int nameX = x + 8 + font.width(type) + 3;
         final String st = rowWord(op, live);
         final int stW = font.width(st);
-        /*
-         * One that crosses to a federated network says where, beside its status, in at most half the room left after
-         * the kind and the status, so a long gateway name never runs back over the kind in a narrow window.
-         */
         // A crossing says where it goes; any other Operation where it took and put its items, by database and table.
         final String whereName = FederatedOperation.KIND.equals(op.kind()) ? op.machine()
                 : OperationPlaces.of(op.statement(), GameText.resolve(NetworkInteractorTexts.OPS_THIS_COMPUTER));
-        final int whereRoom = Math.max(0, (x + w - stW - 2 - nameX) / 2 - 6);
-        final String where = whereName.isEmpty() || whereRoom < font.width("W..") ? ""
-                : Texts.clip(font, whereName, whereRoom);
-        final int whereW = where.isEmpty() ? 0 : font.width(where) + 6;
-        Draw.text(g, font, Texts.trim(font, op.name().getString(), x + w - nameX - stW - whereW - 6), nameX, y + 2,
-                ctx.skin().text());
-        if (!where.isEmpty()) {
-            Draw.text(g, font, where, x + w - stW - whereW - 2, y + 2, ctx.skin().dim());
+        final String name = op.name().getString();
+        /*
+         * Both whole when the row has the room. Where it has not, the name takes what it needs up to two thirds, for
+         * it is what a player looks for, and the place takes the rest; either cut is said whole under the cursor.
+         */
+        final int room = Math.max(0, x + w - stW - 6 - nameX);
+        final int nameNeeds = font.width(name);
+        final int whereNeeds = whereName.isEmpty() ? 0 : font.width(whereName) + 6;
+        final int nameW = whereNeeds == 0 ? room
+                : nameNeeds + whereNeeds <= room ? nameNeeds : Math.min(nameNeeds, room * 2 / 3);
+        app.cut().draw(g, font, name, nameX, y + 2, nameW, ctx.skin().text());
+        final int whereRoom = Math.min(whereNeeds, room - nameW) - 6;
+        if (whereNeeds > 0 && whereRoom >= font.width("W..")) {
+            app.cut().draw(g, font, whereName, x + w - stW - whereRoom - 6, y + 2, whereRoom, ctx.skin().dim());
         }
         Draw.text(g, font, st, x + w - stW - 2, y + 2, statusColor(op.status()));
     }
@@ -261,7 +266,7 @@ final class InteractorOps {
         if (held != null) {
             // What being held means for it: what goes on and what does not, and what it does next.
             final String note = GameText.resolve(held == NetworkInteractorTexts.PAUSED
-                    ? NetworkInteractorTexts.PAUSED_NOTE.text()
+                    ? pausedNote(op.type()).text()
                     : NetworkInteractorTexts.RESUMING_NOTE.with(op.subs().size()));
             py -= 2;
             for (final FormattedText line : font.getSplitter().splitLines(note, Texts.smallFits(dw - 10),
@@ -344,6 +349,18 @@ final class InteractorOps {
         }
     }
 
+    /* What being paused means for an Operation of {@code type}: a craft has steps and machines, and the others none. */
+    private static TextKey pausedNote(final byte type) {
+        return switch (type) {
+            case OperationRecord.TYPE_CRAFT -> NetworkInteractorTexts.PAUSED_NOTE;
+            case OperationRecord.TYPE_SCRUB -> NetworkInteractorTexts.PAUSED_SCRUB;
+            case OperationRecord.TYPE_LOCK -> NetworkInteractorTexts.PAUSED_LOCK;
+            case OperationRecord.TYPE_TRAIN -> NetworkInteractorTexts.PAUSED_TRAIN;
+            case OperationRecord.TYPE_COMPOSED -> NetworkInteractorTexts.PAUSED_COMPOSED;
+            default -> NetworkInteractorTexts.PAUSED_MOVE;
+        };
+    }
+
     /*
      * A craft's steps, one a line from {@code py} down to {@code bottom}: its number and its recipe's name on the
      * left, its runs and where it has got to on the right, done in green, failed in red, running in amber. Numbered as
@@ -367,8 +384,20 @@ final class InteractorOps {
         int py = top;
         for (int i = from; i < from + shown; i++) {
             final OperationRecord.SubRow step = steps.get(i);
-            final String state = GameText.resolve(NetworkInteractorTexts.STEP_STATE.with(step.moved(),
-                    step.planned(), GameText.resolve(stepWord(step.state()))));
+            final String kind = step.type() == 0 ? "" : OperationPalette.labelFor(step.type());
+            final int nameX = px + numberW + (kind.isEmpty() ? 0 : Texts.smallWidth(font, kind + " "));
+            final String runs = NetworkInteractorApp.formatCount(step.moved()) + "/"
+                    + NetworkInteractorApp.formatCount(step.planned());
+            final String whole = GameText.resolve(NetworkInteractorTexts.STEP_STATE.with(
+                    NetworkInteractorApp.formatCount(step.moved()), NetworkInteractorApp.formatCount(step.planned()),
+                    GameText.resolve(stepWord(step.state()))));
+            /*
+             * In a narrow pane the runs alone, whose colour says how the step stands: the word beside them would leave
+             * the recipe's name a letter or two, and two steps could not be told apart.
+             */
+            final int nameRoom = px + dw - 14 - nameX;
+            final String state = nameRoom - Texts.smallWidth(font, whole)
+                    >= Math.min(STEP_NAME_W, Texts.smallWidth(font, step.server())) ? whole : runs;
             final int stateW = Texts.smallWidth(font, state);
             // A paused step is dim, as one that waits its turn.
             final int colour = switch (step.state()) {
@@ -379,13 +408,10 @@ final class InteractorOps {
             };
             Texts.small(g, font, String.valueOf(i + 1), px, py, app.panelSkin().dim());
             // Its kind in its colour before its name, as the Operations list shows an Operation's.
-            int nameX = px + numberW;
-            if (step.type() != 0) {
-                final String kind = OperationPalette.labelFor(step.type());
-                Texts.small(g, font, kind, nameX, py, OperationPalette.colorFor(step.type()));
-                nameX += Texts.smallWidth(font, kind + " ");
+            if (!kind.isEmpty()) {
+                Texts.small(g, font, kind, px + numberW, py, OperationPalette.colorFor(step.type()));
             }
-            Texts.small(g, font, Texts.trim(font, step.server(), Texts.smallFits(dw - 14 - (nameX - px) - stateW)),
+            Texts.small(g, font, Texts.trim(font, step.server(), Texts.smallFits(nameRoom - stateW)),
                     nameX, py, step.state() == OperationRecord.SubRow.SUB_FAILED ? c.opFailed()
                             : app.panelSkin().text());
             Texts.small(g, font, state, px + dw - 10 - stateW, py, colour);

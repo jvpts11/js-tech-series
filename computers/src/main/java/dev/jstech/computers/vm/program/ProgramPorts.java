@@ -150,6 +150,22 @@ final class ProgramPorts {
         return out;
     }
 
+    /**
+     * Everything of the program's kept here: who hears each port, each connection it holds or asked for, and the
+     * connections themselves; null among it for a connection nobody hears.
+     */
+    List<Object> kept() {
+        final List<Object> out = new ArrayList<>(this.listening.values());
+        out.addAll(this.bound.values());
+        out.addAll(this.opening.values());
+        for (final Held held : this.connections.values()) {
+            out.add(held.connection);
+            out.add(held.onReceive);
+            out.add(held.onClose);
+        }
+        return out;
+    }
+
     /** Whether the program waits on anything of its ports: one it listens on or is bound to, or a connection. */
     boolean any() {
         return !this.listening.isEmpty() || !this.bound.isEmpty() || !this.opening.isEmpty()

@@ -13,6 +13,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.GameWonPayload;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
 import dev.jstech.computers.operation.payload.desktop.GamePayloads;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.program.MinesweeperGame;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
@@ -61,6 +62,8 @@ public final class MinesweeperApp implements IDesktopApp {
     private boolean timing;
     private long startMs;
     private long frozenSeconds;
+    /** How long the game had gone on for, in seconds, at the last press on the board. */
+    private int playedFor;
 
     private final Panel root = new Panel();
     private final Map<MinesweeperGame.Difficulty, Button> difficultyButtons =
@@ -183,9 +186,10 @@ public final class MinesweeperApp implements IDesktopApp {
             } else if (button == 1) {
                 game.toggleFlag(r, c);
             }
+            playedFor = timing ? (int) Math.min(999, (System.currentTimeMillis() - startMs) / 1000) : 0;
             ProgramCue sound = ProgramCue.MINESWEEPER_CLICK;
             if (game.isFinished()) {
-                frozenSeconds = timing ? Math.min(999, (System.currentTimeMillis() - startMs) / 1000) : 0;
+                frozenSeconds = playedFor;
                 if (game.state() == MinesweeperGame.State.WON) {
                     PacketDistributor.sendToServer(new GameWonPayload(host, GamePayloads.MINESWEEPER,
                             difficulty.name().toLowerCase(Locale.ROOT)));
@@ -230,11 +234,43 @@ public final class MinesweeperApp implements IDesktopApp {
         this.game = new MinesweeperGame(d, System.nanoTime());
         this.timing = false;
         this.frozenSeconds = 0;
+        this.playedFor = 0;
     }
 
     @Override
     public String title() {
         return ProgramClient.nameOf("minesweeper");
+    }
+
+    /** The board as it stands, and how long it had been played for at the last press on it. */
+    @Override
+    public String saveState() {
+        return new KeptFields().put("board", game.write()).put("seconds", playedFor).put("begun", timing).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields kept = KeptFields.read(state);
+        final MinesweeperGame left = MinesweeperGame.read(kept.get("board"));
+        if (left == null) {
+            return;
+        }
+        this.game = left;
+        for (final MinesweeperGame.Difficulty one : MinesweeperGame.Difficulty.values()) {
+            if (one.rows == left.rows() && one.cols == left.cols() && one.mines == left.mineCount()) {
+                this.difficulty = one;
+            }
+        }
+        this.playedFor = Math.max(0, kept.number("seconds", 0));
+        this.timing = kept.on("begun");
+        this.startMs = System.currentTimeMillis() - playedFor * 1000L;
+        this.frozenSeconds = playedFor;
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        restoreState(state);
+        return true;
     }
 
     @Override

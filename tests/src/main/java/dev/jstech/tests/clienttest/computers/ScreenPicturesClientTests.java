@@ -55,6 +55,12 @@ public final class ScreenPicturesClientTests {
                     new Picture("installer", "{system:\"jsc:frames_xp\",page:\"disk\"}"),
                     new Picture("installer", "{system:\"jsc:linux_mint\",page:\"disk\"}"),
                     new Picture("installer", "{system:\"jsc:freebsd\",page:\"components\"}")),
+            List.of(new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"disk\"}"),
+                    new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"name\"}"),
+                    new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"copy\",at:52}"),
+                    new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"done\"}"),
+                    new Picture("boot", "{system:\"jsc:frames_server_2003\",at:40}"),
+                    new Picture("boot", "{system:\"jsc:frames_server_2003\",at:90}")),
             List.of(new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:solitaire\",x:60,"
                             + "y:20,w:240,h:170}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:kubiki\",x:80,y:10,"
@@ -153,6 +159,14 @@ public final class ScreenPicturesClientTests {
             List.of(new Picture("boot_loader", "{system:\"jsc:frames_7\",beside:[\"jsc:frames_xp\"]}"),
                     new Picture("boot_loader", "{system:\"jsc:frames_10\",beside:[\"jsc:frames_7\"]}")));
 
+    private static final List<Picture> CLOSELY = List.of(
+            new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"disk\"}"),
+            new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"name\"}"),
+            new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"copy\",at:52}"),
+            new Picture("installer", "{system:\"jsc:nonstop_os\",page:\"done\"}"),
+            new Picture("installer", "{system:\"jsc:frames_12\",page:\"disk\"}"),
+            new Picture("boot", "{system:\"jsc:frames_server_2003\",at:40}"));
+
     private ScreenPicturesClientTests() {
     }
 
@@ -164,6 +178,19 @@ public final class ScreenPicturesClientTests {
             chain = chain.then(0, () -> Minecraft.getInstance().setScreen(new Board(pictures)))
                     .thenAwaitScreen(Board.class, OPEN)
                     .thenScreenshot(SETTLE, "screen-pictures-" + board);
+        }
+        chain.then(0, () -> Minecraft.getInstance().setScreen(null)).thenAwaitNoScreen(OPEN);
+    }
+
+    /** The screens written small enough to need the whole window, one at a time. */
+    @ClientTest(timeoutTicks = 400)
+    public static void closely_drawsWhatIsWrittenSmall(final ClientTestContext ctx) {
+        ClientTestContext chain = ctx;
+        for (int at = 0; at < CLOSELY.size(); at++) {
+            final Picture picture = CLOSELY.get(at);
+            chain = chain.then(0, () -> Minecraft.getInstance().setScreen(new Closely(picture)))
+                    .thenAwaitScreen(Closely.class, OPEN)
+                    .thenScreenshot(SETTLE, "closely-" + at);
         }
         chain.then(0, () -> Minecraft.getInstance().setScreen(null)).thenAwaitNoScreen(OPEN);
     }
@@ -186,6 +213,25 @@ public final class ScreenPicturesClientTests {
             } catch (final CommandSyntaxException e) {
                 throw new IllegalStateException("not a tag: " + this.data, e);
             }
+        }
+    }
+
+    /** One picture over the whole window, at the shape of a glass. */
+    private static final class Closely extends Screen {
+
+        private final Picture picture;
+
+        Closely(final Picture picture) {
+            super(Component.empty());
+            this.picture = picture;
+        }
+
+        @Override
+        public void render(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
+            graphics.fill(0, 0, this.width, this.height, 0xFF202428);
+            final int wide = this.height * CELL_WIDTH / CELL_HEIGHT;
+            GuideBlockRenderers.get(ResourceLocation.fromNamespaceAndPath("jsc", this.picture.kind())).draw(graphics,
+                    this.font, (this.width - wide) / 2, 0, wide, this.height, this.picture.tag(), mouseX, mouseY);
         }
     }
 

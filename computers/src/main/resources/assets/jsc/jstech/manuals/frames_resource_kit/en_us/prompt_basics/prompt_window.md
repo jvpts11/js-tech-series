@@ -40,6 +40,8 @@ Table: Keys at the prompt
 | `Esc` | Puts back what you had typed, when Tab has just changed the line. Otherwise it leaves the monitor, and the window stays open for when you come back. |
 | `Ctrl+C` | Copies the text you have picked out with the mouse. With nothing picked out, it interrupts a tool that is running. |
 | `Ctrl+V` | Pastes text, up to 16 lines. Every line but the last runs as it arrives. |
+| `Ctrl+L` | Clears the window, as cls does. What you were typing stays. |
+| `Page Up, Page Down` | Go back through the output a page at a time, and on again. |
 | Mouse wheel | Scrolls back through the output. |
 
 > [!DEFINE] Tab completion

@@ -13,11 +13,13 @@ import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.machine.DiskTools;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.RemovedFiles;
@@ -116,15 +118,15 @@ public final class DefragRunner {
         final DefragLook look = look(host);
         final List<ItemStack> disks = disks(host);
         if (index < 0 || index >= disks.size()) {
-            return Optional.of(NO_DISK.with(look.drive(Math.max(0, index))));
+            return Optional.of(NO_DISK.with(driveOf(host, look, Math.max(0, index))));
         }
         final MachineDefrag book = console.defrag();
         if (book.job() != null) {
-            return Optional.of(ALREADY.with(look.drive(book.job().disk())));
+            return Optional.of(ALREADY.with(driveOf(host, look, book.job().disk())));
         }
         final ItemStack disk = disks.get(index);
         if (DriveVolumes.health(disk).dead() || !(HardwareRegistry.disk(disk) instanceof DiskSpec spec)) {
-            return Optional.of(DISK_FAILED.with(look.drive(index)));
+            return Optional.of(DISK_FAILED.with(driveOf(host, look, index)));
         }
         final StorageVolume volume = DriveVolumes.of(disk);
         long found = volume.corruptedFiles().files().size();
@@ -341,9 +343,29 @@ public final class DefragRunner {
             PASSES.remove(host.nodeUuid());
             NetworkEvents.record(level, host.networkUuid(), job.lost() > 0L ? EventLevel.WARN : EventLevel.INFO,
                     host.nodeUuid(), NetworkEvents.machineName(host.customName(), host.machine(), host.nodeUuid()),
-                    NetworkEvents.DEFRAG_DONE.with(look(host).drive(job.disk()), found, job.recovered(),
+                    NetworkEvents.DEFRAG_DONE.with(driveOf(host, look(host), job.disk()), found, job.recovered(),
                             job.lost(), badBefore, badAfter));
         }
+    }
+
+    /*
+     * What the machine's system calls its index-th disk, the system disk first. A Linux's name says what kind of disk
+     * it is, and is the one its other tools give the disk where it sits.
+     */
+    private static String driveOf(final IOsHost host, final DefragLook look, final int index) {
+        final List<ItemStack> disks = disks(host);
+        if (look != DefragLook.LINUX || index < 0 || index >= disks.size()) {
+            return look.drive(Math.max(0, index));
+        }
+        int place = 0;
+        for (int slot = 0; slot < host.diskSlots(); slot++) {
+            final ItemStack there = host.diskInSlot(slot);
+            if (there == disks.get(index)) {
+                break;
+            }
+            place += DriveVolumes.isDisk(there) ? 1 : 0;
+        }
+        return LinuxDisks.partition(DiskTools.linuxDisks(host).name(place), 1);
     }
 
     private static DefragState.Disk row(final IOsHost host, final ServerLevel level, @Nullable final OsDef os,
@@ -358,7 +380,7 @@ public final class DefragRunner {
                 (capacityMb - Math.min(capacityMb, freeMb)) * Corruption.WHOLE / capacityMb);
         final String fileSystem = os == null ? "" : OsRegistry.fileSystemOf(os, host.installedEra()).displayName();
         final UUID volume = disk.get(ComputingComponents.DISK_VOLUME.get());
-        return new DefragState.Disk(index, look.drive(index), kindOf(spec), fileSystem,
+        return new DefragState.Disk(index, driveOf(host, look, index), kindOf(spec), fileSystem,
                 capacityMb, freeMb, used, health.damage(), health.badSectors(), health.dead(),
                 health.corruptedItems(), book.lastRun(volume), DriveVolumes.usage(disk).types());
     }

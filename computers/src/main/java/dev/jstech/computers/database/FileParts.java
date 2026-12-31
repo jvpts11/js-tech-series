@@ -45,12 +45,12 @@ final class FileParts {
 
     /** Whether {@code part} is as long as a file goes, so that another one follows it. */
     static boolean full(final String part) {
-        return part.length() >= StoredFile.MOST_CHARS - 1;
+        return part.length() >= StoredFile.PART_CHARS - 1;
     }
 
     /* Where the file beginning at {@code from} ends: what a file holds, never in the middle of a character. */
     private static int endOf(final String text, final int from) {
-        final int to = Math.min(text.length(), from + StoredFile.MOST_CHARS);
+        final int to = Math.min(text.length(), from + StoredFile.PART_CHARS);
         return to < text.length() && Character.isHighSurrogate(text.charAt(to - 1)) ? to - 1 : to;
     }
 }

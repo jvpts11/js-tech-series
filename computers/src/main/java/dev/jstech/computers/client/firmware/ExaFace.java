@@ -133,8 +133,9 @@ final class ExaFace implements ISetupFace {
         final FirmwareStatePayload.Machine machine = state.machine();
         final String[] values = {SetupPaint.gigahertz(machine.cpuMhz(), 2) + " GHz", SetupPaint.size(machine.ramMb()),
             machine.gpuMb() > 0 ? SetupPaint.size(machine.gpuMb()) : "-", SetupPaint.celsius(setup)};
-        final String[] names = {SetupPaint.processor(setup), SetupPaint.say(SetupTexts.MEMORY_IN.with(
-                machine.ramModules(), machine.ramSlots())), machine.gpuName().isEmpty() ? "-"
+        final String[] names = {SetupPaint.processor(setup), SetupPaint.say(machine.ramSlots() == 0
+                ? SetupTexts.MEMORY_SOLDERED.text() : SetupTexts.MEMORY_IN.with(machine.ramModules(),
+                machine.ramSlots())), machine.gpuName().isEmpty() ? "-"
                 : SetupPaint.say(machine.gpuName()), SetupPaint.say(SetupTexts.CORE)};
         for (int i = 0; i < values.length; i++) {
             c.sized(c.cut(values[i], 64), 20 + i * 89, 186, i == values.length - 1 ? x.ok() : x.accent(), 1.25f);
@@ -336,7 +337,7 @@ final class ExaFace implements ISetupFace {
         final Titanium x = TITANIUM.get();
         final String warning = setup.warning();
         if (!warning.isEmpty()) {
-            c.text(warning, 12, 242, W - 24, x.gold());
+            c.footer(warning, 12, 242, W - 24, x.gold());
             return;
         }
         final SetupPaint.Hint pages = new SetupPaint.Hint("Tab", SetupTexts.PAGES, GLFW.GLFW_KEY_TAB);

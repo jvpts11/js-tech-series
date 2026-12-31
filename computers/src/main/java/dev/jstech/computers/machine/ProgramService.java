@@ -12,6 +12,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.ICliProcesses;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliTexts;
@@ -59,8 +60,6 @@ public final class ProgramService {
     public static final TextKey NO_ROOM =
             TextKey.of("jsc.service.programs.no_room", "%s: %s MB will not fit in %s MB of free memory");
 
-    private static final TextKey NOTHING_RUNNING_AS =
-            TextKey.of("jsc.service.programs.nothing_running_as", "nothing is running as %s");
     private static final TextKey STOPPED = TextKey.of("jsc.service.programs.stopped", "stopped %s");
 
     /** How wide a prompt is taken to be for a line run there. */
@@ -163,6 +162,19 @@ public final class ProgramService {
      * its until it returns. One that is a service does not, and says what it started instead.
      */
     public ICliComputer.OpResult startAtTerminal(final String path, final int heapMb, final List<String> arguments) {
+        return this.start(path, heapMb, arguments, true);
+    }
+
+    /**
+     * The same for a line put in the background: the program leaves the terminal to whoever is at it, and what it
+     * prints comes out there between their lines.
+     */
+    public ICliComputer.OpResult startInBackground(final String path, final int heapMb, final List<String> arguments) {
+        return this.start(path, heapMb, arguments, false);
+    }
+
+    private ICliComputer.OpResult start(final String path, final int heapMb, final List<String> arguments,
+                                        final boolean inFront) {
         final ProgramLauncher.Launch launch = ProgramLauncher.launch(this.block, this.machine, path,
                 this.files::readFile, arguments, IProgramParent.NONE, ProgramPriority.MEDIUM, heapMb);
         if (!launch.ok()) {
@@ -180,7 +192,7 @@ public final class ProgramService {
         // A program that started is on a machine that keeps programs, so the list it went into is there.
         final MachinePrograms programs = this.machine.programs();
         final ProgramEntry<IMachineRuntime> one = programs == null ? null : programs.byId(launch.id());
-        if (one != null && !one.process().isService()) {
+        if (inFront && one != null && !one.process().isService()) {
             programs.hold(launch.id());
             return ICliComputer.OpResult.ok("");
         }
@@ -233,10 +245,18 @@ public final class ProgramService {
         final MachinePrograms programs = this.machine.programs();
         if (programs == null || !programs.stop(id, farewell)) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(Text.literal("sigma"),
-                    NOTHING_RUNNING_AS.with(id)));
+                    ICliProcesses.ProcessWords.NOTHING_RUNNING_AS.with(id)));
         }
         this.machine.setChanged();
         return ICliComputer.OpResult.ok(STOPPED.with(id));
+    }
+
+    /** The last lines the program under that number printed, for a prompt to show; null when none runs under it. */
+    @Nullable
+    public List<Text> printed(final int id) {
+        final MachinePrograms programs = this.machine.programs();
+        final ProgramEntry<IMachineRuntime> one = programs == null ? null : programs.byId(id);
+        return one == null ? null : List.copyOf(one.process().consoleText());
     }
 
     /** Every program running on this machine, as a prompt lists them. */

@@ -16,7 +16,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:calcium_carbide_lump"
+      "tag": "c:lumps/calcium_carbide"
     }
   ],
   "matter_outputs": [

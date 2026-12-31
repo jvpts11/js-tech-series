@@ -1,0 +1,20 @@
+{
+  "accent": "#FF1F5FAE",
+  "band": "#FFE8EEF6",
+  "bar": "#FF12161E",
+  "barDim": "#FF8AA0BC",
+  "barInk": "#FFE8EEF6",
+  "chosen": "#FFDBE9F8",
+  "dim": "#FF5E6B7E",
+  "edge": "#FF9AB0C8",
+  "ground": "#FFF4F6FA",
+  "ink": "#FF1C2430",
+  "line": "#FFC4D0E0",
+  "paper": "#FFFFFFFF",
+  "row": "#FFE2E8F0",
+  "standby": "#FF38A0D8",
+  "stateGround": "#FFE4EEF6",
+  "stateInk": "#FF1F5F84",
+  "stripe": "#FF38C8F0",
+  "warn": "#FFC8781A"
+}

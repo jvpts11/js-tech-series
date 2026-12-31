@@ -19,13 +19,12 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * Doodle's Chromo, from the Standard on (computers/docs/design/internet.md), as Chrome: its tabs in the title beside
- * the window's three buttons, the omnibox with the padlock or the red "Not secure"; "This site can't be reached" with
+ * Doodle's Chromo, from the Standard on (computers/docs/design/internet.md), as Chrome: its tabs on the window's title
+ * bar, the omnibox with the padlock or the red "Not secure"; "This site can't be reached" with
  * the error's code for what went wrong, "Your connection is not private" for a certificate, and the New Tab page.
  */
 @TextHolder
@@ -34,7 +33,7 @@ final class ChromoChrome implements IBrowserChrome {
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/chromo",
             new Colours(0xFFFFFFFF, 0xFF202124, 0xFF5F6368, 0xFFDEE1E6, 0xFFF1F3F4, 0xFFDADCE0, 0xFF1A73E8,
-                    0xFFC5221F, 0xFFC0C0C0, 0xFF4285F4, 0xFFF8F9FA, 0xFFE81123, 0xFFF1F3F4));
+                    0xFFC5221F, 0xFFC0C0C0, 0xFF4285F4, 0xFFF8F9FA, 0xFFEEF0F3, 0xFFF1F3F4));
     private static final TextKey CANT_REACH = TextKey.of("jsc.browser.chromo.cant_reach",
             "This site can't be reached");
     private static final TextKey NO_IP = TextKey.of("jsc.browser.chromo.no_ip",
@@ -55,7 +54,6 @@ final class ChromoChrome implements IBrowserChrome {
                     + "credit cards).");
     private static final TextKey SEARCH_OR_URL = TextKey.of("jsc.browser.chromo.search_or_url",
             "Search Doodle or type a URL");
-    private static final String[] PLUS = {"..#..", "..#..", "#####", "..#..", "..#.."};
 
     @Override
     public BrowserLayout.Look look() {
@@ -84,17 +82,26 @@ final class ChromoChrome implements IBrowserChrome {
                            final BrowserLayout.Parts parts, final BrowserView view) {
         final Colours c = PALETTE.get();
         final int w = parts.toolbar().width();
-        g.fill(x, y, x + w, y + 19, c.strip());
-        tab(g, font, x + 6, y + 3, view, c);
-        controls(g, parts, x, y, view, c);
-        g.fill(x, y + 19, x + w, y + 42, c.white());
+        g.fill(x, y, x + w, y + 23, c.white());
+        ChromeKit.hovered(g, parts, x, y, view, c.ink(), BrowserLayout.Button.BOOKMARK);
         icon(g, parts, BrowserLayout.Button.BACK, ChromeKit.LEFT, x, y, view.canBack() ? c.dim() : c.grey());
         icon(g, parts, BrowserLayout.Button.FORWARD, ChromeKit.RIGHT, x, y, view.canForward() ? c.dim() : c.grey());
         icon(g, parts, BrowserLayout.Button.RELOAD, ChromeKit.RELOAD, x, y, c.dim());
+        final BrowserLayout.Box star = parts.buttons().get(BrowserLayout.Button.BOOKMARK).moved(x, y);
+        g.fill(star.x(), star.y(), star.x() + star.width(), star.y() + star.height(), c.omnibox());
+        ChromeKit.glyph(g, ChromeKit.STAR, star.x() + 3, star.y() + 4, 1, view.bookmarked() ? c.blue() : c.grey());
         omnibox(g, font, parts.address().moved(x, y), view, c);
         final BrowserLayout.Box menu = parts.buttons().get(BrowserLayout.Button.MENU).moved(x, y);
         ChromeKit.glyph(g, ChromeKit.DOTS, menu.x() + 4, menu.y() + 2, 2, c.dim());
-        g.fill(x, y + 42, x + w, y + 43, c.edge());
+        g.fill(x, y + 23, x + w, y + 24, c.edge());
+    }
+
+    @Override
+    public void drawTitle(final GuiGraphics g, final Font font, final int x, final int y,
+                          final BrowserLayout.Parts parts, final BrowserView view) {
+        final Colours c = PALETTE.get();
+        ChromeKit.tabs(g, font, x, y, parts, view, BrowserKind.CHROMO,
+                new ChromeKit.TabLook(c.white(), c.strip(), c.tabOver(), 0, c.ink(), c.dim()));
     }
 
     @Override
@@ -135,30 +142,17 @@ final class ChromoChrome implements IBrowserChrome {
         final int cx = page.x() + page.width() / 2;
         final String doodle = GameText.resolve(BrowserTexts.DOODLE);
         Draw.textScaled(g, font, doodle, cx - font.width(doodle) * 3 / 2, page.y() + 24, c.logo(), 3.0f);
-        final BrowserLayout.Box search = new BrowserLayout.Box(cx - 140, page.y() + 64, 280, 18);
+        final int half = Math.min(140, page.width() / 2 - 10);
+        final BrowserLayout.Box search = new BrowserLayout.Box(cx - half, page.y() + 64, 2 * half, 18);
         g.fill(search.x(), search.y(), search.x() + search.width(), search.y() + search.height(), c.omnibox());
         ChromeKit.glyph(g, ChromeKit.SEARCH, search.x() + 6, search.y() + 5, 1, c.dim());
-        Draw.text(g, font, GameText.resolve(SEARCH_OR_URL), search.x() + 18, search.y() + 5, c.dim());
-        final List<PageButton> out = new ArrayList<>(Tiles.draw(g, font, cx, page.y() + 96, 4, c.tile(), c.ink(),
-                c.blue()));
+        ChromeKit.searchBox(g, font, view, GameText.resolve(SEARCH_OR_URL), search.x() + 18, search.y() + 5,
+                search.width() - 24, c.ink(), c.dim());
+        final List<PageButton> out = new ArrayList<>(Tiles.draw(g, font, cx, page.y() + 96, view.sites(), 4, c.tile(),
+                c.ink(), c.blue()));
         // The box hands what is typed to the omnibox, as the real New Tab page's does.
         out.add(PageButton.of(search, PageButton.Action.TYPE));
         return out;
-    }
-
-    private static void tab(final GuiGraphics g, final Font font, final int x, final int y, final BrowserView view,
-                            final Colours c) {
-        final String title = view.title().isEmpty() ? hostOrNew(view) : view.title();
-        final int w = Math.min(BrowserLayout.TAB_MOST, font.width(title) + 40);
-        g.fill(x, y, x + w, y + 16, c.white());
-        ChromeKit.mark(g, BrowserKind.CHROMO, x + 5, y + 4, 1);
-        ChromeKit.fitted(g, font, title, x + 17, y + 4, w - 30, c.ink());
-        ChromeKit.glyph(g, ChromeKit.CROSS, x + w - 11, y + 5, 1, c.dim());
-        ChromeKit.glyph(g, PLUS, x + w + 6, y + 5, 1, c.ink());
-    }
-
-    private static String hostOrNew(final BrowserView view) {
-        return view.host().isEmpty() ? GameText.resolve(BrowserTexts.NEW_TAB) : view.host();
     }
 
     /* The omnibox: the padlock and the address, or the red "Not secure" before a crossed-out https. */
@@ -177,25 +171,7 @@ final class ChromoChrome implements IBrowserChrome {
             tx += 10;
         }
         final String shown = view.typing() ? view.address() : view.address().replaceFirst("^https?://", "");
-        ChromeKit.fitted(g, font, shown, tx, box.y() + 4, box.width() - (tx - box.x()) - 6, c.ink());
-        if (view.typing() && Util.getMillis() / 530 % 2 == 0) {
-            final int cx = tx + font.width(font.plainSubstrByWidth(shown, box.width() - (tx - box.x()) - 6, true));
-            g.fill(cx, box.y() + 3, cx + 1, box.y() + box.height() - 3, c.ink());
-        }
-    }
-
-    /* Frames 10's three buttons at the title's right end, the close red when it is held. */
-    private static void controls(final GuiGraphics g, final BrowserLayout.Parts parts, final int x, final int y,
-                                 final BrowserView view, final Colours c) {
-        final BrowserLayout.Box min = parts.buttons().get(BrowserLayout.Button.MINIMIZE).moved(x, y);
-        final BrowserLayout.Box max = parts.buttons().get(BrowserLayout.Button.MAXIMIZE).moved(x, y);
-        final BrowserLayout.Box close = parts.buttons().get(BrowserLayout.Button.CLOSE).moved(x, y);
-        if (view.pressedControl() == 3) {
-            g.fill(close.x(), close.y(), close.x() + close.width(), close.y() + close.height(), c.close());
-        }
-        g.fill(min.x() + 10, min.y() + 9, min.x() + 20, min.y() + 10, c.ink());
-        Draw.outline(g, max.x() + 10, max.y() + 5, 9, 9, c.ink());
-        ChromeKit.glyph(g, ChromeKit.CROSS, close.x() + 11, close.y() + 6, 1, c.ink());
+        ChromeKit.address(g, font, view, shown, tx, box.y() + 4, box.width() - (tx - box.x()) - 6, c.ink());
     }
 
     private static void icon(final GuiGraphics g, final BrowserLayout.Parts parts, final BrowserLayout.Button button,
@@ -226,9 +202,9 @@ final class ChromoChrome implements IBrowserChrome {
     }
 
     /* White, ink and dim ink, the tab strip, the omnibox, the edges, the blue of links and the main button, the
-     * red of a warning, the grey of what cannot be clicked, the New Tab's logo blue, a tile, the close button held,
+     * red of a warning, the grey of what cannot be clicked, the New Tab's logo blue, a tile, a tab under the cursor,
      * the tile's ground. */
     private record Colours(int white, int ink, int dim, int strip, int omnibox, int edge, int blue, int red,
-                           int grey, int logo, int tile, int close, int tileGround) {
+                           int grey, int logo, int tile, int tabOver, int tileGround) {
     }
 }

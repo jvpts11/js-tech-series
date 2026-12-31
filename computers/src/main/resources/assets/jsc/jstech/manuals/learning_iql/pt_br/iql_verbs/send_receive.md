@@ -18,10 +18,13 @@ Table: Os pedidos entre redes
 | `SEND` | `send` | `SEND 64 iron_ingot TO NETWORK 'Base B'` |
 | `RECEIVE` | `take` | `RECEIVE 64 iron_ingot FROM NETWORK 'Base B'` |
 | `CRAFT ... ON` | `craft` | `CRAFT 64 torch ON NETWORK 'Base B'` |
-| `QUERY ... ON` | `see` | `QUERY items ON NETWORK 'Base B' WHERE qty > 100` |
+| `QUERY items ON` | `see` | `QUERY items ON NETWORK 'Base B' WHERE qty > 100` |
+| `QUERY hosts ON` | `call` | `QUERY hosts ON NETWORK 'Base B' WHERE state = 'running'` |
 | `LOCK ... ON` | `take` | `LOCK 64 iron_ingot ON NETWORK 'Base B' AS 'rocket' FOR 10m` |
 
 A outra rede atende pelo nome que os jogadores deram para ela, ou pelo id curto, se ela não tiver nome. Ele aparece na aba Federadas do programa Rede ([](jsc:network_interactor)).
+
+`QUERY hosts ON NETWORK` lista os computadores da outra rede pelo nome completo, que é o que `ping`, `ssh` e o navegador aceitam daqui ([](jsc:names_and_domains)).
 
 SEND ALL TO NETWORK manda tudo o que esta rede guarda, e o que não couber na outra fica aqui. Sem quantidade, um SEND, um RECEIVE e um CRAFT ... ON pedem um item só.
 

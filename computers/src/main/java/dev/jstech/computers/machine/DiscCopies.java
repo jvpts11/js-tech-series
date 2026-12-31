@@ -267,6 +267,9 @@ public final class DiscCopies {
         if (image.has(ComputingComponents.MEDIA_PART.get())) {
             onto.set(ComputingComponents.MEDIA_PART.get(), image.get(ComputingComponents.MEDIA_PART.get()));
         }
+        if (image.has(ComputingComponents.MEDIA_BY_HAND.get())) {
+            onto.set(ComputingComponents.MEDIA_BY_HAND.get(), image.get(ComputingComponents.MEDIA_BY_HAND.get()));
+        }
         if (image.has(DataComponents.CUSTOM_NAME)) {
             onto.set(DataComponents.CUSTOM_NAME, image.get(DataComponents.CUSTOM_NAME));
         }

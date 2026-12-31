@@ -390,6 +390,7 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
      * ({@link FormedPort}), so nothing joins a port through the face beside the one drawn; on every side otherwise,
      * and always when asked of no side.
      */
+    @Override
     public boolean portMeets(final BlockPos part, final @Nullable Direction side) {
         if (side == null) {
             return true;

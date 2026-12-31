@@ -3,6 +3,7 @@
   "activeLine": "#FFA6D2F4",
   "bar": "#E6101010",
   "barSolid": "#FF101010",
+  "behindEdge": "#50FFFFFF",
   "hover": "#FF1F1F1F",
   "ink": "#FFFFFFFF",
   "openLine": "#FF76B9ED",

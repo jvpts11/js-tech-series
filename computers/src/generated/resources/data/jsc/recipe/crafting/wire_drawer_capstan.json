@@ -6,7 +6,7 @@
       "item": "jsc:machine_casing"
     },
     "D": {
-      "item": "minecraft:diamond"
+      "tag": "c:gems/diamond"
     },
     "M": {
       "item": "jscore:electric_motor"

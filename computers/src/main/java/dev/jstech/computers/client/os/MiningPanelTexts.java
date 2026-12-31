@@ -71,7 +71,9 @@ final class MiningPanelTexts {
     static final TextKey ACCEPT = TextKey.of("jsc.mining_panel.accept", "Accept");
     static final TextKey REFUSE = TextKey.of("jsc.mining_panel.refuse", "Refuse");
     static final TextKey FEE_NOTE = TextKey.of("jsc.mining_panel.fee_note",
-            "The fee comes off each block's reward before the shares are paid; any share from 0 to 100%.");
+            "The fee comes off each block's reward before the shares are paid.");
+    static final TextKey FEE_UNTAKEN = TextKey.of("jsc.mining_panel.fee_untaken",
+            "No address to pay the fee to: the miners are paid in full.");
     static final TextKey PERCENT = TextKey.of("jsc.mining_panel.percent", "%s%%");
 
     private MiningPanelTexts() {

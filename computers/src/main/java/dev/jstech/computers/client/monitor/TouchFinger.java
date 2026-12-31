@@ -170,7 +170,7 @@ public final class TouchFinger {
         if (fx < 0 || fx >= 1 || fy < 0 || fy >= 1) {
             return null;
         }
-        return new Aim(pos.immutable(), entity.screen().getBlockPos().immutable(), fx * MonitorGlass.WIDTH,
+        return new Aim(pos.immutable(), entity.screen().getBlockPos().immutable(), fx * entity.glass().desktop(),
                 fy * MonitorGlass.HEIGHT);
     }
 

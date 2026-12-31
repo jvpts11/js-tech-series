@@ -51,8 +51,8 @@ Table: Switches of the DOS family
 
 | Switch | Command and what it does |
 | --- | --- |
-| `/y` | format: confirms that you want the drive erased. |
-| `/s` | rmdir: removes the folder with everything in it. |
+| `/y` | format: confirms that you want the drive erased. copy, move and xcopy: writes over a file of that name without asking. |
+| `/s` | rmdir: removes the folder with everything in it. dir and xcopy: takes in the folders inside it. |
 | `/PID` | taskkill: names the task to stop, by its number. |
 | `/IM` | taskkill: names the task to stop, by its name. |
 | `/EVERY:` | at: runs the job only on the days named after it. |
@@ -78,9 +78,24 @@ Both forms print the command's page at the prompt, the same page that help <comm
 
 Words in double quotes stay together as one word. A file name with a space in it goes in quotes, so type "shopping list.txt" prints that file. The find command takes its text that way too: find "oak log" looks for the whole phrase.
 
-On the DOS family, a name between percent signs, such as %USERNAME%, is replaced by its value before the command runs. The built-in names are HOSTNAME, COMPUTERNAME, USER, USERNAME, OS, CD (the prompt) and PATH. You give a name a value with set ([](jsc:shell_verbs)).
+On the DOS family, a name between percent signs, such as %USERNAME%, is replaced by its value before the command runs. You give a name a value with set ([](jsc:shell_verbs)). {{table}} shows the names that have one from the start.
 
-A star (\*) stands for any letters, and a question mark for one, when you list files: dir \*.txt lists the text files of the folder. The other commands take one file at a time, so del \*.txt deletes nothing.
+Table: Names with a value from the start
+
+| Name | What it stands for |
+| --- | --- |
+| `COMPUTERNAME` | The computer's hostname. |
+| `USERNAME` | Who you are, which is always player. |
+| `CD` | The folder you are in. |
+| `ERRORLEVEL` | The number the last command ended with: 0 when it worked. |
+| `PATH` | The folders the prompt looks for a program in. |
+| `OS` | The system. |
+| `TEMP`, `WINDIR` | On Frames, a folder for passing files and the folder of the system. |
+| `USERPROFILE`, `PROGRAMFILES` | From Frames XP on, your own folder and the folder of the programs. |
+
+From Frames XP on, cd %USERPROFILE% takes you to your own folder. In Megashell a tilde does the same: cd ~.
+
+A star (\*) stands for any letters, and a question mark for one. dir, copy and move read them: dir \*.txt lists the text files of the folder. del takes one file at a time, so del \*.txt deletes nothing.
 
 ## A word that is no command
 

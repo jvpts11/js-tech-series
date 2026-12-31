@@ -16,8 +16,10 @@ import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlDefinitionParser;
 import dev.jstech.computers.program.iql.IqlOperation;
+import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.program.iql.query.IVectorSearch;
 import dev.jstech.computers.program.iql.query.IqlDialect;
@@ -31,6 +33,7 @@ import dev.jstech.computers.program.iql.query.RowStatement;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextLists;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayDeque;
@@ -43,6 +46,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.NeoForge;
@@ -69,6 +73,8 @@ public final class RowRunner {
 
     /** The database master names itself by in every engine. */
     public static final String MASTER = "master";
+    /** The table of all the network holds, which every database reads. */
+    private static final String ITEMS = "items";
     /** The rows a trigger's body reads as written by the statement that fired it. */
     public static final String INSERTED = "inserted";
     /** The rows a trigger's body reads as gone or changed by the statement that fired it. */
@@ -146,6 +152,25 @@ public final class RowRunner {
     /** The database {@code actor} uses on {@code network}: the one USE chose, or master. */
     public static String using(final NetworkUuid network, final String actor) {
         return USING.getOrDefault(network.value() + "/" + actor, MASTER);
+    }
+
+    /**
+     * Runs {@code work} with {@code database} as the one {@code actor} uses on {@code network}, and then the one they
+     * used before again: a view's statement names the tables of the database it was made in, whoever reads it.
+     */
+    public static <T> T inDatabase(final NetworkUuid network, final String actor, final String database,
+                                   final Supplier<T> work) {
+        final String session = network.value() + "/" + actor;
+        final String before = USING.put(session, database);
+        try {
+            return work.get();
+        } finally {
+            if (before == null) {
+                USING.remove(session);
+            } else {
+                USING.put(session, before);
+            }
+        }
     }
 
     /**
@@ -289,6 +314,9 @@ public final class RowRunner {
             if (host.isEmpty()) {
                 return Done.refused(DatabaseTexts.NO_SERVER.with(server));
             }
+            if (host.get().os() == null) {
+                return Done.refused(DatabaseTexts.NO_SYSTEM_SERVER.with(host.get().hostname()));
+            }
             servers.add(host.get());
         }
         if (!create.on().isEmpty() && takesLastMasterServer(servers)) {
@@ -305,12 +333,21 @@ public final class RowRunner {
         for (final NetworkHosts.Host server : servers) {
             database.servers().add(server.node().value());
         }
-        final List<NetworkHosts.Host> on = servers.isEmpty() ? masterServers() : servers;
+        /*
+         * Chosen for it, its files go on the servers that can keep files: a storage server with no system holds the
+         * network's items and nothing else, and one such server no longer refuses the whole database.
+         */
+        final List<NetworkHosts.Host> masters = servers.isEmpty() ? masterServers() : List.of();
+        final List<NetworkHosts.Host> on = servers.isEmpty() ? withSystem(masters) : servers;
         // The log lies where it was asked, else on the Mainframe, else (a Mainframe whose system keeps no folders has
         // nowhere to put it) on the first of the database's servers, which is then its log's server for ALTER and DROP.
         final Optional<NetworkHosts.Host> onMainframe = mainframeHost();
         final NetworkHosts.Host logHost = log != null ? log
                 : onMainframe.orElse(on.isEmpty() ? null : on.getFirst());
+        if (logHost == null && !masters.isEmpty()) {
+            // Servers there are, and none that keeps files: a database with its files nowhere would be found by nobody.
+            return Done.refused(DatabaseTexts.NO_FILE_SERVER.text());
+        }
         database.setLogServer(logHost == null || (log == null && onMainframe.isPresent()) ? null
                 : logHost.node().value());
         database.attach(network.value());
@@ -319,12 +356,39 @@ public final class RowRunner {
         for (final NetworkHosts.Host server : on) {
             names.add(server.hostname());
         }
-        // A database whose files did not all land is not made: it says so rather than saying done.
-        if (logHost != null && !DatabaseFiles.write(level, database, dialect, on, logHost)) {
+        // A database whose files did not all land is not made: it says so, of each server that failed and why.
+        final List<NetworkHosts.Host> failed = logHost == null ? List.of()
+                : DatabaseFiles.unwritten(level, database, dialect, on, logHost);
+        if (!failed.isEmpty()) {
             store().remove(database.id());
-            return Done.refused(DatabaseTexts.FILES_UNWRITTEN.with(database.name(), String.join(", ", names)));
+            return unwritten(database, failed);
+        }
+        if (names.isEmpty() && logHost != null) {
+            // With no server to keep its data, its log on the Mainframe is all of it there is on a disk.
+            names.add(logHost.hostname());
         }
         return Done.ok(DatabaseTexts.CREATED.with(database.name(), String.join(", ", names)));
+    }
+
+    /* Why {@code database} could not write its files: each of the servers that failed, and what it lacked. */
+    private static Done unwritten(final Database database, final List<NetworkHosts.Host> failed) {
+        final List<Text> whys = new ArrayList<>();
+        for (final NetworkHosts.Host host : failed) {
+            whys.add(DatabaseTexts.SERVER_WHY.with(host.hostname(), (host.os() == null
+                    ? DatabaseTexts.WHY_NO_SYSTEM : DatabaseTexts.WHY_NOT_WRITTEN).text()));
+        }
+        return Done.refused(DatabaseTexts.FILES_UNWRITTEN_WHY.with(database.name(), TextLists.join(", ", whys)));
+    }
+
+    /* Those of {@code hosts} with a system installed, which is what keeps files. */
+    private static List<NetworkHosts.Host> withSystem(final List<NetworkHosts.Host> hosts) {
+        final List<NetworkHosts.Host> out = new ArrayList<>(hosts.size());
+        for (final NetworkHosts.Host host : hosts) {
+            if (host.os() != null) {
+                out.add(host);
+            }
+        }
+        return out;
     }
 
     private Done alterDatabase(final RowStatement.AlterDatabase alter) {
@@ -336,6 +400,9 @@ public final class RowRunner {
         final Optional<NetworkHosts.Host> host = serverNamed(alter.addFileOn());
         if (host.isEmpty()) {
             return Done.refused(DatabaseTexts.NO_SERVER.with(alter.addFileOn()));
+        }
+        if (host.get().os() == null) {
+            return Done.refused(DatabaseTexts.NO_SYSTEM_SERVER.with(host.get().hostname()));
         }
         /*
          * One that shares the network's disks goes on sharing them, with a file on that server too: given servers of
@@ -350,18 +417,21 @@ public final class RowRunner {
             database.servers().add(host.get().node().value());
             store().changed();
         }
-        final List<NetworkHosts.Host> on = serversOf(database);
+        // Only those with a system keep a file of it: one that shares the network's disks has others among them.
+        final List<NetworkHosts.Host> on = withSystem(serversOf(database));
         if (on.stream().noneMatch(server -> server.node().equals(host.get().node()))) {
             on.add(host.get());
         }
         final NetworkHosts.Host log = logOf(database);
         // A file that did not land is not added: the database keeps the servers it had.
-        if (log != null && !DatabaseFiles.write(level, database, dialect, on, log)) {
+        final List<NetworkHosts.Host> failed = log == null ? List.of()
+                : DatabaseFiles.unwritten(level, database, dialect, on, log);
+        if (!failed.isEmpty()) {
             if (added) {
                 database.servers().remove(host.get().node().value());
                 store().changed();
             }
-            return Done.refused(DatabaseTexts.FILES_UNWRITTEN.with(database.name(), host.get().hostname()));
+            return unwritten(database, failed);
         }
         return Done.ok(DatabaseTexts.ADDED_FILE.with(database.name(), host.get().hostname()));
     }
@@ -390,13 +460,29 @@ public final class RowRunner {
         destroyItems(database);
         final NetworkHosts.Host log = logOf(database);
         if (log != null) {
-            DatabaseFiles.delete(level, database, dialect, serversOf(database), log);
+            // Named by their places among the servers that keep files, as they were written.
+            DatabaseFiles.delete(level, database, dialect, withSystem(serversOf(database)), log);
         }
         store().remove(database.id());
+        dropItsViews(name);
         // Another network's database of the same name is another database, and stays in use there.
         USING.entrySet().removeIf(used -> used.getKey().startsWith(network.value() + "/")
                 && used.getValue().equalsIgnoreCase(name));
         return Done.ok(DatabaseTexts.DROPPED.with(name));
+    }
+
+    /* The views made in the database {@code name}, as {@code scores.best} is, go with it, as its tables do. */
+    private void dropItsViews(final String name) {
+        final String prefix = name.toLowerCase(Locale.ROOT) + ".";
+        boolean any = false;
+        for (final IqlSavedObject view : mainframe.iqlCatalog().ofType(IqlDefinition.ObjectType.VIEW)) {
+            if (view.name().toLowerCase(Locale.ROOT).startsWith(prefix)) {
+                any |= mainframe.iqlCatalog().remove(IqlDefinition.ObjectType.VIEW, view.name());
+            }
+        }
+        if (any) {
+            mainframe.markIqlCatalogChanged();
+        }
     }
 
     private Done truncateDatabase(final String name, final boolean withItems) {
@@ -440,11 +526,8 @@ public final class RowRunner {
             return away;
         }
         final String key = network.value() + "/" + actor;
-        if (MASTER.equalsIgnoreCase(name)) {
-            USING.remove(key);
-        } else {
-            USING.put(key, store().named(network.value(), name).name());
-        }
+        // Whoever chose master is in it all the same, and is listed among who is on the engine.
+        USING.put(key, chosen == null ? MASTER : chosen.name());
         return Done.ok(DatabaseTexts.CHANGED_CONTEXT.with(MASTER.equalsIgnoreCase(name) ? MASTER : name));
     }
 
@@ -462,8 +545,17 @@ public final class RowRunner {
         }
         final List<DbColumn> columns = new ArrayList<>();
         for (final RowStatement.ColumnSpec column : create.columns()) {
-            columns.add(new DbColumn(column.name(), column.type(), column.notNull(), column.unique(),
-                    column.defaultValue()));
+            if (column.references() != null && !inside(database, column.references())) {
+                return Done.refused(DatabaseTexts.REFERENCES_ELSEWHERE.with(column.name()));
+            }
+            columns.add(columnOf(column));
+        }
+        for (final DbColumn column : columns) {
+            final Text wrong = DbReferences.wrong(database, create.name().table(), columns, create.primaryKey(),
+                    column);
+            if (wrong != null) {
+                return Done.refused(wrong);
+            }
         }
         final DbTable table = new DbTable(create.name().table(), create.items(), columns, create.primaryKey());
         database.putTable(table);
@@ -493,12 +585,24 @@ public final class RowRunner {
             if (alter.add().primaryKey() && !table.primaryKey().isEmpty()) {
                 return Done.refused(DatabaseTexts.HAS_KEY.with(alter.name().shown()));
             }
+            if (alter.add().references() != null && !inside(found.database(), alter.add().references())) {
+                return Done.refused(DatabaseTexts.REFERENCES_ELSEWHERE.with(alter.add().name()));
+            }
+            final DbColumn added = columnOf(alter.add());
+            final Text wrong = DbReferences.wrong(found.database(), table.name(), table.columns(), table.primaryKey(),
+                    added);
+            if (wrong != null) {
+                return Done.refused(wrong);
+            }
             // The rows there are take the column by its rules, as a row written would, or it is not added.
-            final DbTable.Refusal broken = table.addColumn(new DbColumn(alter.add().name(), alter.add().type(),
-                    alter.add().notNull(), alter.add().unique(), alter.add().defaultValue()),
-                    alter.add().primaryKey());
+            final DbTable.Refusal broken = table.addColumn(added, alter.add().primaryKey());
             if (broken != null) {
                 return Done.refused(refusalText(broken, 0));
+            }
+            final Text missing = DbReferences.missing(found.database(), table, table.rows());
+            if (missing != null) {
+                table.dropColumn(table.columnIndex(added.name()));
+                return Done.refused(missing);
             }
             store().changed();
             return Done.ok(DatabaseTexts.COLUMN_ADDED.with(alter.add().name(), alter.name().shown()));
@@ -510,9 +614,26 @@ public final class RowRunner {
         if (table.primaryKey().stream().anyMatch(key -> key.equalsIgnoreCase(alter.drop()))) {
             return Done.refused(DatabaseTexts.KEY_COLUMN.with(alter.drop()));
         }
+        final DbTable by = DbReferences.by(found.database(), table);
+        if (by != null && by.columns().stream().anyMatch(column -> column.references() != null
+                && column.references().table().equalsIgnoreCase(table.name())
+                && column.references().column().equalsIgnoreCase(alter.drop()))) {
+            return Done.refused(DatabaseTexts.TABLE_REFERENCED.with(alter.drop(), by.name()));
+        }
         table.dropColumn(at);
         store().changed();
         return Done.ok(DatabaseTexts.COLUMN_DROPPED.with(alter.drop(), alter.name().shown()));
+    }
+
+    private static DbColumn columnOf(final RowStatement.ColumnSpec column) {
+        return new DbColumn(column.name(), column.type(), column.notNull(), column.unique(), column.defaultValue(),
+                column.references() == null ? null : new DbColumn.Reference(column.references().table(),
+                        column.referencedColumn()));
+    }
+
+    /* Whether a table named in a reference is one of {@code database}: a reference does not leave it. */
+    private static boolean inside(final Database database, final RowStatement.TableName name) {
+        return name.database() == null || name.database().equalsIgnoreCase(database.name());
     }
 
     private Done dropTable(final RowStatement.TableName name) {
@@ -527,6 +648,10 @@ public final class RowRunner {
         final Done young = tooYoung(found.table(), name.shown());
         if (young != null) {
             return young;
+        }
+        final DbTable by = DbReferences.by(found.database(), found.table());
+        if (by != null) {
+            return Done.refused(DatabaseTexts.TABLE_REFERENCED.with(name.shown(), by.name()));
         }
         final Dropped dropped = Dropped.of(found.database(), found.table());
         found.database().removeTable(found.table().name());
@@ -563,6 +688,10 @@ public final class RowRunner {
             return Done.refused((found.table().seal() == TableSeal.BLOCKCHAIN ? DatabaseTexts.BLOCKCHAIN_LOCKED
                     : DatabaseTexts.MATERIALIZED).with(name.shown()));
         }
+        final DbTable by = DbReferences.by(found.database(), found.table());
+        if (by != null && !by.rows().isEmpty()) {
+            return Done.refused(DatabaseTexts.TABLE_REFERENCED.with(name.shown(), by.name()));
+        }
         // Emptying a table takes out each of its rows: noted from the last, a rollback puts them back in their order.
         final List<List<IqlValue>> rows = found.table().rows();
         for (int i = rows.size() - 1; i >= 0; i--) {
@@ -574,6 +703,9 @@ public final class RowRunner {
     }
 
     private Done createIndex(final RowStatement.CreateIndex index) {
+        if (index.vector() && dialect == IqlDialect.PROPHET && ITEMS.equalsIgnoreCase(index.table().table())) {
+            return indexTheItems(index);
+        }
         final Found found = find(index.table());
         if (found.refusal() != null) {
             return found.refusal();
@@ -589,8 +721,7 @@ public final class RowRunner {
             if (dialect != IqlDialect.PROPHET) {
                 return Done.refused(DatabaseTexts.VECTOR_PROPHET_ONLY.text());
             }
-            if (index.columns().size() != 1
-                    || !DbTable.ITEM_COLUMNS.getFirst().equalsIgnoreCase(index.columns().getFirst())) {
+            if (!isItemColumn(index)) {
                 return Done.refused(DatabaseTexts.VECTOR_ITEMS_ONLY.text());
             }
             found.database().indexes().put(index.name(), new Database.Index(found.table().name(), index.columns(),
@@ -600,6 +731,34 @@ public final class RowRunner {
         }
         store().changed();
         return Done.ok(DatabaseTexts.INDEX_CREATED.with(index.name(), index.table().shown()));
+    }
+
+    /*
+     * A vector index over what the network itself holds: it reads what an item is and writes nothing, so the system
+     * table takes one as a table of the player's does. The database in use keeps it, master when none is.
+     */
+    private Done indexTheItems(final RowStatement.CreateIndex index) {
+        final Database database = databaseOf(index.table().database(), true);
+        if (database == null) {
+            return Done.refused(DatabaseTexts.NO_DATABASE.with(index.table().database()));
+        }
+        final Done away = pending(database);
+        if (away != null) {
+            return away;
+        }
+        if (!isItemColumn(index)) {
+            return Done.refused(DatabaseTexts.VECTOR_ITEMS_ONLY.text());
+        }
+        database.indexes().put(index.name(),
+                new Database.Index(ITEMS, index.columns(), index.model(), level.getGameTime()));
+        store().changed();
+        return Done.ok(DatabaseTexts.INDEX_CREATED.with(index.name(), index.table().shown()));
+    }
+
+    /* Whether an index is over the item column and no other, which is all a vector index reads. */
+    private static boolean isItemColumn(final RowStatement.CreateIndex index) {
+        return index.columns().size() == 1
+                && DbTable.ITEM_COLUMNS.getFirst().equalsIgnoreCase(index.columns().getFirst());
     }
 
     /**
@@ -676,6 +835,10 @@ public final class RowRunner {
             }
             table.rows().add(row);
             made.add(row);
+        }
+        final Text missing = DbReferences.missing(found.database(), table, made);
+        if (missing != null) {
+            return undone(table, before, missing);
         }
         final Done stopped = fire(found.database(), table, RowStatement.TriggerEvent.INSERT, table.withRows(made),
                 table.withRows(List.of()), engine);
@@ -819,6 +982,11 @@ public final class RowRunner {
             table.rows().set(one.row(), row);
             changed.add(row);
         }
+        final Text missing = DbReferences.missing(found.database(), table, changed);
+        final Text held = missing != null ? missing : DbReferences.held(found.database(), table, was);
+        if (held != null) {
+            return undone(table, before, held);
+        }
         final Done stopped = fire(found.database(), table, RowStatement.TriggerEvent.UPDATE,
                 table.withRows(changed), table.withRows(was), engine);
         if (stopped != null) {
@@ -852,6 +1020,10 @@ public final class RowRunner {
             if (!gone[r]) {
                 table.rows().add(before.get(r));
             }
+        }
+        final Text held = DbReferences.held(found.database(), table, removed);
+        if (held != null) {
+            return undone(table, before, held);
         }
         final Done stopped = fire(found.database(), table, RowStatement.TriggerEvent.DELETE,
                 table.withRows(List.of()), table.withRows(removed), engine);

@@ -10,9 +10,12 @@ package dev.jstech.computers.program;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The pure rules of Klondike solitaire, drawing one card at a time.
@@ -51,6 +54,12 @@ public final class SolitaireGame {
     private static final int SCORE_RECYCLE = -100;
 
     private static final int DECK_SIZE = 52;
+
+    /* How a card is written down, its rank and then its suit, and what parts one pile from the next. */
+    private static final String RANKS = "A23456789TJQK";
+    private static final String PILE = "/";
+    /* The number, the score and the moves, the stock and the waste, the foundations, the piles and what they hide. */
+    private static final int PARTS = 5 + FOUNDATIONS + 2 * TABLEAU_PILES;
 
     /** The four suits, two of them red, which is what the tableau alternates by. */
     public enum Suit {
@@ -345,6 +354,97 @@ public final class SolitaireGame {
             }
         }
         return false;
+    }
+
+    /** The game as it stands, for a machine to keep: its number, score and moves, then every pile's cards. */
+    public String write() {
+        final List<String> parts = new ArrayList<>(PARTS);
+        parts.add(Long.toString(seed));
+        parts.add(Integer.toString(score));
+        parts.add(Integer.toString(moves));
+        parts.add(written(stock));
+        parts.add(written(waste));
+        for (final Suit suit : Suit.values()) {
+            parts.add(written(foundations.get(suit)));
+        }
+        for (int pile = 0; pile < TABLEAU_PILES; pile++) {
+            parts.add(Integer.toString(faceDown[pile]));
+            parts.add(written(tableau.get(pile)));
+        }
+        return String.join(PILE, parts);
+    }
+
+    /** The game {@code text} tells of, or null for what is no game: a deck with every card in it once. */
+    @Nullable
+    public static SolitaireGame read(final String text) {
+        final String[] parts = text.split(PILE, -1);
+        if (parts.length != PARTS) {
+            return null;
+        }
+        try {
+            final SolitaireGame game = new SolitaireGame(Long.parseLong(parts[0]));
+            game.score = Integer.parseInt(parts[1]);
+            game.moves = Integer.parseInt(parts[2]);
+            int at = 3;
+            fill(game.stock, parts[at++]);
+            fill(game.waste, parts[at++]);
+            for (final Suit suit : Suit.values()) {
+                fill(game.foundations.get(suit), parts[at++]);
+            }
+            for (int pile = 0; pile < TABLEAU_PILES; pile++) {
+                game.faceDown[pile] = Integer.parseInt(parts[at++]);
+                fill(game.tableau.get(pile), parts[at++]);
+                if (game.faceDown[pile] < 0 || game.faceDown[pile] > game.tableau.get(pile).size()) {
+                    return null;
+                }
+            }
+            game.finish();
+            return game.whole() ? game : null;
+        } catch (final IllegalArgumentException noGame) {
+            return null;
+        }
+    }
+
+    private static String written(final List<Card> cards) {
+        final StringBuilder out = new StringBuilder(cards.size() * 2);
+        for (final Card card : cards) {
+            out.append(RANKS.charAt(card.rank() - 1)).append(switch (card.suit()) {
+                case SPADES -> 'S';
+                case HEARTS -> 'H';
+                case DIAMONDS -> 'D';
+                case CLUBS -> 'C';
+            });
+        }
+        return out.toString();
+    }
+
+    private static void fill(final List<Card> pile, final String text) {
+        pile.clear();
+        for (int i = 0; i + 1 < text.length(); i += 2) {
+            pile.add(new Card(RANKS.indexOf(text.charAt(i)) + 1, switch (text.charAt(i + 1)) {
+                case 'S' -> Suit.SPADES;
+                case 'H' -> Suit.HEARTS;
+                case 'D' -> Suit.DIAMONDS;
+                case 'C' -> Suit.CLUBS;
+                default -> throw new IllegalArgumentException("no such suit: " + text.charAt(i + 1));
+            }));
+        }
+    }
+
+    private boolean whole() {
+        final Set<Card> all = new HashSet<>();
+        int count = stock.size() + waste.size();
+        all.addAll(stock);
+        all.addAll(waste);
+        for (final List<Card> pile : foundations.values()) {
+            all.addAll(pile);
+            count += pile.size();
+        }
+        for (final List<Card> pile : tableau) {
+            all.addAll(pile);
+            count += pile.size();
+        }
+        return count == DECK_SIZE && all.size() == DECK_SIZE;
     }
 
     private void deal(final long dealSeed) {

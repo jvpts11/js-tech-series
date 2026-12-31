@@ -9,6 +9,7 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.MachineSwap;
@@ -22,14 +23,17 @@ import dev.jstech.computers.os.disk.DiskLayout;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskSnapshots;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
 import dev.jstech.computers.os.disk.ZfsMember;
 import dev.jstech.computers.os.disk.ZfsMirrors;
+import dev.jstech.computers.os.disk.ZfsPool;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.MountedFolders;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -73,6 +77,12 @@ public final class DiskTools {
         return report(machine, refusal).write();
     }
 
+    /** The names a Linux on that machine gives its disks, in their order. */
+    public static LinuxDisks linuxDisks(final IOsHost machine) {
+        return LinuxDisks.of(disksOf(machine).stream().map(disk -> HardwareRegistry.disk(disk) instanceof DiskSpec spec
+                && spec.tier() == StorageTier.NVME).toList());
+    }
+
     /** The machine's disks as its tools see them, with why the last change was refused, if it was. */
     public static DiskReport report(final IOsHost machine, @Nullable final DiskReport.Refusal refusal) {
         final Set<String> mounted = mounted(machine);
@@ -80,6 +90,7 @@ public final class DiskTools {
         final List<DiskReport.Disk> disks = new ArrayList<>();
         // The letters the machine's drives go by, so every tool shows a volume at the letter it has.
         final Map<String, Character> letters = DriveTable.volumeLetters(machine);
+        final LinuxDisks linux = linuxDisks(machine);
         final ItemStack system = machine.systemDisk();
         int index = 0;
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
@@ -92,14 +103,14 @@ public final class DiskTools {
             final List<DiskReport.Part> parts = new ArrayList<>();
             for (final PartitionEntry partition : layout.partitions()) {
                 final boolean inUse = mounted.contains(index + ":" + partition.number());
-                final DiskReport.Part part = partOf(disk, partition, inUse);
+                final DiskReport.Part part = partOf(disk, partition, inUse).keeping(folderOn(disk, system, partition));
                 final Character letter = partition.number() == open ? Character.valueOf('C')
                         : letters.get(DriveTable.placeOf(slot, partition.number()));
                 final DiskReport.Part lettered = letter == null ? part : part.lettered(String.valueOf(letter));
                 parts.add(partition.holdsData() ? withSnapshotsAndPool(lettered, disk, partition, all) : lettered);
             }
             disks.add(new DiskReport.Disk(index, slot, disk.getHoverName().getString(), layout.diskMb(),
-                    layout.scheme(), parts));
+                    layout.scheme(), parts, linux.name(index)));
             index++;
         }
         return new DiskReport(disks, refusal == null ? "" : refusal.name());
@@ -118,6 +129,10 @@ public final class DiskTools {
         final ItemStack disk = machine.diskInSlot(slot);
         final DiskLayout layout = DiskPartitions.layout(disk);
         final Set<String> mounted = mounted(machine);
+        if (disk == machine.systemDisk() && machine.installedOs() != null) {
+            // A folder of the running system is in use as much as the system is.
+            MountedFolders.of(disk).values().forEach(kept -> mounted.add(command.disk() + ":" + kept));
+        }
         final boolean defragging = DefragRunner.runsOn(machine, disk);
         if (defragging) {
             // A pass has the partition it repairs in use, as a real one locks its volume.
@@ -164,6 +179,7 @@ public final class DiskTools {
             case DESTROY -> onPartition(disk, number, view -> DiskSnapshots.destroy(view, command.word()));
             case DEFAULT -> onPartition(disk, number, view -> DiskSnapshots.startFrom(view, whole(command.amount())));
             case SCRUB -> onPartition(disk, number, view -> scrub(view, disksOf(machine), time));
+            case POOL -> pool(machine, command, mounted);
             // Another partition of a disk a pass runs on cannot be opened until the pass is over.
             case STARTUP -> defragging && !inUse ? DiskReport.Refusal.MOUNTED
                     : startup(machine, slot, disk, number, inUse);
@@ -181,7 +197,7 @@ public final class DiskTools {
     /* Whether a change of that kind can alter which items the disks give the network, or how many more they take. */
     private static boolean changesWhatIsStored(final DiskCommand.Verb verb) {
         return switch (verb) {
-            case CREATE, DELETE, FORMAT, RESIZE, TABLE, ROLLBACK, SNAPSHOT, DESTROY, SCRUB, STARTUP -> true;
+            case CREATE, DELETE, FORMAT, RESIZE, TABLE, ROLLBACK, SNAPSHOT, DESTROY, SCRUB, STARTUP, POOL -> true;
             case LOOK, ACTIVE, CONVERT, LABEL, DEFAULT -> false;
         };
     }
@@ -223,6 +239,68 @@ public final class DiskTools {
             DiskPartitions.relayout(machine.diskInSlot(slot), DiskLayout.empty(scheme, diskMb));
         }
         return null;
+    }
+
+    /*
+     * Makes a ZFS pool of one member, or of two that mirror each other. Both are looked at before either is erased, so
+     * a mirror asked for on a disk that is not free takes nothing from the first.
+     */
+    @Nullable
+    private static DiskReport.Refusal pool(final IOsHost machine, final DiskCommand command,
+                                           final Set<String> mounted) {
+        if (!FileSystemType.ZFS.formattableIn(machine.installedEra())) {
+            return DiskReport.Refusal.NOT_IN_THIS_ERA;
+        }
+        final ZfsPool.Member first = new ZfsPool.Member(command.disk(), whole(command.number()));
+        final ZfsPool.Member second = command.poolMirror();
+        for (final ZfsPool.Member member : second == null ? List.of(first) : List.of(first, second)) {
+            final int slot = slotOf(machine, member.disk());
+            if (slot < 0) {
+                return DiskReport.Refusal.NO_SUCH_DISK;
+            }
+            if (member.number() >= 0
+                    && DiskPartitions.layout(machine.diskInSlot(slot)).find(member.number()) == null) {
+                return DiskReport.Refusal.NO_SUCH_PARTITION;
+            }
+            final String used = member.disk() + ":";
+            if (member.number() < 0 ? mounted.stream().anyMatch(one -> one.startsWith(used))
+                    : mounted.contains(used + member.number())) {
+                return DiskReport.Refusal.MOUNTED;
+            }
+        }
+        final int number = poolMember(machine, first, mounted);
+        final ItemStack disk = machine.diskInSlot(slotOf(machine, first.disk()));
+        if (number < 0) {
+            return DiskReport.Refusal.NO_ROOM;
+        }
+        if (second != null) {
+            final int other = poolMember(machine, second, mounted);
+            if (other < 0) {
+                return DiskReport.Refusal.NO_ROOM;
+            }
+            ZfsMirrors.pair(disk, number, machine.diskInSlot(slotOf(machine, second.disk())), other);
+        }
+        return label(disk, number, command.poolName());
+    }
+
+    /* Empties a pool's member and makes it ZFS; the partition it is, or -1 when the disk has no room for one. */
+    private static int poolMember(final IOsHost machine, final ZfsPool.Member member, final Set<String> mounted) {
+        final int slot = slotOf(machine, member.disk());
+        if (member.number() >= 0) {
+            final ItemStack disk = machine.diskInSlot(slot);
+            return write(disk, DiskPartitions.layout(disk).format(member.number(), FileSystemType.ZFS,
+                    PartitionRole.DATA), true) == null ? member.number() : -1;
+        }
+        newTable(machine, slot, member.disk(), mounted, PartitionScheme.GPT);
+        final ItemStack disk = machine.diskInSlot(slot);
+        final DiskLayout layout = DiskPartitions.layout(disk);
+        if (layout.free().isEmpty()) {
+            return -1;
+        }
+        final DiskLayout.FreeSpace free = layout.free().getFirst();
+        final DiskLayout.Change made = layout.create(free.startMb(), free.sizeMb(), FileSystemType.ZFS,
+                PartitionRole.DATA);
+        return write(disk, made, true) == null ? made.number() : -1;
     }
 
     /* Does {@code change} to partition {@code number} as a volume, written back with its disk after. */
@@ -293,6 +371,9 @@ public final class DiskTools {
         final StorageVolume store = DriveVolumes.peek(volume);
         final FilesystemContents files = DiskFiles.of(volume);
         final Era era = DiskFilesystem.eraOf(volume);
+        // What the systems on it take is as much a snapshot's as the volume's: one of a fresh disk refers to them.
+        final long systemMb = Math.max(0L, part.usedMb() - mbOf(volume, DriveVolumes.usedWeight(volume)
+                + DiskFilesystem.filesWeight(volume) + DiskSnapshots.filesWeight(volume)));
         final List<DiskReport.Snap> snaps = new ArrayList<>();
         for (final VolumeSnapshot kept : store.snapshots()) {
             long changedFiles = 0L;
@@ -302,7 +383,7 @@ public final class DiskTools {
                 }
             }
             snaps.add(new DiskReport.Snap(kept.number(), kept.name(), kept.takenAt(),
-                    mbOf(volume, kept.itemsWeight() + kept.files().usedWeight(era)),
+                    systemMb + mbOf(volume, kept.itemsWeight() + kept.files().usedWeight(era)),
                     mbOf(volume, store.heldOnlyBy(kept) + changedFiles), kept.id().equals(store.startsFrom())));
         }
         return part.with(snaps, partition.fs() == FileSystemType.ZFS ? poolOf(volume, store, all) : null);
@@ -398,6 +479,18 @@ public final class DiskTools {
             out.add(area.disk() + ":" + area.partition());
         }
         return out;
+    }
+
+    /* The folder of the running system that partition keeps, or an empty name for none. */
+    private static String folderOn(final ItemStack disk, final ItemStack system, final PartitionEntry partition) {
+        if (disk == system) {
+            for (final Map.Entry<String, Integer> folder : MountedFolders.of(disk).entrySet()) {
+                if (folder.getValue() == partition.number()) {
+                    return folder.getKey();
+                }
+            }
+        }
+        return "";
     }
 
     private static DiskReport.Part partOf(final ItemStack disk, final PartitionEntry partition,

@@ -3,10 +3,10 @@
   "category": "redstone",
   "key": {
     "G": {
-      "item": "minecraft:gold_ingot"
+      "tag": "c:ingots/gold"
     },
     "Q": {
-      "item": "minecraft:quartz"
+      "tag": "c:gems/quartz"
     },
     "X": {
       "item": "jscore:fe_converter_lv"

@@ -66,6 +66,9 @@ class KernelNamesTest {
         assertEquals("ppc", KernelNames.architecture(Platform.QUINCE, 64, Isas.POWERPC.id()));
         assertEquals("arm64", KernelNames.architecture(Platform.QUINCE, 64, Isas.ARM64.id()));
         assertEquals("i386", KernelNames.architecture(Platform.QUINCE, 64, "x86_64"));
+        assertEquals("arm64", KernelNames.architecture(Platform.FREEBSD, 64, Isas.ARM64.id()));
+        assertEquals("sparc64", KernelNames.architecture(Platform.OPENBSD, 64, Isas.SPARC_V9.id()));
+        assertEquals("m68k", KernelNames.architecture(Platform.LINUX, 32, Isas.M68K.id()));
         assertEquals("aarch64", KernelNames.architecture(Platform.LINUX, 64, Isas.ARM64.id()),
                 "Linux names a 64-bit ARM aarch64");
         assertEquals("x86_64", KernelNames.architecture(Platform.LINUX, 64, Isas.X86_64.id()),

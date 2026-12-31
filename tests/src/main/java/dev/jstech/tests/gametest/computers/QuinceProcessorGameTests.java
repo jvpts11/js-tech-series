@@ -24,6 +24,7 @@ import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.machine.SigmaLanguage;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.StartupSecurity;
 import dev.jstech.computers.os.boot.SystemIntegrity;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.vm.listing.AsmWriter;
@@ -32,6 +33,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraParts;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -149,6 +151,30 @@ public final class QuinceProcessorGameTests {
         helper.succeed();
     }
 
+    /** A Linux goes on the processors its real one was released for, and says at its prompt which it is on. */
+    @GameTest(template = ARENA)
+    public static void linux_goesOnThePowerPcAndTheArmItWasReleasedFor(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity g4 = powerG4(helper, AT);
+        final PersonalComputerBlockEntity colour = built(helper, THIRD,
+                ComputingModule.QRUSSET_COLOURS.getFirst().get(), QuinceItems.BOARD_QRUSSET_COLOUR.get(),
+                QuinceItems.CPU_Q1.get(), HardwareEra.ADVANCED, false);
+        for (final String system : List.of("debian", "arch", "ubuntu", "gentoo", "nixos", "fedora", "freebsd")) {
+            helper.assertTrue(colour.runsSystem(OsRegistry.getOs(id(system))), system + " runs on the ARM64");
+        }
+        for (final String system : List.of("linux_mint", "cachyos", "frames_11")) {
+            helper.assertFalse(colour.runsSystem(OsRegistry.getOs(id(system))), system + " was never built for it");
+        }
+        helper.assertFalse(g4.runsSystem(OsRegistry.getOs(id("arch"))), "nor Arch for the PowerPC");
+        helper.assertTrue(g4.installOs(id("debian")) && colour.installOs(id("debian")), "Debian goes on both");
+        helper.assertTrue(SystemIntegrity.check(g4).whole(), "and starts on the one");
+        helper.assertFalse(SystemIntegrity.check(colour).whole(), "the other's Startup Security refuses it as it comes");
+        colour.setFirmwareSettings(colour.firmwareSettings().withSecurity(StartupSecurity.NONE));
+        helper.assertTrue(SystemIntegrity.check(colour).whole(), "and starts it once it is set to allow anything");
+        helper.assertTrue(says(helper, g4, "uname -m").contains("ppc"), "ppc on the one");
+        helper.assertTrue(says(helper, colour, "uname -m").contains("aarch64"), "aarch64 on the other");
+        helper.succeed();
+    }
+
     /** A disk carried from an x86 machine to a PowerPC one shows its firmware no system it can start. */
     @GameTest(template = ARENA)
     public static void aDiskCarriedToAnotherProcessor_startsNothing(final GameTestHelper helper) {
@@ -220,6 +246,15 @@ public final class QuinceProcessorGameTests {
         helper.assertTrue(fit != null && fit.through() == IsaTranslators.CHAMPOLLION && fit.speedPercent() == 50,
                 "at half its speed; got " + fit);
         helper.succeed();
+    }
+
+    private static ResourceLocation id(final String path) {
+        return ResourceLocation.fromNamespaceAndPath("jsc", path);
+    }
+
+    private static String says(final GameTestHelper helper, final PersonalComputerBlockEntity machine,
+                               final String line) {
+        return String.join("\n", TestShell.shell(helper, machine, line));
     }
 
     /* Fails unless the item is a processor of that socket, instruction set and era, and gives back its sheet. */

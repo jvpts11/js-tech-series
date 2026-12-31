@@ -18,6 +18,7 @@ import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.media.DockPlaces;
 import dev.jstech.computers.os.media.DockStationBlock;
 import dev.jstech.computers.os.media.DockStationBlockEntity;
 import dev.jstech.computers.os.media.MediaVolume;
@@ -36,11 +37,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -58,6 +64,8 @@ public final class DockStationGameTests {
     private static final BlockPos COMPUTER = new BlockPos(4, 2, 2);
     private static final BlockPos DOCK = COMPUTER.south();
     private static final int SETTLE = 10;
+    /* A bit for each place of the dock, all of them taken. */
+    private static final int EVERY_PLACE = (1 << DockPlaces.COUNT) - 1;
     /** Past the dock's second, when it reads its letters off the computer again. */
     private static final int LETTERS = 30;
 
@@ -175,6 +183,75 @@ public final class DockStationGameTests {
                 .thenSucceed();
     }
 
+    /* The tray whose disk the computer reads blinks for a moment, and the others stay as they were. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void dockedDisk_lightsItsLampWhileItIsRead(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = computer(helper);
+        helper.setBlock(DOCK, ComputingModule.DOCK_STATION.get());
+        final DockStationBlockEntity dock = (DockStationBlockEntity) helper.getBlockEntity(DOCK);
+        final ItemStack disk = disk(StorageTier.SSD);
+        DiskFilesystem.write(disk, "readme.txt", FileType.TXT, "on the docked disk", Long.MAX_VALUE,
+                FilesystemKind.HIERARCHICAL);
+        dock.insertDisk(disk);
+        dock.insertDisk(disk(StorageTier.HDD));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(!dock.busy(DockStationBlockEntity.BAY_SSD), "nothing reads the disk yet");
+                    helper.assertTrue(new ServerCliComputer(pc, helper.getLevel()).readFile("F:\\readme.txt").ok(),
+                            "the computer reads a file of the docked disk");
+                    helper.assertTrue(dock.busy(DockStationBlockEntity.BAY_SSD), "its lamp blinks");
+                    helper.assertTrue(!dock.busy(DockStationBlockEntity.BAY_HDD), "the other tray's does not");
+                })
+                .thenExecuteAfter(LETTERS, () -> helper.assertTrue(!dock.busy(DockStationBlockEntity.BAY_SSD),
+                        "and it stops once the disk is let be"))
+                .thenSucceed();
+    }
+
+    /* An empty hand takes the very thing it clicks, whichever way the dock faces, and leaves the rest in. */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void emptyHand_takesTheDiskItClicks(final GameTestHelper helper) {
+        final FakePlayer player = player(helper);
+        for (final Direction facing : Direction.Plane.HORIZONTAL) {
+            for (int place = 0; place < DockPlaces.COUNT; place++) {
+                final DockStationBlockEntity dock = filled(helper, facing);
+                final ItemStack there = place == DockStationBlockEntity.USB
+                        ? dock.mediaSlot().getStackInSlot(0) : dock.disk(place);
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                click(helper, player, DockPlaces.box(place, true, facing).getCenter());
+                helper.assertTrue(player.getMainHandItem().is(there.getItem()), "facing " + facing + ", a click at "
+                        + there + " takes it out; the hand holds " + player.getMainHandItem());
+                helper.assertTrue(dock.heldPlaces() == (EVERY_PLACE & ~(1 << place)),
+                        "and leaves the others in; got " + Integer.toBinaryString(dock.heldPlaces()));
+            }
+        }
+        player.getInventory().clearContent();
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void emptyHand_takesNothingOffTheCase(final GameTestHelper helper) {
+        final FakePlayer player = player(helper);
+        final DockStationBlockEntity dock = filled(helper, Direction.NORTH);
+        // Its side, low down, where there is neither a disk nor the port.
+        click(helper, player, new Vec3(15.0 / 16.0, 2.0 / 16.0, 8.0 / 16.0));
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "the hand stays empty");
+        helper.assertTrue(dock.heldPlaces() == EVERY_PLACE, "and everything stays in the dock");
+        helper.succeed();
+    }
+
+    /* The dock is as high as its steps are, and as what stands on them: a look over its low front goes past it. */
+    @GameTest(template = ARENA)
+    public static void dock_isAsHighAsItsSteps(final GameTestHelper helper) {
+        helper.setBlock(DOCK, ComputingModule.DOCK_STATION.get());
+        final BlockPos at = helper.absolutePos(DOCK);
+        final double empty = helper.getBlockState(DOCK).getShape(helper.getLevel(), at).max(Direction.Axis.Y);
+        helper.assertTrue(empty > 0.4 && empty < 0.7, "an empty dock is about half a block high; got " + empty);
+        ((DockStationBlockEntity) helper.getBlockEntity(DOCK)).insertDisk(disk(StorageTier.HDD));
+        final double full = helper.getBlockState(DOCK).getShape(helper.getLevel(), at).max(Direction.Axis.Y);
+        helper.assertTrue(full > 0.9 && full <= 1.0, "a hard disk standing in it reaches near the top; got " + full);
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void trays_soundLikeAServerOnItsRails(final GameTestHelper helper) {
         helper.setBlock(DOCK, ComputingModule.DOCK_STATION.get());
@@ -226,6 +303,33 @@ public final class DockStationGameTests {
     /* A running Personal Computer with the default desktop system. */
     private static PersonalComputerBlockEntity computer(final GameTestHelper helper) {
         return TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(COMPUTER);
+    }
+
+    /* The shared fake player, empty-handed and standing. */
+    private static FakePlayer player(final GameTestHelper helper) {
+        final FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        player.getInventory().clearContent();
+        player.setShiftKeyDown(false);
+        return player;
+    }
+
+    /* A new dock facing that way, with a disk in each tray and a stick in its port. */
+    private static DockStationBlockEntity filled(final GameTestHelper helper, final Direction facing) {
+        helper.setBlock(DOCK, Blocks.AIR);
+        helper.setBlock(DOCK, ComputingModule.DOCK_STATION.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, facing));
+        final DockStationBlockEntity dock = (DockStationBlockEntity) helper.getBlockEntity(DOCK);
+        dock.insertMedia(new ItemStack(ComputingModule.USB_FLASH_DRIVE.get()));
+        for (final StorageTier tier : StorageTier.values()) {
+            dock.insertDisk(disk(tier));
+        }
+        return dock;
+    }
+
+    /* Clicks the dock at {@code where}, in the block's own coordinates. */
+    private static void click(final GameTestHelper helper, final FakePlayer player, final Vec3 where) {
+        final BlockPos at = helper.absolutePos(DOCK);
+        helper.useBlock(DOCK, player, new BlockHitResult(where.add(Vec3.atLowerCornerOf(at)), Direction.UP, at, false));
     }
 
     private static ItemStack disk(final StorageTier tier) {

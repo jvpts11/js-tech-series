@@ -15,6 +15,7 @@ import dev.jstech.core.text.TextKey;
 final class DockStationTexts {
 
     static final TextKey HOST = TextKey.of("jsc.dock_station.host", "HOST");
+    static final TextKey HOST_OFF = TextKey.of("jsc.dock_station.host_off", "%s, switched off");
     static final TextKey NO_HOST = TextKey.of("jsc.dock_station.no_host", "Not docked to a computer");
     static final TextKey BAY_HDD = TextKey.of("jsc.dock_station.bay_hdd", "3.5\" BAY");
     static final TextKey BAY_SSD = TextKey.of("jsc.dock_station.bay_ssd", "2.5\" BAY");

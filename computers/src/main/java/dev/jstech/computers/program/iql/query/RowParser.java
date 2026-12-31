@@ -228,6 +228,8 @@ public final class RowParser {
         boolean notNull = false;
         boolean unique = false;
         IqlValue fallback = null;
+        RowStatement.TableName references = null;
+        String referenced = null;
         while (true) {
             if (in.accept("PRIMARY")) {
                 in.word("KEY");
@@ -240,8 +242,14 @@ public final class RowParser {
                 unique = true;
             } else if (in.accept("DEFAULT")) {
                 fallback = constant();
+            } else if (in.accept("REFERENCES")) {
+                references = tableName();
+                in.sign("(");
+                referenced = in.name();
+                in.sign(")");
             } else {
-                return new RowStatement.ColumnSpec(name, type, primary, notNull, unique, fallback);
+                return new RowStatement.ColumnSpec(name, type, primary, notNull, unique, fallback, references,
+                        referenced);
             }
         }
     }

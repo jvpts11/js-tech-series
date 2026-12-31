@@ -18,6 +18,7 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.SigmaCommands;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.UUID;
@@ -163,7 +164,7 @@ public final class StudioDebugGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     cli.writeFile("/Asks.sgs", ASKS);
-                    CliCommands.shellFor(cli, 80).run("sgsc --debug /Asks.sgs -o /Asks.asm", cli);
+                    TestShell.text(CliCommands.shellFor(cli, 80).run("sgsc --debug /Asks.sgs -o /Asks.asm", cli));
                     helper.assertTrue(cli.readFile("/Asks.asm").ok(), "the listing is built");
                     DebugPayloads.handle(new DebugRequestPayload(IHostAddress.of(host), DebugRequestPayload.START,
                             "/Asks.asm",
@@ -196,7 +197,7 @@ public final class StudioDebugGameTests {
     private static void build(final GameTestHelper helper, final PersonalComputerBlockEntity computer) {
         final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
         cli.writeFile("/Plant.sgs", PLANT);
-        CliCommands.shellFor(cli, 80).run("sgsc --debug /Plant.sgs -o /Plant.asm", cli);
+        TestShell.text(CliCommands.shellFor(cli, 80).run("sgsc --debug /Plant.sgs -o /Plant.asm", cli));
         helper.assertTrue(cli.readFile("/Plant.asm").ok(), "the listing is built");
     }
 }

@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.core.client.motion.MotionClock;
 import java.util.List;
@@ -19,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
  * does on the page it is on. A slide or a swipe lets its lock go; a drag scrolls a page, or turns the home's; a pull
  * from the top brings the alerts, one from the control centre's edge that; a swipe up from the foot of a device with no
  * home button goes home, or, held a moment, shows the apps last open, which two presses of the home button do on the
- * others; and a long press on the home sets its icons shaking.
+ * others; one from the left edge goes back a page inside an app; and a long press on the home sets its icons shaking.
  */
 final class MobileFinger {
 
@@ -46,6 +47,11 @@ final class MobileFinger {
     private static final float SWIPE_SPAN = 0.35F;
     private static final float PULL = 0.2F;
     private static final int EDGE = 16;
+    /* How near the left edge a swipe back starts, how far across it goes, and the first systems that have it. */
+    private static final int SIDE = 10;
+    private static final float ACROSS_SPAN = 0.3F;
+    private static final int SWIPES_BACK_QOS = 2013;
+    private static final int SWIPES_BACK_DROIDIX = 2019;
     /* Where the control centre's end of the top starts, of the screen's width. */
     private static final float RIGHT_END = 0.6F;
     /* How long a finger is still to be a long press, or held at the end of a swipe; and between two presses. */
@@ -213,7 +219,7 @@ final class MobileFinger {
                     && look.drawerFromTheFoot() ? MobileTap.PROGRAMS : MobileTap.HOME;
         } else if (upwards && session.page() == MobilePage.HOME && look.drawerFromTheFoot()) {
             does = MobileTap.PROGRAMS;
-        } else if (closes(session, look, upwards, downwards)) {
+        } else if (closes(session, look, upwards, downwards) || goesBack(session, dx, dy)) {
             does = MobileTap.BACK;
         } else {
             does = null;
@@ -224,6 +230,21 @@ final class MobileFinger {
         if (does != null) {
             session.tap(does, PacketDistributor::sendToServer);
         }
+    }
+
+    /*
+     * Whether the swipe goes back a page inside an app: from the left edge to the right, as qOS has it since 2013 and
+     * Droidix since 2019, which had a key for it until then.
+     */
+    private boolean goesBack(final MobileSession session, final double dx, final double dy) {
+        final MobileSystem system = model.system();
+        final boolean swipes = switch (system.family()) {
+            case QOS -> system.year() >= SWIPES_BACK_QOS;
+            case DROIDIX -> system.year() >= SWIPES_BACK_DROIDIX;
+            case FRAMES_POCKET -> false;
+        };
+        return swipes && (session.page() == MobilePage.APP || session.page() == MobilePage.STORE)
+                && downX < SIDE && dx > model.screenWidth() * ACROSS_SPAN && Math.abs(dx) > Math.abs(dy);
     }
 
     /* Whether the swipe puts a page drawn over the home back out by the edge it came from. */

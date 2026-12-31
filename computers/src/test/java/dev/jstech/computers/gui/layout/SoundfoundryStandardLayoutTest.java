@@ -47,8 +47,8 @@ class SoundfoundryStandardLayoutTest {
 
     @Test
     void serverBox_sitsAtTheSidebarsFootAboveTheBar() {
-        assertEquals(new Rect(8, 314, 134, 34), SoundfoundryStandardLayout.serverBox(410));
-        assertEquals(14, SoundfoundryStandardLayout.playlistsShown(410));
+        assertEquals(new Rect(8, 296, 134, 34), SoundfoundryStandardLayout.serverBox(392));
+        assertEquals(14, SoundfoundryStandardLayout.playlistsShown(392));
     }
 
     @Test

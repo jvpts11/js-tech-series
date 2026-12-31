@@ -149,6 +149,8 @@ alone, read as the world's data loads:
 | `unification.kept_items` | Items never replaced by another |
 | `unification.skipped_recipes` | Recipes left as they are, by id or all of a mod's (`mymod:*`) |
 | `unification.drops` | Whether what drops is unified too (on) |
+| `unification.hide_copies` | Whether the copies are left out of the creative inventory and of the recipe viewers (on) |
+| `unification.convert_copies` | Whether a copy turns into the item that stands for it wherever a player meets it (on) |
 | `unification.step_aside` | Whether the Core leaves it to Almost Unified when that is installed (on) |
 
 What drops is changed by the Core's modifier of loot, `jscore:unified_drops`, which a data pack takes out as it takes
@@ -161,6 +163,38 @@ those it replaces and how many recipes name them, and one of those recipes with 
 copies of the world's recipes, which stay as they are, and turns it on from there for a player who may change the
 server's settings.
 
+### The copies themselves
+
+*Added 2026-12-31.*
+
+With unification on, nobody has to see a copy again. It is on no list of items, and one that turns up all the same
+becomes the item that stands for it, with everything it holds: as it falls to the ground, as a chest with it is
+opened, as it comes into an inventory, and in what villagers buy and sell. The copies are still in the game:
+`/give othermod:tin_ingot` gives one, and a machine of another mod that names it by its class still makes it.
+
+A modpack may go further and take the copies out of the game. In the studio's Recipes tab, under **What unification
+changes**, press **Take the copies out of the game**, twice. That writes `config/jstech-removed-copies.json`, a list
+of ids and of the item each one leads to:
+
+```json
+{
+  "removed": {
+    "othermod:tin_ingot": "jscore:tin_ingot"
+  }
+}
+```
+
+From the next start on, an item on the list is never made, and its id leads to the other one: in every world, chest
+and recipe that names it, and in its own mod's code. Three things to know before you do it:
+
+- Every player needs the same file as the server, so put it in the pack.
+- Only plain items are taken, the ones their mod gave nothing of their own to do, and only for an item of the game's
+  or of the Core's, which are certain to be there.
+- An item taken off the list comes back at the next start. What had already become the other item stays that item.
+
+A mod that registers its items by itself, without the loader's registers, has them in the game before anybody can say
+no. Those stay, hidden and turned into the other as every copy is, and the log names them.
+
 ### What can go wrong
 
 - **A recipe of another mod breaks after unification.** Its kind names an item in a way the game reads as something
@@ -169,6 +203,8 @@ server's settings.
   want to stay with `unification.kept_items`.
 - **Nothing is unified.** `unification.enabled` is off, or Almost Unified is installed and does it, which the log
   says once.
+- **A player cannot join, and the game speaks of a registry that differs.** Their `jstech-removed-copies.json` is not
+  the server's. Give them the same file.
 
 ## Scripts and quests
 

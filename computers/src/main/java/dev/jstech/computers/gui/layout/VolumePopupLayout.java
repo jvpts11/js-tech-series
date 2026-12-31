@@ -51,7 +51,9 @@ public final class VolumePopupLayout {
          */
         GLASS,
         /** A dark flyout: the device row that opens the outputs under it, and a slider lying across: Frames 10. */
-        FLYOUT
+        FLYOUT,
+        /** One of Autopilot's panes: the outputs under their name, the slider with its figure, the link: Frames 12. */
+        PANE
     }
 
     /** A rectangle relative to the control's corner; one of no size stands for something the look does not have. */
@@ -140,6 +142,7 @@ public final class VolumePopupLayout {
             case APPLET -> applet(labels, width);
             case GLASS -> glass(labels, width, expanded);
             case FLYOUT -> flyout(labels, width, expanded);
+            case PANE -> pane(labels, width);
         };
     }
 
@@ -288,6 +291,17 @@ public final class VolumePopupLayout {
         final Rect icon = new Rect(9, sliderY, 9, 9);
         return new Geometry(Look.FLYOUT, w, sliderY + 19, Rect.NONE, icon, new Rect(24, sliderY, w - 60, 8), false,
                 new Rect(w - 30, sliderY, 22, 8), icon, device, Rect.NONE, Rect.NONE, rows, Rect.NONE, List.of());
+    }
+
+    /* Frames 12's: the speakers first of the outputs, then the monitor and both, all of them always listed. */
+    private static Geometry pane(final Labels labels, final ToIntFunction<String> width) {
+        final int w = Math.max(152, Math.max(widestName(labels, width) + 26, width.applyAsInt(labels.footer()) + 18));
+        final List<Rect> rows = List.of(new Rect(6, 35, w - 12, 15), new Rect(6, 19, w - 12, 15),
+                new Rect(6, 51, w - 12, 15));
+        final Rect icon = new Rect(8, 73, 11, 9);
+        return new Geometry(Look.PANE, w, 104, Rect.NONE, icon, new Rect(20, 73, w - 46, 8), false,
+                new Rect(w - 25, 74, 16, 8), icon, Rect.NONE, new Rect(9, 9, w - 18, 8), Rect.NONE, rows,
+                new Rect(8, 89, width.applyAsInt(labels.footer()) + 2, 10), List.of());
     }
 
     private static Geometry applet(final Labels labels, final ToIntFunction<String> width) {

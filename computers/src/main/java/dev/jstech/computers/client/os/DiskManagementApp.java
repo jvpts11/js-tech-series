@@ -116,6 +116,14 @@ public final class DiskManagementApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("disk", () -> this.chosenDisk, told -> this.chosenDisk = told)
+                .whole("part", () -> this.chosenStart, told -> this.chosenStart = told)
+                .text("status", () -> this.status, told -> this.status = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         this.disks.close();
     }

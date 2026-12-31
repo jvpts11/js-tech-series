@@ -63,16 +63,21 @@ public record FilesSummary(int total, long weight, List<String> names, Map<Strin
         if (files.files().isEmpty()) {
             return EMPTY;
         }
+        // The first names and the counts the contents keep: a summary costs the same however many files there are.
         final List<String> names = new ArrayList<>(MOST_NAMES);
-        final Map<String, Integer> kinds = new LinkedHashMap<>();
         for (final StoredFile file : files.files().values()) {
-            if (names.size() < MOST_NAMES) {
-                final int slash = file.path().lastIndexOf('/');
-                names.add(slash < 0 ? file.path() : file.path().substring(slash + 1));
+            if (names.size() >= MOST_NAMES) {
+                break;
             }
-            if (kinds.size() < MOST_KINDS || kinds.containsKey(file.type().extension())) {
-                kinds.merge(file.type().extension(), 1, Integer::sum);
+            final int slash = file.path().lastIndexOf('/');
+            names.add(slash < 0 ? file.path() : file.path().substring(slash + 1));
+        }
+        final Map<String, Integer> kinds = new LinkedHashMap<>();
+        for (final Map.Entry<String, Integer> kind : files.kinds().entrySet()) {
+            if (kinds.size() >= MOST_KINDS) {
+                break;
             }
+            kinds.put(kind.getKey(), kind.getValue());
         }
         return new FilesSummary(files.files().size(), weight, names, kinds);
     }

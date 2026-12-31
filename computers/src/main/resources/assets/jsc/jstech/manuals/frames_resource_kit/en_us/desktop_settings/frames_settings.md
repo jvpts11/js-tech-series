@@ -69,7 +69,7 @@ Table: The categories of the Control Panel
 
 ## The System page
 
-The System page has a box for the name of the computer. It shows "(unnamed)" while the name is empty: type a name and press [[Enter]]. On a network the page also shows the full name the others reach it by, and the button "Rename this PC" changes both.
+The System page has a box for the name of the computer. It shows "(unnamed)" while the name is empty: type a name and press [[Enter]]. On a network the page also shows the full name the others reach it by, and the button "Rename this PC" changes both. On a notebook the page also has the [power mode](jsc:notebooks), which says how the battery is spent.
 
 Below it are the facts of the hardware, under Device specifications: the board, the processor and its speed in megahertz (MHz), the system type, the installed memory in megabytes (MB), the graphics, the power supply and the peripherals. The specifications of the system follow, with its edition.
 

@@ -296,4 +296,81 @@ L32: ldloc   17
     add
     stloc   17
     br      L31
-L33: ret
+L33: ldsfld  Era.Exa
+    ldfld   Era.Name
+    ldsfld  Isa.ARM32
+    ldfld   Isa.Name
+    call    string.Concat(string, string) -> string
+    ldsfld  Isa.ARMv9
+    ldfld   Isa.Name
+    call    string.Concat(string, string) -> string
+    ldsfld  Isa.SPARCv7
+    ldfld   Isa.Name
+    call    string.Concat(string, string) -> string
+    ldsfld  Isa.SPARCv8
+    ldfld   Isa.Name
+    call    string.Concat(string, string) -> string
+    ldsfld  Isa.SPARCv9
+    ldfld   Isa.Name
+    call    string.Concat(string, string) -> string
+    ldsfld  Isa.IA64
+    ldfld   Isa.Name
+    call    string.Concat(string, string) -> string
+    call    Console.PrintLine(string) -> void
+    ldstr   ""
+    ldsfld  Keys.Space
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Escape
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Enter
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Tab
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Backspace
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Insert
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Delete
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Right
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Left
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Down
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Up
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.PageUp
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.PageDown
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.Home
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.End
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F1
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F2
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F3
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F4
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F5
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F6
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F7
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F8
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F9
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F10
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F11
+    call    string.Concat(string, int) -> string
+    ldsfld  Keys.F12
+    call    string.Concat(string, int) -> string
+    call    Console.PrintLine(string) -> void
+    ret

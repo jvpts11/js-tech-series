@@ -42,6 +42,8 @@ You can also drag an item from the ingredient list of JEI or EMI onto a cell of 
 
 The viewer's keys also work on what the computer's windows show. Point at an item in the Network window or in the Craft Planner, and press the key for its recipes or for its uses.
 
+With a plan of Visual Paradox in front instead of the Studio, the same button adds the recipe to the plan as a step ([](jsc:production_plans)).
+
 ## Which viewer does what
 
 JEI and EMI do the same things: they fill the Pattern Studio, take a drag onto its cells, list each class of a chip and each installer apart, and say on an installer's page who sells it and where it is found. REI shows the same recipes, but a recipe does not move from it into the Pattern Studio, so use JEI or EMI when you want a transfer.

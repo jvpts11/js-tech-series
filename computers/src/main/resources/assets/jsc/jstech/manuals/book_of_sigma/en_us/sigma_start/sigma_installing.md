@@ -104,8 +104,8 @@ sgdb is the debugger ([](jsc:sigma_debugging)), and sgpack packs a program for o
 > [!PROBLEM] "this system installs programs from install media, not a package manager" appears.
 > Put the disc of the package in a drive joined to the computer, and type install and its name.
 
-> [!PROBLEM] "unmet requirements (hardware or free disk space)" appears.
-> The computer lacks the era or the free disk space the package needs. Free some disk space, or use a computer of a newer era.
+> [!PROBLEM] "no free disk space: 0 MB of 8 MB" appears.
+> The disk has less room than the package needs, and the message says how much of each. Delete files or remove a program, then install again.
 
 > [!PROBLEM] "this verb needs a package name" appears after pckmgr install.
 > Type the name of the package after install, for example pckmgr install scc.

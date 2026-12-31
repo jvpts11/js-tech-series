@@ -19,6 +19,7 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -48,6 +49,8 @@ public final class CodeArea extends UiComponent {
     private static final int INSET = 3;
     private static final int GUTTER_PAD = 4;
     private static final int MARK_W = 5;
+    /* The side of the sample of a colour a row gives, its edge in it. */
+    private static final int SAMPLE = 7;
     /**
      * The editor's own colours, {@code jsc:editor/code_area}: the blue laid over selected text, a scroll bar's
      * track and thumb (all translucent, so the code under them still reads), the marks of an error and of a
@@ -74,6 +77,11 @@ public final class CodeArea extends UiComponent {
     public interface IColouring {
         /** The runs of every row, in order, as {@link CodeRuns#byLine} builds them. */
         List<List<CodeRuns.Run>> runsOf(List<String> lines);
+
+        /** The colour each row gives something, by the row counted from one, shown as a sample before its words. */
+        default Map<Integer, Integer> samplesOf(final List<String> lines) {
+            return Map.of();
+        }
     }
 
     /**
@@ -116,10 +124,13 @@ public final class CodeArea extends UiComponent {
     private Font lastFont;
     /** How big the text is drawn, 1 being the game's own size. */
     private float scale = 1.0f;
+    /** How far apart the rows stand, in unscaled pixels: as tall as the letters unless a program sets them apart. */
+    private int rowH = LINE_H;
     /** Whether the mouse is sweeping a selection since the last click. */
     private boolean sweeping;
     /** The colouring stands until the text changes; painting is not a reason to read the program again. */
     private List<List<CodeRuns.Run>> cached = List.of();
+    private Map<Integer, Integer> samples = Map.of();
     /** The document revision the cached colouring and widest row were worked out for, or -1 for none. */
     private long colouredRevision = -1;
     private long widestRevision = -1;
@@ -241,6 +252,12 @@ public final class CodeArea extends UiComponent {
         return this;
     }
 
+    /** Sets the rows {@code value} pixels apart, before the scale; never closer than the letters are tall. */
+    public CodeArea setRowHeight(final int value) {
+        this.rowH = Math.max(LINE_H, value);
+        return this;
+    }
+
     public float scale() {
         return this.scale;
     }
@@ -260,7 +277,7 @@ public final class CodeArea extends UiComponent {
      * the scale exactly, never rounded, so a zoom between whole sizes counts the rows it draws.
      */
     public int visibleLines() {
-        return Math.max(1, (int) ((height() / (double) this.scale - 2) / LINE_H));
+        return Math.max(1, (int) ((height() / (double) this.scale - 2) / this.rowH));
     }
 
     /** The width the numbers take, which is what the code is indented past, in unscaled units. */
@@ -326,6 +343,7 @@ public final class CodeArea extends UiComponent {
                 lines.add(this.doc.line(i));
             }
             this.cached = this.colouring.runsOf(lines);
+            this.samples = this.colouring.samplesOf(lines);
             this.colouredRevision = this.doc.revision();
         }
         return this.cached;
@@ -360,16 +378,18 @@ public final class CodeArea extends UiComponent {
         g.pose().translate(x(), y(), 0);
         g.pose().scale(this.scale, this.scale, 1);
         final int innerRight = Math.round((right() - x()) / this.scale);
+        // Rows set apart have their letters in the middle of the room each has.
+        final int air = (this.rowH - LINE_H) / 2;
         int ry = 1;
         for (int i = this.scroll; i < this.doc.lineCount() && i - this.scroll < visible; i++) {
             final String line = this.doc.line(i);
             final int textX = gutter + INSET - this.shift;
             if (i == this.doc.cursorLine() && focused && !selected) {
-                g.fill(gutter, ry, innerRight, ry + LINE_H, ink.currentLine());
+                g.fill(gutter, ry, innerRight, ry + this.rowH, ink.currentLine());
             }
             // The line a debugged program stopped at is banded across, over the caret's own line.
             if (i + 1 == this.stoppedAt) {
-                g.fill(gutter, ry, innerRight, ry + LINE_H, PALETTE.get().stopped());
+                g.fill(gutter, ry, innerRight, ry + this.rowH, PALETTE.get().stopped());
             }
             if (selected && i >= from.line() && i <= to.line()) {
                 final int startCol = i == from.line() ? Math.min(from.col(), line.length()) : 0;
@@ -378,16 +398,22 @@ public final class CodeArea extends UiComponent {
                 // A line wholly inside the selection shows a little past its end, the way editors do.
                 final int ex = i == to.line() ? textX + font.width(line.substring(0, endCol))
                         : textX + font.width(line) + 4;
-                g.fill(sx, ry, Math.max(sx + 1, ex), ry + LINE_H, PALETTE.get().selection());
+                g.fill(sx, ry, Math.max(sx + 1, ex), ry + this.rowH, PALETTE.get().selection());
             }
-            drawLine(g, font, line, i < runs.size() ? runs.get(i) : List.of(), textX, ry + 1);
-            drawSquiggles(g, font, i, line, textX, ry);
+            drawLine(g, font, line, i < runs.size() ? runs.get(i) : List.of(), textX, ry + air + 1);
+            drawSquiggles(g, font, i, line, textX, ry + air);
+            final Integer sample = this.samples.get(i + 1);
+            if (sample != null) {
+                final int before = textX + font.width(line.substring(0, line.length() - line.stripLeading().length()));
+                g.fill(before - SAMPLE - 2, ry + air + 1, before - 2, ry + air + 1 + SAMPLE, ink.gutterText());
+                g.fill(before - SAMPLE - 1, ry + air + 2, before - 3, ry + air + SAMPLE, sample);
+            }
             if (focused && i == this.doc.cursorLine()) {
                 final int col = Math.min(this.doc.cursorCol(), line.length());
                 final int cx = textX + font.width(line.substring(0, col));
-                g.fill(cx, ry, cx + 1, ry + LINE_H, ink.caret());
+                g.fill(cx, ry + air, cx + 1, ry + air + LINE_H, ink.caret());
             }
-            ry += LINE_H;
+            ry += this.rowH;
         }
         g.pose().popPose();
         Draw.popScissor(g);
@@ -398,14 +424,14 @@ public final class CodeArea extends UiComponent {
         g.pose().scale(this.scale, this.scale, 1);
         ry = 1;
         for (int i = this.scroll; i < this.doc.lineCount() && i - this.scroll < visible; i++) {
-            drawMark(g, i, ry);
-            drawDebugMarks(g, i + 1, ry);
+            drawMark(g, i, ry + air);
+            drawDebugMarks(g, i + 1, ry + air);
             if (this.numbered) {
                 final String number = String.valueOf(i + 1);
-                Draw.text(g, font, number, gutter - GUTTER_PAD - font.width(number), ry + 1,
+                Draw.text(g, font, number, gutter - GUTTER_PAD - font.width(number), ry + air + 1,
                         ink.gutterText());
             }
-            ry += LINE_H;
+            ry += this.rowH;
         }
         g.pose().popPose();
         Draw.popScissor(g);
@@ -574,7 +600,7 @@ public final class CodeArea extends UiComponent {
         final String line = this.doc.line(this.doc.cursorLine());
         final int col = Math.min(this.doc.cursorCol(), line.length());
         final int cx = gutterWidth(this.lastFont) + INSET - this.shift + this.lastFont.width(line.substring(0, col));
-        final int cy = 1 + (this.doc.cursorLine() - this.scroll) * LINE_H;
+        final int cy = 1 + (this.doc.cursorLine() - this.scroll) * this.rowH;
         return new int[] {x() + Math.round(cx * this.scale), y() + Math.round(cy * this.scale)};
     }
 
@@ -599,7 +625,7 @@ public final class CodeArea extends UiComponent {
 
     /** The row under a screen y, which may be past the last: in the unscaled units the rows are drawn in. */
     private int lineAt(final double my) {
-        return this.scroll + (int) Math.floor(((my - y()) / this.scale - 1) / LINE_H);
+        return this.scroll + (int) Math.floor(((my - y()) / this.scale - 1) / this.rowH);
     }
 
     /** The column a screen x falls on within {@code text}, snapping to the nearer edge of a character. */

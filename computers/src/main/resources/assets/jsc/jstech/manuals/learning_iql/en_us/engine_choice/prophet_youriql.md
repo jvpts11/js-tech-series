@@ -19,7 +19,7 @@ Table: Prophet YourIQL versions by era
 | Advanced | 9.0 | Prophet | yes |
 | Exa | 11.0 | Prophet | yes |
 
-To start using it, put its disc in a drive linked to the Mainframe, type install youriql at its prompt, and replace the engine you had ([](jsc:engine_services)). It worked when the Services tab says that Prophet YourIQL is Running. It has no studio of its own: you type to it at any prompt, with iql in front ([](jsc:where_to_type_iql)), or send it statements from a Sigma program.
+To start using it, put its disc in a drive linked to the Mainframe, type install youriql at its prompt, and replace the engine you had ([](jsc:engine_services)). It worked when the Services tab says that Prophet YourIQL is Running. You type to it at any prompt, with iql in front ([](jsc:where_to_type_iql)), or send it statements from a Sigma program. From version 5.0 on it also has a program of its own, the YourIQL Workbench, where you query with the mouse and draw your tables ([](jsc:youriql_workbench)).
 
 ## What it keeps
 
@@ -29,7 +29,7 @@ It keeps databases and their tables in every version, and it writes their files 
 
 ## How it answers
 
-Its refusals carry its own numbers, as "ERROR 1146: Invalid object name 'orders'." when you change the rows of a table that does not exist. A QUERY limits its rows with LIMIT, as `QUERY * FROM items LIMIT 10`.
+A statement that was done answers "Query OK" with the rows it changed, as "Query OK, 3 rows affected", and USE answers "Database changed". Its refusals carry its own numbers, as "ERROR 1146: Invalid object name 'orders'." when you change the rows of a table that does not exist. A QUERY limits its rows with LIMIT, as `QUERY * FROM items LIMIT 10`.
 
 YourIQL has no states of its own. To have a level kept for you, you run the Prophet Database instead ([](jsc:prophet_database)).
 

@@ -29,8 +29,6 @@ import dev.jstech.core.client.gui.component.TextArea;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.guide.TextTable;
-import dev.jstech.core.id.IStableName;
-import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -92,7 +90,6 @@ public final class ProphetDeveloperApp implements IDesktopApp {
 
     /** The program's id, whose window the desktop keeps with the machine. */
     public static final String KEY = Programs.PROPHET_DEVELOPER.toString();
-    private static final StableNames<Page> PAGES = StableNames.of(Page.class);
 
     /* What each statement asked is for, as its answer's tab number says. */
     private static final int ASK_CATALOGUES = 1;
@@ -243,20 +240,14 @@ public final class ProphetDeveloperApp implements IDesktopApp {
         refresh();
     }
 
-    /* The page in front, then the worksheet as it was left. */
+    /** The page in front, what is picked on it, and the worksheet as it was left. */
     @Override
-    public String saveState() {
-        return page.serializedName() + "\n" + editor.text();
-    }
-
-    @Override
-    public void restoreState(final String state) {
-        final int end = state == null ? -1 : state.indexOf('\n');
-        if (end >= 0) {
-            final Page left = PAGES.find(state.substring(0, end));
-            page = left == null ? Page.CATALOGUES : left;
-            editor.setText(state.substring(end + 1));
-        }
+    public void shares(final SharedFields fields) {
+        fields.one("page", () -> page, told -> page = told, Page.values())
+                .text("selected", () -> selected, told -> selected = told)
+                .text("vector", () -> vectorShown, told -> vectorShown = told)
+                .number("scroll", () -> scroll, told -> scroll = Math.max(0, told))
+                .panel("parts", root);
     }
 
     @Override
@@ -954,28 +945,20 @@ public final class ProphetDeveloperApp implements IDesktopApp {
     }
 
     /** A page of the studio, with its title. */
-    public enum Page implements IStableName {
-        CATALOGUES("catalogues", ProphetDeveloperTexts.PAGE_CATALOGUES),
-        WORKSHEET("worksheet", ProphetDeveloperTexts.PAGE_WORKSHEET),
-        GUARD("guard", ProphetDeveloperTexts.DATA_GUARD),
-        VIEWS("views", ProphetDeveloperTexts.PAGE_VIEWS),
-        STATES("states", ProphetDeveloperTexts.PAGE_STATES),
-        PLIQL("pliql", ProphetDeveloperTexts.PAGE_PLIQL),
-        REPORTS("reports", ProphetDeveloperTexts.PAGE_REPORTS),
-        VECTOR("vector", ProphetDeveloperTexts.PAGE_VECTOR);
+    public enum Page {
+        CATALOGUES(ProphetDeveloperTexts.PAGE_CATALOGUES),
+        WORKSHEET(ProphetDeveloperTexts.PAGE_WORKSHEET),
+        GUARD(ProphetDeveloperTexts.DATA_GUARD),
+        VIEWS(ProphetDeveloperTexts.PAGE_VIEWS),
+        STATES(ProphetDeveloperTexts.PAGE_STATES),
+        PLIQL(ProphetDeveloperTexts.PAGE_PLIQL),
+        REPORTS(ProphetDeveloperTexts.PAGE_REPORTS),
+        VECTOR(ProphetDeveloperTexts.PAGE_VECTOR);
 
-        private final String name;
         private final TextKey title;
 
-        Page(final String name, final TextKey title) {
-            this.name = name;
+        Page(final TextKey title) {
             this.title = title;
-        }
-
-        /** The page's name in the state the machine keeps of the window. */
-        @Override
-        public String serializedName() {
-            return name;
         }
 
         /** The page's title, as its tab writes it. */

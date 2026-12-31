@@ -8,6 +8,7 @@
 package dev.jstech.computers.os.fs;
 
 import dev.jstech.computers.registry.ComputingComponents;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
@@ -76,7 +77,9 @@ public final class DiskFiles {
             moveFromTheItem(disk);
         }
         final UUID id = disk.get(ComputingComponents.FILES_ID.get());
-        return id == null ? FilesystemContents.EMPTY : store.files(id);
+        final FilesystemContents own = id == null ? FilesystemContents.EMPTY : store.files(id);
+        // A copy being worked on has its partitions' files as they are; only what is written stays a draft.
+        return MountedFolders.joined(disk, own, store::files);
     }
 
     /**
@@ -99,6 +102,7 @@ public final class DiskFiles {
             }
             return;
         }
+        final FilesystemContents own = MountedFolders.parted(disk, files);
         disk.remove(ComputingComponents.FILESYSTEM.get());
         UUID id = disk.get(ComputingComponents.FILES_ID.get());
         if (none) {
@@ -112,13 +116,14 @@ public final class DiskFiles {
             id = UUID.randomUUID();
             disk.set(ComputingComponents.FILES_ID.get(), id);
         }
-        store.put(id, files);
+        store.put(id, own);
         disk.set(ComputingComponents.FILES_SUMMARY.get(),
-                FilesSummary.of(files, files.usedWeight(DiskFilesystem.eraOf(disk))));
+                FilesSummary.of(own, own.usedWeight(DiskFilesystem.eraOf(disk))));
     }
 
-    /** Empties {@code disk} of its files, as formatting it does. */
+    /** Empties {@code disk} of its files, as formatting it does; what a partition of its folders keeps stays there. */
     public static void clear(final ItemStack disk) {
+        MountedFolders.set(disk, Map.of());
         set(disk, FilesystemContents.EMPTY);
     }
 
@@ -129,7 +134,13 @@ public final class DiskFiles {
 
     /** What the files on {@code disk} weigh on it: worked out on the server's thread, as summed up off it. */
     public static long weight(final ItemStack disk) {
-        return store() != null ? of(disk).usedWeight(DiskFilesystem.eraOf(disk)) : summary(disk).weight();
+        final DiskFileStore store = store();
+        if (store == null) {
+            return summary(disk).weight();
+        }
+        // What lies in a folder on a partition of its own weighs there, and not on the system's.
+        final UUID id = MountedFolders.of(disk).isEmpty() ? null : disk.get(ComputingComponents.FILES_ID.get());
+        return (id == null ? of(disk) : store.files(id)).usedWeight(DiskFilesystem.eraOf(disk));
     }
 
     /** What {@code disk}'s tooltip shows of its files, on either side. */

@@ -43,6 +43,14 @@ id: jsc:command/freebsd/usbconfig
 
 The devices command is a shorter list, and every system has it. It names the peripherals linked to your computer and nothing else ([](jsc:system_commands)).
 
+## What an Envya card is doing
+
+A computer with an Envya graphics card has envya-smi too, on Linux, FreeBSD and Solarix, since it comes with the card's driver. It shows how hot each card is, what it draws, how much of its memory is taken, how hard it works, and what is on it: the monitors, the windows and the models of an AI ([](jsc:models_on_the_cards)). envya-smi -l 1 shows it again each second, until you press [[Ctrl+C]].
+
+```command
+id: jsc:command/linux/envya-smi
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The shell says lspci is not found.

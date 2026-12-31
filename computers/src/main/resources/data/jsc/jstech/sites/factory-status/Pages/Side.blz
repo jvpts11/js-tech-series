@@ -1,0 +1,15 @@
+@using FactoryStatus
+<link rel="stylesheet" href="/Site.css">
+<div class="side">
+<div class="name"><img src="item:minecraft:redstone_torch" style="width: 28px; height: 28px" alt="*">Factory</div>
+<a href="/" class='@Here("Overview")'>Overview</a>
+<a href="/machines" class='@Here("Machines")'>Machines</a>
+<a href="/operations" class='@Here("Operations")'>Operations</a>
+<a href="/stock" class='@Here("Stock")'>Stock</a>
+<a href="/alerts" class='@Here("Alerts")'>Alerts @Count()</a>
+</div>
+@code {
+    public string Open = "";
+    string Here(string page) { return page == Open ? "here" : ""; }
+    string Count() { return Status.Alerts().Count == 0 ? "" : "(" + Status.Alerts().Count + ")"; }
+}

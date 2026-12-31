@@ -18,8 +18,11 @@ import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.cli.ICliWifi;
+import dev.jstech.computers.program.cli.SecureRun;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wan.FederatedNetwork;
+import dev.jstech.computers.wan.FederatedNetworks;
 import dev.jstech.computers.wireless.WifiJoin;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport;
@@ -148,28 +151,34 @@ abstract class ServerCliNetwork extends ServerCliFiles {
 
     @Override
     public OpResult sshConnect(final String hostname) {
-        return remotes().connect(hostname);
+        return AtTerminal.of(session, () -> remotes().connect(hostname));
+    }
+
+    @Override
+    public SecureRun sshRun(final String hostname, final String line, final int width) {
+        return AtTerminal.of(session, () -> remotes().run(hostname, line, width));
     }
 
     @Override
     public OpResult zoneLogin(final String zone) {
-        return remotes().zoneLogin(zone);
+        return AtTerminal.of(session, () -> remotes().zoneLogin(zone));
     }
 
     @Override
     public OpResult sshDisconnect() {
-        return remotes().disconnect();
+        return AtTerminal.of(session, () -> remotes().disconnect());
     }
 
     @Override
     public String sshSession() {
-        return remotes().session();
+        // Asked of this shell's own terminal, whichever is being spoken for: a session's prompt names its near end.
+        return AtTerminal.of(session, () -> remotes().session());
     }
 
     @Override
     public boolean takeLostSession() {
         final ComputerConsoleState console = host.console();
-        return console != null && console.takeLostSession();
+        return console != null && AtTerminal.of(session, console::takeLostSession);
     }
 
     @Override
@@ -180,6 +189,11 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     @Override
     public NetSummary network() {
         return networkReads().summary();
+    }
+
+    @Override
+    public List<FederatedNetwork> federatedNetworks() {
+        return host.networkUuid() == null ? List.of() : FederatedNetworks.of(level, host.networkUuid());
     }
 
     @Override

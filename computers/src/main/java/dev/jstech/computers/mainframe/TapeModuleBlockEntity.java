@@ -196,7 +196,9 @@ public class TapeModuleBlockEntity extends AbstractMainframeModuleBlockEntity im
             return ItemInteractionResult.SUCCESS;
         }
         if (held.isEmpty()) {
-            return player.isShiftKeyDown() ? takeLast(server, player) : ItemInteractionResult.SUCCESS;
+            // Without sneaking, its window opens.
+            return player.isShiftKeyDown() ? takeLast(server, player)
+                    : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!(held.getItem() instanceof TapeItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

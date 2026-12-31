@@ -9,6 +9,7 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.program.TerminalTools;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.tty.ITtyProcess;
@@ -21,11 +22,11 @@ import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One terminal a {@link TerminalFeed} keeps moving, which is everything the feed needs to know about the
- * machine behind it.
+ * The terminals of one computer a {@link TerminalFeed} keeps moving, which is everything the feed needs to know about
+ * the machine behind them.
  *
- * <p>A computer has one terminal. A rack has one for every server mounted in it, and only the one its switch
- * is turned to has anybody looking at it, but the tool in front of any of them has to keep running.
+ * <p>A rack is one for every server mounted in it, and only the one its switch is turned to has anybody looking at
+ * it, but the tools in front of any of them have to keep running.
  */
 interface IFedTerminal {
 
@@ -41,17 +42,20 @@ interface IFedTerminal {
     List<ServerPlayer> watching(ServerLevel level);
 
     /**
-     * The prompt its shell would show in shell window {@code session} (0 for the machine's own prompt), a run at a
-     * time, for giving it back when a tool started there ends: in the folder that window stands in.
+     * The number {@code viewer}'s game knows the terminal being spoken for by: its own, but for a guest's console,
+     * which is one terminal and has another number in each window it is open in.
+     */
+    default int windowOf(final ServerPlayer viewer) {
+        return AtTerminal.now();
+    }
+
+    /**
+     * The prompt the shell of terminal {@code session} would show (0 for the machine's own prompt), a run at a time,
+     * for giving it back when a tool started there ends: in the folder that terminal stands in.
      */
     CliLine prompt(int session);
 
-    /** The prompt of the machine's own shell, which a program gives back when it ends. */
-    default CliLine prompt() {
-        return prompt(0);
-    }
-
-    /** Makes again the tool that line started in shell window {@code session}, for one running when it was saved. */
+    /** Makes again the tool that line started at terminal {@code session}, for one running when it was saved. */
     @Nullable
     ITtyProcess remake(ServerLevel level, String line, int session);
 

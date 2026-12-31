@@ -15,9 +15,11 @@ import dev.jstech.computers.internet.HttpReasons;
 import dev.jstech.computers.internet.HttpRefusal;
 import dev.jstech.computers.internet.HttpUrl;
 import dev.jstech.computers.operation.payload.network.BrowsePayload;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -31,6 +33,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -53,6 +56,8 @@ public final class PostieApp implements IDesktopApp {
     private final StringBuilder body = new StringBuilder();
     private final StringBuilder token = new StringBuilder();
     private final List<Saved> collection = new ArrayList<>();
+    /* The field whose whole text Ctrl+A selected, for what is typed or pasted next to take its place. */
+    private final LineSelection selection = new LineSelection();
     private OsSkin skin = OsSkin.fallback();
     private int method;
     private int tab = HEADERS;
@@ -105,6 +110,11 @@ public final class PostieApp implements IDesktopApp {
     private static final int MOST_TEXT = 512;
     private static final int MS_A_TICK = 50;
     private static final int TAB_PAD = 10;
+    /* Where a kept request's path starts in the collection, past its method, and the room left at the panel's edge. */
+    private static final int PATH_X = 36;
+    private static final int PATH_MARGIN = 8;
+    /* The room either side of what the answer's box says before any answer came. */
+    private static final int HINT_PAD = 4;
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "program/postie",
             new Colours(0xFF2E9E44, 0xFFC27C0E, 0xFFD13438, 0xFF0078D4, 0xFF9A9A9A, 0xFFFAFAFA, 0xFFE5E5E5));
 
@@ -191,6 +201,7 @@ public final class PostieApp implements IDesktopApp {
         final int px = (int) Math.floor(mx) - lastX;
         final int py = (int) Math.floor(my) - lastY;
         focus = NO_FOCUS;
+        selection.clear();
         if (px < PostieLayout.rightX()) {
             // Rounded down, so a click on the caption over the rows is above the first of them and not on it.
             final int row = Math.floorDiv(py - PostieLayout.PAD - PostieLayout.ROW_H - 2, PostieLayout.ROW_H);
@@ -243,10 +254,10 @@ public final class PostieApp implements IDesktopApp {
     @Override
     public boolean charTyped(final char c) {
         final StringBuilder into = focused();
-        if (into == null || c < ' ' || into.length() >= MOST_TEXT) {
+        if (into == null || c < ' ') {
             return into != null;
         }
-        into.append(c);
+        put(into, selection.typed(into, into.toString(), c, MOST_TEXT));
         return true;
     }
 
@@ -255,6 +266,12 @@ public final class PostieApp implements IDesktopApp {
         final StringBuilder into = focused();
         if (into == null) {
             return false;
+        }
+        // Select all, copy, cut and paste, as every field takes them; the body keeps the lines of what is pasted.
+        final String edited = selection.key(into, into.toString(), key, modifiers, MOST_TEXT, focus == BODY_FOCUS);
+        if (edited != null) {
+            put(into, edited);
+            return true;
         }
         if (key == GLFW.GLFW_KEY_BACKSPACE) {
             if (!into.isEmpty()) {
@@ -276,6 +293,52 @@ public final class PostieApp implements IDesktopApp {
             return true;
         }
         return false;
+    }
+
+    /** The request as it is written, sent or not, and the ones kept beside it; an answer is the server's to give. */
+    @Override
+    public String saveState() {
+        final KeptFields out = new KeptFields().put("url", url.toString()).put("method", method).put("tab", tab)
+                .put("token", token.toString());
+        for (int i = 0; i < PostieLayout.PANE_ROWS; i++) {
+            if (!keys[i].isEmpty() || !values[i].isEmpty()) {
+                out.put("key." + i, keys[i].toString()).put("value." + i, values[i].toString());
+            }
+        }
+        for (int i = 0; i < collection.size(); i++) {
+            out.put("kept." + i, collection.get(i).method() + " " + collection.get(i).url());
+        }
+        return out.put("body", body.toString()).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields told = KeptFields.read(state);
+        if (!told.has("url")) {
+            return;
+        }
+        put(url, told.get("url"));
+        put(token, told.get("token"));
+        put(body, told.get("body"));
+        this.method = Math.max(0, Math.min(METHODS.length - 1, told.number("method", 0)));
+        this.tab = Math.max(0, told.number("tab", tab));
+        for (int i = 0; i < PostieLayout.PANE_ROWS; i++) {
+            put(keys[i], told.get("key." + i));
+            put(values[i], told.get("value." + i));
+        }
+        collection.clear();
+        for (int i = 0; told.has("kept." + i); i++) {
+            final String[] one = told.get("kept." + i).split(" ", 2);
+            if (one.length == 2 && one[0].length() == 1 && Character.digit(one[0].charAt(0), 10) < METHODS.length) {
+                collection.add(new Saved(Math.max(0, Character.digit(one[0].charAt(0), 10)), one[1]));
+            }
+        }
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        restoreState(state);
+        return true;
     }
 
     /** What the server answered the request this window sent. */
@@ -359,8 +422,9 @@ public final class PostieApp implements IDesktopApp {
             Draw.text(g, font, verb.length() > 4 ? verb.substring(0, 3) : verb, lx + 4, ry + 2,
                     methodColour(saved.method(), c));
             final String path = HttpUrl.parse(saved.url()).map(HttpUrl::target).orElse(saved.url());
-            Draw.text(g, font, font.plainSubstrByWidth(path, PostieLayout.LIST_W - 40), lx + 36, ry + 2,
-                    skin.text());
+            // Cut short of the panel's edge, and shown to be cut.
+            Draw.text(g, font, Texts.clip(font, path, PostieLayout.LIST_W - PATH_X - PATH_MARGIN), lx + PATH_X,
+                    ry + 2, skin.text());
         }
     }
 
@@ -394,8 +458,10 @@ public final class PostieApp implements IDesktopApp {
                                 PostieLayout.PANE_ROWS * PostieLayout.PANE_ROW - 2, focus == BODY_FOCUS);
                     }
                     if (row < lines.length) {
-                        Draw.text(g, font, font.plainSubstrByWidth(lines[row], width - PostieLayout.rightX() - 12),
-                                rx + 3, ry + 2, skin.text());
+                        final String shown = font.plainSubstrByWidth(lines[row],
+                                width - PostieLayout.rightX() - 12);
+                        selection.wash(g, font, body, shown, rx + 3, ry + 2, skin.text());
+                        Draw.text(g, font, shown, rx + 3, ry + 2, skin.text());
                     }
                 }
                 case AUTH_TAB -> {
@@ -419,7 +485,9 @@ public final class PostieApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(RESPONSE), rx, sy, skin.text());
         final BrowsePayload got = answer;
         if (got == null) {
-            Draw.text(g, font, GameText.resolve(sending ? SENDING : NOTHING_YET), afterLabel, sy, skin.dim());
+            if (sending) {
+                Draw.text(g, font, GameText.resolve(SENDING), afterLabel, sy, skin.dim());
+            }
         } else if (!HttpRefusal.NONE.serializedName().equals(got.refusal())) {
             Draw.text(g, font, GameText.resolve(NO_ANSWER.with(got.error().isEmpty() ? got.refusal() : got.error())),
                     afterLabel, sy, c.bad());
@@ -438,6 +506,18 @@ public final class PostieApp implements IDesktopApp {
         g.fill(rx, top, x + width - PostieLayout.PAD, bottom, c.code());
         Draw.outline(g, rx, top, width - PostieLayout.rightX() - PostieLayout.PAD, bottom - top, c.rule());
         if (got == null) {
+            if (!sending) {
+                /*
+                 * What to do first is said where the answer will be, on as many lines as it takes: beside the heading
+                 * there is no room for the whole of it.
+                 */
+                int hintY = top + 3;
+                for (final FormattedCharSequence line : font.split(GameText.component(NOTHING_YET),
+                        width - PostieLayout.rightX() - PostieLayout.PAD - 2 * HINT_PAD)) {
+                    Draw.text(g, font, line, rx + HINT_PAD, hintY, skin.dim());
+                    hintY += PostieLayout.LINE_H;
+                }
+            }
             return;
         }
         final List<String> lines = switch (answerTab) {
@@ -465,6 +545,11 @@ public final class PostieApp implements IDesktopApp {
         String shown = empty ? placeholder : text;
         while (!shown.isEmpty() && font.width(shown) > w - 6) {
             shown = shown.substring(1);
+        }
+        final StringBuilder typing = focused();
+        if (focused && typing != null && !empty) {
+            // Only the field with the typing can be selected, and that is the one drawn as focused.
+            selection.wash(g, font, typing, shown, x + 3, y + 2, skin.text());
         }
         Draw.text(g, font, shown, x + 3, y + 2, empty ? skin.dim() : skin.text());
         if (focused) {
@@ -512,6 +597,11 @@ public final class PostieApp implements IDesktopApp {
             tx += tw + 2;
         }
         return current;
+    }
+
+    private static void put(final StringBuilder into, final String text) {
+        into.setLength(0);
+        into.append(text);
     }
 
     @Nullable

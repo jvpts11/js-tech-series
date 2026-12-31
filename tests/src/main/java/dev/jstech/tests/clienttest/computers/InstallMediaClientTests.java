@@ -194,16 +194,16 @@ public final class InstallMediaClientTests {
                 // Opened the way a double-click opens it.
                 .then(SETTLE, () -> DesktopScreen.requestOpenFile(mediaDir(ctx) + "/" + disc.readme()))
                 .thenWaitUntil(() -> {
-                            final EditorApp editor = app(ctx, "Editor", EditorApp.class);
+                            final EditorApp editor = app(ctx, "jsc:editor", EditorApp.class);
                             return editor != null && editor.openFile().endsWith(disc.readme());
                         }, SCREEN_WAIT, "the Editor to open the readme")
-                .thenWaitUntil(() -> app(ctx, "Editor", EditorApp.class).text().contains(disc.marker()),
+                .thenWaitUntil(() -> app(ctx, "jsc:editor", EditorApp.class).text().contains(disc.marker()),
                         SCREEN_WAIT, "the readme's text to reach the Editor")
                 .thenScreenshot(2, "readme-open")
                 // The licence too, since it is the other file a player opens to see what they are getting.
                 .then(SETTLE, () -> DesktopScreen.requestOpenFile(mediaDir(ctx) + "/" + disc.licence()))
                 .thenWaitUntil(() -> {
-                            final EditorApp editor = app(ctx, "Editor", EditorApp.class);
+                            final EditorApp editor = app(ctx, "jsc:editor", EditorApp.class);
                             return editor != null && editor.openFile().endsWith(disc.licence())
                                     && editor.text().contains("licensed");
                         }, SCREEN_WAIT, "the licence's text to reach the Editor")

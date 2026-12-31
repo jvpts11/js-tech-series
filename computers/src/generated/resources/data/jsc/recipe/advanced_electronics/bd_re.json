@@ -7,11 +7,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:silver_foil"
+      "tag": "c:foils/silver"
     },
     {
       "count": 1,
-      "item": "jscore:germanium_dust"
+      "tag": "c:dusts/germanium"
     }
   ],
   "outputs": [

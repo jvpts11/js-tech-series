@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:tantalum_dust"
+      "tag": "c:dusts/tantalum"
     }
   ],
   "outputs": [

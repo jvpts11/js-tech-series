@@ -23,6 +23,6 @@ O J's Computers é um mod de computadores: você monta eles peça por peça, ins
 Você não precisa fazer o caminho inteiro para ter um computador: algumas coisas dá para achar pelo mundo ou comprar de aldeões ([](jsc:psg_shortcuts)). E vale a pena achar um logo no começo, nem que seja só para ver onde esse trabalho todo vai dar.
 
 > [!DEFINE] Era
-> A geração do hardware de um computador. Você começa na Vintage, a dos computadores de mais ou menos 1990, e a bancada e as máquinas de cada era fazem as da era seguinte. Este guia é sobre a Vintage.
+> A geração do hardware de um computador. Você começa na Vintage, a dos computadores de mais ou menos 1990, e a bancada e as máquinas de cada era fazem as da era seguinte. Este guia faz a Vintage inteira com você, e depois sobe de era em era ([](jsc:psg_climb)).
 
 > [!SEE] jsc:psg_power, jsc:psg_ores, jsc:psg_shortcuts

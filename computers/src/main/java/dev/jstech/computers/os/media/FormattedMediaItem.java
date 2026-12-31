@@ -79,6 +79,8 @@ public class FormattedMediaItem extends MediaItem {
             "Bootable · any computer of the %s era on");
     private static final TextKey RESCUE_HINT = TextKey.of("jsc.media.formatted_media_item.rescue_hint",
             "Plug in and boot from it (the boot menu): it installs nothing.");
+    private static final TextKey BY_HAND = TextKey.of("jsc.media.formatted_media_item.by_hand",
+            "Minimal: starts at a prompt, installed by hand");
     private static final TextKey DISK_OF = TextKey.of("jsc.media.formatted_media_item.disk_of", "%s · disk %s of %s");
     private static final TextKey SERVICE_DISC = TextKey.of("jsc.media.formatted_media_item.service_disc",
             "Service disc");
@@ -237,6 +239,10 @@ public class FormattedMediaItem extends MediaItem {
         final ResourceLocation payload = MediaItem.payload(stack);
         final OsDef os = payload == null ? null : OsRegistry.getOs(payload);
         if (os == null) {
+            return;
+        }
+        if (LiveMedium.byHand(stack)) {
+            tooltip.add(GameText.component(BY_HAND).withStyle(ChatFormatting.YELLOW));
             return;
         }
         final List<Text> disks = os.installerStyle().disks();

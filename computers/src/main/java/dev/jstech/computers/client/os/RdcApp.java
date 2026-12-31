@@ -18,6 +18,7 @@ import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -28,7 +29,9 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -70,12 +73,21 @@ public final class RdcApp implements IDesktopApp {
     private String refusal = "";
     private String refusedTarget = "";
     private boolean dialogUp;
+    /* The computers the list shows for what is typed, kept until the typing or the computers offered change. */
+    private List<RemotePayload.Target> listed = List.of();
+    private List<RemotePayload.Target> listedOf = List.of();
+    private String listedFor = "";
     private int left;
     private int top;
     /* How wide the window is drawn this frame, which a small screen makes narrower than its layout. */
     private int wide = RdcLayout.WIDTH;
+    private int tall = RdcLayout.HEIGHT;
+    /* The first computer of the list shown, for one longer than its rows. */
+    private int first;
     private int dialogLeft;
     private int dialogTop;
+    private final DrawnDialog dialog = new DrawnDialog(this::title, () -> dialogUp, this::drawRefusal,
+            () -> dialogUp = false);
 
     static final TextKey TITLE = TextKey.of("jsc.rdc.title", "Remote Desktop Connection");
     static final TextKey BAND = TextKey.of("jsc.rdc.band", "Remote Desktop");
@@ -122,12 +134,20 @@ public final class RdcApp implements IDesktopApp {
     private static final ResourceLocation PROGRAM = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
             "remote_desktop_connection");
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/rdc",
-            new Colours(0xFF1F4F8F, 0xFF9CC6F0, 0xFFFFFFFF, 0xFFCFE2F7, 0xFFFFFFFF, 0xFFCCE8FF, 0xFF7A7A7A,
-                    0xFFC42B1C, 0xFF2E9E44, 0xFFC27C0E, 0x80000000));
+            new Colours(0xFF1F4F8F, 0xFF9CC6F0, 0xFFFFFFFF, 0xFFCFE2F7, 0xFFC42B1C, 0xFF2E9E44, 0xFFC27C0E));
 
     public RdcApp(final IHostAddress host) {
         this.host = host;
-        root.add(computer);
+        /*
+         * The window opens with the keyboard in the Computer field, as the dialog it is does, and Enter there connects
+         * as its Connect button does: before, what was typed as it opened went nowhere.
+         */
+        root.add(computer.setOnEnter(typed -> {
+            connectNow();
+            // Enter gave the keyboard up; it comes back, so a name refused is typed again at once.
+            root.focus(computer);
+        }));
+        root.focus(computer);
         this.options = root.add(new Button(() -> GameText.resolve(showingOptions ? HIDE_OPTIONS : SHOW_OPTIONS),
                 () -> showingOptions = !showingOptions));
         this.connect = root.add(new Button(() -> GameText.resolve(CONNECT), this::connectNow).setPrimary(true));
@@ -146,7 +166,7 @@ public final class RdcApp implements IDesktopApp {
         // This computer's printer used there, and its sound played here, are not had yet: shown as the dialog has them.
         printersBox.setEnabled(false);
         soundBox.setEnabled(false);
-        PacketDistributor.sendToServer(new RemotePayload.TargetsAsk(host));
+        RemoteBar.askTargets(host);
     }
 
     /** Whether the session it starts shows the far desktop in a window of this one, for the client tests. */
@@ -157,6 +177,12 @@ public final class RdcApp implements IDesktopApp {
     /** Whether the session it starts shares this computer's disk with the far one, for the client tests. */
     public void shareDrives(final boolean value) {
         this.drives = value;
+    }
+
+    /** Opens on the computer {@code target}, its name in the field for Connect to take. */
+    RdcApp reaching(final String target) {
+        this.computer.set(target);
+        return this;
     }
 
     /** Types {@code target} into the computer's field and connects, for the client tests. */
@@ -207,11 +233,23 @@ public final class RdcApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.on("options", () -> this.showingOptions, told -> this.showingOptions = told)
+                .one("tab", () -> this.tab, told -> this.tab = told, Tab.values())
+                .on("windowed", () -> this.windowed, told -> this.windowed = told)
+                .on("clipboard", () -> this.clipboard, told -> this.clipboard = told)
+                .on("drives", () -> this.drives, told -> this.drives = told)
+                .number("first", () -> this.first, told -> this.first = Math.max(0, told))
+                .panel("page", this.root);
+    }
+
+    @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         this.left = x;
         this.top = y;
         this.wide = width;
+        this.tall = height;
         final Text refused = RemoteBar.takeRefusal(host);
         if (refused != null) {
             refusal = GameText.resolve(refused);
@@ -267,24 +305,26 @@ public final class RdcApp implements IDesktopApp {
     @Override
     public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                             final int height, final int mouseX, final int mouseY) {
-        if (!dialogUp) {
-            return;
+        if (dialogUp) {
+            dialog.show(g, new UiContext(skin, font, mouseX, mouseY, 0F), RdcLayout.DIALOG_W, RdcLayout.DIALOG_H, x, y,
+                    width, height);
         }
+    }
+
+    /* Why the computer asked for was not reached, with its one button. */
+    private void drawRefusal(final GuiGraphics g, final UiContext ctx, final int dx, final int dy, final int width,
+                             final int height) {
+        final Font font = ctx.font();
         final Colours c = PALETTE.get();
-        g.fill(x, y, x + width, y + height, c.dim());
-        final int dx = x + (width - RdcLayout.DIALOG_W) / 2;
-        final int dy = y + (height - RdcLayout.DIALOG_H) / 2;
         dialogLeft = dx;
         dialogTop = dy;
-        skin.panel(g, dx, dy, RdcLayout.DIALOG_W, RdcLayout.DIALOG_H);
-        Draw.outline(g, dx, dy, RdcLayout.DIALOG_W, RdcLayout.DIALOG_H, c.frame());
         final int mx = dx + RdcLayout.MARK_X;
         final int my = dy + RdcLayout.MARK_Y;
         g.fill(mx, my, mx + RdcLayout.MARK, my + RdcLayout.MARK, c.refused());
         Draw.text(g, font, "!", mx + (RdcLayout.MARK - font.width("!")) / 2, my + 3, c.bandInk());
         final int room = RdcLayout.DIALOG_W - RdcLayout.DIALOG_TEXT_X - RdcLayout.PAD;
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(CANT_REACH.with(refusedTarget)), room),
-                dx + RdcLayout.DIALOG_TEXT_X, dy + RdcLayout.HEAD_Y, skin.text());
+        TextWrap.whole(g, font, GameText.resolve(CANT_REACH.with(refusedTarget)), dx + RdcLayout.DIALOG_TEXT_X,
+                dy + RdcLayout.HEAD_Y, room, skin.text());
         final List<FormattedCharSequence> body = font.split(Component.literal(refusal), room);
         for (int line = 0; line < body.size() && line < RdcLayout.BODY_LINES; line++) {
             Draw.text(g, font, body.get(line), dx + RdcLayout.DIALOG_TEXT_X,
@@ -292,10 +332,8 @@ public final class RdcApp implements IDesktopApp {
         }
         final int ox = dx + RdcLayout.OK_X;
         final int oy = dy + RdcLayout.OK_Y;
-        g.fill(ox, oy, ox + RdcLayout.BUTTON_W, oy + RdcLayout.BUTTON_H, c.selected());
-        Draw.outline(g, ox, oy, RdcLayout.BUTTON_W, RdcLayout.BUTTON_H, c.band());
-        final String ok = GameText.resolve(OK);
-        Draw.text(g, font, ok, ox + (RdcLayout.BUTTON_W - font.width(ok)) / 2, oy + 3, skin.text());
+        skin.button(g, font, ox, oy, RdcLayout.BUTTON_W, RdcLayout.BUTTON_H, GameText.resolve(OK),
+                ctx.over(ox, oy, RdcLayout.BUTTON_W, RdcLayout.BUTTON_H), false, true);
     }
 
     @Override
@@ -326,12 +364,54 @@ public final class RdcApp implements IDesktopApp {
         if (showingOptions && tab != Tab.GENERAL) {
             return;
         }
-        final List<RemotePayload.Target> targets = RemoteBar.targetsOf(host);
+        final List<RemotePayload.Target> targets = listed();
         final int row = (int) ((mouseY - top - RdcLayout.LIST_Y - 1) / RdcLayout.ROW);
         if (mouseX >= left + RdcLayout.FIELD_X && mouseY >= top + RdcLayout.LIST_Y && row >= 0
-                && row < Math.min(RdcLayout.ROWS, targets.size())) {
-            computer.set(targets.get(row).name());
+                && row < RdcLayout.rows(tall) && first + row < targets.size()) {
+            // By its full name, which is one computer's alone: two may have been given the same name by their owners.
+            computer.set(targets.get(first + row).fullName());
+            // The keyboard goes back to the field, so Enter connects to the computer picked.
+            root.focus(computer);
         }
+    }
+
+    /** The wheel goes through the computers past the list's last row. */
+    @Override
+    public boolean mouseScrolled(final double delta) {
+        if (dialogUp || showingOptions && tab != Tab.GENERAL || listed().size() <= RdcLayout.rows(tall)) {
+            return false;
+        }
+        first = Math.max(0, Math.min(first - (int) Math.signum(delta), listed().size() - RdcLayout.rows(tall)));
+        return true;
+    }
+
+    /*
+     * The computers the list shows: all that are offered, or, while a part of a name or an address is typed, those it
+     * is found in. A name typed or picked whole leaves the list as it was, with that computer lit in it.
+     */
+    private List<RemotePayload.Target> listed() {
+        final List<RemotePayload.Target> all = RemoteBar.targetsOf(host);
+        final String typed = computer.edit().strip().toLowerCase(Locale.ROOT);
+        if (all == listedOf && typed.equals(listedFor)) {
+            return listed;
+        }
+        listedOf = all;
+        listedFor = typed;
+        listed = all;
+        if (typed.isEmpty() || all.stream().anyMatch(target -> target.name().equalsIgnoreCase(typed)
+                || target.fullName().equalsIgnoreCase(typed))) {
+            return listed;
+        }
+        final List<RemotePayload.Target> found = new ArrayList<>();
+        for (final RemotePayload.Target target : all) {
+            if (target.name().toLowerCase(Locale.ROOT).contains(typed)
+                    || target.fullName().toLowerCase(Locale.ROOT).contains(typed)
+                    || target.address().contains(typed)) {
+                found.add(target);
+            }
+        }
+        listed = found;
+        return listed;
     }
 
     @Override
@@ -363,7 +443,7 @@ public final class RdcApp implements IDesktopApp {
 
     /* The blue band with the program's name, over the page when the options are hidden. */
     private void drawBand(final GuiGraphics g, final Font font, final Colours c, final int x, final int y) {
-        g.fill(x, y, x + RdcLayout.WIDTH, y + RdcLayout.BAND_H, c.band());
+        g.fill(x, y, x + wide, y + RdcLayout.BAND_H, c.band());
         g.fill(x + RdcLayout.ICON_X, y + RdcLayout.ICON_Y, x + RdcLayout.ICON_X + RdcLayout.ICON,
                 y + RdcLayout.ICON_Y + RdcLayout.ICON, c.icon());
         g.fill(x + RdcLayout.ICON_X + 3, y + RdcLayout.ICON_Y + 3, x + RdcLayout.ICON_X + RdcLayout.ICON - 3,
@@ -386,6 +466,14 @@ public final class RdcApp implements IDesktopApp {
         }
         g.fill(x + RdcLayout.PAD, ty + RdcLayout.TAB_H, x + RdcLayout.WIDTH - RdcLayout.PAD,
                 ty + RdcLayout.TAB_H + 1, skin.edge());
+        /*
+         * The open tab wears the system's accent along its top and opens onto its page: on a skin whose panel and
+         * window share a colour, its ground alone told it from none of the others.
+         */
+        final int openX = x + RdcLayout.tabX(tab.place);
+        final int openW = RdcLayout.tabW(tab.place);
+        g.fill(openX, ty, openX + openW, ty + 2, skin.accent());
+        g.fill(openX + 1, ty + RdcLayout.TAB_H - 1, openX + openW - 1, ty + RdcLayout.TAB_H + 1, skin.panelBg());
     }
 
     /* The computer, the list to pick it from, who connects and the note. */
@@ -393,33 +481,48 @@ public final class RdcApp implements IDesktopApp {
         Draw.text(g, font, GameText.resolve(COMPUTER), x + RdcLayout.LABEL_X, y + RdcLayout.COMPUTER_Y + 3,
                 skin.text());
         computer.setBounds(x + RdcLayout.FIELD_X, y + RdcLayout.COMPUTER_Y, RdcLayout.FIELD_W, RdcLayout.FIELD_H);
-        drawPicker(g, font, c, x, y);
-        Draw.text(g, font, GameText.resolve(USER), x + RdcLayout.LABEL_X, y + RdcLayout.USER_Y + 3, skin.text());
-        skin.field(g, x + RdcLayout.FIELD_X, y + RdcLayout.USER_Y, RdcLayout.FIELD_W, RdcLayout.FIELD_H, false);
+        drawPicker(g, font, x, y);
+        final int userY = y + RdcLayout.userY(tall);
+        Draw.text(g, font, GameText.resolve(USER), x + RdcLayout.LABEL_X, userY + 3, skin.text());
+        skin.field(g, x + RdcLayout.FIELD_X, userY, RdcLayout.FIELD_W, RdcLayout.FIELD_H, false);
         final String player = Minecraft.getInstance().player == null ? ""
                 : Minecraft.getInstance().player.getGameProfile().getName();
-        Draw.text(g, font, player, x + RdcLayout.FIELD_X + 3, y + RdcLayout.USER_Y + 3, skin.dim());
+        Draw.text(g, font, player, x + RdcLayout.FIELD_X + 3, userY + 3, skin.dim());
         final List<FormattedCharSequence> note = font.split(GameText.component(NOTE),
                 RdcLayout.WIDTH - 2 * RdcLayout.PAD);
         for (int line = 0; line < note.size() && line < RdcLayout.NOTE_LINES; line++) {
-            Draw.text(g, font, note.get(line), x + RdcLayout.LABEL_X, y + RdcLayout.NOTE_Y + line * RdcLayout.NOTE_LINE,
-                    skin.dim());
+            Draw.text(g, font, note.get(line), x + RdcLayout.LABEL_X,
+                    y + RdcLayout.noteY(tall) + line * RdcLayout.NOTE_LINE, skin.dim());
         }
     }
 
-    private void drawPicker(final GuiGraphics g, final Font font, final Colours c, final int x, final int y) {
+    private void drawPicker(final GuiGraphics g, final Font font, final int x, final int y) {
         final int lx = x + RdcLayout.FIELD_X;
         final int ly = y + RdcLayout.LIST_Y;
-        g.fill(lx, ly, lx + RdcLayout.FIELD_W, ly + RdcLayout.LIST_H, c.list());
-        Draw.outline(g, lx, ly, RdcLayout.FIELD_W, RdcLayout.LIST_H, c.frame());
-        final List<RemotePayload.Target> targets = RemoteBar.targetsOf(host);
-        final int room = RdcLayout.FIELD_W - 8;
-        for (int i = 0; i < targets.size() && i < RdcLayout.ROWS; i++) {
-            final RemotePayload.Target target = targets.get(i);
+        g.fill(lx, ly, lx + RdcLayout.FIELD_W, ly + RdcLayout.listH(tall), skin.fieldBg());
+        Draw.outline(g, lx, ly, RdcLayout.FIELD_W, RdcLayout.listH(tall), skin.edge());
+        final List<RemotePayload.Target> targets = listed();
+        final int rows = RdcLayout.rows(tall);
+        first = Math.max(0, Math.min(first, targets.size() - rows));
+        // The bar at its right says there are more than fit, which the wheel goes through.
+        final boolean more = targets.size() > rows;
+        if (more) {
+            final int track = RdcLayout.listH(tall) - 2;
+            final int thumb = Math.max(6, track * rows / targets.size());
+            final int at = (track - thumb) * first / (targets.size() - rows);
+            g.fill(lx + RdcLayout.FIELD_W - 4, ly + 1 + at, lx + RdcLayout.FIELD_W - 1, ly + 1 + at + thumb,
+                    skin.dim());
+            ScrollGrips.upright(g, lx + RdcLayout.FIELD_W - 4, ly + 1, 3, track, ly + 1 + at, thumb,
+                    targets.size() - rows, to -> first = to);
+        }
+        final int room = RdcLayout.FIELD_W - (more ? 12 : 8);
+        for (int i = 0; i < rows && first + i < targets.size(); i++) {
+            final RemotePayload.Target target = targets.get(first + i);
             final int ry = ly + 1 + i * RdcLayout.ROW;
             if (target.name().equalsIgnoreCase(computer.edit().strip())
                     || target.fullName().equalsIgnoreCase(computer.edit().strip())) {
-                g.fill(lx + 1, ry, lx + RdcLayout.FIELD_W - 1, ry + RdcLayout.ROW - 1, c.selected());
+                g.fill(lx + 1, ry, lx + RdcLayout.FIELD_W - 1, ry + RdcLayout.ROW - 1,
+                        Tones.of(skin).chosen());
             }
             Draw.text(g, font, font.plainSubstrByWidth(target.name(), room), lx + 4, ry + 1, skin.text());
             final TextKey sub = target.federated() ? FEDERATED : target.recent() ? RECENT : ON_NETWORK;
@@ -501,11 +604,9 @@ public final class RdcApp implements IDesktopApp {
     }
 
     /**
-     * The window's colours: its band and the picture in it, the band's name and line, the picker's ground, its chosen
-     * row and its frame, the mark of a connection turned away, the lamps of a good and a fair line, and the veil over
-     * the window while its dialog is up.
+     * The window's colours: its band and the picture in it, the band's name and line, the mark of a connection turned
+     * away, and the lamps of a good and a fair line.
      */
-    private record Colours(int band, int icon, int bandInk, int bandDim, int list, int selected, int frame,
-                           int refused, int good, int fair, int dim) {
+    private record Colours(int band, int icon, int bandInk, int bandDim, int refused, int good, int fair) {
     }
 }

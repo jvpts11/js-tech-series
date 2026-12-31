@@ -42,11 +42,14 @@ final class FileCalls {
     }
 
     static void bind(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
-        file(bindings, "Exists", (files, call, target, arguments, line) -> files.exists(path(arguments)), STRING);
-        file(bindings, "Size", (files, call, target, arguments, line) -> files.sizeOf(path(arguments)), STRING);
-        file(bindings, "Changed", (files, call, target, arguments, line) -> files.changedAt(path(arguments)), STRING);
+        file(bindings, "Exists", (files, call, target, arguments, line) -> files.exists(at(files, call, arguments)),
+                STRING);
+        file(bindings, "Size", (files, call, target, arguments, line) -> files.sizeOf(at(files, call, arguments)),
+                STRING);
+        file(bindings, "Changed", (files, call, target, arguments, line) ->
+                files.changedAt(at(files, call, arguments)), STRING);
         file(bindings, "Read", (files, call, target, arguments, line) -> {
-            final ICliComputer.FsResult read = files.read(path(arguments));
+            final ICliComputer.FsResult read = files.read(at(files, call, arguments));
             // A program reads in the machine's language: the file's own words, or why there were none.
             if (!read.ok()) {
                 throw new Halt(Halt.Reason.NO_SUCH_MEMBER, line, read.message(), Halt.Thrown.FILE_NOT_FOUND);
@@ -57,7 +60,7 @@ final class FileCalls {
         }, STRING);
         file(bindings, "TryRead", (files, call, target, arguments, line) -> {
             // What was found is filled in beside the answer, and is empty when nothing was.
-            final ICliComputer.FsResult read = files.read(path(arguments));
+            final ICliComputer.FsResult read = files.read(at(files, call, arguments));
             final String found = read.ok() ? read.message().english() : "";
             call.moved(FileService.bytesOf(found));
             arguments[1] = found;
@@ -66,26 +69,27 @@ final class FileCalls {
         file(bindings, "Write", (files, call, target, arguments, line) -> {
             final String text = text(arguments);
             call.moved(FileService.bytesOf(text));
-            return said(call, files.write(path(arguments), text), NOT_WRITTEN, path(arguments));
+            return said(call, files.write(at(files, call, arguments), text), NOT_WRITTEN, path(arguments));
         }, STRING, STRING);
         file(bindings, "Append", (files, call, target, arguments, line) -> {
             // Only what is added is moved: the file is added to where it ends, not read and written again.
             final String text = text(arguments);
             call.moved(FileService.bytesOf(text));
-            return said(call, files.append(path(arguments), text), NOT_WRITTEN, path(arguments));
+            return said(call, files.append(at(files, call, arguments), text), NOT_WRITTEN, path(arguments));
         }, STRING, STRING);
         file(bindings, "Delete", (files, call, target, arguments, line) ->
-                said(call, files.delete(path(arguments)), NOT_DELETED, path(arguments)), STRING);
+                said(call, files.delete(at(files, call, arguments)), NOT_DELETED, path(arguments)), STRING);
         file(bindings, "MkDir", (files, call, target, arguments, line) ->
-                said(call, files.makeFolder(path(arguments)), NOT_MADE, path(arguments)), STRING);
+                said(call, files.makeFolder(at(files, call, arguments)), NOT_MADE, path(arguments)), STRING);
         file(bindings, "List", (files, call, target, arguments, line) -> {
             final Values.ListValue names = new Values.ListValue();
-            names.items().addAll(files.list(path(arguments)));
+            names.items().addAll(files.list(at(files, call, arguments)));
             call.rows(names.items().size());
             return names;
         }, STRING);
         file(bindings, "Move", (files, call, target, arguments, line) ->
-                said(call, files.move(path(arguments), text(arguments)), NOT_MOVED, path(arguments)), STRING, STRING);
+                said(call, files.move(at(files, call, arguments), files.pathFor(call.callerId(), text(arguments))),
+                        NOT_MOVED, path(arguments)), STRING, STRING);
         file(bindings, "Open", FileCalls::open, STRING, STRING);
         MachineCalls.bind(bindings, MachineServices::files, OpenFile.TYPE, "Close", FileCalls::close);
         directory(bindings);
@@ -101,9 +105,12 @@ final class FileCalls {
 
     /* The machine's folders, read from the same listing File.List gives, where a folder's name ends with a slash. */
     private static void directory(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
-        folder(bindings, "Exists", (files, call, target, arguments, line) -> files.folderExists(path(arguments)));
-        folder(bindings, "Make", (files, call, target, arguments, line) -> files.makeFolder(path(arguments)));
-        folder(bindings, "Delete", (files, call, target, arguments, line) -> files.removeDir(path(arguments)).ok());
+        folder(bindings, "Exists", (files, call, target, arguments, line) ->
+                files.folderExists(at(files, call, arguments)));
+        folder(bindings, "Make", (files, call, target, arguments, line) ->
+                files.makeFolder(at(files, call, arguments)));
+        folder(bindings, "Delete", (files, call, target, arguments, line) ->
+                files.removeDir(at(files, call, arguments)).ok());
         folder(bindings, "Files", (files, call, target, arguments, line) -> named(call, files, arguments, false));
         folder(bindings, "Folders", (files, call, target, arguments, line) -> named(call, files, arguments, true));
     }
@@ -112,7 +119,7 @@ final class FileCalls {
     private static Values.ListValue named(final IWorldCall call, final FileService files, final Object[] arguments,
                                           final boolean folders) {
         final Values.ListValue names = new Values.ListValue();
-        for (final String name : files.list(path(arguments))) {
+        for (final String name : files.list(at(files, call, arguments))) {
             final boolean folder = name.endsWith("/");
             if (folder == folders) {
                 names.items().add(folder ? name.substring(0, name.length() - 1) : name);
@@ -151,7 +158,7 @@ final class FileCalls {
         }
         String held = "";
         if (!OpenFile.startsEmpty(mode)) {
-            final ICliComputer.FsResult read = files.read(path);
+            final ICliComputer.FsResult read = files.read(at(files, call, arguments));
             if (read.ok()) {
                 held = read.message().english();
             } else if (OpenFile.needsFile(mode)) {
@@ -177,7 +184,8 @@ final class FileCalls {
         if (OpenFile.changed(file)) {
             final String text = OpenFile.text(file);
             call.moved(FileService.bytesOf(text));
-            final ICliComputer.FsResult written = files.writeFile(OpenFile.path(file), text);
+            final ICliComputer.FsResult written = files.writeFile(files.pathFor(call.callerId(),
+                    OpenFile.path(file)), text);
             if (!written.ok()) {
                 throw new Halt(Halt.Reason.REFUSED, line, written.message(), Halt.Thrown.IO);
             }
@@ -188,6 +196,11 @@ final class FileCalls {
     private static void file(final Map<MemberId, MachineCalls.Binding<?>> bindings, final String name,
                              final MachineCalls.IServiceFunction<FileService> function, final String... parameters) {
         MachineCalls.bind(bindings, MachineServices::files, "File", name, function, parameters);
+    }
+
+    /* The file of the machine the call is about: the path as given, or inside the container of a program in one. */
+    private static String at(final FileService files, final IWorldCall call, final Object[] arguments) {
+        return files.pathFor(call.callerId(), path(arguments));
     }
 
     /** The first argument, which is the path the call is about. */

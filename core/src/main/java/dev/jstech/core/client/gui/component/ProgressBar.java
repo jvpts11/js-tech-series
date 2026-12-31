@@ -19,7 +19,7 @@ import java.util.function.IntSupplier;
  * A bar filled from the left by a percentage read every frame. On a system whose bars move
  * ({@link MotionKinds#PROGRESS_FILL}) the fill glides to a new amount over the system's time rather than jumping to it,
  * which is how a bar fed in steps (a share of a copy each time the machine says) still runs smoothly; a bar going
- * back, a new job starting over, goes back at once.
+ * back, a new job starting over, goes back at once, and one that is full is full at once.
  */
 public final class ProgressBar extends UiComponent {
 
@@ -28,6 +28,8 @@ public final class ProgressBar extends UiComponent {
     private double from;
     private double to = -1.0;
     private double setOffMs;
+
+    private static final int FULL = 100;
 
     /** @param percent the fill, 0 to 100, read each frame */
     public ProgressBar(final IntSupplier percent) {
@@ -44,7 +46,8 @@ public final class ProgressBar extends UiComponent {
     private double shown(final int target) {
         final MotionSpec spec = MotionScope.spec(MotionKinds.PROGRESS_FILL);
         final double now = MotionClock.now();
-        if (to < 0.0 || !spec.moves() || MotionClock.reduced() || target < to) {
+        // Done is done: a full bar never stands short of its end while the words beside it already say so.
+        if (to < 0.0 || !spec.moves() || MotionClock.reduced() || target < to || target >= FULL) {
             from = target;
             to = target;
             return target;

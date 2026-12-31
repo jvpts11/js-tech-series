@@ -8,6 +8,7 @@
 package dev.jstech.computers.os.edit.project;
 
 import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.portable.app.AppFacts;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.blazar.BlazarBuild;
@@ -67,6 +68,16 @@ public enum ProjectTemplate {
             TextKey.of("jsc.project.blazar_component_library.description",
                     "Components shared by Blazar sites."),
             CLASS_LIBRARY.kindWord),
+    HTTP_SERVICE(TextKey.of("jsc.project.http_service", "HTTP Service"), ProjectFile.Kind.SERVICE,
+            TextKey.of("jsc.project.http_service.description",
+                    "Answers requests on a port of this computer, with a route for each path. For what other programs "
+                            + "and other networks ask."),
+            BLAZAR_WEB_APP.kindWord),
+    GAME(TextKey.of("jsc.project.game", "Game"), ProjectFile.Kind.DESKTOP,
+            TextKey.of("jsc.project.game.description",
+                    "A window that draws itself many times a second, with something moving to click and a sound when "
+                            + "you hit it."),
+            TextKey.of("jsc.project.kind.game", "Game")),
     PHONE_APP(TextKey.of("jsc.project.phone_app", "Phone App"), ProjectFile.Kind.PHONE_APP,
             TextKey.of("jsc.project.phone_app.description",
                     "An app for telephones and tablets, tried here in an emulator, sent to a device over the Wi-Fi, "
@@ -111,6 +122,37 @@ public enum ProjectTemplate {
     /* Where a Blazar Web App's first page, its entry and a library's first component go. */
     private static final String BLAZAR_FIRST_PAGE = "Pages/Index.blz";
     private static final String BLAZAR_ENTRY = "Site.sgs";
+    private static final String BLAZAR_STYLE = "Site.css";
+    /* How a new site looks, and where its player begins from. */
+    private static final String FIRST_STYLE = """
+            body {
+                margin: 0;
+                background: #f5f5f7;
+                color: #1d1d1f;
+            }
+            .bar {
+                background: #1d1d1f;
+                color: #ffffff;
+                padding: 10px 16px;
+                font-size: 18px;
+            }
+            .card {
+                background: #ffffff;
+                border: 1px solid #e2e2e7;
+                margin: 16px;
+                padding: 14px 16px;
+            }
+            .card h1 {
+                font-size: 22px;
+                margin: 0 0 8px 0;
+            }
+            .buy {
+                background: #0071e3;
+                color: #ffffff;
+                border: 1px solid #0071e3;
+                padding: 6px 14px;
+            }
+            """;
     private static final String BLAZAR_FIRST_COMPONENT = "Components/Counter.blz";
     /* The page an app of a telephone opens on. */
     private static final String PHONE_FIRST_PAGE = "MainPage.sgs";
@@ -137,10 +179,10 @@ public enum ProjectTemplate {
             for (final LanguageLevel language : List.of(LanguageLevel.SIGMA_SHARP, LanguageLevel.SIGMA)) {
                 for (final ProjectTemplate template : values()) {
                     /*
-                     * A Blazar site is written in Sigma# and HTML, and the phone library is Sigma#'s alone, so each
-                     * is offered once, among Sigma#'s.
+                     * A Blazar site is written in Sigma# and HTML, and phones, HTTP and windows are Sigma#'s alone, so
+                     * each is offered once, among Sigma#'s.
                      */
-                    if (!template.blazar() && template != PHONE_APP || language.full()) {
+                    if (!template.sharpOnly() || language.full()) {
                         out.add(new Offer(template, language));
                     }
                 }
@@ -303,6 +345,27 @@ public enum ProjectTemplate {
         return this == BLAZAR_WEB_APP || this == BLAZAR_COMPONENT_LIBRARY;
     }
 
+    /** Whether the smaller language has nothing to write this shape with. */
+    public boolean sharpOnly() {
+        return this.blazar() || this == PHONE_APP || this == HTTP_SERVICE || this == GAME;
+    }
+
+    /**
+     * The part of Virtual Studio this shape comes in ({@link ProgramParts}): a studio set up without it does not offer
+     * the shape. The Empty Project is the studio's own and comes with it.
+     */
+    public String workload() {
+        return switch (this) {
+            case CONSOLE_APP, DESKTOP_APP, SERVICE, CLASS_LIBRARY, PACKAGE, OPERATING_SYSTEM -> ProgramParts.SIGMA;
+            case SCRIPT -> ProgramParts.JOBS;
+            case BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY -> ProgramParts.BLAZAR;
+            case HTTP_SERVICE -> ProgramParts.HTTP;
+            case PHONE_APP -> ProgramParts.PHONES;
+            case GAME -> ProgramParts.GAMES;
+            case EMPTY_PROJECT -> "";
+        };
+    }
+
     /** The name of the first source a project of this template starts with, or empty for none. */
     public String firstSource(final String projectName, final LanguageLevel language) {
         if (this.inParts(language)) {
@@ -332,7 +395,7 @@ public enum ProjectTemplate {
         }
         // A system written in Σ lists every source of its parts.
         for (final String path : this.moreFiles(projectName, language).keySet()) {
-            if (LanguageLevel.ofSource(path) != null) {
+            if (LanguageLevel.ofSource(path) != null || this.blazar() && BlazarBuild.isServed(path)) {
                 sources.add(path);
             }
         }
@@ -360,8 +423,11 @@ public enum ProjectTemplate {
      */
     public Map<String, String> moreFiles(final String projectName, final LanguageLevel language) {
         if (this == BLAZAR_WEB_APP) {
-            // The site's entry, which serves it on the port it is given as a service, or on 80.
-            return Map.of(BLAZAR_ENTRY, BlazarBuild.TEMPLATE_ENTRY.formatted(projectName));
+            // The site's entry, which serves it on the port it is given as a service, or on 80, and how it looks.
+            final Map<String, String> site = new LinkedHashMap<>();
+            site.put(BLAZAR_ENTRY, BlazarBuild.TEMPLATE_ENTRY.formatted(projectName));
+            site.put(BLAZAR_STYLE, FIRST_STYLE);
+            return site;
         }
         if (this == PHONE_APP) {
             // What the app says it is: its title, its version, its icon.
@@ -492,10 +558,14 @@ public enum ProjectTemplate {
             case BLAZAR_WEB_APP -> """
                     @page "/"
                     <title>%s</title>
-                    <h1>%s</h1>
-                    <p>The network holds @Network.Stock().Count kinds of item.</p>
-                    <p>Visits: @visits</p>
-                    <button @onclick="Visit">Visit</button>
+                    <link rel="stylesheet" href="/Site.css">
+                    <div class="bar">%s</div>
+                    <div class="card">
+                        <h1>Welcome</h1>
+                        <p>The network holds @Network.Stock().Count kinds of item.</p>
+                        <p>Visits: @visits</p>
+                        <button class="buy" @onclick="Visit">Visit</button>
+                    </div>
                     @code {
                         int visits = 0;
                         void Visit() { visits++; }
@@ -529,6 +599,78 @@ public enum ProjectTemplate {
                         }
                     }
                     """.formatted(projectName, projectName);
+            case HTTP_SERVICE -> """
+                    using System.*;
+                    using System.IO.*;
+                    using System.Network.*;
+
+                    namespace %s;
+
+                    class %s : IScript {
+                        HttpServer server;
+
+                        public void OnInit() {
+                            // Any browser of the network opens http://<this computer>:8080/hello/you
+                            server = Http.Serve(8080);
+                            server.Get("/hello/{name}", Hello);
+                            Console.PrintLine("%s answers on port 8080");
+                        }
+
+                        void Hello(HttpRequest request) {
+                            request.Respond(200, "Hello, " + request.Param("name"));
+                        }
+
+                        public void OnTick() {
+                        }
+
+                        public void OnDestroy() {
+                        }
+                    }
+                    """.formatted(projectName, projectName, projectName);
+            case GAME -> """
+                    using System.*;
+                    using System.UI.*;
+
+                    namespace %s;
+
+                    class %s : IScript {
+                        Canvas field = new Canvas(200, 120);
+                        int x = 20;
+                        int y = 40;
+                        int stepX = 3;
+                        int stepY = 2;
+                        int points = 0;
+
+                        public void OnInit() {
+                            field.OnClick += Hit;
+                            Window window = new Window("%s", 220, 150);
+                            window.Content = field;
+                            window.Show();
+                        }
+
+                        // Click the ball before it gets away.
+                        void Hit() {
+                            if (field.ClickX >= x - 2 && field.ClickX < x + 12 && field.ClickY >= y - 2
+                                    && field.ClickY < y + 12) {
+                                points++;
+                                Sound.Beep(880, 60);
+                            }
+                        }
+
+                        public void OnTick() {
+                            x = x + stepX;
+                            y = y + stepY;
+                            if (x < 0 || x > 190) { stepX = 0 - stepX; }
+                            if (y < 14 || y > 110) { stepY = 0 - stepY; }
+                            field.Clear(15);
+                            field.DrawText("Hits: " + points, 4, 4, 0);
+                            field.FillRect(x, y, 10, 10, 5);
+                        }
+
+                        public void OnDestroy() {
+                        }
+                    }
+                    """.formatted(projectName, projectName, projectName);
             case EMPTY_PROJECT, PACKAGE -> "";
         };
     }
@@ -583,8 +725,9 @@ public enum ProjectTemplate {
                         return 42;
                     }
                     """;
-            // A Blazar site and an app of a telephone are never offered in the smaller language.
-            case EMPTY_PROJECT, PACKAGE, BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY, PHONE_APP -> "";
+            // Those of Sigma# alone are never offered in the smaller language.
+            case EMPTY_PROJECT, PACKAGE, BLAZAR_WEB_APP, BLAZAR_COMPONENT_LIBRARY, PHONE_APP, HTTP_SERVICE,
+                    GAME -> "";
         };
     }
 }

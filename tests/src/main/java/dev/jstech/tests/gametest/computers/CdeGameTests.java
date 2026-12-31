@@ -188,11 +188,12 @@ public final class CdeGameTests {
         helper.assertTrue(WorkspaceSet.COUNT == CdeFrontPanelLayout.WORKSPACES,
                 "the panel offers exactly the workspaces a window can be on");
         final int oneAndFour = WorkspaceSet.only(0) | WorkspaceSet.only(3);
-        final List<OpenWindow> left = List.of(
+        // Each with its number, as a desktop hands them: a window handed over with none is given one.
+        final List<OpenWindow> left = OpenWindow.numbered(List.of(
                 new OpenWindow("jsc:files", 40, 30, 200, 140, false, false, "", WorkspaceSet.only(0)),
                 new OpenWindow("jsc:editor", 60, 50, 180, 120, false, false, "", WorkspaceSet.only(2)),
                 new OpenWindow("jsc:command_prompt", 20, 20, 220, 140, false, false, "", WorkspaceSet.EVERY),
-                new OpenWindow("jsc:calculator", 30, 30, 120, 140, true, false, "", oneAndFour));
+                new OpenWindow("jsc:calculator", 30, 30, 120, 140, true, false, "", oneAndFour)));
         machine.setOpenWindows(left);
         machine.setDesktopWorkspace(2);
 
@@ -238,7 +239,8 @@ public final class CdeGameTests {
         }
         final CdeStyle chosen = CdeStyle.DEFAULT.withPalette("Desert").withBackdrop(1, CdeBackdrop.DOTS);
         final ServerCliComputer cli = new ServerCliComputer(machine, helper.getLevel());
-        final String said = text(CliCommands.shellFor(cli, 52).run("config cdestyle " + chosen.encoded(), cli));
+        // In quotes, since a Unix shell ends a command at the semicolons a style is written with.
+        final String said = text(CliCommands.shellFor(cli, 52).run("config cdestyle '" + chosen.encoded() + "'", cli));
         helper.assertTrue(machine.console().desktop().cdeStyle().equals(chosen), "the setting takes the style; got "
                 + machine.console().desktop().cdeStyle() + " after " + said);
 
@@ -247,7 +249,7 @@ public final class CdeGameTests {
         machine.loadWithComponents(saved, helper.getLevel().registryAccess());
         helper.assertTrue(machine.console().desktop().cdeStyle().equals(chosen), "and it comes back from a save");
 
-        CliCommands.shellFor(cli, 52).run("config cdestyle Nobody;no,such", cli);
+        CliCommands.shellFor(cli, 52).run("config cdestyle 'Nobody;no,such'", cli);
         helper.assertTrue(machine.console().desktop().cdeStyle().equals(CdeStyle.DEFAULT),
                 "a style nobody could draw is kept as the one a workstation starts with");
         helper.succeed();

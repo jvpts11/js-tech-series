@@ -18,7 +18,7 @@
     },
     {
       "count": 1,
-      "item": "jscore:copper_plate"
+      "tag": "c:plates/copper"
     }
   ],
   "outputs": [

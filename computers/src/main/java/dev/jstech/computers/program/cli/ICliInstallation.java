@@ -38,6 +38,11 @@ public interface ICliInstallation {
         return ICliComputer.OpResult.fail(CANNOT_INSTALL);
     }
 
+    /** Runs the setup on the disc of that program, with the words typed after the setup's name. */
+    default ICliComputer.OpResult setup(final String programId, final List<String> words) {
+        return this.install(programId);
+    }
+
     /** The programs whose install media sit in this computer's drives right now, in the order of the drives. */
     default List<ICliComputer.ProgramInfo> programsOnMedia() {
         return List.of();

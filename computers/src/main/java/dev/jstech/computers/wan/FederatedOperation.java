@@ -28,11 +28,13 @@ import dev.jstech.core.jstechseries.operation.OperationStatus;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.LongConsumer;
 import net.minecraft.core.BlockPos;
@@ -108,8 +110,13 @@ public final class FederatedOperation implements INetworkOperation {
     private final Map<NetworkUuid, Map<StorageKey, Long>> owed = new LinkedHashMap<>();
     /* The reason it settled with, shown again once nothing is held any more. */
     private OperationFailure settledNote = OperationFailure.NONE;
+    /* The far servers a take is made from, or null for any. */
+    @Nullable
+    private Set<NodeUuid> fromThere;
     /* The hold on the far network its far half spends first, named by whoever asked; empty for none. */
     private String spendsThere = "";
+    /* Who it is asked for by, as the log names them: the order it is a part of; empty for none. */
+    private String by = "";
     /* The way it last had, whose ends are looked at when there is none, and how long it has been without one. */
     @Nullable
     private FederationPath lastPath;
@@ -143,7 +150,7 @@ public final class FederatedOperation implements INetworkOperation {
         this.fromStorage = fromStorage;
         this.sending = fromStorage ? NOT_TAKEN : requested;
         this.homeName = WanFederation.gatewayName(level, path.out().getFirst().gateway());
-        this.targetName = WanFederation.farName(level, path);
+        this.targetName = WanFederation.farNetworkName(level, path);
         this.relays = path.relays();
     }
 
@@ -215,6 +222,18 @@ public final class FederatedOperation implements INetworkOperation {
      */
     public FederatedOperation spendingThere(final String lock) {
         this.spendsThere = lock == null ? "" : lock;
+        return this;
+    }
+
+    /** Has its far half take from the servers in {@code servers} only, or from any for none; the same Operation. */
+    public FederatedOperation takingFrom(final Set<NodeUuid> servers) {
+        this.fromThere = servers.isEmpty() ? null : Set.copyOf(servers);
+        return this;
+    }
+
+    /** Names who it is asked for by, as the log says it: the order it is a part of; empty for nobody to name. */
+    public FederatedOperation askedFor(final String by) {
+        this.by = by;
         return this;
     }
 
@@ -404,6 +423,11 @@ public final class FederatedOperation implements INetworkOperation {
     }
 
     @Override
+    public String askedBy() {
+        return by;
+    }
+
+    @Override
     public OperationRecord toRecord() {
         // What it does for an order or for room is named so; what a player asked for, by the way the items go.
         final byte type = ask == WanRight.STORE ? OperationRecord.TYPE_STORE
@@ -438,9 +462,9 @@ public final class FederatedOperation implements INetworkOperation {
         if (farHalf == null) {
             // With no lock named, what the far network set aside for this one is taken first (a LOCK FOR NETWORK).
             final String spends = spendsThere.isEmpty() ? setAsideForHome(far) : spendsThere;
-            farHalf = spends.isEmpty() ? far.networkOperations().pull(key, requested, line, WanTexts.from(homeName))
-                    : far.networkIndex().handLocks().spending(spends,
-                            () -> far.networkOperations().pull(key, requested, line, WanTexts.from(homeName)));
+            farHalf = spends.isEmpty() ? far.networkOperations().pull(key, requested, line, WanTexts.from(homeName),
+                    fromThere) : far.networkIndex().handLocks().spending(spends, () -> far.networkOperations().pull(
+                    key, requested, line, WanTexts.from(homeName), fromThere));
             if (farHalf == null) {
                 give(OperationStatus.FAILED, OperationFailure.of(WanTexts.FAR_REFUSED, targetName));
                 return;
@@ -564,10 +588,16 @@ public final class FederatedOperation implements INetworkOperation {
             if (!bringsOver) {
                 moved = there.moved();
             }
-            give(!bringsOver ? OperationStatus.of(there.status()).orElse(OperationStatus.FAILED)
-                            : moved >= requested ? OperationStatus.COMPLETED
-                            : moved > 0L ? OperationStatus.COMPLETED_PARTIAL : OperationStatus.FAILED,
-                    OperationFailure.of(WanTexts.CRAFTED_THERE, targetName, String.valueOf(there.moved())));
+            final OperationStatus ended = !bringsOver
+                    ? OperationStatus.of(there.status()).orElse(OperationStatus.FAILED)
+                    : moved >= requested ? OperationStatus.COMPLETED
+                    : moved > 0L ? OperationStatus.COMPLETED_PARTIAL : OperationStatus.FAILED;
+            /*
+             * Short of what was asked, it ends with the far network's own reason, what it lacked or could not make:
+             * "crafted there: 0" told whoever asked nothing of why.
+             */
+            give(ended, ended != OperationStatus.COMPLETED && there.cause().isPresent() ? there.cause()
+                    : OperationFailure.of(WanTexts.CRAFTED_THERE, targetName, String.valueOf(there.moved())));
         }
     }
 
@@ -688,7 +718,7 @@ public final class FederatedOperation implements INetworkOperation {
         for (final NetworkUuid relay : relays) {
             final MainframeBlockEntity between = DataWires.mainframeOf(level, relay);
             if (between != null) {
-                between.recordOperation(new OperationRecord(operationId, toRecord().type(), key, requested, moved,
+                between.recordRelayed(new OperationRecord(operationId, toRecord().type(), key, requested, moved,
                         (byte) status.id(), priority, List.of(), List.of(), 0L, 0L,
                         OperationFailure.of(WanTexts.RELAYED, homeName, targetName), KIND, targetName, ""));
             }

@@ -1,0 +1,52 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using Blazar.*;
+
+namespace SteveHome;
+
+// What the pages show, shared by every visitor.
+class Home {
+    public static int Hits = 0;
+    public static List<string> Entries = new List<string>();
+    static bool filled = false;
+
+    // Counts a visit to the front page.
+    public static void Visit() {
+        Hits++;
+        Store.Put("hits", "" + Hits);
+    }
+
+    // The counter's digits, six of them at the least.
+    public static List<string> Digits() {
+        string number = "" + Hits;
+        while (number.Length < 6) { number = "0" + number; }
+        List<string> digits = new List<string>();
+        for (int i = 0; i < number.Length; i++) { digits.Add(number.Substring(i, 1)); }
+        return digits;
+    }
+
+    // Writes in the guestbook.
+    public static void Sign(string entry) {
+        Read.Keep(Entries, entry, 200);
+        Store.Add("entries", Read.Short(entry, 500));
+    }
+
+    static void Recall() {
+        Hits = Read.Int(Store.Take("hits"));
+        foreach (string entry in Store.Lines("entries")) { Read.Keep(Entries, entry, 200); }
+    }
+
+    public static void Fill(bool sample, string folder) {
+        if (filled) { return; }
+        filled = true;
+        if (Store.Open(folder)) {
+            Recall();
+            return;
+        }
+        if (sample) {
+            Sign("Alex wrote: Great pictures! Visit my page too.");
+            Sign("Sam wrote: Found you through the Miners Board. Nice counter!");
+        }
+    }
+}

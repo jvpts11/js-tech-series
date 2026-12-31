@@ -20,11 +20,11 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:ilmenite_crushed"
+      "tag": "c:crushed_raw_materials/ilmenite"
     },
     {
       "count": 1,
-      "item": "jscore:coke_lump"
+      "tag": "c:lumps/coke"
     }
   ],
   "matter_inputs": [

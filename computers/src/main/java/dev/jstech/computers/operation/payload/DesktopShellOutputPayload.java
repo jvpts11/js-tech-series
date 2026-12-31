@@ -17,10 +17,9 @@ import java.util.List;
 /**
  * What the machine's shell said back to a terminal window on a desktop.
  *
- * <p>A terminal window is a session of its own: the reply to a line typed in one carries that
- * window's session number, so a second terminal on the same desktop does not see it. A session of
- * zero is nobody's in particular, which is how the lines a machine prints on its own (a program's
- * output, a setup's progress) reach every terminal looking at it.
+ * <p>A terminal window is a terminal of its own: what is printed on it carries its number, so a second
+ * terminal on the same desktop does not see it, while everybody who has that same window in front of
+ * them does. Zero is the machine's own prompt, and {@link #EVERYWHERE} is every one of them.
  *
  * <p>{@code replaceLast} says the lines redraw over the last one printed rather than follow it, the way
  * a progress bar at a real terminal grows on the same line instead of filling the screen with copies.
@@ -33,11 +32,13 @@ public record DesktopShellOutputPayload(boolean clear, boolean busy, String prom
         implements CustomPacketPayload {
 
     public static final int MAX_LINES = TerminalWire.MAX_LINES;
+    /** The terminal number that stands for every terminal of the machine the player has open. */
+    public static final int EVERYWHERE = -1;
 
-    /** A reply that only printed, which is what nearly every command does. */
+    /** A reply that only printed, which is what nearly every command does, on every terminal. */
     public DesktopShellOutputPayload(final boolean clear, final boolean busy, final String prompt,
                                      final List<WireLine> lines) {
-        this(clear, busy, prompt, lines, "", "", 0, false, false, TerminalKeyboard.PROMPT);
+        this(clear, busy, prompt, lines, "", "", EVERYWHERE, false, false, TerminalKeyboard.PROMPT);
     }
 
     /** A reply that only printed, to the session that asked. */
@@ -56,21 +57,19 @@ public record DesktopShellOutputPayload(boolean clear, boolean busy, String prom
     /** A reply that hands the terminal to an editor, for every window. */
     public DesktopShellOutputPayload(final boolean clear, final boolean busy, final String prompt,
                                      final List<WireLine> lines, final String editor, final String editorPath) {
-        this(clear, busy, prompt, lines, editor, editorPath, 0, false, false, TerminalKeyboard.PROMPT);
+        this(clear, busy, prompt, lines, editor, editorPath, EVERYWHERE, false, false, TerminalKeyboard.PROMPT);
     }
 
-    /**
-     * Lines printed while a tool is in front of the terminal, or as it gives the prompt back, for every
-     * window: a machine has one console, and a tool running at it is running in all of them.
-     */
+    /** Lines printed while a tool is in front of every terminal, or as it gives the prompt back. */
     public DesktopShellOutputPayload(final String prompt, final List<WireLine> lines,
                                      final TerminalKeyboard keyboard) {
-        this(false, keyboard.busy(), prompt, lines, "", "", 0, false, false, keyboard);
+        this(false, keyboard.busy(), prompt, lines, "", "", EVERYWHERE, false, false, keyboard);
     }
 
-    /** Lines the machine prints on its own, for every terminal, drawn over the last line or after it. */
-    public static DesktopShellOutputPayload informational(final List<WireLine> lines, final boolean replaceLast) {
-        return new DesktopShellOutputPayload(false, false, "", lines, "", "", 0, replaceLast, true,
+    /** Lines the machine prints on its own on terminal {@code terminal}, over the last line or after it. */
+    public static DesktopShellOutputPayload informational(final int terminal, final List<WireLine> lines,
+                                                          final boolean replaceLast) {
+        return new DesktopShellOutputPayload(false, false, "", lines, "", "", terminal, replaceLast, true,
                 TerminalKeyboard.PROMPT);
     }
 

@@ -13,6 +13,8 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.nio.ByteOrder;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
@@ -225,6 +227,14 @@ public final class RawMemory {
             case FLOAT -> FLOATS.set(block.bytes, at, Numbers.toFloat(value));
             case DOUBLE -> DOUBLES.set(block.bytes, at, Numbers.toDouble(value));
         }
+    }
+
+    /**
+     * Every block the program holds, lowest address first, for a snapshot: a block is reached by its address, a
+     * number the program may work out, so each is written whether anything names it or not.
+     */
+    Collection<Block> held() {
+        return Collections.unmodifiableCollection(this.blocks.values());
     }
 
     /** The address the next block gets, for a snapshot. */

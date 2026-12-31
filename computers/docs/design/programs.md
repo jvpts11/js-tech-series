@@ -85,7 +85,7 @@ each environment gives them its own names.
 | Command Prompt | `cmd` | all but MC-NET | any |
 | System Monitor | `sysmon` | desktops | any |
 | Calculator | `calc` | desktops | any |
-| Network Manager | `netmgr` | desktops; Frames XP+ | Mainframe |
+| Network Manager | `netmgr` | desktops | Mainframe |
 | Task Manager | `taskmgr` | desktops | any |
 | Device Manager | `devmgmt` | Frames | any |
 | vi | `vi` | FreeBSD, UNIX | any |
@@ -108,6 +108,7 @@ without it, the system's lock applies. Memory and disk figures are estimates.
 | Prophet YourIQL | Prophet | engine | Legacy | 32 | 32 | all | Mainframe |
 | Prophet Reactive Console | Prophet | program | Standard (Legacy) | 64 | 96 | desktops; Frames XP+ | any |
 | Nextgre Planner Studio | Nextgre | program | Standard (Legacy) | 96 | 96 | desktops; Frames XP+ | any |
+| YourIQL Workbench | Prophet | program | Standard (Transition) | 112 | 128 | desktops; Frames XP+ | any |
 | Crafting Manager | Autodeck | program | Legacy | 32 | 128 | desktops; Frames XP+ | Crafting Computer |
 | Pattern Studio | Autodeck | program | Legacy | 24 | 96 | desktops; Frames XP+ | any |
 | Workshop | Autodeck | program | Legacy | 16 | 64 | desktops; Frames XP+ | Personal Computer |
@@ -118,10 +119,11 @@ without it, the system's lock applies. Memory and disk figures are estimates.
 | Snake | Midsoft | program | Vintage | 1 | 8 | desktops | any |
 | 67ark | Vaultis | program | Legacy | 16 | 24 | desktops | any |
 | Paint | Bellwether Labs | program | Legacy | 32 | 48 | desktops | any |
+| Visual Paradox | JSC Technologies | program | Standard (Legacy) | 96 | 96 | desktops; Frames XP+ | any |
 | Soundfoundry | Voidsoft | program | Legacy | 16 | 4 | desktops but CDE | any |
 | Exceed | Midsoft | program | Standard | 64 | 64 | desktops; Frames XP+ | any |
 | Messenger Service | Midsoft | service | Standard | 8 | 48 | all; Frames XP+ | server |
-| Midsoft Messenger | Midsoft | program | Standard | 32 | 48 | desktops; Frames XP+ | any |
+| Midsoft Messenger | Midsoft | program | Standard | 32 | 48 | desktops | any |
 | KnotHub | Daylight Foundation | service | Standard | 16 | 64 | all; Frames XP+ | server |
 | Knot | Daylight Foundation | program | Standard | 32 | 48 | desktops; Frames XP+ | any |
 | Soundfoundry Server | Voidsoft | service | Standard | 16 | 32 | all | server |
@@ -159,15 +161,29 @@ the Storage Insights in [Interface](interface.md); Soundfoundry in [Sound](sound
 
 - **Automation Engine** and **Automation Manager** (Red Cap): the Mainframe's service that keeps the network's jobs and
   fires them on time, and the window that writes and watches them.
-- **Midsoft Messenger** and **Messenger Service:** conversations between whoever is on the network. The service lives on
-  a server; it grows on disk with the conversations it keeps and in memory with whoever has the messenger open.
-- **Knot** and **KnotHub** (Daylight Foundation): the network's code repository, revision by revision, on a server; Knot
-  sends files and shows who changed what. At the prompt, as git's command line: `knot push <file> -m <message>`,
-  `knot pull <file> [revision]`, `knot log [file]` and `knot status`; a file is kept by its name. A KnotHub on a
-  network federated with this one is reached as its items are: reading it (status, log, pull) needs its port to grant
-  seeing, and pushing to it, sending.
+- **Midsoft Messenger** and **Messenger Service:** accounts, friends and conversations on the network, two people at a
+  time or in rooms. The service lives on a server; it grows on disk with what it keeps and in memory with whoever has the
+  messenger open (below).
+- **Knot** and **KnotHub** (Daylight Foundation): version control as Git's, with the history in the folder itself
+  (`.knot`), so it works with no network. Commits, branches, merges with their conflicts settled place by place,
+  remotes, tags, fetch, push and pull, at the prompt (`knot`) and in Knot's window, which draws the branches. KnotHub
+  is a service on a server whose site is opened in a browser: repositories, public or private, with who may write in
+  each, their files and commits, issues, merges asked for, releases (one with a `package.cpk` can go to the network's
+  Mirror) and a profile a player. What a repository's people are is their game names. A KnotHub on a network federated
+  with this one is reached as its items are: reading it needs its port to grant seeing, and pushing to it, sending.
+- **YourIQL Workbench** (Prophet): YourIQL's own studio, from the Transition on. Queries with their rows in a grid whose
+  cells are edited in place when they are rows of one table with its key, users and status, export and import as
+  scripts, and models: a database's tables drawn with what each references, kept in a `.mwb` file. A model sent to the
+  server adds what is missing there and never changes or drops what there is.
+- **Contraption Manager** (JSC): what moves and is within the network's reach: Create's contraptions and trains, the
+  ships of Create Aeronautics and the Core's moving structures. It draws one from its blocks, lists what is aboard
+  (computers, Redstone and Rotational Interfaces, what its hold keeps), lays them on a panel of switches, sliders and
+  dials, and keeps rules (when a height, a speed, a load or another thing reaches a value, set another), which the
+  Mainframe minds once a second while the thing is in reach. It never steers.
+- **Nerdbench**, **3DMarc** and **Morton SysInfo** measure a machine ([Temperature](temperature.md)).
 - **Exceed** (Midsoft): a spreadsheet whose cells ask the network what it stores.
-- **Paint** (Bellwether Labs): an image in an indexed palette, which can also become the desktop's wallpaper.
+- **Paint** (Bellwether Labs): an image in an indexed palette, which can also become the desktop's wallpaper. Print
+  Screen copies the desktop, with Alt the front window alone, and Paint takes the copy with Control and V.
 - **67ark** (Vaultis): packs files into one that weighs less, to stretch a small disk. At the prompt, as 7-Zip's
   command line: `67ark a <archive.ark> <files>` packs, adding to an archive that is there, `67ark x <archive.ark>
   [folder]` takes the files out (one already there is left as it is), and `67ark l <archive.ark>` lists them.
@@ -210,7 +226,10 @@ KDE Guild's on Plasma), except the network tools, which are JSC Technologies' wh
 | Daylight Foundation | Exposure, Knot, KnotHub |
 | Voidsoft | Soundfoundry |
 | Nextgre | NextgreIQL and its studio |
-| Prophet | Prophet YourIQL and its console |
+| Prophet | Prophet YourIQL and its Workbench, the Prophet Database, its studio and its console |
+| Gibbon Labs | Nerdbench |
+| Futuremarc | 3DMarc |
+| Pete Morton Computing | Morton SysInfo |
 | Sun Mesosystems | nothing yet: a house waiting for its first software and hardware |
 
 Hardware makers are in [Eras](eras.md).
@@ -306,9 +325,30 @@ on their own.
   - The **Backup Console** (Vaultis, Legacy, any desktop machine) is its window, in four tabs (Jobs, Back up, Restore
     and Tapes), the same pattern as the Messenger and the Messenger Service: the service lives on the rack, and the
     console sets the backups and restores them.
-- **The Messenger** never reaches the game's chat: conversations stay on the network. Whoever is at the Messenger
-  Service's server deletes the conversations it keeps (only its administrator once accounts exist), with `msgsvc`
-  (`list`, `delete N`, `delete --all`, `status`); a deleted conversation leaves every Messenger without notice.
+- **The Messenger** never reaches the game's chat: conversations stay on the network.
+  - **Accounts:** an address (`kai`, seen as `kai@mesa-works.com`), a name that can change, a picture (the skin, an item or
+    any picture of the computer), a password or none, and how one is: Available, Busy, Away or Not here, with a few
+    words. An account with no password opens only for the player who made it. A computer remembers an account, and signs
+    in by itself, for the player who asked it to and nobody else. The same account works on every computer of the
+    network and on the portables.
+  - **Friends** are asked for by name or address, with a few words; the one asked accepts, waits or blocks, and
+    blocking is never told. Anybody of a network may write to anybody of it; between two federated networks only
+    friends do, each side keeping the conversation on its own service.
+  - **Rooms** are private, open to the network or open to the federated ones too. Whoever makes one owns it, lets the
+    others invite or only talk, and can remove people and delete it; it passes to whoever has been there longest when
+    the owner leaves. A new service starts with one open room, Everybody.
+  - **Files and pictures** go to the server's disk at the network's speed and wait there until they are taken into the
+    Downloads of the other computer, or turned down. Pictures show in the conversation. The service keeps the last 300
+    lines of each conversation.
+  - **Its looks:** each system's own day: a window for each conversation on Frames 95, XP and 7 and on Quince's, tabs
+    on the Unix desktops, the list beside the conversation from Frames 10 on.
+  - **At its server**, the service's window has the accounts (a new password, sending somebody out, deleting), the
+    rooms, what it keeps, by its size and never by its words, and two rules: whether it asks for an account, and
+    whether people of other networks may be friends. `msgsvc` does the same at the prompt (`accounts`, `rooms`,
+    `passwd`, `list`, `delete N`, `delete --all`, `status`); a deleted conversation leaves every Messenger without
+    notice.
+  - A service from before the accounts keeps every conversation: each player finds an account of their own name, with no
+    password, and those who had talked alone are friends.
 - **More programs:**
   - **The Media Player** comes with every desktop system (it isn't installed), under each environment's real name:
     Media Player on Frames 95, Frames Media Player from Frames XP on, Dragon Player on KDE Plasma, Videos on
@@ -380,6 +420,38 @@ drawing; and the Exa's on Frames 12, a rail of tools round a glass volume, the b
 sentence by rules (as Autopilot does, on the same neural processor) and drafts three variants in the stones the stock
 holds most of, each priced against the stock. Simulation Studio waits for the cosmological simulator's design.
 
+## Visual Paradox
+
+The program of diagrams (*added 2026-12-30*). Each drawing is on a canvas in a tab of its own, with a panel beside it
+about what is picked, or about the whole. It is kept as a `.vpx` file of plain text, a line for each shape and for each
+thing the shape says, and handed on as a code (`VPX1-` and the same text packed), a PNG in the player's screenshots
+folder, or a list on paper. What is drawn is always compared with what there is, and what is drawn and not there is
+green.
+
+- **Production.** Steps, stores and goals; the program draws the stores a plan needs and takes them off again. How many
+  runs a minute each step does is worked out so that every goal is met and nothing drawn is wanting; a byproduct is used
+  before more of it is made, and a loop that loses something each time round is told as never settling. A step goes by
+  its recipe's time, by the mean of the last 40 runs on the network's machines, or by the player's own. A recipe of
+  another mod that tells no time counts 10 seconds, and a bench half a second a run, one bench shared by all its steps.
+  A free step is for what no recipe tells, and a plan may be a step of another. A goal may read its number from a table.
+- **Ways** compares up to three: all of it built, what holds the plan back taken from a federated network or made by
+  another recipe, and only what there is.
+- **Sending** a plan puts each recipe in the Crafting Interfaces of the machines that run it, never taking one out, and
+  makes a job for each goal. The network keeps the plan and looks every five seconds: a machine that joins gets its
+  recipe, and jobs told to wait are made once every machine is in. Its recipes may be written as `.craft` files instead.
+  **Build** tells the blocks of the machines short, down to raw materials, and has them crafted and brought.
+- **Live** compares the plan with what came back from the machines in the last ten minutes and names what holds it back.
+- **Automation.** When, If, Do and Tell, joined by arrows; each path to a Do or a Tell is a job
+  ([Operations](operations.md)). Trying it lights the paths whose conditions hold now.
+- **Network.** The machines and the runs of cable as they stand, one box a rack. What if cuts a run, at first the one
+  that leaves the most machines off, and tells who falls, what stops and the shortest new run that would keep them on.
+- **The server room.** Each rack from its front, its heat against what it takes away by the same arithmetic as the
+  cabinet's own ([Temperature](temperature.md)), and racks only drawn, with the cooling they lack counted in.
+- **Databases** are compared with the server's: what is new and what lacks a column is sent, nothing is dropped or
+  changed, and a copy may be made first.
+- **Classes** of a Sigma# project are read from its sources and written back member by member, what is between a method's
+  braces left as it was written.
+
 ## The houses, the workloads and the Mirror
 
 - **The AI framework** of each era, the **inference service** and the **AI management program**
@@ -438,7 +510,7 @@ holds most of, each priced against the stock. Simulation Studio waits for the co
   programs, the stores (the Quince Store, the Droidix Store), network boot images, the AI's model hub. Mirrors sync from
   one another over the network or the federation, as rsync; players make repositories of their own Σ# programs that
   others add as a source; every system's package manager keeps a list of sources by address or name
-  (`mirror.oresnetwork.com/debian`; `pckmgr source` on Frames). A mirror fills as the player uploads what they install
+  (`mirror.mesa-works.com/debian`; `pckmgr source` on Frames). A mirror fills as the player uploads what they install
   from media they found (a Debian CD becomes a mirror, fed with every package they get until it is complete: a hunt
   for the programs), and a lucky player finds a complete mirror's installation media in the world, a backup tape
   ([Survival](survival.md)).

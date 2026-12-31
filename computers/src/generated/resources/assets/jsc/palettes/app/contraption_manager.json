@@ -1,0 +1,19 @@
+{
+  "cold": "#FF5A0A08",
+  "computer": "#FF0067C0",
+  "going": "#FF2F9E4F",
+  "hold": "#FFA0721A",
+  "hot": "#FFFF4A2A",
+  "onDark": "#FFFFFFFF",
+  "rotation": "#FF8A5AD0",
+  "shade": "#70000000",
+  "shaft": "#FF8A5AD0",
+  "signal": "#FFC0502A",
+  "skyFoot": "#FF34465E",
+  "skyTop": "#FF1A2230",
+  "still": "#FF8A94A0",
+  "stop": "#FFB3261E",
+  "stopEdge": "#FFD8A09A",
+  "stopGround": "#FFFBE9E7",
+  "waiting": "#FFD08A2A"
+}

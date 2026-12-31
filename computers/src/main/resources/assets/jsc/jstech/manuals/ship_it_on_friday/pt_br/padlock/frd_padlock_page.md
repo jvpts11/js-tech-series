@@ -9,10 +9,10 @@ No http, qualquer um no caminho consegue ler o que passa. No https vai tudo tran
 Você precisa de um certificado, e de alguém em quem os navegadores confiem para assinar. A sua rede pode assinar os dela:
 
 1. No Gerenciador de Rede, abra Endereçamento, depois Certificados, e crie uma autoridade certificadora. Isso se faz uma vez na vida da rede.
-2. Emita um certificado com o nome que as pessoas vão digitar, `www.ores.shop`. Um certificado vale para aquele nome, e para mais nenhum.
+2. Emita um certificado com o nome que as pessoas vão digitar, `www.coal.shop`. Um certificado vale para aquele nome, e para mais nenhum.
 3. Instale o site de novo, escutando na porta 443, com https.
 
-Digite `https://www.ores.shop` em um navegador da sua rede. Se o cadeado apareceu, está pronto.
+Digite `https://www.coal.shop` em um navegador da sua rede. Se o cadeado apareceu, está pronto.
 
 > [!DEFINE] Certificado
 > Um crachá que diz que este servidor é mesmo quem o nome diz, assinado por uma autoridade em que o navegador confia.

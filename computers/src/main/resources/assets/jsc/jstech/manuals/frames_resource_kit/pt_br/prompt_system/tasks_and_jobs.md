@@ -46,10 +46,14 @@ id: jsc:command/frames/where
 
 O start roda um comando e devolve o prompt na hora, enquanto o comando continua. Serve para um trabalho demorado, como start interac craft 64 chest. A máquina roda um de cada vez, na ordem em que você começou, e cada um ocupa 1 MB de memória enquanto roda.
 
-Isso é no MC-DOS. Na janela de um Frames, o start abre programas nas janelas deles, igual ao run ([](jsc:programs_by_name)). Lá, abra um segundo Prompt de Comando e deixe o comando demorado rodando no primeiro.
-
 ```command
 id: jsc:command/mc_dos/start
+```
+
+No Frames ele faz mais. Com um programa, o start abre a janela dele; com um arquivo, abre no programa que cuida daquele tipo; com uma pasta, abre a pasta ([](jsc:programs_by_name)). Qualquer outra linha roda sozinha, como no MC-DOS, e o start sem nada depois abre um segundo Prompt de Comando.
+
+```command
+id: jsc:command/frames/start
 ```
 
 ## O at e a agenda

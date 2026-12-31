@@ -1,0 +1,67 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Network.*;
+using System.Operations.*;
+using System.Utils.*;
+using Blazar.*;
+
+namespace OverworldSupply;
+
+// The shop's orders and what it says of the network's stock, shared by every visitor.
+class Supply {
+    public static List<string> Orders = new List<string>();
+    public static Map<string, long> Bought = new Map<string, long>();
+    static bool filled = false;
+
+    // Asks the network for that many of an item, as an Operation that brings them to this server; what it answered.
+    public static string Order(string item, long count) {
+        AskResult asked = Operations.Pull(item, count);
+        if (!asked.Ok) { return asked.Message; }
+        Read.Keep(Orders, count + " " + item + ", Operation " + asked.Id, 200);
+        long before = 0;
+        if (Bought.ContainsKey(item)) { before = Bought.Get(item); }
+        Bought.Put(item, before + count);
+        return "Ordered " + count + " " + item + ". It is on its way.";
+    }
+
+    // The stock, the most of it first; only what there is little of when that is asked for.
+    public static List<StockInfo> Shelf(string show) {
+        List<StockInfo> found = new List<StockInfo>();
+        if (!Network.Online) { return found; }
+        foreach (StockInfo row in Network.Stock()) {
+            if (show == "low" && row.Amount >= 256) { continue; }
+            if (show == "bought" && !Bought.ContainsKey(row.Item)) { continue; }
+            int at = 0;
+            while (at < found.Count && found.Get(at).Amount >= row.Amount) { at++; }
+            if (at < 40) { found.Insert(at, row); }
+            if (found.Count > 40) { found.RemoveAt(40); }
+        }
+        return found;
+    }
+
+    // How full an item's shelf is against the fullest, of a hundred.
+    public static int Share(long amount) {
+        long most = 1;
+        foreach (StockInfo row in Network.Stock()) {
+            if (row.Amount > most) { most = row.Amount; }
+        }
+        return Math.Max(2, (int) (amount * 100 / most));
+    }
+
+    // An amount with its thousands parted, as a shop writes it.
+    public static string Written(long amount) {
+        string digits = "" + amount;
+        string parted = "";
+        while (digits.Length > 3) {
+            parted = "," + digits.Substring(digits.Length - 3) + parted;
+            digits = digits.Substring(0, digits.Length - 3);
+        }
+        return digits + parted;
+    }
+
+    public static void Fill(bool sample) {
+        if (filled) { return; }
+        filled = true;
+    }
+}

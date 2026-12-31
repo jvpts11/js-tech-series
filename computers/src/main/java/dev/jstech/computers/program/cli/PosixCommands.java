@@ -28,6 +28,7 @@ public final class PosixCommands {
         final List<ICliCommand> out = new ArrayList<>(files());
         // The tools that work on lines, which are what a pipe is for.
         out.addAll(PipeCommands.posix());
+        out.addAll(PosixTestCommands.all());
         // And the ways of finding out what a machine can do at all.
         out.addAll(ManCommands.posix());
         // The small tools a person reaches for without thinking.
@@ -50,7 +51,14 @@ public final class PosixCommands {
         out.addAll(OpenBsdCommands.all());
         // And the Linux distributions' systemd, which keeps their services, and OpenRC, which keeps Gentoo's.
         out.addAll(SystemdCommands.all());
+        out.addAll(JournalCommands.all());
         out.addAll(OpenRcCommands.all());
+        // NixOS's, which make the machine what its one file says.
+        out.addAll(NixCommands.all());
+        // What is typed first by whoever has just put a desktop on a system with none.
+        out.add(new StartxCommand());
+        // A folder or a file opened on that desktop from here: xdg-open, open and each file manager by its name.
+        out.addAll(OpenerCommands.posix());
         // And the Wi-Fi card's: Linux's of each age, FreeBSD's interfaces and its netif service.
         out.addAll(WifiLinuxCommands.all());
         out.addAll(WifiBsdCommands.all());
@@ -74,12 +82,14 @@ public final class PosixCommands {
                 new PosixFileCommands.Clear(),
                 new PosixFileCommands.Man(),
                 new PosixSystemCommands.Uname(),
+                new PosixSystemCommands.Uptime(),
                 new PosixSystemCommands.Hostname(),
                 new PosixFileCommands.Df(),
                 new ScreenfetchCommand(),
                 new FetchCommand(),
                 // One package manager per distribution family; each is only available on the OS that ships it.
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.APT),
+                new DpkgCommand(),
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.DNF),
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.PACMAN),
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.EMERGE),
@@ -99,9 +109,8 @@ public final class PosixCommands {
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.SWINSTALL),
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.SWINSTALL, "swremove"),
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.SWINSTALL, "swlist"),
-                // NixOS's nix-env, and the rebuild that makes a generation of the machine.
+                // NixOS's nix-env; the tools that make its machine are beside it (NixCommands).
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.NIX),
-                new PackageCommands.NixosRebuild(),
                 // The BSDs' other way of installing: the ports tree and the builds made from it.
                 new PortsCommands.Portsnap(),
                 new PortsCommands.Cvs(),

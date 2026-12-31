@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "jsc:block/scanner_bar",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "jsc:block/scanner_bar"
+    },
+    "facing=south": {
+      "model": "jsc:block/scanner_bar",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/scanner_bar",
+      "y": 270
+    }
+  }
+}

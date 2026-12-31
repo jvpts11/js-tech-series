@@ -45,7 +45,7 @@ Table: The programs of every edition
 | Media Player | Playing the songs on the computer ([](jsc:media_player)). |
 | Help | The manuals and the page of each command ([](jsc:frames_help)). |
 
-The rest came with some editions only, as {{table}} shows. On a Mainframe, Frames XP and newer also have the Network Manager ([](jsc:network_manager)).
+The rest came with some editions only, as {{table}} shows. On a Mainframe, every Frames also has the Network Manager ([](jsc:network_manager)).
 
 Table: The programs of some editions
 
@@ -78,7 +78,7 @@ Table: The programs of some editions
 > It is an installable program: install it first ([](jsc:programs)).
 
 > [!PROBLEM] The Network Manager is not in the Start menu.
-> It is there only on a Mainframe, from Frames XP on.
+> It is there only on a Mainframe.
 
 > [!PROBLEM] An icon says the system cannot find the file the program needs to start.
 > Someone deleted the program's file. Install the program again and it comes back. If it came with the system, install Frames again over itself ([](jsc:installing)).

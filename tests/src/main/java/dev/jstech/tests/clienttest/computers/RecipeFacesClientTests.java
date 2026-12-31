@@ -37,7 +37,7 @@ import net.neoforged.fml.ModList;
 /**
  * The machines' own faces in the recipe viewers: each kind of a chain machine's work is laid on that machine's face,
  * every recipe of it in the face's ports and sight glasses; the Optical Polisher's fibres on its drawing tower; a
- * bench's kinds keep their plain pages; a page draws the machine at work, its loop playing, its words said for the
+ * bench's kinds on its era's Assembly Line; a page draws the machine at work, its loop playing, its words said for the
  * recipe on it; and the pages no recipe holds (a wafer's steps, the air separated, Mask Writing) are the Core's kinds.
  */
 public final class RecipeFacesClientTests {
@@ -64,8 +64,10 @@ public final class RecipeFacesClientTests {
                         ctx.assertTrue(faced.contains(kindOf(machine).id()), machine + "'s kind is on its face: "
                                 + faced);
                     }
-                    ctx.assertTrue(faced.stream().noneMatch(id -> id.getPath().endsWith("_electronics")),
-                            "a bench's kinds keep their plain pages: " + faced);
+                    for (final String era : List.of("vintage", "legacy", "transition", "standard", "advanced", "exa")) {
+                        ctx.assertTrue(faced.stream().anyMatch(id -> id.getPath().equals(era + "_electronics")),
+                                "the " + era + " bench's kind is on its Assembly Line's face: " + faced);
+                    }
                     final List<String> wrong = new ArrayList<>();
                     for (final ProcessingKind kind : ProcessingRecipeViews.kinds()) {
                         if (!faced.contains(kind.id())) {

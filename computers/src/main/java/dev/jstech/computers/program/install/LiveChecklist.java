@@ -60,6 +60,9 @@ final class LiveChecklist {
     private static final TextKey NO_NAME = TextKey.of("jsc.install.live_checklist.no_name",
             "the machine has no name (echo <name> > /etc/hostname)");
 
+    private static final TextKey NOT_INSTALLED = TextKey.of("jsc.install.live_checklist.not_installed",
+            "NixOS is not installed on the disk yet (nixos-install)");
+
     private LiveChecklist() {
     }
 
@@ -74,6 +77,10 @@ final class LiveChecklist {
     static List<Text> missing(final LiveInstallState.Distro distro, final LiveProgress progress,
                               final boolean tableByHand, final String tableRead, final LiveDisks disks,
                               final String chosenName, final boolean everyStep) {
+        if (distro == LiveInstallState.Distro.NIXOS) {
+            // What its file says is made all at once, so there is one thing that can be missing.
+            return progress.base ? List.of() : List.of(NOT_INSTALLED.text());
+        }
         final boolean gentoo = distro == LiveInstallState.Distro.GENTOO;
         final List<Text> out = new ArrayList<>();
         if (!progress.base) {

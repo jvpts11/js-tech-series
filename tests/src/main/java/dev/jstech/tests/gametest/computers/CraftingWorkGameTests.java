@@ -101,7 +101,7 @@ public final class CraftingWorkGameTests {
         final long[] before = new long[2];
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
-                    net.seed(Items.IRON_NUGGET, 8_100);
+                    net.seed(Items.IRON_NUGGET, 7_650);
                     // A graphics card's queue beside the processors', so both orders are worked at once.
                     net.mainframe().getInventory().setStackInSlot(MainframeBlockEntity.GPU_SLOTS_START,
                             new ItemStack(ComputingModule.GPU_HD_7970.get()));
@@ -112,7 +112,7 @@ public final class CraftingWorkGameTests {
                         && hub.clusterOnline(), "the supercomputer is ready"))
                 .thenExecuteAfter(SETTLE, () -> {
                     for (int i = 0; i < orders.length; i++) {
-                        orders[i] = net.mainframe().submitNetworkCraft(storageKey(Items.IRON_INGOT), 450, false,
+                        orders[i] = net.mainframe().submitNetworkCraft(storageKey(Items.IRON_INGOT), 425, false,
                                 "test");
                         helper.assertTrue(orders[i] != null, "order " + i + " is taken");
                     }

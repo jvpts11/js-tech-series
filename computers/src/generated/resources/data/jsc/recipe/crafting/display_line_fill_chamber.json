@@ -3,7 +3,7 @@
   "category": "building",
   "key": {
     "G": {
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     "M": {
       "item": "jscore:electric_motor"

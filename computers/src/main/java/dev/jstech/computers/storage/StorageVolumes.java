@@ -334,8 +334,10 @@ public final class StorageVolumes extends SavedData {
             if (saved == null) {
                 continue;
             }
+            // Two that have become one item since, as unification makes them, are counted together.
             StorageKey.CODEC.parse(ops, saved).result().ifPresent(key ->
-                    volume.restoreSynthetic(key, line.getLong("Count"), line.getLong("Carried")));
+                    volume.restoreSynthetic(key, volume.synthetic(key) + line.getLong("Count"),
+                            line.getLong("Carried")));
         }
     }
 
@@ -369,7 +371,8 @@ public final class StorageVolumes extends SavedData {
             final CompoundTag line = (CompoundTag) element;
             final Tag saved = line.get("Key");
             if (saved != null) {
-                StorageKey.CODEC.parse(ops, saved).result().ifPresent(key -> counts.put(key, line.getLong("Count")));
+                StorageKey.CODEC.parse(ops, saved).result().ifPresent(key -> counts.merge(key, line.getLong("Count"),
+                        Long::sum));
             }
         }
         volume.published().restore(one.getInt("PublishedAt"), counts);

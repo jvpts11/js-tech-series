@@ -4,7 +4,7 @@ order: 408
 ---
 # Nextgre Planner Studio
 
-The Nextgre Planner Studio draws how NextgreIQL plans a craft, and how long each step of the plan takes. Use it when a craft takes longer than you expect, or when you want to tune the planner.
+The Nextgre Planner Studio is NextgreIQL's own tool. You write queries in it and read their rows, you see everything your databases hold in a tree, and above all it draws how the engine plans a craft and how long each step of the plan takes. Use it when a craft takes longer than you expect, or when you want to tune the planner.
 
 > [!DEFINE] Planner
 > The part of NextgreIQL that picks how a craft is made, by weighing the recipes it knows.
@@ -15,51 +15,68 @@ The Nextgre Planner Studio draws how NextgreIQL plans a craft, and how long each
 2. NextgreIQL running on the network's Mainframe ([](jsc:nextgre_iql)). Any version of it will do.
 3. The program itself. It is made by Nextgre and comes on a DVD: look in the chests of abandoned buildings of the Standard era ([](jsc:abandoned_buildings)), or buy it from a Programmer ([](jsc:computer_villagers)). Install it like any program ([](jsc:programs)).
 
-It works when you open it and the bar at the bottom names the engine and your network. The window has four tabs.
+It works when the bar at the bottom says Connected to, the engine's version and your network.
 
-Table: The four tabs
+## The window
 
-| Tab | What it shows |
+At the left is the tree of everything the engine keeps: the databases with their tables, columns, views, procedures and backups, the system tables, the jobs, who has a session and the extensions. Right-click anything in it for what you can do with it: read its rows, use its database, write the statement that makes it or drops it, or explain it.
+
+Under the tree are the snippets: statements you use often, ready to put in a query with a click. New from file.. adds one of your own from a .iql file, and the studio keeps it for this computer.
+
+The rest of the window is tabs. Dashboard shows the network's counts and who is connected. Each query is a tab of its own, and so is each plan.
+
+## Writing a query
+
+1. Press New query, or [[Ctrl]]+[[N]].
+2. Type your statements. A script may have as many as you like, each ended with a semicolon.
+3. Press [[F5]] to run them. With some of it selected, only that runs.
+4. Read what came of it below: Data Output has the rows, Messages what the engine answered, and Notices what it wanted you to know.
+
+The limit beside the buttons cuts a long reading short. A column of numbers can be drawn as bars beside the rows. Save the rows... writes them to a .csv file, which Exceed opens ([](jsc:calculator_paint_exceed)). Save keeps the query in a .iql file, and opening a .iql file from the desktop brings it back here.
+
+## Seeing a plan
+
+1. Type a CRAFT, a SELECT or a QUERY, such as CRAFT 64 iron_ingot. You need not write EXPLAIN before it: the studio does.
+2. Press [[F7]], or Explain, to plan the statement without running it.
+3. Read the drawing from the top: the first box is what you asked for, and the boxes under it are the steps it needs.
+4. Press [[Shift]]+[[F7]], or Explain Analyze, to run it for real. The boxes fill in as the craft goes.
+
+A plan opens in a tab of its own with these pages:
+
+Table: The pages of a plan
+
+| Page | What it shows |
 | --- | --- |
-| Explain | The plan of a statement, box by box. |
+| Drawing | The plan, box by box. |
+| Steps | The same steps as a list, with the time each was reckoned to take, the time it took and how long it waited for its turn. |
+| Two plans | This plan beside another one, and which was sooner. |
 | Statistics | What the planner has measured on this network. |
 | Rules | The planner's rules, which you can switch on and off, and the hints. |
 | History | The last plans the planner made. |
 
-## Explain
+Each box is one step, with its name and its time. Before the craft runs, it shows the estimate in seconds (20 ticks make one second). When a model of yours made the estimate, the box says it was learned: that is the Plan Coach ([](jsc:ai_forecasts)). After Explain Analyze it shows the time it took as well. Two bars in the box draw the two times, so a step that took much longer than planned stands out.
 
-1. Type a CRAFT or a SELECT, such as CRAFT 64 iron_ingot. You need not write EXPLAIN before it: the studio does.
-2. Press [[F7]], or the Explain button, to plan the statement without running it.
-3. Read the tree from the top: the first box is what you asked for, and the boxes under it are the steps it needs.
-4. Press [[Shift]]+[[F7]], or Explain Analyze, to run it for real. The boxes fill in as the craft goes.
+{{table}} shows what the box of a step can say.
 
-Each box is one step, with its name and its time. Before the craft runs, a box reads "est <n> s", the estimate in seconds (20 ticks make one second). When a model of yours made the estimate, it reads "est <n> s, learned": that is the Plan Coach ([](jsc:ai_forecasts)). After Explain Analyze, it reads "est <n> s, actual <n> s", and while a step runs, the actual time reads "<n> s so far". Two bars in the box draw the two times, so a step that took much longer than planned stands out.
+Table: The kinds of step
 
-{{table}} shows the text on a box.
-
-Table: The text on a box
-
-| Text | What the step does |
+| Box | What the step does |
 | --- | --- |
-| `Craft <item> x<quantity>` | Makes the item from a recipe. |
-| `Process <item> x<quantity>` | Makes the item in a machine. |
-| `Pull <item> x<quantity>` | Takes the raw items from storage. |
-| `Missing <item> x<quantity>` | Nothing on the network holds the item, or makes it. |
-| `Index Seek <item> x<quantity>` | Reads the item through the index. |
+| `Craft` | Makes the item from a recipe, at a computer. |
+| `Process` | Makes the item in a machine. |
+| `Pull` | Takes the raw items from storage. |
+| `Missing` | Nothing on the network holds the item, or makes it. |
+| `Index Seek` | Reads the item through the index. |
 
-Under the name, a box says where its step runs: "at a bench, <n> runs" or "on a machine, <n> runs", where a run is the recipe made once. It also says "from <server>" for the server that gives the items, and "<n> steps, <n> at once" when steps run side by side. The hints of the statement are marked on the boxes they changed.
+A line under the drawing says what held the craft up: the step that took longest over its plan, how long it waited for its turn, and what a second machine would gain you. The hints of the statement are marked on the boxes they changed.
 
-The bar at the bottom shows how long the planning took, as "Planning <n> ms", and the craft, as "Execution <n> s". Beside the tree, PLANS WEIGHED lists each plan the planner weighed, with its cost in ticks. The chosen plan reads "chosen". A plan that a hint ruled out reads "set aside by", and the hint.
+Plans weighed lists each plan the planner compared, with its cost in ticks and which one it chose. A plan that a hint ruled out is marked set aside. A partial plan makes part of what you asked for, and one that cannot be made names what is missing.
 
-A partial plan reads "makes <n> of the <n> asked for". A plan that cannot be made reads "cannot be made: <n> <item> missing".
-
-You can also explain a QUERY with FROM. In place of the tree, it lists the steps of the reading, with what each one read and where ([](jsc:near_data)). A CREATE EXTENSION typed here runs as you typed it.
+A QUERY has a plan too. In place of the drawing, it lists the steps of the reading, with what each one read and where ([](jsc:near_data)).
 
 ## Statistics
 
-The Statistics tab shows what the planner has measured on this network. Press Gather Statistics to measure again. The reply reads "statistics gathered: <n> item types on <n> servers, <n> recipes timed".
-
-{{table}} shows the statistics.
+Press Gather Statistics to measure the network again. The planner reckons with these numbers, so do it after you add servers, machines or recipes.
 
 Table: The statistics
 
@@ -74,7 +91,7 @@ Table: The statistics
 
 ## Rules
 
-A rule is a choice the planner makes when it weighs plans. Click a rule to switch it on or off for this Mainframe. Rules that other mods add are listed under RULES FROM OTHER MODS.
+A rule is a choice the planner makes when it weighs plans. Click a rule to switch it on or off for this Mainframe. Rules that other mods add are listed below the planner's own.
 
 Table: The planner's own rules
 
@@ -104,18 +121,18 @@ Table: The built-in hints
 
 ## History
 
-The Mainframe keeps the last 16 plans NextgreIQL made. Click a plan to show it on the Explain tab. The State column reads "planned", "running", "done" or "fell short", and beside it stand the time the plan was reckoned to cost and the time it took. Until a craft is planned, the History tab says "No plans yet. Every craft NextgreIQL plans is kept here."
+The Mainframe keeps the last 16 plans NextgreIQL made. Click a plan to draw it. The State column reads "planned", "running", "done" or "fell short", and a pair of bars shows the time the plan was reckoned to cost and the time it took. Until a craft is planned, it says "No plans yet. Every craft NextgreIQL plans is kept here."
 
 ## If something goes wrong
 
-> [!PROBLEM] The studio says "No compatible NextgreIQL was found on this network."
+> [!PROBLEM] The bar at the bottom says "Not connected".
 > Run NextgreIQL on the Mainframe ([](jsc:engine_services)), and check that the Mainframe is on.
 
 > [!PROBLEM] The studio says "EXPLAIN needs a statement to explain".
-> Write a CRAFT or a SELECT in the box first.
+> Write a CRAFT, a SELECT or a QUERY first.
 
-> [!PROBLEM] The studio says "EXPLAIN shows the plans of CRAFT, SELECT and a QUERY with FROM".
-> Explain one of those three. Other statements have no plan to show, and neither has a short QUERY, with no FROM.
+> [!PROBLEM] The studio says "EXPLAIN shows the plans of CRAFT, SELECT and QUERY".
+> Explain one of those three. Other statements have no plan to show. A short QUERY, such as QUERY prices WHERE price > 1, is explained as the QUERY * FROM it stands for.
 
 > [!PROBLEM] The studio says "hints change the plan of a CRAFT".
 > Put the hint after a CRAFT, not after another statement.
@@ -133,7 +150,7 @@ The Mainframe keeps the last 16 plans NextgreIQL made. Click a plan to show it o
 > Teach the network a recipe of that item ([](jsc:pattern_encoders)), or choose another.
 
 > [!PROBLEM] The studio says "every plan for <name> was set aside".
-> Look at PLANS WEIGHED to see why each plan was set aside, and take out the hint that did it.
+> Look at Plans weighed to see why each plan was set aside, and take out the hint that did it.
 
 > [!PROBLEM] The studio says "the network could not start the craft of <name>".
 > Check that a Crafting Computer of the network is on, and that nothing else holds the items ([](jsc:when_a_craft_goes_wrong)).
@@ -141,4 +158,4 @@ The Mainframe keeps the last 16 plans NextgreIQL made. Click a plan to show it o
 > [!PROBLEM] A plan reads "cannot be made: <n> <item> missing".
 > The network does not hold enough of that item. Bring the missing items, then explain again.
 
-> [!SEE] jsc:nextgre_iql, jsc:nextgre_hints, jsc:craft_planner
+> [!SEE] jsc:nextgre_iql, jsc:nextgre_hints, jsc:craft_planner, jsc:databases_tables

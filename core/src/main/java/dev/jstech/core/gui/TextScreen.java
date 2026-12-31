@@ -15,9 +15,9 @@ import org.jetbrains.annotations.ApiStatus;
  * colour adapter of the first personal computers held its picture. A program that draws its whole screen this way
  * (a menu shell, a file manager of that age) writes into one of these, and the screen paints it a cell at a time.
  *
- * <p>Pure: no rendering here, so a test can read back what a program drew. Colours are ARGB, and {@link #cga(int)}
- * gives the adapter's sixteen in their own order. Writing past an edge is cut at the edge rather than refused, as the
- * adapter's memory simply ended there.
+ * <p>Pure: no rendering here, so a test can read back what a program drew. Colours are ARGB, or one of the adapter's
+ * sixteen by its number, 0 to 15, which is kept as the colour {@link #cga(int)} gives for it. Writing past an edge is
+ * cut at the edge rather than refused, as the adapter's memory simply ended there.
  */
 @ApiStatus.Experimental
 public final class TextScreen {
@@ -62,8 +62,8 @@ public final class TextScreen {
         this.inks = new int[cells];
         this.grounds = new int[cells];
         Arrays.fill(this.glyphs, ' ');
-        Arrays.fill(this.inks, ink);
-        Arrays.fill(this.grounds, ground);
+        Arrays.fill(this.inks, colour(ink));
+        Arrays.fill(this.grounds, colour(ground));
     }
 
     /** The adapter's colour of that index, 0 to 15, as opaque ARGB. */
@@ -89,8 +89,8 @@ public final class TextScreen {
             if (c >= 0 && c < columns) {
                 final int at = row * columns + c;
                 glyphs[at] = cellOf(text.charAt(i));
-                inks[at] = ink;
-                grounds[at] = ground;
+                inks[at] = colour(ink);
+                grounds[at] = colour(ground);
             }
         }
         return this;
@@ -106,7 +106,7 @@ public final class TextScreen {
             if (c >= 0 && c < columns) {
                 final int at = row * columns + c;
                 glyphs[at] = cellOf(text.charAt(i));
-                inks[at] = ink;
+                inks[at] = colour(ink);
             }
         }
         return this;
@@ -119,8 +119,8 @@ public final class TextScreen {
             for (int c = Math.max(0, column); c < Math.min(columns, column + width); c++) {
                 final int at = r * columns + c;
                 glyphs[at] = ' ';
-                inks[at] = ink;
-                grounds[at] = ground;
+                inks[at] = colour(ink);
+                grounds[at] = colour(ground);
             }
         }
         return this;
@@ -195,9 +195,14 @@ public final class TextScreen {
     private void dim(final int column, final int row, final int ink, final int ground) {
         if (inside(column, row)) {
             final int at = row * columns + column;
-            inks[at] = ink;
-            grounds[at] = ground;
+            inks[at] = colour(ink);
+            grounds[at] = colour(ground);
         }
+    }
+
+    /* A colour as it is kept: one of the adapter's by its number, or the colour itself. */
+    private static int colour(final int asked) {
+        return asked >= 0 && asked < SIXTEEN.length ? SIXTEEN[asked] : asked;
     }
 
     private boolean inside(final int column, final int row) {

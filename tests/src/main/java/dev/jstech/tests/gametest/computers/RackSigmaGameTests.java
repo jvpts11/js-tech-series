@@ -15,14 +15,19 @@ import dev.jstech.computers.machine.IMachineRuntime;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.ProgramView;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.program.job.JobWhen;
+import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.computers.vm.program.IWorldFunction;
 import dev.jstech.computers.vm.system.MemberId;
+import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import java.util.List;
@@ -56,6 +61,8 @@ public final class RackSigmaGameTests {
     private static final int FIRST = 0;
     private static final int SECOND = 2;
     private static final int WIDTH = 52;
+    /* The hour the world's day begins at. */
+    private static final int DAWN = 6;
 
     /** A program that asks for a name at its terminal and answers with it. */
     private static final String ASKS = """
@@ -158,6 +165,24 @@ public final class RackSigmaGameTests {
                 .thenSucceed();
     }
 
+    /** A server that starts over begins a run of its own: nothing its terminal printed before is on the next one's. */
+    @GameTest(template = ARENA, timeoutTicks = 3600)
+    public static void restart_leavesTheLastRunsLinesBehind(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = twoServers(helper);
+        final IOsHost server = rack.unitHost(FIRST);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> install(helper, server))
+                .thenWaitUntil(() -> helper.assertTrue(up(server), "the server comes up"))
+                .thenExecute(() -> {
+                    final long before = server.console().session();
+                    server.console().printed(false, List.of(new WireLine(Text.literal("old"), CliStyle.PLAIN.id())));
+                    server.setNeedsPost(true);
+                    helper.assertTrue(server.console().session() > before && server.console().glass().isEmpty(),
+                            "its terminal starts clean; got run " + server.console().session() + " after " + before);
+                })
+                .thenSucceed();
+    }
+
     /**
      * A script started at a server's prompt runs on by itself, a tick at a time, without holding the terminal; sigma ps
      * lists it under its number and sigma stop ends it.
@@ -189,6 +214,47 @@ public final class RackSigmaGameTests {
                     final String stopped = text(prompt(rack, helper).run("sigma stop " + id[0], cli(rack, helper)));
                     helper.assertTrue(stopped.contains("stopped " + id[0]), "sigma stop ends it; got " + stopped);
                     helper.assertTrue(server.programs().isEmpty(), "and the server runs nothing now");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A line ending in an ampersand is run by the server it was left with, in the folder it was typed in, and leaves
+     * the terminal free; a line on the server's schedule runs too. A server in a rack used to number such a line and
+     * never run it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 3600)
+    public static void jobs_runOnTheServerTheyWereLeftWith(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = oneServer(helper);
+        final IOsHost server = rack.unitHost(FIRST);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(server.installOs(
+                        ResourceLocation.fromNamespaceAndPath("jsc", "debian")), "Debian installs on the server"))
+                .thenWaitUntil(() -> helper.assertTrue(up(server), "the server comes up"))
+                .thenExecute(() -> {
+                    tools(rack, FIRST);
+                    final ServerCliComputer cli = cli(rack, helper);
+                    final CliShell shell = CliCommands.shellFor(cli, WIDTH);
+                    shell.run("mkdir work", cli);
+                    shell.run("cd work", cli);
+                    helper.assertTrue(cli.writeFile("counter.sgs", COUNTER).ok(), "the source is in the folder");
+                    final String compiled = text(shell.run("sgsc counter.sgs", cli));
+                    helper.assertTrue(compiled.contains("wrote"), "the script compiles; got " + compiled);
+                    final String left = text(shell.run("sigma run counter.asm &", cli));
+                    helper.assertTrue(left.contains("[1] sigma run counter.asm"), "the line is left; got " + left);
+                    // Whoever left it walks on to another folder, which moves nothing of the job's.
+                    shell.run("cd ..", cli);
+                    final int hour = (int) ((helper.getLevel().getDayTime() / MachineJobs.HOUR_TICKS + DAWN) % 24L);
+                    rack.consoleOf(FIRST).jobs().add("mkdir nightly", JobWhen.at(hour));
+                })
+                .thenExecuteAfter(SETTLE * 4, () -> {
+                    final MachinePrograms programs = server.programs();
+                    helper.assertTrue(programs.view().size() == 1, "the program runs; it lists "
+                            + listed(programs.view()) + ", its terminal says " + rack.consoleOf(FIRST).glass().stream()
+                            .map(WireLine::text).toList());
+                    helper.assertTrue(programs.held() == 0, "and leaves the terminal to whoever is at it");
+                    final String home = text(prompt(rack, helper).run("ls", cli(rack, helper)));
+                    helper.assertTrue(home.contains("nightly"), "the schedule's line has run; got " + home);
                 })
                 .thenSucceed();
     }

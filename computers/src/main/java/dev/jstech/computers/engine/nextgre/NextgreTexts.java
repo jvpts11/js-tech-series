@@ -60,8 +60,8 @@ public final class NextgreTexts {
             "nothing on the network knows how to make %s");
     public static final TextKey EVERY_PLAN_SET_ASIDE = TextKey.of("jsc.nextgre.said.every_plan_set_aside",
             "every plan for %s was set aside");
-    public static final TextKey EXPLAINS_ONLY = TextKey.of("jsc.nextgre.said.explains_only",
-            "EXPLAIN shows the plans of CRAFT, SELECT and a QUERY with FROM");
+    public static final TextKey EXPLAINS_ONLY = TextKey.of("jsc.nextgre.said.explains_three",
+            "EXPLAIN shows the plans of CRAFT, SELECT and QUERY");
     public static final TextKey EXTENSION_CREATED = TextKey.of("jsc.nextgre.said.extension_created",
             "CREATE EXTENSION: %s; a query's filtering now runs on the computational drives");
     public static final TextKey EXTENSION_DROPPED = TextKey.of("jsc.nextgre.said.extension_dropped",

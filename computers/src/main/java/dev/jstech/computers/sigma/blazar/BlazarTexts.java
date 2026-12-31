@@ -30,6 +30,12 @@ public final class BlazarTexts {
             "@page takes its address in quotes, starting with '/', such as @page \"/items\".");
     static final TextKey NO_PAGES = TextKey.of("jsc.blazar.no_pages",
             "The site has no page: give a component a @page.");
+    /* The name two components share, and the file of the first of them. */
+    static final TextKey NAME_TAKEN = TextKey.of("jsc.blazar.name_taken",
+            "Another component is called %s already, %s: a component goes by its file's name, so give one another.");
+    /* The name two files of the site share, and the first of them. */
+    static final TextKey FILE_TAKEN = TextKey.of("jsc.blazar.file_taken",
+            "Another file of the site is called %s already, %s: a file is served by its name, so give one another.");
 
     private BlazarTexts() {
     }

@@ -125,6 +125,30 @@ class TtyScriptProcessTest {
         assertEquals(List.of("100%", "after"), this.glass.shown);
     }
 
+    /** Several lines drawn together: only the ones that are not as they were are drawn again, each where it stands. */
+    @Test
+    void advance_aBoard_drawsAgainOnlyTheLinesThatChanged() {
+        final TtyScriptProcess tool = started(TtyScript.script().say("before").board(10, progress -> List.of(
+                CliLine.plain("copying " + (int) (progress * 100) + "%"), CliLine.plain("the same"))).say("after").done());
+        tool.advance(0, this.glass);
+        tool.advance(5, this.glass);
+        assertEquals(List.of("before", "copying 50%", "the same"), this.glass.shown);
+        tool.advance(10, this.glass);
+        assertEquals(List.of("before", "copying 100%", "the same", "after"), this.glass.shown);
+        assertEquals(2, this.glass.redraws, "the line that never changed was drawn once");
+    }
+
+    /** A glass that saw a board half drawn is shown all of it finished before anything goes under it. */
+    @Test
+    void advance_aBoardThatEndedUnwatched_isShownFinished() {
+        final TtyScriptProcess tool = started(TtyScript.script().board(10, progress -> List.of(
+                CliLine.plain("a " + progress), CliLine.plain("b " + progress))).pause(5).say("after").done());
+        tool.advance(0, this.glass);
+        tool.advance(12, null);
+        tool.advance(20, this.glass);
+        assertEquals(List.of("a 1.0", "b 1.0", "after"), this.glass.shown);
+    }
+
     @Test
     void advance_aFlood_poursItsLinesOutOverItsTime() {
         final TtyScriptProcess tool = started(
@@ -273,8 +297,13 @@ class TtyScriptProcessTest {
 
         @Override
         public void redraw(final CliLine line) {
+            this.redraw(line, 1);
+        }
+
+        @Override
+        public void redraw(final CliLine line, final int fromLast) {
             this.redraws++;
-            this.shown.set(this.shown.size() - 1, line.text());
+            this.shown.set(this.shown.size() - fromLast, line.text());
         }
     }
 }

@@ -28,7 +28,7 @@ The windows belong to the computer, not to you. When you leave the monitor and c
 
 On Frames 11 and Frames 12, you can snap a window by letting it go at an edge of the screen. Let go with the mouse pointer at the top edge of the work area, and the window maximises. Let go at the left edge, and it takes the left half of the work area. Let go at the right edge, and it takes the right half. Two windows snapped so stand side by side.
 
-Windows do not snap on Frames 95, Frames XP, Frames 7 or Frames 10.
+Windows do not snap on Frames 95, Frames XP, Frames 7 or Frames 10. The keyboard does it on every edition: hold [[Ctrl]] and [[Alt]], and press [[Left]], [[Right]] or [[Up]]. More keys work the windows, such as the one that changes from one to the next: see [](jsc:desktop_keys).
 
 ## Task View, on Frames 10
 

@@ -32,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
 public final class PowerStrip {
 
     static final TextKey POWER = TextKey.of("jsc.monitor.strip.power", "Shut down the PC");
+    /** What the Power button says at a KVM Switch's channels, with the server they show switched off. */
+    static final TextKey TURN_ON = TextKey.of("jsc.monitor.strip.turn_on", "Turn the server on");
     static final TextKey RESTART = TextKey.of("jsc.monitor.strip.restart", "Restart the PC");
 
     private static final Palette<Colours> COLOURS = Palettes.declare(JsComputers.MODID, "monitor/power_strip",

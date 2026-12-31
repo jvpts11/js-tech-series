@@ -54,7 +54,26 @@ Table: The start of a new project
 | Sigma console program | `use standard; then int main(void)` |
 | Sigma script | `use standard; then on_init and on_tick` |
 
+## A program in several files
+
+When a program grows, split it. Put each class in a file of its own, named after the class, so that Map.sgs holds Map and Player.sgs holds Player. There is nothing to import or include from one file to another: the files that declare the same namespace see each other's classes as if they were one file. What one class uses of another has to be public, since a member written with no word of access is private. Only one of the files has a Main.
+
+Then build the files together. {{table}} shows the ways.
+
+Table: Building several files into one program
+
+| Command | What it builds |
+| --- | --- |
+| `sigma build` | Every source of the folder you are in, or of its src folder. |
+| `sgsc Main.sgs Map.sgs Player.sgs` | The files you name. |
+| Virtual Studio | Every file of the project ([](jsc:sigma_projects)). |
+
+The command sigma run compiles only the file you name. For a program of several files, build it first, and run the program that the build made ([](jsc:sigma_run)). And since sigma build takes every source it finds in the folder, keep your trials in another folder.
+
 ## If something goes wrong
+
+> [!PROBLEM] The compiler does not know a class that stands in another file.
+> The files were not built together, or they are in different namespaces. Build the folder with sigma build, and look at the namespace line of both files.
 
 > [!PROBLEM] The compiler says 'Console' is in System.IO; add 'using System.IO.\*;' or 'using System.IO.Console;' at the top of the file.
 > Add that using line at the top of the file.

@@ -13,6 +13,7 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.CliTexts;
+import dev.jstech.computers.program.cli.CommandScope;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliPackages;
 import dev.jstech.computers.sigma.pack.Manifest;
@@ -121,7 +122,8 @@ final class CommunityPackages {
     ICliComputer.OpResult lay(final PlayerDesktop desktop) {
         final ComputerConsoleState console = this.terminal.console();
         if (console != null && console.communityProgram(desktop.facts().name()) != null) {
-            return ICliComputer.OpResult.ok(INSTALLED.with(desktop.facts().label(), desktop.installedFolder()));
+            return ICliComputer.OpResult.ok(INSTALLED.with(desktop.facts().label(),
+                    this.shown(desktop.installedFolder())));
         }
         return this.unpack(desktop.facts().name(), desktop.manifest(), desktop.files());
     }
@@ -199,7 +201,7 @@ final class CommunityPackages {
         console.addCommunity(new ComputerConsoleState.Community(wanted, manifest.version(), manifest.house(),
                 manifest.icon(), entry));
         ((BlockEntity) this.terminal).setChanged();
-        return ICliComputer.OpResult.ok(INSTALLED.with(manifest.label(), folder));
+        return ICliComputer.OpResult.ok(INSTALLED.with(manifest.label(), this.shown(folder)));
     }
 
     /*
@@ -251,6 +253,12 @@ final class CommunityPackages {
     private Platform platform() {
         final OsDef os = (BlockEntity) this.terminal instanceof IOsHost machine ? machine.installedOs() : null;
         return os == null ? null : os.platform();
+    }
+
+    /* A folder from the disk's root as this system writes it: C:\Program Files\netdesk on a Frames. */
+    private String shown(final String fromRoot) {
+        final Platform on = this.platform();
+        return on != null && CommandScope.DOS_SYSTEMS.contains(on) ? onSystem(fromRoot).replace('/', '\\') : fromRoot;
     }
 
     /*

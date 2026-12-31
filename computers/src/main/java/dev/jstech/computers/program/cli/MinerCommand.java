@@ -116,8 +116,10 @@ public final class MinerCommand implements ICliCommand {
                 }
                 case "--address" -> {
                     final String address = ctx.arg(++i).toLowerCase(Locale.ROOT);
-                    if (Coin.of(address) == null) {
-                        ctx.out().error(CliTexts.SAID_BY.with(name(), MinerTexts.BAD_ANY_ADDRESS.with(address)));
+                    final Coin paid = Coin.of(address);
+                    if (paid == null || !console.pays(paid, address)) {
+                        ctx.out().error(CliTexts.SAID_BY.with(name(), (paid == null ? MinerTexts.BAD_ANY_ADDRESS
+                                : MinerTexts.MISTYPED_ADDRESS).with(address)));
                         // What was set before the wrong word stays set, and is kept so.
                         if (changed) {
                             console.changed();
@@ -142,7 +144,7 @@ public final class MinerCommand implements ICliCommand {
                 }
                 case "status", "start", "stop" -> verb = arg.toLowerCase(Locale.ROOT);
                 default -> {
-                    ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+                    ctx.out().error(CliTexts.usageOf(name(), usage()));
                     if (changed) {
                         console.changed();
                     }

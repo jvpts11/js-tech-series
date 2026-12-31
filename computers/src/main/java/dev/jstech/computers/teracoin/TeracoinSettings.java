@@ -9,6 +9,7 @@ package dev.jstech.computers.teracoin;
 
 import com.mojang.serialization.Codec;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.config.ConfigFile;
 import dev.jstech.core.config.ConfigKey;
 import java.util.ArrayList;
@@ -160,8 +161,9 @@ public final class TeracoinSettings {
 
     /** What {@code item} costs to print, or -1 when it is not on the list. */
     public static long priceOf(final Item item) {
+        final Item kept = StorageKey.kept(item);
         for (final Price price : prices()) {
-            if (price.item() == item) {
+            if (price.item() == kept) {
                 return price.units();
             }
         }
@@ -174,7 +176,8 @@ public final class TeracoinSettings {
             return Optional.empty();
         }
         final Item item = BuiltInRegistries.ITEM.get(id);
-        return item == Items.AIR ? Optional.empty() : Optional.of(item);
+        // A list may name another mod's copy: what is printed and dug up is the item that stands for it here.
+        return item == Items.AIR ? Optional.empty() : Optional.of(StorageKey.kept(item));
     }
 
     /** An item the printers print and its price, in hundred-millionths of a TRC. */

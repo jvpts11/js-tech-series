@@ -10,6 +10,7 @@ package dev.jstech.computers.blockentity;
 import com.mojang.serialization.Codec;
 import dev.jstech.computers.Notebooks;
 import dev.jstech.computers.block.NotebookBlock;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.RamForm;
 import dev.jstech.computers.hardware.RamSpec;
@@ -25,12 +26,19 @@ import dev.jstech.computers.notebook.NotebookBatteryWear;
 import dev.jstech.computers.notebook.NotebookMachines;
 import dev.jstech.computers.notebook.NotebookModel;
 import dev.jstech.computers.notebook.NotebookParts;
+import dev.jstech.computers.notebook.PowerMode;
+import dev.jstech.computers.os.SolderedParts;
+import dev.jstech.computers.power.UpsRating;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.persistence.Identity;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -53,6 +61,7 @@ import org.jetbrains.annotations.Nullable;
  * standing on a desk it is the block's; carried, it stands in no block, follows whoever carries it and is ticked by
  * them ({@link NotebookMachines}). With its lid closed it sleeps, every window kept.
  */
+@TextHolder
 public class NotebookBlockEntity extends PersonalComputerBlockEntity {
 
     /* The notebook it is, which its screens and records go by wherever it is; its item carries the same. */
@@ -65,6 +74,10 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
             .save().toClient();
     /* Whether its line brought it energy this tick, so its battery charges: its BATT lamp. */
     private final ValueField<Boolean> onLine = fields().value("OnLine", Codec.BOOL, false).toClient();
+    /* How its system spends the battery, and how long the battery lasts at that, in minutes, for its own screens. */
+    private final ValueField<String> powerMode = fields().value("PowerMode", Codec.STRING, PowerMode.BALANCED.id())
+            .toClient();
+    private final ValueField<Integer> minutesLeft = fields().value("MinutesLeft", Codec.INT, 0).toClient();
     /* Its battery's seat, which every notebook has, taking a battery of its era. */
     private final FieldItemHandler battery = fields().items("Battery", 1).save().toClient()
             .accepts((slot, stack) -> stack.getItem() instanceof NotebookBatteryItem item
@@ -90,6 +103,11 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
 
     /* The identity of a notebook not yet given one. */
     private static final UUID NO_NOTEBOOK = new UUID(0L, 0L);
+    private static final TextKey SYSTEM_BOARD = TextKey.of("jsc.notebook.system_board", "%s system board");
+    private static final TextKey CHARGER = TextKey.of("jsc.notebook.charger", "%s W charger");
+    private static final int PERMILLE = 1_000;
+    /* How often what its battery lasts is worked out anew, in ticks. */
+    private static final int LASTS_EVERY = 20;
 
     public NotebookBlockEntity(final BlockPos pos, final BlockState state) {
         super(Notebooks.NOTEBOOK_BE.get(), pos, state);
@@ -137,6 +155,8 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
             if (notebook.docked()) {
                 notebook.chargeAsleep();
             }
+            // Asleep it makes no heat, and cools.
+            notebook.coolAtRest(server);
         }
     }
 
@@ -158,6 +178,13 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
     /** Which notebook it is. */
     public NotebookModel model() {
         return ((NotebookBlock) getBlockState().getBlock()).model();
+    }
+
+    @Override
+    public SolderedParts solderedParts() {
+        final NotebookModel model = model();
+        return new SolderedParts(SYSTEM_BOARD.with(model.name()), Text.literal(model.processor().name()),
+                Text.literal(model.graphics().name()), CHARGER.with(NotebookParts.chargerWatts(model.era())));
     }
 
     /** Its notebook's identity, or null before it was given one. */
@@ -234,6 +261,13 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
         lidOpen.set(open);
     }
 
+    /** Presses the power key over its keyboard when it is off, as whoever sits down at an open one does. */
+    public void wakeAtItsKeyboard() {
+        if (!isManualOn()) {
+            togglePower();
+        }
+    }
+
     /** Its battery's seat. */
     public FieldItemHandler batterySeat() {
         return battery;
@@ -307,6 +341,24 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
     /** Its battery's charge, from nothing to all, as its readout and its tray show it; nothing with no battery in. */
     public double batteryShare() {
         return battery().isEmpty() ? 0.0 : NotebookBattery.fullness(battery()) / (double) NotebookBatteryWear.FULL;
+    }
+
+    /** How its battery stands, as its system tells it: none with no battery in its seat. Read on either side. */
+    public UpsReading batteryReading() {
+        return battery().isEmpty() ? UpsReading.NONE : new UpsReading(onLine() ? UpsReading.Mode.ON_LINE
+                : UpsReading.Mode.ON_BATTERY, (int) Math.round(batteryShare() * PERMILLE), minutesLeft.get());
+    }
+
+    /** How its system spends the battery. Read on either side. */
+    public PowerMode powerMode() {
+        final PowerMode mode = PowerMode.of(powerMode.get());
+        return mode == null ? PowerMode.BALANCED : mode;
+    }
+
+    /** The share of its clock it works at: what its heat leaves it, as its power mode has it. */
+    @Override
+    public double heatClock() {
+        return super.heatClock() * powerMode().clock();
     }
 
     /** Leaves the network it is on in {@code level}: asleep, put away, or carried out of that level. */
@@ -472,8 +524,19 @@ public class NotebookBlockEntity extends PersonalComputerBlockEntity {
     }
 
     @Override
+    int fullDraw(final ComputerBuild build) {
+        return (int) Math.round(super.fullDraw(build) * powerMode().watts());
+    }
+
+    @Override
     void chargeBattery(final IUpsLine line, final double watts) {
         onLine.set(line.fed());
+        powerMode.set(console().settings().powerMode().id());
+        if (level != null && level.getGameTime() % LASTS_EVERY == 0L) {
+            minutesLeft.set((int) Math.min(Integer.MAX_VALUE, UpsRating.minutesLeft(NotebookBatteryWear.joules(
+                    NotebookBattery.fullness(battery()), NotebookBattery.capacity(battery(), model().batteryWh())),
+                    watts)));
+        }
         NotebookBattery.recharge(battery(), model().batteryWh(), NotebookParts.chargerWatts(model().era()), line,
                 watts);
     }

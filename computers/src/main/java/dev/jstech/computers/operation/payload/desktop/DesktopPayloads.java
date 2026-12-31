@@ -10,7 +10,6 @@ package dev.jstech.computers.operation.payload.desktop;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
-import dev.jstech.computers.blockentity.IServerHost;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.SunRayBlockEntity;
 import dev.jstech.computers.blockentity.WindowKills;
@@ -19,15 +18,17 @@ import dev.jstech.computers.client.SunRayWaitingScreen;
 import dev.jstech.computers.client.monitor.MonitorPainter;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.ChimeApp;
+import dev.jstech.computers.client.os.DeskGlance;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.FramesAutopilot;
+import dev.jstech.computers.client.os.FramesTaskManagerApp;
 import dev.jstech.computers.client.os.Greeters;
 import dev.jstech.computers.client.os.MachineReadingsView;
 import dev.jstech.computers.client.os.SettingsApp;
 import dev.jstech.computers.client.os.SystemMonitorApp;
 import dev.jstech.computers.client.os.QuinceAboutApp;
-import dev.jstech.computers.client.os.QuincePreferencesApp;
 import dev.jstech.computers.client.os.QuinceSystemProfilerApp;
+import dev.jstech.computers.client.os.StartHabits;
 import dev.jstech.computers.client.os.TaskManagerApp;
 import dev.jstech.computers.client.os.GlancePlusApp;
 import dev.jstech.computers.client.os.BeaconApp;
@@ -56,25 +57,20 @@ import dev.jstech.computers.operation.payload.MachineAtPayload;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestMachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
-import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.operation.payload.SetDesktopPrefsPayload;
 import dev.jstech.computers.operation.payload.SetIconPositionPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.TouchMonitorPayload;
-import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.internet.NameConflicts;
 import dev.jstech.computers.internet.NetworkHosts;
-import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.os.GreeterSessions;
 import dev.jstech.computers.os.IOsHost;
-import dev.jstech.computers.os.OpenBsdServices;
-import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
-import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
-import dev.jstech.computers.os.SharedWindows;
+import dev.jstech.computers.os.install.JumpStart;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.autopilot.Autopilot;
 import dev.jstech.computers.os.RamLedger;
@@ -88,6 +84,7 @@ import dev.jstech.computers.os.framer.FramerPrograms;
 import dev.jstech.computers.os.harbor.Container;
 import dev.jstech.computers.os.harbor.Harbor;
 import dev.jstech.computers.os.harbor.HarborImages;
+import dev.jstech.computers.os.harbor.HarborSaid;
 import dev.jstech.computers.os.helm.HelmClock;
 import dev.jstech.computers.os.helm.HelmPlan;
 import dev.jstech.computers.os.helm.Helmsman;
@@ -95,17 +92,16 @@ import dev.jstech.computers.os.raid.MdArrays;
 import dev.jstech.computers.os.sunray.SunRayRegistry;
 import dev.jstech.computers.os.proc.ProcessFigures;
 import dev.jstech.computers.machine.MachineConfigService;
-import dev.jstech.computers.portable.MobileFamily;
-import dev.jstech.computers.portable.PortableBattery;
-import dev.jstech.computers.portable.PortableItem;
-import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.remote.RemoteLocks;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.operation.payload.network.RemotePayload;
+import dev.jstech.computers.machine.FileService;
+import dev.jstech.computers.machine.HarborStore;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.StartUse;
 import dev.jstech.computers.program.VirtualOps;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliVirtual;
@@ -113,8 +109,10 @@ import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -124,7 +122,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -162,6 +159,8 @@ public final class DesktopPayloads {
             "stop", ICliVirtual.HarborVerb.STOP, "start", ICliVirtual.HarborVerb.START,
             "rm", ICliVirtual.HarborVerb.REMOVE, "run", ICliVirtual.HarborVerb.RUN);
     private static final int HARBOR_LOG_LINES = 8;
+    /* The share of a core a player's own program shows in its container, in thousandths. */
+    private static final int OWN_IMAGE_PERMILLE = 12;
 
     private DesktopPayloads() {
     }
@@ -171,12 +170,8 @@ public final class DesktopPayloads {
         // Which machine stands at an address, said before a screen of it opens: a rack's may be another server now.
         registrar.playToClient(MachineAtPayload.TYPE, MachineAtPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> MachineAt.accept(payload)));
-        registrar.playBidirectional(DesktopWindowsPayload.TYPE, DesktopWindowsPayload.STREAM_CODEC,
-                new DirectionalPayloadHandler<>(
-                        ClientPayloadHandlers.onMainThread(DesktopPayloads::handleDesktopWindowsOnClient),
-                        ComputerAccess.guarded(DesktopWindowsPayload.TYPE,
-                                ComputerAccess.machineOrClosingDesktop(DesktopWindowsPayload::host),
-                                DesktopPayloads::handleDesktopWindowsOnServer)));
+        // The windows and what is in them, one lot for everybody at the machine.
+        SharedDesktops.register(registrar);
         ComputerAccess.accept(registrar, RequestDesktopFilesPayload.TYPE, RequestDesktopFilesPayload.STREAM_CODEC,
                 ComputerAccess.machine(RequestDesktopFilesPayload::hostPos), DesktopPayloads::handleRequestDesktopFiles);
         registrar.playToClient(DesktopFilesPayload.TYPE, DesktopFilesPayload.STREAM_CODEC,
@@ -198,6 +193,11 @@ public final class DesktopPayloads {
                 ComputerAccess.machineOrFace(RequestSettingsPayload::hostPos), DesktopPayloads::handleRequestSettings);
         ComputerAccess.accept(registrar, SetSettingPayload.TYPE, SetSettingPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetSettingPayload::hostPos), DesktopPayloads::handleSetSetting);
+        // What the Start menu learns: each program started and file opened, and all of it back as a desktop opens.
+        ComputerAccess.accept(registrar, StartedPayload.TYPE, StartedPayload.STREAM_CODEC,
+                ComputerAccess.machine(StartedPayload::hostPos), DesktopPayloads::handleStarted);
+        registrar.playToClient(StartUsePayload.TYPE, StartUsePayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread(DesktopPayloads::handleStartUse));
         // ChromoOS's Powerwash, from its page of Settings.
         ComputerAccess.accept(registrar, PowerwashPayload.TYPE, PowerwashPayload.STREAM_CODEC,
                 ComputerAccess.machine(PowerwashPayload::hostPos), DesktopPayloads::handlePowerwash);
@@ -241,13 +241,18 @@ public final class DesktopPayloads {
                         ComputerAccess.guarded(NetworkViewPayload.TYPE,
                                 ComputerAccess.machineOrFace(NetworkViewPayload::hostPos),
                                 DesktopPayloads::handleNetworkViewOnServer)));
-        // Droidix for PCs' Your Phone: the player's Droidix phones, asked and answered.
-        registrar.playBidirectional(YourPhonePayload.TYPE, YourPhonePayload.STREAM_CODEC,
+        // What the widgets of Droidix's desk show: asked every few seconds while they are looked at, and answered.
+        registrar.playBidirectional(DeskGlancePayload.TYPE, DeskGlancePayload.STREAM_CODEC,
                 new DirectionalPayloadHandler<>(
-                        ClientPayloadHandlers.onMainThread((payload, player) -> YourPhoneApp.accept(payload)),
-                        ComputerAccess.guarded(YourPhonePayload.TYPE,
-                                ComputerAccess.machineOrFace(YourPhonePayload::hostPos),
-                                DesktopPayloads::handleYourPhoneOnServer)));
+                        ClientPayloadHandlers.onMainThread((payload, player) -> DeskGlance.accept(payload)),
+                        ComputerAccess.guarded(DeskGlancePayload.TYPE,
+                                ComputerAccess.machineOrFace(DeskGlancePayload::hostPos),
+                                DesktopPayloads::handleDeskGlanceOnServer)));
+        // Droidix for PCs' Your phone: what is asked of the player's Droidix phones, and what they are.
+        ComputerAccess.accept(registrar, YourPhoneActPayload.TYPE, YourPhoneActPayload.STREAM_CODEC,
+                ComputerAccess.machineOrFace(YourPhoneActPayload::host), YourPhones::handle);
+        registrar.playToClient(YourPhonePayload.TYPE, YourPhonePayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> YourPhoneApp.accept(payload)));
         // Harborer Desktop: the machine's containers, changed and shown.
         registrar.playBidirectional(HarborPayload.TYPE, HarborPayload.STREAM_CODEC,
                 new DirectionalPayloadHandler<>(
@@ -347,6 +352,10 @@ public final class DesktopPayloads {
         sendListing(player, payload.hostPos(), shown, terminal);
         // A desktop opening at a monitor an RDP session holds comes up behind Frames' lock screen.
         RemoteLocks.tell(player, payload.hostPos());
+        // One opening while another computer has its name is told so, as whoever was at it when that began was.
+        if (shown instanceof AbstractComputerBlockEntity computer && computer.desktopFirstAsks(player)) {
+            NameConflicts.greet(level, computer, player);
+        }
     }
 
     /*
@@ -362,6 +371,30 @@ public final class DesktopPayloads {
         } else {
             PacketDistributor.sendToPlayer(player, listing);
         }
+        if (shown != null && shown.console() != null) {
+            PacketDistributor.sendToPlayer(player, StartUsePayload.of(host,
+                    shown.console().settings().startUse(), player.getUUID()));
+        }
+    }
+
+    /* The player started a program or opened a file, which the machine's Start menu remembers of them. */
+    private static void handleStarted(final StartedPayload payload, final ServerPlayer player,
+                                      final ServerLevel level) {
+        if (payload.what().isBlank() || !(Hosts.at(level, payload.hostPos()) instanceof IOsHost machine)
+                || machine.console() == null) {
+            return;
+        }
+        final StartUse use = machine.console().settings().startUse();
+        if (payload.file()) {
+            use.opened(player.getUUID(), payload.what());
+        } else {
+            use.started(player.getUUID(), payload.what());
+        }
+        machine.setChanged();
+    }
+
+    private static void handleStartUse(final StartUsePayload payload, final Player player) {
+        StartHabits.accept(payload);
     }
 
     /*
@@ -414,12 +447,12 @@ public final class DesktopPayloads {
 
     private static void handleEndProcess(final EndProcessPayload payload, final ServerPlayer player,
                                          final ServerLevel level) {
-        if (Hosts.at(level, payload.hostPos())
-                instanceof AbstractComputerBlockEntity computer
+        // A server in a rack runs programs of its own, which its task manager ends as a desk computer's does.
+        if (Hosts.at(level, payload.hostPos()) instanceof IOsHost computer && computer.programs() != null
                 && computer.programs().stop(payload.id())) {
             JscEvents.award(player, JscEvents.TASK_ENDED);
             computer.setChanged();
-            PacketDistributor.sendToPlayer(player, SettingsSnapshots.of((IOsHost) computer, payload.hostPos()));
+            PacketDistributor.sendToPlayer(player, SettingsSnapshots.of(computer, payload.hostPos()));
         }
     }
 
@@ -486,6 +519,7 @@ public final class DesktopPayloads {
 
     private static void handleProcessTable(final ProcessTablePayload payload, final Player player) {
         TaskManagerApp.acceptProcesses(payload);
+        FramesTaskManagerApp.acceptProcesses(payload);
         ChimeApp.acceptProcesses(payload);
         GlancePlusApp.acceptProcesses(payload);
     }
@@ -584,35 +618,43 @@ public final class DesktopPayloads {
                 // A run from the Registry names its image, and the engine names the container; the rest a container.
                 final String what = payload.action().substring(colon + 1);
                 final boolean run = verb == ICliVirtual.HarborVerb.RUN;
-                final Harbor.Result result = VirtualOps.HARBOR.get(verb).apply(machine,
-                        new VirtualOps.HarborAsk(run ? "" : what, run ? what : "", 0, "", now));
-                said = GameText.resolve(result.message());
+                final HarborSaid had = run ? HarborStore.ensure(machine, level, machine.networkUuid(), what)
+                        : HarborSaid.yes(List.of());
+                // Run from the window, its port is published at once: there is nowhere here to say on which.
+                said = GameText.resolve(had.ok() ? VirtualOps.HARBOR.get(verb).apply(machine,
+                        new VirtualOps.HarborAsk(run ? "" : what, run ? what : "", 0, run ? Harbor.freePorts(machine,
+                                Harbor.portOf(machine, what)) : "", now)).message() : had.lines().getFirst());
             }
         }
+        Harbor.settle(machine, now);
         final List<HarborPayload.Row> rows = new ArrayList<>();
         final Set<String> pulled = new LinkedHashSet<>();
         List<String> logs = List.of();
         for (final Container c : Harbor.containers(machine)) {
             final HarborImages.Image image = HarborImages.find(c.image()).orElse(null);
-            final int permille = c.running() && image != null ? image.cpuPermille() : 0;
+            final int permille = !c.running() ? 0 : image == null ? OWN_IMAGE_PERMILLE : image.cpuPermille();
             final int tenths = c.running() ? Math.max(1, permille + (int) Math.floorMod(now / 20L + c.name().hashCode(),
                     7L) - 3) : 0;
             rows.add(new HarborPayload.Row(c.name(), c.image(), c.running(), c.exitCode(), c.ports(), tenths,
-                    Harbor.heldMb(c), c.memoryMb()));
+                    Harbor.heldMb(machine, c), c.memoryMb()));
             pulled.add(c.image());
-            if (image != null && c.name().equals(payload.selected())) {
-                logs = image.logLines(c.name(), c.running() ? (now - c.since()) / 20L : 0L,
-                        Harbor.containers(machine).size(), HARBOR_LOG_LINES);
+            if (c.name().equals(payload.selected())) {
+                logs = Harbor.log(machine, c, now, rows.size(), HARBOR_LOG_LINES);
             }
         }
+        final long today = GameCalendar.day(level.getDayTime());
         final List<HarborPayload.ImageRow> images = new ArrayList<>();
         for (final String ref : pulled) {
-            HarborImages.find(ref).ifPresent(i -> images.add(new HarborPayload.ImageRow(i.ref(), i.sizeMb(),
-                    i.madeDays())));
+            HarborImages.find(ref).ifPresent(i -> images.add(HarborPayload.ImageRow.of(i)));
         }
+        HarborStore.images(machine).forEach(i -> images.add(HarborPayload.ImageRow.of(i, today)));
+        final List<HarborPayload.ImageRow> registry = new ArrayList<>();
+        HarborImages.ALL.forEach(i -> registry.add(HarborPayload.ImageRow.of(i)));
+        HarborStore.served(level, machine.networkUuid()).values().forEach(i ->
+                registry.add(HarborPayload.ImageRow.of(i, today)));
         machine.setChanged();
         PacketDistributor.sendToPlayer(player, new HarborPayload(payload.hostPos(), false, "", payload.selected(), rows,
-                images, machine.ramTotalMb(), logs, said));
+                images, registry, machine.ramTotalMb(), logs, said));
     }
 
     /*
@@ -749,25 +791,11 @@ public final class DesktopPayloads {
                 events, view.cpuPercent()));
     }
 
-    /* The Droidix phones the asking player carries: each its name, battery and whether it is on a network. */
-    private static void handleYourPhoneOnServer(final YourPhonePayload payload, final ServerPlayer player,
-                                                final ServerLevel level) {
-        if (!payload.ask()) {
-            return;
+    private static void handleDeskGlanceOnServer(final DeskGlancePayload payload, final ServerPlayer player,
+                                                 final ServerLevel level) {
+        if (payload.ask() && Hosts.at(level, payload.hostPos()) instanceof IComputerTerminalHost machine) {
+            PacketDistributor.sendToPlayer(player, DeskGlances.of(level, payload.hostPos(), machine.networkUuid()));
         }
-        final List<YourPhonePayload.Phone> phones = new ArrayList<>();
-        for (final ItemStack stack : player.getInventory().items) {
-            if (!(stack.getItem() instanceof PortableItem portable)
-                    || portable.model().system().family() != MobileFamily.DROIDIX) {
-                continue;
-            }
-            final int stored = stack.getOrDefault(ComputingComponents.PORTABLE_BATTERY.get(), 0);
-            final UUID device = stack.get(ComputingComponents.PORTABLE_ID.get());
-            phones.add(new YourPhonePayload.Phone(stack.getHoverName().getString(),
-                    PortableBattery.percent(stored, PortableBattery.capacity(portable.model())),
-                    device != null && PortableLinks.of(level, device) != null));
-        }
-        PacketDistributor.sendToPlayer(player, new YourPhonePayload(payload.hostPos(), false, phones));
     }
 
     /* An install server's clients: each found on its network by name, with how far its install has got. */
@@ -783,8 +811,8 @@ public final class DesktopPayloads {
         final List<NetInstallPayload.Client> clients = new ArrayList<>();
         for (final String name : machine.console().settings().jumpStartClients()) {
             // Named by an earlier version as it was typed, a client is still the machine of that hostname.
-            final NetworkHosts.Host found = network.get(Hostnames.normalize(name));
-            clients.add(clientState(name, found == null ? null : found.osHost().orElse(null), system));
+            clients.add(clientState(name, JumpStart.clientNamed(network, name).flatMap(NetworkHosts.Host::osHost)
+                    .orElse(null), system));
         }
         PacketDistributor.sendToPlayer(player, new NetInstallPayload(payload.hostPos(), false,
                 system == null ? "" : system.displayName(), clients));
@@ -903,6 +931,12 @@ public final class DesktopPayloads {
                 || !(machine instanceof IComputerTerminalHost terminal)) {
             return;
         }
+        // A change is made through the same setting the shell's share and unshare set, and its answer goes back.
+        Text said = Text.EMPTY;
+        final String[] change = payload.change().split(" ", 2);
+        if (change.length == 2 && (change[0].equals("share") || change[0].equals("unshare"))) {
+            said = new ServerCliComputer(terminal, level).setConfig(change[0], change[1]).message();
+        }
         final List<NfsSharesPayload.Row> rows = new ArrayList<>();
         for (final ICliComputer.ShareInfo share : MachineConfigService.sharesOf(terminal)) {
             final List<NfsSharesPayload.Mount> mounts = new ArrayList<>();
@@ -910,14 +944,17 @@ public final class DesktopPayloads {
                 machine.console().mountsOf(share.path()).forEach((host, since) ->
                         mounts.add(new NfsSharesPayload.Mount(host, since)));
             }
-            rows.add(new NfsSharesPayload.Row(share.path(), share.writable(), mounts));
+            // Named as this system names its folders, never by the drive they are kept under.
+            rows.add(new NfsSharesPayload.Row(FileService.shown(machine, share.path()), share.writable(), mounts));
         }
         final List<String> reachable = new ArrayList<>();
         for (final ICliComputer.NetworkShare remote : new RemoteComputerService(terminal, level).networkShares()) {
-            reachable.add(remote.hostname() + ":" + remote.share().path());
+            if (!remote.hostname().equalsIgnoreCase(terminal.hostname())) {
+                reachable.add(remote.hostname() + ":" + FileService.shown(machine, remote.share().path()));
+            }
         }
-        PacketDistributor.sendToPlayer(player, new NfsSharesPayload(payload.hostPos(), false, terminal.hostname(),
-                rows, reachable));
+        PacketDistributor.sendToPlayer(player, new NfsSharesPayload(payload.hostPos(), false, "", terminal.hostname(),
+                rows, reachable, said));
     }
 
     private static void handleVmCommand(final VmCommandPayload payload, final ServerPlayer player,
@@ -954,8 +991,7 @@ public final class DesktopPayloads {
             final ProcessActions.Ending result = ProcessActions.end(machine, now, payload.pid(),
                     payload.action() == ProcessCommandPayload.ACTION_END_TREE,
                     payload.action() == ProcessCommandPayload.ACTION_END_CONFIRMED,
-                    window -> machine instanceof AbstractComputerBlockEntity computer
-                            && WindowKills.end(computer, level, window));
+                    window -> WindowKills.end(machine, level, window));
             if (result == ProcessActions.Ending.ASK) {
                 ask = payload.pid();
             } else if (result == ProcessActions.Ending.SYSTEM_DOWN) {
@@ -981,7 +1017,7 @@ public final class DesktopPayloads {
         final OsDef system = machine.installedOs();
         final ResourceLocation desktop = ResourceLocation.tryParse(GreeterSessions.desktopIdOf(payload.session()));
         if (system == null || desktop == null
-                || !OsDisks.installedDesktopIds(system, machine.console()).contains(desktop)) {
+                || !GreeterPayload.desktopsOf(system, machine.console()).contains(desktop)) {
             return;
         }
         machine.console().settings().setSession(payload.session());
@@ -999,8 +1035,8 @@ public final class DesktopPayloads {
         SettingsApp.accept(payload);
         SystemMonitorApp.accept(payload);
         TaskManagerApp.accept(payload);
+        FramesTaskManagerApp.accept(payload);
         QuinceAboutApp.accept(payload);
-        QuincePreferencesApp.accept(payload);
         QuinceSystemProfilerApp.accept(payload);
     }
 
@@ -1014,62 +1050,5 @@ public final class DesktopPayloads {
 
     private static void handleDesktopFiles(final DesktopFilesPayload payload, final Player player) {
         DesktopScreen.acceptDesktop(payload);
-    }
-
-    /** A player left the monitor: the layout they left behind becomes the machine's. */
-    private static void handleDesktopWindowsOnServer(final DesktopWindowsPayload payload, final ServerPlayer player,
-                                                     final ServerLevel level) {
-        if (!(Hosts.at(level, payload.host()) instanceof IOsHost computer)) {
-            return;
-        }
-        final int row = ScreenSessions.closedRow(player, payload.host());
-        if (row >= 0 && computer instanceof IServerHost rack) {
-            // The windows are those of the server whose desktop it was, whichever the rack's monitor shows by now.
-            rack.asUnit(row, () -> {
-                keepWindows(computer, payload, player);
-                return row;
-            });
-        } else {
-            keepWindows(computer, payload, player);
-        }
-    }
-
-    /* The windows {@code player}'s desktop has open, or leaves open as it closes, kept by its machine. */
-    private static void keepWindows(final IOsHost computer, final DesktopWindowsPayload payload,
-                                    final ServerPlayer player) {
-        if (computer.isRunning()) {
-            /*
-             * A machine that has since been switched off or restarted keeps its empty desktop: the
-             * layout in flight belongs to a session that no longer exists. The machine keeps only the
-             * windows its RAM holds: a client that claims more than fits is trimmed to what does.
-             */
-            // Nor does a system that has crashed: its session went down with it.
-            if (!computer.needsPost() && computer.crashPage() == null && !OpenBsdServices.desktopStopped(computer)) {
-                // What another player at this computer opened meanwhile stays open beside what this desktop has.
-                final List<OpenWindow> now = payload.toOpenWindows();
-                final List<OpenWindow> all = SharedWindows.merged(player.getUUID(), payload.host(),
-                        computer.openWindows(), now);
-                if (player.containerMenu instanceof DesktopMenu menu && menu.hostAddress().equals(payload.host())) {
-                    SharedWindows.told(player.getUUID(), payload.host(), now);
-                } else {
-                    // The desktop is closed, or is a remote session's: nothing tells when it comes back.
-                    SharedWindows.left(player.getUUID(), payload.host());
-                }
-                if (computer.killsForMemory()) {
-                    // A kernel that ends programs for their memory lets every window open and makes the room after.
-                    computer.setOpenWindows(all);
-                    computer.weighMemory();
-                } else {
-                    computer.setOpenWindows(computer.windowsWithinBudget(all));
-                }
-                // Which workspace was up is part of the layout left behind, so it is kept with the windows.
-                computer.setDesktopWorkspace(payload.workspace());
-            }
-        }
-    }
-
-    /** The desktop is opening: hand it the windows the machine has. */
-    private static void handleDesktopWindowsOnClient(final DesktopWindowsPayload payload, final Player player) {
-        ActiveDesktop.applyWindows(payload);
     }
 }

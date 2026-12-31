@@ -54,6 +54,19 @@ final class AeroChrome implements IFormChrome {
                     0xFF3C7FB1, 0xFFABADB3, 0xFF3D7BAD, 0xFFFFFFFF, 0xFFE3EDF8, 0xFFCDDDEE, 0xFF8CA5C2,
                     0xFFF0F0F0, 0xFFDDE3EA, 0xFFB5B5B5, 0x00FFFFFF)));
 
+    /**
+     * Frames Server 2008's, which came with the glass left out: Frames 7's frames flat in one pale blue under a dark
+     * line, its caption buttons flat too. Its colours are {@code jsc:chrome/aero_server}.
+     */
+    static final AeroChrome SERVER = new AeroChrome(Palettes.declare(JsComputers.MODID, "chrome/aero_server",
+            new Colours(0xFF8A9CB2, 0xFFF4F7FB,
+                    0xFFB9D1EA, 0xFFB9D1EA, 0xFFD3DEEA, 0xFFD3DEEA, 0xFF2A3A4C, 0x00FFFFFF, 0xFFB9D1EA,
+                    0xFFE8F1FA, 0xFFD6E4F2, 0xFFD6E4F2, 0xFF5A6E86, 0xFFC8504A, 0xFFC8504A, 0xFF5A6E86, 0xFF1A2A3A,
+                    0xFFFFFFFF,
+                    0xFFFAFCFD, 0xFFD4DEE4, 0xFFEAF6FD, 0xFFA7D9F5, 0xFFDAEEF9, 0xFFC2E4F6, 0xFF7A8A94,
+                    0xFF3C7FB1, 0xFFABADB3, 0xFF3D7BAD, 0xFFFFFFFF, 0xFFE3EDF8, 0xFFCDDDEE, 0xFF8CA5C2,
+                    0xFFF0F0F0, 0xFFDDE3EA, 0xFFB5B5B5, 0x00FFFFFF)));
+
     private AeroChrome(final Palette<Colours> palette) {
         this.palette = palette;
     }
@@ -101,10 +114,14 @@ final class AeroChrome implements IFormChrome {
         g.fillGradient(x, y + titleH, x + inset, y + h, c.glassTop(), c.glassBottom());
         g.fillGradient(x + w - inset, y + titleH, x + w, y + h, c.glassTop(), c.glassBottom());
         g.fill(x + inset, y + h - inset, x + w - inset, y + h, c.glassBottom());
-        // The client area, opaque, with the hairline where it meets the glass.
-        g.fill(x + inset, y + titleH + inset, x + w - inset, y + h - inset, skin.windowBg());
-        Grounds.declare(g, x + inset, y + titleH + inset, x + w - inset, y + h - inset, skin.windowBg());
-        ChromeShapes.outline(g, x + inset - 1, y + titleH + inset - 1, w - 2 * inset + 2, h - titleH - 2 * inset + 2,
+        if (titleH >= h) {
+            // The program draws on the glass itself, and lays its own ground where it wants one.
+            return;
+        }
+        // The client area, opaque from right under the title, with the hairline where it meets the glass.
+        g.fill(x + inset, y + titleH, x + w - inset, y + h - inset, skin.windowBg());
+        Grounds.declare(g, x + inset, y + titleH, x + w - inset, y + h - inset, skin.windowBg());
+        ChromeShapes.outline(g, x + inset - 1, y + titleH - 1, w - 2 * inset + 2, h - titleH - inset + 2,
                 c.clientRim());
     }
 

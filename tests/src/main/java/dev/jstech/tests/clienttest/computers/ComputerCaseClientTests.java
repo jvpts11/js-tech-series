@@ -137,7 +137,18 @@ public final class ComputerCaseClientTests {
             new Front("advanced-two-sticks", ComputingModule.ADVANCED_PERSONAL_COMPUTER, List.of(), (pc, level) -> {
                 pc.front().insert(CaseFront.portSlot(0), new ItemStack(ComputingModule.USB_FLASH_DRIVE.get()));
                 pc.front().insert(CaseFront.portSlot(1), new ItemStack(ComputingModule.USB_FLASH_DRIVE.get()));
-            }));
+            }),
+            new Front("sparkstation-5-cd", ComputingModule.SUN_SPARKSTATION_5, List.of("internal_cd_drive"),
+                    (pc, level) -> { }),
+            new Front("sparkstation-20-cd", ComputingModule.SUN_SPARKSTATION_20, List.of("internal_cd_drive"),
+                    (pc, level) -> { }),
+            new Front("ultra-1-cd", ComputingModule.SUN_ULTRA_1, List.of("internal_cd_drive"), (pc, level) -> { }),
+            new Front("ultra-60-cd-and-an-empty-bay", ComputingModule.SUN_ULTRA_60, List.of("internal_cd_drive"),
+                    (pc, level) -> { }),
+            new Front("blade-1000-cd-tray-out", ComputingModule.SUN_BLADE_1000, List.of("internal_cd_drive"),
+                    (pc, level) -> pc.front().tray(0).press(level, pc.getBlockPos())),
+            new Front("zx6000-cd", ComputingModule.PAKARD_ZX6000, List.of("internal_cd_drive"),
+                    (pc, level) -> { }));
     /** One machine per case, after the builds round 17 showed, and two holding parts of other ages. */
     private static final List<Build> BUILDS = List.of(
             new Build("vintage-486", ComputingModule.VINTAGE_PERSONAL_COMPUTER, "motherboard_babyat_vintage",
@@ -408,7 +419,7 @@ public final class ComputerCaseClientTests {
      * cover; a drive with its tray out and a disc on it, another with its tray in; the hot-swap bay with its caddy in
      * and a disk in it, or with none; and a USB flash drive in each port of the cases that have them.
      */
-    @ClientTest(timeoutTicks = 900)
+    @ClientTest(timeoutTicks = 1_600)
     public static void fronts_showWhatTheirBaysAndPortsHold(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {
             for (int i = 0; i < FRONTS.size(); i++) {

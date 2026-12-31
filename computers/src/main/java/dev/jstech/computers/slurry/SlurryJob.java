@@ -19,10 +19,11 @@ import java.util.UUID;
  *
  * @param what   what it works on, kept as its kind's own words for it (the days a forecast sees, the survey's file, the
  *               query's number), which each window and command says in its own language
- * @param cards  the nodes' cards it uses, as the queue shows them, counted when it started
+ * @param cards  the nodes' graphics cards it uses, as the queue shows them, counted when it started
+ * @param phis   the nodes' Phi coprocessors it uses, counted with them: a card that is no graphics card
  * @param detail what the job's kind keeps to finish it: the survey it images, the query it answers, and the like
  */
-public record SlurryJob(int id, JobKind kind, String what, NodeUuid supercomputer, int nodes, int cards,
+public record SlurryJob(int id, JobKind kind, String what, NodeUuid supercomputer, int nodes, int cards, int phis,
                         JobState state, double work, double done, long submitted, long started, long ended,
                         String detail, Optional<UUID> owner) {
 
@@ -45,8 +46,8 @@ public record SlurryJob(int id, JobKind kind, String what, NodeUuid supercompute
 
     /** This job in the state {@code next}. */
     public SlurryJob in(final JobState next) {
-        return new SlurryJob(id, kind, what, supercomputer, nodes, cards, next, work, done, submitted, started, ended,
-                detail, owner);
+        return new SlurryJob(id, kind, what, supercomputer, nodes, cards, phis, next, work, done, submitted, started,
+                ended, detail, owner);
     }
 
     /**
@@ -58,25 +59,25 @@ public record SlurryJob(int id, JobKind kind, String what, NodeUuid supercompute
             return this;
         }
         final double by = (double) onNodes / nodes;
-        return new SlurryJob(id, kind, what, supercomputer, onNodes, cards, state, work * by, done * by, submitted,
-                started, ended, detail, owner);
+        return new SlurryJob(id, kind, what, supercomputer, onNodes, cards, phis, state, work * by, done * by,
+                submitted, started, ended, detail, owner);
     }
 
-    /** This job started on its nodes at {@code at}, with {@code usedCards} of their cards. */
-    public SlurryJob startedAt(final long at, final int usedCards) {
-        return new SlurryJob(id, kind, what, supercomputer, nodes, usedCards, JobState.RUNNING, work, done, submitted,
-                started == 0 ? at : started, ended, detail, owner);
+    /** This job started on its nodes at {@code at}, with their {@code usedCards} and {@code usedPhis}. */
+    public SlurryJob startedAt(final long at, final int usedCards, final int usedPhis) {
+        return new SlurryJob(id, kind, what, supercomputer, nodes, usedCards, usedPhis, JobState.RUNNING, work, done,
+                submitted, started == 0 ? at : started, ended, detail, owner);
     }
 
     /** This job with {@code more} operations of its work done. */
     public SlurryJob worked(final double more) {
-        return new SlurryJob(id, kind, what, supercomputer, nodes, cards, state, work, done + more, submitted, started,
-                ended, detail, owner);
+        return new SlurryJob(id, kind, what, supercomputer, nodes, cards, phis, state, work, done + more, submitted,
+                started, ended, detail, owner);
     }
 
     /** This job over at {@code at}, in the state {@code last}. */
     public SlurryJob endedAt(final long at, final JobState last) {
-        return new SlurryJob(id, kind, what, supercomputer, nodes, cards, last, work, done, submitted, started, at,
-                detail, owner);
+        return new SlurryJob(id, kind, what, supercomputer, nodes, cards, phis, last, work, done, submitted, started,
+                at, detail, owner);
     }
 }

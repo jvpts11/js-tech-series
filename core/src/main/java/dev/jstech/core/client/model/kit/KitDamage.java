@@ -56,7 +56,7 @@ public final class KitDamage {
     private static final int KEPT = 32;
     private static final float PIXEL = 1.0F / 16.0F;
     /* How far out of its face a strike's pixels are drawn, in blocks, so they lie over it whatever is drawn first. */
-    private static final float LIFT = 0.003F;
+    private static final float LIFT = 0.008F;
     /* A corner as the strikes are laid: its place in the model's space, in blocks, and its point on the texture. */
     private static final int LAID = 5;
     private static final int CORNERS = 4;

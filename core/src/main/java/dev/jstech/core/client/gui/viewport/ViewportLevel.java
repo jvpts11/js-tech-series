@@ -31,7 +31,7 @@ import net.minecraft.world.level.material.FluidState;
 /**
  * A 3D view's scene as the game's block drawing reads a world: the blocks of the cells shown, in full light under an
  * ordinary sky, so a block's model hides the faces it shares with its neighbours and shades its sides as the world
- * does. It holds no block entities; a block drawn only by one is drawn by the view as a plain box.
+ * does. It holds no block entities: those a renderer draws are the view's own ({@link ViewportBodies}).
  */
 final class ViewportLevel implements BlockAndTintGetter {
 

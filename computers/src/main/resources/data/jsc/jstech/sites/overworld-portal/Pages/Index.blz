@@ -1,0 +1,80 @@
+@page "/"
+@using OverworldPortal
+<title>Overworld Portal</title>
+<body bgcolor="#ffffff" text="#303030" link="#0000cc">
+<Top Open="Home"/>
+<table width="100%" cellpadding="4"><tr valign="top">
+<td width="25%">
+<table width="100%" background="blue.pix" cellpadding="2"><tr><td><font color="#ffffff">Directory</font></td></tr></table>
+<table width="100%" bgcolor="#eef2fa" cellpadding="3">
+@foreach (string line in Directory()) {
+<tr><td width="26"><img src="block:@Part(line, 2)" width="22" height="22" alt="*"></td>
+<td><a href="http://@Part(line, 0).ToLower()/">@Part(line, 0)</a><br><font size="2" color="#505050">@Part(line, 1)</font></td></tr>
+}
+</table></td>
+<td width="46%">
+<table width="100%" background="red.pix" cellpadding="2"><tr><td><font color="#ffffff">In the news</font></td></tr></table>
+<table width="100%" border="1" bordercolor="#d8d8d8" cellpadding="4"><tr><td>
+@if (Portal.News.Count > 0) {
+<table width="100%" cellpadding="2"><tr valign="top"><td width="80"><img src="story.pix" width="76" height="50"
+alt="The machines"></td><td><font color="#c00000">@Portal.News.Get(0).Title</font><br><font size="2">Their gateways
+met last night. Either may now see and send what the other allows.</font></td></tr></table>
+}
+<table width="100%" cellpadding="1">
+@foreach (Story story in Latest()) {
+<tr><td width="7"><table width="4" height="4" bgcolor="#c00000"><tr><td></td></tr></table></td><td><a href="/news"><font size="2">@story.Title</font></a></td>
+<td align="right" nowrap><font size="2" color="#808080">Day @story.Day</font></td></tr>
+}
+</table>
+<table width="100%" bgcolor="#ffffd0" border="1" bordercolor="#e0c040" cellpadding="3">
+<tr><td colspan="3"><font color="#804000">Poll: your favourite ore?</font></td></tr>
+@foreach (int choice in Choices()) {
+<tr><td width="54"><button @onclick="() => Portal.Vote(choice)">@Portal.Choices.Get(choice)</button></td>
+<td><table width="@Portal.Bar(choice)" height="7" bgcolor="#3a62b0"><tr><td></td></tr></table></td>
+<td align="right"><font size="2">@Portal.Votes.Get(choice) votes</font></td></tr>
+}
+</table>
+</td></tr></table></td>
+<td width="29%">
+<table width="100%" background="sky.pix" cellpadding="2"><tr><td><font color="#ffffff">Weather</font></td></tr></table>
+<table width="100%" background="air.pix" cellpadding="6"><tr><td width="24"><table width="18" height="18"
+bgcolor="#ffd030" border="1" bordercolor="#f0a000"><tr><td></td></tr></table></td>
+<td><font size="4" color="#1a4a78">@Supercomputers.WeatherToday()</font></td></tr></table>
+<br>
+<table width="100%" background="green.pix" cellpadding="2"><tr><td><font color="#ffffff">Stock Quotes</font></td></tr></table>
+<table width="100%" cellpadding="2">
+@foreach (Quote quote in Portal.Quotes(5)) {
+<tr bgcolor="#eef7f0"><td><font size="2">@quote.Name</font></td><td align="right"><font size="2">@quote.Amount</font></td>
+<td align="right"><font size="2" color="@Ink(quote.Change)">@Signed(quote.Change)</font></td></tr>
+}
+</table>
+<br>
+<table width="100%" background="grey.pix" cellpadding="2"><tr><td><font color="#ffffff">Sponsored</font></td></tr></table>
+<table width="100%" background="night.pix" cellpadding="6"><tr><td><font color="#ffe040">Buy a Kompakt</font></td></tr></table>
+</td></tr></table>
+</body>
+@code {
+    List<string> Directory() {
+        List<string> lines = new List<string>();
+        lines.Add("Mining|Ores, Caves, Tools|minecraft:iron_ore");
+        lines.Add("Computers|MC-NET, Frames|minecraft:observer");
+        lines.Add("Building|Bases, Farms|minecraft:bricks");
+        lines.Add("Trading|Markets, Shops|minecraft:emerald_block");
+        lines.Add("Networks|Dial-Up, Mirrors|minecraft:redstone_block");
+        lines.Add("Games|Mods, Servers|minecraft:tnt");
+        return lines;
+    }
+    string Part(string line, int which) { return line.Split('|').Get(which); }
+    List<Story> Latest() {
+        List<Story> latest = new List<Story>();
+        for (int i = 1; i < Portal.News.Count && i < 5; i++) { latest.Add(Portal.News.Get(i)); }
+        return latest;
+    }
+    List<int> Choices() {
+        List<int> all = new List<int>();
+        for (int i = 0; i < Portal.Choices.Count; i++) { all.Add(i); }
+        return all;
+    }
+    string Ink(long change) { return change < 0 ? "#c00000" : change > 0 ? "#108030" : "#808080"; }
+    string Signed(long change) { return change > 0 ? "+" + change : "" + change; }
+}

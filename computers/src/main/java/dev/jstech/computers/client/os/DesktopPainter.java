@@ -16,6 +16,8 @@ import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.core.client.gui.component.PointerShape;
+import dev.jstech.core.client.gui.component.Popup;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.motion.FadeLayer;
 import dev.jstech.core.client.motion.GenieLayer;
@@ -89,6 +91,14 @@ final class DesktopPainter {
         final int sh = view.height();
         final int ox = view.left();
         final int oy = view.top();
+        final boolean droidix = desktop.panelStyle() == PanelStyle.DROIDIX;
+        if (droidix) {
+            desktop.droidixShell().begin();
+        }
+        final boolean unix = desktop.unixShell().active();
+        if (unix) {
+            desktop.unixShell().begin();
+        }
         desktop.taskPopup().update(lmx, lmy, sw, sh - view.panelBand());
         // The monitor's frame wraps the glass, and the desktop draws inside it in its own coordinates and scale.
         if (desktop.surface().inTheAir()) {
@@ -109,8 +119,13 @@ final class DesktopPainter {
         g.pose().scale((float) view.scale(), (float) view.scale(), 1);
         g.enableScissor(glass.x(), glass.y(), glass.x() + glass.w(), glass.y() + glass.h());
         renderWallpaper(g, sw, sh);
+        /*
+         * Until its greeter is logged in through, a machine has no session to show: its wallpaper alone stands behind
+         * the greeter, with no icons, no panel and no window of a session that nobody has entered yet.
+         */
+        final boolean atGreeter = desktop.greeter().active();
         // Without its shell the system comes up to its background alone: no icons, no taskbar, no menus.
-        final boolean shell = !desktop.lacks(SystemTree.Role.SHELL);
+        final boolean shell = !atGreeter && !desktop.lacks(SystemTree.Role.SHELL);
         final boolean cde = desktop.panelStyle() == PanelStyle.CDE;
         final DesktopIcons grid = desktop.iconGrid();
         final int perCol = grid.perColumn();
@@ -120,6 +135,11 @@ final class DesktopPainter {
         final boolean behindAWindow = windowOver(desktop.wm(), lmx, lmy);
         final int iconsX = behindAWindow ? FAR : lmx;
         final int iconsY = behindAWindow ? FAR : lmy;
+        // A Frames server says what it is in the corner, on its wallpaper.
+        if (shell && desktop.serverLook() != null) {
+            desktop.serverLook().drawCorner(new ShellPen(g, desktop.textFont(), null, FAR, FAR), desktop.systemName(),
+                    sw, sh - DesktopScreen.TASKBAR_H);
+        }
         // A player's desktop shows its own programs down its left edge, each in the picture its writer drew.
         if (shell && desktop.player() != null) {
             desktop.playerShell().renderIcons(g, sh, iconsX, iconsY);
@@ -128,12 +148,25 @@ final class DesktopPainter {
         if (shell && desktop.kde4()) {
             desktop.transitionPanels().renderKde4Desktop(g, sw, iconsX, iconsY);
         }
+        // Cinnamon has its clock there, in the corner.
+        if (shell && unix) {
+            desktop.unixShell().renderDesk(g, sw, sh, iconsX, iconsY);
+        }
         // ChromoOS on the Exa has the hour large over its wallpaper.
         if (shell && desktop.panelStyle() == PanelStyle.CHROMO) {
             desktop.chromoShell().renderDesk(g, sw);
         }
-        if (shell) {
+        // Droidix has its widgets there; with every window spread over its desks, neither they nor the icons show.
+        final boolean spread = droidix && desktop.droidixShell().spread();
+        if (shell && droidix && !spread) {
+            desktop.droidixShell().desk().render(g, iconsX, iconsY);
+        }
+        if (shell && !spread) {
             grid.render(g, iconsX, iconsY);
+        }
+        // CTWM's two panels are windows among the others: whatever is brought to the front stands over them.
+        if (shell && desktop.panelStyle() == PanelStyle.CTWM) {
+            desktop.ctwmShell().render(g, sw, sh, iconsX, iconsY);
         }
         // CDE stands a window that was put away on its workspace as an icon, having no panel to list it on.
         if (shell && cde) {
@@ -143,7 +176,9 @@ final class DesktopPainter {
         g.pose().popPose();
         // What the windows draw under the pointer asks for its shape; the panel over them asks for none.
         PointerShape.begin();
-        renderWindows(g, lmx, lmy, partialTick, sw, sh);
+        if (!atGreeter && !spread) {
+            renderWindows(g, lmx, lmy, partialTick, sw, sh);
+        }
         final int tbY = sh - view.panelBand();
         if (lmy >= tbY) {
             PointerShape.begin();
@@ -152,15 +187,19 @@ final class DesktopPainter {
             renderPanelLayer(g, tbY, sw, sh, lmx, lmy);
             renderMenus(g, tbY, lmx, lmy, partialTick);
         }
-        desktop.drags().render(g, sw, tbY, perCol);
+        if (!atGreeter) {
+            desktop.drags().render(g, sw, tbY, perCol);
+        }
         g.disableScissor();
-        renderOverlays(g, sw, sh, lmx, lmy, partialTick);
+        if (!atGreeter) {
+            renderOverlays(g, sw, sh, lmx, lmy, partialTick);
+        }
         if (desktop.touchKeyboard().shown()) {
             desktop.touchKeyboard().paint(g, lmx, lmy);
         }
         renderVeil(g, sw, sh);
         // A Linux greeter covers the desktop until it is logged in through.
-        if (desktop.greeter().active()) {
+        if (atGreeter) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.POPUP + DesktopZ.DECORATION_LIFT + DesktopZ.ITEM_DEPTH);
             desktop.greeter().render(g, sw, sh, lmx, lmy);
@@ -229,9 +268,7 @@ final class DesktopPainter {
         }
         PixWallpaper.want(desktop.hostPos(), prefs.wallpaper());
         if (!PixWallpaper.paint(g, desktop.hostPos(), prefs.wallpaper(), sw, sh)) {
-            WallpaperPainter.paint(g, sw, sh, desktop.desktopId(), desktop.platform(), prefs.wallpaper(),
-                    prefs.darkMode() && (desktop.panelStyle() == PanelStyle.FRAMES_11
-                            || desktop.panelStyle() == PanelStyle.FRAMES_10), prefs.era(), desktop.osId());
+            WallpaperPainter.of(desktop, prefs.wallpaper()).paint(g, sw, sh, WallpaperPainter.hangsDark(desktop));
         }
     }
 
@@ -244,16 +281,18 @@ final class DesktopPainter {
                                final int sw, final int sh) {
         final DesktopWindows wm = desktop.wm();
         final DesktopViewport view = desktop.view();
+        final double now = DesktopMotion.now();
+        wm.settlePopups();
+        wm.settleClosing(now);
         final DesktopWindow front = wm.front();
         final DesktopWindow focused = wm.focused();
-        final double now = DesktopMotion.now();
-        wm.settleClosing(now);
         final int count = wm.all().size();
         // The depth the window before was drawn at, which the next one shares once there are more than the bands.
         int depth = -1;
         for (int i = 0; i < count; i++) {
             final DesktopWindow w = wm.all().get(i);
             w.follow(desktop.motion());
+            w.keepRightOf(view.workAreaLeft());
             final boolean moving = !w.motion().done(now);
             /*
              * A window on a workspace that is not up is not drawn at all, which is what makes them cost nothing; one
@@ -268,6 +307,7 @@ final class DesktopPainter {
             depth = depthOver(g, depth, DesktopZ.windowZ(i, count));
             drawWindow(g, w, depth, moving, now, covered ? FAR : lmx, covered ? FAR : lmy, partialTick, sw, sh);
         }
+        shapeAtEdge(wm, lmx, lmy);
         // A window just closed is drawn going away over the rest, where it stood in front of them.
         for (final DesktopWindow w : wm.closing()) {
             depth = depthOver(g, depth, DesktopZ.windowZ(count, count + 1));
@@ -288,6 +328,23 @@ final class DesktopPainter {
         }
         hovered = desktop.band().render(g, lmx, lmy);
         g.pose().popPose();
+    }
+
+    /* The pointer over an edge that would take the window to another size, or dragging one, says which way it goes. */
+    private static void shapeAtEdge(final DesktopWindows wm, final int x, final int y) {
+        for (int i = wm.all().size() - 1; i >= 0; i--) {
+            final DesktopWindow w = wm.all().get(i);
+            final boolean under = !wm.away(w) && x >= w.x() && x <= w.x() + w.width() && y >= w.y()
+                    && y <= w.y() + w.height();
+            if (!w.resizing() && !under) {
+                continue;
+            }
+            final PointerShape shape = wm.dialogOf(w) != null ? null : w.sizeShape(x, y);
+            if (shape != null) {
+                PointerShape.ask(shape);
+            }
+            return;
+        }
     }
 
     /**
@@ -396,7 +453,7 @@ final class DesktopPainter {
             // OpenWindows has no panel: only the icons of the windows put away, along the foot.
             desktop.openLookShell().render(g, sw, sh, lmx, lmy);
         } else if (style == PanelStyle.CTWM) {
-            desktop.ctwmShell().render(g, sw, sh, lmx, lmy);
+            // Its two small panels stand on the root, drawn with the icons: nothing of it lies over the windows.
         } else if (style == PanelStyle.FRAMES_11) {
             desktop.framesPanels().renderModern(g, tbY, sw, lmx, lmy);
         } else if (style == PanelStyle.FRAMES_7) {
@@ -407,13 +464,13 @@ final class DesktopPainter {
             desktop.transitionPanels().renderKde4(g, tbY, sw, sh, lmx, lmy);
         } else if (desktop.gnome2()) {
             desktop.transitionPanels().renderGnome2(g, tbY, sw, sh, lmx, lmy);
+        } else if (desktop.javaDesktop()) {
+            desktop.transitionPanels().renderJava(g, tbY, sw, sh, lmx, lmy);
         } else if (desktop.periodPanel()) {
             // A Legacy-era Unix desktop's panel, drawn out of the skin's own relief.
             desktop.linuxPanels().renderPeriod(g, tbY, sw, sh, lmx, lmy);
-        } else if (style == PanelStyle.GNOME) {
-            desktop.linuxPanels().renderGnomeTopBar(g, sw, lmx, lmy);
-        } else if (desktop.linuxDesktop()) {
-            desktop.linuxPanels().renderModern(g, tbY, sw, sh, lmx, lmy);
+        } else if (desktop.unixShell().active()) {
+            desktop.unixShell().renderBar(g, sw, sh, lmx, lmy);
         } else {
             desktop.framesPanels().renderClassic(g, tbY, sw, sh, lmx, lmy);
         }
@@ -432,9 +489,10 @@ final class DesktopPainter {
             g.pose().popPose();
         }
         // The figures behind the notification area, while the pointer rests on it. CDE has none, nor a player's, and
-        // ChromoOS's are in the quick settings its status opens.
+        // ChromoOS's are in the quick settings its status opens. Under a pane one of its icons opened there is no tip.
         if (!desktop.view().barOnTop() && style != PanelStyle.CDE && style != PanelStyle.PLAYER
-                && style != PanelStyle.CHROMO) {
+                && style != PanelStyle.CHROMO && !desktop.menuOrDialogOpen() && !desktop.volume().isOpen()
+                && !desktop.battery().isOpen()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.TASKBAR + 8);
             desktop.tray().drawTip(g, tbY, sw);
@@ -459,6 +517,10 @@ final class DesktopPainter {
         final DesktopViewport view = desktop.view();
         final DesktopPrefs prefs = desktop.prefs();
         final Font font = desktop.textFont();
+        // With something of the desktop's open, a press anywhere outside it closes it, and reaches no window's bar.
+        if (desktop.menuOrDialogOpen() && !desktop.notices().inWindow()) {
+            ScrollGrips.cover(g, 0, 0, view.width(), view.height());
+        }
         // The name of a Front Panel control rides at the menus' height, so no window can stand over it.
         if (desktop.panelStyle() == PanelStyle.CDE && !desktop.menuOrDialogOpen()) {
             g.pose().pushPose();
@@ -493,11 +555,18 @@ final class DesktopPainter {
             desktop.openLookShell().renderMenu(g, view.width(), view.height(), lmx, lmy);
             g.pose().popPose();
         }
-        // Droidix's launcher rises from its shelf over every window.
-        if (desktop.droidixShell().launcherOpen()) {
+        // Whatever Droidix has up, its drawer, its desks or one of its panes, stands over every window.
+        if (desktop.droidixShell().open()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.MENU);
-            desktop.droidixShell().renderLauncher(g, view.height(), lmx, lmy);
+            desktop.droidixShell().renderOpen(g, view.width(), view.height(), lmx, lmy);
+            g.pose().popPose();
+        }
+        // So does what comes out of GNOME's, Plasma's or Cinnamon's panel.
+        if (desktop.unixShell().pane() != UnixShell.Pane.NOTHING) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.unixShell().renderPane(g, view.width(), view.height(), lmx, lmy);
             g.pose().popPose();
         }
         // So do ChromoOS's launcher and its quick settings, each from its end of the shelf.
@@ -513,6 +582,12 @@ final class DesktopPainter {
             g.pose().translate(0, 0, DesktopZ.MENU);
             volume.render(g, new UiContext(prefs.skin(), font, lmx, lmy, partialTick), view.width(), tbY,
                     view.barOnTop());
+            g.pose().popPose();
+        }
+        if (desktop.battery().isOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.battery().render(g, font, view.width(), tbY, view.barOnTop());
             g.pose().popPose();
         }
         final WifiPopup wifi = desktop.wifi();
@@ -594,6 +669,13 @@ final class DesktopPainter {
         g.pose().translate(0, 0, DesktopZ.CURSOR);
         desktop.band().renderCarried(g, lmx, lmy);
         g.pose().popPose();
+        // Droidix's Night Light and GNOME's, a warmth over the whole surface.
+        if (prefs.warm()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.POPUP - 1);
+            DroidixShell.renderWarmth(g, sw, sh);
+            g.pose().popPose();
+        }
         // Brightness: a dim over the whole surface, from none at 100 to deeply dimmed at 0.
         if (prefs.brightness() < 100) {
             final int alpha = Math.min(210, (100 - prefs.brightness()) * 21 / 10);
@@ -602,13 +684,16 @@ final class DesktopPainter {
             g.fill(0, 0, sw, sh, alpha << 24);
             g.pose().popPose();
         }
-        // A program's own modal dialog draws above every item and window, so its dim covers them rather than them
-        // piercing through at their own depth.
+        /*
+         * A program's own dialog is given a window of its own; what it draws over itself in any other way is drawn
+         * above every item and window, so its dim covers them rather than them piercing through at their own depth.
+         */
         if (front != null && front.app().modalActive()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.POPUP);
-            front.app().renderModal(g, font, front.x() + 4, front.y() + DesktopWindow.TITLE_H + 4,
-                    front.width() - 8, front.height() - DesktopWindow.TITLE_H - 8, lmx, lmy);
+            Popup.hosted((popup, drawn) -> desktop.wm().showPopup(front, popup, drawn), () -> front.app().renderModal(g,
+                    font, front.x() + 4, front.y() + front.titleHeight() + 4, front.width() - 8,
+                    front.height() - front.titleHeight() - 8, lmx, lmy));
             g.pose().popPose();
         }
         // Frames 12's Autopilot pane, docked at the right above the taskbar, over the windows.

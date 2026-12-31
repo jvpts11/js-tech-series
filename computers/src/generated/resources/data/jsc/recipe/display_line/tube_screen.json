@@ -10,15 +10,15 @@
   "inputs": [
     {
       "count": 4,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     {
       "count": 1,
-      "item": "jscore:lead_ingot"
+      "tag": "c:ingots/lead"
     },
     {
       "count": 1,
-      "item": "jscore:zinc_sulfide_dust"
+      "tag": "c:dusts/zinc_sulfide"
     },
     {
       "count": 2,

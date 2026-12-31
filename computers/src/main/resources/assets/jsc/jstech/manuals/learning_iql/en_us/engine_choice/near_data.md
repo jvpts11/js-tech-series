@@ -17,7 +17,7 @@ You need the hardware, an engine that uses it, and a table of your own ([](jsc:d
 
 ## Which engines do it
 
-The Prophet Database does it from 11g, as its Smart Scan, with nothing to switch on. NextgreIQL does it once you create its extension: CREATE EXTENSION nearscan, and DROP EXTENSION nearscan undoes it. The prompt does not take those two statements, so run them from a Sigma program with Iql.Run ([](jsc:iql_library)). The Midsoft IQL Server and Prophet YourIQL never do it.
+The Prophet Database does it from 11g, as its Smart Scan, with nothing to switch on. NextgreIQL does it once you create its extension: CREATE EXTENSION nearscan, and DROP EXTENSION nearscan undoes it. Type them as any other statement, at the prompt after iql or in the engine's studio. The Midsoft IQL Server and Prophet YourIQL never do it.
 
 ## Seeing where each step ran
 

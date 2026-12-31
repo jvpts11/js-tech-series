@@ -9,7 +9,7 @@ package dev.jstech.computers.plant;
 
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.audio.ComputingSounds;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.AbstractModularCabinetBlockEntity;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.mainframe.IMainframeModule;
 import dev.jstech.computers.mainframe.MainframeModuleBlock;
@@ -18,6 +18,7 @@ import dev.jstech.computers.mainframe.MainframeModuleKind;
 import dev.jstech.computers.mainframe.MainframeModuleStructure;
 import dev.jstech.computers.mainframe.MainframeSide;
 import dev.jstech.computers.mainframe.MainframeStyle;
+import dev.jstech.computers.mainframe.SideCovers;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.energy.EnergyStore;
 import dev.jstech.core.energy.IEnergyPort;
@@ -71,6 +72,7 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
     private final IntField docked = fields().integer("DockedSides", 0).save().toClient();
     /* The side of its Mainframe its row runs along, by its ordinal; -1 docked nowhere. */
     private final IntField rowSide = fields().integer("RowSide", -1).save().toClient();
+    private final SideCovers covers = new SideCovers(this);
     /* The watts it carried away in its last second, which its Mainframe's budget counts and its front shows. */
     private final IntField carried = fields().integer("Carried", 0).toClient();
     /* The watts the work it was last asked for would carry, which it does only while it is really at it. */
@@ -82,7 +84,8 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
     public static final int PUMP_WATTS = 500;
     /** The heat a millibucket of water carries in a second: a kilowatt, as everywhere in the plant. */
     public static final int WATTS_A_MILLIBUCKET = 1_000;
-    private static final int TANK = 2_000;
+    /** What each of its two waters has room for, in millibuckets. */
+    public static final int TANK = 2_000;
     private static final int TICKS = 20;
     private static final int INPUTS = 1;
     private static final int OUTPUTS = 1;
@@ -102,6 +105,17 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
     /** The watts it carried away from its Mainframe in its last second, on either side. */
     public int carriedWatts() {
         return carried.get();
+    }
+
+    /** How much of its Hot Water it holds, or of its Cold Water, in millibuckets. */
+    public int water(final boolean hot) {
+        return (hot ? outputTank(0) : inputTank(0)).getFluidAmount();
+    }
+
+    /** Opens the window every machine has, with its switch, its redstone, who may use it, its fuse and its battery. */
+    public void openControls(final ServerPlayer player) {
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new MachineMenu(id, inventory, this),
+                getBlockState().getBlock().getName()), buf -> buf.writeBlockPos(worldPosition));
     }
 
     /**
@@ -192,10 +206,12 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
         return side < 0 ? null : MainframeSide.byId(side);
     }
 
-    /**
-     * Used with an empty hand, its machine screen opens: its water, its energy and its work. A bucket of water used on
-     * any of its blocks is poured into its COLD inlet.
-     */
+    @Override
+    public SideCovers sideCovers() {
+        return covers;
+    }
+
+    /** A bucket of water used on any of its blocks is poured into its COLD inlet; an empty hand opens its window. */
     @Override
     public ItemInteractionResult used(final ItemStack held, final BlockPos clicked, final Player player,
                                       final InteractionHand hand, final BlockHitResult hit) {
@@ -204,14 +220,7 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
             return player instanceof ServerPlayer ? WaterBuckets.pour(player, hand, inlet)
                     : ItemInteractionResult.SUCCESS;
         }
-        if (!held.isEmpty()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, p) -> new MachineMenu(id, inventory, this),
-                    getBlockState().getBlock().getName()), buf -> buf.writeBlockPos(worldPosition));
-        }
-        return ItemInteractionResult.SUCCESS;
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override
@@ -231,7 +240,7 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
     protected Optional<Processing> process(final Level level, final ProcessingInput held) {
         // One saved with plain water in it has it made Cold Water, which its inlet can then add to.
         final ProcessingInput input = PlantTanks.settle(this, held, INPUTS);
-        final MainframeBlockEntity mainframe = mainframe();
+        final AbstractModularCabinetBlockEntity mainframe = mainframe();
         final int heat = mainframe == null || !mainframe.isRunning() ? 0
                 : (int) Math.min(MOST_A_SECOND, Math.ceil(mainframe.lineWatts() / (double) WATTS_A_MILLIBUCKET));
         final int plant = PlantTanks.holding(input, CoolingWater.COLD.get());
@@ -259,7 +268,7 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
         if (carried.get() != watts) {
             carried.set(watts);
             fields().syncToClients();
-            final MainframeBlockEntity mainframe = mainframe();
+            final AbstractModularCabinetBlockEntity mainframe = mainframe();
             if (mainframe != null) {
                 mainframe.moduleCoolingChanged();
             }
@@ -268,14 +277,14 @@ public class CoolingModuleBlockEntity extends ProcessingMachineBlockEntity imple
 
     /* The Mainframe its row docks it on, while it is loaded; none docked nowhere. */
     @Nullable
-    private MainframeBlockEntity mainframe() {
+    private AbstractModularCabinetBlockEntity mainframe() {
         if (level == null || docked.get() == 0) {
             return null;
         }
         final MainframeModuleChain.Docking docking = MainframeModuleChain.dockingOf(level, worldPosition, facing(),
                 style());
-        return docking != null && Loaded.blockEntity(level, docking.mainframe()) instanceof MainframeBlockEntity mf
-                ? mf : null;
+        return docking != null && Loaded.blockEntity(level, docking.mainframe())
+                instanceof AbstractModularCabinetBlockEntity cabinet ? cabinet : null;
     }
 
     /* Its COLD inlet, which takes plain water as Cold Water, as every COLD inlet does: how a loop is first filled. */

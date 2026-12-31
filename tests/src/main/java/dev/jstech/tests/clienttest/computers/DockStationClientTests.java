@@ -51,6 +51,11 @@ public final class DockStationClientTests {
     private static final String THIS_PC = "jsc:this_pc";
     /** How far the player looks down at the dock's front, as the drives are shot. */
     private static final float CLOSE_UP_PITCH = 28F;
+    /** The middle of the dock's front, in sixty-fourths from its top left: the case, where a click opens its window. */
+    private static final double ON_THE_CASE_X = 32;
+    private static final double ON_THE_CASE_Y = 60;
+    /** How far the player looks down at the dock from two blocks behind it. */
+    private static final float BACK_PITCH = 34F;
     /** The sticks of each size, smallest first, and what their shots are called. */
     private static final List<ItemEntry<FormattedMediaItem>> STICKS = List.of(ComputingModule.USB_FLASH_DRIVE_8G,
             ComputingModule.USB_FLASH_DRIVE_16G, ComputingModule.USB_FLASH_DRIVE, ComputingModule.USB_FLASH_DRIVE_64G);
@@ -74,7 +79,43 @@ public final class DockStationClientTests {
                 .thenWaitUntil(() -> clientDock(ctx) != null && clientDock(ctx).ownerPos() != null
                                 && !clientDock(ctx).disk(DockStationBlockEntity.BAY_NVME).isEmpty(), SCREEN_WAIT,
                         "the client to see the dock linked with its disks")
-                .thenScreenshot(20, "dock-with-disks");
+                .thenScreenshot(20, "dock-with-disks")
+                .thenServer(0, level -> serverDock(ctx, level).ejectDisk(DockStationBlockEntity.BAY_HDD))
+                .thenWaitUntil(() -> clientDock(ctx).disk(DockStationBlockEntity.BAY_HDD).isEmpty(), SCREEN_WAIT,
+                        "the hard disk to be out of its slot")
+                .thenScreenshot(SETTLE, "dock-without-the-hard-disk")
+                .thenServer(0, level -> serverDock(ctx, level).insertDisk(
+                        new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500))))
+                .thenWaitUntil(() -> !clientDock(ctx).disk(DockStationBlockEntity.BAY_HDD).isEmpty(), SCREEN_WAIT,
+                        "the hard disk to be back")
+                .thenAssert(0, () -> clientDock(ctx).sincePutIn(DockStationBlockEntity.BAY_HDD, 0) < SCREEN_WAIT,
+                        "the disk is seen coming down into its slot");
+    }
+
+    /** The dock on its own, empty and with nothing to dock to: its steps, its slots and its dark lamps, both sides. */
+    @ClientTest(timeoutTicks = 1200)
+    public static void dock_standsEmpty(final ClientTestContext ctx) {
+        final BlockPos front = DOCK.south(2);
+        final BlockPos back = DOCK.north(2);
+        ctx.thenBuild(0, world -> world.setBlock(DOCK, ComputingModule.DOCK_STATION.get().defaultBlockState()
+                        .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH)))
+                .thenServer(SETTLE, level -> {
+                    final BlockPos abs = ctx.abs(front);
+                    ctx.serverPlayer().teleportTo(level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
+                            Direction.NORTH.toYRot(), CLOSE_UP_PITCH);
+                })
+                .thenWaitUntil(() -> ctx.player() != null
+                        && ctx.player().position().distanceTo(Vec3.atBottomCenterOf(ctx.abs(front))) < 0.1,
+                        SCREEN_WAIT, "the player to stand in front of the dock")
+                .thenScreenshot(20, "front")
+                .thenServer(0, level -> {
+                    final BlockPos abs = ctx.abs(back);
+                    ctx.serverPlayer().teleportTo(level, abs.getX() + 0.5, abs.getY(), abs.getZ() + 0.5,
+                            Direction.SOUTH.toYRot(), BACK_PITCH);
+                })
+                .thenWaitUntil(() -> ctx.player().position().distanceTo(Vec3.atBottomCenterOf(ctx.abs(back))) < 0.1,
+                        SCREEN_WAIT, "the player to stand behind the dock")
+                .thenScreenshot(20, "back");
     }
 
     @ClientTest(timeoutTicks = 1200)
@@ -82,7 +123,7 @@ public final class DockStationClientTests {
         // An empty hand: a dock clicked with a disk or a stick in it would take it instead of opening.
         build(ctx.thenGive(0), "frames_11")
                 .thenTeleport(SETTLE, DOCK.south(2), Direction.NORTH)
-                .thenRightClick(SETTLE, DOCK)
+                .thenRightClickFront(SETTLE, DOCK, ON_THE_CASE_X, ON_THE_CASE_Y)
                 .thenAwaitScreen(DockStationScreen.class, SCREEN_WAIT)
                 .thenWaitUntil(() -> clientDock(ctx).letter(DockStationBlockEntity.BAY_HDD) != ' '
                                 && clientDock(ctx).letter(DockStationBlockEntity.USB) != ' ', SCREEN_WAIT,
@@ -163,7 +204,7 @@ public final class DockStationClientTests {
         }));
         return build(ctx.thenGive(0), "frames_11")
                 .thenTeleport(SETTLE, DOCK.south(2), Direction.NORTH)
-                .thenRightClick(SETTLE, DOCK)
+                .thenRightClickFront(SETTLE, DOCK, ON_THE_CASE_X, ON_THE_CASE_Y)
                 .thenAwaitScreen(DockStationScreen.class, SCREEN_WAIT);
     }
 

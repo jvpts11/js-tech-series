@@ -20,6 +20,7 @@ import dev.jstech.computers.hardware.WanCardSpec;
 import dev.jstech.computers.internet.Addresses;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.wan.BorderLink;
 import dev.jstech.computers.wan.GatewayLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.core.blockentity.DerivedInt;
@@ -55,7 +56,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>It is no orchestrator: it reads its network off the cables at its sides as a Personal Computer does, never off a
  * long-distance line, which joins it to the far end and not to the network it stands on.
  */
-public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
+public class WanGatewayBlockEntity extends AbstractModularCabinetBlockEntity {
 
     /* Each port's first six switches, as BorderLink sets them, six bits a port. */
     private final IntField ports = fields().integer("Ports", PortSettings.newPorts(WanGatewayStructure.PORTS)).save();
@@ -66,6 +67,8 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
     private final IntField orders = fields().integer("PortOrders", 0).save();
     /* Each port's switch for calling this network's servers, a bit a port, kept apart for the same reason. */
     private final IntField calls = fields().integer("PortCalls", 0).save();
+    /* Which ports the network's log last said were up, a bit a port. */
+    private final IntField toldUp = fields().integer("PortsToldUp", 0).save();
     /* What the lines do between the places they join, worked out once a tick on the server. */
     private final GatewayLinks links = new GatewayLinks(this);
     /* What each port's line is doing, two bits a port, for the cabinet's line modules and the screen's lamps. */
@@ -156,6 +159,7 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
                                   final WanGatewayBlockEntity be) {
         if (level instanceof ServerLevel serverLevel) {
+            be.tickModules(serverLevel);
             be.tickNode(serverLevel);
             be.links.tick(serverLevel);
             // The server hands the network its public IPv4 when its first gateway is up, as an ISP does; once a
@@ -172,9 +176,10 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         return links;
     }
 
-    /** Port {@code port}'s switches, 1 to 4. */
+    /** Port {@code port}'s switches, 1 to 4; a BorderLink set up without its Relay part relays nothing. */
     public PortSettings portSettings(final int port) {
-        return PortSettings.ofPort(ports.get(), orders.get(), calls.get(), port);
+        final PortSettings kept = PortSettings.ofPort(ports.get(), orders.get(), calls.get(), port);
+        return kept.relay() && !BorderLink.relays(this) ? kept.withRelay(false) : kept;
     }
 
     /** Sets port {@code port}'s switches. */
@@ -182,6 +187,17 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         ports.set(settings.intoFirst(ports.get(), port));
         orders.set(settings.intoLater(orders.get(), port));
         calls.set(settings.intoCalls(calls.get(), port));
+    }
+
+    /** Whether the network's log last said that port {@code port}'s line was up. */
+    public boolean toldUp(final int port) {
+        return (toldUp.get() >> (port - 1) & 1) != 0;
+    }
+
+    /** Notes that the network's log said port {@code port}'s line went {@code up}, or down. */
+    public void tellUp(final int port, final boolean up) {
+        final int bit = 1 << (port - 1);
+        toldUp.set(up ? toldUp.get() | bit : toldUp.get() & ~bit);
     }
 
     /** What the gateway is called on the far side of its lines: the name a player gave it, else its id. */
@@ -194,9 +210,10 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         logEvent(level, what, message);
     }
 
-    /* A gateway taken down lets go of every line it joined or federated. */
+    /* A gateway taken down lets go of its modules and of every line it joined or federated. */
     @Override
     public void onBroken(final ServerLevel level) {
+        releaseModules();
         links.leave(level);
         super.onBroken(level);
     }
@@ -224,13 +241,14 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         return up;
     }
 
-    /** The WAN Interface Cards in its slots, in slot order: the first takes port 1. */
+    /** The WAN Interface Cards in its slots, in slot order, then its modules': the first takes port 1. */
     public List<WanCardSpec> wanCards() {
         final List<WanCardSpec> cards = new ArrayList<>(WanGatewayStructure.PORTS);
-        for (int k = 0; k < GPU_SLOTS && cards.size() < WanGatewayStructure.PORTS; k++) {
-            if (HardwareRegistry.card(getHardware().getStackInSlot(GPU_SLOTS_START + k)) instanceof WanCardSpec card) {
-                cards.add(card);
-            }
+        for (int k = 0; k < GPU_SLOTS; k++) {
+            addWanCard(cards, getHardware().getStackInSlot(GPU_SLOTS_START + k));
+        }
+        for (final ItemStack stack : moduleCards()) {
+            addWanCard(cards, stack);
         }
         return cards;
     }
@@ -330,6 +348,18 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         return PRESS;
     }
 
+    /** A card for a port of the long-distance line only while one of the four has none. */
+    @Override
+    protected boolean takesModuleCard(final ItemStack stack) {
+        return super.takesModuleCard(stack) && (!isWanCard(stack) || wanCardsBesides(-1) < WanGatewayStructure.PORTS);
+    }
+
+    /** What its Memory Expansion Modules hold is its own memory: it keeps no index to put it to. */
+    @Override
+    protected List<ItemStack> moduleMemory() {
+        return modules().memory();
+    }
+
     /* Each port's line, two bits a port, as the gateway's links last worked it out. */
     private int linesMask() {
         int mask = 0;
@@ -339,13 +369,23 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
         return mask;
     }
 
-    /* How many WAN Interface Cards the card slots hold, but for {@code slot}. */
+    /* How many WAN Interface Cards the card slots and its modules hold, but for {@code slot}. */
     private int wanCardsBesides(final int slot) {
         int cards = 0;
         for (int i = GPU_SLOTS_START; i < GPU_SLOTS_START + GPU_SLOTS; i++) {
             cards += i != slot && isWanCard(getHardware().getStackInSlot(i)) ? 1 : 0;
         }
+        for (final ItemStack stack : moduleCards()) {
+            cards += isWanCard(stack) ? 1 : 0;
+        }
         return cards;
+    }
+
+    /* Puts the card {@code stack} is among {@code cards} when it takes a port, and one is left. */
+    private static void addWanCard(final List<WanCardSpec> cards, final ItemStack stack) {
+        if (cards.size() < WanGatewayStructure.PORTS && HardwareRegistry.card(stack) instanceof WanCardSpec card) {
+            cards.add(card);
+        }
     }
 
     private static boolean isWanCard(final ItemStack stack) {

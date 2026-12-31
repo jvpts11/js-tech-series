@@ -47,7 +47,7 @@ Table: O que para em cada aparelho
 | --- | --- |
 | Monitor | Fica escuro, e a memória de vídeo dele deixa de contar. |
 | Alto-falante | Fica mudo. |
-| Qualquer Redstone Interface | Não lê nem solta sinal. |
+| Qualquer Interface de Redstone | Não lê nem solta sinal. |
 | Gateway de Rede | Não funciona enquanto o dono dele estiver desativado. |
 | Dock Station e as unidades | O computador não lê o que está nelas. |
 

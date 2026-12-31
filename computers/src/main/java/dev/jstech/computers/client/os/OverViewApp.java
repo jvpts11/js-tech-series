@@ -12,6 +12,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.NetworkViewPayload;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -37,7 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @PaletteHolder
 @TextHolder
-public final class OverViewApp implements IDesktopApp {
+public final class OverViewApp implements IMenuedApp {
 
     private final IHostAddress host;
     private final Consumer<NetworkViewPayload> listener = this::onView;
@@ -46,8 +47,13 @@ public final class OverViewApp implements IDesktopApp {
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("overview");
+    /* Performance and Tools open the system's own programs for them, where it has them. */
+    private final ProgramMenus menus = new ProgramMenus(this, "overview")
+            .file(MAP, () -> List.of(ProgramMenus.refresh(this::ask)))
+            .add(PERFORMANCE, () -> List.of(ProgramMenus.opens("glanceplus")))
+            .add(TOOLS, () -> List.of(ProgramMenus.opens("sam"), ProgramMenus.opens("serviceward"))).help(HELP);
 
-    private static final int MENU_H = 11;
+    private static final int MENU_H = ProgramMenus.HEIGHT;
     private static final int NODE = 18;
     /* What a node is, in ink on its square. */
     private static final int GLYPH = 12;
@@ -59,10 +65,7 @@ public final class OverViewApp implements IDesktopApp {
 
     private static final TextKey TITLE = TextKey.of("jsc.overview.title", "OverView Network Node Manager: Root");
     private static final TextKey MAP = TextKey.of("jsc.overview.map", "Map");
-    private static final TextKey EDIT = TextKey.of("jsc.overview.edit", "Edit");
-    private static final TextKey VIEW = TextKey.of("jsc.overview.view", "View");
     private static final TextKey PERFORMANCE = TextKey.of("jsc.overview.performance", "Performance");
-    private static final TextKey FAULT = TextKey.of("jsc.overview.fault", "Fault");
     private static final TextKey TOOLS = TextKey.of("jsc.overview.tools", "Tools");
     private static final TextKey HELP = TextKey.of("jsc.overview.help", "Help");
     private static final TextKey PATH = TextKey.of("jsc.overview.path", "Root > %s");
@@ -119,16 +122,22 @@ public final class OverViewApp implements IDesktopApp {
             ask();
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(MAP, EDIT, VIEW, PERFORMANCE, FAULT, TOOLS, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 9;
-        }
+        page(g, font, x, y, width, height);
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
+    }
+
+    /* The map, and the Alarm Browser under it. */
+    private void page(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                      final int height) {
         final Colours c = PALETTE.get();
         final int mapTop = y + MENU_H + 2;
         final int mapH = (height - MENU_H) * 55 / 100;
-        g.fill(x + 2, mapTop, x + width - 2, mapTop + mapH, c.ground());
+        g.fill(x + 2, mapTop, x + width - 2, mapTop + mapH, skin.isDark() ? skin.fieldBg() : c.ground());
         Draw.outline(g, x + 2, mapTop, width - 4, mapH, skin.edge());
         if (view == null) {
             return;

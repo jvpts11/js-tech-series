@@ -17,7 +17,7 @@ Você precisa das peças, de um motor que saiba usar elas e de uma tabela sua ([
 
 ## Quais motores fazem isso
 
-O Prophet Database faz a partir do 11g, com o nome de Smart Scan, e você não precisa ligar nada. O NextgreIQL faz depois que você cria a extensão dele, com CREATE EXTENSION nearscan, e DROP EXTENSION nearscan desfaz. O prompt não aceita essas duas instruções, então rode elas num programa em Sigma, com Iql.Run ([](jsc:iql_library)). O Midsoft IQL Server e o Prophet YourIQL nunca fazem.
+O Prophet Database faz a partir do 11g, com o nome de Smart Scan, e você não precisa ligar nada. O NextgreIQL faz depois que você cria a extensão dele, com CREATE EXTENSION nearscan, e DROP EXTENSION nearscan desfaz. Digite as duas como qualquer outra instrução, no prompt, depois de iql, ou no studio do motor. O Midsoft IQL Server e o Prophet YourIQL nunca fazem.
 
 ## Vendo onde cada passo rodou
 

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -82,7 +83,9 @@ final class VariableCommands {
 
     /** Prints every name there is, one to a line, the way both families print them. */
     private static void printAll(final CliContext ctx) {
-        final Map<String, String> named = ctx.computer().shellVariables();
+        // The DOS family lists what the machine answers for beside what was set, as its own set always has.
+        final Map<String, String> named = ctx.computer().shellFamily() == ShellFamily.DOS
+                ? DosNames.environment(ctx.computer()) : ctx.computer().shellVariables();
         if (named.isEmpty()) {
             ctx.out().dim(NONE_SET);
             return;

@@ -33,6 +33,7 @@ public final class JsCoreDataGenerators {
         final ContentData data = ContentData.gather(event, CoreItems.CONTENT).staysPut();
         // The series' shared content is made of the game's own materials, so a mod used alone can make it.
         data.server(new SeriesRecipes(data.output(), data.lookup()));
+        data.server(new OtherModsPartsProvider(data.output(), data.lookup(), data.existingFiles()));
         data.server(new BlockConductivityProvider(data.output(), data.lookup()));
         data.server(new BlockDensityProvider(data.output(), data.lookup()));
         data.server(new BlockTemperatureProvider(data.output(), data.lookup()));

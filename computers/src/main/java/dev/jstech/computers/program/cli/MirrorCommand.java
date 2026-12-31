@@ -53,7 +53,7 @@ public final class MirrorCommand implements ICliCommand {
     public List<Example> examples() {
         return List.of(new Example("mirror upload", MirrorConsoleTexts.EXAMPLE_OFFERS),
                 new Example("mirror upload arch", MirrorConsoleTexts.EXAMPLE_UPLOAD),
-                new Example("mirror sync mirror.oresnetwork.com", MirrorConsoleTexts.EXAMPLE_SYNC));
+                new Example("mirror sync mirror.iron-works.com", MirrorConsoleTexts.EXAMPLE_SYNC));
     }
 
     @Override

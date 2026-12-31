@@ -10,6 +10,8 @@ package dev.jstech.computers.engine.prophet;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.core.text.Text;
@@ -28,14 +30,15 @@ record ProphetContext(ProphetEngine engine, MainframeBlockEntity core, ServerLev
         return mind.estate();
     }
 
-    /** Whether this version of the engine has {@code feature}. */
+    /** Whether this version of the engine has {@code feature}, and its setup put it in. */
     boolean has(final ProphetFeature feature) {
-        return feature.in(version);
+        return feature.in(version) && PartSetup.has(core, ProgramParts.PROPHET_DATABASE, partOf(feature));
     }
 
-    /** The refusal of a statement asking for {@code feature} on a version that lacks it. */
+    /** The refusal of a statement asking for {@code feature} on a version that lacks it, or set up without it. */
     IqlEngine.Outcome notEnabled(final ProphetFeature feature) {
-        return fail(ProphetDbTexts.NOT_ENABLED.with(feature.productName(), feature.since(), version));
+        return fail(feature.in(version) ? PartSetup.leftOut(ProgramParts.PROPHET_DATABASE, partOf(feature))
+                : ProphetDbTexts.NOT_ENABLED.with(feature.productName(), feature.since(), version));
     }
 
     /** Writes what the engine keeps into the Mainframe's save. */
@@ -67,5 +70,15 @@ record ProphetContext(ProphetEngine engine, MainframeBlockEntity core, ServerLev
 
     static IqlEngine.Outcome fail(final Text said) {
         return new IqlEngine.Outcome(false, said, List.of());
+    }
+
+    /* The part of the program a feature comes in; empty for one the engine itself has. */
+    private static String partOf(final ProphetFeature feature) {
+        return switch (feature) {
+            case DATA_GUARD -> ProgramParts.DATA_GUARD;
+            case RMAN -> ProgramParts.RMAN;
+            case ADVANCED_QUEUING -> ProgramParts.QUEUING;
+            default -> "";
+        };
     }
 }

@@ -83,8 +83,9 @@ computer they come with no system, and take any that runs on their processor.
   on its side.
 - **Its power and its heat.** A battery is a seat on every notebook and wears by cycles; its life rises by era, from an
   hour or two in the Vintage to fifteen and more in the Advanced, and it charges from its charger or a dock
-  ([Power](power.md)). Its cooling is built in and small, a few times its usual draw, so a gaming notebook heats and
-  slows down fast ([Temperature](temperature.md)).
+  ([Power](power.md)). Its cooling is built in and small, made for the processor and the graphics soldered under it:
+  a notebook at rest stays cool, lid closed it cools as a machine switched off does, and one worked flat out heats and
+  slows down, a gaming notebook fast ([Temperature](temperature.md)).
 - **Its network.** It joins the network over the wireless, carried or not, or through the network port at its back on
   a desk, as a PC does; a dock joins power, the network and external monitors at once ([Peripherals](peripherals.md)).
 
@@ -99,6 +100,12 @@ It is a 3×2×2 big block, placed whole, drawn as **one** model by its origin bl
 lights and a service panel that comes off. It has no operator panel: it is read on a monitor. It has a failover switch
 (below).
 
+With the panel off it is as a technician finds it, and so is a WAN Gateway: the player's own parts on the board, a cage
+with a numbered cover over each free slot, a plate that names each place, a label with each disk's size and one with the
+supply's watts, and the cables from what gives to what takes, each there only with both its ends. The Vintage's and the
+Legacy's have their age's ribbon and loose leads, and a maker's cabinet its maker's colours. All of it is drawn only
+while the panel is off.
+
 There are **nine**: the five eras' and three makers' own, Sun's **Starflare** (after the Starfire, in the Vintage),
 Pakard's **Hyperdome** (after the Superdome, Legacy) and **Hyperdome 2** (Transition), and IMB's **Exa Mainframe**.
 Each takes a board of four sockets ([Hardware](hardware.md)); a maker's Mainframe takes the boards of its own line, from
@@ -110,8 +117,23 @@ maker's.
 that side, up to **four** on each side (an estimate), each chained on the outer side of the one before. A module docks
 only on a Mainframe of its own style, so each of the eight is drawn and made in each style (about seventy blocks); one
 docked on nothing keeps its covers shut and does nothing, and the cabinet's cover comes off on a side with modules.
-None has a window of its own: parts go in by hand (used with the part, it goes in the first free place; used with an
-empty hand while sneaking, the last comes out), and what they hold counts in the Mainframe's build as its own.
+Parts go in by hand or in the module's window, and what they hold counts in the Mainframe's build as its own.
+
+By hand, the modules of parts open **bay by bay**, on their fronts: a click pulls a disk's sled out, or a drawer of
+memory, or swings the card module's cover open on its numbered slots; with it open, a click with the part puts it in
+that bay, a sneaking empty hand takes it out, and a click with an empty hand shuts it. The bay under the crosshair is
+outlined by itself, as every button and port of a front is. The sled of the disk the Mainframe runs from stays in: its
+lamp blinks and the player is told why. Away from the bays, a part goes in the first free place, and an empty hand while
+sneaking takes the last one out.
+
+An empty hand on the rest of a module opens its **window**, in its era's skin; on the I/O Module, where the look lands
+on none of its parts, and never on the Console, where it sits the player down. The window shows the module as it is
+inside, its parts in their places to put in and take out, five facts of it, and what it has to say: what is wrong and what to do
+about it. Under them is **the row**, the Mainframe in the middle and the modules each side of it, each opening its own
+window and the M the Mainframe's, for as far as the player's hand reaches past it. The cards go in and out only with
+the cover off, a disc only with its tray out, and the tape at work stays in its drive. The I/O Module's **Start from
+it** slides the tray in and restarts the Mainframe from the system there. A module docked on nothing says so, and gives
+back what it holds.
 
 - **I/O**: the era's drive bays with their trays and eject buttons, the USB ports and the peripheral port, each
   clickable as on a PC; the Mainframe's system reads its discs and sticks as its own drives.
@@ -133,6 +155,14 @@ empty hand while sneaking, the last comes out), and what they hold counts in the
 A module is built from its style's Module Cabinet, whose front is that Mainframe's own bezel, and the Mainframe Module
 Connector.
 
+The **WAN Gateway Computer** takes the same modules at its sides, those of its era's style, since its cabinet is a
+Mainframe's.
+
+A Mainframe's screen is its Console Module. No new monitor is plugged straight into a cabinet whose sides take modules,
+nor into a WAN Gateway's or a Subframe's; one plugged there before stays until it is taken away, and
+`hardware.monitors_on_cabinets` lets them back. Quince's Mainframes and Gateways, which take no modules, keep their
+monitors.
+
 ### Crafting Computer
 
 It drives the network's crafts with its Crafting Cards: bench recipes live in the cards' memory, machine recipes in the
@@ -153,8 +183,10 @@ It is reached through a monitor, a KVM, ssh or Remote Control. Everything about 
 A real Server standing on the floor, with no rack, for small networks and the early game. It holds one server of its
 own, which joins the network at the Floor Server, runs every service a rack server runs and keeps the network's items
 on the drives in the hot-swap bays of its front. It is a big block placed whole, 2 wide, 1 tall and 2 deep, lying on
-the floor with its top cover off, its board, memory, supplies and cards in view. One per era: Sun's Enterprise 450 in
-the Vintage, a generic one in each era after, and Pakard's Integrum rx4640 and rx3600 in the Legacy and the
+the floor with its top cover off and the server's own parts in view: the board lying with its processors under their
+heat sinks, the memory and the cards on it, behind a wall of five numbered fans, and at the side its supplies with their
+watts on them, one up to the Legacy and a pair, which its one supply stands for, after it. One per era: Sun's
+Enterprise 450 in the Vintage, a generic one in each era after, and Pakard's Integrum rx4640 and rx3600 in the Legacy and the
 Transition; the generic ones take the rack servers' boards, Sun's and Pakard's only their own. Broken, it comes back
 whole, its server and drives inside ([Servers and racks](servers-and-racks.md)).
 
@@ -172,8 +204,27 @@ Cluster Interface Card it is an ordinary computer. Its cases are the Personal Co
 
 ## The Subframe
 
-A Subframe is a whole computer, with the same hardware as a Mainframe: the same MTX motherboards of each era, the same
-processors, graphics cards and memory those boards take. What sets it apart is only what it does.
+A Subframe is a computer of its own, made to help the Mainframe of its network: a cabinet one block wide, two tall and
+two deep, one for each era, the size of a Mainframe's module. It runs a Mainframe's software on a server's hardware:
+
+- a server's motherboard of its own era (EEB or EATX), so up to two processors where a Mainframe has four, with the
+  memory and the expansion cards that board takes;
+- four disks, and a cooler over each processor;
+- a power supply, and room for a **second one** that stands by. When the first fails, or is pulled out while the machine
+  runs, the second takes its place at once and nothing goes dark;
+- the Mainframe's **modules** at both its sides, up to four a side, those of its era's style;
+- the Mainframe's cables, on any of its faces: the backbone, the peripheral cables, and the fibre with an Optical
+  Network Card.
+
+Its parts are behind its door. A click on the front opens the door; with it open, a click on what is behind it opens the
+assembly window, and one on the name plate over it shuts it. A click on any other side opens the window at once, and the
+door stands open for as long as somebody is at it. A sneaking hand opens or shuts the door from any side. It has no
+power button outside: it is switched on in its window.
+
+**It never contests a network.** It lends from the moment it is put down, so it can be wired to a network that is up,
+with nothing to set first. Alone, with no Mainframe, it lays down no network. It runs one only while its Mainframe is
+gone (below), and gives it back to the first Mainframe that comes, its own or another. Nobody gives it another part by
+hand, neither in the Services tab nor at the prompt, and it has no failover switch.
 
 What a Subframe gives the network:
 
@@ -201,20 +252,18 @@ Socket 940 (Legacy), Socket F (Transition), LGA 2011 (Standard), and SP3, SP5, L
 Workstation processors (sTR4, sTR5, LGA 2066) don't go in a Mainframe: they belong to EATX boards. A Mainframe grows
 sideways, through Subframes, not up, through bigger boards.
 
-For example, a Mainframe and 3 identical Subframes, all on an MTX-A board (4 SP5 sockets) with all 4 sockets holding a
-Velocion Epic 9654 (96 cores at 2.4 GHz, Way 4, with SMT):
+For example, a Mainframe on an MTX-A board (4 SP5 sockets) and 3 Subframes on EEB-A boards (2 SP5 sockets), every socket
+holding a Velocion Epic 9654 (96 cores at 2.4 GHz, Way 4, with SMT):
 
 ```
 one processor:      40 × 96 × 2.4 × 3.8 × 1.2 = 42,025 items per tick
 the Mainframe:      4 × 42,025                 = 168,100
-each Subframe:      168,100 × 0.6              = 100,860
-three Subframes:    3 × 100,860                = 302,580
-in total:           168,100 + 302,580          = 470,680 items per tick
+each Subframe:      2 × 42,025 × 0.6           = 50,430
+three Subframes:    3 × 50,430                 = 151,290
+in total:           168,100 + 151,290          = 319,390 items per tick
 ```
 
 A Subframe keeps no copy of the network's index while it is a Subframe.
-
-The network already counts a Subframe's share; what doesn't exist yet is a way to make one (below).
 
 ## Failover
 
@@ -274,12 +323,12 @@ goes in or out with its part; they take no slot and no item. The drives' go down
 of the drives, coloured wires and folded grey ribbons to the Legacy, sleeved wires and thin red data cables after. The
 Mainframe, the WAN Gateway Computer and the rack servers show no cables.
 
-## Making a Subframe
+## A Mainframe as a Subframe
 
-The role comes from the software. The network engine of a Mainframe ([Operations](operations.md)) runs in one of two
-roles, **orchestrator** or **Subframe**, chosen in the Services tab of that machine's Network Manager or at the prompt
-(`iqlengine role subframe`); the other engines take the role in the Services tab or through `iqlengine role`. A
-Mainframe whose engine runs as a Subframe:
+A Mainframe can lend too, its four processors with it. The role comes from the software: the network engine of a
+Mainframe ([Operations](operations.md)) runs in one of two roles, **orchestrator** or **Subframe**, chosen in the
+Services tab of that machine's Network Manager or at the prompt (`iqlengine role subframe`); the other engines take the
+role in the Services tab or through `iqlengine role`. A Mainframe whose engine runs as a Subframe:
 
 - doesn't count for network conflicts and doesn't start the network's index, which only the orchestrator has;
 - lends capacity and queues to the orchestrator, if both run the same engine;
@@ -303,6 +352,10 @@ as its Mainframe. Only the orchestrator's role fails over this way:
   had it, and the programs that need an engine say so ([Programs](programs.md));
 - the fallen orchestrator's Operations are discarded, as in failover: nothing resumes from a checkpoint, and each is
   logged as DISCARDED with what it had left ([Operations](operations.md)).
+
+When the fallen Mainframe comes back, what happens depends on who took its place. A Subframe gives the network back to it
+at once, the same network with the same name, and lends again; the log says so. A Mainframe that was lending keeps it,
+and the one that came back goes on as its Subframe. Neither is a conflict.
 
 The computers J's Space adds when both mods are installed (Mission Control, Satellite Control, Space Research, Flight
 Control and Aerospace Design) belong to J's Space ([The series](series.md)).

@@ -12,6 +12,8 @@ import dev.jstech.computers.audio.MusicImports;
 import dev.jstech.computers.audio.SoundfoundryServers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.messenger.MessengerLog;
+import dev.jstech.computers.operation.payload.MessengerAct;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -24,13 +26,13 @@ import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableCamera;
 import dev.jstech.computers.portable.PortableDevices;
+import dev.jstech.computers.portable.PortableMessenger;
 import dev.jstech.computers.portable.PortablePicture;
 import dev.jstech.computers.portable.PortableSoundfoundry;
 import dev.jstech.computers.portable.PortableState;
 import dev.jstech.computers.portable.PortableTuner;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.computers.portable.TunerAction;
-import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SongRefs;
 import dev.jstech.core.audio.media.MediaId;
@@ -45,7 +47,6 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestMedia;
 import dev.jstech.tests.testkit.computers.TestPhones;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
-import dev.jstech.testkit.gametest.GameTestPlayers;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
@@ -220,21 +221,22 @@ public final class PortableMediaGameTests {
                             Programs.MESSENGER_SERVICE) != null, "both and the service are up");
                 })
                 .thenExecute(() -> {
-                    TestPhones.act(kai, his, Action.SAY, MessengerLog.LOBBY, "the furnaces are full", 0L);
+                    messenger(kai, his, "", MessengerAct.MAKE, "kai", "Kai", "", "", "free");
+                    messenger(noe, theirs, "", MessengerAct.MAKE, "noe", "Noe", "", "", "free");
+                    messenger(kai, his, MessengerLog.LOBBY, MessengerAct.SAY, "the furnaces are full", "0");
                     helper.assertTrue(messages(noe, theirs).size() == 1 && messages(noe, theirs).getFirst().detail()
                             .english().equals("the furnaces are full"), "told; got " + messages(noe, theirs));
                     helper.assertTrue(messages(kai, his).isEmpty(), "who said it is not");
-                    // The service lets go of who is not online, which a player of the test's own is not.
-                    final ServerPlayer online = GameTestPlayers.connected(helper, noe.getGameProfile().getName());
-                    try {
-                        TestPhones.act(noe, theirs, Action.MESSENGER, MessengerLog.LOBBY, "", 0L);
-                        TestPhones.act(kai, his, Action.SAY, MessengerLog.LOBBY, "and the silos", 0L);
-                    } finally {
-                        GameTestPlayers.leave(online);
-                    }
+                    messenger(noe, theirs, "", MessengerAct.LOOK, MessengerLog.LOBBY);
+                    messenger(kai, his, MessengerLog.LOBBY, MessengerAct.SAY, "and the silos", "0");
                     helper.assertValueEqual(messages(noe, theirs).size(), 1, "nor is who reads the room");
                 })
                 .thenSucceed();
+    }
+
+    private static void messenger(final ServerPlayer player, final ItemStack phone, final String room,
+                                  final MessengerAct act, final String... words) {
+        TestPhones.act(player, phone, Action.MESSENGER, room, PortableMessenger.text(act, List.of(words)), 0L);
     }
 
     private static List<PortableAlert> messages(final ServerPlayer player, final ItemStack phone) {

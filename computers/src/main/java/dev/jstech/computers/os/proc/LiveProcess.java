@@ -39,9 +39,31 @@ public record LiveProcess(int pid, int ppid, String name, String image, String u
         engine = engine == null ? "" : engine;
     }
 
-    /** The same process with {@code cpuPermille} of the machine's processors, as when work past them is shared out. */
-    public LiveProcess withCpu(final int cpu) {
-        return new LiveProcess(pid, ppid, name, image, user, description, group, cpu, memKb, diskKbps, netKbps,
+    /**
+     * The command the process goes by: the last part of the file it runs from, what a window's program is called in
+     * its id, or its whole image when that is neither, as a kernel's thread and the daemon of one ssh session have.
+     */
+    public String command() {
+        if (image.startsWith("/")) {
+            return image.substring(image.lastIndexOf('/') + 1);
+        }
+        final int colon = image.indexOf(':');
+        return colon > 0 && image.matches("[a-z0-9_.-]+:[a-z0-9_./-]+") ? image.substring(colon + 1) : image;
+    }
+
+    /**
+     * The same process with those thousandths of the machine's processors and of its graphics card, as when work past
+     * what they can do is shared out.
+     */
+    public LiveProcess sharing(final int cpu, final int gpu) {
+        return new LiveProcess(pid, ppid, name, image, user, description, group, cpu, memKb, diskKbps, netKbps, gpu,
+                engine, nice, role);
+    }
+
+    /** The same process moving that much more on the disk, in kilobytes a second, and on the line, in kilobits. */
+    public LiveProcess moving(final long disk, final long line) {
+        return new LiveProcess(pid, ppid, name, image, user, description, group, cpuPermille, memKb,
+                (int) Math.min(Integer.MAX_VALUE, diskKbps + disk), (int) Math.min(Integer.MAX_VALUE, netKbps + line),
                 gpuPermille, engine, nice, role);
     }
 

@@ -52,7 +52,11 @@ id: jsc:command/linux/touch
 id: jsc:command/linux/write
 ```
 
-O cp copia um arquivo, ou uma pasta inteira dentro da mesma unidade, e o mv move ou renomeia. Se o segundo nome é o de uma pasta, o arquivo vai para dentro dela com o nome que já tem. Nenhum dos dois grava por cima de um arquivo que já existe, então apague o antigo primeiro.
+O mkdir cria uma pasta, dentro de outra que já existe. Com -p ele cria também todas as que faltam no caminho: mkdir -p notes/2026/june.
+
+O cp copia um arquivo, e o mv move ou renomeia. Se o último nome é o de uma pasta, o arquivo vai para dentro dela com o nome que já tem, e aí dá para indicar vários arquivos de uma vez: cp a.txt b.txt notes. Para copiar uma pasta inteira use -r, que leva junto tudo o que está nela: cp -r notes old_notes.
+
+Os dois gravam por cima de um arquivo que já existe, sem avisar. Olhe com ls antes de repetir um nome, ou use -n, que deixa como está o arquivo que já existe.
 
 ```command
 id: jsc:command/linux/cp
@@ -62,7 +66,7 @@ id: jsc:command/linux/cp
 id: jsc:command/linux/mv
 ```
 
-O rm apaga um arquivo de vez: ele não passa pela lixeira da área de trabalho. O rmdir remove uma pasta, desde que ela esteja vazia.
+O rm apaga arquivos de vez: eles não passam pela lixeira da área de trabalho. Com -i ele pergunta antes de cada um. O rmdir remove uma pasta, desde que ela esteja vazia, e o rm -r remove a pasta com tudo o que está nela.
 
 ```command
 id: jsc:command/linux/rm
@@ -113,14 +117,20 @@ id: jsc:command/linux/knot
 > [!PROBLEM] O comando responde com uma linha que começa com "uso".
 > Faltou um nome. A própria linha mostra o que vem depois dele: em uso: cat <arquivo>, falta o nome de um arquivo.
 
-> [!PROBLEM] A resposta termina em "arquivo não encontrado".
-> Não existe arquivo com esse nome na pasta em que você está. Digite ls para ver os nomes, ou pwd para ver a pasta.
+> [!PROBLEM] A resposta termina em "Arquivo ou diretório inexistente".
+> Não existe nada com esse nome na pasta em que você está. Digite ls para ver os nomes, ou pwd para ver a pasta. Se você estava criando um arquivo ou uma pasta, falta a pasta em que ele ficaria: crie ela antes, com mkdir.
 
-> [!PROBLEM] A resposta termina em "não há espaço livre suficiente no disco".
+> [!PROBLEM] A resposta termina em "Não há espaço disponível no dispositivo".
 > O disco encheu. Digite df para ver o quanto cada um está cheio, e apague arquivos ou leve alguns para outra unidade.
 
-> [!PROBLEM] O rmdir diz "O diretório não está vazio."
-> Apague antes os arquivos que estão nela, ou leve eles para outro lugar.
+> [!PROBLEM] O cp diz "-r não foi dado; pulando o diretório".
+> O nome que você deu é o de uma pasta. Digite cp -r para copiar a pasta com tudo o que está nela.
+
+> [!PROBLEM] A resposta termina em "É um diretório".
+> O rm só apaga arquivos, a não ser que você use -r, e o cat só lê arquivos.
+
+> [!PROBLEM] A resposta do rmdir termina em "Diretório não vazio".
+> Apague antes os arquivos que estão nela, ou leve eles para outro lugar. O rm -r apaga a pasta e os arquivos juntos.
 
 > [!PROBLEM] O mkfs.ext4 diz que o arquivo que você indicou não existe.
 > Indique uma partição, e não um disco, como /dev/sdb1. O lsblk mostra todas.

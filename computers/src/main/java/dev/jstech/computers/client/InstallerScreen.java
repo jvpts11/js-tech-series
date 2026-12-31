@@ -80,6 +80,7 @@ import static dev.jstech.computers.client.InstallerScreenTexts.NOTHING;
 import static dev.jstech.computers.client.InstallerScreenTexts.NOT_SET;
 import static dev.jstech.computers.client.InstallerScreenTexts.NO_DISK_SELECTED;
 import static dev.jstech.computers.client.InstallerScreenTexts.NO_DISK_WITH_ROOM;
+import static dev.jstech.computers.client.InstallerScreenTexts.MEDIUM_DESKTOPS;
 import static dev.jstech.computers.client.InstallerScreenTexts.NO_MIRROR;
 import static dev.jstech.computers.client.InstallerScreenTexts.NO_ROOM_ANYWHERE;
 import static dev.jstech.computers.client.InstallerScreenTexts.NO_ROOM_HERE;
@@ -122,6 +123,10 @@ import static dev.jstech.computers.client.InstallerScreenTexts.TO_SET_UP;
 import static dev.jstech.computers.client.InstallerScreenTexts.WILL_BE_DELETED;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.client.os.AutopilotSetupPage;
+import dev.jstech.computers.client.os.DroidixSetupPage;
+import dev.jstech.computers.client.os.ServerSetupFrame;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermText;
 import dev.jstech.computers.gui.layout.InstallerLayout;
@@ -144,6 +149,7 @@ import dev.jstech.computers.os.install.Placement;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -186,6 +192,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     /** How long the caret in a name field spends showing, and then hidden, in ticks. */
     private static final int CARET_TICKS = 10;
+    /* How far under the top of a line the caret of a page in the game's letters goes. */
+    private static final int CARET_H = 8;
     /** The most digits a new partition's size takes: more megabytes than any disk here holds. */
     private static final int SIZE_DIGITS = 9;
     /* The partition question's buttons: their height, the room either side of a word, and the gap between two. */
@@ -223,8 +231,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     /** What the disk step's own pages drew last, so a click finds the row or the link under it; null on the rest. */
     @Nullable
     private InstallerDiskPages.Drawn drawn;
-    /** The name being typed, which only reaches the machine when the page is left. */
-    private String typed = "";
+    /** The name being typed, which is the machine's only once the page is left. */
+    private final TypedText typed = new TypedText(InstallerFlow.MOST_NAME_LETTERS);
     /** Ticks since this screen opened, which is what turns the caret on and off. */
     private int blink;
     /** The button the mouse is down on, which is drawn pressed until it is let go of. */
@@ -273,6 +281,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         } else if (pending != null) {
             this.accept(pending);
         }
+        share(this.computerPos, MonitorSessionMenu.Phase.INSTALLER, this::shares);
     }
 
     /** The page the machine has reached, said before the session that shows it is opened. */
@@ -339,6 +348,12 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         return this.flow == null ? "" : this.flow.page().name();
     }
 
+    /** Where to press the thing that goes by that name, on an installer that draws its own page; or null. */
+    @Nullable
+    public int[] point(final String named) {
+        return this.own == null ? null : this.own.point(named);
+    }
+
     /**
      * The page the machine has moved to, with the work it has done behind it.
      *
@@ -358,7 +373,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.selectPartitionMade();
             return;
         }
-        this.typed = this.flow.computerName();
+        this.typed.set(this.flow.computerName());
         this.selection = switch (this.flow.page()) {
             case DISK -> this.flow.style().listsPartitions()
                     ? DiskChoices.indexOfChosen(this.flow, DiskChoices.picks(this.flow))
@@ -397,8 +412,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
      */
     @Nullable
     private IOwnInstallerPage ownPage(final boolean samePage) {
-        // A JumpStart server's install shows the machine's own console booting from the network, whatever installs.
-        if (this.flow.handsOff()) {
+        // A JumpStart server's install shows a Sun's own console booting from the network; Ignis-UX's, PK-UX's pages.
+        if (this.flow.handsOff() && this.flow.style() == InstallerStyle.SOLARIX) {
             if (this.own instanceof InstallerOpenBoot) {
                 this.own.accept(this.flow, samePage);
                 return this.own;
@@ -414,8 +429,11 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final InstallerStyle style = this.flow.style();
         final boolean keeps = switch (style) {
             case NETBSD -> this.own instanceof InstallerNetBsd;
+            case NONSTOP -> this.own instanceof InstallerNonStop;
             case CALAMARES_NIXOS, CALAMARES_CACHYOS -> this.own instanceof InstallerCalamares;
             case CHROMO -> this.own instanceof InstallerChromo;
+            case FRAMES_12 -> this.own instanceof AutopilotSetupPage;
+            case DROIDIX -> this.own instanceof DroidixSetupPage;
             default -> chrome == InstallerChrome.TERMINAL ? this.own instanceof InstallerOpenBsd
                     : this.own instanceof InstallerMint;
         };
@@ -430,9 +448,13 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 ? FirmwareStatePayload.Machine.NONE : this.state.machine());
         return switch (style) {
             case NETBSD -> new InstallerNetBsd(this.flow, this.computerPos, this.monitorPos, this::send, machine);
+            case NONSTOP -> new InstallerNonStop(this.flow, this.computerPos, this.monitorPos, this::send);
             case CALAMARES_NIXOS, CALAMARES_CACHYOS ->
                     new InstallerCalamares(this.flow, this.computerPos, this.monitorPos, this::send, machine);
             case CHROMO -> new InstallerChromo(this.flow, this.computerPos, this.monitorPos, this::send);
+            case FRAMES_12 -> new AutopilotSetupPage(this.flow, this.computerPos, this.monitorPos, this::send,
+                    () -> this.state == null ? 0 : this.state.machine().npuTops());
+            case DROIDIX -> new DroidixSetupPage(this.flow, this.computerPos, this.monitorPos, this::send);
             default -> chrome == InstallerChrome.TERMINAL
                     ? new InstallerOpenBsd(this.flow, this.computerPos, this.monitorPos, this::send, memory, bits)
                     : new InstallerMint(this.flow, this.computerPos, this.monitorPos, this::send, memory);
@@ -441,8 +463,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     @Override
     public boolean keyPressed(final int key, final int scan, final int modifiers) {
+        touched();
         if (this.own != null && key != GLFW.GLFW_KEY_ESCAPE) {
-            return this.own.key(key) || super.keyPressed(key, scan, modifiers);
+            return this.own.key(key, modifiers) || super.keyPressed(key, scan, modifiers);
         }
         // Escape closes a form or a question open over the page first, and only then leaves the monitor.
         if (this.own != null && this.own.escape()) {
@@ -457,7 +480,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (this.sizing != null) {
             return this.sizingKey(key);
         }
-        if (this.diskStepKey(key) || this.anacondaKey(key)) {
+        if (this.diskStepKey(key) || this.anacondaKey(key) || this.naming() && this.typed.press(key, modifiers)) {
             return true;
         }
         switch (key) {
@@ -489,9 +512,6 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 return true;
             }
             case GLFW.GLFW_KEY_BACKSPACE -> {
-                if (this.naming()) {
-                    this.typed = this.typed.isEmpty() ? "" : this.typed.substring(0, this.typed.length() - 1);
-                }
                 return true;
             }
             case GLFW.GLFW_KEY_E -> {
@@ -538,8 +558,11 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
          * question: 1 erases the disk on the spot (already confirmed by picking it, the way the page shows it as
          * a choice and not a warning), 2 leaves it alone. Neither reaches the name field a few lines under it.
          */
-        if (this.flow.page() == InstallerPage.SETTINGS && this.flow.style().consoleSettings()
-                && this.chosenDiskHasSystem()) {
+        if (this.asksWhatOfTheSystem()) {
+            if (key == GLFW.GLFW_KEY_TAB) {
+                this.answerOther();
+                return true;
+            }
             if (key == GLFW.GLFW_KEY_1) {
                 this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
                         InstallerActionPayload.ACTION_ERASE, this.chosenDisk().slot()));
@@ -564,6 +587,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     @Override
     public boolean charTyped(final char letter, final int modifiers) {
+        touched();
         if (this.own != null) {
             return this.own.typed(letter) || super.charTyped(letter, modifiers);
         }
@@ -578,10 +602,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             }
             return true;
         }
-        if (this.naming() && letter >= ' ' && letter != 127
-                && this.typed.length() < InstallerFlow.MOST_NAME_LETTERS
-                && !this.isInlineEraseKey(letter)) {
-            this.typed = this.typed + letter;
+        if (this.naming() && !this.isInlineEraseKey(letter) && this.typed.type(letter)) {
             return true;
         }
         return super.charTyped(letter, modifiers);
@@ -592,12 +613,12 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
      * disk rather than the name field beneath it even though this page also takes typed letters.
      */
     private boolean isInlineEraseKey(final char letter) {
-        return (letter == '1' || letter == '2') && this.flow.page() == InstallerPage.SETTINGS
-                && this.flow.style().consoleSettings() && this.chosenDiskHasSystem();
+        return (letter == '1' || letter == '2') && this.asksWhatOfTheSystem();
     }
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        touched();
         if (this.own != null) {
             return this.own.click(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
         }
@@ -741,12 +762,36 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     }
 
     private void move(final int by) {
+        if (this.asksWhatOfTheSystem() && this.flow.disks().size() == 1) {
+            // With one disk there is nothing to walk but the two answers about the system on it.
+            this.answerOther();
+            return;
+        }
         final int rows = this.rowCount();
         if (rows <= 0) {
             return;
         }
         this.selection = Math.floorMod(this.selection + by, rows);
         this.chose();
+    }
+
+    /* Whether the page asks inline what to do with the system the chosen disk holds, as UNIX's settings page does. */
+    private boolean asksWhatOfTheSystem() {
+        return this.flow.page() == InstallerPage.SETTINGS && this.flow.style().consoleSettings()
+                && this.chosenDiskHasSystem();
+    }
+
+    /* Takes the other of its two answers: to erase the disk, or to go beside what it holds where there is room. */
+    private void answerOther() {
+        final InstallerFlow.Disk disk = this.chosenDisk();
+        final boolean erasing = this.flow.eraseSlot() == disk.slot();
+        if (!erasing) {
+            this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                    InstallerActionPayload.ACTION_ERASE, disk.slot()));
+        } else if (InstallPlan.keeping(this.flow, disk).ok()) {
+            this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                    InstallerActionPayload.ACTION_CANCEL_ERASE));
+        }
     }
 
     /** Tells the machine what the cursor has landed on, for the pages where moving it is itself an answer. */
@@ -801,7 +846,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return;
         }
         if (this.naming()) {
-            this.send(InstallerActionPayload.named(this.computerPos, this.monitorPos, this.typed));
+            this.send(InstallerActionPayload.named(this.computerPos, this.monitorPos, this.typed.text()));
         }
         if (this.flow.page() == InstallerPage.HUB) {
             // On the list, the key opens the question under the cursor; the work is begun with its own letter.
@@ -969,8 +1014,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     }
 
     /*
-     * The disk step's own keys, on the pages that have them: Frames XP's D, the New, Delete, Format and Extend of
-     * Frames 7 to 11 (N, D, F, X), Ubuntu's LEFT and RIGHT on the size beside another system, and bsdinstall's T.
+     * The disk step's own keys, on the pages that have them: Frames XP's C and D, the New, Delete, Format and Extend
+     * of Frames 7 to 11 (N, D, F, X), Ubuntu's LEFT and RIGHT on the size beside another system, and bsdinstall's T.
      * Answers whether the key was one of them.
      */
     private boolean diskStepKey(final int key) {
@@ -991,6 +1036,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final boolean xp = this.flow.style() == InstallerStyle.FRAMES_XP;
         return switch (key) {
             case GLFW.GLFW_KEY_D -> this.useLink(InstallerDiskPages.Link.DELETE);
+            case GLFW.GLFW_KEY_C -> xp && this.useLink(InstallerDiskPages.Link.NEW);
             case GLFW.GLFW_KEY_R -> !xp && this.useLink(InstallerDiskPages.Link.REFRESH);
             case GLFW.GLFW_KEY_N -> !xp && this.useLink(InstallerDiskPages.Link.NEW);
             case GLFW.GLFW_KEY_F -> !xp && this.useLink(InstallerDiskPages.Link.FORMAT);
@@ -1098,7 +1144,13 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     private boolean partitionKey(final int key) {
         final PartitionAsk ask = this.partitionAsk;
-        if (ask != null && (key == GLFW.GLFW_KEY_Y || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+        // Frames XP's own page is answered with L or with ESC, and with nothing else.
+        final boolean xp = this.flow.style() == InstallerStyle.FRAMES_XP;
+        if (xp && key != GLFW.GLFW_KEY_L && key != GLFW.GLFW_KEY_ESCAPE) {
+            return true;
+        }
+        if (ask != null && (key == GLFW.GLFW_KEY_L && xp || key == GLFW.GLFW_KEY_Y || key == GLFW.GLFW_KEY_ENTER
+                || key == GLFW.GLFW_KEY_KP_ENTER)) {
             this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos, ask.action(), ask.slot(),
                     ask.number()));
         }
@@ -1539,6 +1591,11 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.say(g, this.fit(of(DISK_WIDE.with(this.numberOf(disk), disk.label())), f.w()), f.x() + 8, ty, p.bright());
         ty += step;
         this.say(g, of(HOLDS_FREE.with(holds(disk), size(this.flow.freeOn(disk)))), f.x() + 8, ty, p.dim());
+        // A page that cannot be left says why: the disk has no room for the system beside what it holds.
+        if (!this.flow.canContinue()) {
+            InstallerDiskPages.paragraph(g, this, InstallerDiskPages.planSays(this.flow), f.x(), ty + step * 2, f.w(),
+                    p.accent());
+        }
     }
 
     /*
@@ -1610,7 +1667,14 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return;
         }
         if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.FRAMES_XP) {
-            this.drawn = InstallerDiskPages.xpDisks(g, this, f, this.flow, this.selection);
+            this.drawn = null;
+            if (this.partitionAsk != null) {
+                XpTextPages.delete(g, this, f, this.flow, this.selection);
+            } else if (this.sizing != null) {
+                XpTextPages.create(g, this, f, this.flow, this.selection, this.sizing);
+            } else {
+                this.drawn = XpTextPages.list(g, this, f, this.flow, this.selection);
+            }
             return;
         }
         if (this.flow.page() == InstallerPage.DISK && this.flow.style().listsPartitions()) {
@@ -1695,7 +1759,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (!sysV) {
             this.say(g, of(NEEDS.with(this.flow.systemName(), size(this.flow.footprintMb()))), f.x(), ty, p.dim());
         }
-        if (partitionsUnder) {
+        if (partitionsUnder || this.flow.style() == InstallerStyle.PLAIN) {
             InstallerDiskPages.paragraph(g, this, InstallerDiskPages.planSays(this.flow), f.x(), ty + step, f.w(),
                     this.flow.plan().ok() ? p.dim() : p.accent());
             return;
@@ -1714,7 +1778,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.say(g, of(SYSV_HOLDS_QUESTION.with(disk.label(), disk.holds())), f.x(), ty, p.text());
             ty += step * 2;
             final boolean erasing = this.flow.eraseSlot() == disk.slot();
-            final boolean fits = disk.freeMb() >= this.flow.footprintMb();
+            // Whether there is room beside it is the plan's to say: free megabytes inside a partition are no room.
+            final InstallPlan.Plan keeping = InstallPlan.keeping(this.flow, disk);
+            final boolean fits = keeping.ok();
             this.say(g, (erasing ? "> " : "  ") + of(SYSV_ERASE_OPTION.with(disk.label(), this.flow.systemName())),
                     f.x(), ty, erasing ? p.bright() : p.text());
             ty += step;
@@ -1722,6 +1788,12 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.say(g, (erasing || !fits ? "  " : "> ")
                             + of(SYSV_BESIDE_OPTION.with(this.flow.systemName(), disk.holds())),
                     f.x(), ty, besideInk);
+            if (!fits) {
+                ty += step;
+                this.say(g, this.fit("     " + of(InstallPlan.reason(keeping.problem() == null
+                        ? InstallPlan.Problem.NO_ROOM : keeping.problem(), this.flow.systemName())), f.w()), f.x(), ty,
+                        p.accent());
+            }
             nameY = ty + step * 2;
         } else if (disk != null && !this.flow.roomOn(disk)) {
             this.say(g, of(NO_ROOM_HERE), f.x(), ty + step, p.accent());
@@ -1731,8 +1803,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
         if (this.flow.page() == InstallerPage.SETTINGS) {
             final String label = of(COMPUTER_NAME) + "  ";
-            final int room = f.w() - this.width(label);
-            this.say(g, label + this.tailThatFits(room) + this.caret(), f.x(), nameY, p.bright());
+            final int after = this.width(label);
+            this.say(g, label, f.x(), nameY, p.bright());
+            this.name(g, f.x() + after, nameY, f.w() - after, p.bright());
         }
     }
 
@@ -1791,8 +1864,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final int inset = InstallerLayout.NAME_FIELD_TEXT_INSET;
         g.fill(fx, fy, fx + fw, fy + InstallerLayout.NAME_FIELD_H, PAGE.get().field());
         g.fill(fx, fy + InstallerLayout.NAME_FIELD_H - 1, fx + fw, fy + InstallerLayout.NAME_FIELD_H, p.accent());
-        this.say(g, this.tailThatFits(fw - 2 * inset) + this.caret(), fx + inset, fy + inset,
-                PAGE.get().fieldInk());
+        this.name(g, fx + inset, fy + inset, fw - 2 * inset, PAGE.get().fieldInk());
     }
 
     /** bsdinstall's own hostname page: its two lines and the navy field its real dialogs type into. */
@@ -1808,29 +1880,66 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final int fw = Math.min(InstallerLayout.NAME_FIELD_W, f.w());
         final int inset = InstallerLayout.NAME_FIELD_TEXT_INSET;
         g.fill(fx, fy, fx + fw, fy + InstallerLayout.NAME_FIELD_H, InstallerFrames.bsdField());
-        this.say(g, this.tailThatFits(fw - 2 * inset) + this.caret(), fx + inset, fy + inset,
-                InstallerFrames.bsdFieldText());
+        this.name(g, fx + inset, fy + inset, fw - 2 * inset, InstallerFrames.bsdFieldText());
     }
 
     /**
-     * The end of what has been typed, as much of it as {@code room} pixels hold.
-     *
-     * <p>The end rather than the beginning, because the end is where the typing is happening: a name longer
-     * than the field scrolls under the caret the way a text field does, instead of running out past the edge
-     * of the box and over whatever is drawn beside it.
+     * The name being typed, in {@code room} pixels from {@code x}: a longer one scrolls under the caret as a text field
+     * does, instead of running past the edge of the box and over whatever is drawn beside it. The caret comes and goes,
+     * so a field waiting to be typed in looks like one, and is the underscore of a console on a page that is one.
      */
-    private String tailThatFits(final int room) {
-        final int left = Math.max(0, room - this.width("_"));
-        String tail = this.typed;
-        while (!tail.isEmpty() && this.width(tail) > left) {
-            tail = tail.substring(1);
-        }
-        return tail;
+    private void name(final GuiGraphics g, final int x, final int y, final int room, final int ink) {
+        this.typed.draw(new TypedText.ILetters() {
+
+            @Override
+            public int width(final String words) {
+                return InstallerScreen.this.width(words);
+            }
+
+            @Override
+            public void write(final String words, final int atX, final int atY, final int colour) {
+                InstallerScreen.this.say(g, words, atX, atY, colour);
+            }
+
+            @Override
+            public void light(final int atX, final int atY, final int width, final int colour) {
+                g.fill(atX, atY - 1, atX + width, atY + CARET_H, colour);
+            }
+
+            @Override
+            public void caret(final int atX, final int atY, final int colour) {
+                if (InstallerScreen.this.textMode()) {
+                    InstallerScreen.this.say(g, "_", atX, atY, colour);
+                } else {
+                    this.light(atX, atY, 1, colour);
+                }
+            }
+        }, x, y, room, ink, this.blink / CARET_TICKS % 2 == 0);
     }
 
-    /** The caret, showing and hidden by turns, so a field waiting to be typed in looks like one. */
-    private String caret() {
-        return this.blink / CARET_TICKS % 2 == 0 ? "_" : " ";
+    /*
+     * What is typed and chosen on the page the installer is on, the same for everybody at the machine. The page's name
+     * goes with each thing: what was left on another is no part of this one.
+     */
+    private void shares(final SharedFields fields) {
+        if (this.flow == null) {
+            return;
+        }
+        final String page = this.flow.page().name() + ".";
+        if (this.own != null) {
+            this.own.shares(page, fields);
+            return;
+        }
+        fields.text(page + "name", this.typed::text, this.typed::follow)
+                .number(page + "row", () -> this.selection,
+                        to -> this.selection = Math.clamp(to, 0, Math.max(0, this.rowCount() - 1)))
+                .number(page + "erase", () -> this.erasePrompt, to -> this.erasePrompt = to)
+                .numbers(page + "ask", () -> this.partitionAsk == null ? List.of()
+                        : List.of(this.partitionAsk.action(), this.partitionAsk.diskIndex(), this.partitionAsk.slot(),
+                                this.partitionAsk.number()), to -> this.partitionAsk = to.size() < 4 ? null
+                        : new PartitionAsk(to.get(0), to.get(1), to.get(2), to.get(3)))
+                .words(page + "size", () -> this.sizing == null ? List.of() : this.sizing.written(),
+                        to -> this.sizing = InstallerDiskPages.Sizing.read(to));
     }
 
     private void drawDesktops(final GuiGraphics g, final InstallerFrames.Frame f) {
@@ -1841,6 +1950,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (bsd) {
             this.say(g, of(BSD_DESKTOP_INTRO_1), f.x(), ty, p.text());
             this.say(g, of(BSD_DESKTOP_INTRO_2), f.x(), ty + step, p.text());
+        } else if (this.flow.has(InstallerFlow.OWN_DESKTOPS) && !this.flow.desktops().isEmpty()) {
+            this.say(g, of(MEDIUM_DESKTOPS), f.x(), ty, p.dim());
+            this.say(g, of(MIRROR_SECOND.with(this.flow.systemName())), f.x(), ty + step, p.dim());
         } else if (this.flow.mirrorAnswers()) {
             this.say(g, of(MIRROR_FIRST.with(this.flow.mirrorHost())), f.x(), ty, p.dim());
             this.say(g, of(MIRROR_SECOND.with(this.flow.systemName())), f.x(), ty + step, p.dim());
@@ -1985,10 +2097,11 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     private void drawWork(final GuiGraphics g, final InstallerFrames.Frame f) {
         switch (this.flow.style()) {
             case FRAMES_XP -> {
-                if (this.flow.chrome() == InstallerChrome.SIDE_PANEL) {
-                    this.drawWorkBeside(g, f);
-                } else {
+                if (this.flow.chrome() != InstallerChrome.SIDE_PANEL) {
                     this.drawWorkBar(g, f);
+                } else if (!ServerSetupFrame.draws(this.flow)) {
+                    // The server's own frame tells of the server there instead.
+                    this.drawWorkBeside(g, f);
                 }
             }
             case MC_DOS, FRAMES_95, DEBIAN -> this.drawWorkBar(g, f);
@@ -2219,7 +2332,21 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             ty += InstallerLayout.ROW;
         }
         ty += InstallerLayout.ROW / 2;
-        Draw.text(g, font, InstallerFrames.clip(font, of(FRAME_RESTARTS_SEVERAL), f.w()), f.x(), ty, p.dim());
+        // The one warning on the page is folded onto a second row where the panel is narrow, never cut short.
+        String row = "";
+        for (final String word : of(FRAME_RESTARTS_SEVERAL).split(" ")) {
+            final String tried = row.isEmpty() ? word : row + " " + word;
+            if (font.width(tried) > f.w() && !row.isEmpty()) {
+                Draw.text(g, font, row, f.x(), ty, p.dim());
+                ty += InstallerLayout.ROW;
+                row = word;
+            } else {
+                row = tried;
+            }
+        }
+        if (!row.isEmpty()) {
+            Draw.text(g, font, row, f.x(), ty, p.dim());
+        }
     }
 
     /** A tick five pixels wide, the mark against a step that is done. */
@@ -2316,7 +2443,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     /** The question before a partition is deleted or formatted, in the same dialog an erase asks in. */
     private void drawPartitionAsk(final GuiGraphics g, final int x, final int y) {
         final PartitionAsk ask = this.partitionAsk;
-        if (ask == null) {
+        // Frames XP's Setup asks on a page of its own.
+        if (ask == null || this.flow.style() == InstallerStyle.FRAMES_XP) {
+            this.askButtons = null;
             return;
         }
         final boolean deleting = ask.action() == InstallerActionPayload.ACTION_DELETE_PARTITION;
@@ -2331,13 +2460,6 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 by + InstallerLayout.ERASE_LINE2_DY, c.dialogInk());
         Draw.text(g, font, of(CANNOT_UNDO), bx + InstallerLayout.ERASE_TEXT_X, by + InstallerLayout.ERASE_LINE4_DY,
                 c.dialogDim());
-        // Frames XP's Setup is a text screen and asks for keys; the graphical Setups that followed ask with buttons.
-        if (this.flow.style() == InstallerStyle.FRAMES_XP) {
-            this.askButtons = null;
-            Draw.text(g, font, of(deleting ? InstallerScreenTexts.DELETE_KEYS : InstallerScreenTexts.FORMAT_KEYS),
-                    bx + InstallerLayout.ERASE_TEXT_X, by + InstallerLayout.ERASE_LINE5_DY, c.alarm());
-            return;
-        }
         final String ok = of(InstallerScreenTexts.ASK_OK);
         final String cancel = of(InstallerScreenTexts.FRAME_CANCEL);
         final int okW = font.width(ok) + ASK_BUTTON_PAD * 2;

@@ -19,6 +19,7 @@ import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.api.widget.Widget;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.NetworkCraftables;
+import dev.jstech.computers.client.os.ParadoxApp;
 import dev.jstech.computers.client.os.PatternStudioApp;
 import dev.jstech.computers.crafting.OutputChance;
 import dev.jstech.computers.crafting.PatternWorkbench;
@@ -41,6 +42,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -54,7 +56,7 @@ import org.jetbrains.annotations.Nullable;
  * EMI's fill button over a desktop whose front window is the Pattern Studio: a crafting recipe lands on the Studio's
  * bench, any other in its machine draft, each input and output a cell with its amount, as the button of the bridge to
  * JEI does. Pointed at, it marks green what the computer's network can craft; with no Studio in front it says to open
- * it.
+ * it. Over a plan of Visual Paradox, the recipe becomes a step of the plan instead.
  */
 final class StudioRecipeHandler implements EmiRecipeHandler<DesktopMenu> {
 
@@ -85,11 +87,17 @@ final class StudioRecipeHandler implements EmiRecipeHandler<DesktopMenu> {
 
     @Override
     public boolean canCraft(final EmiRecipe recipe, final EmiCraftContext<DesktopMenu> context) {
-        return studio(context) != null;
+        return studio(context) != null || plan(context) != null;
     }
 
     @Override
     public boolean craft(final EmiRecipe recipe, final EmiCraftContext<DesktopMenu> context) {
+        final ParadoxApp plan = plan(context);
+        if (plan != null) {
+            toPlan(plan, recipe);
+            Minecraft.getInstance().setScreen(context.getScreen());
+            return true;
+        }
         final PatternStudioApp studio = studio(context);
         if (studio == null) {
             return false;
@@ -106,6 +114,9 @@ final class StudioRecipeHandler implements EmiRecipeHandler<DesktopMenu> {
     @Override
     public List<ClientTooltipComponent> getTooltip(final EmiRecipe recipe,
                                                    final EmiCraftContext<DesktopMenu> context) {
+        if (plan(context) != null) {
+            return line(JeiTexts.ADD_TO_PLAN);
+        }
         final PatternStudioApp studio = studio(context);
         if (studio == null) {
             return line(JeiTexts.OPEN_STUDIO);
@@ -140,6 +151,27 @@ final class StudioRecipeHandler implements EmiRecipeHandler<DesktopMenu> {
         final PatternStudioApp studio = PatternStudioApp.active();
         final AbstractContainerScreen<DesktopMenu> screen = context.getScreen();
         return studio != null && screen instanceof DesktopScreen desktop && desktop.isFront(studio) ? studio : null;
+    }
+
+    /* The Visual Paradox in front of that desktop with a plan open in it, or null. */
+    @Nullable
+    private static ParadoxApp plan(final EmiCraftContext<DesktopMenu> context) {
+        final AbstractContainerScreen<DesktopMenu> screen = context.getScreen();
+        return screen instanceof DesktopScreen desktop ? ParadoxApp.planning(desktop) : null;
+    }
+
+    private static void toPlan(final ParadoxApp plan, final EmiRecipe recipe) {
+        final List<PatternWorkbench.DataCell> gives = new ArrayList<>();
+        final List<Integer> chances = new ArrayList<>();
+        for (final EmiStack made : recipe.getOutputs()) {
+            final PatternWorkbench.DataCell cell = cellOf(made);
+            if (cell != null) {
+                gives.add(cell);
+                chances.add(OutputChance.percentOf(made.getChance()));
+            }
+        }
+        final ResourceLocation id = recipe.getBackingRecipe() == null ? recipe.getId() : recipe.getBackingRecipe().id();
+        plan.addRecipe(id == null ? "" : id.toString(), cells(recipe.getInputs()), gives, chances);
     }
 
     private static boolean crafted(final EmiIngredient ingredient) {

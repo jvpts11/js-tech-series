@@ -3,7 +3,7 @@
   "inputs": [
     {
       "count": 2,
-      "item": "jscore:pvc_sheet"
+      "tag": "c:sheets/pvc"
     },
     {
       "count": 2,
@@ -15,7 +15,7 @@
     },
     {
       "count": 2,
-      "item": "jscore:steel_rod"
+      "tag": "c:rods/steel"
     },
     {
       "count": 1,

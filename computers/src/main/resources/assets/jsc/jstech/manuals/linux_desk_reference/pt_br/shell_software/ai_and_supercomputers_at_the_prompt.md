@@ -51,8 +51,8 @@ id: jsc:command/linux/quizkit
 > [!PROBLEM] O shell não encontra um destes comandos.
 > O programa dele não está instalado aqui, ou não roda neste computador: o sbatch e os companheiros dele pedem Linux, e o quizkit, um computador da Exa.
 
-> [!PROBLEM] O sbatch diz que o trabalho não foi aceito.
-> Nenhum servidor do supercomputador está no ar, ou ele tem servidores de menos para o trabalho. Ligue eles, e veja a fila com o squeue.
+> [!PROBLEM] O sbatch diz que o envio do trabalho falhou.
+> O resto da linha diz por quê: de quantos servidores o trabalho precisa e quantos o supercomputador tem, ou um modelo ou dataset que não existe. Ligue mais servidores ou peça menos, e veja a fila com o squeue.
 
 > [!PROBLEM] O passwd diz que só um servidor tem senha de administrador para definir.
 > Você digitou num computador que não é servidor. Entre antes no prompt do próprio servidor, com o ssh ([](jsc:remote_access)).

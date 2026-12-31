@@ -24,6 +24,7 @@ import java.util.Locale;
 public final class SupercomputerTexts {
 
     public static final TextKey WEATHER_WHAT = TextKey.of("jsc.supercomputer.what.weather", "%s days ahead");
+    public static final TextKey WEATHER_DAY = TextKey.of("jsc.supercomputer.what.weather_day", "1 day ahead");
     public static final TextKey SEISMIC_WHAT = TextKey.of("jsc.supercomputer.what.seismic", "survey %s");
     public static final TextKey IQL_WHAT = TextKey.of("jsc.supercomputer.what.iql", "query of %s rows");
     public static final TextKey HPL_WHAT = TextKey.of("jsc.supercomputer.what.hpl", "LINPACK for the TOP500");
@@ -49,6 +50,8 @@ public final class SupercomputerTexts {
     public static final TextKey PETAFLOPS = TextKey.of("jsc.supercomputer.petaflops", "%s PFLOPS");
     public static final TextKey TERAFLOPS = TextKey.of("jsc.supercomputer.teraflops", "%s TFLOPS");
 
+    /* The days a WEATHER job keeps, written as the queue keeps them, that say a day and not days. */
+    private static final String ONE_DAY = "1";
     private static final int MINUTE = 60;
     private static final int HOUR = 60 * MINUTE;
     private static final double PETA = 1.0E15;
@@ -60,7 +63,7 @@ public final class SupercomputerTexts {
     /** What {@code job} works on, as its kind says it. */
     public static Text what(final SlurryJob job) {
         return switch (job.kind()) {
-            case WEATHER -> WEATHER_WHAT.with(job.what());
+            case WEATHER -> ONE_DAY.equals(job.what()) ? WEATHER_DAY.text() : WEATHER_WHAT.with(job.what());
             case SEISMIC -> SEISMIC_WHAT.with(job.what());
             case IQL -> IQL_WHAT.with(job.what());
             case HPL -> HPL_WHAT.text();

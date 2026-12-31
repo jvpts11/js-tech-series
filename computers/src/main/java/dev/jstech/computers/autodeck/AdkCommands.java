@@ -50,7 +50,7 @@ public final class AdkCommands {
             case "BOM" -> new IAdkCommand.Bom();
             case "REQUEST", "Y" -> new IAdkCommand.Request();
             case "PROJECT", "PR" -> new IAdkCommand.Project();
-            case "SAVE" -> new IAdkCommand.Save();
+            case "SAVE" -> new IAdkCommand.Save(line.trim().substring(words[0].length()).trim());
             case "EXPORT" -> new IAdkCommand.Export();
             case "ZOOM", "Z" -> new IAdkCommand.Fit();
             case "HELP", "?" -> new IAdkCommand.Help();

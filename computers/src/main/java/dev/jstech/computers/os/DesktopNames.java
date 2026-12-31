@@ -19,10 +19,12 @@ import dev.jstech.core.text.TextKey;
 final class DesktopNames {
 
     static final TextKey FRAMES_95_SYSTEM = TextKey.of("jsc.desktop.frames_95.device_manager", "System");
+    static final TextKey FRAMES_95_PROMPT = TextKey.of("jsc.desktop.frames_95.command_prompt", "MC-DOS Prompt");
     static final TextKey FRAMES_7_COMPUTER = TextKey.of("jsc.desktop.frames_7.this_pc", "Computer");
     static final TextKey MY_COMPUTER = TextKey.of("jsc.desktop.frames_classic.this_pc", "My Computer");
     static final TextKey FRAMES_7_CONTROL_PANEL = TextKey.of("jsc.desktop.frames_7.settings", "Control Panel");
     static final TextKey FILE_EXPLORER = TextKey.of("jsc.desktop.frames_10.files", "File Explorer");
+    static final TextKey NOTEPAD = TextKey.of("jsc.desktop.frames.editor", "Notepad");
     static final TextKey FRAMES_95_HELP = TextKey.of("jsc.desktop.frames_95.help_viewer", "Help");
     static final TextKey FRAMES_XP_HELP = TextKey.of("jsc.desktop.frames_xp.help_viewer", "Help and Support");
     static final TextKey FRAMES_7_HELP = TextKey.of("jsc.desktop.frames_7.help_viewer", "Help and Support");
@@ -39,6 +41,10 @@ final class DesktopNames {
     static final TextKey KDE_SETTINGS = TextKey.of("jsc.desktop.kde_plasma.settings", "System Settings");
     static final TextKey KDE_THIS_PC = TextKey.of("jsc.desktop.kde_plasma.this_pc", "Info Center");
     static final TextKey KDE_DISKS = TextKey.of("jsc.desktop.kde_plasma.disks", "KDE Partition Manager");
+    static final TextKey KDE_PROCESSES = TextKey.of("jsc.desktop.kde_plasma.task_manager", "System Activity");
+
+    /** What GNOME, Cinnamon and CTWM call the list of what runs, which Task Manager is Frames' name for. */
+    static final TextKey PROCESSES = TextKey.of("jsc.desktop.unix.task_manager", "Processes");
 
     static final TextKey GNOME_FILES = TextKey.of("jsc.desktop.gnome.files", "Files");
     static final TextKey GNOME_EDITOR = TextKey.of("jsc.desktop.gnome.editor", "Text Editor");
@@ -61,6 +67,7 @@ final class DesktopNames {
     static final TextKey CDE_TERMINAL = TextKey.of("jsc.desktop.cde.command_prompt", "Terminal");
     static final TextKey CDE_CALCULATOR = TextKey.of("jsc.desktop.cde.calculator", "Calculator");
     static final TextKey CDE_MONITOR = TextKey.of("jsc.desktop.cde.system_monitor", "Performance Meter");
+    static final TextKey CDE_PROCESSES = TextKey.of("jsc.desktop.cde.task_manager", "Process Manager");
     static final TextKey CDE_SETTINGS = TextKey.of("jsc.desktop.cde.settings", "Style Manager");
 
     // OpenWindows' DeskSet, Solarix 2's: its File Manager, its cmdtool, its Text Editor, its Calculator, Properties.
@@ -70,6 +77,7 @@ final class DesktopNames {
     static final TextKey OW_CALCULATOR = TextKey.of("jsc.desktop.openwindows.calculator", "Calculator");
     static final TextKey OW_SETTINGS = TextKey.of("jsc.desktop.openwindows.settings", "Properties");
     static final TextKey OW_HELP = TextKey.of("jsc.desktop.openwindows.help_viewer", "Help Viewer");
+    static final TextKey OW_PROCESSES = TextKey.of("jsc.desktop.openwindows.task_manager", "Process Tool");
 
     // CTWM's on NetBSD: X's own clients, named as they are typed; xman is X's reader of manual pages.
     static final TextKey CTWM_TERMINAL = TextKey.of("jsc.desktop.ctwm.command_prompt", "xterm");
@@ -78,8 +86,16 @@ final class DesktopNames {
     static final TextKey CTWM_CALCULATOR = TextKey.of("jsc.desktop.ctwm.calculator", "xcalc");
     static final TextKey CTWM_HELP = TextKey.of("jsc.desktop.ctwm.help_viewer", "xman");
 
-    // Droidix on the PC: Doodle's own app of help, named as its phones name it.
+    // Droidix on the PC: each app by the short name its phones have it under.
     static final TextKey DROIDIX_HELP = TextKey.of("jsc.desktop.droidix.help_viewer", "Tips");
+    static final TextKey DROIDIX_EDITOR = TextKey.of("jsc.desktop.droidix.editor", "Notes");
+    static final TextKey DROIDIX_MEDIA_PLAYER = TextKey.of("jsc.desktop.droidix.media_player", "Music");
+    static final TextKey DROIDIX_ITEMS = TextKey.of("jsc.desktop.droidix.network", "Items");
+    static final TextKey DROIDIX_NETWORK = TextKey.of("jsc.desktop.droidix.droidix_network", "Network");
+    static final TextKey DROIDIX_WALLET = TextKey.of("jsc.desktop.droidix.crypto_wallet", "Wallet");
+    static final TextKey DROIDIX_MESSENGER = TextKey.of("jsc.desktop.droidix.messenger", "Messenger");
+    static final TextKey DROIDIX_CHROMO = TextKey.of("jsc.desktop.droidix.chromo", "Chromo");
+    static final TextKey DROIDIX_STORE = TextKey.of("jsc.desktop.droidix.droidix_store", "Store");
 
     // ChromoOS's: its help is Explore, its editor Notes, its monitor Diagnostics and its player the Gallery.
     static final TextKey CHROMO_HELP = TextKey.of("jsc.desktop.chromo_os.help_viewer", "Explore");
@@ -89,9 +105,10 @@ final class DesktopNames {
     static final TextKey CHROMO_MEDIA_PLAYER = TextKey.of("jsc.desktop.chromo_os.media_player", "Gallery");
 
     /*
-     * Quince's names, the same on each of its systems where the program is there at all: the Seeker and TextPad on
-     * every one, Control Panels on the classic two and System Preferences from Quince OS X on.
+     * Quince's names, the same on each of its systems where the program is there at all: the Seeker on every one,
+     * SimpleText and Control Panels on the classic two, TextPad and System Preferences from Quince OS X on.
      */
+    static final TextKey QUINCE_SIMPLE_TEXT = TextKey.of("jsc.desktop.quince.simple_text", "SimpleText");
     static final TextKey QUINCE_FILES = TextKey.of("jsc.desktop.quince.files", "Seeker");
     static final TextKey QUINCE_EDITOR = TextKey.of("jsc.desktop.quince.editor", "TextPad");
     static final TextKey QUINCE_TERMINAL = TextKey.of("jsc.desktop.quince.command_prompt", "Terminal");

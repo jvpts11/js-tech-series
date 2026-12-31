@@ -229,6 +229,7 @@ public record EraNetwork(EraKit kit, MainframeBlockEntity mainframe, ServerRackB
         for (int drive = 0; drive < 2; drive++) {
             rack.insertDrive(0, new ItemStack(EraParts.diskFor(kit.era())));
         }
+        TestWorldBuilder.giveSystem(rack, 0);
         if (kit.fibreInterface() != null) {
             rack.getServers().setStackInSlot(1, new ItemStack(kit.fibreInterface()));
         }

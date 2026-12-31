@@ -1,0 +1,19 @@
+@page "/all"
+@using BlockWiki
+<title>All pages - BlockWiki</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="page">
+<Side/>
+<div class="main">
+<div class="tabs"><a class="here" href="/all">all pages</a><a href="/history">history</a></div>
+<div class="body">
+<h1>All pages</h1>
+<ul>@foreach (int p in Numbers()) {<li><a href="/page?p=@p">@Wiki.Titles.Get(p)</a></li>}</ul>
+</div></div></div>
+@code {
+    List<int> Numbers() {
+        List<int> all = new List<int>();
+        for (int i = 0; i < Wiki.Titles.Count; i++) { all.Add(i); }
+        return all;
+    }
+}

@@ -1,0 +1,14 @@
+@page "/news"
+@using OverworldPortal
+<title>Overworld Portal: News</title>
+<body bgcolor="#ffffff" text="#303030" link="#0000cc">
+<Top Open="News"/>
+<table width="100%" cellpadding="6"><tr><td>
+<table width="100%" background="red.pix" cellpadding="2"><tr><td><font color="#ffffff">All the news</font></td></tr></table>
+<table width="100%" cellpadding="4">
+@foreach (Story story in Portal.News) {
+<tr><td>@story.Title</td><td align="right" nowrap><font color="#808080">Day @story.Day</font></td></tr>
+}
+@if (Portal.News.Count == 0) {<tr><td>Nothing has happened yet.</td></tr>}
+</table></td></tr></table>
+</body>

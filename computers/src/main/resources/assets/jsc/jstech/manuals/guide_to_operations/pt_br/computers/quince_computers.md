@@ -38,7 +38,7 @@ As torres precisam de um monitor, e a Quince faz um para cada era, da Legacy em 
 
 Os all-in-ones e o Studio só recebem cabos por trás, e o botão de energia também fica atrás. As torres recebem cabos como um Computador Pessoal, têm o botão na frente, e se você clicar nelas agachado a tampa do lado esquerdo sai.
 
-Se você ligar uma máquina da Quince agachado, ela para nas opções de inicialização antes de começar. Na Legacy é o prompt do Open Firmware (digite quince-boot para continuar ou shut-down para desligar), na Transition e na Standard é o Startup Manager, e na Advanced são as Startup Options. Escolha um disco com as setas e aperte Enter. O Russet 128K não tem essas opções.
+Se você ligar uma máquina da Quince agachado, ela para nas opções de inicialização antes de começar. Na Legacy é o prompt do Open Firmware (digite q-boot para continuar ou shut-down para desligar), na Transition e na Standard é o Startup Manager, e na Advanced são as Startup Options. Escolha um disco com as setas e aperte Enter. O Russet 128K não tem essas opções.
 
 ## As outras máquinas dela
 

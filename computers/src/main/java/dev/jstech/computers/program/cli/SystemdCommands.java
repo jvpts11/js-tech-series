@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.internet.Hostnames;
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.SystemProcesses;
@@ -32,7 +34,92 @@ final class SystemdCommands {
     }
 
     static List<ICliCommand> all() {
-        return List.of(new Systemctl());
+        return List.of(new Systemctl(), new Hostnamectl());
+    }
+
+    /**
+     * {@code hostnamectl}: what the computer is called and what it runs, and giving it another name, as systemd's own
+     * tool has it.
+     */
+    @TextHolder
+    static final class Hostnamectl implements ICliCommand {
+
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.systemd.hostnamectl.summary",
+                "show or set what this computer is called");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.systemd.hostnamectl.usage",
+                "[status | hostname [name] | set-hostname name]");
+        private static final TextKey STATIC = TextKey.of("jsc.cli.systemd.hostnamectl.static", " Static hostname: %s");
+        private static final TextKey SYSTEM = TextKey.of("jsc.cli.systemd.hostnamectl.system", "Operating System: %s");
+        private static final TextKey KERNEL = TextKey.of("jsc.cli.systemd.hostnamectl.kernel", "          Kernel: %s");
+        private static final TextKey ARCHITECTURE = TextKey.of("jsc.cli.systemd.hostnamectl.architecture",
+                "    Architecture: %s");
+        private static final TextKey INVALID = TextKey.of("jsc.cli.systemd.hostnamectl.invalid",
+                "Could not set static hostname: Invalid static hostname '%s'");
+
+        @Override public CommandScope scope() {
+            return CommandScope.on(Platform.LINUX);
+        }
+
+        /** Not on Gentoo, which comes up under OpenRC and has no systemd. */
+        @Override public boolean available(final ICliComputer computer) {
+            return ICliCommand.super.available(computer)
+                    && !SystemProcesses.openRc(computer.platform(), computer.packageManager());
+        }
+
+        @Override public boolean onSystem(final OsDef os) {
+            return !SystemProcesses.openRc(os.platform(), os.packageManager());
+        }
+
+        @Override public String name() {
+            return "hostnamectl";
+        }
+
+        @Override public CommandGroup group() {
+            return CommandGroup.MACHINE;
+        }
+
+        @Override public Text summary() {
+            return SUMMARY.text();
+        }
+
+        @Override public Text usage() {
+            return USAGE.text();
+        }
+
+        @Override public List<String> seeAlso() {
+            return List.of("hostname");
+        }
+
+        @Override public void run(final CliContext ctx) {
+            final String verb = ctx.hasArgs() ? ctx.arg(0) : "status";
+            final boolean names = verb.equals("hostname") || verb.equals("set-hostname");
+            if (names && ctx.argCount() == 2) {
+                final String wanted = ctx.arg(1).toLowerCase(Locale.ROOT);
+                if (!Hostnames.valid(wanted) || !ctx.computer().setHostname(wanted)) {
+                    ctx.out().error(INVALID.with(ctx.arg(1)));
+                } else if (!ctx.computer().hostnameConflict().isEmpty()) {
+                    ctx.out().warn(ctx.computer().hostnameConflict());
+                }
+            } else if (verb.equals("hostname") && ctx.argCount() == 1) {
+                ctx.out().line(ctx.computer().hostname());
+            } else if (verb.equals("status") && ctx.argCount() <= 1) {
+                status(ctx);
+            } else {
+                ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+            }
+        }
+
+        private static void status(final CliContext ctx) {
+            final ICliComputer computer = ctx.computer();
+            final ICliComputer.SystemInfo system = computer.systemInfo();
+            ctx.out().line(STATIC.with(computer.hostname()));
+            if (system != null) {
+                ctx.out().line(SYSTEM.with(system.os()));
+                ctx.out().line(KERNEL.with(system.kernel()));
+            }
+            ctx.out().line(ARCHITECTURE.with(KernelNames.architecture(computer.platform(), computer.processorBits(),
+                    computer.processorIsa(), computer.processorDesign())));
+        }
     }
 
     /**
@@ -45,6 +132,8 @@ final class SystemdCommands {
 
         private static final String ROW = "%-28s %-6s %-10s %-12s %s";
         private static final String WANTS = "/etc/systemd/system/multi-user.target.wants/";
+        /* The target a system with a desktop comes up to. */
+        private static final String GRAPHICAL = "graphical.target";
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.systemd.systemctl.summary",
                 "list the system's services, and start and stop them");
         private static final TextKey ABOUT = TextKey.of("jsc.cli.systemd.systemctl.about", "Lists the services"
@@ -58,6 +147,10 @@ final class SystemdCommands {
                 "Unit %s could not be found.");
         private static final TextKey FAILED = TextKey.of("jsc.cli.systemd.systemctl.failed",
                 "Failed to %s %s: Unit %s not found.");
+        private static final TextKey NO_FILE = TextKey.of("jsc.cli.systemd.systemctl.no_file",
+                "Failed to %s unit: Unit file %s does not exist.");
+        private static final TextKey NO_FILES_FOR = TextKey.of("jsc.cli.systemd.systemctl.no_files_for",
+                "No files found for %s.");
         private static final TextKey LOADED = TextKey.of("jsc.cli.systemd.systemctl.loaded",
                 "     Loaded: loaded (/lib/systemd/system/%s; enabled; preset: enabled)");
         private static final TextKey ACTIVE = TextKey.of("jsc.cli.systemd.systemctl.active",
@@ -74,6 +167,8 @@ final class SystemdCommands {
         private static final TextKey MEMORY_MAX = TextKey.of("jsc.cli.systemd.systemctl.memory_max",
                 "     Memory: %s (max: %s)");
         private static final TextKey STATUS = TextKey.of("jsc.cli.systemd.systemctl.status", "     Status: \"%s\"");
+        private static final TextKey PORT_WITH = TextKey.of("jsc.cli.systemd.systemctl.port_with",
+                "port 80 is with %s: stop it, or put this service on another server");
         private static final TextKey JOB_FAILED = TextKey.of("jsc.cli.systemd.systemctl.job_failed",
                 "Job for %s failed because the control process exited with error code. See \"systemctl status %s\""
                         + " for details.");
@@ -119,8 +214,8 @@ final class SystemdCommands {
         }
 
         @Override public List<Example> examples() {
-            return List.of(new Example("systemctl enable --now ores-status", ABOUT),
-                    new Example("systemctl status ores-status", ABOUT));
+            return List.of(new Example("systemctl enable --now factory-status", ABOUT),
+                    new Example("systemctl status factory-status", ABOUT));
         }
 
         @Override public void run(final CliContext ctx) {
@@ -131,6 +226,11 @@ final class SystemdCommands {
             }
             if (verb.equals("daemon-reload")) {
                 ctx.computer().reloadServices();
+                return;
+            }
+            if (verb.equals("isolate") && ctx.argCount() == 2 && ctx.arg(1).equals(GRAPHICAL)
+                    && ctx.computer().hasDesktop()) {
+                ctx.out().line(StartxCommand.WITH_THE_SYSTEM);
                 return;
             }
             final boolean now = ctx.argCount() == 3 && "--now".equals(ctx.arg(1));
@@ -158,6 +258,11 @@ final class SystemdCommands {
                     ctx.out().line((unit.active() ? "* " : "o ") + full + " - " + unit.description());
                     ctx.out().line(LOADED.with(full));
                     ctx.out().line(unit.active() ? ACTIVE : INACTIVE);
+                    final String taker = unit.active() ? ctx.computer().portTaker(unitName(typed).substring(0,
+                            full.length() - SystemdUnits.SUFFIX.length())) : "";
+                    if (!taker.isEmpty()) {
+                        ctx.out().line(STATUS.with(PORT_WITH.with(taker)));
+                    }
                 }
                 case "is-active" -> ctx.out().line(unit != null && unit.active() ? "active" : "inactive");
                 case "is-enabled" -> ctx.out().line(unit != null ? "enabled" : "not-found");
@@ -167,6 +272,15 @@ final class SystemdCommands {
                         ctx.computer().startUnit(typed, true);
                     }
                 }
+                case "enable", "disable" -> {
+                    // The system's own units start with it whatever is asked, so only --now has anything to do.
+                    if (unit == null) {
+                        ctx.out().error(NO_FILE.with(verb, full));
+                    } else if (now) {
+                        act(ctx, verb.equals("enable") ? "start" : "stop", typed, verb.equals("enable"));
+                    }
+                }
+                case "cat" -> ctx.out().error(NO_FILES_FOR.with(full));
                 default -> ctx.out().error(CliTexts.USAGE.with(name(), usage()));
             }
         }

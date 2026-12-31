@@ -16,7 +16,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:mercury_crushed"
+      "tag": "c:crushed_raw_materials/mercury"
     }
   ],
   "ticks": 160

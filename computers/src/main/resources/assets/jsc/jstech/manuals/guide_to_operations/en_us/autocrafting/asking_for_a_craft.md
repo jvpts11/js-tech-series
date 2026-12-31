@@ -14,7 +14,7 @@ To see the whole plan before you ask, with every step and what is missing, use t
 ## In the Network window
 
 1. Open the Network window on your computer's desktop, and go to its Crafting tab. It lists what the network's patterns can make.
-2. Double-click the item, or select it and press Craft in its details, or press [[C]]. The Craft dialog opens, and asks for the plan at once.
+2. Double-click the item, or select it and press Craft in its details, or press [[Ctrl+Shift+C]]. The Craft dialog opens, and asks for the plan at once.
 3. Type the quantity, or step it with the buttons, from 1 item to 99,999 items.
 4. Look at the plan: an ingredient in red is one the network has too little of, and a line under the plan says what makes up for it.
 5. Press Craft for the whole amount, or Partial for as much as the network can make now.

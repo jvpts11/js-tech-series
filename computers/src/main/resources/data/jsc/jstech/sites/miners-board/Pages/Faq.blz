@@ -1,0 +1,17 @@
+@page "/faq"
+@using MinersBoard
+<title>Miners Board</title>
+<body bgcolor="#e5e5e5" text="#404040" link="#006699">
+<table width="100%" bgcolor="#ffffff" cellpadding="3"><tr><td>
+<Top Crumb="FAQ"/>
+<table width="100%" cellspacing="1" cellpadding="5">
+<tr background="row.pix"><td><font color="#ffa34f">Frequently asked questions</font></td></tr>
+<tr bgcolor="#efefef"><td><font color="#006699">Do I need to register?</font><br>No. Write your name beside what
+you post, and it is yours.</td></tr>
+<tr bgcolor="#dee3e7"><td><font color="#006699">How does my rank go up?</font><br>By writing. A Newcomer is a Miner
+after two posts and an Engineer after twenty.</td></tr>
+<tr bgcolor="#efefef"><td><font color="#006699">What do the folders mean?</font><br>A yellow one has posts in it. A
+grey one is waiting for the first.</td></tr>
+</table>
+</td></tr></table>
+</body>

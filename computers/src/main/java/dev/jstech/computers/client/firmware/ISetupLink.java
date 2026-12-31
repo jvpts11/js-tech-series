@@ -18,6 +18,15 @@ public interface ISetupLink {
     /** Asks for an action on the medium of a boot entry. */
     void onMedium(int action, FirmwareStatePayload.Entry medium, int target);
 
+    /** Asks for an action on the system of a boot entry, on the partition of the disk it is on. */
+    void onSystem(int action, FirmwareStatePayload.Entry disk);
+
+    /** Asks for a folder of the disk in {@code slot}, which the face is handed when it comes. */
+    void list(int slot, String folder);
+
+    /** Switches the machine off. */
+    void switchOff();
+
     /** Asks the network's Mirror for the systems it serves, whose menu opens over the setup when it answers. */
     void askNetwork();
 

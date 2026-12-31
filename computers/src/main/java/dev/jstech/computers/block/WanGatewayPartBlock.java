@@ -128,14 +128,11 @@ public class WanGatewayPartBlock extends HorizontalDirectionalBlock implements E
                                                final Player player, final BlockHitResult hit) {
         final BlockPos origin = origin(level, pos);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer && origin != null
-                && level.getBlockEntity(origin) instanceof WanGatewayBlockEntity gateway) {
+                && level.getBlockEntity(origin) instanceof WanGatewayBlockEntity gateway
+                && gateway.getBlockState().getBlock() instanceof WanGatewayBlock cabinet) {
             MachineOperators.note(gateway, player);
-            // Sneaking anywhere on the cabinet takes its service panel off, the same as on the origin.
-            if (player.isShiftKeyDown()) {
-                gateway.toggleServicePanel();
-            } else {
-                WanGatewayBlock.open(serverPlayer, origin, gateway);
-            }
+            // As on the origin: a player has no way to tell which of the cabinet's blocks they are looking at.
+            cabinet.useCabinet(serverPlayer, gateway, hit);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

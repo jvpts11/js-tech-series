@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.neural;
 
 import dev.jstech.computers.ai.Architecture;
+import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.NeuralKeys;
 import dev.jstech.computers.client.os.NeuralManagerApp;
@@ -66,9 +67,13 @@ public final class NeuralPayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // A face in the world may read what is known; the look over every disk is for whoever opens the window.
         ComputerAccess.accept(registrar, NeuralRequestPayload.TYPE, NeuralRequestPayload.STREAM_CODEC,
                 ComputerAccess.machineOrFaceWhen(NeuralRequestPayload::host,
-                        asked -> asked.action() == NeuralRequestPayload.LOOK), NeuralPayloads::handle);
+                        asked -> asked.action() == NeuralRequestPayload.LOOK
+                                && !NeuralRequestPayload.OPENED.equals(asked.arg(0))), NeuralPayloads::handle);
+        registrar.playToClient(LoadPlacesPayload.TYPE, LoadPlacesPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> NeuralManagerApp.accept(payload)));
         registrar.playToClient(NeuralStatePayload.TYPE, NeuralStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> {
                     NeuralManagerApp.accept(payload);
@@ -88,17 +93,28 @@ public final class NeuralPayloads {
                     NeuralStatePayload.empty("", NOT_ON_NETWORK.text()).answering(payload.host()));
             return;
         }
+        if (payload.action() == NeuralRequestPayload.PLACES) {
+            byId(level, network, payload.arg(0)).ifPresent(model -> PacketDistributor.sendToPlayer(player,
+                    MachineRows.places(level, network, model, payload.host())));
+            return;
+        }
         final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
-        final Text note = payload.action() == NeuralRequestPayload.LOOK || mainframe == null
-                ? (payload.action() == NeuralRequestPayload.LOOK ? Text.EMPTY : NeuralTexts.NO_MACHINE.text())
+        if (payload.action() == NeuralRequestPayload.LOOK && NeuralRequestPayload.OPENED.equals(payload.arg(0))) {
+            // Once, as the window opens: a file copied by hand is on no list until somebody looks for it.
+            NeuralWork.lookOverDisks(level, network);
+        }
+        final NeuralWork.Outcome came = payload.action() == NeuralRequestPayload.LOOK
+                ? NeuralWork.Outcome.done(Text.EMPTY)
+                : mainframe == null ? NeuralWork.Outcome.refused(NeuralTexts.NO_MACHINE.text())
                 : act(level, mainframe, network, computer, payload);
-        PacketDistributor.sendToPlayer(player,
-                NeuralStates.build(level, mainframe, network, computer, note).answering(payload.host()));
+        PacketDistributor.sendToPlayer(player, NeuralStates.build(level, mainframe, network, computer, !came.ok(),
+                came.said()).answering(payload.host()));
     }
 
-    /* Does what {@code payload} asks, as the computer {@code computer}; what to tell the player. */
-    private static Text act(final ServerLevel level, final MainframeBlockEntity mainframe, final NetworkUuid network,
-                            final IOsHost computer, final NeuralRequestPayload payload) {
+    /* Does what {@code payload} asks, as the computer {@code computer}; what came of it, to tell the player. */
+    private static NeuralWork.Outcome act(final ServerLevel level, final MainframeBlockEntity mainframe,
+                                          final NetworkUuid network, final IOsHost computer,
+                                          final NeuralRequestPayload payload) {
         final NodeUuid via = computer.nodeUuid() == null ? mainframe.nodeUuid() : computer.nodeUuid();
         final String label = computer instanceof IComputerTerminalHost terminal ? terminal.hostname()
                 : "Neural Manager";
@@ -106,73 +122,79 @@ public final class NeuralPayloads {
             case NeuralRequestPayload.GENERATE -> {
                 final StorageKey key = StorageKey.byName(payload.arg(1));
                 if (key == null) {
-                    yield NeuralTexts.NOT_ON_LIST.with(payload.arg(1));
+                    yield NeuralWork.Outcome.refused(NeuralTexts.NOT_ON_LIST.with(payload.arg(1)));
                 }
                 final NeuralWork.Outcome done = NeuralWork.infer(mainframe, key, number(payload.arg(2), 1L),
                         payload.arg(0).isEmpty() ? null : payload.arg(0), payload.arg(3), label);
                 prioritise(done.operation(), payload.arg(4));
-                yield done.said();
+                yield done;
             }
             case NeuralRequestPayload.TRAIN -> NeuralWork.train(mainframe, payload.arg(0), payload.arg(1), via,
-                    payload.arg(2), Math.max(1L, number(payload.arg(3), 10L)) * 1_200L, label).said();
+                    payload.arg(2), Math.max(1L, number(payload.arg(3), 10L)) * 1_200L, label);
             case NeuralRequestPayload.SAMPLE -> {
                 final StorageKey key = StorageKey.byName(payload.arg(0));
-                yield key == null ? NeuralTexts.NOTHING_TO_SAMPLE.with(payload.arg(0))
+                yield key == null
+                        ? NeuralWork.Outcome.refused(NeuralTexts.NOTHING_TO_SAMPLE.with(payload.arg(0)))
                         : NeuralWork.sample(mainframe, key, number(payload.arg(1), 1L), payload.arg(2), via,
-                                payload.arg(3), label).said();
+                                payload.arg(3), label);
             }
             case NeuralRequestPayload.CREATE -> NeuralWork.create(mainframe, via, payload.arg(6), payload.arg(0),
                     payload.arg(1), payload.arg(2), Architecture.named(payload.arg(3)),
-                    number(payload.arg(4), 1_000_000L), number(payload.arg(5), 4_096L)).said();
+                    number(payload.arg(4), 1_000_000L), number(payload.arg(5), 4_096L));
             case NeuralRequestPayload.RENAME -> rename(level, network, payload);
             case NeuralRequestPayload.DELETE -> delete(level, network, payload.arg(0));
             case NeuralRequestPayload.LOAD -> byId(level, network, payload.arg(0))
                     // By its file, as every generation fine-tuned from a model goes by the same name.
-                    .map(model -> NeuralWork.load(mainframe, model.path(), payload.arg(1), label).said())
-                    .orElse(NeuralTexts.NO_SUCH_MODEL.with(payload.arg(0)));
+                    .map(model -> NeuralWork.load(mainframe, model.path(), payload.arg(1), number(payload.arg(2), 0L),
+                            label))
+                    .orElse(noSuchModel(payload.arg(0)));
             case NeuralRequestPayload.UNLOAD -> byId(level, network, payload.arg(0))
-                    .map(model -> NeuralWork.unload(mainframe, model.path(), payload.arg(1)).said())
-                    .orElse(NeuralTexts.NO_SUCH_MODEL.with(payload.arg(0)));
+                    .map(model -> NeuralWork.unload(mainframe, model.path(), payload.arg(1)))
+                    .orElse(noSuchModel(payload.arg(0)));
             case NeuralRequestPayload.FINE_TUNE -> byId(level, network, payload.arg(0))
-                    .map(model -> NeuralWork.fineTune(mainframe, model).said())
-                    .orElse(NeuralTexts.NO_SUCH_MODEL.with(payload.arg(0)));
+                    .map(model -> NeuralWork.fineTune(mainframe, model)).orElse(noSuchModel(payload.arg(0)));
             case NeuralRequestPayload.PAUSE, NeuralRequestPayload.STOP -> training(mainframe, payload);
             case NeuralRequestPayload.STATEMENT -> {
                 final IqlParseResult parsed = IqlParser.tryParse(payload.arg(0));
-                yield !parsed.ok() ? parsed.error() : !parsed.isAi() ? NeuralTexts.NOT_AN_AI_STATEMENT.text()
-                        : IqlAiRunner.run(mainframe, parsed.ai(), via, label).said();
+                yield !parsed.ok() ? NeuralWork.Outcome.refused(parsed.error())
+                        : !parsed.isAi() ? NeuralWork.Outcome.refused(NeuralTexts.NOT_AN_AI_STATEMENT.text())
+                        : IqlAiRunner.run(mainframe, parsed.ai(), via, label);
             }
-            default -> Text.EMPTY;
+            default -> NeuralWork.Outcome.done(Text.EMPTY);
         };
     }
 
-    private static Text rename(final ServerLevel level, final NetworkUuid network,
-                               final NeuralRequestPayload payload) {
+    private static NeuralWork.Outcome noSuchModel(final String name) {
+        return NeuralWork.Outcome.refused(NeuralTexts.NO_SUCH_MODEL.with(name));
+    }
+
+    private static NeuralWork.Outcome rename(final ServerLevel level, final NetworkUuid network,
+                                             final NeuralRequestPayload payload) {
         // As its file is now: writing the new name into one that was deleted would bring the model back.
         final Optional<NeuralState.ModelEntry> model = byId(level, network, payload.arg(0))
                 .flatMap(entry -> NeuralWork.asItsFileIs(level, network, entry));
         if (model.isEmpty()) {
-            return NeuralTexts.NO_SUCH_MODEL.with(payload.arg(0));
+            return noSuchModel(payload.arg(0));
         }
         final String name = payload.arg(1).isBlank() ? model.get().model().name() : payload.arg(1).strip();
-        final var renamed = model.get().model().renamed(name, payload.arg(2), payload.arg(3));
+        final ModelFile renamed = model.get().model().renamed(name, payload.arg(2), payload.arg(3));
         if (!NeuralFiles.write(level, network, model.get().via(), model.get().path(), renamed.write())) {
-            return NeuralTexts.NOT_WRITTEN.with(model.get().path());
+            return NeuralWork.Outcome.refused(NeuralTexts.NOT_WRITTEN.with(model.get().path()));
         }
         NeuralState.of(level.getServer()).seeModel(network, model.get().via(), model.get().path(), renamed);
-        return RENAMED.with(NeuralFiles.stem(model.get().path()), name);
+        return NeuralWork.Outcome.done(RENAMED.with(NeuralFiles.stem(model.get().path()), name));
     }
 
-    private static Text delete(final ServerLevel level, final NetworkUuid network, final String id) {
+    private static NeuralWork.Outcome delete(final ServerLevel level, final NetworkUuid network, final String id) {
         final Optional<NeuralState.ModelEntry> model = byId(level, network, id);
         if (model.isEmpty()) {
-            return NeuralTexts.NO_SUCH_MODEL.with(id);
+            return noSuchModel(id);
         }
         final NeuralState state = NeuralState.of(level.getServer());
         unloadEverywhere(state, model.get());
         NeuralFiles.delete(level, network, model.get().via(), model.get().path());
         state.forgetModel(network, model.get().via(), model.get().path());
-        return DELETED.with(NeuralFiles.stem(model.get().path()));
+        return NeuralWork.Outcome.done(DELETED.with(NeuralFiles.stem(model.get().path())));
     }
 
     /* Lets the model go from every machine it was loaded on out of that file, as deleting one stops it being served. */
@@ -186,20 +208,21 @@ public final class NeuralPayloads {
         }
     }
 
-    private static Text training(final MainframeBlockEntity mainframe, final NeuralRequestPayload payload) {
+    private static NeuralWork.Outcome training(final MainframeBlockEntity mainframe,
+                                               final NeuralRequestPayload payload) {
         for (final INetworkOperation operation : mainframe.liveOperations()) {
             if (!ShortId.of(operation.operationId().toString()).equalsIgnoreCase(payload.arg(0))) {
                 continue;
             }
             if (payload.action() == NeuralRequestPayload.STOP) {
                 operation.cancel();
-                return STOPPED.with(payload.arg(0));
+                return NeuralWork.Outcome.done(STOPPED.with(payload.arg(0)));
             }
             final boolean pause = !operation.paused();
             operation.pause(pause);
-            return (pause ? PAUSED : RESUMED).with(payload.arg(0));
+            return NeuralWork.Outcome.done((pause ? PAUSED : RESUMED).with(payload.arg(0)));
         }
-        return NO_TRAINING.with(payload.arg(0));
+        return NeuralWork.Outcome.refused(NO_TRAINING.with(payload.arg(0)));
     }
 
     private static Optional<NeuralState.ModelEntry> byId(final ServerLevel level, final NetworkUuid network,

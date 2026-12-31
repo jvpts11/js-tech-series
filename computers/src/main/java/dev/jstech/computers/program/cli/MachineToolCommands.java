@@ -10,6 +10,8 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.nix.INixTools;
+import dev.jstech.computers.os.nix.NixMachine;
 import dev.jstech.computers.program.cli.tab.Offered;
 import dev.jstech.computers.program.cli.tab.WordAt;
 import dev.jstech.core.text.Text;
@@ -51,7 +53,7 @@ final class MachineToolCommands {
     }
 
     static List<ICliCommand> dos() {
-        return List.of(new Tasklist(), new Taskkill(), new Where(), new Mem(), new DateDos(), new Tree());
+        return List.of(new Taskkill(), new Mem(), new DateDos(), new Tree());
     }
 
     /*
@@ -277,12 +279,21 @@ final class MachineToolCommands {
     static final class Du implements ICliCommand {
 
         private static final TextKey SUMMARY =
-                TextKey.of("jsc.cli.tool.du.summary", "how much room the files here take");
-        private static final TextKey ABOUT = TextKey.of("jsc.cli.tool.du.about",
-                "Counts what the files in this folder take up, one line each and a total at the end.");
-        private static final TextKey ENTRY = TextKey.of("jsc.cli.tool.du.entry", "%s entry");
-        private static final TextKey ENTRIES = TextKey.of("jsc.cli.tool.du.entries", "%s entries");
-        private static final TextKey SIZE = TextKey.of("jsc.cli.tool.du.size", "%s mB");
+                TextKey.of("jsc.cli.tool.du.summary", "how much room a folder and what is in it take");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.tool.du.usage", "[-a] [-h] [-s] [folder...]");
+        private static final TextKey ABOUT = TextKey.of("jsc.cli.tool.du.about", "Counts what each folder named takes"
+                + " up, or the one you are in when none is: a line for every folder inside it and its own last, in"
+                + " kilobytes.");
+        private static final TextKey OPTION_ALL = TextKey.of("jsc.cli.tool.du.option.all", "a line for every file too");
+        private static final TextKey OPTION_HUMAN = TextKey.of("jsc.cli.tool.du.option.human",
+                "in the largest unit that keeps the figure short");
+        private static final TextKey OPTION_TOTAL = TextKey.of("jsc.cli.tool.du.option.total",
+                "only the total of each folder named");
+        private static final String HERE = ".";
+        /* How wide the sizes are, and how many folders deep a tree is followed. */
+        private static final int SIZE_W = 8;
+        private static final int DEEPEST = 24;
+        private static final long KILOBYTE = 1_024L;
 
         @Override public CommandScope scope() {
             return CommandScope.on(CommandScope.UNIX_SYSTEMS).needing(CommandScope.Need.FILES);
@@ -304,27 +315,88 @@ final class MachineToolCommands {
             return List.of(ABOUT.text());
         }
 
+        @Override public Text usage() {
+            return USAGE.text();
+        }
+
+        @Override public List<Option> options() {
+            return List.of(new Option("-a", OPTION_ALL), new Option("-h", OPTION_HUMAN),
+                    new Option("-s", OPTION_TOTAL));
+        }
+
         @Override public List<String> seeAlso() {
             return List.of("df", "ls");
         }
 
         @Override public void run(final CliContext ctx) {
-            final ICliComputer.FsResult listed = ctx.computer().listDisk("");
-            final List<ICliComputer.FsEntry> entries = listed.ok() && listed.entries() != null ? listed.entries()
-                    : List.of();
-            if (entries.isEmpty()) {
-                ctx.out().dim("0  .");
-                return;
+            boolean all = false;
+            boolean human = false;
+            boolean totals = false;
+            final List<String> paths = new ArrayList<>();
+            for (final String word : ctx.args()) {
+                if (word.length() > 1 && word.startsWith("-")) {
+                    all |= word.indexOf('a') > 0;
+                    human |= word.indexOf('h') > 0;
+                    totals |= word.indexOf('s') > 0;
+                } else {
+                    paths.add(word);
+                }
             }
-            // Each entry with the room it takes, a folder by its slash, and the room of them all on the last line.
+            final Shown shown = new Shown(all, human, totals);
+            for (final String path : paths.isEmpty() ? List.of(HERE) : paths) {
+                final long bytes = this.folder(ctx, path, shown, 0);
+                if (bytes >= 0L) {
+                    continue;
+                }
+                // Not a folder: a file is its own size, and what is not there is said.
+                final long file = ctx.computer().fileSize(PosixPath.typed(ctx.computer(), path));
+                if (file < 0L) {
+                    ctx.out().error(CliTexts.SAID_BY.with(name(), CliTexts.NO_SUCH_FILE.with(path)));
+                } else {
+                    line(ctx, file, path, shown);
+                }
+            }
+        }
+
+        /*
+         * What the folder at {@code path} holds, in bytes, its own line written after those of the folders inside it as
+         * the real one writes them; less than none when no folder is there.
+         */
+        private long folder(final CliContext ctx, final String path, final Shown shown, final int depth) {
+            final ICliComputer computer = ctx.computer();
+            final ICliComputer.FsResult listed = computer.listDisk(path.equals(HERE) ? ""
+                    : PosixPath.typed(computer, path));
+            if (!listed.ok()) {
+                return -1L;
+            }
             long total = 0L;
-            for (final ICliComputer.FsEntry entry : entries) {
-                ctx.out().row(Text.literal(entry.isDir() ? entry.name() + "/" : entry.name()),
-                        SIZE.with(CliText.group(entry.weightMbEq())));
-                total += entry.weightMbEq();
+            for (final ICliComputer.FsEntry entry : listed.entries() == null ? List.<ICliComputer.FsEntry>of()
+                    : listed.entries()) {
+                final String inside = (path.endsWith("/") ? path : path + "/") + entry.name();
+                if (entry.isDir()) {
+                    total += depth < DEEPEST ? Math.max(0L, this.folder(ctx, inside, shown, depth + 1)) : 0L;
+                    continue;
+                }
+                final long bytes = Math.max(0L, computer.fileSize(PosixPath.typed(computer, inside)));
+                total += bytes;
+                if (shown.all() && !shown.totals()) {
+                    line(ctx, bytes, inside, shown);
+                }
             }
-            ctx.out().row(Text.literal("."), SIZE.with(CliText.group(total)));
-            ctx.out().dim(entries.size() == 1 ? ENTRY.with(entries.size()) : ENTRIES.with(entries.size()));
+            if (depth == 0 || !shown.totals()) {
+                line(ctx, total, path, shown);
+            }
+            return total;
+        }
+
+        private static void line(final CliContext ctx, final long bytes, final String path, final Shown shown) {
+            final String size = shown.human() ? PosixFileCommands.humanSize(bytes)
+                    : Long.toString((bytes + KILOBYTE - 1L) / KILOBYTE);
+            ctx.out().line(Text.literal(CliText.pad(size, Math.max(SIZE_W, size.length() + 2)) + path));
+        }
+
+        /* Whether every file has its line, whether the sizes are in units, and whether only the totals are said. */
+        private record Shown(boolean all, boolean human, boolean totals) {
         }
     }
 
@@ -370,7 +442,10 @@ final class MachineToolCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.tool.sudo.summary",
                 "run a command as the administrator");
         private static final TextKey ABOUT = TextKey.of("jsc.cli.tool.sudo.about", "Runs the command as root, or"
-                + " as the user -u names. Until there are accounts, you are root and every command is permitted.");
+                + " as the user -u names. Your account may run every command, except on a NixOS computer whose"
+                + " configuration leaves it out of the group wheel.");
+        private static final TextKey NOT_A_SUDOER = TextKey.of("jsc.cli.tool.sudo.not_a_sudoer",
+                "%s is not in the sudoers file. This incident will be reported.");
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.LINUX);
@@ -416,47 +491,14 @@ final class MachineToolCommands {
             return rest.isEmpty() ? null : rest;
         }
 
+        @Override @Nullable public Text refuses(final ICliComputer computer) {
+            final INixTools nix = computer.nix();
+            return nix == null || nix.administers() ? null : NOT_A_SUDOER.with(NixMachine.ACCOUNT);
+        }
+
         /* What is left when there is nothing to run. */
         @Override public void run(final CliContext ctx) {
             ctx.out().error(CliTexts.USAGE.with(name(), usage()));
-        }
-    }
-
-    @TextHolder
-    static final class Tasklist implements ICliCommand {
-
-        private static final TextKey SUMMARY =
-                TextKey.of("jsc.cli.tool.tasklist.summary", "list the tasks this computer is running");
-        private static final TextKey ABOUT = TextKey.of("jsc.cli.tool.tasklist.about", "Lists what the machine is"
-                + " running, with the number each answers to and what it is holding of the memory it was promised."
-                + " Stop one with TASKKILL.");
-
-        @Override public CommandScope scope() {
-            return CommandScope.on(CommandScope.DOS_SYSTEMS).fromEdition(2);
-        }
-
-        @Override public String name() {
-            return "tasklist";
-        }
-
-        @Override public CommandGroup group() {
-            return CommandGroup.MACHINE;
-        }
-
-        @Override public Text summary() {
-            return SUMMARY.text();
-        }
-
-        @Override public List<Text> description() {
-            return List.of(ABOUT.text());
-        }
-
-        @Override public List<String> seeAlso() {
-            return List.of("taskkill");
-        }
-
-        @Override public void run(final CliContext ctx) {
-            MachineFacts.printProcesses(ctx, ShellFamily.DOS);
         }
     }
 
@@ -512,41 +554,6 @@ final class MachineToolCommands {
             } else {
                 MachineFacts.stopProcess(ctx, number, ShellFamily.DOS);
             }
-        }
-    }
-
-    @TextHolder
-    static final class Where implements ICliCommand {
-
-        private static final TextKey USAGE = TextKey.of("jsc.cli.tool.where.usage", "<command>");
-
-        @Override public CommandScope scope() {
-            return CommandScope.on(CommandScope.DOS_SYSTEMS).fromEdition(2);
-        }
-
-        @Override public String name() {
-            return "where";
-        }
-
-        @Override public CommandGroup group() {
-            return CommandGroup.MACHINE;
-        }
-
-        @Override public Text summary() {
-            return SAYS_WHERE.text();
-        }
-
-        @Override public Text usage() {
-            return USAGE.text();
-        }
-
-        @Override public void run(final CliContext ctx) {
-            if (!ctx.hasArgs()) {
-                // The DOS family writes its own command names in capitals.
-                ctx.out().error(CliTexts.USAGE.with(name().toUpperCase(Locale.ROOT), usage()));
-                return;
-            }
-            MachineFacts.whereIs(ctx, ctx.arg(0), ShellFamily.DOS);
         }
     }
 

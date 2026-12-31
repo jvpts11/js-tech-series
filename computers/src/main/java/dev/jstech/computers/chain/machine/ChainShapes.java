@@ -14,10 +14,14 @@ import java.util.Map;
 
 /**
  * The chain machines' shapes as their table writes them, read: a shape is its layers from the bottom, each its rows
- * from the front, split by commas, each row west to east; a legend is its letters, split by commas, each
- * {@code letter=block}. Pure.
+ * from the front, split by commas, each row west to east, a point where nothing stands; a legend is its letters,
+ * split by commas, each {@code letter=block}. Pure.
  */
 public final class ChainShapes {
+
+    /** A place left free, as the shapes read have it; the table writes it as a point, so it is seen. */
+    public static final char FREE = ' ';
+    private static final char WRITTEN_FREE = '.';
 
     private ChainShapes() {
     }
@@ -26,7 +30,7 @@ public final class ChainShapes {
     public static List<List<String>> layers(final String... layers) {
         final List<List<String>> out = new ArrayList<>();
         for (final String layer : layers) {
-            out.add(List.of(layer.trim().split(",")));
+            out.add(List.of(layer.trim().replace(WRITTEN_FREE, FREE).split(",")));
         }
         return out;
     }
@@ -46,7 +50,7 @@ public final class ChainShapes {
 
     /**
      * Whether {@code layers} is a whole box with one terminal: every layer as many rows, every row as long, every
-     * letter in the legend, and the terminal {@code #} once.
+     * letter in the legend or a place left free, and the terminal {@code #} once.
      */
     public static boolean sound(final List<List<String>> layers, final Map<Character, String> legend) {
         int terminals = 0;
@@ -61,7 +65,7 @@ public final class ChainShapes {
                 for (final char c : row.toCharArray()) {
                     if (c == '#') {
                         terminals++;
-                    } else if (!legend.containsKey(c)) {
+                    } else if (c != FREE && !legend.containsKey(c)) {
                         return false;
                     }
                 }

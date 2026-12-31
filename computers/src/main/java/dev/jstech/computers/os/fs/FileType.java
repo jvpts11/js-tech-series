@@ -35,6 +35,9 @@ public enum FileType {
     /** Plain text file, user-editable. */
     TXT("txt", true, false, FileTypeNames.TXT),
 
+    /** Text that keeps how its letters are written, as SimpleText and TextPad save it, user-editable. */
+    RTF("rtf", true, false, FileTypeNames.RTF),
+
     /** System log, append-only; not directly editable by the player. */
     LOG("log", false, false, FileTypeNames.LOG),
 
@@ -44,6 +47,9 @@ public enum FileType {
     /** Comma-separated values, user-editable. */
     CSV("csv", true, false, FileTypeNames.CSV),
 
+    /** A style sheet: how a website's pages look, a rule after another, which the browsers read with the page. */
+    CSS("css", true, false, FileTypeNames.CSS),
+
     /** Command script, user-editable. */
     CMD("cmd", true, false, FileTypeNames.CMD),
 
@@ -52,6 +58,15 @@ public enum FileType {
 
     /** An AutodeckCAD drawing, written by AutodeckCAD, not edited as text. */
     ADK("adk", false, false, FileTypeNames.ADK),
+
+    /** A database drawn as a model in the YourIQL Workbench, user-editable: its tables and columns a line each. */
+    MWB("mwb", true, false, FileTypeNames.MWB),
+
+    /** A drawing of Visual Paradox, user-editable: its shapes and what they say, a line each. */
+    VPX("vpx", true, false, FileTypeNames.VPX),
+
+    /** A Teracoin wallet, user-editable: its address and the key that spends from it, a line each. */
+    WALLET("wallet", true, false, FileTypeNames.WALLET),
 
     /** Virtual read-only projection of a disk's item/fluid storage; never persisted. */
     DAT("dat", false, true, FileTypeNames.DAT),

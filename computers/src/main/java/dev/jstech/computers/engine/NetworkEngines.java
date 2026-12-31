@@ -40,13 +40,14 @@ public final class NetworkEngines {
 
     /**
      * NextgreIQL, the explicit engine, from the Legacy on: it shows the plan it made and how it ran, takes hints that
-     * change it, weighs the plans it could make by what they cost, and takes rules, hints and statistics from other
-     * mods into its planner.
+     * change it, weighs the plans it could make by what they cost, takes rules, hints and statistics from other mods
+     * into its planner, and keeps views and procedures.
      */
     public static final EngineDef NEXTGRE_IQL = new EngineDef(Programs.NEXTGRE_IQL, "NextgreIQL",
             Map.of(HardwareEra.LEGACY, "7.0", HardwareEra.TRANSITION, "8.3", HardwareEra.STANDARD, "9.0",
                     HardwareEra.ADVANCED, "16", HardwareEra.EXA, "18"),
-            Set.of(EngineCapability.EXPLAIN, EngineCapability.PLANNER_HINTS, EngineCapability.EXTENSIONS));
+            Set.of(EngineCapability.PROCEDURES_AND_VIEWS, EngineCapability.EXPLAIN, EngineCapability.PLANNER_HINTS,
+                    EngineCapability.EXTENSIONS));
 
     /**
      * Prophet YourIQL, the light and popular engine, from the Legacy on: plain IQL, fast and light on memory, gaining

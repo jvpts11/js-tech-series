@@ -8,8 +8,8 @@ and tables sit beside it. Every number on it is a first estimate.
 
 - The engine installed on the Mainframe (the Midsoft IQL Server or another network engine) is the server, and comes
   with the database **`master`**, the same name in every engine. Everything a network had before databases lives in
-  master: the items and the system tables (servers, disks, operations, computers, events, power, locks, local,
-  inventory, recipes, the other mods' state tables), and the system tables that describe the server itself: tables,
+  master: the items and the system tables (servers, disks, operations, computers, events, power, locks, models,
+  local, inventory, recipes, the other mods' state tables), and the system tables that describe the server itself: tables,
   columns, views, procedures, jobs, hosts, dns, sessions, warnings and crafting. System tables are read from any
   database and change only by the world.
 - **The way a network works does not change**: a Mainframe, its engine, the Network Interactor, a server with its
@@ -41,7 +41,9 @@ and tables sit beside it. Every number on it is a first estimate.
 - **The player's tables**, with the types INT, REAL, TEXT, BOOL, TIME (game time), ITEM (an item, written by its id or
   its shown name and kept as `items.item` writes it, so the two join) and **FILEPOINTER**, a whole file stored in the
   database, weighing on its disks what it weighs on a computer's (`INSERT INTO docs VALUES ('manual', FILE
-  '/home/steve/manual.pdf')`); PRIMARY KEY, NOT NULL, UNIQUE (any number of rows may have no value there), DEFAULT;
+  '/home/steve/manual.pdf')`); PRIMARY KEY, NOT NULL, UNIQUE (any number of rows may have no value there), DEFAULT,
+  and **REFERENCES** a key or a UNIQUE column of another table of the same database, never of an item table: a value
+  nobody has there is refused, and so is taking out a row, or a table, that others still need (*added 2026-12-29*);
   ALTER TABLE (ADD and DROP COLUMN), DROP TABLE, TRUNCATE, CREATE INDEX. The verbs on rows go by their shape: `INSERT
   INTO t VALUES` or `INSERT INTO t QUERY ...` against `INSERT <item>`; `UPDATE t SET` against `UPDATE <item> WITH
   <card>`; `DELETE FROM t WHERE` against `DELETE ... TO <dest>`.
@@ -81,7 +83,15 @@ and tables sit beside it. Every number on it is a first estimate.
 - **COUNT** (*changed 2026-12-24*): after an item, how many of it the network holds, 0 when none; after a table, its
   rows.
 - **What follows a view's name**, a WHERE, an ORDER BY and a LIMIT, works on the rows the view gives
-  (*changed 2026-12-24*).
+  (*changed 2026-12-24*). **A view stands after FROM** as a table does, with its rows kept, sorted, joined and counted
+  by the query round it; a view whose statement reads nothing is refused there. One made as `scores.best` is the
+  database `scores`' own: its statement names that database's tables alone, it is found as `scores.best` or, with that
+  database in use, as `best`, and it is dropped with it (*changed 2026-12-26*).
+- **An operation's state** is one of pending, running, waiting, locked, done, partial, failed and discarded; a WHERE
+  that asks the `operations` table for any other is refused and told these, where it answered no rows
+  (*changed 2026-12-26*).
+- **A table wider than the prompt** is turned on its side there, a row at a time with each column on a line of its own
+  (*changed 2026-12-26*).
 - **Each engine's touch of dialect**: TOP n in Midsoft's, LIMIT in NextgreIQL's and Prophet YourIQL's, FETCH FIRST n
   ROWS ONLY in the Prophet Database's; USE in every one. A refusal is numbered as each engine numbers it: Msg in
   Midsoft's, ERROR in NextgreIQL's and YourIQL's, ORA in the Prophet Database's.
@@ -143,7 +153,8 @@ and tables sit beside it. Every number on it is a first estimate.
   `isms_recovery_2.iql`), read back into its tab, and deleted once the query is saved or thrown away. It is a script
   like any other, to be read and copied.
 - **Σ# connects to a database** with a connection string: `Iql.Connect("Server=mainframe;Database=shop;User=clerk")`,
-  the server by hostname or address with an optional port, Database defaulting to master, `User=` kept as the
+  the server by the word `mainframe` (the network's own, whatever its hostname, unless a computer truly has that
+  name), by hostname or by address, with an optional port, Database defaulting to master, `User=` kept as the
   engine's log names it; `Run`, `Query` and `Exec` take `@parameters` as values, against injection. A network's sites
   use the same calls, as any program ([Σ and Σ#](sigma.md)).
 
@@ -186,6 +197,12 @@ and tables sit beside it. Every number on it is a first estimate.
   features version by version as the real one: 3.23 (Legacy) with no views nor procedures, both from 5.0; 5.1
   (Transition), 5.6, 9.0 and 11.0 in the Exa. Its house's history: its own house first (YourIQL AB), then Sun
   Mesosystems from 5.1, then Prophet from 5.5; the Network Services window shows each version's owner.
+- **Each engine answers in its own words**: what a statement did is told as the real one tells it ("Query OK, 3 rows
+  affected", "Table created.", "3 rows updated."), and NextgreIQL keeps views and procedures as the others do.
+- **Each engine has a studio of its own**: the IQL Server Management Studio, Nextgre Planner Studio (a statement's plan
+  drawn step by step, reckoned and taken, two plans side by side, a dashboard), the YourIQL Workbench and Prophet IQL
+  Developer ([Programs](programs.md)). The Workbench draws a database as a model, and Forward writes what the server
+  lacks of it as a script, which the player reads and runs: nothing changes before that, and nothing is ever dropped.
 - **Processing near the data**, the Exa's: a **computational drive** (the Vaultis Bolt NVMe CS, with its own
   processor) runs a query's scan, WHERE and sums on the drive, so only the result crosses the cable; **PIM memory**
   (the DDR6-PIM modules) runs a query's steps in memory (sort, group, join) in the module; moving items is unchanged.
@@ -211,9 +228,8 @@ game's recipes and tags; the model only has to be there.
 
 ## To build
 
-- The databases' own views, procedures and jobs (today a network's views, procedures and jobs are its own, and a
-  Prophet pluggable catalogue's are the catalogue's), and master's own files shown on each server
-  (`master_srv-6.ndf` in Midsoft's).
+- The databases' own procedures and jobs (today a network's procedures and jobs are its own, and a Prophet pluggable
+  catalogue's are the catalogue's), and master's own files shown on each server (`master_srv-6.ndf` in Midsoft's).
 - A table a view, a trigger or a job uses, as each engine's original treats it (Midsoft drops it and marks what
   depends on it broken, red in the explorer; NextgreIQL refuses and asks for CASCADE); a confirmation before WITH
   ITEMS destroys items; master's catalogue and log restored from a Backup Service backup before the engine starts

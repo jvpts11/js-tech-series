@@ -31,8 +31,13 @@ import net.minecraft.resources.ResourceLocation;
 final class Frames95ShutDown {
 
     private int choice;
+    /* How wide the dialog was drawn last, for its longest choice to stand inside it in any language. */
+    private int width = W;
 
     private static final int W = 285;
+    private static final int WORDS_X = 45;
+    private static final int CHOICE_X = 14;
+    private static final int EDGE = 10;
     private static final int H = 112;
     private static final int TITLE_H = 14;
     private static final int ROW = 12;
@@ -73,22 +78,26 @@ final class Frames95ShutDown {
     void render(final GuiGraphics g, final Font font, final OsSkin skin, final int sw, final int sh,
                 final int mouseX, final int mouseY) {
         Draw.blended(() -> g.blit(DITHER, 0, 0, 0.0F, 0.0F, sw, sh, DITHER_TILE, DITHER_TILE));
-        final int x = (sw - W) / 2;
+        width = W;
+        for (final Choice one : CHOICES) {
+            width = Math.max(width, WORDS_X + CHOICE_X + font.width(GameText.resolve(one.words())) + EDGE);
+        }
+        final int x = (sw - width) / 2;
         final int y = (sh - H) / 2;
-        skin.windowFrame(g, x, y, W, H);
-        skin.titleBar(g, x, y, W, TITLE_H);
+        skin.windowFrame(g, x, y, width, H);
+        skin.titleBar(g, x, y, width, TITLE_H);
         Draw.text(g, font, GameText.resolve(TITLE), x + 6, y + 4, skin.titleText());
-        skin.button(g, font, x + W - 14, y + 3, 10, 9, "x", false, false, false);
+        skin.button(g, font, x + width - 14, y + 3, 10, 9, "x", false, false, false);
         ProgramIcons.draw(g, x + 12, y + TITLE_H + 10, 16, 16, ResourceLocation.fromNamespaceAndPath(
                 JsComputers.MODID, "this_pc"), skin.iconSet());
-        final int tx = x + 45;
+        final int tx = x + WORDS_X;
         final int top = y + TITLE_H + 6;
         Draw.text(g, font, GameText.resolve(ASK), tx, top, skin.text());
         final Colours c = PALETTE.get();
         for (int i = 0; i < CHOICES.size(); i++) {
             final int ry = top + 13 + i * ROW;
             radio(g, c, tx + 2, ry, i == choice);
-            Draw.text(g, font, GameText.resolve(CHOICES.get(i).words()), tx + 14, ry + 1, skin.text());
+            Draw.text(g, font, GameText.resolve(CHOICES.get(i).words()), tx + CHOICE_X, ry + 1, skin.text());
         }
         final int by = y + H - BUTTON_H - 5;
         skin.button(g, font, tx + 10, by, BUTTON_W, BUTTON_H, GameText.resolve(YES), hit(mouseX, mouseY, tx + 10, by),
@@ -104,13 +113,13 @@ final class Frames95ShutDown {
      * Returns what the machine is asked to do, {@link Answer#NONE} to keep asking, or {@link Answer#CLOSE}.
      */
     Answer click(final DesktopState desktop, final double mx, final double my, final int sw, final int sh) {
-        final int x = (sw - W) / 2;
+        final int x = (sw - width) / 2;
         final int y = (sh - H) / 2;
-        final int tx = x + 45;
+        final int tx = x + WORDS_X;
         final int top = y + TITLE_H + 6;
         for (int i = 0; i < CHOICES.size(); i++) {
             final int ry = top + 13 + i * ROW;
-            if (mx >= tx && mx < x + W - 6 && my >= ry && my < ry + ROW) {
+            if (mx >= tx && mx < x + width - 6 && my >= ry && my < ry + ROW) {
                 choice = i;
                 return Answer.NONE;
             }
@@ -123,7 +132,8 @@ final class Frames95ShutDown {
             desktop.opener().startProgram("help_viewer");
             return Answer.CLOSE;
         }
-        if (hit(mx, my, tx + 54, by) || mx >= x + W - 14 && mx < x + W - 4 && my >= y + 3 && my < y + 12) {
+        if (hit(mx, my, tx + 54, by)
+                || mx >= x + width - 14 && mx < x + width - 4 && my >= y + 3 && my < y + 12) {
             return Answer.CLOSE;
         }
         return Answer.NONE;

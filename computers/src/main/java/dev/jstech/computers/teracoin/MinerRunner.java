@@ -113,7 +113,7 @@ public final class MinerRunner {
             JscEvents.awardOperatorAt(level, at, JscEvents.POOL_JOINED);
         }
         miner.mined(who.hashes(), poolName, pool == null ? "" : MiningPools.server(pool),
-                pool == null ? 0 : MiningPools.state(pool).feePermille());
+                pool == null ? 0 : MiningPools.state(pool).feeTaken());
         TeracoinMining.offer(new TeracoinMining.Offer(offer, pool,
                 item -> RareItems.deposit(level, network, at, item), found));
     }

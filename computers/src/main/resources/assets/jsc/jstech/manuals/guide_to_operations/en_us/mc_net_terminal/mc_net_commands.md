@@ -255,6 +255,20 @@ id: jsc:command/mc_net/sgdb
 id: jsc:command/mc_net/msgsvc
 ```
 
+scp copies files to and from another computer that ssh reaches, and miningpool and stakingpool look after the pool a server runs ([](jsc:mining_pools), [](jsc:staking)).
+
+```command
+id: jsc:command/mc_net/scp
+```
+
+```command
+id: jsc:command/mc_net/miningpool
+```
+
+```command
+id: jsc:command/mc_net/stakingpool
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The prompt does not know the command.

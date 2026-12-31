@@ -63,6 +63,8 @@ public final class PortableTexts {
     public static final TextKey APP_WEATHER = TextKey.of("jsc.portable.app.weather", "Weather");
     public static final TextKey LABEL_WALLET = TextKey.of("jsc.portable.app.wallet_label", "Wallet");
     public static final TextKey LABEL_PROSPECT = TextKey.of("jsc.portable.app.prospect_label", "Prospect");
+    /** Soundfoundry's, whose name no phone has room for under an icon. */
+    public static final TextKey LABEL_FOUNDRY = TextKey.of("jsc.portable.app.foundry_label", "Foundry");
     /** What a portable is, in its tooltip: its era, its kind and its system. */
     public static final TextKey WHAT_IT_IS = TextKey.of("jsc.portable.tooltip.what", "%s · %s · %s");
     /** Its hardware, in its tooltip: its chip, its memory and its storage. */
@@ -75,8 +77,8 @@ public final class PortableTexts {
     public static final TextKey BATTERY = TextKey.of("jsc.portable.tooltip.battery", "Battery %s%%");
     /** Its link, while an access point reaches it: the Wi-Fi it goes at and how fast. */
     public static final TextKey LINKED = TextKey.of("jsc.portable.tooltip.linked", "Wi-Fi %s · %s items per tick");
-    public static final TextKey NO_ACCESS_POINT = TextKey.of("jsc.portable.tooltip.no_access_point",
-            "No access point in reach");
+    /** On none, whether there is one in reach or not, which only its own screens tell. */
+    public static final TextKey NO_WIFI = TextKey.of("jsc.portable.tooltip.no_wifi", "On no Wi-Fi");
     public static final TextKey SWITCHED_OFF = TextKey.of("jsc.portable.tooltip.switched_off",
             "Switched off: its battery is flat");
     /** The qPad Pro's chip, Quince's own, named in its settings before its cores. */

@@ -50,6 +50,7 @@ public final class ScrollBar extends UiComponent {
         final int th = thumbHeight(range);
         final int ty = y() + (height() - th) * Math.max(0, Math.min(range, value.getAsInt())) / range;
         ctx.skin().scrollThumb(g, x(), ty, width(), th);
+        ScrollGrips.upright(g, x(), y(), width(), height(), ty, th, range, onChange);
     }
 
     private void jumpTo(final double my) {

@@ -14,9 +14,11 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.client.os.netmap.NetworkMapCache;
 import dev.jstech.computers.datacenter.DatacenterSection;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.internet.HostIndex;
 import dev.jstech.computers.internet.NetworkHosts;
+import dev.jstech.computers.operation.SwitchedOff;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.NetworkMapPayload;
@@ -40,6 +42,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -55,6 +58,8 @@ public final class NetworkMapPayloads {
 
     /* The load past which a machine's ring says busy. */
     private static final int BUSY_PERCENT = 80;
+    /** The load and the memory of a machine that tells neither. */
+    static final int NOT_TOLD = -1;
     /* What a group's id starts with: a datacenter section, an optical router. */
     private static final String SECTION = "dc:";
     private static final String ROUTER = "r:";
@@ -87,7 +92,7 @@ public final class NetworkMapPayloads {
         HostIndex.of(level, net).byIpv4().forEach((ip, host) -> addresses.putIfAbsent(host.node(), ip.toString()));
         final List<NetworkMapPayload.Node> nodes = new ArrayList<>();
         for (final NetworkHosts.Host host : HostIndex.hostsOf(level, net)) {
-            if (host.guest() != null || nodes.size() >= NetworkMapPayload.MAX_NODES) {
+            if (host.guest() != null) {
                 continue;
             }
             final BlockPos at = host.block().getBlockPos();
@@ -100,25 +105,31 @@ public final class NetworkMapPayloads {
                     ? NetworkMapPayload.STATE_DOWN : load >= BUSY_PERCENT ? NetworkMapPayload.STATE_BUSY
                     : NetworkMapPayload.STATE_UP;
             final int ramUsed = host.machine().map(machine -> machine.ramUsedMb()).orElse(0);
-            final int ramTotal = host.machine().map(machine -> (int) Math.min(Integer.MAX_VALUE,
-                    machine.ramBuffer())).orElse(0);
+            final int ramTotal = host.machine().map(machine -> machine.ramTotalMb()).orElse(0);
             nodes.add(new NetworkMapPayload.Node(id, at.asLong(), parent, state, load, ramUsed, ramTotal,
-                    addresses.getOrDefault(host.node(), "")));
+                    addresses.getOrDefault(host.node(), ""), Block.getId(host.block().getBlockState()),
+                    partsOf(host)));
+        }
+        // One that is off left the network's lists, and is shown where it stands all the same.
+        for (final SwitchedOff.Seen off : mf.switchedOff().all()) {
+            final String id = ShortId.of(off.node().asString());
+            if (nodes.stream().noneMatch(node -> node.id().equals(id))) {
+                nodes.add(new NetworkMapPayload.Node(id, off.pos(), parentOf(NetworkPayloads.linkOf(level, links,
+                        BlockPos.of(off.pos())), main, groups), NetworkMapPayload.STATE_OFF, 0, 0, 0, off.address(),
+                        blockAt(level, off.pos()), NetworkMapPayload.Parts.NONE));
+            }
         }
         for (final NetworkSystem.SupercomputerNode sc : system.supercomputersOf(net)) {
-            if (nodes.size() < NetworkMapPayload.MAX_NODES) {
-                nodes.add(new NetworkMapPayload.Node(ShortId.of(sc.nodeUuid().asString()), sc.pos(), main,
-                        sc.parallelCrafts() > 0 ? NetworkMapPayload.STATE_UP : NetworkMapPayload.STATE_OFF, 0, 0, 0,
-                        ""));
-            }
+            nodes.add(new NetworkMapPayload.Node(ShortId.of(sc.nodeUuid().asString()), sc.pos(), main,
+                    sc.parallelCrafts() > 0 ? NetworkMapPayload.STATE_UP : NetworkMapPayload.STATE_OFF, 0, 0, 0, "",
+                    blockAt(level, sc.pos()), NetworkMapPayload.Parts.NONE));
         }
         for (final AccessPointBlockEntity point : AccessPoints.on(level, net)) {
-            if (nodes.size() < NetworkMapPayload.MAX_NODES) {
-                final NodeLink link = NetworkPayloads.linkOf(level, links, point.getBlockPos());
-                nodes.add(new NetworkMapPayload.Node(ShortId.of(point.nodeUuid().asString()),
-                        point.getBlockPos().asLong(), parentOf(link, main, groups), point.isOn()
-                        ? NetworkMapPayload.STATE_UP : NetworkMapPayload.STATE_OFF, 0, 0, 0, ""));
-            }
+            final NodeLink link = NetworkPayloads.linkOf(level, links, point.getBlockPos());
+            nodes.add(new NetworkMapPayload.Node(ShortId.of(point.nodeUuid().asString()),
+                    point.getBlockPos().asLong(), parentOf(link, main, groups), point.isOn()
+                    ? NetworkMapPayload.STATE_UP : NetworkMapPayload.STATE_OFF, 0, 0, 0, "", Block.getId(
+                    point.getBlockState()), NetworkMapPayload.Parts.NONE));
         }
         return new NetworkMapPayload(mf.hostAddress(), nodes, List.copyOf(groups.values()),
                 peers(level, net, nodes));
@@ -150,9 +161,6 @@ public final class NetworkMapPayloads {
                 continue;
             }
             for (final DatacenterSection section : router.sections()) {
-                if (groups.size() >= NetworkMapPayload.MAX_GROUPS) {
-                    return racks;
-                }
                 final String id = SECTION + element.pos() + ":" + section.face().getSerializedName();
                 final String name = String.valueOf((char) ('A' + Math.min(25, letter++)));
                 groups.put(id, new NetworkMapPayload.Group(id, name, NetworkMapPayload.GROUP_SECTION, main,
@@ -189,15 +197,28 @@ public final class NetworkMapPayloads {
             return main;
         }
         final String id = ROUTER + link.router();
-        if (!groups.containsKey(id) && groups.size() < NetworkMapPayload.MAX_GROUPS) {
-            groups.put(id, new NetworkMapPayload.Group(id, "", NetworkMapPayload.GROUP_ROUTER, main, 0,
-                    link.router()));
-        }
-        return groups.containsKey(id) ? id : main;
+        groups.computeIfAbsent(id, made -> new NetworkMapPayload.Group(made, "", NetworkMapPayload.GROUP_ROUTER, main,
+                0, link.router()));
+        return id;
+    }
+
+    /* The block at {@code pos}, numbered as the game numbers its state; 0 for one whose land is not loaded. */
+    private static int blockAt(final ServerLevel level, final long pos) {
+        final BlockEntity at = Loaded.blockEntity(level, BlockPos.of(pos));
+        return at == null ? 0 : Block.getId(at.getBlockState());
+    }
+
+    /* What a machine is made of: a server's parts in its cabinet, a computer's own. */
+    private static NetworkMapPayload.Parts partsOf(final NetworkHosts.Host host) {
+        final ComputerBuild build = host.slot() >= 0 && host.block() instanceof AbstractServerHostBlockEntity cabinet
+                ? cabinet.buildIn(host.slot()) : host.machine().map(machine -> machine.currentBuild()).orElse(null);
+        return build == null ? NetworkMapPayload.Parts.NONE : new NetworkMapPayload.Parts(
+                build.motherboard() == null ? 0 : 1, build.cpus().size(), build.rams().size(),
+                build.pcieCards().size(), build.allDisks().size(), build.psu() == null ? 0 : 1);
     }
 
     /* A machine's load, in percent: a server's in its cabinet, a computer's own. */
-    private static int loadOf(final NetworkHosts.Host host) {
+    static int loadOf(final NetworkHosts.Host host) {
         if (host.slot() >= 0 && host.block() instanceof AbstractServerHostBlockEntity cabinet) {
             return cabinet.loadPercent(host.slot());
         }
@@ -213,10 +234,10 @@ public final class NetworkMapPayloads {
             byPlace.putIfAbsent(node.pos(), node.id());
         }
         for (final FederationPath path : WanFederation.of(level).reachable(net, level.getGameTime())) {
-            if (peers.size() >= NetworkMapPayload.MAX_PEERS || path.out().isEmpty()) {
+            if (path.out().isEmpty()) {
                 continue;
             }
-            peers.add(new NetworkMapPayload.Peer(WanFederation.farName(level, path),
+            peers.add(new NetworkMapPayload.Peer(WanFederation.farNetworkName(level, path),
                     byPlace.getOrDefault(path.out().getFirst().gateway(), "")));
         }
         return peers;

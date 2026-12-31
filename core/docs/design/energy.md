@@ -95,6 +95,12 @@ It goes for every block with a port, generators and storage included, and only w
   machines. The rate is a server setting, never a player's: a converter that changed it would make energy from nothing.
 - A server setting lets J's Energy blocks **take and give FE directly**, with no converter, so the series speaks FE with
   the rest of a pack.
+- With Create installed, two **portable energy interfaces** pass energy to and from what moves, as Create's own pass
+  things and liquids: the Portable JE Interface and the Portable FE Interface. Two of a kind facing each other within
+  two blocks dock by their faces, and by themselves the one that stands gives to the one that is carried; an empty hand
+  on one sets it to always give or always take. Those of J's Energy dock only within one voltage class, whose colour
+  they wear, and carry what a converter of that class does; those of FE carry 100,000 FE a tick. Without Create there
+  are none.
 
 ### The basic cable and the basic battery
 

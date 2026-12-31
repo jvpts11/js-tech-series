@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Client to server: the player named a cluster in the Cluster Manager. A datacenter section keeps the
  * name on its router, per face; a supercomputer keeps it on its HBW Interface. An empty name goes back
- * to the default ("Router · EAST", "SC-1"). Answered with a fresh state for the same selection.
+ * to the default ("Router · DC2", "SC-1"). Answered with a fresh state for the same selection.
  *
  * @param hostPos the Cluster Management Computer
  * @param kind    the selected cluster kind (0 supercomputer, 1 datacenter)

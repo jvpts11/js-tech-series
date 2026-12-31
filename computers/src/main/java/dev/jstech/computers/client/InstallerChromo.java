@@ -8,6 +8,8 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.blockentity.NotebookBlockEntity;
+import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.gui.layout.ChromoPagesLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
@@ -15,6 +17,7 @@ import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -50,7 +53,7 @@ final class InstallerChromo implements IOwnInstallerPage {
     private Choice choice = Choice.INSTALL;
     private int diskIndex;
     /* The computer's name being typed. */
-    private String typing = "";
+    private final TypedText typing = new TypedText(InstallerFlow.MOST_NAME_LETTERS);
     /* Whether the question before a disk is erased is up. */
     private boolean asking;
 
@@ -70,6 +73,18 @@ final class InstallerChromo implements IOwnInstallerPage {
             "Put it on this PC, or try it from the stick first.");
     private static final TextKey PUT = TextKey.of("jsc.installer.chromo.put", "Put it on this PC.");
     private static final TextKey INSTALL = TextKey.of("jsc.installer.chromo.install", "Install %s Flex");
+    /* What it says on a Chromobook, whose own system it is, and of a system that comes over the network. */
+    private static final TextKey TAGLINE_OWN = TextKey.of("jsc.installer.chromo.tagline_own",
+            "The system this Chromobook came with.");
+    private static final TextKey PUT_OWN = TextKey.of("jsc.installer.chromo.put_own",
+            "Put it back on this Chromobook.");
+    private static final TextKey INSTALL_OWN = TextKey.of("jsc.installer.chromo.install_own", "Install %s");
+    private static final TextKey COPY_OWN = TextKey.of("jsc.installer.chromo.copy_own", "Installing %s");
+    private static final TextKey DONE_OWN = TextKey.of("jsc.installer.chromo.done_own", "%s is installed");
+    private static final TextKey LEAVE_IT_NETWORK = TextKey.of("jsc.installer.chromo.leave_it_network",
+            "This takes a few minutes. Leave the computer on its network until it is done.");
+    private static final TextKey RESTART_NETWORK = TextKey.of("jsc.installer.chromo.restart_network",
+            "Restart to start it. This computer is now called %s.");
     private static final TextKey ERASES = TextKey.of("jsc.installer.chromo.erases", "Erases Disk %s: %s, %s GB.");
     private static final TextKey ERASES_EMPTY = TextKey.of("jsc.installer.chromo.erases_empty",
             "Goes on Disk %s: empty, %s GB.");
@@ -82,7 +97,7 @@ final class InstallerChromo implements IOwnInstallerPage {
             "Writes the system on Disk %s again. My files stay.");
     private static final TextKey TRY = TextKey.of("jsc.installer.chromo.try", "Try it first");
     private static final TextKey TRY_LINE = TextKey.of("jsc.installer.chromo.try_line",
-            "Runs from the stick. Nothing on this PC changes.");
+            "Runs from the stick, changing nothing.");
     private static final TextKey NAME = TextKey.of("jsc.installer.chromo.name", "Name this computer");
     private static final TextKey OTHER_DISK = TextKey.of("jsc.installer.chromo.other_disk", "Another disk");
     private static final TextKey BACK = TextKey.of("jsc.installer.chromo.back", "Back");
@@ -118,7 +133,7 @@ final class InstallerChromo implements IOwnInstallerPage {
             return;
         }
         this.asking = false;
-        this.typing = given.computerName();
+        this.typing.set(given.computerName());
         this.diskIndex = Math.max(0, given.disks().indexOf(given.target()));
         // A disk with the system on it already is most likely here to be put right, so that is what is offered first.
         for (int i = 0; i < given.disks().size(); i++) {
@@ -138,7 +153,9 @@ final class InstallerChromo implements IOwnInstallerPage {
         g.fill(x, y, x + ChromoPagesLayout.WIDTH, y + ChromoPagesLayout.HEIGHT, c.page());
         this.band(g, font, c, x, y);
         final int px = x + ChromoPagesLayout.PAGE_X;
-        final String heading = GameText.resolve(this.flow.style().heading(this.flow.page(), this.flow.systemName()));
+        final String heading = GameText.resolve(!this.onAChromobook() || this.flow.page() == InstallerPage.SETTINGS
+                ? this.flow.style().heading(this.flow.page(), this.flow.systemName())
+                : (this.flow.page() == InstallerPage.COPY ? COPY_OWN : DONE_OWN).with(this.flow.systemName()));
         // A heading longer than the page is written smaller, to the page's width.
         final float scale = Math.min(ChromoPagesLayout.HEADING_SCALE,
                 ChromoPagesLayout.PAGE_W / (float) Math.max(1, font.width(heading)));
@@ -147,7 +164,8 @@ final class InstallerChromo implements IOwnInstallerPage {
             case SETTINGS -> this.start(g, font, c, px, y, blink, mouseX, mouseY);
             case COPY -> this.copy(g, font, c, px, y, ticksDone);
             default -> {
-                TextWall.paragraph(g, font, GameText.resolve(RESTART_LINE.with(this.flow.computerName())), px,
+                TextWall.paragraph(g, font, GameText.resolve((this.flow.overNetwork() ? RESTART_NETWORK
+                        : RESTART_LINE).with(this.flow.computerName())), px,
                         y + ChromoPagesLayout.LINE_Y, ChromoPagesLayout.PAGE_W, c.quiet());
                 this.primary(g, font, c, px + ChromoPagesLayout.PAGE_W, y + ChromoPagesLayout.BUTTONS_Y, RESTART,
                         c.accent(), mouseX, mouseY, () -> this.act(InstallerActionPayload.ACTION_REBOOT, 0));
@@ -161,7 +179,7 @@ final class InstallerChromo implements IOwnInstallerPage {
     }
 
     @Override
-    public boolean key(final int key) {
+    public boolean key(final int key, final int modifiers) {
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             for (final Hit hit : List.copyOf(this.hits)) {
                 if (hit.primary()) {
@@ -174,16 +192,11 @@ final class InstallerChromo implements IOwnInstallerPage {
             return false;
         }
         switch (key) {
-            case GLFW.GLFW_KEY_BACKSPACE -> {
-                if (!this.typing.isEmpty()) {
-                    this.typing = this.typing.substring(0, this.typing.length() - 1);
-                }
-            }
             case GLFW.GLFW_KEY_UP -> this.moveChoice(-1);
             case GLFW.GLFW_KEY_DOWN -> this.moveChoice(1);
-            case GLFW.GLFW_KEY_LEFT -> this.moveDisk(-1);
-            case GLFW.GLFW_KEY_RIGHT -> this.moveDisk(1);
-            default -> { }
+            case GLFW.GLFW_KEY_PAGE_UP -> this.moveDisk(-1);
+            case GLFW.GLFW_KEY_PAGE_DOWN -> this.moveDisk(1);
+            default -> this.typing.press(key, modifiers);
         }
         // The page has a name to type, so no key of it is ever the game's: the inventory's is a letter.
         return true;
@@ -191,12 +204,17 @@ final class InstallerChromo implements IOwnInstallerPage {
 
     @Override
     public boolean typed(final char letter) {
-        if (this.flow.page() == InstallerPage.SETTINGS && !this.asking && letter >= ' ' && letter != 127
-                && this.typing.length() < InstallerFlow.MOST_NAME_LETTERS) {
-            this.typing += letter;
-            return true;
-        }
-        return false;
+        return this.flow.page() == InstallerPage.SETTINGS && !this.asking && this.typing.type(letter);
+    }
+
+    @Override
+    public void shares(final String page, final SharedFields fields) {
+        fields.text(page + "name", this.typing::text, this.typing::follow)
+                .one(page + "choice", () -> this.choice, to -> this.choice = to == null ? Choice.INSTALL : to,
+                        Choice.values())
+                .number(page + "disk", () -> this.diskIndex,
+                        to -> this.diskIndex = Math.clamp(to, 0, Math.max(0, this.flow.disks().size() - 1)))
+                .on(page + "asking", () -> this.asking, to -> this.asking = to);
     }
 
     @Override
@@ -226,10 +244,12 @@ final class InstallerChromo implements IOwnInstallerPage {
         g.fill(x, y, x + ChromoPagesLayout.BAND_W, y + ChromoPagesLayout.HEIGHT, c.band());
         ChromoMark.draw(g, cx - ChromoPagesLayout.BAND_MARK / 2.0F, y + ChromoPagesLayout.BAND_MARK_Y,
                 ChromoPagesLayout.BAND_MARK);
-        Draw.textCentered(g, font, GameText.resolve(this.flow.style().title(this.flow.systemName())), cx,
+        Draw.textCentered(g, font, this.onAChromobook() ? this.flow.systemName()
+                : GameText.resolve(this.flow.style().title(this.flow.systemName())), cx,
                 y + ChromoPagesLayout.BAND_NAME_Y, c.name());
         int ty = y + ChromoPagesLayout.BAND_LINE_Y;
-        for (final String line : folded(font, GameText.resolve(TAGLINE), ChromoPagesLayout.BAND_TEXT_W)) {
+        for (final String line : folded(font, GameText.resolve(this.onAChromobook() ? TAGLINE_OWN : TAGLINE),
+                ChromoPagesLayout.BAND_TEXT_W)) {
             TextWall.centered(g, font, line, cx, ty, c.quiet());
             ty += TextWall.ROW;
         }
@@ -239,8 +259,8 @@ final class InstallerChromo implements IOwnInstallerPage {
     private void start(final GuiGraphics g, final Font font, final Colours c, final int px, final int y,
                        final int blink, final int mouseX, final int mouseY) {
         final List<Choice> choices = this.choices();
-        TextWall.draw(g, font, GameText.resolve(choices.contains(Choice.TRY) ? PUT_OR_TRY : PUT), px,
-                y + ChromoPagesLayout.LINE_Y, c.quiet());
+        TextWall.draw(g, font, GameText.resolve(this.onAChromobook() ? PUT_OWN
+                : choices.contains(Choice.TRY) ? PUT_OR_TRY : PUT), px, y + ChromoPagesLayout.LINE_Y, c.quiet());
         int cy = y + ChromoPagesLayout.CHOICES_Y;
         for (final Choice one : choices) {
             this.choice(g, font, c, px, cy, one);
@@ -250,13 +270,8 @@ final class InstallerChromo implements IOwnInstallerPage {
         TextWall.draw(g, font, GameText.resolve(NAME), px, y + ChromoPagesLayout.NAME_Y, c.quiet());
         g.fill(px, fy, px + ChromoPagesLayout.FIELD_W, fy + ChromoPagesLayout.FIELD_H, c.page());
         Draw.outline(g, px, fy, ChromoPagesLayout.FIELD_W, ChromoPagesLayout.FIELD_H, c.accent());
-        final String caret = blink / CARET_TICKS % 2 == 0 ? "_" : "";
-        // The end of a long name is what is being typed, so it is its start that is left out.
-        String shown = this.typing;
-        while (TextWall.width(font, shown + "_") > ChromoPagesLayout.FIELD_W - 8 && !shown.isEmpty()) {
-            shown = shown.substring(1);
-        }
-        TextWall.draw(g, font, shown + caret, px + 4, fy + 4, c.heading());
+        this.typing.draw(g, font, px + 4, fy + 4, ChromoPagesLayout.FIELD_W - 8, TextWall.SCALE, c.heading(),
+                blink / CARET_TICKS % 2 == 0);
         final int by = y + ChromoPagesLayout.BUTTONS_Y;
         final String back = GameText.resolve(BACK);
         final Hit out = new Hit(px, by, TextWall.width(font, back) + 8, ChromoPagesLayout.BUTTON_H, false,
@@ -307,7 +322,8 @@ final class InstallerChromo implements IOwnInstallerPage {
     private void copy(final GuiGraphics g, final Font font, final Colours c, final int px, final int y,
                       final int ticksDone) {
         final int w = ChromoPagesLayout.PAGE_W;
-        TextWall.paragraph(g, font, GameText.resolve(LEAVE_IT), px, y + ChromoPagesLayout.LINE_Y, w, c.quiet());
+        TextWall.paragraph(g, font, GameText.resolve(this.flow.overNetwork() ? LEAVE_IT_NETWORK : LEAVE_IT), px,
+                y + ChromoPagesLayout.LINE_Y, w, c.quiet());
         final List<InstallerFlow.Step> steps = this.flow.steps();
         final String step = steps.isEmpty() ? "" : GameText.resolve(steps.get(this.flow.stepAt(ticksDone)).label());
         TextWall.draw(g, font, TextWall.clip(font, step, w), px, y + ChromoPagesLayout.STEP_Y, c.words());
@@ -366,16 +382,23 @@ final class InstallerChromo implements IOwnInstallerPage {
             out.add(Choice.RECOVER);
         }
         out.add(Choice.INSTALL);
-        if (this.flow.has(InstallerFlow.TRY_FIRST)) {
+        // Tried from the medium it is on, which a system that comes over the network has none of.
+        if (this.flow.has(InstallerFlow.TRY_FIRST) && !this.flow.overNetwork()) {
             out.add(Choice.TRY);
         }
         return out;
     }
 
+    /* Whether the machine is a Chromobook, which this system came on; it makes one of any other. */
+    private boolean onAChromobook() {
+        return ClientHosts.at(this.host) instanceof NotebookBlockEntity notebook
+                && notebook.model().family().startsWith("chromo");
+    }
+
     private String nameOf(final Choice one) {
         final Text name = switch (one) {
             case RECOVER -> RECOVER.with(this.flow.systemName());
-            case INSTALL -> INSTALL.with(this.flow.systemName());
+            case INSTALL -> (this.onAChromobook() ? INSTALL_OWN : INSTALL).with(this.flow.systemName());
             case TRY -> TRY.text();
         };
         return GameText.resolve(name);
@@ -410,7 +433,7 @@ final class InstallerChromo implements IOwnInstallerPage {
             return true;
         }
         final InstallerFlow.Disk disk = this.disk();
-        return disk != null && !this.typing.isBlank()
+        return disk != null && !this.typing.text().isBlank()
                 && (this.choice == Choice.RECOVER || InstallPlan.erasing(this.flow, disk).ok());
     }
 
@@ -435,7 +458,7 @@ final class InstallerChromo implements IOwnInstallerPage {
         this.act(InstallerActionPayload.ACTION_SELECT_DISK, disk.slot());
         this.act(this.choice == Choice.RECOVER ? InstallerActionPayload.ACTION_CANCEL_ERASE
                 : InstallerActionPayload.ACTION_ERASE, disk.slot());
-        this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing));
+        this.send.accept(InstallerActionPayload.named(this.host, this.monitor, this.typing.text()));
         this.act(InstallerActionPayload.ACTION_NEXT, 0);
     }
 

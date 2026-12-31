@@ -8,6 +8,7 @@
 package dev.jstech.computers.program.install;
 
 import dev.jstech.computers.os.KernelNames;
+import dev.jstech.computers.program.install.voice.Ext4Figures;
 import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.computers.program.install.voice.PacmanVoices;
 import dev.jstech.core.text.Text;
@@ -184,7 +185,8 @@ final class ArchSteps {
             fetched += one.atHand() ? 0 : one.mib();
         }
         final boolean withTheBootloader = bootloader;
-        return LiveTurn.running(PacmanVoices.install(packages, read > 0 ? LiveTimes.read(read, env) : 0,
+        final boolean asks = !List.of(parts).contains("--noconfirm");
+        return LiveTurn.running(PacmanVoices.install(packages, asks, read > 0 ? LiveTimes.read(read, env) : 0,
                 fetched > 0 ? LiveTimes.fetch(fetched, env) : 0, LiveTimes.write((read + fetched) * 4, 4), () -> {
                     this.progress.grubPackage = this.progress.grubPackage || withTheBootloader;
                     // Kept by what each program is and not by what was typed, so it is found again afterwards.
@@ -213,10 +215,14 @@ final class ArchSteps {
                 "# See fstab(5) for details.", "", "# <file system> <dir> <type> <options> <dump> <pass>",
                 "# /dev/" + this.disks.rootDevice(),
                 "UUID=" + this.disks.rootUuid(env) + "\t/         \text4      \trw,relatime\t0 1")).english();
+        final StringBuilder table = new StringBuilder(root);
+        this.disks.folders().forEach((folder, device) -> table.append("\n\n# /dev/").append(device).append("\nUUID=")
+                .append(Ext4Figures.uuid(device, this.disks.sizeOf(device, env))).append("\t").append(folder)
+                .append("     \text4      \trw,relatime\t0 2"));
         if (this.disks.espMount().isEmpty()) {
-            return root;
+            return table.toString();
         }
-        return root + "\n" + Text.literal(String.join("\n", "", "# /dev/" + this.disks.espDevice(),
+        return table + "\n" + Text.literal(String.join("\n", "", "# /dev/" + this.disks.espDevice(),
                 "UUID=" + this.disks.espSerial(env) + "      \t"
                         + this.disks.espMount().substring(this.files.root().length()) + "     \tvfat      \t"
                         + "rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,"

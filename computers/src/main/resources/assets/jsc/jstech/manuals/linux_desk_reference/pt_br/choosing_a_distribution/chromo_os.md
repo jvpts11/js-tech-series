@@ -50,6 +50,8 @@ Table: O que a primeira página oferece
 
 A página diz qual disco vai usar, e "Outro disco" troca. O ChromoOS não divide disco com outro sistema: ele ocupa tudo, e o que estava lá é apagado.
 
+Dá para fazer tudo pelo teclado também: [[Cima]] e [[Baixo]] andam pelas escolhas, [[Page Up]] e [[Page Down]] trocam de disco, e [[Enter]] confirma.
+
 Deu certo quando a página diz "O ChromoOS Flex está instalado". Tire o pen drive e aperte Reiniciar.
 
 > [!DEFINE] Instalar o ChromoOS Flex

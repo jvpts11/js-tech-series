@@ -15,6 +15,7 @@ import dev.jstech.core.machine.MachineMenu;
 import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.machine.MachineScreenTexts;
 import dev.jstech.core.machine.MachineStatus;
+import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.text.GameText;
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
@@ -65,8 +66,6 @@ public final class PictureFace implements IMachineFace {
      * float to keep moving by one, and the bubbles of its glasses would stand still.
      */
     private static final long TICKS_A_DAY = 24_000L;
-    /* How far the name plate keeps from the LCD's bezel. */
-    private static final int PLATE_GAP = 4;
     /* What a still's glass with nothing in it writes under it. */
     private static final String EMPTY_GLASS = "-";
     /* How wide an item is drawn at its own size. */
@@ -103,7 +102,8 @@ public final class PictureFace implements IMachineFace {
     public void draw(final MachineView v) {
         startOver(v);
         final MachineBlockEntity machine = v.machine();
-        final int frame = v.working() ? loopFrame(this.picture, v.tick() * MILLIS_A_TICK) : 0;
+        final int frame = this.picture.story() ? storyFrame(this.picture, machine, v.working())
+                : v.working() ? loopFrame(this.picture, v.tick() * MILLIS_A_TICK) : 0;
         frame(v.g(), v.x(0), v.y(0), this.frames, this.picture, frame);
         things(v.g(), v.x(0), v.y(0), this.picture, frame, this.making.apply(machine));
         MachineChrome.plates(v, plateName(v), plateRoom(this.picture));
@@ -280,6 +280,18 @@ public final class PictureFace implements IMachineFace {
         return 1 + (int) ((long) (millis / picture.millis()) % picture.frames());
     }
 
+    /*
+     * The frame of a story the machine's work is at: where it stands even while the work waits half done, for want of
+     * power say, and the idle one with nothing begun.
+     */
+    private static int storyFrame(final FacePicture picture, final MachineBlockEntity machine, final boolean working) {
+        if (!(machine instanceof ProcessingMachineBlockEntity processing) || processing.getMaxProgress() <= 0
+                || !working && processing.getProgress() <= 0) {
+            return 0;
+        }
+        return picture.frameAt(processing.getProgress() / (double) processing.getMaxProgress());
+    }
+
     /* Frame {@code frame} of the picture, the face's top left at ({@code x}, {@code y}). */
     private static void frame(final GuiGraphics g, final int x, final int y, final ResourceLocation frames,
                               final FacePicture picture, final int frame) {
@@ -289,9 +301,9 @@ public final class PictureFace implements IMachineFace {
                 picture.rows() * MachineScreenLayout.FACE_HEIGHT);
     }
 
-    /* How wide its name plate may grow: as far as its LCD leaves room. */
+    /* How wide its name plate may grow: a long name's as far as the bezel of its LCD. */
     private static int plateRoom(final FacePicture picture) {
-        return picture.lcd().x() - PLATE_GAP - MachineScreenLayout.PLATE_X;
+        return picture.lcd().x() - MachineScreenLayout.PLATE_X;
     }
 
     /* The name on its plates: the one its picture writes on them, else the screen's title. */

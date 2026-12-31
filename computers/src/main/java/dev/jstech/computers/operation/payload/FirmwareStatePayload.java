@@ -50,7 +50,8 @@ public record FirmwareStatePayload(
         @Nullable Psu psu,
         @Nullable Thermal thermal,
         @Nullable Entry network,
-        @Nullable Tuning tuning
+        @Nullable Tuning tuning,
+        FirmwareHouseState house
 ) implements CustomPacketPayload {
 
     /** The state of a machine whose processors are not tuned from its firmware. */
@@ -59,6 +60,15 @@ public record FirmwareStatePayload(
                                 final RaidInfo raid, @Nullable final Psu psu, @Nullable final Thermal thermal,
                                 @Nullable final Entry network) {
         this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu, thermal, network, null);
+    }
+
+    /** The state of a machine with a PC's firmware. */
+    public FirmwareStatePayload(final IHostAddress hostPos, final int eraPlace, final Machine machine,
+                                final int bootSlot, final int installTargetSlot, final List<Entry> entries,
+                                final RaidInfo raid, @Nullable final Psu psu, @Nullable final Thermal thermal,
+                                @Nullable final Entry network, @Nullable final Tuning tuning) {
+        this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu, thermal, network, tuning,
+                FirmwareHouseState.NONE);
     }
 
     /**
@@ -76,10 +86,16 @@ public record FirmwareStatePayload(
      * @param coolerWatts what the coolers over them take away; 0 with none
      * @param kept        the settings kept in the firmware for another day; the processors' own when none were
      * @param cpuEra      the place of the processors' own era, which what they hold goes by
+     * @param restWatts   what the machine's other parts make, which boils a nitrogen pot as the processors do
      */
     public record Tuning(int clock, int millivolts, boolean unlocked, int stockMhz, int stockWatts, int nitrogen,
                          boolean failed, boolean cheapest, Text cooler, int coolerWatts, Overclock kept,
-                         int cpuEra) {
+                         int cpuEra, int restWatts) {
+
+        /** What the whole machine makes with its processors run as {@code draft}, which is what boils the pot. */
+        public int machineWatts(final Overclock draft) {
+            return draft.watts(this.stockWatts) + this.restWatts;
+        }
     }
 
     /**
@@ -114,7 +130,7 @@ public record FirmwareStatePayload(
             return this;
         }
         return new FirmwareStatePayload(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu,
-                new Thermal(0, thermal.fans(), thermal.fanSeats(), thermal.lastTrip()), network, tuning);
+                new Thermal(0, thermal.fans(), thermal.fanSeats(), thermal.lastTrip()), network, tuning, house);
     }
 
     /**
@@ -144,11 +160,12 @@ public record FirmwareStatePayload(
      * @param ports      how many peripheral ports the board offers
      * @param eraLabel   the hardware generation in words
      * @param gpuMb      the video card's own memory, in megabytes; 0 with no card, or one with none to say
+     * @param npuTops    what the processor's neural processor does, in TOPS; 0 for a processor without one
      */
     @TextHolder
     public record Machine(Text name, Text cpuName, int cores, int cpuMhz, String cpuArch, int cpuBits,
                           String cpuLevel, Text boardName, int ramMb, int ramModules, int ramSlots, Text ramName,
-                          Text gpuName, int monitors, int ports, Text eraLabel, int gpuMb) {
+                          Text gpuName, int monitors, int ports, Text eraLabel, int gpuMb, int npuTops) {
 
         /** A machine nothing could be read from: no parts, or a host that is not a computer. */
         public static final Machine NONE = new Machine(Text.EMPTY, Text.EMPTY, 0, 0, "", 0, "", Text.EMPTY, 0, 0, 0,
@@ -156,6 +173,15 @@ public record FirmwareStatePayload(
 
         /** How many modules of which kind: "2x DDR4 Module". */
         private static final TextKey MODULES = TextKey.of("jsc.payload.firmware_state.modules", "%sx %s");
+
+        /** A machine whose processor has no neural processor. */
+        public Machine(final Text name, final Text cpuName, final int cores, final int cpuMhz, final String cpuArch,
+                       final int cpuBits, final String cpuLevel, final Text boardName, final int ramMb,
+                       final int ramModules, final int ramSlots, final Text ramName, final Text gpuName,
+                       final int monitors, final int ports, final Text eraLabel, final int gpuMb) {
+            this(name, cpuName, cores, cpuMhz, cpuArch, cpuBits, cpuLevel, boardName, ramMb, ramModules, ramSlots,
+                    ramName, gpuName, monitors, ports, eraLabel, gpuMb, 0);
+        }
 
         /** The part {@code name} as a self-test names {@code count} of it: "4x Sun UltraSPARK II 400", one alone. */
         public static Text several(final int count, final Text name) {
@@ -352,7 +378,9 @@ public record FirmwareStatePayload(
             buf.writeInt(p.tuning.kept().clock());
             buf.writeInt(p.tuning.kept().millivolts());
             buf.writeVarInt(p.tuning.cpuEra());
+            buf.writeVarInt(p.tuning.restWatts());
         }
+        p.house.write(buf);
     }
 
     private static FirmwareStatePayload decode(final RegistryFriendlyByteBuf buf) {
@@ -391,9 +419,9 @@ public record FirmwareStatePayload(
         final Tuning tuning = buf.readBoolean() ? new Tuning(buf.readInt(), buf.readInt(), buf.readBoolean(),
                 buf.readVarInt(), buf.readVarInt(), buf.readInt(), buf.readBoolean(), buf.readBoolean(),
                 TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), new Overclock(buf.readInt(), buf.readInt()),
-                buf.readVarInt()) : null;
+                buf.readVarInt(), buf.readVarInt()) : null;
         return new FirmwareStatePayload(pos, era, machine, bootSlot, target, entries, raid, psu, thermal, network,
-                tuning);
+                tuning, FirmwareHouseState.read(buf));
     }
 
     private static void writeEntry(final RegistryFriendlyByteBuf buf, final Entry e) {
@@ -437,6 +465,7 @@ public record FirmwareStatePayload(
         buf.writeVarInt(m.ports());
         TextCodecs.STREAM_CODEC.encode(buf, m.eraLabel());
         buf.writeVarInt(m.gpuMb());
+        buf.writeVarInt(m.npuTops());
     }
 
     private static Machine readMachine(final RegistryFriendlyByteBuf buf) {
@@ -456,6 +485,6 @@ public record FirmwareStatePayload(
         final int monitors = buf.readVarInt();
         final int ports = buf.readVarInt();
         return new Machine(name, cpuName, cores, mhz, arch, bits, level, board, ramMb, modules, slots, ramName,
-                gpuName, monitors, ports, TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt());
+                gpuName, monitors, ports, TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt());
     }
 }

@@ -26,7 +26,7 @@ Table: As telas do instalador
 
 | Tela | O que ela pergunta |
 | --- | --- |
-| Tipo de instalação | Se ele vai ao lado do sistema que já está no disco, se apaga o disco e fica sozinho, ou Outra opção, em que você mesmo faz as partições. |
+| Tipo de instalação | Se ele vai ao lado do sistema que já está no disco, se apaga o disco e fica sozinho, ou Outra opção, em que você mesmo faz as partições ([](jsc:own_partitions)). |
 | Ao lado de outro sistema | Só aparece quando tem um: como dividir o disco entre os dois. |
 | Quem é você? | O nome do computador. A senha fica para quando existirem contas. |
 | A cópia | Nada: ela mostra o que o Linux Mint tem enquanto copia. |
@@ -52,4 +52,4 @@ Deu certo quando o computador abre no Cinnamon pelo próprio disco.
 > [!PROBLEM] A mídia foi retirada antes que o sistema fosse gravado.
 > Deixe a mídia no lugar até aparecer Instalação concluída, e comece de novo.
 
-> [!SEE] jsc:installing, jsc:mint_overview
+> [!SEE] jsc:installing, jsc:mint_overview, jsc:own_partitions

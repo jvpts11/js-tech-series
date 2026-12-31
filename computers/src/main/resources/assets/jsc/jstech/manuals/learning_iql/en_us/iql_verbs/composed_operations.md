@@ -56,8 +56,8 @@ Table: The answers of CHECK CRAFT
 
 ## If something goes wrong
 
-> [!PROBLEM] step <n> of <m>, <step>, did not go through: its own row says why
-> Open the step's own row in the log. The earlier steps stay done.
+> [!PROBLEM] step <n> of <m>, <step>, did not go through: <reason>
+> The chain stopped at that step, for the reason it gives. The earlier steps stay done, and what the chain held is free again.
 
 > [!PROBLEM] the verbs in front go LOCK, FETCH, CRAFT, each once, and CRAFT is not in front of a CRAFT
 > Write them in front of the verb in that order: LOCK, then FETCH, then CRAFT.

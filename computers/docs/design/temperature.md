@@ -185,6 +185,22 @@ Quinces) keep theirs. Every number here is an estimate.
   fastest clock that holds as warm as the processor is now, 2% short of it, on no more than 150 mV and nine tenths of
   what its cooler takes away.
 
+### Measuring it
+
+Three programs tell what an overclock is worth, each working the machine as it is, so its watts and its heat rise while
+one runs:
+
+- **Nerdbench** (Gibbon Labs, every desktop from the Transition on): a score of one core, of all of them and of the
+  graphics, each test beside the same machine at its maker's settings, and a **stress test** of 30 minutes, 2 or 8
+  hours of the world's clock. Each processor has a weakest core, always the same one: near the edge of what the clock
+  holds, within 3% of it, that core gets sums wrong long before the system falls, and the test says how many millivolts
+  or how much less clock would settle it. A score falls with the heat.
+- **3DMarc** (Futuremarc, Frames from the Legacy on): four scenes played as fast as the card draws them.
+- **Morton SysInfo** (MC-DOS and Frames' prompt, from the 486 on): how many times an IMB PC XT the machine is.
+
+A player may send a machine's last score to the server's list, one a player; nobody enters it by themselves
+(*added 2026-12-29*).
+
 ## Where it shows, and what else it weighs on
 
 - The temperature shows in the Local header, in the Task Manager's graph ([Interface](interface.md)), in the Device

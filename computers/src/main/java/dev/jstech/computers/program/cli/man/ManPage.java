@@ -10,6 +10,7 @@ package dev.jstech.computers.program.cli.man;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliSpan;
 import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -154,6 +155,10 @@ public final class ManPage {
     public static CliLine synopsis(final ICliCommand command, final CliStyle style) {
         if (command.usage().isEmpty()) {
             return new CliLine(command.name(), style);
+        }
+        // A usage written with the command's name in front, as a real tool's is, has it once.
+        if (CliTexts.namesItself(command.name(), command.usage())) {
+            return CliLine.of(new CliSpan(command.usage(), style));
         }
         return CliLine.of(new CliSpan(command.name() + " ", style), new CliSpan(command.usage(), style));
     }

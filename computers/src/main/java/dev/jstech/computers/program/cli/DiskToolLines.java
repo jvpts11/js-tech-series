@@ -40,30 +40,6 @@ final class DiskToolLines {
         return DiskReport.read(computer.disks(path));
     }
 
-    /** A disk as Linux names it: {@code /dev/sda}. */
-    static String linuxDisk(final int disk) {
-        return "/dev/sd" + (char) ('a' + disk);
-    }
-
-    /** The disk named, by Linux's name for it or one of its partitions; -1 when it names none. */
-    static int linuxDiskOf(final String device) {
-        final String name = device.startsWith("/dev/") ? device.substring(5) : device;
-        return name.length() >= 3 && name.startsWith("sd") ? name.charAt(2) - 'a' : -1;
-    }
-
-    /** The partition named by Linux's name for it, {@code sda4} or {@code /dev/sda4}; -1 for a whole disk. */
-    static int linuxPartitionOf(final String device) {
-        final String name = device.startsWith("/dev/") ? device.substring(5) : device;
-        if (name.length() <= 3) {
-            return -1;
-        }
-        try {
-            return Integer.parseInt(name.substring(3));
-        } catch (final NumberFormatException e) {
-            return -1;
-        }
-    }
-
     /** A disk as FreeBSD names it: {@code ada0}. */
     static String bsdDisk(final int disk) {
         return "ada" + disk;

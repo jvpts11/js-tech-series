@@ -16,6 +16,7 @@ import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobWork;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.slurry.SlurryTexts;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.core.state.CoreState;
 import dev.jstech.core.state.CoreStates;
@@ -124,7 +125,7 @@ public final class NetworkForecasts {
                                         final int nodes, @Nullable final UUID owner) {
         final Optional<HbwInterfaceBlockEntity> hub = pick(level, network, on);
         if (hub.isEmpty()) {
-            return new Slurry.Submission(null, Slurry.Refusal.TOO_SMALL);
+            return Slurry.Submission.refused(Slurry.Refusal.TOO_SMALL, SlurryTexts.NO_MACHINE.text());
         }
         final int wanted = Math.max(1, Math.min(nodes, WeatherReach.MANY));
         // What it works on, as the queue keeps it: the days it sees ahead; each window says it in its own words.
@@ -140,12 +141,25 @@ public final class NetworkForecasts {
     }
 
     /**
+     * The same as a player asks for it. A name no supercomputer goes by is refused rather than sent to another one:
+     * whoever typed it meant that one. A run the network sends by itself goes on, to the first there is.
+     */
+    public static Slurry.Submission runAsked(final ServerLevel level, final NetworkUuid network, final String on,
+                                             final int nodes, @Nullable final UUID owner) {
+        if (!on.isBlank() && Supercomputers.named(level, network, on).isEmpty()) {
+            return Slurry.Submission.refused(Slurry.Refusal.NOTHING_TO_WORK_ON,
+                    SlurryTexts.NO_MACHINE_CALLED.with(on));
+        }
+        return run(level, network, on, nodes, owner);
+    }
+
+    /**
      * The same for a forecast that sees {@code days} ahead, as {@code sbatch} and the Jobs tab ask for one: on as many
      * nodes as that takes, or on {@link #NODES} of them, which see five, when it does not say how far.
      */
     public static Slurry.Submission runFor(final ServerLevel level, final NetworkUuid network, final String on,
                                            final int days, @Nullable final UUID owner) {
-        return run(level, network, on, days <= 0 ? NODES : WeatherReach.nodesForDays(days), owner);
+        return runAsked(level, network, on, days <= 0 ? NODES : WeatherReach.nodesForDays(days), owner);
     }
 
     /** How the network asks for its runs: on which machine, how many nodes, whether by itself and how often. */

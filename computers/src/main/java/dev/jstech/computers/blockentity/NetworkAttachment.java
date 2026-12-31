@@ -190,6 +190,9 @@ final class NetworkAttachment {
             this.machine.registerNode(system, resolved);
             this.registered = resolved;
         }
+        if (!wasAttached && resolved != null) {
+            this.machine.joinedNetwork();
+        }
         if (!wasAttached && resolved != null && point != null) {
             JscEvents.awardOperator(this.machine, JscEvents.ACCESS_POINT_JOINED);
         }

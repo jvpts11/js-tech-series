@@ -6,7 +6,7 @@
       "item": "jsc:clean_room_casing"
     },
     "G": {
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     },
     "H": {
       "item": "jsc:mercury_arc_tube"

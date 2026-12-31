@@ -25,15 +25,15 @@ O HTTPS precisa de um certificado. É com ele que um servidor prova que é mesmo
 
 Você só monta uma vez, na página Certificados da aba Endereçamento do Gerenciador de Rede:
 
-1. Aperte Montar uma autoridade de certificação... e escolha o servidor da rede que vai rodar ela. Ela ganha o nome da rede, como Ores Network Root CA.
+1. Aperte Montar uma autoridade de certificação... e escolha o servidor da rede que vai rodar ela. Ela ganha o nome da rede, como Iron Works Root CA.
 2. Aperte Emitir... para criar um certificado.
-3. Digite para qual nome ele é, o mesmo que as pessoas escrevem no navegador, e um segundo nome, se o site tiver dois.
+3. Digite para qual nome ele é, o mesmo que as pessoas escrevem no navegador, e, se o site tiver outros nomes, coloque todos em Também para, com vírgula entre eles.
 4. Escolha por quanto tempo ele vale: 90 dias, 365 dias ou sem limite. Depois aperte Emitir.
 5. Abra o site com `https://` antes do nome. Deu certo se o navegador mostra o cadeado.
 
 A página lista todos os certificados, com o dia em que cada um foi emitido e o dia em que vence, e diz se ele está válido, expirado ou revogado. Renovar emite de novo o que estiver selecionado, a partir de hoje, e Revogar acaba com ele de vez.
 
-Todo computador da rede já confia na autoridade dela. Os de outra rede só passam a confiar quando têm o certificado raiz. Exportar certificado raiz salva ele no disco do Mainframe (como `/root/ores-network-root-ca.crt`, ou em `C:\` no Frames). Copie para o outro computador, e lá diga que confia nele:
+Todo computador da rede já confia na autoridade dela. Os de outra rede só passam a confiar quando têm o certificado raiz. Exportar certificado raiz salva ele no disco do Mainframe (na sua pasta, como `/home/player/iron-works-root-ca.crt`, ou em `C:\` no Frames). Copie para o outro computador, e lá diga que confia nele:
 
 Table: Como confiar na autoridade de outra rede
 

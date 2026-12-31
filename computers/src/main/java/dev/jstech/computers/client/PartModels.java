@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.registry.OwnHardware;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.KitAnimations;
@@ -27,12 +28,16 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -71,6 +76,9 @@ final class PartModels {
     private static final float UNITS = 16f;
     /** How many numbered names of one kind are kept; one past them is made when it is drawn. */
     private static final int NAMED = 16;
+    /** Where a model that plays no animation has its animations: nowhere. */
+    private static final ResourceLocation NO_ANIMATION =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "animations/none.animation.json");
     /** Each hardware slot's part is drawn by a model of its own, kept by the slot it is in. */
     private static final String[] SLOT_PARTS = DeviceLamps.numbered("slot_", NAMED * 4);
 
@@ -177,6 +185,12 @@ final class PartModels {
         }
         final PartShape shape = SHAPES.of(model.get().data());
         return shape.kind() == null ? null : new Part(model.get(), shape);
+    }
+
+    /** The part whose model is in {@code geo}, painted with {@code texture}, or null for one that does not read. */
+    static @Nullable Part from(final ResourceLocation geo, final ResourceLocation texture) {
+        return KitModels.look(geo, texture, NO_ANIMATION).map(model -> new Part(model, SHAPES.of(model.data())))
+                .orElse(null);
     }
 
     /** The part an item is drawn as in a case of {@code light}: its model for that light when it has one. */
@@ -345,6 +359,8 @@ final class PartModels {
 
         /** A supply drawn with none of its leads: a machine with no cables inside. */
         static final String NO_LEADS = "";
+        /* How far over its slot a card's body reaches at most, in pixels. */
+        private static final double CARD_HEAD = 0.25;
 
         Drawer(final BlockEntity machine, final boolean running, final PoseStack poses,
                final MultiBufferSource buffers, final int light, final int overlay, final float partialTick) {
@@ -363,6 +379,37 @@ final class PartModels {
                                    final String seat) {
             final Part part = part(item);
             return part == null ? null : draw(key(slot), part, on, seat, false, null, null);
+        }
+
+        /**
+         * The cards of {@code board}, {@code count} at most, each by its place among its slots: the hardware slot it is
+         * in, the part there or none, and the seat it goes on. Those too thick for the slots beside theirs are spread
+         * ({@link CardRoom}), reaching no more than {@code over} pixels past the board's foot.
+         */
+        void cards(final KitInstance board, final int count, final IntUnaryOperator slot,
+                   final IntFunction<ResourceLocation> item, final IntFunction<String> seat, final double over) {
+            final int[] in = new int[count];
+            int cards = 0;
+            for (int k = 0; k < count; k++) {
+                final Part card = part(item.apply(k));
+                if (card == null || board.pose().index(seat.apply(k)) < 0) {
+                    continue;
+                }
+                if (card.model().bounds().minY < 0.0) {
+                    in[cards++] = k;
+                } else {
+                    // One made to lie beside its seat, as a workstation's own, has nothing to be spread from.
+                    draw(key(slot.applyAsInt(k)), card, board, seat.apply(k), false, null, null);
+                }
+            }
+            final CardRoom.Place[] places = cards < 2 ? null : spread(board, count, in, cards, item, seat, over);
+            for (int n = 0; n < cards; n++) {
+                final Part card = part(item.apply(in[n]));
+                if (card != null) {
+                    drawAt(key(slot.applyAsInt(in[n])), card, board, seat.apply(in[n]),
+                            places == null ? CardRoom.Place.OWN : places[n]);
+                }
+            }
         }
 
         /**
@@ -425,6 +472,56 @@ final class PartModels {
                 poses.scale(1, -1, 1);
                 poses.translate(0, -PSU_HALF_HEIGHT / UNITS, 0);
             }
+            return here(key, part, lead, way);
+        }
+
+        /** The name a hardware slot's part is kept by. */
+        static String key(final int slot) {
+            return nth(SLOT_PARTS, "slot_", slot);
+        }
+
+        /* A card on {@code seat} of {@code board}, moved from it and as thick as {@code place} says. */
+        private void drawAt(final String key, final Part card, final KitInstance board, final String seat,
+                            final CardRoom.Place place) {
+            poses.pushPose();
+            if (KitRenderer.toBone(board, seat, poses)) {
+                poses.translate(0, place.shift() / UNITS, 0);
+                poses.scale(1, (float) place.keeps(), 1);
+                here(key, card, null, null);
+            } else {
+                poses.popPose();
+            }
+        }
+
+        /* Where the first {@code cards} of {@code in}, places among the board's slots, are drawn. */
+        private static CardRoom.Place[] spread(final KitInstance board, final int count, final int[] in,
+                                               final int cards, final IntFunction<ResourceLocation> item,
+                                               final IntFunction<String> seat, final double over) {
+            final double[] slots = new double[cards];
+            final double[] low = new double[cards];
+            final double[] high = new double[cards];
+            for (int n = 0; n < cards; n++) {
+                slots[n] = heightOf(board, seat.apply(in[n]));
+                final AABB body = Objects.requireNonNull(part(item.apply(in[n]))).model().bounds();
+                low[n] = body.minY * UNITS;
+                // What stands higher over a slot is an aerial past the case's back, beside no other card.
+                high[n] = Math.min(body.maxY * UNITS, CARD_HEAD);
+            }
+            final double[] every = new double[count];
+            for (int k = 0; k < count; k++) {
+                every[k] = board.pose().index(seat.apply(k)) < 0 ? Double.NEGATIVE_INFINITY
+                        : heightOf(board, seat.apply(k));
+            }
+            return CardRoom.places(slots, every, low, high, board.model().bounds().minY * UNITS - over);
+        }
+
+        private static double heightOf(final KitInstance board, final String seat) {
+            return board.model().data().bones().get(board.pose().index(seat)).pivot().y();
+        }
+
+        /* Draws a part where {@code poses} stands, which was pushed for it and is popped after. */
+        private KitInstance here(final String key, final Part part, @Nullable final String lead,
+                                 @Nullable final String way) {
             final KitInstance instance = KitAnimations.part(machine, key, part.model());
             if (placed != null) {
                 // Asked where the parts sit, it notes each and draws none, its pose worked out for the parts on it.
@@ -445,11 +542,6 @@ final class PartModels {
                     machine.getLevel(), true);
             poses.popPose();
             return instance;
-        }
-
-        /** The name a hardware slot's part is kept by. */
-        static String key(final int slot) {
-            return nth(SLOT_PARTS, "slot_", slot);
         }
     }
 }

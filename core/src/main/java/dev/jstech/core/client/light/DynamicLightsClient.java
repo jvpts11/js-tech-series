@@ -112,14 +112,11 @@ public final class DynamicLightsClient {
                 laid.remove();
             }
         }
-        // White light too: stained glass near may tint it.
-        final List<ColouredLights.Source> laidNow = new ArrayList<>();
+        final List<LightSource> laidNow = new ArrayList<>();
         for (final Map.Entry<BlockPos, Lit> entry : wanted.entrySet()) {
-            final BlockPos pos = entry.getKey();
             final Lit lit = entry.getValue();
-            if (lay(level, pos, lit.level())) {
-                laidNow.add(new ColouredLights.Source(pos.getX(), pos.getY(), pos.getZ(), lit.level(), lit.colour(),
-                        false));
+            if (lay(level, entry.getKey(), lit.level())) {
+                laidNow.add(LightSource.bare(entry.getKey(), lit.level(), lit.colour(), LightSource.Kind.MOVING));
             }
         }
         ColouredLights.dynamic(laidNow);

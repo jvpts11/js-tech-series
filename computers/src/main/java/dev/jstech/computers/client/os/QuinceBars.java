@@ -48,6 +48,8 @@ public final class QuinceBars {
     public static final int NO_FAN = -1;
     /** How wide the fruit's menu title is, from the bar's left. */
     private static final int FRUIT_W = 20;
+    /** How far from the bar's right end the search glass takes a press. */
+    static final int GLASS_W = 19;
     private static final int TEXT_Y = 2;
     /* The room around the fan that lights while its menu is down. */
     private static final int FAN_PAD = 4;

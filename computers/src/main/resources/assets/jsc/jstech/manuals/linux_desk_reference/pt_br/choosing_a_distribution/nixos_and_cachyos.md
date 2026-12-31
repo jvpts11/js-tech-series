@@ -2,9 +2,9 @@
 section: choosing_a_distribution
 order: 286
 ---
-# NixOS, CachyOS e Droidix
+# NixOS e CachyOS
 
-O NixOS e o CachyOS abrem uma área de trabalho direto da mídia, então dá para usar o sistema antes de gravar qualquer coisa no disco. Quando decidir ficar com ele, abra o ícone "Instalador", que é o programa Calamares. E o Droidix, o sistema de telefone da Doodle, também roda em computador.
+O NixOS e o CachyOS abrem uma área de trabalho direto da mídia, então dá para usar o sistema antes de gravar qualquer coisa no disco. Quando decidir ficar com ele, abra o ícone "Instalador", que é o programa Calamares.
 
 Os dois podem ocupar o disco inteiro ou ficar ao lado de um sistema que já está nele: na página Partições, escolha "Apagar disco" ou "Instalar ao lado". Nada muda no disco até você apertar Instalar na página Resumo. Quando aparecer "Tudo pronto.", escolha "Reiniciar agora" e tire a mídia.
 
@@ -15,18 +15,16 @@ As mídias deles você consegue como as de qualquer sistema ([](jsc:installing))
 > [!DEFINE] NixOS
 > Uma distribuição da era Transition que constrói a máquina inteira a partir de um arquivo só. Cada mudança vira uma geração, que você pode iniciar de novo no boot.
 
-O NixOS abre no GNOME, e o arquivo que descreve a máquina é o /etc/nixos/configuration.nix.
+O NixOS abre no GNOME. O nome, os programas e os serviços dele você muda num arquivo só, o /etc/nixos/configuration.nix: escreva como a máquina deve ser, digite nixos-rebuild switch, e ela fica assim ([](jsc:nixos_configuration)).
 
-Para instalar um programa, use o nix-env, como em nix-env -iA nixos.vim. Depois, o nixos-rebuild switch guarda a máquina do jeito que ela está, com os programas que tem, como uma geração nova, e responde com o número dela.
+O menu de boot lista as gerações, a mais nova em cima. Se você inicia uma antiga, a máquina volta a ser o que era naquela época. Na prática, uma mudança que deu errado se desfaz reiniciando ([](jsc:nixos_generations)).
 
-O menu de boot lista as gerações, a mais nova em cima. Se você inicia uma antiga, a máquina volta aos programas daquela época, e iniciando a mais nova eles voltam também. Na prática, uma mudança que deu errado se desfaz reiniciando.
+Se quiser um programa só para você, sem escrever no arquivo, use o nix-env, como em nix-env -iA nixos.vim. Refazer a máquina não tira ele.
+
+O NixOS tem um segundo disco, que abre num terminal em vez da área de trabalho, para quem quer dividir o disco e escrever o arquivo por conta própria ([](jsc:nixos_by_hand)).
 
 ```command
 id: jsc:command/linux/nix-env
-```
-
-```command
-id: jsc:command/linux/nixos-rebuild
 ```
 
 ## CachyOS
@@ -45,22 +43,12 @@ O CachyOS Hello tem botões para atualizar o sistema e instalar programas. Se n�
 id: jsc:command/linux/pacman
 ```
 
-## O Droidix num computador
-
-> [!DEFINE] Droidix
-> O sistema de telefone da Doodle, que também roda em computadores da era Exa, com uma barra de apps embaixo e um lançador com todos eles.
-
-> [!DEFINE] O seu telefone
-> O programa que mostra, no computador com Droidix, o telefone Droidix que você carrega: o nome, a bateria e se ele está na rede. O Messenger e a Carteira dele abrem ali mesmo.
-
-O Droidix ocupa 16.384 MB de disco e segura 4.096 MB de memória. Os programas dele são os apps da Droidix Store, os mesmos dos telefones ([](jsc:portable_apps)), então o que é feito para os outros Linux não roda nele. Ele também não tem prompt.
-
 ## Se algo der errado
 
 > [!PROBLEM] A página Área de trabalho do instalador só oferece o que o sistema traz.
-> Nenhum Mirror responde na rede. Mesmo assim o NixOS traz o GNOME, e o CachyOS traz o KDE Plasma.
+> O instalador veio pela rede, de um Mirror que não tem outra. Mesmo assim o NixOS traz o GNOME, e o CachyOS traz o KDE Plasma.
 
 > [!PROBLEM] Um programa sumiu depois que o NixOS reiniciou.
 > Você iniciou uma geração antiga. Reinicie e escolha a mais nova, a primeira do menu de boot.
 
-> [!SEE] jsc:chromo_os, jsc:distributions
+> [!SEE] jsc:nixos_configuration, jsc:chromo_os, jsc:droidix_pc, jsc:distributions

@@ -9,7 +9,7 @@ Esta página ensina a usar os apps de um portátil ([](jsc:portables)), fora o d
 
 ## Messenger
 
-O Messenger pode ser instalado da era Standard em diante. Ele conversa com o Serviço de Mensagens da rede, então algum servidor em um rack precisa estar rodando esse serviço ([](jsc:messenger)). Abra uma sala para ler e escreva no campo embaixo. Se nenhum servidor roda o serviço, o próprio app avisa.
+O Messenger pode ser instalado da era Standard em diante. Ele conversa com o Serviço de Mensagens da rede, então algum servidor em um rack precisa estar rodando esse serviço ([](jsc:messenger)). Entre com a mesma conta que você usa no computador, ou crie uma ali. O portátil continua com a conta até você sair, na página Você. Conversas mostra as suas conversas, Pessoas mostra os amigos e quem pediu para ser um, e Salas mostra as salas em que você está. Abra uma para ler e escreva no campo embaixo. O campo do alto acha uma pessoa ou uma sala pelo nome. Se nenhum servidor roda o serviço, o próprio app avisa.
 
 ## Mapas
 
@@ -61,7 +61,7 @@ A Prospecção abre uma bússola, com o norte para cima e uma agulha para cada v
 
 ## O navegador
 
-Todo portátil vem com o navegador da família dele: Safaro no qOS, Chromo no Droidix e Expedition no Frames Pocket. Digite um endereço na barra e aperte [[Enter]], como no navegador de um computador ([](jsc:browsers)). Quem leva o portátil à web é o access point em que ele está, então ele abre os sites da rede dele e das redes federadas com ela. Quando uma página não abre, ele diz o motivo: nenhum computador responde por aquele nome, o servidor recusou, a resposta demorou demais ou um firewall bloqueou o caminho. Se o certificado do site não for confiável, aparece um aviso antes, com Visitar mesmo assim embaixo.
+Todo portátil vem com o navegador da família dele: Safaro no qOS, Chromo no Droidix e Expedition no Frames Pocket. Digite um endereço na barra e aperte [[Enter]], como no navegador de um computador ([](jsc:browsers)). Quem leva o portátil à web é o access point em que ele está, então ele abre os sites da rede dele e das redes federadas com ela. O KnotHub e o OpenSouk têm uma página para tela pequena, em que você navega, procura e lê; comprar e mexer nas coisas fica para o computador. Quando uma página não abre, ele diz o motivo: nenhum computador responde por aquele nome, o servidor recusou, a resposta demorou demais ou um firewall bloqueou o caminho. Se o certificado do site não for confiável, aparece um aviso antes, com Visitar mesmo assim embaixo.
 
 ## Relógio, Calculadora e Clima
 

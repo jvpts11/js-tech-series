@@ -62,7 +62,7 @@ final class WifiQuinceArt {
                 field.y() + 3, c.ink());
         g.fill(field.x(), field.y(), field.right(), field.bottom(), c.menu());
         Draw.outline(g, field.x(), field.y(), field.w(), field.h(), classic ? c.frame() : c.select());
-        WifiArt.fieldText(g, f, field, WifiArt.shown(v.password(), v.visible()), c.ink(), true);
+        WifiArt.fieldText(g, f, field, v.password(), v.visible(), c.ink(), true);
         checkbox(g, f, c, d.show(), v.visible(), WifiTexts.SHOW_PASSWORD);
         checkbox(g, f, c, d.remember(), v.remember(), WifiTexts.REMEMBER);
         if (v.wrong()) {

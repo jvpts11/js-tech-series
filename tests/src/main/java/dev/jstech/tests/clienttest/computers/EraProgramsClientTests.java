@@ -14,15 +14,20 @@ import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraKit;
 import java.util.ArrayList;
 import java.util.List;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Each era's programs in a player's hands: at the era's Personal Computer, on its own network, every program its
- * desktop's Start menu lists opens in a window from there, and the window's close box closes it again.
+ * desktop's Start menu lists opens in a window from there, takes the keys that walk a window, and the window's close
+ * box closes it again.
  */
 public final class EraProgramsClientTests {
 
     /** How long a program may take to put its window up. */
     private static final int WINDOW_WAIT = 80;
+    /* From one thing of a window to the next, down what has the keys, and to its end and back: nothing is typed. */
+    private static final int[] WALK_KEYS = {GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_DOWN,
+            GLFW.GLFW_KEY_PAGE_DOWN, GLFW.GLFW_KEY_END, GLFW.GLFW_KEY_HOME, GLFW.GLFW_KEY_TAB, GLFW.GLFW_KEY_UP};
 
     private EraProgramsClientTests() {
     }
@@ -77,6 +82,14 @@ public final class EraProgramsClientTests {
                         "the " + label + " window to open from Start")
                 .thenScreenshot(EraJourney.SETTLE, kit.name().toLowerCase() + "-" + label.toLowerCase()
                         .replaceAll("[^a-z0-9]+", "-"))
+                .then(0, () -> {
+                    for (final int key : WALK_KEYS) {
+                        ctx.key(key);
+                    }
+                })
+                .thenAssert(2, () -> ctx.openScreen(DesktopScreen.class) != null
+                                && ctx.screen(DesktopScreen.class).windowFor(label) != null,
+                        label + " takes the keys that walk it and stays")
                 .then(0, () -> close(ctx, label))
                 .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).windowFor(label) == null, WINDOW_WAIT,
                         "the " + label + " window to close from its close box");

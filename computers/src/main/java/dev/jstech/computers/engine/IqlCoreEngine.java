@@ -8,8 +8,11 @@
 package dev.jstech.computers.engine;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.iql.IIqlView;
+import dev.jstech.core.text.Text;
 
 /**
  * An engine that speaks the network's language as it is written, plans crafts the way the Operations core does,
@@ -35,7 +38,11 @@ final class IqlCoreEngine implements INetworkEngine {
     @Override
     public IqlEngine.Outcome query(final MainframeBlockEntity core, final IIqlView caller, final String statement,
                                    final int rowLimit) {
-        return new IqlEngine(core, caller, rowLimit, def.offers(EngineCapability.PROCEDURES_AND_VIEWS))
-                .run(statement);
+        // Its setup may have left views and procedures out, which is another reason to refuse them.
+        final String program = def.program().toString();
+        final boolean offers = def.offers(EngineCapability.PROCEDURES_AND_VIEWS);
+        final boolean there = PartSetup.has(core, program, ProgramParts.VIEWS);
+        return new IqlEngine(core, caller, rowLimit, offers && there).withoutObjects(offers && !there
+                ? PartSetup.leftOut(program, ProgramParts.VIEWS) : Text.EMPTY).run(statement);
     }
 }

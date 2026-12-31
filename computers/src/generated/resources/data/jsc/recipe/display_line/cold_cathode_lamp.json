@@ -16,7 +16,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "minecraft:glass"
+      "tag": "c:glass_blocks/colorless"
     }
   ],
   "outputs": [

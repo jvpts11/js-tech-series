@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.HostMemory;
+import dev.jstech.computers.client.os.web.SoukLook;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.souk.SoukPayload;
 import dev.jstech.computers.operation.payload.teracoin.WalletPayloads;
@@ -48,6 +49,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -81,6 +83,8 @@ public final class CryptoWalletApp implements IDesktopApp {
     @Nullable
     private WalletStatePayload state;
     private String wallet = "";
+    /* The wallet's file the desktop opened this window with, until the computer's wallets have been told. */
+    private String fileAsked = "";
     /* The coin shown, the id of its Coin: 0 Teracoin, 1 Ethera. */
     private int coin;
     private int tab;
@@ -167,8 +171,14 @@ public final class CryptoWalletApp implements IDesktopApp {
     private static final int BAND_TEXT_X = 47;
     /* Where the Send tab's fields start, after their labels. */
     private static final int SEND_LABEL_W = 65;
+    /* Why a send does not go: what is wrong with the form, or with what the wallet holds. */
+    private static final Set<Integer> SEND_REFUSALS = Set.of(WalletStatePayload.NOTE_BAD_ADDRESS,
+            WalletStatePayload.NOTE_MISTYPED, WalletStatePayload.NOTE_NOTHING, WalletStatePayload.NOTE_TOO_MUCH,
+            WalletStatePayload.NOTE_NOT_YOURS);
     private static final int BUTTON_W = 64;
     private static final int LATEST = 5;
+    /* What the path of a file on a medium begins with, before the medium's key. */
+    private static final String MEDIUM = "media:";
     private static final int MODULE = 5;
     private static final int QUIET = 4;
     private static final int SQUARE = BlockSquare.SIDE * MODULE + 2 * QUIET;
@@ -339,13 +349,25 @@ public final class CryptoWalletApp implements IDesktopApp {
         return state == null;
     }
 
+    /** The wallet open and its page, and what is filled in; a wallet's keys are never in the window. */
     @Override
-    public String saveState() {
-        return coin == ETA ? wallet + "\n" + ETA : wallet;
+    public void shares(final SharedFields fields) {
+        fields.text("wallet", () -> wallet, told -> {
+            wallet = told;
+            request();
+        })
+                .number("coin", () -> coin, this::showCoin)
+                .number("tab", () -> tab, this::showTab)
+                .number("filter", () -> filter, told -> filter = told)
+                .on("copy", () -> copyChosen, told -> copyChosen = told)
+                .on("safe", () -> safeChosen, told -> safeChosen = told)
+                .dialog("new", newPopup)
+                .panel("page", root);
     }
 
+    /** The wallet and its coin were kept in words of their own before the machine kept the page with them. */
     @Override
-    public void restoreState(final String saved) {
+    public void restoreWords(final String saved) {
         final int newline = saved.indexOf('\n');
         wallet = newline < 0 ? saved : saved.substring(0, newline);
         coin = newline >= 0 && saved.substring(newline + 1).equals(String.valueOf(ETA)) ? ETA : 0;
@@ -382,7 +404,8 @@ public final class CryptoWalletApp implements IDesktopApp {
         } else if (coin == ETA) {
             etheraStatusBar(g, font, x, y + height - STATUS_H, width);
         } else {
-            TeracoinLook.statusBar(g, font, skin, x, y + height - STATUS_H, width, state.chain(), freshNote());
+            TeracoinLook.statusBar(g, font, skin, x, y + height - STATUS_H, width, state.chain(),
+                    sendRefused() ? "" : freshNote());
         }
     }
 
@@ -541,6 +564,25 @@ public final class CryptoWalletApp implements IDesktopApp {
         coldkey.pressRight();
     }
 
+    /** Shows the wallet kept in the file at {@code path}, once the computer has said which ones it has. */
+    @Override
+    public void openFile(final String path) {
+        // A path on a medium begins with the medium's key; what follows it is where the file is on that drive.
+        final boolean onDrive = path.startsWith(MEDIUM) && path.indexOf('/') > 0;
+        this.fileAsked = (onDrive ? path.substring(path.indexOf('/') + 1) : path).replace('\\', '/');
+        this.openAsked();
+    }
+
+    private void openAsked() {
+        for (final WalletStatePayload.Wallet each : wallets()) {
+            if (!this.fileAsked.isEmpty() && ("/" + each.path().replace('\\', '/')).endsWith("/" + this.fileAsked)) {
+                this.fileAsked = "";
+                openWallet(each.path());
+                return;
+            }
+        }
+    }
+
     /** Opens the wallet at {@code path}, a file's or a Coldkey's. */
     public void openWallet(final String path) {
         wallet = path;
@@ -625,6 +667,11 @@ public final class CryptoWalletApp implements IDesktopApp {
         return printTab.autoPopup().isOpen() ? printTab.autoPopup() : null;
     }
 
+    /* Whether the last send was refused a moment ago, which the Send tab says beside its button. */
+    private boolean sendRefused() {
+        return tab == SEND && Util.getMillis() < noteUntil && SEND_REFUSALS.contains(note);
+    }
+
     /* The note of the last request while it is fresh, or empty. */
     private String freshNote() {
         return Util.getMillis() < noteUntil && note != WalletStatePayload.NOTE_NONE ? GameText.resolve(noteText(note))
@@ -638,12 +685,13 @@ public final class CryptoWalletApp implements IDesktopApp {
         }
         state = payload;
         wallet = payload.current().path();
+        openAsked();
         printTab.take(payload);
         if (payload.current().note() != WalletStatePayload.NOTE_NONE) {
             note = payload.current().note();
             noteUntil = Util.getMillis() + NOTE_MILLIS;
             answerDueBy = 0L;
-            payWindow.answered(note);
+            payWindow.answered(note, GameText.resolve(noteText(note)));
             if (note == WalletStatePayload.NOTE_SENT) {
                 clearSend();
             }
@@ -658,6 +706,13 @@ public final class CryptoWalletApp implements IDesktopApp {
     }
 
     private void request() {
+        /*
+         * A wallet is its player's own, and its machine answers nobody but the player at its screen: the window made
+         * for a monitor's face in the world asks nothing, where it asked as it was made and was refused each time.
+         */
+        if (OffscreenDesktop.drawingFace()) {
+            return;
+        }
         ASKING.put(host, this);
         lastRequestMillis = Util.getMillis();
         PacketDistributor.sendToServer(WalletRequestPayload.look(host, wallet, coin));
@@ -1017,6 +1072,11 @@ public final class CryptoWalletApp implements IDesktopApp {
                         fieldX, top + 79, skin.dim());
                 TabbedWindowLook.paragraph(g, font, GameText.resolve(CryptoWalletTexts.NO_FEE), px + 1, top + 97, pw,
                         LINE_H, skin.dim());
+                if (sendRefused()) {
+                    // Whole and beside the button that was pressed, where the status bar would cut it short.
+                    TabbedWindowLook.paragraph(g, font, GameText.resolve(noteText(note)), px + 1, send.y() - 1,
+                            send.x() - px - 9, LINE_H, SoukLook.red());
+                }
                 TabbedWindowLook.heading(g, font, GameText.resolve(CryptoWalletTexts.WAITING_HEADING), px + 1,
                         waitingColumns.y() - 14, skin.text());
             }
@@ -1245,6 +1305,7 @@ public final class CryptoWalletApp implements IDesktopApp {
             case WalletStatePayload.NOTE_SENT -> CryptoWalletTexts.NOTE_SENT;
             case WalletStatePayload.NOTE_NOT_YOURS -> CryptoWalletTexts.NOTE_NOT_YOURS;
             case WalletStatePayload.NOTE_BAD_ADDRESS -> CryptoWalletTexts.NOTE_BAD_ADDRESS;
+            case WalletStatePayload.NOTE_MISTYPED -> CryptoWalletTexts.NOTE_MISTYPED;
             case WalletStatePayload.NOTE_NOTHING -> CryptoWalletTexts.NOTE_NOTHING;
             case WalletStatePayload.NOTE_TOO_MUCH -> CryptoWalletTexts.NOTE_TOO_MUCH;
             case WalletStatePayload.NOTE_CREATED -> CryptoWalletTexts.NOTE_CREATED;

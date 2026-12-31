@@ -12,13 +12,13 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.machine.ChainFaces;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
-import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.core.client.machine.MachineScreen;
 import dev.jstech.core.machine.FacePicture;
 import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.ChainMachineSite;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,8 +30,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -191,20 +189,7 @@ public final class ChainFaceClientTests {
 
     /* Lays {@code machine}'s blocks from {@link #CORNER} facing north, its own terminal at its place. */
     private static void lay(final TestWorldBuilder world, final ChainMachine machine) {
-        final List<List<String>> layers = machine.layers();
-        for (int y = 0; y < layers.size(); y++) {
-            for (int z = 0; z < layers.get(y).size(); z++) {
-                final String row = layers.get(y).get(z);
-                for (int x = 0; x < row.length(); x++) {
-                    final char letter = row.charAt(x);
-                    final Block block = letter == '#' ? ChainMachines.terminalOf(machine).get()
-                            : ChainMachineBlocks.byId(machine.legend().get(letter)).get();
-                    final BlockState state = block.defaultBlockState();
-                    world.setBlock(CORNER.offset(x, y, z), state.hasProperty(HorizontalDirectionalBlock.FACING)
-                            ? state.setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH) : state);
-                }
-            }
-        }
+        ChainMachineSite.lay(machine, CORNER, world::setBlock);
     }
 
     /* Where {@link #lay} sets the first block of the letter {@code letter} of {@code machine}'s shape. */

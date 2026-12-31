@@ -97,8 +97,9 @@ public final class RackApiGameTests {
                     final List<String> commands = prompt.commands();
                     helper.assertTrue(commands.contains("hostname") && prompt.knows("hostname")
                             && prompt.knows("HOSTNAME"), "it knows its own commands: " + commands);
-                    helper.assertFalse(prompt.knows("mine") || commands.contains("iql"),
-                            "not a script's name, nor the network's command on a computer that is on none");
+                    helper.assertFalse(prompt.knows("mine"), "not a script's name");
+                    helper.assertFalse(commands.contains("iql"),
+                            "nor the network's command on a computer that is on none");
                 })
                 .thenSucceed();
     }

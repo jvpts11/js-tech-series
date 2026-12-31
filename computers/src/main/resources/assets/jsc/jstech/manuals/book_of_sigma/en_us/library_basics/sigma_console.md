@@ -63,6 +63,73 @@ ReadBool takes true, yes, y, on or 1 for true, and false, no, n, off or 0 for fa
 
 The terminal keeps at most 16 typed lines waiting. Output is kept too: the last 200 lines, 4,096 characters at most for each line, and 64,000 characters in all. Older lines go first, and a line that is cut ends with three dots.
 
+## Keys, colours and the whole screen
+
+A program can also read one key at a time, and write on the terminal wherever it likes, in the colours it likes. A game at the prompt is made that way, and so is a menu. All of this needs version 3 of either language.
+
+```sgs Walk.sgs
+using System.IO.*;
+using System.OS.*;
+
+namespace Garage;
+
+class Walk
+{
+    static void Main()
+    {
+        int x = 40;
+        Console.CursorVisible = false;
+        Console.ForegroundColor = ConsoleColor.Yellow;
+        while (true)
+        {
+            Console.SetCursorPosition(x, 12);
+            Console.Print("@");
+            int key = Console.ReadKey();
+            if (key == Keys.Escape) { return; }
+            Console.SetCursorPosition(x, 12);
+            Console.Print(" ");
+            if (key == Keys.Left && x > 0) { x = x - 1; }
+            if (key == Keys.Right && x < Console.WindowWidth - 1) { x = x + 1; }
+        }
+    }
+}
+```
+
+This program walks an @ across the terminal with the arrows, until you press [[Esc]].
+
+Table: Keys, the cursor and colours
+
+| Member | What it does | Language |
+| --- | --- | --- |
+| `Console.ReadKey()` | Waits for a key and gives its number: a letter's own code, or one of Keys. In Sigma, getch. | Sigma and Sigma# |
+| `Console.HasKey()` | Yes or no: is a key waiting? It never waits. In Sigma, kbhit. | Sigma and Sigma# |
+| `Console.KeyAvailable` | The same as HasKey, without the brackets. | Sigma# only |
+| `Console.SetCursorPosition(column, row)` | Puts the cursor there, counted from 0 at the top left. | Sigma# only |
+| `Console.CursorLeft, Console.CursorTop` | The column and the row the cursor is at. | Sigma# only |
+| `Console.WindowWidth, Console.WindowHeight` | How many columns and rows there are: 80 and 25. | Sigma# only |
+| `Console.CursorVisible` | Whether the cursor shows. | Sigma# only |
+| `Console.ForegroundColor, Console.BackgroundColor` | The colour of what is written next, and the colour behind it: one of ConsoleColor, or any colour as "#12AB34". | Sigma# only |
+| `Console.ResetColor()` | Goes back to the colours the program began with. | Sigma and Sigma# |
+| `Console.GotoXY(column, row)` | Puts the cursor there, counted from 1. In Sigma, gotoxy. | Sigma and Sigma# |
+| `Console.TextColor(number), Console.TextBackground(number)` | The same two colours by their old numbers, 0 to 15. In Sigma, textcolor and textbackground. | Sigma and Sigma# |
+
+The names of the other keys are in [](jsc:system_screen_library). {{table}} shows the names of the colours, each dark one beside its bright one.
+
+Table: The sixteen colours of a terminal
+
+| Dark | Bright |
+| --- | --- |
+| `ConsoleColor.Black` | `ConsoleColor.DarkGray` |
+| `ConsoleColor.DarkBlue` | `ConsoleColor.Blue` |
+| `ConsoleColor.DarkGreen` | `ConsoleColor.Green` |
+| `ConsoleColor.DarkCyan` | `ConsoleColor.Cyan` |
+| `ConsoleColor.DarkRed` | `ConsoleColor.Red` |
+| `ConsoleColor.DarkMagenta` | `ConsoleColor.Magenta` |
+| `ConsoleColor.DarkYellow` | `ConsoleColor.Yellow` |
+| `ConsoleColor.Gray` | `ConsoleColor.White` |
+
+The first time a program moves the cursor, chooses a colour or hides the cursor, the whole terminal becomes its own until it ends. It begins with the last lines the program printed, and what is on it at the end stays among the terminal's lines. ReadLine works there as well. At most 32 keys wait for the program, and [[Ctrl+C]] always stops it.
+
 ## Which program hears you
 
 Only the program in front of the terminal gets what is typed: the console program you started there. A resident program runs in the background, so it prints at the terminal but hears nothing, and a read in it waits for ever ([](jsc:sigma_entry_points)). A program that another program started has no terminal at all: if it asks for a line, the computer stops it, since nothing could ever answer.

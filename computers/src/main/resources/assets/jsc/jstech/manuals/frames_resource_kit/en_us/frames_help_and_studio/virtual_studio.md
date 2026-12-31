@@ -8,6 +8,8 @@ Virtual Studio is the workshop for Sigma# programs, in one window. You open a so
 
 It is an installable program, by Midsoft, for Frames XP or newer. It comes on a DVD: you find the disc in the abandoned buildings of the Standard era ([](jsc:abandoned_buildings)), or buy it from an Expert Programmer ([](jsc:computer_villagers)). With a Mirror that holds it, pckmgr install virtualstudio does as well ([](jsc:programs)). It needs 512 MB of free disk space, and on a Legacy computer it holds 256 MB of memory while it is open, and more on each newer era.
 
+Either way its installer asks which kinds of work you want: programs in Sigma#, network jobs, Blazar sites, HTTP services, phone apps, games. Tick the ones you will use. The New Project window offers only what you ticked, and running the installer again adds the rest ([](jsc:programs)).
+
 It needs nothing else: it builds by itself, with no compiler installed, and a program it built runs by its name.
 
 ## Opening your work
@@ -66,9 +68,13 @@ Table: The pages of Properties
 2. Read the result: it says Build succeeded, or Build failed with the number of errors.
 3. Press Start to run the startup project with the memory it asks for. [[Ctrl]]+[[F5]] starts it without the debugger. [[F5]] starts it under the debugger ([](jsc:sigma_debugging)).
 
-Build writes each program into the folder `bin\Debug` or `bin\Release` of its project, by the box beside Start. Clean Solution deletes what every project built, in both folders. Rebuild Solution cleans, then builds. When a Package project builds, it packs each project it references. If it references none, Virtual Studio says that it wraps no project and asks you to add a reference.
+Build writes each program into the folder `bin\Debug` or `bin\Release` of its project, by the box beside Start. A build takes the time the computer's processors need ([](jsc:sigma_compile)). Meanwhile the bar at the foot turns violet and fills, the Solution Explorer ticks each source the compiler is through with and marks the one it is on, and Cancel build stands where Start was.
+
+A project with nothing changed since its last build is kept as it is, and so is a library that others use, which makes the next build shorter. Clean Solution deletes what every project built, in both folders, and Rebuild Solution builds every one again, changed or not. When a Package project builds, it packs each project it references. If it references none, Virtual Studio says that it wraps no project and asks you to add a reference.
 
 An Empty Project builds only a library of its sources, so Start has nothing to run. When the project has a Main, a bar over the editor says so and offers Make it a Console App. Press it, and the project becomes a program Start can run.
+
+In a Blazar project, opening a style sheet such as Site.css shows a preview beside the code: one of the site's pages, as a browser would draw it with the sheet as you write it. Words of its own stand where the site would put your data. The preview takes the page you looked at last, and the wheel scrolls it ([](jsc:styling_a_site)).
 
 ```table
 {"caption": "Keys in Virtual Studio", "heads": ["Key", "What it does"], "rows": [[{"literal": "Ctrl+Shift+N"}, {"words": "Opens the New Project wizard."}], [{"literal": "Ctrl+Shift+B"}, {"words": "Builds the solution."}], [{"literal": "Ctrl+S"}, {"words": "Saves the file."}], [{"literal": "Ctrl+F"}, {"words": "Finds text."}], [{"literal": "Ctrl+G"}, {"words": "Goes to a line."}], [{"literal": "F5"}, {"words": "Builds the startup project and starts it under the debugger, or goes on from a breakpoint."}], [{"literal": "Ctrl+F5"}, {"words": "Builds the startup project and runs it without the debugger."}], [{"literal": "Ctrl+W"}, {"words": "Closes the current tab."}], [{"literal": "Ctrl+."}, {"words": "Implements an interface."}], [{"literal": "Ctrl+`"}, {"words": "Opens the terminal, ready for typing."}], [{"literal": "Ctrl+Space"}, {"words": "Shows the completions, if they are turned on."}]]}

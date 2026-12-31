@@ -355,6 +355,7 @@ waiting one climbs in priority, how long a saved one nobody resumed is kept. J's
 | `balance.crafting_work_scale` | 1.0 | How much work the parts of each era are to the Crafting Computers that make them; 0 for none. |
 | `balance.program_machine_micros` | 1000 | Real time, in microseconds, one machine may spend running its programs in a tick. |
 | `balance.program_server_micros` | 8000 | The same for every machine of the server together. |
+| `programs.player_system_memory_mb` | 64 | The most memory an operating system a player wrote may hold; it is saved with the world. |
 | `boot.show_boot_menu` | on | Stop at the boot manager when a computer starts. |
 | `hardware.psu_failures` | on | Power supplies wear out and fail ([Hardware](HARDWARE.md#power-supplies-psu)). |
 | `hardware.psu_life_multiplier` | 1.0 | How much longer every power supply lasts, from 0.1 to 10. |

@@ -3,10 +3,10 @@
   "category": "redstone",
   "key": {
     "B": {
-      "item": "minecraft:redstone_block"
+      "tag": "c:storage_blocks/redstone"
     },
     "D": {
-      "item": "minecraft:diamond"
+      "tag": "c:gems/diamond"
     },
     "X": {
       "item": "jscore:fe_converter_mv"

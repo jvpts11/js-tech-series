@@ -74,6 +74,24 @@ public final class NftRules {
         if (verb.equals("flush") && args.size() > 1 && args.get(1).equals("ruleset")) {
             return Applied.done(Firewall.OPEN.turned(firewall.on()));
         }
+        /*
+         * add table inet filter is the first line of every guide to nftables. The machine keeps the one table, which
+         * is there already, so adding it changes nothing and says nothing, as adding a table that exists does; a
+         * table of another name or family is one it cannot keep, and is refused in nft's words for that.
+         */
+        if ((verb.equals("add") || verb.equals("create")) && args.size() > 1 && args.get(1).equals("table")) {
+            final boolean own = args.size() == 4 && args.get(2).equals(TABLE) && args.get(3).equals(FILTER);
+            return own ? Applied.done(firewall) : Applied.refused(firewall,
+                    "Error: Could not process rule: Operation not supported (the one table is " + TABLE + " "
+                            + FILTER + ")");
+        }
+        if (verb.equals("list") && args.size() > 1 && args.get(1).equals("tables")) {
+            return new Applied(firewall, "", List.of("table " + TABLE + " " + FILTER));
+        }
+        if (verb.equals("list") && args.size() == 4 && args.get(1).equals("table") && args.get(2).equals(TABLE)
+                && args.get(3).equals(FILTER)) {
+            return new Applied(firewall, "", list(firewall, ownRange, handles));
+        }
         // flush chain inet filter input, the chain named after the table and its family.
         if (verb.equals("flush") && args.size() > 4 && args.get(1).equals("chain")) {
             final Firewall.Direction way = chain(args, 2);

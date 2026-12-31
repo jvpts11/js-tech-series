@@ -46,6 +46,9 @@ public interface IMainframeModule {
     @Nullable
     MainframeSide row();
 
+    /** The covers over the module ports of its two sides. */
+    SideCovers sideCovers();
+
     /** What the port at {@code part}, one of its own blocks, is to a player who looks at it; none for no port. */
     @Nullable
     default TextKey portName(final BlockPos part) {

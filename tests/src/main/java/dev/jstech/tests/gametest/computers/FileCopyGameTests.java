@@ -19,7 +19,6 @@ import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.CopyTiming;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
-import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -49,8 +48,8 @@ public final class FileCopyGameTests {
     private static final String ARENA = "empty";
     private static final BlockPos PC = new BlockPos(2, 2, 2);
     private static final BlockPos DRIVE = new BlockPos(3, 2, 2);
-    /** The longest file there is, so its copy onto a floppy takes long enough to be seen under way. */
-    private static final int BIG_FILE_CHARS = StoredFile.MOST_CHARS;
+    /** Long enough for its copy onto a floppy to be seen under way, and short enough for two to fit on one. */
+    private static final int BIG_FILE_CHARS = 32_767;
     private static final String SOURCE = "big.txt";
     private static final String COPIED = "big - Copy.txt";
     /* A tick or two for the copy's end to be handled after its time. */

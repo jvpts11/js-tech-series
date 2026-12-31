@@ -5,15 +5,15 @@ icon: jsc:monitor
 ---
 # Instalando uma área de trabalho
 
-Um sistema que abre no prompt passa a ter janelas quando você coloca uma área de trabalho nele. No Linux e nos BSDs tem dois jeitos de fazer isso: escolher uma durante a instalação do sistema, ou acrescentar depois, pelo terminal. Nos dois casos ela vem do Mirror, o servidor de pacotes da rede ([](jsc:mirror)).
+Um sistema que abre no prompt passa a ter janelas quando você coloca uma área de trabalho nele. No Linux e nos BSDs tem dois jeitos de fazer isso: escolher uma durante a instalação do sistema, ou acrescentar depois, pelo terminal. Um Linux já traz as dele no próprio disco, então o primeiro jeito não precisa de rede. Nos outros casos ela vem do Mirror, o servidor de pacotes da rede ([](jsc:mirror)).
 
 O Mirror responde quando o computador está numa rede que tem um, seja por cabo de dados ou por wi-fi. Ele só oferece as áreas de trabalho que tem guardadas, e o disco de um sistema leva todas as daquele sistema para lá ([](jsc:mirror_servers)). Qual escolher, e o que cada uma pede, está na página delas ([](jsc:desktops)).
 
 ## Durante a instalação do sistema
 
-Os instaladores do Ubuntu, do Debian, do Fedora, do FreeBSD, do NixOS e do CachyOS têm uma página para isso. Sem Mirror, o do FreeBSD pula ela, e os outros só oferecem o que o sistema já traz. Gentoo, Arch Linux e UNIX System V não têm essa página.
+Os instaladores do Ubuntu, do Debian, do Fedora, do FreeBSD, do NixOS e do CachyOS têm uma página para isso. Os Linux oferecem as que vêm no disco deles; o FreeBSD oferece as do Mirror, e pula a página quando nenhum responde. Gentoo, Arch Linux e UNIX System V não têm essa página.
 
-1. Ligue o computador a uma rede com um Mirror.
+1. Se for o FreeBSD, ligue o computador a uma rede com um Mirror.
 2. Abra o instalador do sistema.
 3. Na página da área de trabalho, escolha uma, ou só o terminal.
 4. Deixe o instalador terminar. A área de trabalho entra como uma etapa separada.
@@ -52,7 +52,7 @@ Deu certo quando o computador abre com janelas e um painel, em vez do prompt. El
 ## Se algo der errado
 
 > [!PROBLEM] O instalador não oferece nenhuma área de trabalho.
-> Nenhum Mirror responde, ou ele não tem nenhuma para este sistema. Ligue o computador a uma rede com um Mirror, envie o disco do sistema para ele, ou coloque uma depois da instalação.
+> O instalador veio pela rede, de um Mirror que não tem nenhuma para este sistema, ou este é um FreeBSD e nenhum Mirror responde. Instale o Linux pelo disco, envie o disco do sistema para o Mirror, ou coloque uma depois da instalação.
 
 > [!PROBLEM] não foi possível resolver mirror:// - conecte este computador a uma rede com um Mirror
 > Ligue o computador a uma rede com um Mirror e tente de novo.

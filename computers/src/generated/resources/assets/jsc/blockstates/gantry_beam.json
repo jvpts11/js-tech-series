@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "jsc:block/gantry_beam",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "jsc:block/gantry_beam"
+    },
+    "facing=south": {
+      "model": "jsc:block/gantry_beam",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/gantry_beam",
+      "y": 270
+    }
+  }
+}

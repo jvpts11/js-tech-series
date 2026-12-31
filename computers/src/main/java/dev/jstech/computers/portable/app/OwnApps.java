@@ -36,6 +36,11 @@ public final class OwnApps {
         return new ArrayList<>(apps.values());
     }
 
+    /** What every app on the device goes by, in the order they came. */
+    public List<String> ids() {
+        return List.copyOf(apps.keySet());
+    }
+
     /** The app that goes by {@code id}, or null when none does. */
     @Nullable
     public OwnApp find(final String id) {
@@ -60,7 +65,7 @@ public final class OwnApps {
     }
 
     /** What {@code chars} characters of apps weigh in the room of a device of {@code model}. */
-    static long weightOf(final PortableModel model, final long chars) {
+    public static long weightOf(final PortableModel model, final long chars) {
         return chars <= 0L ? 0L : PortableStorage.pictureWeight(model, chars);
     }
 

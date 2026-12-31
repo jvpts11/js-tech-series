@@ -72,7 +72,7 @@ public final class DialUpClientTests {
                         "both computers to run on networks of their own", level -> "")
                 .thenServer(0, level -> {
                     NetworkNames.name(level.getServer(), pc(ctx, level, NEAR).networkUuid(), "Lighthouse Base");
-                    NetworkNames.name(level.getServer(), pc(ctx, level, FAR).networkUuid(), "Ores Network");
+                    NetworkNames.name(level.getServer(), pc(ctx, level, FAR).networkUuid(), "Iron Network");
                     pc(ctx, level, FAR).console().dialUp().setServer(DialUpServer.OFF.allowing(true));
                 })
                 .thenRightClick(SETTLE, MONITOR)
@@ -91,7 +91,7 @@ public final class DialUpClientTests {
                 .then(SETTLE, () -> ctx.clickDesktop(app().partCenter("connect")))
                 .thenWaitUntil(() -> app().stage() == DialUpPayload.UP, CALL_WAIT, "the call to come up",
                         () -> "stage " + app().stage() + ", notice '" + app().notice() + "'")
-                .thenWaitUntil(() -> app().connectionNames().contains("Ores Network"), SCREEN_WAIT,
+                .thenWaitUntil(() -> app().connectionNames().contains("Iron Network"), SCREEN_WAIT,
                         "the new connection to take the far network's name", () -> "" + app().connectionNames())
                 .thenScreenshot(PAGE_WAIT * 4, "dial-up-connected")
                 // Frames 95's tray lights the modem's two lamps in the network's place while the call is up.
@@ -106,7 +106,7 @@ public final class DialUpClientTests {
                 .thenWaitUntil(() -> app().answering(), SCREEN_WAIT, "the modem to answer")
                 .thenServer(0, level -> {
                     // Names are unique on the server: this network lets the name go before the caller takes it.
-                    NetworkNames.name(level.getServer(), pc(ctx, level, NEAR).networkUuid(), "Ores Works");
+                    NetworkNames.name(level.getServer(), pc(ctx, level, NEAR).networkUuid(), "Copper Works");
                     NetworkNames.name(level.getServer(), pc(ctx, level, FAR).networkUuid(), "Lighthouse Base");
                     DialUpCalls.of(level).dial(level, pc(ctx, level, FAR), pc(ctx, level, NEAR).modem().number(),
                             "");

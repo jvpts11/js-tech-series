@@ -128,6 +128,9 @@ final class MainframeScheduler {
     /** The Operations the last tick granted a queue slot to; the views report the rest as PENDING. */
     private Set<INetworkOperation> lastGranted = Set.of();
 
+    /** The same by their ids, the one on the fastest queue first. */
+    private List<UUID> lastInOrder = List.of();
+
     /** How many have finished here since the world was made, which the save carries. */
     private long completedTotal;
 
@@ -143,11 +146,30 @@ final class MainframeScheduler {
      */
     void track(final INetworkOperation operation) {
         inFlight.add(operation);
-        byId.put(operation.operationId(), operation);
+        final INetworkOperation before = byId.put(operation.operationId(), operation);
         Acting.current().ifPresent(player -> askedBy.put(operation, player));
         final String statement = OperationStatements.current();
         if (statement != null) {
             statementOf.put(operation, statement);
+        }
+        if (before != null && before != operation) {
+            /*
+             * It goes on under the id of one already here, as a craft does once its plan is made: the same Operation
+             * to whoever asked, so it keeps who asked, the statement and the time counted, and is announced once.
+             */
+            final UUID asker = askedBy.get(before);
+            if (asker != null) {
+                askedBy.putIfAbsent(operation, asker);
+            }
+            final String asked = statementOf.get(before);
+            if (asked != null) {
+                statementOf.putIfAbsent(operation, asked);
+            }
+            final int[] counted = timing.get(before);
+            if (counted != null) {
+                timing.put(operation, counted.clone());
+            }
+            return;
         }
         post(net -> new IOperationLifecycleEvent.Created(
                 net, operation.operationId(), operation.typeId()));
@@ -203,6 +225,11 @@ final class MainframeScheduler {
     /** Sets the lifetime tally, which is what reading a save back does. */
     void completedTotal(final long total) {
         this.completedTotal = total;
+    }
+
+    /** The Operations the queues run now, the one on the fastest queue first; empty while nothing runs. */
+    List<UUID> onQueues() {
+        return inFlight.isEmpty() ? List.of() : lastInOrder;
     }
 
     /** The Operations in flight right now, for views that need the live objects rather than the log. */
@@ -323,6 +350,10 @@ final class MainframeScheduler {
         final List<OperationRecord> out = new ArrayList<>(inFlight.size());
         for (final INetworkOperation operation : inFlight) {
             if (!withSteps && operation instanceof NetworkProcessingOperation step && step.isNested()) {
+                continue;
+            }
+            // One that stepped aside for the Operation it became is listed as that one, not twice.
+            if (operation.isDone() && operation.silent()) {
                 continue;
             }
             final int[] counted = timingOf(operation);
@@ -480,6 +511,7 @@ final class MainframeScheduler {
         final Set<INetworkOperation> granted = Collections.newSetFromMap(new IdentityHashMap<>());
         granted.addAll(grantedInOrder);
         lastGranted = granted;
+        lastInOrder = grantedInOrder.stream().map(INetworkOperation::operationId).toList();
         /*
          * Each granted Operation runs on a queue of its own, the fastest queues to the Operations granted first: the
          * processor's queue at its full capacity, a graphics card's no faster than the card can run it.

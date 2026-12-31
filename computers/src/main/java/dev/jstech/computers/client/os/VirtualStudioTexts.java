@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -20,10 +21,9 @@ import dev.jstech.core.text.TextKey;
 final class VirtualStudioTexts {
 
     // The window.
-    static final TextKey ERROR_LIST_TAB = TextKey.of("jsc.virtual_studio.error_list_tab", "ERROR LIST");
-    static final TextKey OUTPUT_TAB = TextKey.of("jsc.virtual_studio.output_tab", "OUTPUT");
     static final TextKey RELEASE = TextKey.of("jsc.virtual_studio.release", "Release");
-    static final TextKey SOLUTION_EXPLORER = TextKey.of("jsc.virtual_studio.solution_explorer", "SOLUTION EXPLORER");
+    static final TextKey SOLUTION_EXPLORER = TextKey.of("jsc.virtual_studio.solution_explorer", "Solution Explorer");
+    static final TextKey PREVIEW = TextKey.of("jsc.virtual_studio.preview", "Preview: %s");
     static final TextKey CODE_COLUMN = TextKey.of("jsc.virtual_studio.code_column", "Code");
     static final TextKey DESCRIPTION_COLUMN = TextKey.of("jsc.virtual_studio.description_column", "Description");
     static final TextKey FILE_COLUMN = TextKey.of("jsc.virtual_studio.file_column", "File");
@@ -57,6 +57,14 @@ final class VirtualStudioTexts {
     static final TextKey PACKAGE_TOO_BIG = TextKey.of("jsc.virtual_studio.package_too_big",
             "Build: %s came out too big for a package. Its pictures are the first thing to look at.");
     static final TextKey PUBLISH = TextKey.of("jsc.virtual_studio.publish", "Publish %s to the Mirror");
+    static final TextKey NO_PACKER = TextKey.of("jsc.virtual_studio.no_packer",
+            "sgpack, which packs and publishes programs, is not on this computer. It comes with the Sigma Runtime:"
+                    + " pckmgr install sigma");
+    static final TextKey NO_PACKER_STATUS = TextKey.of("jsc.virtual_studio.no_packer.status",
+            "sgpack is not installed");
+    static final TextKey INSTALL_PACKER = TextKey.of("jsc.virtual_studio.install_packer",
+            "Packing and publishing need sgpack, which comes with the Sigma Runtime. Install it now, from the network's"
+                    + " Mirror? Publish again once it is in.");
     static final TextKey PACKAGING = TextKey.of("jsc.virtual_studio.packaging", "Packaging %s for %s at the terminal");
     static final TextKey TODAY = TextKey.of("jsc.virtual_studio.recent.today", "Today");
     static final TextKey YESTERDAY = TextKey.of("jsc.virtual_studio.recent.yesterday", "Yesterday");
@@ -85,6 +93,8 @@ final class VirtualStudioTexts {
     static final TextKey CONFIGURE_TITLE =
             TextKey.of("jsc.virtual_studio.configure_title", "Configure your new project");
     static final TextKey RECENT_TEMPLATES = TextKey.of("jsc.virtual_studio.recent_templates", "Recent templates");
+    static final TextKey MORE_SHAPES = TextKey.of("jsc.virtual_studio.more_shapes",
+            "Run the studio's setup again for more kinds of project.");
     static final TextKey SEARCH_TEMPLATES = TextKey.of("jsc.virtual_studio.search_templates", "Search for templates");
     static final TextKey ALL_LANGUAGES = TextKey.of("jsc.virtual_studio.all_languages", "All languages");
     static final TextKey ALL_PLATFORMS = TextKey.of("jsc.virtual_studio.all_platforms", "All platforms");
@@ -182,7 +192,8 @@ final class VirtualStudioTexts {
     // What the Output pane and the status line report.
     static final TextKey NO_SOLUTION_IN =
             TextKey.of("jsc.virtual_studio.no_solution_in", "No solution in %s; opened as a folder");
-    static final TextKey BUILD_STARTED = TextKey.of("jsc.virtual_studio.build_started", "Build started: %s");
+    /* What is built, and in which configuration. */
+    static final TextKey BUILD_STARTED = TextKey.of("jsc.virtual_studio.build_started", "Build started: %s, %s");
     static final TextKey NOTHING_TO_BUILD = TextKey.of("jsc.virtual_studio.nothing_to_build", "Nothing to build");
     static final TextKey NO_LANGUAGE_CLAIMS =
             TextKey.of("jsc.virtual_studio.no_language_claims", "%s: no language claims this file");
@@ -202,7 +213,28 @@ final class VirtualStudioTexts {
     static final TextKey COMPLAINT = TextKey.of("jsc.virtual_studio.complaint", "%s: %s");
     static final TextKey BUILD_FAILED_NAMED =
             TextKey.of("jsc.virtual_studio.build_failed_named", "Build failed: %s, %s error(s)");
+    /* The compiler gave up counting: the project, and how many it had counted by then. */
+    static final TextKey BUILD_FAILED_MORE = TextKey.of("jsc.virtual_studio.build_failed_more",
+            "Build failed: %s, more than %s errors. Put these right first; the rest were not counted.");
     static final TextKey BUILD_FAILED = TextKey.of("jsc.virtual_studio.build_failed", "Build failed");
+    static final TextKey BUILDING = TextKey.of("jsc.virtual_studio.building", "Building...");
+    static final TextKey BUILD_CANCELLED = TextKey.of("jsc.virtual_studio.build_cancelled", "Build cancelled");
+    static final TextKey CANCEL_BUILD = TextKey.of("jsc.virtual_studio.cancel_build", "Cancel");
+    /* A source, as the compiler reaches it: its project and its path in it, and then how long it is. */
+    static final TextKey COMPILING = TextKey.of("jsc.virtual_studio.compiling", "%s: %s");
+    static final CountText COMPILING_LINES = new CountText(
+            TextKey.of("jsc.virtual_studio.compiling_line", "%s, %s line"),
+            TextKey.of("jsc.virtual_studio.compiling_lines", "%s, %s lines"));
+    static final TextKey NOTHING_CHANGED = TextKey.of("jsc.virtual_studio.nothing_changed",
+            "%s: nothing changed, kept");
+    /* A source the project names, by its path in it. */
+    static final TextKey SOURCE_MISSING = TextKey.of("jsc.virtual_studio.source_missing",
+            "the project names %s, and there is no such file: put it back, or take it out of the project");
+    static final TextKey SOURCE_TOO_LONG = TextKey.of("jsc.virtual_studio.source_too_long",
+            "%s is too long to be read whole: split it into two files");
+    /* The last row of an Error List whose compiler gave up counting. */
+    static final TextKey MORE_ERRORS = TextKey.of("jsc.virtual_studio.more_errors",
+            "More errors than these were found: put these right first, and build again to see the rest.");
     static final TextKey NO_STARTUP =
             TextKey.of("jsc.virtual_studio.no_startup", "No project to start: none builds a listing");
     static final TextKey DELETED_OF = TextKey.of("jsc.virtual_studio.deleted_of", "Deleted %s of %s");

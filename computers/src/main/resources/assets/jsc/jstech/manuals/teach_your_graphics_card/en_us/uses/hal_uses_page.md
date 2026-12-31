@@ -22,6 +22,6 @@ The Prophet Database searches by vector: CREATE VECTOR INDEX items_vec ON items 
 
 The Tallas HX1 is a card with one model cast into its silicon, up to nine billion parameters: the lithography program's Models tab writes the mask set from the model's file on an Exa station. It serves you that model fast and on little power, and never trains nor changes ([](jsc:tallas_hx1)).
 
-A supercomputer trains too, when an AI Rack is not enough: sbatch train and the names of the model and the dataset ([](jsc:slurry)).
+A supercomputer trains too, when an AI Rack is not enough: sbatch train, the model's name and the path of the dataset's file ([](jsc:slurry)).
 
 > [!SEE] jsc:ai_forecasts, jsc:vector_search, jsc:tallas_hx1

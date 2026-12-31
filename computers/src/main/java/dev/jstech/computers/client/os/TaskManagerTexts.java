@@ -108,6 +108,8 @@ final class TaskManagerTexts {
     static final TextKey POWER = TextKey.of("jsc.task_manager.power", "Power");
     static final TextKey POWER_HISTORY = TextKey.of("jsc.task_manager.power_history", "Power History");
     static final TextKey FROM_LINE = TextKey.of("jsc.task_manager.from_line", "From the Line");
+    static final TextKey GAUGE_LINE = TextKey.of("jsc.task_manager.gauge_line", "Line");
+    static final TextKey GAUGE_HEAT = TextKey.of("jsc.task_manager.gauge_heat", "Heat");
     static final TextKey LINE_HISTORY = TextKey.of("jsc.task_manager.line_history", "Line History");
     static final TextKey TEMPERATURE = TextKey.of("jsc.task_manager.temperature", "Temperature");
     static final TextKey TEMPERATURE_HISTORY = TextKey.of("jsc.task_manager.temperature_history",

@@ -14,6 +14,9 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.ChunkAnchor;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.FrontArea;
+import dev.jstech.computers.mainframe.IModuleCabinet;
+import dev.jstech.computers.mainframe.MainframeSide;
+import dev.jstech.computers.mainframe.MainframeStyle;
 import dev.jstech.computers.menu.MainframeMenu;
 import dev.jstech.core.bigblock.AbstractBigBlock;
 import dev.jstech.core.bigblock.BigBlockFootprint;
@@ -57,7 +60,7 @@ import java.util.List;
  * The Mainframe, the network's orchestrator: one block for every era, the era given where it is declared.
  */
 public class MainframeBlock extends AbstractBigBlock
-        implements IFaceConnector, IEraChassisBlock {
+        implements IFaceConnector, IEraChassisBlock, IModuleCabinet {
 
     private final Era era;
     /*
@@ -100,6 +103,55 @@ public class MainframeBlock extends AbstractBigBlock
     /** The model its cabinet is drawn with: its era's Mainframe cabinet. */
     public String cabinetModel() {
         return ComputingLooks.mainframe(era);
+    }
+
+    /** Whether it is one of the Mainframes IMB makes, as every one is but the other houses' and the Subframes. */
+    public boolean madeByImb() {
+        return cabinetModel().equals(ComputingLooks.mainframe(era));
+    }
+
+    /** The style of the modules that dock on its sides, or null for one that takes none. */
+    @Override
+    @Nullable
+    public MainframeStyle moduleStyle() {
+        return MainframeStyle.ofCabinet(cabinetModel());
+    }
+
+    /** How many blocks its cabinet stands out on each side of its origin: the modules' rows start past them. */
+    public int halfWidth() {
+        return 1;
+    }
+
+    @Override
+    public int blocksOut(final MainframeSide side) {
+        return halfWidth();
+    }
+
+    /** Every block of a cabinet of its shape whose origin is at {@code origin}, facing {@code facing}. */
+    public List<BlockPos> cabinetPositions(final BlockPos origin, final Direction facing) {
+        return MainframeStructure.allPositions(origin, facing);
+    }
+
+    /**
+     * What an empty hand does at {@code hit}, on any block of the cabinet but on its power button, {@code mainframe}
+     * the cabinet's own. The block is hardware only: a click opens the hardware-assembly window; all its software is
+     * used on a linked monitor. Sneaking takes the service panel off the card bay, or puts it back: the processors,
+     * the memory and the cards are only ever seen through that opening. A click on the cover over a side's module port
+     * takes that off, and one on the bare port puts it back.
+     */
+    public void useCabinet(final ServerPlayer player, final MainframeBlockEntity mainframe,
+                           final BlockHitResult hit) {
+        if (player.isShiftKeyDown()) {
+            mainframe.toggleServicePanel();
+            return;
+        }
+        if (player.getMainHandItem().isEmpty() && mainframe.sideCovers().click(mainframe.getBlockPos(),
+                mainframe.getBlockState().getValue(FACING), mainframe.moduleSides(), hit)) {
+            return;
+        }
+        // Each era is its own machine and carries its own name in the window's header.
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new MainframeMenu(id, inventory, mainframe),
+                getName()), buf -> buf.writeBlockPos(mainframe.getBlockPos()));
     }
 
     @Override
@@ -171,6 +223,7 @@ public class MainframeBlock extends AbstractBigBlock
         Block.popResource(level, origin, new ItemStack(asItem()));
         if (level.getBlockEntity(origin) instanceof MainframeBlockEntity be) {
             BlockDrops.spill(level, origin, be.getInventory());
+            be.spillExtras(level, origin);
         }
     }
 
@@ -196,7 +249,7 @@ public class MainframeBlock extends AbstractBigBlock
         final List<BlockPos> obstructedBlocks = getObstructedBlocks(level, context.getClickedPos(), facing);
         if (!obstructedBlocks.isEmpty()) {
             /*
-             * No room for the 3x2x2 structure, so cancel placement, item not consumed, and outline the
+             * No room for the whole cabinet, so cancel placement, item not consumed, and outline the
              * obstructing cells with particles so the player can see what is in the way.
              */
             spawnMisplaceParticles(level, obstructedBlocks);
@@ -227,27 +280,9 @@ public class MainframeBlock extends AbstractBigBlock
     @Override
     protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos,
                                                final Player player, final BlockHitResult hit) {
-        /*
-         * The Mainframe block is hardware only: clicking it opens the hardware-assembly GUI (the same one its parts
-         * open), anywhere but on its power button. All software (firmware, OS) is used on a linked monitor.
-         */
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof MainframeBlockEntity mainframe) {
-            /*
-             * Sneaking takes the service panel off the card bay (or puts it back): the processors,
-             * memory and cards are only ever seen through that opening.
-             */
-            if (player.isShiftKeyDown()) {
-                mainframe.toggleServicePanel();
-                return InteractionResult.sidedSuccess(false);
-            }
-            serverPlayer.openMenu(
-                    new SimpleMenuProvider(
-                            (id, inventory, p) -> new MainframeMenu(
-                                    id, inventory, mainframe),
-                            // Each era is its own machine and carries its own name in the GUI header.
-                            state.getBlock().getName()),
-                    buf -> buf.writeBlockPos(pos));
+            useCabinet(serverPlayer, mainframe, hit);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

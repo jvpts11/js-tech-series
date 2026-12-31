@@ -37,6 +37,12 @@ public final class PsuTexts {
     public static final TextKey PSU_FAILURE = TextKey.of("jsc.psu.psu_failure", "PSU failure");
     public static final TextKey SUPPLY_FAILED = TextKey.of("jsc.psu.supply_failed", "%s failed");
     public static final TextKey REPLACE = TextKey.of("jsc.psu.replace", "Replace the power supply");
+    /** What a recipe viewer says of every supply: what to do with one once it has failed. */
+    public static final TextKey ONCE_FAILED = TextKey.of("jsc.psu.once_failed",
+            "A supply wears out while its computer is on, and one day fails. A failed one cannot be repaired: take it "
+                    + "out and put another in its place, and the computer starts again.");
+    public static final TextKey ONCE_FAILED_SCRAP = TextKey.of("jsc.psu.once_failed_scrap",
+            "The failed supply still has metal in it: a Crusher breaks it down for part of its iron and copper.");
     /** The short state the Device Manager writes beside the supply's name. */
     public static final TextKey NOTE_DEGRADED = TextKey.of("jsc.psu.note_degraded", "degraded, %s%% worn");
     public static final TextKey NOTE_UNITS = TextKey.of("jsc.psu.note_units", "%s of %s units failed");
@@ -47,6 +53,12 @@ public final class PsuTexts {
             "Redundant power supply: %s of %s units of %s failed");
     public static final TextKey LOG_FAILED = TextKey.of("jsc.event_log.psu_failed",
             "Power supply failed: %s; the machine went dark");
+    /** A Subframe's second supply in the place of the one that failed: the machine never went dark. */
+    public static final TextKey LOG_SPARE_TOOK_OVER = TextKey.of("jsc.event_log.psu_spare_took_over",
+            "Power supply failed: %s; the second one, %s, feeds the machine now");
+    /** One of a Mining Computer's supplies but the first: only the cards it feeds go dark. */
+    public static final TextKey LOG_ONE_OF_MANY_FAILED = TextKey.of("jsc.event_log.psu_one_failed",
+            "Power supply %s failed: %s; the cards it feeds stopped");
 
     private PsuTexts() {
     }

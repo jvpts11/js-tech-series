@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:hafnium_ingot"
+      "tag": "c:ingots/hafnium"
     }
   ],
   "outputs": [

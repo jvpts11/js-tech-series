@@ -1,0 +1,16 @@
+{
+  "bandDark": "#FF00309C",
+  "bandLight": "#FF1A4AB8",
+  "bar": "#FFFFFFFF",
+  "barShade": "#FF808080",
+  "block": "#FF3A9A3A",
+  "card": "#1CFFFFFF",
+  "cardWords": "#FFDBE4FA",
+  "dim": "#FFC8D8F8",
+  "ground": "#FF5A7EDC",
+  "ink": "#FFFFFFFF",
+  "now": "#FFFFD060",
+  "rule": "#FFE8A040",
+  "tick": "#FFA8E08A",
+  "words": "#FFE8EEFC"
+}

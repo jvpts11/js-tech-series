@@ -10,7 +10,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:indium_ingot"
+      "tag": "c:ingots/indium"
     }
   ],
   "outputs": [

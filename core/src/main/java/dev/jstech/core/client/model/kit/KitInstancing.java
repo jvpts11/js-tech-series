@@ -16,6 +16,7 @@ import dev.jstech.core.client.instancing.InstanceData;
 import dev.jstech.core.client.instancing.InstanceTexels;
 import dev.jstech.core.client.instancing.Instancing;
 import dev.jstech.core.client.light.KitGlows;
+import dev.jstech.core.light.LightCube;
 import dev.jstech.core.model.BakedGeometry;
 import dev.jstech.core.model.ModelPose;
 import java.util.IdentityHashMap;
@@ -58,7 +59,11 @@ public final class KitInstancing {
     private static final String[] SAMPLERS = {"Sampler0", "Sampler1", "Sampler2"};
     private static final int LOW = 0xFFFF;
     private static final int HIGH = 16;
-    /* The texel of light and overlay, and each bone's four: the three of its place, then its colour. */
+    /*
+     * The texel of light and overlay with one for each side's colour from the lamps around, then each bone's four: the
+     * three of its place, then its colour.
+     */
+    private static final int A_THING = 1 + LightCube.SIDES;
     private static final int A_BONE = 4;
     private static final float CHANNEL = 255.0F;
     private static final Matrix4f PLACE = new Matrix4f();
@@ -93,12 +98,13 @@ public final class KitInstancing {
      * @param model   the model it is drawn as, its own or, far away, its model of fewer triangles
      * @param hidden  the bones hidden this frame
      * @param painted the variant's paint for its first picture, or none
+     * @param cube    the light of the lamps around it on each of its sides, or none for {@code light} alone
      * @param glowsIn the world its glowing parts light, or none
      */
     static boolean take(final KitInstance instance, final KitModel model, final boolean[] hidden,
                         @Nullable final ResourceLocation painted, final PoseStack poses,
-                        final MultiBufferSource buffers, final int light, final int overlay,
-                        @Nullable final Level glowsIn) {
+                        final MultiBufferSource buffers, final int light, @Nullable final LightCube cube,
+                        final int overlay, @Nullable final Level glowsIn) {
         if (!collecting || buffers != Minecraft.getInstance().renderBuffers().bufferSource()
                 || model.definition().translucent() || !instance.deformers().isEmpty() || KitDamage.damaged(model)
                 || !KitLayers.of(model.id()).isEmpty() || GLAZED.computeIfAbsent(model, KitInstancing::glazed)) {
@@ -106,7 +112,14 @@ public final class KitInstancing {
         }
         final Batch batch = batch(model, painted);
         final InstanceData data = batch.data;
-        data.put(light & LOW, light >>> HIGH, overlay & LOW, overlay >>> HIGH);
+        data.put(cube == null ? light & LOW : cube.block(), light >>> HIGH, overlay & LOW, overlay >>> HIGH);
+        for (int side = 0; side < LightCube.SIDES; side++) {
+            if (cube == null) {
+                data.put(1, 1, 1, 1);
+            } else {
+                data.put(cube.share(side, 0), cube.share(side, 1), cube.share(side, 2), 1);
+            }
+        }
         final Matrix4f pose = poses.last().pose();
         final Matrix4f[] world = instance.world();
         final List<List<BakedGeometry.Part>> bones = model.geometry().bones();
@@ -219,7 +232,7 @@ public final class KitInstancing {
             }
             PLACE.set(pose).mul(world[glow.bone()]).transformPosition(glow.x(), glow.y(), glow.z(), MIDDLE);
             KitGlows.report(level, camera.add(MIDDLE.x(), MIDDLE.y(), MIDDLE.z()), model.definition().glowLight(),
-                    model.definition().glowColour());
+                    model.definition().glowColour(), glow.size() * KitRenderer.PIXEL * model.scale());
         }
     }
 
@@ -247,7 +260,7 @@ public final class KitInstancing {
     private static int drawBatch(final ShaderInstance shader, final Batch batch, final long tick) {
         final KitModel model = batch.model;
         final KitMesh mesh = MESHES.computeIfAbsent(model, KitMesh::of);
-        final int stride = 1 + A_BONE * model.data().bones().size();
+        final int stride = A_THING + A_BONE * model.data().bones().size();
         final int most = Math.max(1, Instancing.mostTexels() / stride);
         int calls = 0;
         for (int first = 0; first < batch.count; first += most) {

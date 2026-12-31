@@ -18,7 +18,10 @@ import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.recipe;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.plant.ImmersionFluids;
+import dev.jstech.computers.registry.FailedSupplyIngredient;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.jstechseries.SeriesAlloys;
@@ -38,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
@@ -88,6 +92,13 @@ final class MaterialRecipes {
     private static final float FLUORSPAR_CRYSTAL = 0.10F;
     /* How many crushed zirconium ores the Induction Furnace refines into one hafnium dust. */
     private static final int ZIRCONIUM_FOR_HAFNIUM = 4;
+    /* What each unit of a failed power supply gives back crushed, and how likely its aluminium and its tin are. */
+    private static final int SCRAP_IRON = 1;
+    private static final int SCRAP_COPPER = 5;
+    private static final int SCRAP_ALUMINIUM = 4;
+    private static final int SCRAP_TIN = 2;
+    private static final float SCRAP_ALUMINIUM_CHANCE = 0.5F;
+    private static final float SCRAP_TIN_CHANCE = 0.25F;
     private static final int FURNACE_TICKS = 200;
     private static final float FURNACE_XP = 0.7F;
     private static final int TICKS = 20;
@@ -98,6 +109,7 @@ final class MaterialRecipes {
 
     static void write(final RecipeOutput output) {
         ore(output);
+        scrap(output);
         smelting(output);
         forms(output);
         nuggets(output);
@@ -134,6 +146,27 @@ final class MaterialRecipes {
                     .output(of(SeriesMinerals.FLUORSPAR, Forms.DUST), 2)
                     .byproduct(new ItemStack(of(SeriesMinerals.FLUORSPAR, Forms.CRYSTAL)), FLUORSPAR_CRYSTAL);
             crushed.save(output);
+        }
+    }
+
+    /*
+     * A power supply that failed, which nothing repairs, broken down for part of its metal: its case as iron dust, its
+     * windings as copper nuggets and, now and then, its heat sinks and its solder; twice that of one of two units.
+     */
+    private static void scrap(final RecipeOutput output) {
+        for (final ItemStack supply : HardwareRegistry.supplies()) {
+            final PsuSpec spec = HardwareRegistry.psu(supply);
+            final ResourceLocation id = BuiltInRegistries.ITEM.getKey(supply.getItem());
+            if (spec == null || !id.getNamespace().equals(JsComputers.MODID)) {
+                continue;
+            }
+            final ChainRecipeItems.Saved broken = recipe(kind("crusher"), "scrap_from_" + id.getPath());
+            broken.builder().input(new FailedSupplyIngredient(supply.getItem()).toVanilla(), 1)
+                    .output(dust(Element.IRON), SCRAP_IRON * spec.units())
+                    .output(nugget(Element.COPPER), SCRAP_COPPER * spec.units())
+                    .byproduct(new ItemStack(nugget(Element.ALUMINIUM), SCRAP_ALUMINIUM), SCRAP_ALUMINIUM_CHANCE)
+                    .byproduct(new ItemStack(nugget(Element.TIN), SCRAP_TIN), SCRAP_TIN_CHANCE);
+            broken.save(output);
         }
     }
 

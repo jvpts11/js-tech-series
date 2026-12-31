@@ -1,0 +1,20 @@
+@page "/stock"
+@using OverworldPortal
+<title>Overworld Portal: Stock</title>
+<body bgcolor="#ffffff" text="#303030" link="#0000cc">
+<Top Open="Stock"/>
+<table width="100%" cellpadding="6"><tr><td>
+<table width="100%" background="green.pix" cellpadding="2"><tr><td><font color="#ffffff">What the network
+keeps</font></td></tr></table>
+<table width="100%" cellpadding="3">
+<tr bgcolor="#d8ecdc"><td>Item</td><td align="right">In stock</td><td align="right">Since the portal opened</td></tr>
+@foreach (Quote quote in Portal.Quotes(40)) {
+<tr bgcolor="#eef7f0"><td>@quote.Name</td><td align="right">@quote.Amount</td>
+<td align="right"><font color="@Ink(quote.Change)">@Signed(quote.Change)</font></td></tr>
+}
+</table></td></tr></table>
+</body>
+@code {
+    string Ink(long change) { return change < 0 ? "#c00000" : change > 0 ? "#108030" : "#808080"; }
+    string Signed(long change) { return change > 0 ? "+" + change : "" + change; }
+}

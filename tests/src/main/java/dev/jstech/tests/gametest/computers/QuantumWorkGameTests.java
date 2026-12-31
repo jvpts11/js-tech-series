@@ -185,9 +185,16 @@ public final class QuantumWorkGameTests {
                     joined(helper, net.mainframe(), computer);
                 })
                 .thenExecute(() -> {
-                    final IqlEngine.Outcome asked = net.mainframe().networkOperations().query(IqlEngine.viewOf(
-                            new ServerCliComputer(net.cc(), helper.getLevel())), "CRAFT 8 stick", ROWS);
-                    helper.assertTrue(asked.ok(), "the craft is taken: " + asked.message());
+                    final MainframeBlockEntity.Started<IqlEngine.Outcome> asked = net.mainframe().capturingStarted(
+                            () -> net.mainframe().networkOperations().query(IqlEngine.viewOf(
+                                    new ServerCliComputer(net.cc(), helper.getLevel())), "CRAFT 8 stick", ROWS));
+                    helper.assertTrue(asked.answer().ok(), "the craft is taken: " + asked.answer().message());
+                    helper.assertTrue(asked.operations().size() == 1 && net.mainframe().findOperation(
+                                    asked.operations().getFirst()).liveRecord().type() == OperationRecord.TYPE_CRAFT,
+                            "the statement started the craft alone, the search being its planner's: "
+                                    + asked.operations());
+                    helper.assertTrue(asked.operations().getFirst().equals(net.mainframe().lastStartedBy("")),
+                            "and @last names the craft");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(live(net.mainframe()) == 1, "its search goes out first"))
                 .thenWaitUntil(() -> helper.assertTrue(count(helper, net, Items.STICK) == ASKED, "the sticks made"))

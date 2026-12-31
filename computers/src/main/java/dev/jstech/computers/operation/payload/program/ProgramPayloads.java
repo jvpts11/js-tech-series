@@ -27,9 +27,11 @@ import dev.jstech.computers.client.os.SigmaTextWindows;
 import dev.jstech.computers.operation.payload.UiEventPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.UninstallProgramPayload;
+import dev.jstech.computers.os.FirmwareHouse;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliStyle;
@@ -158,7 +160,7 @@ public final class ProgramPayloads {
         // Only the firmware setup is a client-only screen; the desktop opens as a server-side menu.
         IFirmwareScreenOpener.Holder.open(
                 payload.host(), payload.monitorPos(),
-                FirmwareKind.byId(payload.firmwareKind()),
+                FirmwareKind.byId(payload.firmwareKind()), FirmwareHouse.byId(payload.house()),
                 payload.name());
     }
 
@@ -218,11 +220,15 @@ public final class ProgramPayloads {
         final var one = computer.programs().byId(launch.id());
         final boolean console = one != null && !one.process().isService();
         if (console) {
-            computer.programs().hold(launch.id());
+            AtTerminal.run(payload.session(), () -> computer.programs().hold(launch.id()));
         } else {
             wire.add(new WireLine(launch.said(),
                     CliStyle.OK.id()));
         }
+        // The window it was started from shows the file's name as if typed there, which is on its glass too.
+        final List<WireLine> glass = new ArrayList<>(wire);
+        glass.addFirst(new WireLine(payload.path(), CliStyle.PROMPT.id()));
+        AtTerminal.run(payload.session(), () -> computer.console().printed(false, glass));
         PacketDistributor.sendToPlayer(player,
                 new DesktopShellOutputPayload(false, console, "", wire, payload.session()));
     }

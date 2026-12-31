@@ -3,13 +3,13 @@
   "category": "building",
   "key": {
     "A": {
-      "item": "jscore:alumina_dust"
+      "tag": "c:dusts/alumina"
     },
     "R": {
       "item": "jsc:refractory_casing"
     },
     "W": {
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   },
   "pattern": [

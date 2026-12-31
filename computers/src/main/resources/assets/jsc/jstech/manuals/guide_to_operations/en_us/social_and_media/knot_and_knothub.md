@@ -5,53 +5,53 @@ icon: jsc:cd_rom
 ---
 # Knot and KnotHub
 
-Knot keeps the history of the files that the players of a network are still working on, as git does outside the game. You save a set of changes with a word about them, and the whole network can read them, see who changed what, and go back. It is made for programs in Sigma, and it works for any text file.
+Knot keeps the history of a folder, as git does outside the game. You save a set of changes with a word about them, see who changed what, go back, and work on two ideas at once. KnotHub is where the players of a network put those folders to share them. They are made for programs in Sigma, and work for any text file.
 
-It is two programs, both by the Daylight Foundation, of the Standard era. Knot is the window on your computer, and KnotHub the service that keeps everything, on a server in a rack of the network ([](jsc:server_racks)).
+Both are by the Daylight Foundation, of the Standard era. Knot is the program on your computer, and KnotHub the service on a server in a rack of the network, with a site of its own ([](jsc:server_racks)).
 
-> [!DEFINE] Revision
-> One saved state of a file in Knot, numbered r1, r2 and so on.
+> [!DEFINE] Commit
+> One saved state of a folder in Knot, with its author, its message and its time.
 
 > [!DEFINE] Push
-> To send the file's current state to the repository as a new revision.
+> To send your commits to the KnotHub.
 
 > [!DEFINE] Pull
-> To fetch the network's copy of a file.
+> To bring the commits others sent.
 
-A repository is a folder of a computer. In the window, Changes lists every file the folder changed, by its path, each ticked to go into one commit together, and a commit goes to the network's KnotHub at once. History lists the commits, with the files each one saved.
-
-Knot holds the source that is still being worked on, before it becomes a finished package ([](jsc:programs)). A commit reads the files from this computer's own disk, not from text typed in the window, so the network keeps what the machine really holds.
+The history lives in the folder itself, so Knot works with no network. You reach the KnotHub only to push, to pull and to read what others are doing.
 
 ## Getting them
 
 Knot comes on a DVD and KnotHub on a USB stick. A software house office of the Standard era holds nothing but the Foundation's programs, so it is the best place to look ([](jsc:abandoned_buildings)); a Programmer sells them too ([](jsc:computer_villagers)). From a Mirror that holds them, install `knot` and `knothub`.
 
-1. Install KnotHub on a server in a rack, and leave the server on. It takes 64 megabytes (MB) of disk space, and more as it keeps revisions.
-2. Install Knot on each computer that works on the files. It takes 48 MB, and on Frames it needs XP or newer.
-3. Open Knot. When it reaches the KnotHub, the window says KnotHub on and the server's name.
-4. Press Make a repository of a folder to start one, or Clone a repository to bring one that is already in the KnotHub.
-5. Change a file, tick it under Changes, type a Summary and press the Commit button.
+1. Install KnotHub on a server in a rack, and leave the server on. It takes 64 megabytes (MB) of disk space, and more as it keeps commits.
+2. Install Knot on each computer that works on the files. It takes 48 MB, and its window needs Frames XP or newer, or another desktop.
+3. In a browser, type the server's name, such as `http://srv-1`. KnotHub's page opens. Press the + to make a repository, and copy the address it shows.
+4. In Knot, choose New repository... and the folder. Tick the files, type a Summary, and commit.
+5. Choose Give it an address, paste it, and press Push.
 
-Pull writes the repository's newest files into the folder. The Book of Sigma describes the window in full, and what KnotHub keeps ([](jsc:knot), [](jsc:knothub_service)).
+It worked when the repository's page shows your files. The Book of Sigma describes the program and the site in full ([](jsc:knot), [](jsc:knothub_service)).
 
-## What it keeps
+## What the site is for
 
-A file keeps at most 64 revisions, and the oldest go first. A KnotHub keeps at most 256 files, and one commit carries at most 64 of them. Each revision is kept whole, not as a difference from the last one, so the server that holds the repository needs the disk space for all of them.
+Anybody on the network can read a public repository, write an issue about it, or take a copy of their own to change, called a fork. When the change is ready, they ask for a merge, and the owner brings it in. A release marks a commit as a finished version, and it can put a package on the Mirror for everybody to install ([](jsc:mirror)).
 
-A network that has no KnotHub of its own uses one on a network it is federated with. The port of the KnotHub's network decides, as it does for items: to read the repository, the port must let your network see; to push to it, the port must let your network send.
+A network federated with yours reaches the KnotHub too, by the server's name and your network's. The port of your gateway decides whether it may only read, or push as well ([](jsc:wan_gateways)).
 
 ## At the prompt
 
-Knot also works at the command prompt, as git does. There a file is kept by its name, without its folders, so another machine pulls it by the same name.
+Knot also works at the command prompt, with the words git has. You are in the folder of the repository when you type them.
 
 Table: Knot at the prompt
 
 | Command | What it does |
 | --- | --- |
-| knot push oplog.sgs -m "first version" | Sends the file as a new revision, with a message. |
-| knot pull oplog.sgs | Writes the newest revision of the file onto this computer. Give a revision number after it to get an older one. A file you changed and did not push is left alone: push it or delete it first. |
-| knot log oplog.sgs | Lists the file's revisions, newest first. Without a file, it lists the newest of all. |
-| knot status | Names the KnotHub you reached and lists each file with its count of revisions. |
+| knot init | Makes a repository of the folder. |
+| knot add . | Marks every file for the next commit. |
+| knot commit -m "first version" | Commits what is marked, with a message. |
+| knot push | Sends your commits to the KnotHub. |
+| knot pull | Brings the commits others sent. |
+| knot log --graph | Lists the commits and draws the branches. |
 
 ```command
 id: jsc:command/mc_net/knot
@@ -59,16 +59,16 @@ id: jsc:command/mc_net/knot
 
 ## If something goes wrong
 
-> [!PROBLEM] The window says No KnotHub reaches this network.
-> Install KnotHub on a server in a rack of this network, and let it run.
+> [!PROBLEM] The browser finds nothing at the server's name.
+> Install KnotHub on that server, and let it run. No other program of the server may hold its web ports.
 
-> [!PROBLEM] Commit answers Nothing changed since the last commit.
-> The ticked files have the text the KnotHub already holds. Save your change to the disk first, then commit again.
+> [!PROBLEM] Commit answers that nothing changed since the last commit.
+> Save your change to the disk first, then commit again.
 
-> [!PROBLEM] knot push says the file is as its last revision.
-> It has not changed since you pushed it. Change it on the disk, then push again. If you did change it, the repository is full: it holds 256 files.
+> [!PROBLEM] Push is refused, because the KnotHub has commits you do not.
+> Somebody pushed before you. Pull, settle what you both changed, and push again.
 
-> [!PROBLEM] Pull is refused, because your changes to a file are not committed.
-> Pull would write over them. Commit the file, or delete it, and pull again.
+> [!PROBLEM] Pull is refused, because it would write over your changes.
+> Commit them, or put the files back as they were, and pull again.
 
 > [!SEE] jsc:knot, jsc:server_racks, jsc:programs

@@ -34,7 +34,11 @@ Table: A card in an older slot
 
 The same share cuts the video memory the computer counts for the card, and the card's queue.
 
-There are 140 cards, from the VGA-256 to the Exa's Envya Vertex RTX 11090. Hover a card and its tooltip shows you its cores, its video memory, its power, and the slot it was made for.
+There are 143 cards, from the VGA-256 to the Exa's Envya Vertex RTX 11090. Hover a card and its tooltip shows you its cores, its video memory, its power, and the slot it was made for.
+
+## A server's card
+
+The slots of most server boards are x8, too short for an ordinary graphics card. Three small cards are made for them, with an edge that short: the Sun XVR-300 in the Transition, the Velocion FlarePro 2270 in the Standard and the Velocion FlarePro WX 2100 in the Advanced. They light the screens of a graphical system and do little else, on 35 W at the most. A server you work only at a prompt needs none.
 
 ## The three makers
 
@@ -75,7 +79,7 @@ Table: The links and their bridges
 | Link | Cards | Bridge |
 | --- | --- | --- |
 | SLI | Tridex's Voodoo GFX, two at most | Tridex SLI Cable, a ribbon: each card draws every other line |
-| SLX | Envya's Vertex cards, the 6600 GT to the GTX 1080 Ti, up to four | SLX Bridge, 2-way, 3-way or 4-way; the GTX 1080 and 1080 Ti link two at most, on the SLX HB Bridge |
+| SLX | Envya's Vertex cards, the 6600 GT to the GTX 1080 Ti, up to four | SLX Bridge, 2-way, 3-way or 4-way; the GTX 1080 and 1080 Ti link two at most, on the SLX HB Bridge (on an older SLX Bridge they give 1.5 times one card, not 1.8) |
 | CrossWire | Atrion's and Velocion's Radiance cards of one family, the X800 XT to the HD 7970, two at most | CrossWire Bridge |
 | CrossWire, bridgeless | the R9 290X, the R9 Fury X, the RX 480, the RX 580 and the RX Vega 64, up to four | none: they link through their slots |
 | EVLink | Envya's Tessera compute cards, two at most | EVLink Bridge |

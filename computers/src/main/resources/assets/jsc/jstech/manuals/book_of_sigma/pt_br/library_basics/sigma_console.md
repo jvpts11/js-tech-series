@@ -63,6 +63,73 @@ O ReadBool aceita true, yes, y, on ou 1 como verdadeiro, e false, no, n, off ou 
 
 O terminal guarda no máximo 16 linhas digitadas esperando a vez. O que o programa escreve também fica guardado: as últimas 200 linhas, com até 4.096 caracteres cada uma, e 64.000 caracteres no total. As mais antigas saem primeiro, e uma linha cortada termina com três pontos.
 
+## Teclas, cores e a tela inteira
+
+Um programa também pode ler uma tecla por vez, e escrever em qualquer lugar do terminal, na cor que quiser. É assim que se faz um jogo no prompt, ou um menu. Tudo isso precisa da versão 3 de uma das duas linguagens.
+
+```sgs Walk.sgs
+using System.IO.*;
+using System.OS.*;
+
+namespace Garage;
+
+class Walk
+{
+    static void Main()
+    {
+        int x = 40;
+        Console.CursorVisible = false;
+        Console.ForegroundColor = ConsoleColor.Yellow;
+        while (true)
+        {
+            Console.SetCursorPosition(x, 12);
+            Console.Print("@");
+            int key = Console.ReadKey();
+            if (key == Keys.Escape) { return; }
+            Console.SetCursorPosition(x, 12);
+            Console.Print(" ");
+            if (key == Keys.Left && x > 0) { x = x - 1; }
+            if (key == Keys.Right && x < Console.WindowWidth - 1) { x = x + 1; }
+        }
+    }
+}
+```
+
+Este programa anda com um @ pelo terminal, com as setas, até você apertar [[Esc]].
+
+Table: As teclas, o cursor e as cores
+
+| Membro | O que faz | Linguagem |
+| --- | --- | --- |
+| `Console.ReadKey()` | Espera uma tecla e devolve o número dela: o código da letra, ou um dos nomes de Keys. No Sigma, getch. | Sigma e Sigma# |
+| `Console.HasKey()` | Diz se tem uma tecla esperando. Nunca espera. No Sigma, kbhit. | Sigma e Sigma# |
+| `Console.KeyAvailable` | O mesmo que HasKey, sem os parênteses. | Só Sigma# |
+| `Console.SetCursorPosition(column, row)` | Põe o cursor ali, contando do 0, no canto de cima à esquerda. | Só Sigma# |
+| `Console.CursorLeft, Console.CursorTop` | A coluna e a linha em que o cursor está. | Só Sigma# |
+| `Console.WindowWidth, Console.WindowHeight` | Quantas colunas e linhas existem: 80 e 25. | Só Sigma# |
+| `Console.CursorVisible` | Se o cursor aparece. | Só Sigma# |
+| `Console.ForegroundColor, Console.BackgroundColor` | A cor do que for escrito dali em diante, e a cor de trás: uma das de ConsoleColor, ou qualquer cor, como "#12AB34". | Só Sigma# |
+| `Console.ResetColor()` | Volta para as cores com que o programa começou. | Sigma e Sigma# |
+| `Console.GotoXY(column, row)` | Põe o cursor ali, contando do 1. No Sigma, gotoxy. | Sigma e Sigma# |
+| `Console.TextColor(number), Console.TextBackground(number)` | As mesmas duas cores, pelos números antigos, de 0 a 15. No Sigma, textcolor e textbackground. | Sigma e Sigma# |
+
+Os nomes das outras teclas estão em [](jsc:system_screen_library). A {{table}} mostra os nomes das cores, cada uma escura ao lado da clara.
+
+Table: As dezesseis cores de um terminal
+
+| Escura | Clara |
+| --- | --- |
+| `ConsoleColor.Black` | `ConsoleColor.DarkGray` |
+| `ConsoleColor.DarkBlue` | `ConsoleColor.Blue` |
+| `ConsoleColor.DarkGreen` | `ConsoleColor.Green` |
+| `ConsoleColor.DarkCyan` | `ConsoleColor.Cyan` |
+| `ConsoleColor.DarkRed` | `ConsoleColor.Red` |
+| `ConsoleColor.DarkMagenta` | `ConsoleColor.Magenta` |
+| `ConsoleColor.DarkYellow` | `ConsoleColor.Yellow` |
+| `ConsoleColor.Gray` | `ConsoleColor.White` |
+
+Na primeira vez que um programa move o cursor, escolhe uma cor ou esconde o cursor, o terminal inteiro passa a ser dele, até ele acabar. A tela começa com as últimas linhas que ele escreveu, e o que estiver nela no fim fica entre as linhas do terminal. O ReadLine também funciona ali. No máximo 32 teclas ficam esperando o programa, e [[Ctrl+C]] sempre para ele.
+
 ## Qual programa ouve você
 
 Só recebe o que você digita o programa que está na frente do terminal, que é o programa de console que você iniciou ali. Um programa residente roda em segundo plano, então ele escreve no terminal mas não ouve nada, e uma leitura dentro dele espera para sempre ([](jsc:sigma_entry_points)). E um programa iniciado por outro programa não tem terminal nenhum: se ele pedir uma linha, o computador para ele, porque ninguém poderia responder.

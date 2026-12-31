@@ -62,7 +62,17 @@ class CliShellTest {
     void run_unknownCommandReportsError() {
         final CliShell.Response response = shell.run("frobnicate now", computer);
         assertTrue(response.lines().stream().anyMatch(l -> l.style() == CliStyle.ERROR));
-        assertTrue(response.lines().get(0).text().contains("frobnicate"));
+        assertEquals("Bad command or file name", response.lines().get(0).text());
+    }
+
+    /** Each shell says in its own words that it knows no such command. */
+    @Test
+    void run_unknownCommandIsSaidByTheSystemsOwnShell() {
+        computer.shellFamily = ShellFamily.POSIX;
+        computer.platform = Platform.LINUX;
+        assertTrue(joined("frobnicate now").startsWith("bash: frobnicate: command not found"), joined("frobnicate now"));
+        computer.platform = Platform.QUINCE;
+        assertTrue(joined("frobnicate now").startsWith("zsh: command not found: frobnicate"), joined("frobnicate now"));
     }
 
     /** MC-DOS runs a listing by its own name, no extension, found in the current directory. */
@@ -108,7 +118,7 @@ class CliShellTest {
     void run_dosUnresolvedNameKeepsTheGenericNotFound() {
         computer.hasFiles = true;
         final String said = joined("nosuchthing");
-        assertTrue(said.contains("command not found: nosuchthing"), said);
+        assertTrue(said.contains("Bad command or file name"), said);
     }
 
     /** UNIX runs a listing named with a slash exactly where it is written, current directory included. */

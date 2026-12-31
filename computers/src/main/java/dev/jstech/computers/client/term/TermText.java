@@ -32,7 +32,7 @@ public final class TermText {
     public static void drawRuns(final TermFace face, final GuiGraphics g, final Font font,
                                 final List<GridSpan<Integer>> runs, final int x, final int y) {
         if (!runs.isEmpty()) {
-            face.lines().drawOnce(g, font, runs, x, y, face.height(), Integer::intValue, 0);
+            face.lines().drawMiddled(g, font, runs, x, y, face.height(), Integer::intValue);
         }
     }
 

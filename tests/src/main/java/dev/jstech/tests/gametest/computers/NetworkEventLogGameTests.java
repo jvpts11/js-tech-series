@@ -77,7 +77,7 @@ public final class NetworkEventLogGameTests {
                     helper.assertTrue(on.level() == EventLevel.INFO && off.level() == EventLevel.INFO,
                             "a switch is INFO: " + log);
                     helper.assertTrue(computer.nodeUuid().equals(on.machine()), "it is the computer's: " + on);
-                    helper.assertTrue(on.machineName().startsWith("CC-"), "named by its kind and id: " + on);
+                    helper.assertTrue(on.machineName().startsWith("pc-"), "named by its hostname: " + on);
                 })
                 .thenSucceed();
     }
@@ -98,7 +98,7 @@ public final class NetworkEventLogGameTests {
                     helper.assertTrue(!log.isEmpty() && server.equals(log.get(0).machine())
                             && log.get(0).message().english().equals("Turned off"),
                             "the server's switch is written down: " + log);
-                    helper.assertTrue(log.get(0).machineName().startsWith("SRV-"),
+                    helper.assertTrue(log.get(0).machineName().startsWith("srv-"),
                             "named as the network names its servers: " + log.get(0));
                 })
                 .thenSucceed();

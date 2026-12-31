@@ -1,0 +1,16 @@
+Tables of your own
+
+  CREATE DATABASE name
+  USE name
+  CREATE TABLE name (column TYPE [PRIMARY KEY] [NOT NULL] [UNIQUE]
+                     [DEFAULT value], ...)
+  INSERT INTO name VALUES (value, ...), (value, ...)
+  UPDATE name SET column = value WHERE condition
+  DELETE FROM name WHERE condition
+  DROP TABLE name
+
+The types are INT, REAL, TEXT, BOOL, TIME and ITEM. With no WHERE, an UPDATE
+changes every row and a DELETE FROM takes every row out.
+
+The sample database "ores" has a table to try them on:
+  QUERY name, best_y FROM ores.ores WHERE best_y < 0 ORDER BY best_y

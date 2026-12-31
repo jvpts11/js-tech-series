@@ -23,7 +23,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:gallium_arsenide_wafer"
+      "tag": "c:wafers/gallium_arsenide"
     }
   ],
   "matter_inputs": [

@@ -234,6 +234,8 @@ final class SetupTexts {
     static final TextKey START = TextKey.of("jsc.firmware.setup.start", "Start");
     static final TextKey MEMORY = TextKey.of("jsc.firmware.setup.memory", "Memory");
     static final TextKey SLOTS = TextKey.of("jsc.firmware.setup.slots", "%s of %s slots");
+    static final TextKey SOLDERED = TextKey.of("jsc.firmware.setup.soldered", "soldered");
+    static final TextKey MEMORY_SOLDERED = TextKey.of("jsc.firmware.setup.memory_soldered", "Memory, soldered");
     static final TextKey GRAPHICS = TextKey.of("jsc.firmware.setup.graphics", "Graphics");
     static final TextKey CORE_TEMPERATURE = TextKey.of("jsc.firmware.setup.core_temperature", "Core Temp");
     static final TextKey CORE = TextKey.of("jsc.firmware.setup.core", "Core");

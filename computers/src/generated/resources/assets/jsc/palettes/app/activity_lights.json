@@ -1,0 +1,15 @@
+{
+  "fill": "#FF2A8A3E",
+  "ground": "#FF101010",
+  "insideFill": "#FFB02A20",
+  "insideLine": "#FFFF5A4A",
+  "inspect": "#FF2A6AD0",
+  "line": "#FF5AE07A",
+  "onTool": "#FFFFFFFF",
+  "quit": "#FFD0402A",
+  "rule": "#FF1E3A24",
+  "sample": "#FF5A5A60",
+  "shade": "#40000000",
+  "system": "#FFC0302A",
+  "user": "#FF2A8A3E"
+}

@@ -230,8 +230,10 @@ public static final Structures.PoolSpec HOUSES = Structures.pool(rl("outpost/hou
 - **Spread** (`jscore:spread`), the default: the world is cut into cells of `spacing` chunks and one is tried in
   each, never closer than `separation` to the next, in as many cells as `frequency` says. Besides the game's own
   spread, `minDistance` keeps it away from the world's origin, where players start, and `clearOf` keeps it that many
-  chunks from every other structure, of any mod and of the game, so two never overlap. When two structures both keep
-  clear of others, the one of the greater salt yields, so one of them still stands.
+  chunks from every other structure, of any mod and of the game, so two never overlap: but for those that lie deep
+  under the ground, which the structure tag `jscore:lies_deep` lists, and for the places a set tries on land its
+  structures never stand on. When two structures both keep clear of others, the one of the greater salt yields, so
+  one of them still stands.
 - **Fixed** (`jscore:fixed`): `.at(chunk)` places it at that chunk and nowhere else, as a landmark's structure is.
   Call it again for several such places.
 
@@ -242,6 +244,11 @@ four corners, `footprint` blocks out, and refuses a place where the ground rises
 (-1 for any land), lies below `minY` or above `maxY`, or, for `dry`, lies under water. `sunk` sets it that many blocks
 into the ground: half its height for one half buried, all of it for one buried whole. Without a fit, it stands on any
 land, as the game's own structures do.
+
+A fit that looks round, `.searching(1)` or `.searching(2)` (`"search"` in data), tries the places a footprint away on
+every side when its chunk's middle is not level, nearest first, and stands at the first that is, rising half of its
+`slope` at the most, or, where none is, at the flattest of those that suit it. A structure that shares its places with others then stands at about as many of them as its share says. Other structures keep as
+far from it as it may reach.
 
 ### Fitting into the ground
 
@@ -287,8 +294,9 @@ moving time on would.
 `StructurePlacer.place(level, id, chunk)` places a structure where a mod says, a quest's ruin or a crashed probe, as
 the world would have: laid out from that chunk by its own rules (its fit, its sinking, its wear, its foundations),
 built into the chunks it covers, and known to the world afterwards, so the instruments find it, what it remembers is
-kept, and a settlement grows. The game's own `/place structure` command builds the blocks and forgets the
-structure; this keeps it. It does not ask the structure's biomes, since the caller chose the place.
+kept, and a settlement grows. The game's own `/place structure` command builds the blocks where it is told, whatever
+the land, and forgets the structure; this keeps both the structure and its fit. It does not ask the structure's
+biomes, since the caller chose the place.
 
 ### What a structure remembers
 

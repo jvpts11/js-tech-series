@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.player;
 
+import dev.jstech.computers.vm.program.SystemScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -59,9 +60,13 @@ public final class SystemRun {
     private int focus = SYSTEM_PID;
     private boolean pictureChanged;
     private boolean screenChanged;
+    /* How many ticks a changed screen has waited for the page on it to be written whole. */
+    private int screenWaited;
 
     /** The machine's process 1, which the system is. */
     public static final int SYSTEM_PID = 1;
+    /* How long a screen being written is held back at most, in ticks. */
+    private static final int MOST_SCREEN_WAIT = 20;
     /** A panic page that stays until the machine is restarted. */
     public static final int NO_REBOOT = -1;
     /** The pages a system's panic may come down on: the mod's blue, red or kernel-panic text, or its own. */
@@ -111,11 +116,19 @@ public final class SystemRun {
         this.screenChanged = true;
     }
 
-    /** Whether the text screen changed since it was last sent; asking forgets it. */
-    public boolean takeScreenChange() {
-        final boolean was = this.screenChanged;
+    /**
+     * Whether the text screen changed since it was last sent and is ready to be, asked once a tick; answering yes
+     * forgets it. While whoever writes on it is {@code drawing}, in the middle of a turn that took more than a tick,
+     * the screen waits for it to finish, so a page is seen whole and not half written; one that never stops writing is
+     * shown as it stands once a second.
+     */
+    public boolean takeScreenChange(final boolean drawing) {
+        if (!this.screenChanged || drawing && ++this.screenWaited < MOST_SCREEN_WAIT) {
+            return false;
+        }
         this.screenChanged = false;
-        return was;
+        this.screenWaited = 0;
+        return true;
     }
 
     /** Whether the picture of the system coming up changed since it was last sent; asking forgets it. */

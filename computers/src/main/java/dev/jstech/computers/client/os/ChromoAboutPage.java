@@ -9,27 +9,17 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.ChromoMark;
-import dev.jstech.computers.client.TextWall;
-import dev.jstech.computers.gui.layout.ChromoAboutLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.desktop.PowerwashPayload;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.program.Programs;
-import dev.jstech.core.client.gui.component.Button;
-import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.component.Panel;
-import dev.jstech.core.client.gui.component.UiComponent;
-import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
-import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import java.util.List;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * The About page of ChromoOS's Settings (computers/docs/design/operating-systems.md): the system and its version, that
@@ -43,16 +33,8 @@ import org.jetbrains.annotations.Nullable;
 final class ChromoAboutPage {
 
     private final IHostAddress host;
-    /* Has the window build the page again, as it does when the machine says something new. */
-    private final Runnable rebuild;
     private boolean asking;
-    private @Nullable Button reset;
-    private @Nullable Button agree;
 
-    /** The page's name in the window's list, which has less room than its heading. */
-    static final TextKey NAV = TextKey.of("jsc.settings.chromo.nav", "About");
-
-    private static final TextKey HEADING = TextKey.of("jsc.settings.chromo.heading", "About ChromoOS");
     private static final TextKey NAME = TextKey.of("jsc.settings.chromo.name", "Doodle ChromoOS");
     private static final TextKey VERSION = TextKey.of("jsc.settings.chromo.version", "Version %s, for this computer");
     private static final TextKey GOOD = TextKey.of("jsc.settings.chromo.good", "The system is as Doodle made it");
@@ -75,125 +57,52 @@ final class ChromoAboutPage {
             + " setting on its disk goes, and it starts over as new. The items stored on the disk stay.");
     private static final TextKey CANCEL = TextKey.of("jsc.settings.chromo.cancel", "Cancel");
 
-    /* The version it says it is, the one of its house's browser in its year. */
+    /** The version it says it is, the one of its house's browser in its year. */
     private static final String AT = "120.0";
-    private static final float SMALL = TextWall.SCALE;
+    private static final int HEAD_H = 34;
+    private static final int CARD_H = 30;
+    private static final int NAME_X = 40;
+    private static final int LIT = 0x80;
     private static final Palette<Colours> LIGHT = Palettes.declare(JsComputers.MODID, "app/chromo_about",
             new Colours(0xFFE6F4EA, 0xFF137333, 0xFF3C4043));
     private static final Palette<Colours> DARK = Palettes.declare(JsComputers.MODID, "app/chromo_about_dark",
             new Colours(0xFF12351F, 0xFF81C995, 0xFFDFE6F2));
 
-    ChromoAboutPage(final IHostAddress host, final Runnable rebuild) {
+    ChromoAboutPage(final IHostAddress host) {
         this.host = host;
-        this.rebuild = rebuild;
     }
 
-    /** Lets go of the question, as leaving the page does. */
-    void leave() {
-        this.asking = false;
-    }
-
-    /** Fills {@code page} with it, from {@code (x, y)} and {@code w} wide. */
-    void build(final Panel page, final int x, final int y, final int w) {
-        this.reset = null;
-        this.agree = null;
-        page.add(new Words(this.asking)).setBounds(x, y, w, ChromoAboutLayout.H);
-        final int rows = y + ChromoAboutLayout.ROWS_Y;
+    void draw(final SettingsPage page) {
+        final PagePen pen = page.pen();
+        final Colours c = ((pen.ink() & 0xFF) > LIT ? DARK : LIGHT).get();
+        final int head = page.take(HEAD_H);
+        ChromoMark.draw(pen.graphics(), page.left(), head, ChromoMark.CELLS);
+        pen.title(PagePen.say(NAME), page.left() + NAME_X, head + 6, pen.ink());
+        pen.small(PagePen.say(VERSION.with(AT)), page.left() + NAME_X, head + 18, pen.dim());
+        final int card = page.take(CARD_H + 8);
+        pen.fill(page.left(), card, page.wide(), CARD_H, c.card());
+        pen.small(pen.cut(PagePen.say(GOOD), page.wide() - 16), page.left() + 8, card + 6, c.good());
+        pen.small(pen.cut(PagePen.say(CHECKED), page.wide() - 16), page.left() + 8, card + 18, c.words());
         if (this.asking) {
-            page.add(new Button(GameText.resolve(CANCEL), () -> this.ask(false)).setLabelScale(SMALL))
-                    .setBounds(x, rows + ChromoAboutLayout.ANSWERS_Y, ChromoAboutLayout.ANSWER_W,
-                            ChromoAboutLayout.BUTTON_H);
-            this.agree = page.add(new Button(GameText.resolve(POWERWASH), this::powerwash).setLabelScale(SMALL)
-                    .setPrimary(true));
-            this.agree.setBounds(x + w - ChromoAboutLayout.ANSWER_W, rows + ChromoAboutLayout.ANSWERS_Y,
-                    ChromoAboutLayout.ANSWER_W, ChromoAboutLayout.BUTTON_H);
+            page.head(PagePen.say(ASK));
+            page.note(PagePen.say(ASK_WORDS));
+            page.buttons(List.of(new SettingsPage.Key("powerwash.cancel", PagePen.say(CANCEL),
+                            () -> this.asking = false),
+                    new SettingsPage.Key("powerwash.agree", PagePen.say(POWERWASH), true, true, this::powerwash)));
             return;
         }
-        final int bx = x + w - ChromoAboutLayout.BUTTON_W;
-        page.add(new Button(GameText.resolve(OPEN),
-                () -> ActiveDesktop.openOrFocus(WindowKeys.of(Programs.COMMAND_PROMPT))).setLabelScale(SMALL))
-                .setBounds(bx, rows + ChromoAboutLayout.ROW_H + ChromoAboutLayout.WORDS_Y,
-                        ChromoAboutLayout.BUTTON_W, ChromoAboutLayout.BUTTON_H);
-        this.reset = page.add(new Button(GameText.resolve(RESET), () -> this.ask(true)).setLabelScale(SMALL));
-        this.reset.setBounds(bx, rows + 2 * ChromoAboutLayout.ROW_H + ChromoAboutLayout.WORDS_Y,
-                ChromoAboutLayout.BUTTON_W, ChromoAboutLayout.BUTTON_H);
-    }
-
-    // what the client tests click
-
-    int[] resetCenter() {
-        return this.reset == null ? new int[] {0, 0} : this.reset.center();
-    }
-
-    int[] agreeCenter() {
-        return this.agree == null ? new int[] {0, 0} : this.agree.center();
-    }
-
-    private void ask(final boolean whether) {
-        this.asking = whether;
-        this.rebuild.run();
+        // Verified Boot has no switch: it is always on, and the page only says so.
+        page.row(PagePen.say(VERIFIED), PagePen.say(VERIFIED_LINE), false, List.of(new SettingsPage.Key("verified",
+                PagePen.say(ON), false, false, () -> { })));
+        page.act("linux", PagePen.say(LINUX), PagePen.say(LINUX_LINE), PagePen.say(OPEN), true,
+                () -> ActiveDesktop.openOrFocus(WindowKeys.of(Programs.COMMAND_PROMPT)));
+        page.act("powerwash", PagePen.say(POWERWASH), PagePen.say(POWERWASH_LINE), PagePen.say(RESET), true,
+                () -> this.asking = true);
     }
 
     private void powerwash() {
-        this.ask(false);
+        this.asking = false;
         PacketDistributor.sendToServer(new PowerwashPayload(this.host));
-    }
-
-    /** Everything of the page that is not a button. */
-    private static final class Words extends UiComponent {
-
-        private final boolean question;
-
-        Words(final boolean question) {
-            this.question = question;
-        }
-
-        @Override
-        public void render(final GuiGraphics g, final UiContext ctx) {
-            final Font font = ctx.font();
-            final int text = ctx.skin().text();
-            final int dim = ctx.skin().dim();
-            final Colours c = ((text & 0xFF) > 0x80 ? DARK : LIGHT).get();
-            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(HEADING), this.width()), this.x(), this.y(),
-                    text);
-            ChromoMark.draw(g, this.x(), this.y() + ChromoAboutLayout.MARK_Y, ChromoMark.CELLS);
-            final int nameX = this.x() + ChromoAboutLayout.NAME_X;
-            final int nameW = this.width() - ChromoAboutLayout.NAME_X;
-            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(NAME), nameW), nameX,
-                    this.y() + ChromoAboutLayout.MARK_Y, text);
-            TextWall.draw(g, font, TextWall.clip(font, GameText.resolve(VERSION.with(AT)), nameW), nameX,
-                    this.y() + ChromoAboutLayout.VERSION_Y, dim);
-            final int cardY = this.y() + ChromoAboutLayout.CARD_Y;
-            final int inside = this.x() + ChromoAboutLayout.CARD_PAD;
-            final int room = this.width() - 2 * ChromoAboutLayout.CARD_PAD;
-            g.fill(this.x(), cardY, this.right(), cardY + ChromoAboutLayout.CARD_H, c.card());
-            TextWall.draw(g, font, TextWall.clip(font, GameText.resolve(GOOD), room), inside, cardY + 3, c.good());
-            TextWall.paragraph(g, font, GameText.resolve(CHECKED), inside, cardY + ChromoAboutLayout.CARD_WORDS_Y,
-                    room, c.words());
-            if (this.question) {
-                final int askY = this.y() + ChromoAboutLayout.ROWS_Y;
-                Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(ASK), this.width()), this.x(), askY,
-                        text);
-                TextWall.paragraph(g, font, GameText.resolve(ASK_WORDS), this.x(),
-                        askY + ChromoAboutLayout.ASK_WORDS_Y, this.width(), dim);
-                return;
-            }
-            this.row(g, ctx, 0, VERIFIED, VERIFIED_LINE);
-            this.row(g, ctx, 1, LINUX, LINUX_LINE);
-            this.row(g, ctx, 2, POWERWASH, POWERWASH_LINE);
-            // Verified Boot has no switch: it is always on, and the page only says so.
-            TextWall.centered(g, font, GameText.resolve(ON), this.right() - ChromoAboutLayout.BUTTON_W / 2,
-                    this.y() + ChromoAboutLayout.ROWS_Y + ChromoAboutLayout.WORDS_Y + 3, c.good());
-        }
-
-        private void row(final GuiGraphics g, final UiContext ctx, final int index, final TextKey name,
-                         final TextKey line) {
-            final int top = this.y() + ChromoAboutLayout.ROWS_Y + index * ChromoAboutLayout.ROW_H;
-            TextWall.draw(g, ctx.font(), TextWall.clip(ctx.font(), GameText.resolve(name), this.width()), this.x(),
-                    top, ctx.skin().text());
-            TextWall.paragraph(g, ctx.font(), GameText.resolve(line), this.x(), top + ChromoAboutLayout.WORDS_Y,
-                    this.width() - ChromoAboutLayout.BUTTON_W - 6, ctx.skin().dim());
-        }
     }
 
     /** The card that says how the system is, what is written on it first, and its words. */

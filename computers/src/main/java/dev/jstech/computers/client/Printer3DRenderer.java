@@ -114,7 +114,7 @@ public final class Printer3DRenderer implements IKitDriver<Printer3DBlockEntity>
     private static final float BAR_TOP = 1.0f;
     private static final float BAR_BOTTOM = 1.125f;
     private static final float BAR_W = 3.5f;
-    private static final float OUT = 0.01f;
+    private static final float OUT = 0.12f;
     /* The Rattan's glass door: its pane, in sixteenths. */
     private static final float[] PANE = {1.6f, 2.9f, 0.15f, 14.4f, 12.2f, 0.25f};
 
@@ -329,9 +329,13 @@ public final class Printer3DRenderer implements IKitDriver<Printer3DBlockEntity>
         font.drawInBatch(font.plainSubstrByWidth(name, TOUCH_ROOM), 0, GRID / 2f, colours.name(), false,
                 new Matrix4f(words), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);
         final VertexConsumer fill = buffers.getBuffer(RenderType.textBackground());
-        rect(fill, face, 0, BAR_TOP, BAR_W, BAR_BOTTOM, colours.track());
-        if (scene.progress() > 0) {
-            rect(fill, face, 0, BAR_TOP, (float) (BAR_W * scene.progress()), BAR_BOTTOM, colours.bar());
+        // The track is drawn only past what is done, so the two never lie on one plane.
+        final float end = (float) (BAR_W * Math.max(0, Math.min(1, scene.progress())));
+        if (end < BAR_W) {
+            rect(fill, face, end, BAR_TOP, BAR_W, BAR_BOTTOM, colours.track());
+        }
+        if (end > 0) {
+            rect(fill, face, 0, BAR_TOP, end, BAR_BOTTOM, colours.bar());
         }
     }
 

@@ -42,6 +42,8 @@ Também dá para arrastar um item da lista de ingredientes do JEI ou do EMI para
 
 E as teclas do visualizador funcionam em cima do que as janelas do computador mostram. Coloque o mouse em um item da janela Rede ou do Planejador de Crafting e aperte a tecla das receitas dele, ou a dos usos.
 
+Com um plano do Visual Paradox na frente, em vez do Estúdio, o mesmo botão põe a receita no plano, como um passo ([](jsc:production_plans)).
+
 ## O que cada um faz
 
 O JEI e o EMI fazem as mesmas coisas: mandam receitas para o Estúdio de Patterns, deixam arrastar itens para as células dele, listam separadas cada classe de um chip e cada instalador, e dizem, na página de um instalador, quem vende e onde ele é encontrado. O REI mostra as mesmas receitas, só que elas não vão dele para o Estúdio de Patterns. Se você quer essa transferência, use o JEI ou o EMI.

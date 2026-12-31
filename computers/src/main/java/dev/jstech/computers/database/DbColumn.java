@@ -21,6 +21,23 @@ import org.jetbrains.annotations.Nullable;
  * @param notNull      whether it refuses none
  * @param unique       whether no two rows hold the same value in it
  * @param defaultValue what a row given nothing for it holds; null for none
+ * @param references   the column of another table whose values it takes; null for any value of its type
  */
-public record DbColumn(String name, IqlType type, boolean notNull, boolean unique, @Nullable IqlValue defaultValue) {
+public record DbColumn(String name, IqlType type, boolean notNull, boolean unique, @Nullable IqlValue defaultValue,
+                       @Nullable Reference references) {
+
+    /** A column that references no other. */
+    public DbColumn(final String name, final IqlType type, final boolean notNull, final boolean unique,
+                    @Nullable final IqlValue defaultValue) {
+        this(name, type, notNull, unique, defaultValue, null);
+    }
+
+    /** The column of a table of the same database another column takes its values from. */
+    public record Reference(String table, String column) {
+
+        /** As IQL writes it. */
+        public String shown() {
+            return this.table + "(" + this.column + ")";
+        }
+    }
 }

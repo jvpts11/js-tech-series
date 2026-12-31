@@ -85,8 +85,9 @@ public final class TestModels {
             .file("jsmodels/test_kit_arms.geo.json")
             .texture("jstests:textures/kit/test_kit_flasher.png")
             .register();
-    /** J's Computers' Dock Station as its GeckoLib family lays out its files. */
-    public static final GeoLook<Object> DOCK = GeoLook.of("jsc", "dock", "dock_station", thing -> "dock_station");
+    /** J's Computers' charging dock as its GeckoLib family lays out its files: one with no glass, drawn with others. */
+    public static final GeoLook<Object> DOCK = GeoLook.of("jsc", "wireless", "charging_dock_standard",
+            thing -> "charging_dock_standard");
 
     public static final BlockEntry<PressBlock> PRESS_BLOCK = TestSounds.CONTENT.block("test_kit_press",
             PressBlock::new).named("Test kit press").look(IBlockLook.cubeAll("test_kit_press")).register();

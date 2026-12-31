@@ -7,8 +7,12 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.work.MachineActivity;
+import dev.jstech.computers.os.work.MachineMeter;
 import dev.jstech.core.moving.StructureBlocksMovingEvent;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
@@ -46,6 +50,7 @@ public final class FileCopyJobs {
     private static final Map<Long, Job> JOBS = new LinkedHashMap<>();
     /** The machines whose copies are paused, and since when and by whom each is. */
     private static final Map<Host, Pause> PAUSED = new HashMap<>();
+    private static final int TICKS_PER_SECOND = 20;
     private static long nextId = 1L;
 
     private FileCopyJobs() {
@@ -84,7 +89,7 @@ public final class FileCopyJobs {
         final CopyProgressPayload told = new CopyProgressPayload(at.pos(), id, copy.kind(), copy.name(),
                 copy.from(), copy.to(), copy.sizeMb(), (float) copy.mbPerSecond(), begins, begins + ticks, paused,
                 false);
-        JOBS.put(id, new Job(level.dimension(), player.getUUID(), told, carryOut));
+        JOBS.put(id, new Job(level.dimension(), player.getUUID(), told, copy.way(), carryOut));
         PacketDistributor.sendToPlayer(player, told);
         return id;
     }
@@ -204,9 +209,12 @@ public final class FileCopyJobs {
         while (each.hasNext()) {
             final Job job = each.next();
             final ServerLevel level = server.getLevel(job.dimension());
-            if (level == null || !PAUSED.containsKey(job.host()) && level.getGameTime() >= job.told().endTick()) {
+            final boolean paused = PAUSED.containsKey(job.host());
+            if (level == null || !paused && level.getGameTime() >= job.told().endTick()) {
                 due.add(job);
                 each.remove();
+            } else if (!paused && server.getTickCount() % TICKS_PER_SECOND == 0) {
+                job.moving(level);
             }
         }
         // Carried out after the sweep, so a copy that starts another one does not upset the list being read.
@@ -289,8 +297,20 @@ public final class FileCopyJobs {
      * @param to          the folder it goes to, empty for a deletion
      * @param sizeMb      how much it weighs, in the megabytes its disk counts
      * @param mbPerSecond how fast it goes
+     * @param way         whether it comes from another machine, goes to one, or stays on this one
      */
-    public record Copy(byte kind, String name, Text from, Text to, long sizeMb, double mbPerSecond) {
+    public record Copy(byte kind, String name, Text from, Text to, long sizeMb, double mbPerSecond, Way way) {
+
+        /** A copy from one place of the machine to another. */
+        public Copy(final byte kind, final String name, final Text from, final Text to, final long sizeMb,
+                    final double mbPerSecond) {
+            this(kind, name, from, to, sizeMb, mbPerSecond, Way.HERE);
+        }
+    }
+
+    /** Where a copy goes, by what its machine moves for it: its own disks alone, or its line and one of them. */
+    public enum Way {
+        HERE, IN, OUT
     }
 
     /* A machine, by the dimension it stands in and its address. */
@@ -302,7 +322,8 @@ public final class FileCopyJobs {
     }
 
     /** A copy under way: where, for whom, what its player was told, and what carries it out. */
-    private record Job(ResourceKey<Level> dimension, UUID player, CopyProgressPayload told, Runnable carryOut) {
+    private record Job(ResourceKey<Level> dimension, UUID player, CopyProgressPayload told, Way way,
+                       Runnable carryOut) {
 
         /* The machine it runs on. */
         Host host() {
@@ -316,7 +337,20 @@ public final class FileCopyJobs {
 
         /* The same copy, its player told something new of it. */
         Job retold(final CopyProgressPayload now) {
-            return new Job(dimension, player, now, carryOut);
+            return new Job(dimension, player, now, way, carryOut);
+        }
+
+        /* Says, for the machine's system monitors, what it moved in the second under way, while it is under way. */
+        void moving(final ServerLevel level) {
+            if (level.getGameTime() < told.startTick() || told.kind() == CopyProgressPayload.DELETE
+                    || !(Hosts.loaded(level, told.hostPos()) instanceof IOsHost machine)) {
+                return;
+            }
+            final double megabytes = Math.min(told.mbPerSecond(), told.sizeMb());
+            MachineActivity.did(machine, way == Way.IN ? MachineMeter.Work.RECEIVED : MachineMeter.Work.DISK_READ,
+                    megabytes);
+            MachineActivity.did(machine, way == Way.OUT ? MachineMeter.Work.SENT : MachineMeter.Work.DISK_WRITE,
+                    megabytes);
         }
     }
 }

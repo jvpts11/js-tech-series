@@ -32,6 +32,8 @@ INFER 500 iron_ingot INTO srv-3 USING MODEL 'forge'
 
 The model has to exist first: New Model in the Neural Manager makes it. You may leave the endings out of the names: a dataset ends in .ds, and a model in .mdl.
 
+LOAD reads the model off the disk its file is on, so a big one loads far sooner from an NVMe drive than from a hard disk; its answer tells you about how long. The copy in memory stays as it was loaded: when you train the model further, LOAD it again to use what it learned since.
+
 > [!DEFINE] Token
 > The bite a model works in. Every item costs so many of them: the dearer the item, the more tokens.
 
@@ -52,5 +54,11 @@ A big model's whole window can take far more memory than its weights. LOAD takes
 
 > [!PROBLEM] INFER says no model can make the item.
 > Load a model that learned the item on a machine of the network, or name one with USING.
+
+> [!PROBLEM] INFER is refused: the model you named "does not know" the item.
+> SAMPLE the item, TRAIN the model on that dataset, and LOAD it again.
+
+> [!PROBLEM] LOAD says the model "is loading" there already.
+> The first LOAD is still at it. Its answer says how far it is and about how long is left.
 
 > [!SEE] jsc:neural_manager, jsc:ai_datasets, jsc:iql

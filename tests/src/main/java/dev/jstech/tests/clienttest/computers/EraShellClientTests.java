@@ -143,7 +143,10 @@ public final class EraShellClientTests {
         if (terminal == null || desktop.isFront(terminal.app())) {
             return;
         }
-        for (final String program : DesktopScreen.openableLabels()) {
+        // The Task Manager is on no menu, so not among what the desktop lists.
+        final List<String> programs = new ArrayList<>(DesktopScreen.openableLabels());
+        programs.add("Task Manager");
+        for (final String program : programs) {
             for (final DesktopWindow window : desktop.windowsFor(program)) {
                 if (window != terminal) {
                     window.setMinimized(true);

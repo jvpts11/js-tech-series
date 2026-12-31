@@ -16,7 +16,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:iron_dust"
+      "tag": "c:dusts/iron"
     }
   ],
   "matter_inputs": [

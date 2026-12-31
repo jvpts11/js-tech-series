@@ -11,12 +11,12 @@ These two machines make whole computers, ready to place and switch on, for you o
 You can do without the Prebuilder, for you can put a computer together by hand. The Preinstaller you need: every motherboard assembled at a bench or on an Electronics Assembly Line comes with no firmware on it, and a computer built on one only turns its fans ([](jsc:firmware)). The boards you find or buy have theirs.
 
 ```table
-{"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Prebuilder"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Preinstaller"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
+{"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Prebuilder"}, {"words": "3 × 3 × 2"}, {"words": "2 s, and half a second a part"}, {"amount": 1000, "unit": "W"}], [{"words": "Preinstaller"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
 ## The Prebuilder
 
-Give the Prebuilder one empty case, in the slot marked CASE, and the parts that go in it, in any order, up to 16 stacks of them. The case is a one-block computer, such as a Personal, a Crafting or a Cluster Management Computer, or a rack server; notebooks and Mainframes it does not build. It puts every part in its seat by the same rules as the assembly screen ([](jsc:assembly_screen)), the board first, and gives you the computer with every part inside.
+Give the Prebuilder one empty case, in the slot marked CASE, and the parts that go in it, in any order, up to 16 stacks of them. The case is a one-block computer, such as a Personal, a Crafting or a Cluster Management Computer, or a rack server. Notebooks it does not build, and Mainframes and every other machine of several blocks are the work of the larger one ([](jsc:large_computer_machines)). It puts every part in its seat by the same rules as the assembly screen ([](jsc:assembly_screen)), the board first, and gives you the computer with every part inside.
 
 What the case has no room for, such as one memory module too many, stays in the machine for the next computer. When the case cannot take a part at all, it builds nothing and says why, on its terminal's screen and in its window.
 
@@ -75,5 +75,8 @@ Put a Crafting Interface against the inlet of each, and the network's autocrafti
 
 > [!PROBLEM] The Preinstaller says a program needs a system first.
 > A program goes on a disk that has a system: put the system's medium in with the program's.
+
+> [!PROBLEM] A program written onto a loose disk does not open, and says what the computer lacks.
+> A loose disk is in no computer the Preinstaller could ask, so it writes what you give it. The computer you put the disk in looks as you open the program. Give it the processor or the memory the message names, or move the disk to a computer that has them.
 
 > [!SEE] jsc:building_chain_machines, jsc:firmware, jsc:crafting_interfaces

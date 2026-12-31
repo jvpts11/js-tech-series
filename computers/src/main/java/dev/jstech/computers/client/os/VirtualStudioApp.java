@@ -54,7 +54,6 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -84,18 +83,36 @@ import org.lwjgl.glfw.GLFW;
 @PaletteHolder
 public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IReader {
 
-    private static final int TOOLBAR_H = 13;
+    private static final int MENU_H = 13;
+    private static final int TOOLBAR_H = 16;
+    /** What stands round the tools of the toolbar, over them and before the first. */
+    private static final int TOOL_DY = 2;
+    private static final int TOOL_DX = 6;
+    /** The room the configuration takes on the toolbar with the gap after it, what starts a program coming next. */
+    private static final int CONFIG_W = VirtualStudioDebug.CONFIG_W + VirtualStudioDebug.TOOL_GAP;
+    /** The room round the words of what starts a program: its triangle before them, and what is left after. */
+    private static final int START_PAD = 20;
+    /** The room at a tree row's end for how the build stands on it. */
+    private static final int MARK_W = 14;
     private static final int SIDE_W = 108;
-    private static final int CAPTION_H = 9;
-    private static final int TAB_H = 10;
-    private static final int STATUS_H = 9;
+    private static final int CAPTION_H = 10;
+    /** The Solution Explorer's own name over its tree. */
+    private static final int SIDE_HEAD_H = 14;
+    private static final int TAB_H = 12;
+    private static final int STATUS_H = 14;
+    private static final int STATUS_DX = 7;
+    private static final int ZOOM_W = 9;
     /** The least room the status bar's second message is worth showing in. */
     private static final int LEAST_STATUS = 48;
-    private static final int ROW_H = 9;
-    /** The solution tree's rows hold a 16-pixel icon, so they are taller than the dense lists of the rest. */
-    private static final int TREE_ROW_H = 17;
-    private static final int TREE_TEXT_DY = 5;
-    private static final int DOCK_H = 52;
+    private static final int ROW_H = 10;
+    /** The solution tree's rows, and the size its icons and its words are drawn at. */
+    private static final int TREE_ROW_H = 12;
+    private static final float TREE_ICON = 0.67F;
+    private static final int TREE_STEP = 8;
+    private static final float SMALL = ShellPen.SMALL;
+    private static final String[] CLOSED = {"X..", ".X.", "..X", ".X.", "X.."};
+    private static final String[] OPENED = {"X...X", ".X.X.", "..X.."};
+    private static final int DOCK_H = 74;
     private static final int MIN_CODE_H = 36;
     /** The key the studio's window goes by, which is the program's id. */
     private static final String KEY = "jsc:virtual_studio";
@@ -110,6 +127,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "editor/virtual_studio",
             new Colours(0xFFC0392B, 0xFF1E8449, 0xFFC0392B, 0xFFB35900, 0xFFFFF4CE, 0xFFE0C96D, 0xFF1E1E1E));
 
+    /* What is said to be open: a solution, or a folder with none in it. */
+    private static final String SOLUTION = "solution";
+    private static final String FOLDER = "folder";
     private static final int DOCK_ERRORS = 0;
     private static final int DOCK_OUTPUT = 1;
     private static final int DOCK_TERMINAL = 2;
@@ -126,6 +146,15 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private int bodyBottom;
     /** Which divider the mouse is holding: 0 none, 1 the explorer's, 2 the dock's. */
     private int holding;
+    /* Where the mouse was as the window was drawn last, for the wheel to turn what is under it. */
+    private int mouseX;
+    private int mouseY;
+    /* The Output pane's lines as they were broken last, and what they were broken of and to. */
+    private List<VirtualStudioBuild.OutputLine> brokenOutput = List.of();
+    private int brokenOf = -1;
+    private int brokenAt;
+    /* The room the Output pane keeps beside its lines, for its bar. */
+    private static final int OUTPUT_MARGIN = 8;
 
     /** The machine's own console in the dock, where Start runs what was built. */
     private final ShellView terminal;
@@ -150,6 +179,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private final IHostAddress host;
     private final CodeWorkspace workspace;
     private OsSkin skin = OsSkin.fallback();
+    /* Its own look inside the window, by day or by night as the system's is. */
+    private StudioSkin look = new StudioSkin(this.skin);
     private Page page = Page.START;
     private int tabSize = 4;
     private boolean completionsOn = true;
@@ -163,13 +194,15 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     /* The window */
     private final Panel root = new Panel();
-    private final MenuBar menuBar = new MenuBar(96, 10);
+    private final MenuBar menuBar = new MenuBar(96, 10).setLettering(SMALL);
     private final ListView<Node> explorer;
     private final TabStrip tabs;
     private final TabStrip dockTabs;
     private final ListView<ProblemReport.Row> errors;
     private final ListView<VirtualStudioBuild.OutputLine> outputList;
     private final Button start;
+    /** Stands where Start does while a build goes on, and stops it. */
+    private final Button cancel;
     /** The debugger: what it holds and asks the machine, and how this window shows it. */
     private final StudioDebug debug;
     private final VirtualStudioDebug debugging;
@@ -186,7 +219,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     /* The small windows a command opens for one thing */
-    private final Popup ask = new Popup(() -> this.askTitle, 150, 44).setLayouter(this::layoutAsk);
+    private final Popup ask = new Popup(() -> this.askTitle, 150, 44).setLayouter(this::layoutAsk)
+            .setCloseOnOutsideClick(false);
     /** The question a closing tab with changes asks. */
     private final Popup askClose = new Popup(() -> GameText.resolve(StudioTexts.SAVE_CHANGES.with(closingName())),
             176, 40).setLayouter(this::layoutAskClose);
@@ -211,6 +245,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private final VirtualStudioProperties properties;
     /** Install as Service, for a Blazar Web App. */
     private final VirtualStudioInstall installer;
+    /** A page of a site beside its style sheet. */
+    private final VirtualStudioPreview preview;
     /** The Empty Project Start found with nothing to start, which the bar over the editor names; empty for none. */
     private String emptyBar = "";
     private final Button makeConsole;
@@ -225,7 +261,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.host = host;
         this.workspace = new CodeWorkspace(host);
         this.loader = new VirtualStudioLoader(host, this.workspace, this, () -> this.page = Page.SOLUTION);
+        this.preview = new VirtualStudioPreview(host, this.workspace, this.loader);
         this.workspace.setProjectVersion(this.loader::projectVersionOf);
+        this.workspace.setPrograms(this.loader::programOf);
         this.build = new VirtualStudioBuild(host, this.workspace, this.loader,
                 () -> showDock(DOCK_OUTPUT), () -> showDock(DOCK_ERRORS), this::runInTerminal);
         this.dialog = new FileDialog(host, this);
@@ -233,19 +271,22 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.explorer = this.root.add(new ListView<>(this::nodes, TREE_ROW_H, this::drawNode)).setOnClick(this::onNode);
         this.tabs = this.root.add(new TabStrip(this.workspace::tabLabels).fitToLabels(10).setUnderline(false));
         this.tabs.setOnSelect(this.workspace::setCurrent);
-        this.dockTabs = this.root.add(new TabStrip(List.of(GameText.resolve(VirtualStudioTexts.ERROR_LIST_TAB),
-                GameText.resolve(VirtualStudioTexts.OUTPUT_TAB), GameText.resolve(StudioTexts.TERMINAL_TAB)))
-                .fitToLabels(12).setUnderline(true));
+        this.dockTabs = this.root.add(new TabStrip(List.of(GameText.resolve(VirtualStudioTexts.ERROR_LIST),
+                GameText.resolve(VirtualStudioTexts.OUTPUT), GameText.resolve(StudioTexts.TERMINAL)))
+                .fitToLabels(10).setUnderline(false));
         this.errors = this.root.add(new ListView<>(this::errorRows, ROW_H, this::drawErrorRow)).setOnClick(this::onError);
-        this.outputList = this.root.add(new ListView<>(() -> this.build.output(), ROW_H, this::drawOutputRow));
+        this.outputList = this.root.add(new ListView<>(this::outputRows, ROW_H, this::drawOutputRow));
         this.terminal = this.root.add(new ShellView(host, false, ""));
         this.terminal.setOnIdle(this::typeNext);
         this.tabs.setCloseable(this::closeTab);
         buildPrompts();
         this.start = this.root.add(new Button(GameText.resolve(StudioTexts.START), this::startDebugging)
-                .setPrimary(true));
+                .setFace((g, ctx, x, y, width, height, lit, pressed, enabled) -> StudioSkin.start(g, ctx.font(),
+                        this.look, x, y, width, height, GameText.resolve(StudioTexts.START), lit, pressed)));
+        this.cancel = this.root.add(new Button("", this.build::cancel).setFace((g, ctx, x, y, width, height, lit,
+                pressed, enabled) -> StudioBuildProgress.drawCancel(g, ctx, x, y, width, height, lit)));
         this.debug = new StudioDebug(host);
-        this.debugging = new VirtualStudioDebug(this.root, this.debug, this.workspace, () -> this.skin,
+        this.debugging = new VirtualStudioDebug(this.root, this.debug, this.workspace, () -> this.look,
                 this::pathOfSource);
         /*
          * Start runs the program under the debugger, and what it prints lands in the Terminal, as Visual Studio shows
@@ -259,7 +300,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             }
             this.debug.start(listing, name);
         });
-        this.phone = new VirtualStudioPhone(host, this.build, () -> this.skin);
+        this.phone = new VirtualStudioPhone(host, this.build, () -> this.look);
         this.build.withPhone(this.phone);
         this.root.add(this.menuBar);
         buildMenuBar();
@@ -270,7 +311,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             this.ask.close();
             this.askAction.accept(this.askField.edit().trim());
         }).setPrimary(true));
-        this.properties = new VirtualStudioProperties(this.loader, this.debugging::release);
+        this.properties = new VirtualStudioProperties(host, this.loader, this.debugging::release);
         this.installer = new VirtualStudioInstall(host, this.build);
         // The bar Start raises over an Empty Project with a Main: make it a program, or look at its Properties.
         this.makeConsole = this.root.add(new Button(GameText.resolve(VirtualStudioTexts.MAKE_CONSOLE_APP),
@@ -337,6 +378,17 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /** The name of the open solution, or empty on the Start Window. */
     public String solutionName() {
         return this.loader.solution() == null ? "" : this.loader.solution().name();
+    }
+
+    /** How far the build going on has come, of a hundred, or -1 while none does. */
+    public int buildPercent() {
+        return this.build.progress().going() ? this.build.progress().percent() : -1;
+    }
+
+    /** The middle of the button that stops the build going on, on the desktop, or null while none does. */
+    public int[] cancelBuildPoint() {
+        return this.cancel.visible() ? new int[] {this.cancel.x() + this.cancel.width() / 2,
+                this.cancel.y() + this.cancel.height() / 2} : null;
     }
 
     /** The names of the projects in the open solution. */
@@ -427,21 +479,58 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.wizard.createProject(template, name);
     }
 
-    /**
-     * The solution and the tabs, for the machine to hand back after the game itself was closed: which
-     * kind of thing is open, where, then the workspace's own account of its files.
-     */
+    /** The solution or the folder open, its files with what is written on them, the panes, and the terminal below. */
     @Override
-    public String saveState() {
-        if (this.page != Page.SOLUTION || this.loader.dir().isEmpty()) {
-            return "";
-        }
-        return (this.loader.solution() != null ? "solution" : "folder") + "\n" + this.loader.dir() + "\n"
-                + this.workspace.describeOpen().substring(this.workspace.folder().length() + 1);
+    public void shares(final SharedFields fields) {
+        fields.text("solution", this::openShown, this::openTold)
+                .number("term", this.terminal::session, this.terminal::attach)
+                .number("side_w", () -> this.sideW, told -> this.sideW = told)
+                .number("dock_h", () -> this.dockH, told -> this.dockH = told)
+                .number("tab_size", () -> this.tabSize, this::setTabSize)
+                .on("completions", () -> this.completionsOn, told -> this.completionsOn = told)
+                .words("collapsed", () -> this.collapsed, told -> {
+                    this.collapsed.clear();
+                    this.collapsed.addAll(told);
+                })
+                .words("dependencies", () -> this.dependenciesOpen, told -> {
+                    this.dependenciesOpen.clear();
+                    this.dependenciesOpen.addAll(told);
+                });
+        this.workspace.shares(fields, files -> {
+            if (this.loader.waiting()) {
+                // The files wait for the solution: the machine answers one file at a time, and it goes first.
+                this.loader.openWhenLoaded(files, this.workspace.frontTold());
+            } else {
+                this.workspace.openOnly(files);
+            }
+        });
+        fields.panel("parts", this.root);
     }
 
+    /* What is open, by its kind and where it is; nothing on the Start Window. */
+    private String openShown() {
+        return this.page != Page.SOLUTION && !this.loader.waiting() || this.loader.dir().isEmpty() ? ""
+                : (this.loader.solution() != null || this.loader.waiting() ? SOLUTION : FOLDER) + "\n"
+                + this.loader.dir();
+    }
+
+    private void openTold(final String told) {
+        final int end = told.indexOf('\n');
+        if (end < 0) {
+            this.closeSolution();
+        } else if (OffscreenDesktop.drawingFace()) {
+            // A machine hands its files to who is at it alone: a face shows what is told of them.
+            this.loader.standIn(told.substring(end + 1));
+        } else if (SOLUTION.equals(told.substring(0, end))) {
+            this.loader.openSolution(told.substring(end + 1), List.of(), "");
+        } else {
+            this.loader.openFolder(told.substring(end + 1));
+        }
+    }
+
+    /** What was open was kept in words of its own before the machine kept what is written with it. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         final int firstBreak = state.indexOf('\n');
         if (firstBreak < 0) {
             return;
@@ -452,7 +541,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (dir.isEmpty()) {
             return;
         }
-        if ("solution".equals(kind)) {
+        if (SOLUTION.equals(kind)) {
             // The files wait for the solution: the machine answers one file at a time, and the solution goes first.
             final String[] lines = rest.split("\n", -1);
             final List<String> files = new ArrayList<>();
@@ -577,11 +666,31 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         ctx.skin().listRow(g, x, y, width, height, hovered, selected);
         final int color = node.kind() == NodeKind.DEPENDENCY || node.kind() == NodeKind.OUTPUT
                 ? ctx.skin().dim() : ctx.skin().listRowText(selected);
-        final int iconX = x + 2 + node.depth() * 8;
-        FileIcons.draw(g, iconX, y, iconOf(node), this.skin.iconSet());
-        final int textX = iconX + FileIcons.SIZE + 3;
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(node.label(), x + width - 2 - textX), textX,
-                y + TREE_TEXT_DY, color);
+        final ShellPen pen = new ShellPen(g, ctx.font(), null, -1, -1);
+        // A row that opens has a small arrow before its icon, down while it is open.
+        final boolean open = node.label().startsWith("v ");
+        final boolean folds = open || node.label().startsWith("> ");
+        final int iconX = x + 12 + node.depth() * TREE_STEP;
+        if (folds) {
+            pen.glyphMid(open ? OPENED : CLOSED, iconX - 5, y + height / 2.0F, ctx.skin().dim());
+        }
+        final float iconW = FileIcons.SIZE * TREE_ICON;
+        g.pose().pushPose();
+        g.pose().translate(iconX, y + (height - iconW) / 2.0F, 0.0F);
+        g.pose().scale(TREE_ICON, TREE_ICON, 1.0F);
+        FileIcons.draw(g, 0, 0, iconOf(node), this.skin.iconSet());
+        g.pose().popPose();
+        final float textX = iconX + iconW + 3;
+        // While a build goes on, what the compiler has been through is ticked and what it is on is marked.
+        final StudioBuildProgress.Mark mark = switch (node.kind()) {
+            case PROJECT -> this.build.progress().of(node.project());
+            case SOURCE -> this.build.progress().of(node.path());
+            default -> StudioBuildProgress.Mark.NONE;
+        };
+        final int right = mark == StudioBuildProgress.Mark.NONE ? 3 : MARK_W;
+        pen.text(pen.cut(folds ? node.label().substring(2) : node.label(), x + width - right - textX, SMALL), textX,
+                y + (height - 8 * SMALL) / 2.0F, color, SMALL);
+        StudioBuildProgress.drawMark(g, ctx.font(), mark, x + width - MARK_W / 2.0F, y + height / 2.0F);
     }
 
     /** The icon beside a row of the tree: what the explorer gives the same file, and a few of the tree's own. */
@@ -650,16 +759,72 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /* Errors and output */
 
     private List<ProblemReport.Row> errorRows() {
-        if (!this.build.errors().isEmpty()) {
-            return ProblemReport.of(this.build.errors());
-        }
         final CodeWorkspace.Doc doc = this.workspace.current();
+        if (!this.build.errors().isEmpty() || !this.build.warnings().isEmpty() && doc == null) {
+            final List<ProblemReport.Row> rows = ProblemReport.of(this.build.errors(), this.build.warnings());
+            return this.build.stoppedCounting() ? withMore(rows) : rows;
+        }
         if (doc == null) {
             return List.of();
         }
-        final Map<String, List<IProgrammingLanguage.Complaint>> live = new LinkedHashMap<>();
-        live.put(doc.path(), doc.complaints());
-        return ProblemReport.of(live);
+        return ProblemReport.of(Map.of(doc.path(), doc.complaints()), Map.of(doc.path(), doc.warnings()));
+    }
+
+    /* The rows with a last one saying there were more than the compiler counted, at the place of the last it did. */
+    private static List<ProblemReport.Row> withMore(final List<ProblemReport.Row> rows) {
+        final ProblemReport.Row end = rows.getLast();
+        final List<ProblemReport.Row> out = new ArrayList<>(rows);
+        out.add(new ProblemReport.Row(end.path(), end.name(), new IProgrammingLanguage.Complaint(end.complaint().file(),
+                end.complaint().line(), end.complaint().column(), "", VirtualStudioTexts.MORE_ERRORS.text()), true));
+        return out;
+    }
+
+    /*
+     * The Output pane's lines broken to the width it is drawn in, whole words where they fit: what a compiler says
+     * of an error ends with how to put it right, and cut at the edge that is the part lost. Broken again only when
+     * the pane says something new or changes width.
+     */
+    private List<VirtualStudioBuild.OutputLine> brokenRows() {
+        // Broken by the font's own size, which the pane is not lettered in: it holds that much more.
+        final int width = Math.max(1, (int) ((this.outputList.width() - OUTPUT_MARGIN) / SMALL));
+        if (this.brokenOf == this.build.outputRevision() && this.brokenAt == width) {
+            return this.brokenOutput;
+        }
+        final boolean grew = this.brokenOf != this.build.outputRevision();
+        this.brokenOf = this.build.outputRevision();
+        this.brokenAt = width;
+        final Font font = Minecraft.getInstance().font;
+        final List<VirtualStudioBuild.OutputLine> rows = new ArrayList<>();
+        for (final VirtualStudioBuild.OutputLine line : this.build.output()) {
+            for (String piece : TextWrap.lines(font, GameText.resolve(line.text()), width)) {
+                // A path has no space to break at, so what is still too wide goes on under itself.
+                while (font.width(piece) > width && piece.length() > 1) {
+                    final String fits = font.plainSubstrByWidth(piece, width);
+                    final int cut = Math.max(1, fits.length());
+                    rows.add(new VirtualStudioBuild.OutputLine(Text.literal(piece.substring(0, cut)), line.tone()));
+                    piece = piece.substring(cut);
+                }
+                rows.add(new VirtualStudioBuild.OutputLine(Text.literal(piece), line.tone()));
+            }
+        }
+        this.brokenOutput = List.copyOf(rows);
+        if (grew) {
+            // What is said last is what is watched, as a build goes by, and how far it has come under it.
+            this.outputList.setScroll(rows.size() + 1);
+        }
+        return this.brokenOutput;
+    }
+
+    /* What the Output pane lists: its lines, and while the compiler works how far it has come. */
+    private List<VirtualStudioBuild.OutputLine> outputRows() {
+        final List<VirtualStudioBuild.OutputLine> said = this.brokenRows();
+        final Text soFar = this.build.progress().soFar();
+        if (soFar == null) {
+            return said;
+        }
+        final List<VirtualStudioBuild.OutputLine> rows = new ArrayList<>(said);
+        rows.add(new VirtualStudioBuild.OutputLine(soFar, VirtualStudioBuild.Tone.LIVE));
+        return rows;
     }
 
     private void drawErrorRow(final GuiGraphics g, final UiContext ctx, final ProblemReport.Row row,
@@ -667,16 +832,17 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                               final boolean hovered, final boolean selected) {
         ctx.skin().listRow(g, x, y, width, height, hovered, selected);
         // Code, description, file and line, each in its column, the way the real error list lays them out.
+        final ShellPen pen = new ShellPen(g, ctx.font(), null, -1, -1);
+        final float line = y + (height - 8 * SMALL) / 2.0F;
         final int fileX = x + width - COL_LINE_W - COL_FILE_W;
-        final int descriptionW = fileX - (x + 3 + COL_CODE_W) - 4;
-        Draw.text(g, ctx.font(), row.complaint().code(), x + 3, y + 1, PALETTE.get().complaint());
+        final int descriptionW = fileX - (x + STATUS_DX + COL_CODE_W) - 4;
+        pen.text(pen.cut(row.complaint().code(), COL_CODE_W - 4, SMALL), x + STATUS_DX, line,
+                row.warning() ? PALETTE.get().warning() : PALETTE.get().complaint(), SMALL);
         // A cut word ends in "..": Factory.sgs cut to "Factory.sg" read as another file.
-        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), GameText.resolve(row.complaint().message()),
-                descriptionW), x + 3 + COL_CODE_W, y + 1, ctx.skin().listRowText(selected));
-        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), row.name(), COL_FILE_W - 4), fileX, y + 1,
-                ctx.skin().dim());
-        Draw.text(g, ctx.font(), String.valueOf(row.complaint().line()), x + width - COL_LINE_W, y + 1,
-                ctx.skin().dim());
+        pen.text(pen.cut(GameText.resolve(row.complaint().message()), descriptionW, SMALL),
+                x + STATUS_DX + COL_CODE_W, line, ctx.skin().listRowText(selected), SMALL);
+        pen.text(pen.cut(row.name(), COL_FILE_W - 4, SMALL), fileX, line, ctx.skin().dim(), SMALL);
+        pen.text(String.valueOf(row.complaint().line()), x + width - COL_LINE_W, line, ctx.skin().dim(), SMALL);
     }
 
     private void onError(final int index, final int button, final double mx, final double my) {
@@ -698,9 +864,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             case FAILED -> PALETTE.get().failed();
             case WARNING -> PALETTE.get().warning();
             case PLAIN -> ctx.skin().text();
+            case QUIET -> ctx.skin().dim();
+            case LIVE -> StudioBuildProgress.liveInk();
         };
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(line.text()), width - 4), x + 2,
-                y + 1, ink);
+        new ShellPen(g, ctx.font(), null, -1, -1).text(GameText.resolve(line.text()), x + STATUS_DX,
+                y + (height - 8 * SMALL) / 2.0F, ink, SMALL);
     }
 
     /** The point on the Start Window that opens {@code title}, once drawn, or null when it is not up. */
@@ -782,9 +950,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.askTitle = GameText.resolve(title);
         this.askAction = action;
         this.askField.set(initial);
-        // A file name opens with the caret before its extension, which is the part that gets typed over.
+        // A file name opens selected up to its extension, which is the part that gets typed over.
         final int dot = initial.lastIndexOf('.');
-        this.askField.setCaret(dot > 0 ? dot : initial.length());
+        this.askField.selectFirst(dot > 0 ? dot : initial.length());
         this.ask.open();
         this.ask.focus(this.askField);
     }
@@ -830,7 +998,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.dockTabs.setSelected(DOCK_TERMINAL);
         this.typingInTerminal = true;
         this.typing.addAll(lines);
-        if (!this.terminal.busy()) {
+        if (this.terminal.free()) {
             typeNext();
         }
     }
@@ -1086,11 +1254,12 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         final String name = currentProject();
         return List.of(
                 item(VirtualStudioTexts.BUILD_SOLUTION, this.page == Page.SOLUTION, this::buildSolution),
-                item(VirtualStudioTexts.REBUILD_SOLUTION, this.page == Page.SOLUTION, this::buildSolution),
+                item(VirtualStudioTexts.REBUILD_SOLUTION, this.page == Page.SOLUTION, this.build::rebuildSolution),
                 item(VirtualStudioTexts.CLEAN_SOLUTION, hasSolution(), this.build::cleanSolution),
                 item(name.isEmpty() ? VirtualStudioTexts.BUILD_PROJECT.text()
                         : VirtualStudioTexts.BUILD_NAMED.with(name), hasSolution() && !name.isEmpty(),
                         () -> this.build.buildProject(name)),
+                item(VirtualStudioTexts.CANCEL_BUILD, this.build.progress().going(), this.build::cancel),
                 ContextMenu.Item.separator(),
                 isPhoneApp(name) ? item(VirtualStudioTexts.PUBLISH.with(name), true,
                         () -> this.build.publishPhoneApp(name))
@@ -1199,7 +1368,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (project == null) {
             return;
         }
-        ask(VirtualStudioTexts.ADD_NEW_ITEM, "Class1" + sourceSuffix(project), file -> {
+        ask(VirtualStudioTexts.ADD_NEW_ITEM, VirtualStudioLoader.newItemName(project), file -> {
             if (file.isEmpty()) {
                 return;
             }
@@ -1221,7 +1390,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         for (final CodeWorkspace.TreeRow row : this.workspace.tree()) {
             final String path = row.file().path();
             if (!row.file().directory() && path.startsWith(this.loader.projectDir(name) + "/")
-                    && path.endsWith(sourceSuffix(project))) {
+                    && VirtualStudioLoader.takes(project, path)) {
                 final String relative = path.substring(this.loader.projectDir(name).length() + 1);
                 if (!project.sources().contains(relative)) {
                     entries.add(new CommandPalette.Entry(relative, "",
@@ -1503,6 +1672,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
+        this.look = new StudioSkin(osSkin);
         this.workspace.setPalette(InkPalette.forGround(osSkin.isDark()));
         this.terminal.setSkin(osSkin);
     }
@@ -1520,22 +1690,22 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     @Override
     public int defaultWidth() {
-        return 320;
+        return 374;
     }
 
     @Override
     public int defaultHeight() {
-        return 200;
+        return 262;
     }
 
     @Override
     public int minWidth() {
-        return 240;
+        return 250;
     }
 
     @Override
     public int minHeight() {
-        return 130;
+        return 160;
     }
 
     @Override
@@ -1550,6 +1720,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         // A program being debugged ends with the studio that was debugging it, and an emulator's app with it.
         this.debug.close();
         this.phone.close();
+        this.preview.close();
         this.build.stop();
         this.workspace.release();
         this.dialog.release();
@@ -1579,23 +1750,28 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
                               final int width, final int height, final int mouseX, final int mouseY,
                               final float partialTick) {
-        final UiContext ctx = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
-        g.fill(x, y, x + width, y + height, this.skin.windowBg());
+        // The window's inside is the studio's own; what it opens over itself, its dialogs and menus, is the system's.
+        final StudioSkin.Colours own = this.look.colours();
+        final UiContext ctx = new UiContext(this.look, font, mouseX, mouseY, partialTick);
+        final UiContext over = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
+        g.fill(x, y, x + width, y + height, own.ground());
         this.root.setBounds(x, y, width, height);
-        this.menuBar.setBounds(x, y, width, MenuBar.HEIGHT);
+        this.menuBar.setBounds(x, y, width, MENU_H);
         this.menuBar.setWindow(x, y, width, height);
         this.winX = x;
         this.winY = y;
         this.winW = width;
         this.winH = height;
-        final int top = y + MenuBar.HEIGHT;
+        final int top = y + MENU_H;
 
         final CodeWorkspace.Doc doc = this.workspace.current();
         // What the Start Window does not show is hidden outright: a list with no room still has rows to draw.
         final boolean start = this.page == Page.START;
         for (final UiComponent part
-                : List.of(this.start, this.explorer, this.tabs, this.dockTabs, this.errors, this.outputList,
-                        this.terminal, this.makeConsole, this.emptyProperties)) {
+                : List.of(this.start, this.cancel, this.explorer, this.tabs, this.dockTabs, this.errors,
+                        this.outputList, this.terminal, this.makeConsole, this.emptyProperties)) {
             part.setVisible(!start);
         }
         /*
@@ -1607,19 +1783,28 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                 && !(phone && this.phone.running() && !this.debug.paused());
         this.debugging.setVisible(!start, debugging, !phone);
         if (start) {
-            drawStartWindow(g, font, x, top, width, height - MenuBar.HEIGHT - STATUS_H);
+            drawStartWindow(g, font, x, top, width, height - MENU_H - STATUS_H);
         } else {
             this.debugging.follow();
-            this.skin.panel(g, x, top, width, TOOLBAR_H);
-            // While a program is being debugged, Continue stands where Start was.
-            this.start.setVisible(!debugging);
-            this.start.setBounds(x + 3, top + 2, 34, TOOLBAR_H - 4);
-            this.debugging.layoutToolbar(x + 3, top + 2, TOOLBAR_H - 4);
+            g.fill(x, top, x + width, top + TOOLBAR_H, own.band());
+            // While a program is being debugged, Continue stands where Start was; while one is built, what stops it.
+            final boolean building = !debugging && this.build.progress().going();
+            final int cancelW = StudioBuildProgress.cancelWidth(font);
+            final int startW = Math.round(font.width(GameText.resolve(StudioTexts.START)) * SMALL) + START_PAD;
+            // The configuration comes first and what starts or stops next; a phone app has its two lists after that.
+            final int first = x + TOOL_DX;
+            final int next = first + (phone ? 0 : CONFIG_W);
+            this.start.setVisible(!debugging && !building);
+            this.start.setBounds(next, top + TOOL_DY, startW, TOOLBAR_H - 2 * TOOL_DY);
+            this.cancel.setVisible(building);
+            this.cancel.setBounds(next, top + TOOL_DY, cancelW, TOOLBAR_H - 2 * TOOL_DY);
+            this.debugging.layoutToolbar(first, top + TOOL_DY, TOOLBAR_H - 2 * TOOL_DY);
             if (phone && !debugging) {
-                this.phone.layoutToolbar(x + 40, top + 2, TOOLBAR_H - 4, width - 43);
+                final int from = next + (building ? cancelW : startW) + VirtualStudioDebug.TOOL_GAP;
+                this.phone.layoutToolbar(from, top + TOOL_DY, TOOLBAR_H - 2 * TOOL_DY, x + width - TOOL_DX - from);
             }
             final int bodyY = top + TOOLBAR_H;
-            final int bodyH = height - MenuBar.HEIGHT - TOOLBAR_H - STATUS_H;
+            final int bodyH = height - MENU_H - TOOLBAR_H - STATUS_H;
             final int codeX = x;
             // The dividers hold their places between frames, within what the window can afford.
             this.sideW = Math.max(60, Math.min(width - 120, this.sideW));
@@ -1633,11 +1818,12 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             } else if (debugging) {
                 this.debugging.drawDiagnostics(g, font, sideX, bodyY, this.sideW, bodyH);
             } else {
-                this.skin.panel(g, sideX, bodyY, this.sideW, bodyH);
-                Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.SOLUTION_EXPLORER),
-                        this.sideW - 6), sideX + 3, bodyY + 1, this.skin.dim());
+                g.fill(sideX, bodyY, sideX + this.sideW, bodyY + bodyH, own.side());
+                final ShellPen pen = new ShellPen(g, font, null, -1, -1);
+                pen.text(pen.cut(GameText.resolve(VirtualStudioTexts.SOLUTION_EXPLORER), this.sideW - 2 * TOOL_DX,
+                        SMALL), sideX + TOOL_DX, bodyY + 4, own.dim(), SMALL);
             }
-            this.explorer.setBounds(sideX, bodyY + CAPTION_H, this.sideW, bodyH - CAPTION_H);
+            this.explorer.setBounds(sideX, bodyY + SIDE_HEAD_H, this.sideW, bodyH - SIDE_HEAD_H);
             // The bar over the editor pushes the code down under it, as the studio it imitates does.
             final int barH = emptyBarShown() && !debugging ? EMPTY_BAR_H : 0;
             this.makeConsole.setVisible(barH > 0);
@@ -1645,7 +1831,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             if (barH > 0) {
                 drawEmptyBar(g, font, codeX, bodyY, codeW);
             }
-            this.skin.panel(g, codeX, bodyY + barH, codeW, TAB_H);
+            // The open files' tabs stand on the tools' band, the one in front on the editor's own ground.
+            g.fill(codeX, bodyY + barH, codeX + codeW, bodyY + barH + TAB_H, own.band());
             this.tabs.setBounds(codeX, bodyY + barH, codeW, TAB_H);
             this.tabs.setSelected(this.workspace.currentIndex());
             final int paneY = bodyY + barH + TAB_H;
@@ -1653,8 +1840,18 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             this.dockH = Math.max(TAB_H + ROW_H * 2, Math.min(paneH - MIN_CODE_H, this.dockH));
             final boolean dockShown = paneH - this.dockH >= MIN_CODE_H;
             final int codeH = dockShown ? paneH - this.dockH : paneH;
+            // Beside a site's style sheet stands a page of the site, as the sheet has it while it is written.
+            final int previewW = debugging ? 0 : this.preview.width(doc, codeW);
             if (doc != null) {
-                doc.area().setBounds(codeX, paneY, codeW, codeH);
+                doc.area().setBounds(codeX, paneY, codeW - previewW, codeH);
+            }
+            if (previewW > 0) {
+                this.preview.draw(g, font, this.look, doc, codeX + codeW - previewW, paneY, previewW, codeH);
+            }
+            this.look.dockFrom(paneY + codeH);
+            if (dockShown) {
+                g.fill(codeX, paneY + codeH, codeX + codeW, bodyY + bodyH, own.dock());
+                g.fill(codeX, paneY + codeH, codeX + codeW, paneY + codeH + 1, own.line());
             }
             // While debugging, the dock holds the debugger's panes in place of the build's.
             layoutDock(codeX, paneY + codeH, codeW, dockShown && !debugging ? this.dockH : 0);
@@ -1687,15 +1884,15 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (phone && !debugging) {
             this.phone.renderToolbar(g, ctx);
         }
-        this.completions.render(g, ctx);
-        this.palette.render(g, ctx, x, top, width);
+        this.completions.render(g, over);
+        this.palette.render(g, over, x, top, width);
         for (final Popup popup : popups()) {
             if (popup.isOpen()) {
-                popup.renderIn(g, ctx, x, y, width, height);
+                popup.renderIn(g, over, x, y, width, height);
             }
         }
-        this.editorContext.render(g, ctx);
-        this.treeContext.render(g, ctx);
+        this.editorContext.render(g, over);
+        this.treeContext.render(g, over);
         this.menuBar.render(g, ctx);
     }
 
@@ -1714,22 +1911,24 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     /* The Error List's columns: where each starts, as a share of the dock's width. */
-    private static final int COL_CODE_W = 34;
+    private static final int COL_CODE_W = 44;
     private static final int COL_FILE_W = 58;
     private static final int COL_LINE_W = 22;
 
     /** The headings over the Error List, in the columns the rows use. */
     private void drawErrorHeader(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        this.skin.panel(g, x, y, width, CAPTION_H);
+        final ShellPen pen = new ShellPen(g, font, null, -1, -1);
+        final int ink = this.look.dim();
+        final float line = y + (CAPTION_H - 8 * SMALL) / 2.0F;
         final int fileX = x + width - COL_LINE_W - COL_FILE_W;
-        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.CODE_COLUMN), COL_CODE_W - 2),
-                x + 3, y + 1, this.skin.dim());
-        Draw.text(g, font, GameText.resolve(VirtualStudioTexts.DESCRIPTION_COLUMN), x + 3 + COL_CODE_W, y + 1,
-                this.skin.dim());
-        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.FILE_COLUMN), COL_FILE_W - 2),
-                fileX, y + 1, this.skin.dim());
-        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.LINE_COLUMN), COL_LINE_W - 2),
-                x + width - COL_LINE_W, y + 1, this.skin.dim());
+        pen.text(pen.cut(GameText.resolve(VirtualStudioTexts.CODE_COLUMN), COL_CODE_W - 2, SMALL), x + STATUS_DX,
+                line, ink, SMALL);
+        pen.text(GameText.resolve(VirtualStudioTexts.DESCRIPTION_COLUMN), x + STATUS_DX + COL_CODE_W, line, ink,
+                SMALL);
+        pen.text(pen.cut(GameText.resolve(VirtualStudioTexts.FILE_COLUMN), COL_FILE_W - 2, SMALL), fileX, line, ink,
+                SMALL);
+        pen.text(pen.cut(GameText.resolve(VirtualStudioTexts.LINE_COLUMN), COL_LINE_W - 2, SMALL),
+                x + width - COL_LINE_W, line, ink, SMALL);
     }
 
     /** The Start Window: what was opened lately on the left, the ways to begin on the right. */
@@ -1739,15 +1938,15 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.links.clear();
         // The recent list needs less room than the cards, whose titles are whole sentences.
         final int half = width * 2 / 5;
-        this.skin.panel(g, x, y, half, height);
+        g.fill(x, y, x + half, y + height, this.look.colours().side());
         g.fill(x + half, y, x + width, y + height, palette.ground());
         Draw.pushScissor(g, x, y, x + width, y + height);
         int ly = y + 6;
-        Draw.text(g, font, GameText.resolve(VirtualStudioTexts.OPEN_RECENT), x + 6, ly, this.skin.text());
+        Draw.text(g, font, GameText.resolve(VirtualStudioTexts.OPEN_RECENT), x + 6, ly, this.look.text());
         ly += 12;
         final List<VirtualStudioLoader.Recent> recent = this.loader.recent();
         if (recent.isEmpty()) {
-            Draw.text(g, font, GameText.resolve(StudioTexts.NOTHING_YET), x + 6, ly, this.skin.dim());
+            Draw.text(g, font, GameText.resolve(StudioTexts.NOTHING_YET), x + 6, ly, this.look.dim());
         }
         // Grouped by how long ago each was opened, the way the studio it imitates lists them, each with its hour.
         final ClientLevel level = Minecraft.getInstance().level;
@@ -1757,17 +1956,20 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             final TextKey group = recentGroup(today - Stamps.day(one.ticks()));
             if (group != heading) {
                 heading = group;
-                Draw.text(g, font, GameText.resolve(group), x + 6, ly, this.skin.dim());
+                Draw.text(g, font, GameText.resolve(group), x + 6, ly, this.look.dim());
                 ly += 10;
             }
             final String dir = one.dir();
             final String label = SolutionFile.fileName(shortName(dir));
             final String when = Stamps.of(one.ticks());
+            if (this.mouseX >= x + 3 && this.mouseX < x + half - 3 && this.mouseY >= ly - 1 && this.mouseY < ly + 17) {
+                g.fill(x + 3, ly - 2, x + half - 3, ly + 17, this.look.listHover());
+            }
             Draw.text(g, font, font.plainSubstrByWidth(label, half - 18 - font.width(when)), x + 6, ly,
-                    this.skin.accent());
-            Draw.text(g, font, when, x + half - 6 - font.width(when), ly, this.skin.dim());
+                    this.look.accent());
+            Draw.text(g, font, when, x + half - 6 - font.width(when), ly, this.look.dim());
             Draw.text(g, font, font.plainSubstrByWidth("C:\\" + dir.replace('/', '\\'), half - 12), x + 6, ly + 9,
-                    this.skin.dim());
+                    this.look.dim());
             this.links.add(new Link(label, x + 6, ly - 1, half - 12, 18, () -> openSolutionFolder(dir)));
             ly += 20;
         }
@@ -1826,8 +2028,19 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     private void drawStatus(final GuiGraphics g, final Font font, final int x, final int y,
                             final int width, final CodeWorkspace.Doc doc) {
-        this.skin.statusBar(g, x, y, width, STATUS_H);
-        final int errorCount = errorRows().size();
+        if (this.build.progress().going()) {
+            this.zoomMinus = null;
+            this.zoomPlus = null;
+            this.build.progress().drawFoot(g, font, x, y, width, STATUS_H, doc == null ? ""
+                    : GameText.resolve(EditorTexts.LINE_AND_COLUMN.with(doc.area().document().cursorLine() + 1,
+                    doc.area().document().cursorCol() + 1)));
+            return;
+        }
+        this.look.statusBar(g, x, y, width, STATUS_H);
+        final StudioSkin.Colours own = this.look.colours();
+        final ShellPen pen = new ShellPen(g, font, null, -1, -1);
+        final float line = y + (STATUS_H - 8 * SMALL) / 2.0F;
+        final int errorCount = (int) errorRows().stream().filter(row -> !row.warning()).count();
         // A phone app that runs is said where the studio says it is ready.
         final String runs = this.phone.status();
         /*
@@ -1835,54 +2048,64 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
          * left before them: a saved path can be longer than the bar, and it stops rather than runs
          * under the zoom.
          */
-        final int right = drawStatusRight(g, font, x, y, width, doc);
-        final String left = Texts.clip(font, !runs.isEmpty() ? runs : GameText.resolve(errorCount == 0
-                ? VirtualStudioTexts.READY.text() : VirtualStudioTexts.ERRORS.with(errorCount)), right - x - 9);
-        Draw.text(g, font, left, x + 3, y + 1, this.skin.dim());
+        final float right = drawStatusRight(pen, x, y, width, doc);
+        final String left = pen.cut(!runs.isEmpty() ? runs : GameText.resolve(errorCount == 0
+                ? VirtualStudioTexts.READY.text() : VirtualStudioTexts.ERRORS.with(errorCount)),
+                right - x - STATUS_DX - 6, SMALL);
+        pen.text(left, x + STATUS_DX, line, own.onAccent(), SMALL);
         if (!this.workspace.status().isEmpty()) {
-            final int from = x + 5 + font.width(left) + 6;
-            final int room = right - 6 - from;
+            final float from = x + STATUS_DX + pen.wide(left, SMALL) + 8;
+            final float room = right - 6 - from;
             // A word cut to its first letters tells nothing: with so little room it is left out.
             if (room > LEAST_STATUS) {
-                Draw.text(g, font, Texts.clip(font, this.workspace.status(), room), from, y + 1, this.skin.dim());
+                pen.text(pen.cut(this.workspace.status(), room, SMALL), from, line, own.onAccentDim(), SMALL);
             }
         }
     }
 
     /** Draws what the status bar keeps on its right, and says where that begins. */
-    private int drawStatusRight(final GuiGraphics g, final Font font, final int x, final int y,
-                                final int width, final CodeWorkspace.Doc doc) {
-        int right = x + width - 3;
+    private float drawStatusRight(final ShellPen pen, final int x, final int y, final int width,
+                                  final CodeWorkspace.Doc doc) {
+        final StudioSkin.Colours own = this.look.colours();
+        final float line = y + (STATUS_H - 8 * SMALL) / 2.0F;
+        float right = x + width - STATUS_DX;
         if (this.loader.solution() != null) {
-            right -= font.width(this.loader.solution().name());
-            Draw.text(g, font, this.loader.solution().name(), right, y + 1, this.skin.dim());
-            right -= 8;
+            pen.textTo(this.loader.solution().name(), right, line, own.onAccentDim(), SMALL);
+            right -= pen.wide(this.loader.solution().name(), SMALL) + 10;
         }
         if (doc != null) {
             final String where = GameText.resolve(EditorTexts.LINE_AND_COLUMN.with(
                     doc.area().document().cursorLine() + 1, doc.area().document().cursorCol() + 1));
-            right -= font.width(where);
-            Draw.text(g, font, where, right, y + 1, this.skin.dim());
-            right -= 8;
+            pen.textTo(where, right, line, own.onAccent(), SMALL);
+            right -= pen.wide(where, SMALL) + 10;
             /*
              * The zoom, the way the studio keeps it at the bottom of the editor: the size in percent
              * with a minus and a plus either side, so a bigger or smaller text is one click away.
              */
             final String percent = Math.round(this.editorScale * 100) + "%";
-            final int plusX = right - font.width("+") - 1;
-            final int percentX = plusX - 3 - font.width(percent);
-            final int minusX = percentX - 3 - font.width("-");
-            Draw.text(g, font, "-", minusX, y + 1, this.skin.text());
-            Draw.text(g, font, percent, percentX, y + 1, this.skin.dim());
-            Draw.text(g, font, "+", plusX, y + 1, this.skin.text());
-            this.zoomMinus = new int[] {minusX - 2, y, font.width("-") + 4, STATUS_H};
-            this.zoomPlus = new int[] {plusX - 2, y, font.width("+") + 4, STATUS_H};
-            right = minusX - 2;
+            this.zoomPlus = this.zoomKey(pen, "+", (int) right - ZOOM_W, y);
+            final float percentX = right - ZOOM_W - 2 - pen.wide(percent, SMALL);
+            pen.text(percent, percentX, line, own.onAccent(), SMALL);
+            this.zoomMinus = this.zoomKey(pen, "-", (int) percentX - 2 - ZOOM_W, y);
+            right = this.zoomMinus[0];
         } else {
             this.zoomMinus = null;
             this.zoomPlus = null;
         }
         return right;
+    }
+
+    /* One of the two keys of the zoom, lit under the pointer; answers where it stands. */
+    private int[] zoomKey(final ShellPen pen, final String sign, final int x, final int y) {
+        final int[] at = {x, y + 1, ZOOM_W, STATUS_H - 2};
+        final boolean lit = inRect(at, this.mouseX, this.mouseY);
+        final StudioSkin.Colours own = this.look.colours();
+        if (lit) {
+            pen.rect(at[0], at[1], at[2], at[3], own.onAccent());
+        }
+        pen.textMid(sign, x + ZOOM_W / 2.0F, y + (STATUS_H - 8 * SMALL) / 2.0F, lit ? own.accent() : own.onAccent(),
+                SMALL);
+        return at;
     }
 
     /* Where the status bar's zoom minus and plus were drawn, so a click on them is known for what it is. */
@@ -2202,9 +2425,20 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             this.phone.emulator().wheel(delta > 0);
             return true;
         }
+        final Popup asked = openPopup();
+        if (asked != null) {
+            return asked.mouseScrolled(this.mouseX, this.mouseY, delta);
+        }
+        // The wheel turns what is under the mouse, a pane of the dock or the tree, and the code everywhere else.
+        if (this.page == Page.SOLUTION && this.root.mouseScrolled(this.mouseX, this.mouseY, delta)) {
+            return true;
+        }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null || this.page != Page.SOLUTION) {
             return this.explorer.mouseScrolled(this.explorer.x(), this.explorer.y(), delta);
+        }
+        if (this.preview.mouseScrolled(this.mouseX, this.mouseY, delta)) {
+            return true;
         }
         return doc.area().mouseScrolled(doc.area().x(), doc.area().y(), delta);
     }

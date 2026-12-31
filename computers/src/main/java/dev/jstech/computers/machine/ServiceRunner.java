@@ -7,12 +7,14 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.SystemProcesses;
 import dev.jstech.computers.os.boot.BootPhases;
+import dev.jstech.computers.os.journal.JournalSource;
 import dev.jstech.computers.os.service.ServiceFiles;
 import dev.jstech.computers.os.service.ServiceReport;
 import dev.jstech.computers.os.service.ServiceReport.Outcome;
@@ -58,6 +60,11 @@ public final class ServiceRunner {
             "%s: Start request repeated too quickly.");
     private static final TextKey NOT_STARTED = TextKey.of("jsc.service.journal.not_started",
             "Failed to start %s: %s");
+    /* A line the service's own program wrote, as a journal shows one: the service, its process, what it said. */
+    private static final TextKey SAID = TextKey.of("jsc.service.journal.said", "%s[%s]: %s");
+    /* How many of the last lines a running service wrote stand under it, and how many are kept of one that ended. */
+    private static final int SAID_LINES = 6;
+    private static final int LAST_WORDS = 3;
     private static final long TICKS_PER_DAY = 24000L;
     private static final long MINUTES_FROM = 6L * 60L;
 
@@ -317,11 +324,24 @@ public final class ServiceRunner {
         final boolean fell = failed == null || failed;
         final ServiceRun after = run.ended(unit, fell, now);
         table.setRun(unit.name(), after);
-        log(machine, table, unit.name(), (fell ? ENDED_FAILED : ENDED_WELL).with(unitName(unit)));
+        // Its last words go into the journal before it is gone: why it fell is among them, and nowhere else.
+        if (entry != null) {
+            keepLastWords(table, unit, run.pid(), entry.process());
+            /*
+             * The init takes away the process that ended, unless a terminal is in front of it: a script that fell
+             * stays listed for whoever reads it, and one more for each time a service fell would keep its memory.
+             */
+            if (programs.held() != run.pid()) {
+                programs.stop(run.pid(), false);
+                programs.takeEnding(run.pid());
+            }
+        }
+        log(machine, table, unit.name(), fell ? EventLevel.ERROR : EventLevel.INFO,
+                (fell ? ENDED_FAILED : ENDED_WELL).with(unitName(unit)));
         if (after.state() == ServiceRun.State.WAITING) {
-            log(machine, table, unit.name(), RESTARTING.with(unitName(unit), after.restarts()));
+            log(machine, table, unit.name(), EventLevel.INFO, RESTARTING.with(unitName(unit), after.restarts()));
         } else if (fell && unit.restart().after(true)) {
-            log(machine, table, unit.name(), TOO_QUICKLY.with(unitName(unit)));
+            log(machine, table, unit.name(), EventLevel.ERROR, TOO_QUICKLY.with(unitName(unit)));
         }
         return true;
     }
@@ -343,7 +363,7 @@ public final class ServiceRunner {
         final ServiceRun run = table.run(unit.name());
         if (!launch.ok()) {
             table.setRun(unit.name(), run.couldNotStart(now));
-            log(machine, table, unit.name(), NOT_STARTED.with(unit.description(), launch.said()));
+            log(machine, table, unit.name(), EventLevel.ERROR, NOT_STARTED.with(unit.description(), launch.said()));
             machine.setChanged();
             return false;
         }
@@ -358,7 +378,7 @@ public final class ServiceRunner {
         }
         final boolean again = !byHand && run.state() == ServiceRun.State.WAITING;
         table.setRun(unit.name(), again ? run.startedAgain(launch.id(), now) : run.startedByHand(launch.id(), now));
-        log(machine, table, unit.name(), STARTED.with(unit.description()));
+        log(machine, table, unit.name(), EventLevel.INFO, STARTED.with(unit.description()));
         machine.setChanged();
         return true;
     }
@@ -369,11 +389,16 @@ public final class ServiceRunner {
         final long now = gameTime(machine);
         final MachinePrograms programs = machine.programs();
         if (run.active() && programs != null) {
+            final ProgramEntry<IMachineRuntime> entry = programs.byId(run.pid());
             programs.stop(run.pid());
             programs.takeEnding(run.pid());
+            // What it wrote stays under it once it is down, its goodbye with it.
+            if (entry != null) {
+                keepLastWords(table, unit, run.pid(), entry.process());
+            }
         }
         if (run.active() || run.state() == ServiceRun.State.WAITING) {
-            log(machine, table, unit.name(), STOPPED.with(unit.description()));
+            log(machine, table, unit.name(), EventLevel.INFO, STOPPED.with(unit.description()));
         }
         table.setRun(unit.name(), run.stopped(now));
         machine.setChanged();
@@ -393,9 +418,33 @@ public final class ServiceRunner {
         if (site != null) {
             journal.addAll(site.journal());
         }
+        // What its program wrote stands under what the system wrote of it, read off the process as it is now.
+        if (entry != null) {
+            final List<Text> written = entry.process().consoleText();
+            for (final Text line : written.subList(Math.max(0, written.size() - SAID_LINES), written.size())) {
+                journal.add(SAID.with(unit.name(), run.pid(), line));
+            }
+        }
         return new ServiceReport(unit, run, Math.max(0L, gameTime(machine) - run.since()),
                 site == null ? plain : Math.max(plain, site.usedMb()), ports, journal,
                 site == null ? Text.EMPTY : site.status(), site == null ? unit.memoryMaxMb() : site.limitMb());
+    }
+
+    /*
+     * Writes the last lines the service's process wrote into its journal, oldest first. One that stopped on a mistake
+     * wrote what the mistake was and then every call it came through: the mistake is kept, with the first of the
+     * calls, however many of them come after it.
+     */
+    private static void keepLastWords(final ServiceTable table, final ServiceUnit unit, final int pid,
+                                      final IMachineRuntime process) {
+        final List<Text> written = process.consoleText();
+        final Text mistake = process.message();
+        final int last = Math.max(0, written.size() - LAST_WORDS);
+        final int why = mistake == null || mistake.isEmpty() ? -1 : written.lastIndexOf(mistake);
+        final int from = why < 0 ? last : Math.min(last, why);
+        for (final Text line : written.subList(from, Math.min(written.size(), from + LAST_WORDS))) {
+            table.log(unit.name(), SAID.with(unit.name(), pid, line));
+        }
     }
 
     /* The ports that process holds open, each once, in order. */
@@ -561,8 +610,13 @@ public final class ServiceRunner {
         };
     }
 
-    /* A line in the service's journal, stamped with the world's day and hour as the machine's clock reads it. */
-    private static void log(final IOsHost machine, final ServiceTable table, final String name, final Text line) {
+    /*
+     * A line in the service's journal, stamped with the world's day and hour as the machine's clock reads it, and in
+     * the machine's own, which outlives the service.
+     */
+    private static void log(final IOsHost machine, final ServiceTable table, final String name, final EventLevel how,
+                            final Text line) {
+        MachineJournals.note(machine, how, JournalSource.SERVICE, name, line);
         final Level level = levelOf(machine);
         final long time = level == null ? 0L : level.getDayTime();
         final long minutes = (time % TICKS_PER_DAY) * 60L / 1000L + MINUTES_FROM;

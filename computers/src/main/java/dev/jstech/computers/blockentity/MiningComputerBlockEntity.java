@@ -7,18 +7,27 @@
  */
 package dev.jstech.computers.blockentity;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.block.MiningComputerStructure;
 import dev.jstech.computers.block.MiningComputerTexts;
+import dev.jstech.computers.eventlog.EventLevel;
 import dev.jstech.computers.hardware.CaseParts;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.hardware.PsuConditions;
+import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.PsuTexts;
+import dev.jstech.computers.hardware.RigPower;
 import dev.jstech.computers.item.MiningRiserItem;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.IDataSink;
@@ -30,17 +39,22 @@ import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.FieldItemHandler;
+import dev.jstech.core.blockentity.IntField;
+import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.uuid.NetworkUuid;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -66,6 +80,25 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
     /* The risers put in at the assembly screen, one for each of the board's x1 slots, the n-th carrying card n. */
     private final FieldItemHandler risers = fields().items("Risers", MOST_RISERS).save().toClient().slotLimit(1)
             .accepts(this::takesRiser);
+    /*
+     * The supplies beside the first, which has the slot every computer has: with them the rig takes four. They wear,
+     * fail and are swapped one by one.
+     */
+    private final FieldItemHandler supplies = fields().items("Supplies", RigPower.PLACES - 1).save().toClient()
+            .slotLimit(1).accepts((place, stack) -> isValidForSlot(PSU_SLOT, stack)).onChange(place -> partsMoved())
+            .onLoad(this::markBuildDirty);
+    /*
+     * The places whose supplies the cards are shared among, a bit each: those that were in as the rig was switched on,
+     * and those put in since. One taken out of a running rig stays among them, so its cards go dark rather than land
+     * on the others, until the rig is switched off. Nothing in a rig saved before it took more than one.
+     */
+    private final IntField wired = fields().integer("WiredSupplies", 0).save();
+    /* How the supplies share the work, as every player who sees the rig knows it. */
+    private final ValueField<RigPower> sharing = fields().value("Sharing", SHARING, RigPower.NONE).toClient();
+    private final PsuWearing.Clock[] supplyClocks = {new PsuWearing.Clock(), new PsuWearing.Clock(),
+        new PsuWearing.Clock()};
+    /* The same as the last build was worked out with. */
+    private RigPower power = RigPower.NONE;
     /* MINE AT START: when the rig starts, its miner goes to work in the background with the settings it last had. */
     private final BoolField mineAtStart = fields().flag("MineAtStart", false).save().toMenu();
     /* Whether its cards' fans are heard: whether it mines, worked out on the server and sent to the client. */
@@ -99,6 +132,12 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
     public static final int MOST_RISERS = 8;
     /** What a rig's frame counts, whatever its era: one processor, two modules, eight cards, one disk, no bay. */
     public static final CaseParts PARTS = new CaseParts(1, RAM_SLOTS, CARD_SLOTS, 1, 0, 0);
+    private static final Codec<RigPower> SHARING = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.listOf().fieldOf("feeders").forGetter(RigPower::feeders),
+            Codec.INT.listOf().fieldOf("loads").forGetter(RigPower::loads),
+            Codec.INT.listOf().fieldOf("tops").forGetter(RigPower::tops),
+            Codec.INT.fieldOf("working").forGetter(RigPower::working)
+    ).apply(i, RigPower::new));
 
     public MiningComputerBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.MINING_COMPUTER_BE.get(), pos, state);
@@ -114,7 +153,33 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
         if (level instanceof ServerLevel serverLevel) {
             be.tickNode(serverLevel);
             be.tickStart();
+            be.tickSupplies(serverLevel);
         }
+    }
+
+    /** The supplies beside the first, by place from the second on; the first is in {@link #PSU_SLOT}. */
+    public FieldItemHandler supplies() {
+        return supplies;
+    }
+
+    /** The supply in {@code place}, from 0 for the first; empty for none. The server's to ask. */
+    public ItemStack supply(final int place) {
+        return place == 0 ? psuStack() : place < 0 || place >= RigPower.PLACES ? ItemStack.EMPTY
+                : supplies.getStackInSlot(place - 1);
+    }
+
+    /** The supply in {@code place} as every player who sees the rig knows it, on either side: its item, or null. */
+    public @Nullable ResourceLocation supplyPart(final int place) {
+        if (place == 0) {
+            return installedPart(PSU_SLOT);
+        }
+        final ItemStack supply = supply(place);
+        return supply.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(supply.getItem());
+    }
+
+    /** How the supplies share the work, as every player who sees the rig knows it, on either side. */
+    public RigPower sharing() {
+        return sharing.get();
     }
 
     /** The risers, the n-th carrying card n. */
@@ -221,8 +286,8 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
     }
 
     /**
-     * Lets fall, as the rig breaks, what it carries on its risers and the risers themselves: the cards were seated in
-     * the world and come off it there; the rest goes with the rig's item.
+     * Lets fall, as the rig breaks, what it carries on its risers, the risers themselves and the supplies beside the
+     * first: the cards were seated in the world and come off it there; the rest goes with the rig's item.
      */
     public void spillRigging(final ServerLevel level, final BlockPos at) {
         for (int i = 0; i < CARD_SLOTS; i++) {
@@ -237,6 +302,13 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
             if (!riser.isEmpty()) {
                 risers.setStackInSlot(i, ItemStack.EMPTY);
                 BlockDrops.drop(level, at, riser);
+            }
+        }
+        for (int i = 0; i < supplies.getSlots(); i++) {
+            final ItemStack supply = supplies.getStackInSlot(i);
+            if (!supply.isEmpty()) {
+                supplies.setStackInSlot(i, ItemStack.EMPTY);
+                BlockDrops.drop(level, at, supply);
             }
         }
     }
@@ -260,6 +332,11 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
     /** The hashrate the open assembly screen shows. */
     public long assemblyHashrate() {
         return assemblyHashrate.getAsInt();
+    }
+
+    /** Whether the rig mines, as every player who sees it knows it, on either side. */
+    public boolean visualMining() {
+        return fans.get();
     }
 
     /** Whether the open assembly screen shows the rig mining: running, its miner at work. */
@@ -452,6 +529,99 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
     @Override
     public List<LoopRequest> machineLoops() {
         return fans.get() ? List.of(LoopRequest.of(ComputingSounds.MINING_RIG_FANS)) : List.of();
+    }
+
+    /*
+     * Its cards are shared among its supplies: one whose supply is out, has failed or is asked for more than it gives
+     * is not there for the rig, which hashes and draws without it. A rig whose first supply cannot hold what it feeds
+     * is judged by that supply alone, and does not start.
+     */
+    @Override
+    ComputerBuild fed(final ComputerBuild build) {
+        final List<Integer> cards = new ArrayList<>(Collections.nCopies(riserCount(), 0));
+        int board = build.powerDraw();
+        for (int i = 0; i < build.pcieCards().size(); i++) {
+            final int riser = build.cardSeats().get(i);
+            final int watts = build.pcieCards().get(i).tdpWatts();
+            if (riser < cards.size()) {
+                cards.set(riser, watts);
+                board -= watts;
+            }
+        }
+        final List<PsuSpec> giving = new ArrayList<>(RigPower.PLACES);
+        for (int place = 0; place < RigPower.PLACES; place++) {
+            final ItemStack supply = supply(place);
+            giving.add(PsuConditions.failed(supply) ? null : HardwareRegistry.psu(supply));
+        }
+        power = RigPower.of(board, cards, giving, wired.get() == 0 ? suppliesIn() : wired.get());
+        final PsuSpec together = power.together(giving);
+        final PsuSpec from = together == null ? build.psu() : together;
+        return build.fedBy(power.works(0) ? power::feeds : riser -> power.feeder(riser) == 0, from);
+    }
+
+    /* The first supply feeds the board and its own cards alone. */
+    @Override
+    int supplyLoad(final ComputerBuild build) {
+        return power.loads().getFirst();
+    }
+
+    /* A supply put into a running rig joins those the cards are shared among; one taken out stays among them. */
+    @Override
+    void hardwareChanged() {
+        final int in = suppliesIn();
+        wired.set(ranBefore ? wired.get() | in : in);
+        super.hardwareChanged();
+    }
+
+    /* A supply beside the first went in or came out, a part of the machine as any other. */
+    private void partsMoved() {
+        if (level != null && !level.isClientSide()) {
+            markBuildDirty();
+            hardwareChanged();
+        }
+    }
+
+    /* The places with a supply in, a bit each. */
+    private int suppliesIn() {
+        int out = 0;
+        for (int place = 0; place < RigPower.PLACES; place++) {
+            out |= supply(place).isEmpty() ? 0 : 1 << place;
+        }
+        return out;
+    }
+
+    /*
+     * The supplies beside the first wear as it does, each by what it gives; one that fails turns off the cards it
+     * feeds. A rig switched off shares its cards among whatever supplies are in it. Then what the players see is told.
+     */
+    private void tickSupplies(final ServerLevel level) {
+        final boolean running = isRunning();
+        final int in = suppliesIn();
+        if (!running && wired.get() != in) {
+            wired.set(in);
+            markBuildDirty();
+        }
+        for (int place = 1; place < RigPower.PLACES; place++) {
+            final ItemStack supply = supply(place);
+            final long ticks = supplyClocks[place - 1].due(level.getGameTime(), running && power.works(place)
+                    && power.loads().get(place) > 0);
+            final PsuWearing.Outcome worn = ticks <= 0L ? null
+                    : PsuWearing.wear(supply, power.loads().get(place), ticks, false, level.random);
+            if (worn == null) {
+                continue;
+            }
+            markDirtyOnly();
+            final String name = supply.getHoverName().getString();
+            if (worn.failedNow()) {
+                partsMoved();
+                logAlert(level, EventLevel.ERROR, AlertKind.POWER, PsuTexts.LOG_ONE_OF_MANY_FAILED.with(place + 1,
+                        name));
+                JscEvents.awardOperator(this, JscEvents.PSU_FAILED);
+            } else {
+                supplyWarns(level, worn, name);
+            }
+        }
+        sharing.set(currentBuild() == null ? RigPower.NONE : power);
     }
 
     /* A riser of the rig's own era, in one of the slots its frame has room for. */

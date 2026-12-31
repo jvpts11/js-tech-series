@@ -13,7 +13,7 @@ O Pakard NS16200 é um servidor de rack de 2U, da era Transition, feito para nun
 
 ## Montando um par
 
-1. Faça dois NS16200 na bancada da Transition, primeiro o gabinete e depois o servidor a partir dele ([](jsc:electronics_workbench)), e coloque as peças em cada um, como em qualquer servidor de rack ([](jsc:server_racks)): a Placa Pakard zx2, um Integra Itanic 2 da Transition, como o 9050, memória DDR2 e uma fonte. A zx2 não mostra imagem no monitor sozinha, então coloque uma placa de vídeo também. E se a placa-mãe saiu de uma Bancada de Eletrônica, ela ainda precisa do firmware ([](jsc:computer_making_machines)).
+1. Faça dois NS16200 na bancada da Transition, primeiro o gabinete e depois o servidor a partir dele ([](jsc:electronics_workbench)), e coloque as peças em cada um, como em qualquer servidor de rack ([](jsc:server_racks)): a Placa Pakard zx2, um Integra Itanic 2 da Transition, como o 9050, memória DDR2 e uma fonte. A zx2 não mostra imagem no monitor sozinha, então coloque uma placa de vídeo também. Use uma PCI, como a Atrion Rave Pro: os slots PCI Express dela são estreitos demais para as placas grandes. E se a placa-mãe saiu de uma Bancada de Eletrônica, ela ainda precisa do firmware ([](jsc:computer_making_machines)).
 2. Coloque os dois no mesmo rack, com um disco numa baia de cada. Eles ocupam quatro das oito unidades. O par são os dois primeiros NS16200 de cima para baixo, e com um KVM Switch o seu monitor escolhe entre eles ([](jsc:kvm_switch)).
 3. Instale o NonStop OS J06.14 em cada um, pelo DVD dele, como o sistema de qualquer servidor ([](jsc:installing)).
 4. Ligue os dois. Na tela do rack, o cartão de cada um mostra NEVERSTOP, com o parceiro dele, e PAR, que diz "em sincronia". A lâmpada PAR, embaixo do botão de energia, fica verde.
@@ -26,6 +26,21 @@ making: jsc:pakard_ns16200_case
 ```recipes
 type: jsc:transition_electronics
 making: jsc:pakard_ns16200
+```
+
+## Instalando o NonStop OS
+
+O instalador se chama SYSTEM GENERATION. É uma tela verde que se usa só com o teclado, e as teclas ficam escritas no pé dela.
+
+1. Escolha com [[Up]] e [[Down]] o volume que vai virar o `$SYSTEM` e aperte [[F1]]. Se o disco tem alguma coisa, a tela avisa, e um segundo [[F1]] apaga.
+2. Digite o nome do nó e aperte [[F1]].
+3. Espere os cinco passos. Cada um aparece para a CPU 0 e a CPU 1, os dois processadores do servidor, e a caixa embaixo mostra as duas metades do volume espelhado enchendo. Dá para sair do monitor enquanto isso.
+4. Aperte [[F1]] para carregar o sistema.
+
+O [[F3]] sai do instalador, enquanto a cópia não começou.
+
+```drawing jsc:installer 97 A geração do sistema, com as duas metades do volume pela metade.
+{"system":"jsc:nonstop_os","page":"copy","at":52}
 ```
 
 ## Quando um deles cai

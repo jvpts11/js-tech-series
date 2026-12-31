@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.audio.SoundOutput;
+import dev.jstech.computers.notebook.PowerMode;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuincePartitions;
@@ -152,12 +153,15 @@ public final class ComputerSettings {
     private final Map<String, List<String>> lines = new LinkedHashMap<>();
     /** Whether inserting removable media opens its folder automatically. */
     private boolean removableAutoOpen = true;
+    private boolean autopilot = true;
     /** The chosen theme preset id; {@code ""} means the system default. */
     private String themePreset = "";
     /** Whether the taskbar app strip is centered (Frames 11 look) rather than left-aligned; default centered. */
     private boolean taskbarCentered = true;
     /** Whether the desktop and its programs use the dark theme (Frames 10 and 11 only); default light. */
     private boolean darkMode;
+    /** How a notebook spends its battery; a machine that has none pays it no heed. */
+    private PowerMode powerMode = PowerMode.BALANCED;
     /**
      * The system's own visual effects switched off on its settings page, by the names its motion profile gives them
      * ({@code minimize}, {@code menus}); every effect is on until it is switched off here.
@@ -170,8 +174,12 @@ public final class ComputerSettings {
      * they were pinned. A fresh machine pins its file explorer, the way every desktop these imitate did.
      */
     private final List<String> pinned = new ArrayList<>(List.of(DEFAULT_PINNED));
+    /** Whether somebody chose them; until then the panel shows what its desktop comes with. */
+    private boolean pinsChosen;
     /** The tiles of Frames 10's Start menu, in the player's order and sizes. */
     private final StartTiles startTiles = StartTiles.defaults();
+    /** What the Start menu learned of who uses the machine: what each starts and opens, and what is new. */
+    private final StartUse startUse = new StartUse();
     /** Default program id per lowercase file extension (e.g. {@code "txt" -> "jsc:editor"}). */
     private final Map<String, String> defaultApps = new LinkedHashMap<>();
     /**
@@ -414,6 +422,15 @@ public final class ComputerSettings {
         this.removableAutoOpen = value;
     }
 
+    /** Whether Frames 12's assistant is on, on a machine that can run it. */
+    public boolean autopilot() {
+        return autopilot;
+    }
+
+    public void setAutopilot(final boolean value) {
+        this.autopilot = value;
+    }
+
     /**
      * Whether the other computers on this machine's network may start programs and run commands here.
      * On by default: the network is the player's own, and a machine that says no says so on purpose.
@@ -539,6 +556,15 @@ public final class ComputerSettings {
         this.darkMode = value;
     }
 
+    /** How a notebook spends its battery. */
+    public PowerMode powerMode() {
+        return powerMode;
+    }
+
+    public void setPowerMode(final PowerMode mode) {
+        this.powerMode = mode;
+    }
+
     /** The visual effects switched off on this machine, by name, in name order. */
     public Set<String> effectsOff() {
         return Collections.unmodifiableSet(effectsOff);
@@ -584,13 +610,36 @@ public final class ComputerSettings {
         pinned.clear();
         if (ids != null) {
             for (final String id : ids) {
-                pin(id);
+                keepPin(id);
             }
+        }
+    }
+
+    /** Whether somebody pinned or unpinned a program; until then the panel shows what its desktop comes with. */
+    public boolean pinsChosen() {
+        return pinsChosen;
+    }
+
+    /** Takes whether the pinned programs were chosen by somebody (used on load). */
+    public void setPinsChosen(final boolean chosen) {
+        pinsChosen = chosen;
+    }
+
+    /** Before the first program is pinned or unpinned: what is changed is the row the desktop came with. */
+    public void startPins(final List<String> cameWith) {
+        if (!pinsChosen) {
+            setPinned(cameWith);
+            pinsChosen = true;
         }
     }
 
     /** Pins a program to the panel, at the end; a program already pinned stays where it is. */
     public boolean pin(final String id) {
+        pinsChosen = true;
+        return keepPin(id);
+    }
+
+    private boolean keepPin(final String id) {
         final String key = normalizeId(id);
         if (key.isEmpty() || key.length() > MOST_PROGRAM_ID || pinned.contains(key)
                 || pinned.size() >= MAX_PINNED) {
@@ -602,6 +651,7 @@ public final class ComputerSettings {
 
     /** Takes a program off the panel; false when it was not pinned. */
     public boolean unpin(final String id) {
+        pinsChosen = true;
         return pinned.remove(normalizeId(id));
     }
 
@@ -612,6 +662,11 @@ public final class ComputerSettings {
     /** The tiles of Frames 10's Start menu, which the Start menu arranges and the machine keeps. */
     public StartTiles startTiles() {
         return startTiles;
+    }
+
+    /** What the Start menu learned of who uses the machine: what each starts and opens, and what is new. */
+    public StartUse startUse() {
+        return startUse;
     }
 
     /** A program id as the pinned list keeps it: its path, lower-case, without a {@code jsc:} namespace. */
@@ -945,6 +1000,7 @@ public final class ComputerSettings {
         lines.add(pad(SettingKey.THEME) + (themePreset.isEmpty() ? ThemePreset.SYSTEM.id() : themePreset));
         lines.add(pad(SettingKey.TASKBAR) + (taskbarCentered ? "center" : "left"));
         lines.add(pad(SettingKey.DARKMODE) + (darkMode ? "on" : "off"));
+        lines.add(pad(SettingKey.POWERMODE) + powerMode.id());
         lines.add(pad(SettingKey.EFFECT) + (effectsOff.isEmpty() ? EFFECTS_ALL_ON.english()
                 : EFFECTS_OFF.with(String.join(", ", effectsOff)).english()));
         lines.add(pad(SettingKey.EFFECTSPEED) + effectSpeed + "%");
@@ -956,6 +1012,7 @@ public final class ComputerSettings {
         lines.add(pad(SettingKey.OUTPUT) + soundOutput.id());
         lines.add(pad(SettingKey.SAVEDRIVE) + defaultSaveDrive + ":");
         lines.add(pad(SettingKey.AUTOOPEN) + (removableAutoOpen ? "on" : "off"));
+        lines.add(pad(SettingKey.AUTOPILOT) + (autopilot ? "on" : "off"));
         lines.add(pad(SettingKey.ACCENT)
                 + (accent == 0 ? "default" : String.format(Locale.ROOT, "#%06X", accent & 0xFFFFFF)));
         lines.add(pad("pinned") + (pinned.isEmpty() ? "none" : String.join(", ", pinned)));

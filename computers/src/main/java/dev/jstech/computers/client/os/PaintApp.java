@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.fs.ScanFile;
@@ -24,6 +25,7 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -33,6 +35,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Paint: a real picture rather than a grid of blocks.
@@ -89,6 +92,9 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final int PALETTE_ROWS = PixImage.COLOURS / SWATCH_COLS;
     /** How big one square of the chequer under the canvas is, in pixels of the screen. */
     private static final int CHECKER_SQUARE = 6;
+    /** A dash of the line round a picture chosen whole, in pixels, and how long the line takes to walk one of them. */
+    private static final int DASH = 4;
+    private static final long DASH_MS = 120L;
     /** How many steps back the program remembers, which is what a drawing hand actually needs. */
     private static final int UNDO_DEPTH = 24;
     /** What a picture not yet saved is called on its printout, and Paint's own id for where it came from. */
@@ -116,6 +122,9 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     private OsSkin skin = OsSkin.fallback();
     private PixImage image = new PixImage(64, 48);
     private final Deque<PixImage> undo = new ArrayDeque<>();
+    private final Deque<PixImage> redo = new ArrayDeque<>();
+    /* Whether the whole picture is chosen, to be copied, cut or deleted. */
+    private boolean chosen;
     /* The pictures sent to be saved and not yet answered, the oldest first, as they were written. */
     private final Deque<Saving> saving = new ArrayDeque<>();
     /* Which picture is on the canvas, counted from the first: a save's answer is only about the one it was of. */
@@ -201,20 +210,37 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     private void pushUndo() {
-        undo.addLast(image.copy());
-        while (undo.size() > UNDO_DEPTH) {
-            undo.removeFirst();
-        }
+        remember(undo);
+        // What is drawn now is where the picture goes on from, so what was undone before it is gone.
+        redo.clear();
     }
 
     private void undo() {
-        final PixImage last = undo.pollLast();
+        goBack(undo, redo, PaintTexts.NOTHING_TO_UNDO);
+    }
+
+    private void redo() {
+        goBack(redo, undo, PaintTexts.NOTHING_TO_REDO);
+    }
+
+    /* The picture as {@code from} last kept it, the one on the canvas kept by {@code other}, for the way back. */
+    private void goBack(final Deque<PixImage> from, final Deque<PixImage> other, final TextKey nothing) {
+        final PixImage last = from.pollLast();
         if (last == null) {
-            this.status = PaintTexts.NOTHING_TO_UNDO.text();
+            this.status = nothing.text();
             return;
         }
+        remember(other);
         this.image = last;
         this.dirty = true;
+        this.chosen = false;
+    }
+
+    private void remember(final Deque<PixImage> pictures) {
+        pictures.addLast(image.copy());
+        while (pictures.size() > UNDO_DEPTH) {
+            pictures.removeFirst();
+        }
     }
 
     /* Files */
@@ -360,6 +386,42 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public boolean unsavedWork() {
         return dirty;
+    }
+
+    /** The picture on the canvas, saved or not, the file it is of, and the tool in hand's colour and zoom. */
+    @Override
+    public String saveState() {
+        return new KeptFields().put("path", path).put("changed", dirty).put("zoom", zoom).put("colour", colour)
+                .put("picture", image.encode()).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields kept = KeptFields.read(state);
+        if (!kept.has("path")) {
+            return;
+        }
+        this.zoom = Math.max(1, Math.min(8, kept.number("zoom", zoom)));
+        this.colour = Math.max(0, Math.min(PixImage.COLOURS - 1, kept.number("colour", colour)));
+        final PixImage drawn = PixImage.decode(kept.get("picture"));
+        if (drawn == null) {
+            // Too large to be told whole: the file it came from says the rest.
+            openFile(kept.get("path"));
+            return;
+        }
+        this.image = drawn;
+        this.picture++;
+        this.path = kept.get("path");
+        this.dirty = kept.on("changed");
+        this.undo.clear();
+        this.redo.clear();
+        this.chosen = false;
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        restoreState(state);
+        return true;
     }
 
     /** Hangs this picture on the desktop, which is what the program is for beyond the drawing of it. */
@@ -544,6 +606,9 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     /** The shape being dragged, drawn over the picture but not into it until the button is let go. */
     private void drawPreview(final GuiGraphics g, final int left, final int top,
                              final int shownW, final int shownH) {
+        if (chosen) {
+            drawChosen(g, left, top, shownW, shownH);
+        }
         if (dragFromX < 0 || hoverX < 0 || !isShape(tool)) {
             return;
         }
@@ -643,6 +708,23 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
                 && mouseY >= canvasY && mouseY < canvasY + shownH;
     }
 
+    /* The dashes round a picture chosen whole, walking slowly round it as a selection's do. */
+    private void drawChosen(final GuiGraphics g, final int left, final int top, final int shownW, final int shownH) {
+        final int turn = (int) (Util.getMillis() / DASH_MS % (2 * DASH));
+        for (int i = -turn; i < shownW; i += 2 * DASH) {
+            final int from = left + Math.max(0, i);
+            final int to = left + Math.clamp(i + DASH, 0, shownW);
+            g.fill(from, top, to, top + 1, skin.accent());
+            g.fill(from, top + shownH - 1, to, top + shownH, skin.accent());
+        }
+        for (int i = -turn; i < shownH; i += 2 * DASH) {
+            final int from = top + Math.max(0, i);
+            final int to = top + Math.clamp(i + DASH, 0, shownH);
+            g.fill(left, from, left + 1, to, skin.accent());
+            g.fill(left + shownW - 1, from, left + shownW, to, skin.accent());
+        }
+    }
+
     private static boolean isShape(final Tool what) {
         return what == Tool.LINE || what == Tool.RECTANGLE || what == Tool.ELLIPSE;
     }
@@ -663,6 +745,7 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY,
                              final int button) {
+        this.chosen = false;
         if (root.mouseClicked(mouseX, mouseY, button)) {
             return;
         }
@@ -798,19 +881,73 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && key == GLFW.GLFW_KEY_Z) {
-            undo();
+        if (chosen && (key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE)) {
+            wipe();
             return true;
         }
-        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && key == GLFW.GLFW_KEY_S) {
-            chooseSave();
+        if (chosen && key == GLFW.GLFW_KEY_ESCAPE) {
+            this.chosen = false;
             return true;
         }
-        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && key == GLFW.GLFW_KEY_P) {
-            print();
-            return true;
+        if ((modifiers & GLFW.GLFW_MOD_CONTROL) == 0) {
+            return false;
         }
-        return false;
+        switch (key) {
+            case GLFW.GLFW_KEY_Z -> undo();
+            case GLFW.GLFW_KEY_Y -> redo();
+            case GLFW.GLFW_KEY_N -> newPicture();
+            case GLFW.GLFW_KEY_O -> chooseOpen();
+            case GLFW.GLFW_KEY_S -> chooseSave();
+            case GLFW.GLFW_KEY_P -> print();
+            case GLFW.GLFW_KEY_A -> this.chosen = true;
+            case GLFW.GLFW_KEY_C -> copy();
+            case GLFW.GLFW_KEY_X -> {
+                copy();
+                wipe();
+            }
+            case GLFW.GLFW_KEY_V -> paste();
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Escape lets go of the picture chosen whole before it leaves the computer. */
+    @Override
+    public boolean wantsEscape() {
+        return chosen;
+    }
+
+    /* The whole picture, for Paint, the terminal of an agent and whatever else pastes one. */
+    private void copy() {
+        CopiedThings.picture(PhotoToPaint.png(image));
+        this.status = PaintTexts.COPIED.text();
+    }
+
+    /* Everything on the canvas taken off it, its size kept. */
+    private void wipe() {
+        pushUndo();
+        this.image = new PixImage(image.width(), image.height());
+        this.dirty = true;
+        this.chosen = false;
+    }
+
+    /* The picture copied last, as the key that prints the screen copies one, on a canvas of its own shape. */
+    private void paste() {
+        final Optional<byte[]> copied = CopiedThings.picture();
+        if (copied.isEmpty()) {
+            this.status = PaintTexts.NOTHING_TO_PASTE.text();
+            return;
+        }
+        PhotoToPaint.of(copied.get(), pasted -> {
+            if (pasted != null) {
+                pushUndo();
+                this.image = pasted;
+                this.dirty = true;
+                this.status = PaintTexts.PASTED.text();
+            }
+        });
     }
 
     /** A save on its way: the file it goes to, what was written, and which picture it is of. */

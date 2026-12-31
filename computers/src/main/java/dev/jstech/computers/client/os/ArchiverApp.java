@@ -337,6 +337,25 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
         this.skin = osSkin;
     }
 
+    /** The archive open, or the files put on the list of one being made. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.text("archive", () -> this.archivePath, this::openFile)
+                .on("building", () -> this.mode == Mode.BUILD, told -> {
+                    if (told) {
+                        this.startBuilding();
+                    }
+                })
+                .words("files", () -> this.chosen, told -> {
+                    this.chosen.clear();
+                    this.chosen.addAll(told);
+                })
+                .on("originals", () -> this.removeOriginals, told -> this.removeOriginals = told)
+                .number("selected", () -> this.selected, told -> this.selected = told)
+                .number("scroll", () -> this.scroll, told -> this.scroll = Math.max(0, told))
+                .panel("page", this.root);
+    }
+
     @Override
     public void onClosed() {
         CodeFileReplies.forget(this);

@@ -10,7 +10,31 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Models: `GeoLook.textureFile` names `textures/model/<folder>/<model>.png`, so a model's atlas sits
   in `textures/model/`, out of the game's block atlas. A mod that brings its own cases for one of J's Computers'
   machines puts their atlases at `assets/<yourmod>/textures/model/computer/`.
-- Versions: J's Computers' API is at version 35. The entries below say what versions 24 to 35 brought.
+- Versions: J's Computers' API is at version 42. The entries below say what versions 24 to 42 brought.
+- Pictures and files between programs (version 42): `DesktopClipboard` holds a picture or files copied on a
+  computer; `DesktopPictures.windows` and `takeWindow` name a computer's windows and take a picture of one with the words
+  in it (`WindowPicture`), and `ofFile` opens a file's picture; `DesktopProgram.filesDropped` and
+  `TerminalProgram.filesDropped` take the files dropped on the game's window; and `Desktops.seenFromAfar` says whether
+  the desktop on the screen is another machine's. Experimental.
+- Commands (version 42): `CliOutput.fail` ends a command as failed and `status` says how it ended, which `&&`
+  and `||` go by. Experimental.
+- Graphics cards (version 42): `GpuSpec` says how wide a card's edge is, for the small ones that go in x8
+  slots (`wide`); a card declared the older way is an x16 one. Experimental.
+- Stored items (version 42): `StorageKey.names` says whether a stack is of a key's kind. Experimental.
+- Installers (version 41): `InstallerStyle.FRAMES_12` is Frames 12's own installer and
+  `InstallerStyle.NONSTOP` the operator's console NonStop OS is put on from. Experimental.
+- Mainframe modules (version 40): `MainframeStyle.ofEra(Era)` is the style the modules of an age's own
+  Mainframe come in. Experimental.
+- Terminals (version 39): `ITtySink.redraw(line, back)` writes again a line that is already on the screen, for
+  a count or a bar that fills in its place, and `InstallerStyle.DROIDIX` is Droidix's own installer. Experimental.
+- Language models (version 38): `LanguageModels.reachable` lists the models a network may talk to, those of the
+  networks it is federated with included; `LanguageModels.hold` takes a lease for a `ModelConversation`, whose tokens
+  take their room on the cards and grow with `ITokenLease.reaches`; and `LanguageModels.forget` lets a conversation's
+  room go. `CommandScope.Need.ENVYA_CARD` is a command only a machine with an Envya card has. Experimental.
+- Houses (version 37): `SoftwareHouse` gains `FUTUREMARC`, `GIBBON_LABS` and `MORTON`. Experimental.
+- Programs at the prompt (version 36): `CliOutput.settled` says whether all a command had to say is there, for
+  a pipe or a file, and `PackageManagerKind.DROIDIX_STORE` is the Droidix Store on a PC, which has a window and no
+  command. Experimental.
 - The chain (version 35): `ComputersRegisterEvent.mould`, `film` and `chip`, with the package
   `dev.jstech.computers.api.chain` and its `ChipDef`, bring a mod's own moulds, films and chips to the Injection
   Moulders, the printers and the Lithography Stations, as many as it likes. Experimental.
@@ -113,6 +137,169 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   as before. Experimental.
 
 ### Added
+- Wide screens. Flat monitors placed side by side make one screen in the shape they have together, up to
+  21:9, with a wider desktop on it: more room for windows, wallpapers painted that wide and terminals with more columns.
+  The frame under the glass thins so that the picture fills it. MC-DOS, firmwares and installers stay in the middle, at
+  the size they have. A monitor taken away gives the shape back.
+- A system keeps a journal of what happened to it, which a crash or a power cut does not erase: each start,
+  why the computer went down, its services, its programs and who came in over the network. `journalctl` and `last` read
+  it on Linux, the logs under `/var` on the other Unixes, the Event Viewer on Frames and the Console on a Quince.
+- The Unix shells take several commands on a line, with `;`, `&&`, `||`, `$?` and `2>`, and have `sed`,
+  `test` and `[`, `true` and `false`. `grep` takes patterns and nine options, and `rm`, `cp`, `mv`, `mkdir` and `rmdir`
+  the options they have, each telling what is wrong in the words of its own system.
+- `ssh computer command` runs one command there and prints here what it said. On Frames, `dir` takes `/S`,
+  `/B`, `/W`, `/A` and `/O`, `net view` lists the network's computers and what each shares, `title` names the window,
+  and the prompt and the Megashell know the home folder, by `~` and by the variables that hold it.
+- Programs of the players at a terminal read a key as it is pressed (`Console.ReadKey`, `HasKey`), put the
+  cursor where they like, choose colours, `ConsoleColor`'s or any, and know how large the glass is: a game at the
+  prompt. Sigma has them under the names of `conio.h`, and both languages the sines, logarithms and `PI` of `Math`.
+- A window written in Sigma# hears the keyboard (`OnKey`, `IsDown`), asks how much room there is
+  (`RoomWidth`, `RoomHeight`, `OnResize`) and scrolls when it is taller than the screen. A `TextGrid` is a sheet of
+  coloured letters that costs little to redraw, `Monospaced` gives a label, a text or a canvas letters of one width, and
+  `Present` shows a picture only once it is whole.
+- `Gpu.Run` and `Gpu.Start` have the machine's graphics card work out many cells at once, from the Transition
+  on.
+- `sigma run` with no name, or with a folder, builds every source there and runs the program. When one file
+  alone does not build, it says how to run it with the others.
+- `iql -Q`, `-e` and `-c` run a statement and give the prompt back, as the engines' own clients do.
+- Limelight, the search of Quince OS X and of quinceOS: the glass on the menu bar, or Control and Space,
+  looks for programs, documents and settings, and works out a sum.
+- Autopilot makes a folder where it is told to, and says what it is called.
+- A request in the Network Interactor may go on to the inventory of whoever made it, "And from there into my
+  inventory": the item goes through the computer as always, and stays in it when the player left or has no room. In a
+  terminal, `TO INVENTORY` does it, and Shift and Enter in the window.
+- The item's details in the Network Interactor scroll.
+- Browsers have the menus, the tabs, the history and the bookmarks they had, save a page, print it and show
+  its source. Doodle, the search engine of every network, finds its sites by their words, and Mosaik's own pages list
+  the sites there are. Start pages and shortcuts lead only to sites that answer.
+- OpenSouk and KnotHub have pages for a phone, to look through and search; buying stays on a computer.
+- Print Screen copies the desktop, Alt with it the front window, and Paint takes the picture with Ctrl+V.
+- A desktop's windows are worked from the keyboard, by the same keys on every system, with Ctrl and Alt held:
+  Page Down and Page Up go from one to the next, F4 closes one, the arrows fill the screen or half of it with it or put
+  it away, D shows the desktop, and Space opens Start, or what the system has for it.
+- Keys in the programs. File Explorer: F5, Ctrl+N, Ctrl+Shift+N for a folder, Ctrl+F and Ctrl+L. Terminals:
+  Ctrl+L clears, over ssh too, and Page Up and Page Down go through what was said. Paint: Ctrl+A, C, X, Y, N and O.
+  Task managers: Delete. Media Player: Space and the arrows. Messenger and the Network Interactor: Ctrl+Tab.
+- StellarOffice Writer undoes and does again, chooses the whole document and finds words.
+- Terminal editors installed, vim or nano, are among the programs a file opens with, and a `.wallet` file
+  opens in the Crypto Wallet.
+- A program installed opens by its name in every terminal, a player's own among them.
+- Three small graphics cards for the boards of servers, whose slots are x8: the Sun XVR-300, the Velocion
+  FlarePro 2270 and the FlarePro WX 2100, so a server of any house has a card for the screens of its era.
+- A WAN Gateway Computer takes the modules of a Mainframe at its sides.
+- A tape with a whole Mirror on it, every package there is, in the creative inventory.
+- Setup changes a program already installed: it adds and removes parts, and says which. `setup /S` runs with
+  no window.
+- A device taken out safely is told of as each system did, "Safe To Remove Hardware" on Frames.
+- With monitors of the Exa and the hologram, the Map projects each machine with the model it has, and a
+  machine can be projected part by part.
+- A conversation with a language model left alone for an hour lets go of the memory it held on the graphics
+  cards, and is read again when somebody goes on with it (`ai.idle_conversation_minutes`).
+- Visual Paradox, a program of diagrams for every desktop from the Legacy on. A plan of production says how
+  many machines a goal takes, from the recipes of the game and of any mod, with what has to be brought and what is left
+  over; it measures how long the machines really take, compares up to three ways of making the same, has what is missing
+  crafted, puts its recipes in the machines by itself, in new ones as they are built too, and shows the plan at work.
+  JEI's and EMI's plus button adds a step to it.
+- Visual Paradox draws a network as it stands and tells what falls when one of its cables is cut, and the
+  shortest cable that would keep it up; the racks of a server room from their front, with the heat each makes; the
+  tables of a database, sent to the server with nothing dropped; automation as boxes and arrows, which become jobs; and
+  the classes of a Sigma# project, read from its sources and written back with every method's inside left alone.
+- A diagram is kept in a `.vpx` file, copied as a code to share with another player, printed, or saved as a
+  picture in the screenshots folder.
+- IQL: `TELL 'words' IN 'room'` has the network say something in its Messenger, for a job to let everybody
+  know.
+- The Craft Planner's Diagram button opens a craft as a plan in Visual Paradox.
+- A notebook's battery stands by the clock of its desktop. A click on it tells how full it is, how long it
+  lasts at what the notebook is spending, and its power mode: Saver works at six tenths of the clock on less than half
+  the power, Best a tenth faster for a third more. The mode is in the settings and in `config powermode` too.
+- Building a program takes time, by how much there is of it and how good the processor is, at the prompt as
+  in the studios. The prompt gives each source a line with when it was done over a bar, and Virtual Studio fills the
+  bar at its foot, ticks the sources in the Solution Explorer and has a Cancel build button. What did not change since
+  the last build is kept, and Rebuild Solution builds it all again.
+- Frames 12 has a look of its own from its installer on. The installer draws each disk as a bar and tells
+  whether Autopilot will work; File Explorer opens on icons, shows each picture by itself and the way to the folder
+  under its title; Start takes a program or a question and suggests something to do; menus have pictures; and the copy,
+  the volume, the notices and the first window are panes of the same kind, light or dark.
+- Autopilot says what a file is: how many rows a table has and which columns, what a script asks for, the size
+  and the main colour of a picture, how a text begins. Ask it "what is notes.txt?", or from the file's menu.
+- Frames Server 2003 and 2008 have a dress of their own, grey and dark, with the name of the system in the
+  corner. Server 2003 opens on Manage Your Server, which lists the roles the computer has with a way to what looks after
+  each; Server 2008 on Initial Configuration Tasks, with what a new server needs and how each thing is set.
+- A system monitor for each system that had one: GNOME's and Cinnamon's with Processes, Resources and File
+  Systems, Plasma's with an Overview of dials, CDE's Process Manager and Quince's Activity Monitor. Each ends programs
+  too.
+- NonStop OS has the installer of its console, System Generation: the volume, the node's name, and each step
+  told for both processors as the two halves of the mirrored volume fill.
+- Knot keeps a whole project: branches, a history drawn as a graph, merges, and a window where a place two
+  branches changed is settled by picking a side or writing it anew, at the prompt as in the window. KnotHub is a site
+  now, with a page for each player and each repository: its files, its commits, what is wrong with it, the branches that
+  ask to come in, and its releases. Networks federated with it read it, clone it and, when they may, push to it.
+- Messenger has accounts, the same on every computer of the network and on the phone, with friends, rooms,
+  pictures, files and a password. A room can be private, open to the network, or open to the networks it trusts. It
+  looks on each system as the messengers of its time did.
+- The Contraption Manager lists what moves: Create's contraptions and trains, Create Aeronautics' ships and
+  the Core's own structures. It draws each block by block, shows what is aboard, works it from a panel the player puts
+  together, and keeps rules that work it with nobody there.
+- Benchmarks, each on the screens of its day: Morton's SysInfo on MC-DOS, 3DMarc 2001, which draws its scenes
+  as the graphics card would manage them, and Nerdbench 6, with a stress test and a list of the server's players.
+- The YourIQL Workbench, and a Nextgre Planner Studio made anew: a dashboard, the tables in a grid that is
+  edited in place, and, in the Workbench, a drawing of a database sent to the server.
+- IQL: a column may say `REFERENCES table(column)`, and a value that is not there is refused. Each engine
+  says it in its own words.
+- A window to ask for an item: how many, from which servers, where it goes and when it arrives, with the same
+  request in IQL. It takes, crafts or locks, and at a federated network it takes, crafts there or sends ours, showing
+  what that network lets ours do.
+- Harborer builds images: a Harborfile says what goes in, `harborer build` makes it, and `push` and `pull`
+  carry it through the network's Mirror to the other machines.
+- `dpkg` on Debian and Linux Mint, which lists what is installed, tells of a package and of its files with no
+  network at all; and `parted` on every install disc, for whoever would rather say it all on one line.
+- Linux runs on the processors it ran on: Debian and Gentoo on nearly every one there is, from the older
+  Quinces' to SPARC's and the Itanic's, and the others on ARM chips, a server's among them.
+- A Dock Station of three steps, with the disks standing in it where they are seen; a Mining Computer of rails
+  and risers that takes up to four power supplies, each feeding its own cards, with the cards put on and taken off by
+  hand; and an immersion tank whose fluid is seen, with the servers standing in it.
+- An editor of its own for each system: Notepad on Frames, Text Editor on GNOME and CDE, Kate on Plasma, xed
+  on Cinnamon, and SimpleText and TextPad on Quince, which write in bold and in colours and keep it in `.rtf`.
+- With the Core's light on, a monitor lights the desk before it a little.
+- Websites with a look of their own. A page may ask for a style sheet, a `.css` file, or write its style in
+  itself: colours, gradients, pictures behind things, borders, room, widths, sizes of text, rows, grids and tables. A
+  browser shows what its time knew: Mosaik where things stand, Netscope and Internet Expedition the colours of the old
+  tags, coloured tables and a repeated ground, and Fireferret, Chromo, Safaro, Ledge and the portables everything.
+- A page's pictures may be a `.pix` file of its site or a block's face (`block:minecraft:bricks`), as well as
+  an item, and a picture may be a link.
+- Blazar sites serve style sheets and pictures, built into the site and asked for by their names. A new
+  Blazar Web App comes with a `Site.css`; in Virtual Studio each line of a sheet that gives a colour shows a sample of
+  it, and a preview of one of the site's pages stands beside the sheet as it is written.
+- The firmwares no PC ever had: Sun's machines start at OpenBoot and its `ok` prompt; the Hyperdomes at their
+  boot console, with the cells of the cabinet and a menu of commands; Pakard's other Itanics at the EFI Boot Manager;
+  a Mainframe up to the Transition at an operator's console, and from the Standard on at a Hardware Management Console.
+  Each does in its own way all that a PC's setup does: start something once, order the disks, install, erase and set
+  a server's array. A machine told not to start by itself, or stopped by a key during its self-test, stands there until
+  it is told what to start, and so does one with nothing to start.
+- Startup Security, in the recovery of a Quince with its own chip: a new one starts only the newest of
+  Quince's systems it can run, and it can be set to start the older ones too, or anything at all. A Quince of an older
+  world goes on starting whatever it did.
+- Subframes: a cabinet of its own for a second Mainframe's work, one of each era, one block wide, two tall
+  and two deep, with its parts behind a door that opens at a click. It lends its processors, its queues and its memory
+  to the network's Mainframe from the moment it is placed and never contests the network; it runs the network only
+  while the Mainframe is gone, and gives it back to the first Mainframe that comes. A second power supply stands by and
+  takes over when the first fails or is pulled out. It takes a Mainframe's modules at its sides. Its window says which
+  Mainframe it adds to and how much.
+- The Large Prebuilder, a machine of seven blocks by five by six, builds the machines of several blocks: a
+  Mainframe, a Subframe with both its supplies, a WAN Gateway, a Floor Server with its drives, or a Mainframe's
+  Storage, Card Expansion or Memory Expansion Module. What comes out is one item with every part inside, which stands
+  assembled where it is placed. Two arms bring the parts to a cabinet that rolls out of its housing, and a scanner
+  passes over it at the end.
+- The Large Preinstaller, of the same size, writes the firmware, the system and the programs of a Mainframe,
+  a Subframe or a WAN Gateway with its parts inside, from the media on its shelves, which it never uses up. Its console
+  names the machine and shows how far each of the three is.
+- The bays of a Mainframe's modules open by hand: a click pulls out a disk's sled or a drawer of memory, or
+  swings the Card Expansion Module's cover open on its seven numbered slots; a click with the part puts it in that bay,
+  sneaking with an empty hand takes it out, and another click shuts it. The sled of the disk the Mainframe runs from
+  stays in, and says why.
+- A Mainframe and a WAN Gateway with their service panel off show their insides as the small computers' cases
+  do: plates that name each place, a numbered cover over each free slot, each disk's size, the supply's watts, the
+  cables between the parts that are in, and a light over them. Each era's has its own, and so has each maker's.
 - Addresses: every network has a private IPv4 range of its own (10.x.0.0/16), with the gateway at .1, the
   Mainframe at .2 and the other computers on leases from .10 that last four days and renew at half. An address can be
   fixed from the Network Manager's Addressing tab or the computer's own Settings (Address page), and is refused when
@@ -229,6 +416,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   on virtual machines, containers and Helmsman, Courier and Beacon, HyperDeck and QuartzPress, Framer, Sun's and
   Pakard's tools, processes, the Sun Ray and md RAID; the new editions in the Frames Resource Kit; and every new
   command in its system's help book. CTWM's xman and Droidix's Tips open the manuals on those desktops too.
+- Manuals: the Programmer's Survival Guide goes on past the first computer. A new chapter climbs from the
+  Vintage to the Exa, an era at a time, with what each step takes, and shows how to use Midsoft Lithography for masks,
+  moulds and films. The Book of Sigma tells how to split a program into several files.
 - Sun's Starflare (Vintage), Pakard's Hyperdome (Legacy) and Hyperdome 2 (Transition) and IMB's Exa
   Mainframe: Mainframes in every way but their cabinets, each in its own dress, with its own window and its own
   bezel. The Starflare and the Hyperdomes are closed hardware: each takes the boards of its own line alone (the
@@ -242,8 +432,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   Module (seven card slots behind the board's switch), the Power Module (a UPS for the Mainframe, the Advanced's and
   the Exa's on lithium), the Tape Library Module (ten tapes of its era, a library numbered after the racks'), the
   Cooling Module (the Advanced's and the Exa's: a coolant distribution unit, the facility's cold water in and hot
-  water out through its roof) and the Memory Expansion Module (sixteen modules of its era). Everything is done on the
-  module in the world, none has a window; a module docked on another style's Mainframe does nothing. Built from a
+  water out through its roof) and the Memory Expansion Module (sixteen modules of its era). Each has a window, opened
+  with an empty hand, that shows it as it stands with what it holds and does, its place in the row and what it lacks;
+  its parts go in and out there or by hand. A module docked on another style's Mainframe does nothing. Built from a
   Module Cabinet of its style and the Module Connector.
 - The Exa's racks: the Exa Server Rack and the Exa Supercomputer Rack, in titanium, and the Exa's units:
   the 1U server (five drives), the 2U storage server (ten) and compute server, the 2U supercomputer node, the KVM
@@ -335,13 +526,15 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The Exa's computers: the Exa Personal, Crafting and Cluster Management Computers, in the Exa's three
   cases.
 - Exa monitors: the Exa Monitor; the Exa Touch Monitor, touched where it stands, a tap, a long press or a
-  drag; and the Holographic Monitor, its picture projected over its plinth, made wider, up to four blocks, by using
-  the plinth while sneaking. A projection holds four monitors' video memory for each block of its width and, while
+  drag; and the Holographic Monitor, its picture projected over its plinth, swaying and crossed by a line of light,
+  and made wider, up to four blocks, by using the plinth while sneaking. Sat at, its screen is framed as a projection.
+  A projection holds four monitors' video memory for each block of its width and, while
   lit, keeps its computer working, so the computer draws more power and runs hotter. The Exa Peripheral Cable,
   titanium, reaches 24 blocks.
 - Floor Servers: a real server standing on the floor, for small networks and the early game, with no
-  rack: two blocks wide, one tall and two deep, placed whole, lying with its top cover off and its board, memory,
-  supplies and cards in view. One of each era, the Legacy's to the Exa's, Sun's Enterprise 450 in the Vintage and
+  rack: two blocks wide, one tall and two deep, placed whole, lying with its top cover off and the parts of its own
+  server in view, its board with all that is on it, its supplies with their watts and five numbered fans that turn
+  while it runs. One of each era, the Legacy's to the Exa's, Sun's Enterprise 450 in the Vintage and
   Pakard's Integrum rx4640 and rx3600 in the Legacy and the Transition. Each holds one server of its own, which joins
   the network at the Floor Server, runs every service a rack server runs and stores the network's items on the drives
   in the bays of its front; its window shows those bays, its power switch, its server's card and a button that opens
@@ -391,8 +584,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   its program, cached pages and sessions weigh on the server's memory, past its limit a browser gets 503, the
   Task Manager and `systemctl status` show its weight, and its own network opens its status at `/_blazar`.
 - Ready-made websites, on media of their era found in the world: Mining Log, Miners Board, Steve's Home
-  Page, Mirror Front Page, Ores Portal, Factory Status, Ores Supply and OresWiki. Each is put on a server by its Setup
-  (address, port, folder, as a service, with or without its sample content); the shop, the dashboard and the mirror's
+  Page, Mirror Front Page, Overworld Portal, Factory Status, Overworld Supply and BlockWiki. Each is put on a server by
+  its Setup (address, port, folder, as a service, with or without its sample content); the shop, the dashboard and the mirror's
   page read the network live.
 - Postie: sends a request to a server by hand (method, address, query, headers, body, bearer token) and
   shows the answer's status, time, size, body, headers and cookies, keeping each request sent to send again.
@@ -526,7 +719,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - LINPACK and the TOP500: an HPL job measures a supercomputer's Rmax and puts it on the server's TOP500
   list, which a new ready-made site, TOP500, shows; first place makes the advancement "Number One". Sigma# programs
   read the list with `Supercomputers.Top500()` and today's weather in words with `Supercomputers.WeatherToday()`,
-  and the Ores Portal's weather line now says the real weather.
+  and the Overworld Portal's weather line now says the real weather.
 - The Seismic Survey Station, two blocks long, finds the ore under the ground: it strikes the ground 512
   times, its geophones listening, writes the survey to the network and sends it to a supercomputer enough for its
   square (32 x 32 to 256 x 256) to be imaged, layer by layer. Made of eight Geophones, a new component.
@@ -870,6 +1063,83 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   help and turn up in abandoned libraries, university labs and software offices.
 
 ### Changed
+- What is on a screen belongs to the computer. Every window of every program, each terminal with its folder
+  and what runs in it, an installer half way and a firmware's page are the same for everybody at that computer, are
+  drawn on its monitor, and are there after the world was closed. What runs goes on to its end with nobody at the glass.
+- Each terminal window is a terminal of its own: two of them on a computer run two things at once.
+- A text file holds up to 1,048,576 letters. It held 32,767.
+- The icons of the portables' apps are plainer: one flat shape each, on qOS, Droidix and Frames Pocket.
+- The Network Interactor's keys work from anywhere in its window: Ctrl+Shift+R requests, Ctrl+Shift+C crafts
+  and Ctrl+Shift+F marks a favourite, the arrows walk the items, and a letter goes to the search. C and F alone did.
+- A floppy drive put on a computer is A:, and a second one B:, on MC-DOS and Frames. One already there keeps
+  the letter it has.
+- A monitor no longer links to a Mainframe's or a Subframe's cabinet itself, but to a module at its side. One
+  linked already goes on working.
+- A cable meets a structure of several blocks only at its ports. A cable already there goes on working.
+- Games, drawing programs and the players' own weigh on the graphics card: they hold some of its memory and
+  keep it busy, which Task Manager, the heat and the energy show, and a weak card draws them slower.
+- Task Manager and the other systems' monitors show what a machine really does: the memory each program holds,
+  the disk read and written, the network's traffic and the work of the graphics card.
+- A player's program is in every list of processes, with its processor, memory and graphics.
+- A window of a player's program that an error stopped says so in the words of its system, with the error.
+- `cp` of a folder asks for `-r`, `>` makes no folder that is not there, an error goes to the screen and not
+  into the file or the pipe, and a backslash on a Unix is a letter of a name.
+- A program's dialogs are windows of their own. A click on the taskbar puts the front window away.
+- Menus, panels and pictures that pass go at the next click, wherever it lands, and Escape closes what is in
+  front before it leaves the computer.
+- Every scroll bar can be held and dragged, the pointer takes the shape of resizing at a window's edge, and a
+  field of any window, an installer's and a firmware's too, has the keys of a text field.
+- Programs whose menu titles were only words have menus that work.
+- A system looks as its own version did on any machine: Solarix 10 has the Java Desktop on a new one too.
+- Frames 95 and XP say Control Panel, 95 MC-DOS Prompt, and Notepad's new page is Untitled up to Frames 10. The
+  power button of Frames 10, 11 and Server opens a small menu over itself.
+- GNOME, Plasma and Cinnamon have menus, setting icons and a name for the system's monitor of their own; the
+  icons of the network on XP, Quince OS 9 and Quince OS X are redrawn; and each house offers only its own wallpapers.
+- A phone keeps the order of its home when an app is installed, and a new app goes last.
+- F12 opens the boot menu of every PC of the MF house, as its screen says.
+- Installers say why a choice cannot be made, move by the arrows, and show the look of their own system from
+  their first frame.
+- A program started at a terminal that stops for an error is told of at that terminal alone, and a device
+  linked to a computer only to whoever placed it.
+- A package manager takes the name of a program of two words, and Virtual Studio comes through its own
+  Installer.
+- A server that will not start says why: a supply that failed, heat, a shelf or too little energy.
+- A burnt power supply has uses in the recipe viewers: what can be got back from it.
+- Recipes that asked for one wood, stone or dye take any there is, another mod's too.
+- JEI and EMI show each machine's recipes on the machine's own screen.
+- A server with no system takes nothing new, neither items nor files, and the network says so: install a
+  system on it. What it already holds stays there and can be taken out.
+- A disk of the NVMe kind is `nvme0n1` on Linux, and its partitions `nvme0n1p1` and on, as such a disk is.
+  It was `sda`.
+- The Network Manager is made anew: ten pages down its side, with the machines and their map, the queues and
+  every Operation, the services, the log, the figures, the addresses, the Wi-Fi and the parts of each machine. Each
+  system draws it with icons of its own, and Frames 95 comes with it too.
+- The Start menu of Frames 11 is a larger pane with the pinned programs six in a row, every program a click
+  away, and the files opened last; that of Frames 10 is larger too, its tiles with their programs' own pictures and
+  whole names, and the everyday programs of the network among them.
+- The menus of Frames 11 have a card of their own, with what is done most to a file beside one another at
+  its head, each with a small picture.
+- The windows' pictures over the taskbar are larger, on a dark pane on Frames 10, 11 and 12, and a program
+  with several windows shows the edge of a second button behind its own. From Frames 7 on a chosen icon of the desktop
+  is under a pane of light rather than washed in blue.
+- OpenSouk's offers that are neither items nor files have a picture of their own, a paper signed and sealed,
+  and its check out tells where each wallet is and what is on its way to it, waiting for a block.
+- Each system gives a notice in its own way: Frames 95, CDE and the classic Quinces in a window that waits,
+  Frames XP and 7 in their balloons, Frames 10 in a dark toast with Open and Dismiss, Frames 11, GNOME, Plasma, Cinnamon,
+  ChromoOS, Droidix and Quince OS X each in theirs. The yellow balloon was on nearly all of them.
+- Frames XP's blue Setup marks the chosen partition with its grey band, makes a partition with C and deletes
+  one on a page of its own, where only L does it.
+- The nine ready-made websites are made anew with the look of their time and more pages: Steve's Home Page
+  under a night of stars, the Overworld Portal in three columns with the network's stock and a poll, the Miners Board
+  with its forums, topics and posts in tables, the Mining Log and BlockWiki with their side columns, Overworld Supply
+  with a card for each item, a dashboard for the Factory Status, the Mirror Front Page and the TOP500. A site already
+  set up gets its look when its Setup is run again on the same folder, and keeps what its visitors wrote.
+- Quince's start-up choices are its firmware's setup: Open Firmware reads and keeps its settings, lists a
+  disk's folders and starts from a device named to it, and its word to go on is `q-boot` (`quince-boot` still works); the
+  Startup Manager shows a disc and the network as what they are, and with Control held starts from its pick from then on;
+  the recovery has the Startup Security Utility and a Startup Disk of its own. No page of a PC's setup is on a Quince
+  any more, and the Russet 128K, which has no setup, asks for a disk when it has nothing to start.
+- The Prebuilder takes 2 seconds and half a second for every part, rather than 10 seconds whatever it builds.
 - Autocrafting is work, and a recipe is as much of it as the era of what it makes: an item of a Vintage
   recipe weighs 1, of a Legacy one 12, then 250, 1,000, 5,000 and 25,000 for the Exa's. A Crafting Computer with a card
   in every slot makes its own era's parts at about the pace a Vintage one makes the Vintage's, and older parts almost at
@@ -1065,6 +1335,39 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Deleting a partition in fdisk leaves the others their numbers.
 
 ### Fixed
+- Task Manager scrolls with the wheel and by its bar, and its figures no longer cover one another.
+- MC-NET's `copy` copies a file and its `rename` renames one. Both said that the file was not there.
+- FreeBSD's `pciconf` takes `-l -v`, as its own help writes it, and not only `-lv`.
+- Sending a sound of many megabytes to the server froze the game of whoever sent it.
+- An installation typed in a terminal goes to its end when the window is closed. The bar stopped where it was.
+- `cd ~` and the variables of the home folder on Frames, which said that the path was not found.
+- A program installed by `apt` did not open by its name in the terminal of some systems.
+- A window left open in an older world smaller than its program needs grows to what it needs.
+- The calendar shows the first day of a world.
+- A Floor Server just placed opens its assembly, and two quick clicks on a part no longer empty the machine.
+- The Explorer's list moves with Home, End, the page keys and the first letters of a name.
+- The front of a Mainframe's ports opens again to take its cover off.
+- A notebook charger's cord goes to the notebook's port.
+- `systeminfo` names the network's domain. It gave its code.
+- The models of the machines no longer flicker where two of their faces lay in the same place, and the sides
+  that were one flat colour are drawn.
+- MC-DOS's DEFRAG draws the disk as it works. It drew nothing.
+- CHECK CRAFT says what is lacking for an item the network knows how to make and has nothing of to make it
+  from. It said that nothing on the network makes it.
+- A click with the right button on the welcome of Frames does nothing. It opened the program under it.
+- What a player types in the Editor is seen on the computer's monitor as it is typed, and whoever sits down
+  next finds the pages as they were left, saved or not. The others saw an empty page called untitled, and a player who
+  had been at the computer went on seeing the page as they had left it.
+- Monitors: a window moved or a folder opened at a computer is seen on its monitor at once. It was seen when
+  a program was opened or closed.
+- Villages: computer shops have no structure void in them any more, those already built included. It could
+  not be seen, but it was outlined under the crosshair and named by the mods that name what is looked at.
+- Cluster Manager: the cluster map says a working node is online. It said NO NODE of every one of them, though
+  their crafts were counted and used.
+- A server in a rack works with every core of its processors. An install, a build from source and the rest
+  of what is timed by the cores went at the pace of one core a processor.
+- A system installed on a server in a rack comes with all it comes with on a desk: Linux Mint had no
+  Cinnamon there, nor its Software Manager and Update Manager.
 - A machine switched off halfway through an install lets go of its disc. The drive went on saying it was
   reading, and the only way to the disc was to break the drive.
 - ssh: the prompt after the line that connects is the far computer's. It was still the one of the computer
@@ -1167,6 +1470,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   copper foil in one tray than a stack holds.
 - Leaving an editor in a terminal window brought back the computer's first prompt, in its folder, in place of
   that window's own.
+- A line of the wallpaper's top showed along the foot of a desktop, under its taskbar.
 - A picture kept deep in a computer's folders, its path past 48 letters, was lost as the wallpaper once the
   desktop was opened again.
 - The iron bars of the abandoned buildings stood unjoined, each a lone post; they join the walls and one

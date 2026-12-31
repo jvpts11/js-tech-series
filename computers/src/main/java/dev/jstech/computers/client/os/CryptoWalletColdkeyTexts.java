@@ -19,6 +19,7 @@ final class CryptoWalletColdkeyTexts {
     static final TextKey NEVER_LEAVES = TextKey.of("jsc.crypto_wallet.coldkey.never_leaves",
             "Its key never leaves it. Check what its screen says, then press its right button to sign.");
     static final TextKey WAITING = TextKey.of("jsc.crypto_wallet.coldkey.waiting", "Waiting for the Coldkey");
+    static final TextKey CLOSE = TextKey.of("jsc.crypto_wallet.coldkey.close", "Close");
     static final TextKey HINT = TextKey.of("jsc.crypto_wallet.coldkey.hint", "Left: reject. Right: sign.");
     static final TextKey SEND_LINE = TextKey.of("jsc.crypto_wallet.coldkey.send_line", "Send %s TRC");
     static final TextKey TO_LINE = TextKey.of("jsc.crypto_wallet.coldkey.to_line", "to %s");

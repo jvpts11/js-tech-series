@@ -41,7 +41,7 @@ Você precisa de uma rede com o Mainframe ligado ([](jsc:first_network)), um rac
 6. Clique no rack com a mão vazia para abrir a tela dele, e coloque os discos nas baias do servidor, que são os slots da frente das fileiras dele ([](jsc:rack_drive_bays)).
 7. Clique no painel frontal do servidor para ler o cartão dele. ONLINE quer dizer que ele está na rede, e dali em diante os discos dele são espaço para os seus itens.
 
-Para guardar itens, um servidor não precisa de sistema nenhum. Ele só precisa de um para rodar programas e serviços, e aí você instala pelo monitor, como em qualquer computador ([](jsc:installing)).
+Um servidor precisa de um sistema para guardar itens novos, e também para rodar programas e serviços. Você instala pelo monitor, como em qualquer computador ([](jsc:installing)).
 
 ## Como colocar um rack
 

@@ -18,6 +18,7 @@ import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.disk.DiskCommand;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.DiskReport;
+import dev.jstech.computers.os.disk.LinuxDisks;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.fs.RemovedFiles;
@@ -199,18 +200,20 @@ public final class RescueStick {
     /** The machine's disks as the tools' panel lists them. */
     public static List<Found> found(final IOsHost machine) {
         final List<Found> out = new ArrayList<>();
-        int letter = 0;
+        final LinuxDisks linux = DiskTools.linuxDisks(machine);
+        int index = 0;
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
             final ItemStack disk = machine.diskInSlot(slot);
             if (!DriveVolumes.isDisk(disk)) {
                 continue;
             }
-            final String name = "sd" + (char) ('a' + letter++);
+            final String name = linux.name(index++);
             final List<Part> parts = new ArrayList<>();
             for (final PartitionEntry partition : DiskPartitions.layout(disk).partitions()) {
                 final ItemStack view = DiskPartitions.view(disk, partition.number());
-                parts.add(new Part(name + partition.number(), partition.role() == PartitionRole.EFI ? "EFI"
-                        : partition.fs() == null ? "--" : partition.fs().displayName(), partition.sizeMb(),
+                parts.add(new Part(LinuxDisks.partition(name, partition.number()),
+                        partition.role() == PartitionRole.EFI ? "EFI" : partition.fs() == null ? "--"
+                                : partition.fs().displayName(), partition.sizeMb(),
                         !Boolean.TRUE.equals(view.get(ComputingComponents.DISK_UNCLEAN.get()))));
             }
             out.add(new Found(slot, "/dev/" + name, DiskPartitions.layout(disk).diskMb(), parts,
@@ -330,12 +333,12 @@ public final class RescueStick {
 
     /* The device name of the disk in {@code slot}, as the panel names it: the disks counted in order. */
     private static String deviceOf(final IOsHost machine, final int slot) {
-        int letter = 0;
+        int before = 0;
         for (int at = 0; at < slot; at++) {
             if (DriveVolumes.isDisk(machine.diskInSlot(at))) {
-                letter++;
+                before++;
             }
         }
-        return "/dev/sd" + (char) ('a' + letter);
+        return "/dev/" + DiskTools.linuxDisks(machine).name(before);
     }
 }

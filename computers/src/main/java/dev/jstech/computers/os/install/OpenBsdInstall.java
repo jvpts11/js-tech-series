@@ -637,6 +637,9 @@ public final class OpenBsdInstall {
     public record Answers(int services, boolean sshd, boolean x, boolean xenodm, boolean rootChosen,
                           List<String> sets, int setsFrom) {
 
+        /* Where the sets start, of the answers written down. */
+        private static final int SETS_AT = 6;
+
         public Answers {
             sets = List.copyOf(sets);
         }
@@ -644,6 +647,23 @@ public final class OpenBsdInstall {
         /** What a page starts with, its sets as the installer holds them. */
         public static Answers fresh(final InstallerFlow flow) {
             return new Answers(0, true, true, false, false, List.of(), flow.options() & SETS_LEFT_OUT);
+        }
+
+        /** It written down, for another screen of the same installer; {@link #read} reads it. */
+        public List<String> written() {
+            final List<String> out = new ArrayList<>(List.of(Integer.toString(this.services),
+                    Boolean.toString(this.sshd), Boolean.toString(this.x), Boolean.toString(this.xenodm),
+                    Boolean.toString(this.rootChosen), Integer.toString(this.setsFrom)));
+            out.addAll(this.sets);
+            return out;
+        }
+
+        /** What {@link #written} wrote, or {@code otherwise} for anything else. */
+        public static Answers read(final List<String> written, final Answers otherwise) {
+            return written.size() < SETS_AT ? otherwise : new Answers(Integer.parseInt(written.get(0)),
+                    Boolean.parseBoolean(written.get(1)), Boolean.parseBoolean(written.get(2)),
+                    Boolean.parseBoolean(written.get(3)), Boolean.parseBoolean(written.get(4)),
+                    written.subList(SETS_AT, written.size()), Integer.parseInt(written.get(5)));
         }
 
         Answers withServices(final int answered, final boolean sshdOn, final boolean xOn, final boolean xenodmOn) {

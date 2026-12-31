@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -76,7 +77,7 @@ final class TaskView {
             }
             final ResourceLocation icon = desktop.programIdFor(w.groupKey());
             ProgramIcons.draw(g, r[0], r[1], 9, 9, icon, desktop.icons());
-            Draw.text(g, desktop.textFont(), desktop.textFont().plainSubstrByWidth(desktop.titleOf(w), r[2] - 12),
+            Draw.text(g, desktop.textFont(), Texts.clip(desktop.textFont(), desktop.titleOf(w), r[2] - 12),
                     r[0] + 12, r[1] + 1, c.ink());
             final int ty = r[1] + TITLE_H;
             final int th = r[3] - TITLE_H;

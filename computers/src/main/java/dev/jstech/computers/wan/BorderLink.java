@@ -8,8 +8,11 @@
 package dev.jstech.computers.wan;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraTable;
@@ -35,6 +38,16 @@ public final class BorderLink {
     /** Whether BorderLink is installed on {@code gateway}. */
     public static boolean installed(final AbstractComputerBlockEntity gateway) {
         return gateway.console() != null && gateway.console().isInstalled(Programs.BORDERLINK.toString());
+    }
+
+    /** Whether the BorderLink on {@code gateway} was set up with what joins the network to another. */
+    public static boolean federates(final IOsHost gateway) {
+        return PartSetup.has(gateway, ProgramParts.BORDERLINK, ProgramParts.FEDERATION);
+    }
+
+    /** Whether it was set up with what passes a far network's requests on to the networks beyond this one. */
+    public static boolean relays(final IOsHost gateway) {
+        return PartSetup.has(gateway, ProgramParts.BORDERLINK, ProgramParts.RELAY);
     }
 
     /** Whether BorderLink runs on {@code gateway}: installed, the machine up, and not ended this run. */

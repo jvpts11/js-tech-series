@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os.web;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.BrowserLayout;
+import dev.jstech.computers.internet.MosaikPages;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -48,11 +49,15 @@ final class MosaikChrome implements IBrowserChrome {
     private static final TextKey ABOUT = TextKey.of("jsc.browser.mosaik.about",
             "Mosaik is a browser for the World Wide Web. Underlined words are links: click one to go there.");
     private static final TextKey WHATS_NEW = TextKey.of("jsc.browser.mosaik.whats_new",
-            "What's New on the Ores Network");
+            "What's New on the World Wide Web");
     private static final TextKey STARTING = TextKey.of("jsc.browser.mosaik.starting", "Starting Points");
     private static final TextKey MANUAL = TextKey.of("jsc.browser.mosaik.manual", "The Mosaik Manual");
-    private static final String HOME_SITE = "http://home.mosaik.edu/";
+    private static final String HOME_SITE = "http://" + MosaikPages.HOST + "/";
     private static final int TURN_MS = 160;
+    /* What each button of the row does, in the order their words are in. */
+    private static final BrowserLayout.Button[] DOES = {BrowserLayout.Button.BACK, BrowserLayout.Button.FORWARD,
+        BrowserLayout.Button.HOME, BrowserLayout.Button.RELOAD, BrowserLayout.Button.OPEN, BrowserLayout.Button.SAVE,
+        BrowserLayout.Button.CLONE, BrowserLayout.Button.CLOSE};
 
     @Override
     public BrowserLayout.Look look() {
@@ -82,23 +87,28 @@ final class MosaikChrome implements IBrowserChrome {
         final Colours c = PALETTE.get();
         final BrowserLayout.Box bar = parts.toolbar().moved(x, y);
         g.fill(bar.x(), bar.y(), bar.x() + bar.width(), bar.y() + bar.height(), c.white());
-        int bx = x + 5;
-        for (final String word : BrowserLayout.MOSAIK_BUTTONS) {
-            final String label = BrowserTexts.label(word);
-            final int w = font.width(label) + 9;
-            final BrowserLayout.Box box = new BrowserLayout.Box(bx, y + 4, w, 13);
+        for (int i = 0; i < DOES.length; i++) {
+            // The row ends at the last button that fits before the globe, as the layout says.
+            final BrowserLayout.Box at = parts.buttons().get(DOES[i]);
+            if (at == null) {
+                break;
+            }
+            final BrowserLayout.Box box = at.moved(x, y);
+            final boolean dim = DOES[i] == BrowserLayout.Button.FORWARD && !view.canForward()
+                    || DOES[i] == BrowserLayout.Button.BACK && !view.canBack()
+                    || DOES[i] == BrowserLayout.Button.SAVE && view.phase() != BrowserView.Phase.PAGE;
+            // The Mac's buttons turned black under a press; one under the pointer here has the thicker line of its day.
             ChromeKit.field(g, box, c.white(), c.ink());
-            final boolean dim = "forward".equals(word) && !view.canForward() || "back".equals(word) && !view.canBack();
-            Draw.text(g, font, label, bx + 5, y + 7, dim ? c.grey() : c.ink());
-            bx += w + 4;
+            if (!dim && at.contains(view.mouseX(), view.mouseY())) {
+                Draw.outline(g, box.x() + 1, box.y() + 1, box.width() - 2, box.height() - 2, c.ink());
+            }
+            Draw.text(g, font, BrowserTexts.label(BrowserLayout.MOSAIK_BUTTONS.get(i)), box.x() + 5, y + 7,
+                    dim ? c.grey() : c.ink());
         }
         field(g, font, x, y + 21, parts, GameText.resolve(BrowserTexts.TITLE_FIELD), view.title(), c);
-        field(g, font, x, y + 37, parts, GameText.resolve(BrowserTexts.URL_FIELD), view.address(), c);
-        if (view.typing() && Util.getMillis() / 530 % 2 == 0) {
-            final BrowserLayout.Box at = parts.address().moved(x, y);
-            final int cx = at.x() + 4 + font.width(font.plainSubstrByWidth(view.address(), at.width() - 8, true));
-            g.fill(cx, at.y() + 2, cx + 1, at.y() + at.height() - 2, c.ink());
-        }
+        field(g, font, x, y + 37, parts, GameText.resolve(BrowserTexts.URL_FIELD), "", c);
+        // The address goes into its field apart from the label, so a selection of it is washed where it stands.
+        ChromeKit.address(g, font, view, view.address(), x + 42, y + 40, parts.address().width() - 8, c.ink());
         globe(g, x + parts.toolbar().width() - 45, y + 3, view.phase() == BrowserView.Phase.LOADING, c);
         g.fill(x, y + 55, x + parts.toolbar().width(), y + 56, c.ink());
     }

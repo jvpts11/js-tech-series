@@ -28,6 +28,9 @@ public final class CreateTexts {
     static final TextKey COLUMN_STATE = TextKey.of("jsc.create.column.state", "State");
     static final TextKey COLUMN_PROGRESS = TextKey.of("jsc.create.column.progress", "Progress");
     static final TextKey COLUMN_HOLDS = TextKey.of("jsc.create.column.holds", "Holds");
+    static final TextKey TRAIN_TO = TextKey.of("jsc.create.train.to", "to %s, %s cars");
+    static final TextKey TRAIN_AT = TextKey.of("jsc.create.train.at", "at %s, %s cars");
+    static final TextKey TRAIN_CARS = TextKey.of("jsc.create.train.cars", "%s cars");
 
     private CreateTexts() {
     }

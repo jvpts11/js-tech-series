@@ -36,7 +36,8 @@ final class SoukNotes {
             Map.entry(SoukActions.NOTE_CONFIRMED, SoukTexts.NOTE_CONFIRMED),
             Map.entry(SoukActions.NOTE_DISPUTED, SoukTexts.NOTE_DISPUTED),
             Map.entry(SoukActions.NOTE_RATED, SoukTexts.NOTE_RATED),
-            Map.entry(SoukActions.NOTE_DECIDED, SoukTexts.NOTE_DECIDED),
+            Map.entry(SoukActions.NOTE_DECIDED, SoukTexts.NOTE_SELLER_PAID),
+            Map.entry(SoukActions.NOTE_REFUNDED, SoukTexts.NOTE_REFUNDED),
             Map.entry(SoukActions.NOTE_FEE_SET, SoukTexts.NOTE_FEE_SET),
             Map.entry(SoukActions.NOTE_WALLET_ADDED, SoukTexts.NOTE_WALLET_ADDED),
             Map.entry(SoukActions.NOTE_WALLET_REMOVED, SoukTexts.NOTE_WALLET_REMOVED),
@@ -57,9 +58,10 @@ final class SoukNotes {
     /* The notes of something done, shown green; the rest are amber. */
     private static final Set<Integer> GOOD = Set.of(SoukActions.NOTE_LISTED, SoukActions.NOTE_DOWNLOADED,
             SoukActions.NOTE_CONFIRMED, SoukActions.NOTE_DISPUTED, SoukActions.NOTE_RATED, SoukActions.NOTE_DECIDED,
-            SoukActions.NOTE_FEE_SET, SoukActions.NOTE_WALLET_ADDED, SoukActions.NOTE_WALLET_REMOVED,
-            SoukActions.NOTE_PAYOUT_SET, SoukActions.NOTE_PASSWORD_SET, SoukActions.NOTE_MESSAGE_SENT,
-            SoukActions.NOTE_PAYING, SoukActions.NOTE_TAKEN_DOWN, SoukActions.NOTE_JOINED);
+            SoukActions.NOTE_REFUNDED, SoukActions.NOTE_FEE_SET, SoukActions.NOTE_WALLET_ADDED,
+            SoukActions.NOTE_WALLET_REMOVED, SoukActions.NOTE_PAYOUT_SET, SoukActions.NOTE_PASSWORD_SET,
+            SoukActions.NOTE_MESSAGE_SENT, SoukActions.NOTE_PAYING, SoukActions.NOTE_TAKEN_DOWN,
+            SoukActions.NOTE_JOINED);
 
     private SoukNotes() {
     }
@@ -77,6 +79,8 @@ final class SoukNotes {
 
     /** {@code key}'s words with what the note names, for those that name something. */
     static String text(final TextKey key, final String named) {
-        return key.english().contains("%s") ? GameText.resolve(key.with(named)) : GameText.resolve(key);
+        return key.english().contains("%s")
+                ? GameText.resolve(key.with((Object[]) named.split(SoukActions.NOTE_PARTS, -1)))
+                : GameText.resolve(key);
     }
 }

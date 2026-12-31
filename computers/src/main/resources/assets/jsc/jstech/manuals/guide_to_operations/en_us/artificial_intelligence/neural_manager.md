@@ -44,15 +44,15 @@ The RNN and the LSTM, both of the Vintage, make no items: they forecast a stock 
 
 ## Its pages
 
-The window has a page for each part of the work: Overview (the tokens of the last hour, the models, the trainings, and what needs a look), Models, Datasets, Trainings, Servers, and This PC on a computer with a neural processor or a Tallas HX1.
+The window has a page for each part of the work: Overview (the tokens of the last hour, the models, the trainings, and what needs a look), Models, Datasets, Trainings, Servers, and This PC on a computer that runs models itself.
 
-New Model... creates a model: a name, an icon (an item or a symbol) on a coloured tile, what it is built on and how big. Its weights are written first, which takes a while for a big one; the window shows how far. A trained model can be fine-tuned, or have a next generation made from it, named with -v2 and on.
+New Model... creates a model: a name, an icon (an item or a symbol) on a coloured tile, what it is built on and how big. Its weights are written first, which takes a while for a big one; the window shows how far. A trained model can be fine-tuned, or have a next generation made from it, named with -v2 and on. A new model never takes the place of a file that is there: pick another name, as the window suggests. A model file you copied onto a disk yourself is in the list when you open the window.
 
-Train, Sample and Load open their dialogs, and a model too big for the machine with its whole window is loaded with one that fits, which the note at the end tells you ([](jsc:ai_statements)); a model's card tells you what it learned, how much of that was made by models, and where it is loaded. A machine that switches off lets go of the models it held.
+Train and Sample open their dialogs. Load shows every machine that could take the model, with its memory as a bar, whether the model fits there and how fast it would answer ([](jsc:models_on_the_cards)). A model too big for the machine with its whole window is loaded with one that fits, which the note at the end tells you ([](jsc:ai_statements)). A model's card tells you what it learned, how much of that was made by models, and where it is loaded. A machine that switches off lets go of the models it held. A model you trained further is still served as it was loaded until you load it again, and the Overview tells you so.
 
 A training writes a checkpoint as it goes, every ten minutes unless you choose another time. If its machine loses power, the training goes back to the last checkpoint when the machine is on again. You can pause it, and Stop writes a checkpoint first.
 
-Servers lists your machines rack by rack. Each AI Rack heads its own with a strip: the water its CDU carries away, its Power Shelf's supply units, and how many cards its GPU Interconnect Switch joins into one. Under it each machine shows its heat, its clock, and its cards, each painted by the model in its memory.
+Servers lists your machines rack by rack. Each AI Rack heads its own with a strip: the water its CDU carries away, its Power Shelf's supply units, and how many cards its GPU Interconnect Switch joins into one. Under it each machine shows its heat, its clock, and its cards, each painted by the model in its memory. Press a machine to see its cards from above as they fill and work; This PC shows the same of the computer you sit at ([](jsc:models_on_the_cards)).
 
 At a Mainframe's console, and on any system with no desktop, type `neuralmgr`: it takes the whole screen, your models in a box over the trainings, the machines and the log; [[F4]], [[F5]] and [[F6]] start a TRAIN, a SAMPLE or an INFER line, and [[F10]] gives the terminal back.
 

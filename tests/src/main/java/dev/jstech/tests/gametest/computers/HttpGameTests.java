@@ -144,7 +144,7 @@ public final class HttpGameTests {
                     helper.assertTrue(lines.contains("plain 400"), "plain HTTP to the HTTPS port is 400; got " + lines);
                     // The network sets up its authority on the server and issues the server a certificate.
                     final MinecraftServer server = helper.getLevel().getServer();
-                    helper.assertTrue(NetworkCertificates.setUp(server, rig.server().networkUuid(), "Ores",
+                    helper.assertTrue(NetworkCertificates.setUp(server, rig.server().networkUuid(), "Iron",
                             rig.server().nodeUuid().value().toString(), rig.server().hostname()).isEmpty(),
                             "the authority is set up");
                     helper.assertTrue(NetworkCertificates.issue(server, rig.server().networkUuid(),
@@ -240,13 +240,13 @@ public final class HttpGameTests {
         final String other = "6f1b2c3d-0000-4000-8000-000000000043";
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
-                    new ServerCliComputer(pc, helper.getLevel()).writeFile("C:\\ores.crt",
-                            RootCertificates.text(other, "Ores Network Root CA"));
+                    new ServerCliComputer(pc, helper.getLevel()).writeFile("C:\\iron.crt",
+                            RootCertificates.text(other, "Iron Network Root CA"));
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
-                    final String added = term.type("certutil -addstore Root C:\\ores.crt");
-                    helper.assertTrue(added.contains("Certificate \"Ores Network Root CA\" added to store.")
+                    final String added = term.type("certutil -addstore Root C:\\iron.crt");
+                    helper.assertTrue(added.contains("Certificate \"Iron Network Root CA\" added to store.")
                             && added.contains("-addstore command completed successfully."), "got " + added);
-                    helper.assertTrue(term.type("certutil -addstore Root C:\\ores.crt").contains("already in store"),
+                    helper.assertTrue(term.type("certutil -addstore Root C:\\iron.crt").contains("already in store"),
                             "a second time it is there already");
                     helper.assertTrue(pc.console().trustsAuthority(other), "the store trusts it");
                 })
@@ -262,14 +262,14 @@ public final class HttpGameTests {
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
-                    cli.writeFile("/root/ores-network.crt", RootCertificates.text(other, "Ores Network Root CA"));
+                    cli.writeFile("/root/iron-network.crt", RootCertificates.text(other, "Iron Network Root CA"));
                     cli.writeFile("/root/notes.txt", "not a certificate");
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
                     helper.assertTrue(term.type("certctl rehash").isBlank(), "rehash reads the store again quietly");
                     final String refused = term.type("certctl trust /root/notes.txt");
                     helper.assertTrue(refused.contains("is not a certificate") && !pc.console().trustsAuthority(other),
                             "a file that is no certificate is refused; got " + refused);
-                    term.type("certctl trust /root/ores-network.crt");
+                    term.type("certctl trust /root/iron-network.crt");
                     helper.assertTrue(pc.console().trustsAuthority(other), "the store trusts the authority");
                 })
                 .thenSucceed();

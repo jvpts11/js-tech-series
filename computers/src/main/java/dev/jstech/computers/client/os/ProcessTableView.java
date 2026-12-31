@@ -81,10 +81,10 @@ final class ProcessTableView {
     private static final int PERMILLE = 1_000;
     /* How many tints a busy cell turns through, the palette's heat1 to heat5. */
     private static final int HEAT_STEPS = 5;
-    /** The heat a busy cell is tinted with, and the selection's tint, as the approved pictures draw them. */
+    /** The heat a busy cell is tinted with, as the approved pictures draw it, and the words on it. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/task_manager_processes",
-            new Colours(0xFFFFF9E5, 0xFFFFF1C4, 0xFFFFE39B, 0xFFFFD280, 0xFFF9B65C, 0xFFE5F3FF, 0xFFE5E5E5,
-                    0xFF000000, 0xFF6C6C6C));
+            new Colours(0xFFFFF9E5, 0xFFFFF1C4, 0xFFFFE39B, 0xFFFFD280, 0xFFF9B65C, 0xFFE5E5E5, 0xFF000000,
+                    0xFF6C6C6C));
 
     private static final TextKey APPS = TextKey.of("jsc.task_manager.proc.apps", "Apps (%s)");
     private static final TextKey BACKGROUND = TextKey.of("jsc.task_manager.proc.background",
@@ -114,15 +114,15 @@ final class ProcessTableView {
     private static final TextKey PROCESS_NAME = TextKey.of("jsc.task_manager.proc.process_name", "Process Name");
     private static final TextKey ID = TextKey.of("jsc.task_manager.proc.id", "ID");
     private static final TextKey PERCENT_CPU = TextKey.of("jsc.task_manager.proc.percent_cpu", "% CPU");
-    private static final TextKey ASK_TITLE = TextKey.of("jsc.task_manager.proc.ask_title",
+    static final TextKey ASK_TITLE = TextKey.of("jsc.task_manager.proc.ask_title",
             "Do you want to end the system process \"%s\"?");
-    private static final TextKey ASK_TEXT = TextKey.of("jsc.task_manager.proc.ask_text",
+    static final TextKey ASK_TEXT = TextKey.of("jsc.task_manager.proc.ask_text",
             "Ending this process will shut down the operating system immediately. You will lose all unsaved data."
                     + " Are you sure you want to continue?");
-    private static final TextKey ABANDON = TextKey.of("jsc.task_manager.proc.abandon",
+    static final TextKey ABANDON = TextKey.of("jsc.task_manager.proc.abandon",
             "Abandon unsaved data and shut down.");
-    private static final TextKey SHUT_DOWN = TextKey.of("jsc.task_manager.proc.shut_down", "Shut down");
-    private static final TextKey CANCEL = TextKey.of("jsc.task_manager.proc.cancel", "Cancel");
+    static final TextKey SHUT_DOWN = TextKey.of("jsc.task_manager.proc.shut_down", "Shut down");
+    static final TextKey CANCEL = TextKey.of("jsc.task_manager.proc.cancel", "Cancel");
     private static final TextKey USERS_ROW = TextKey.of("jsc.task_manager.proc.users_row", "%s (%s)");
     private static final TextKey STARTUP_NONE = TextKey.of("jsc.task_manager.proc.startup_none",
             "There are no startup items to display.");
@@ -131,15 +131,15 @@ final class ProcessTableView {
     private static final TextKey POWER_MODERATE = TextKey.of("jsc.task_manager.proc.power.moderate", "Moderate");
     private static final TextKey POWER_HIGH = TextKey.of("jsc.task_manager.proc.power.high", "High");
     private static final TextKey POWER_VERY_HIGH = TextKey.of("jsc.task_manager.proc.power.very_high", "Very high");
-    private static final TextKey PRIORITY_REALTIME = TextKey.of("jsc.task_manager.proc.priority.realtime",
+    static final TextKey PRIORITY_REALTIME = TextKey.of("jsc.task_manager.proc.priority.realtime",
             "Realtime");
-    private static final TextKey PRIORITY_HIGH = TextKey.of("jsc.task_manager.proc.priority.high", "High");
-    private static final TextKey PRIORITY_ABOVE = TextKey.of("jsc.task_manager.proc.priority.above_normal",
+    static final TextKey PRIORITY_HIGH = TextKey.of("jsc.task_manager.proc.priority.high", "High");
+    static final TextKey PRIORITY_ABOVE = TextKey.of("jsc.task_manager.proc.priority.above_normal",
             "Above normal");
-    private static final TextKey PRIORITY_NORMAL = TextKey.of("jsc.task_manager.proc.priority.normal", "Normal");
-    private static final TextKey PRIORITY_BELOW = TextKey.of("jsc.task_manager.proc.priority.below_normal",
+    static final TextKey PRIORITY_NORMAL = TextKey.of("jsc.task_manager.proc.priority.normal", "Normal");
+    static final TextKey PRIORITY_BELOW = TextKey.of("jsc.task_manager.proc.priority.below_normal",
             "Below normal");
-    private static final TextKey PRIORITY_LOW = TextKey.of("jsc.task_manager.proc.priority.low", "Low");
+    static final TextKey PRIORITY_LOW = TextKey.of("jsc.task_manager.proc.priority.low", "Low");
     /* Power usage's words, by step. */
     private static final Map<LiveProcess.PowerUse, TextKey> POWER_WORDS = new EnumMap<>(Map.of(
             LiveProcess.PowerUse.VERY_LOW, POWER_VERY_LOW, LiveProcess.PowerUse.LOW, POWER_LOW,
@@ -151,7 +151,7 @@ final class ProcessTableView {
             ProcessFigures.Priority.ABOVE_NORMAL, PRIORITY_ABOVE, ProcessFigures.Priority.NORMAL, PRIORITY_NORMAL,
             ProcessFigures.Priority.BELOW_NORMAL, PRIORITY_BELOW, ProcessFigures.Priority.LOW, PRIORITY_LOW));
     /* Frames XP's last line: what is left of the processors, and whose it is. */
-    private static final String IDLE_PROCESS = "System Idle Process";
+    static final String IDLE_PROCESS = "System Idle Process";
     private static final String IDLE_USER = "SYSTEM";
     /* The groups of Frames' Processes page in their order, each with its heading. */
     private static final Map<ProcessDef.Group, TextKey> GROUPS = new EnumMap<>(Map.of(ProcessDef.Group.APPS, APPS,
@@ -206,7 +206,7 @@ final class ProcessTableView {
                 percent(totals.cpuPermille()) + " " + GameText.resolve(CPU),
                 percent(totals.memPermille()) + " " + GameText.resolve(MEMORY),
                 percent(totals.diskPermille()) + " " + GameText.resolve(DISK),
-                percent(totals.netKbps() / 10) + " " + GameText.resolve(NETWORK),
+                percent(Math.min(1_000, totals.netKbps() / 100)) + " " + GameText.resolve(NETWORK),
                 percent(totals.gpuPermille()) + " " + GameText.resolve(GPU), GameText.resolve(POWER)}, w);
         int ry = y + HEAD_H;
         int shown = 0;
@@ -453,8 +453,8 @@ final class ProcessTableView {
             } else if (in(shutDownBox, mx, my) && abandonTicked) {
                 send(table.askPid(), ProcessCommandPayload.ACTION_END_CONFIRMED, "");
             } else if (in(cancelBox, mx, my)) {
-                table = new ProcessTablePayload(table.hostPos(), table.offset(), table.total(), table.totals(), 0,
-                        table.rows());
+                table = new ProcessTablePayload(table.hostPos(), table.offset(), table.total(), table.totals(),
+                        table.cores(), 0, table.rows());
             }
             return true;
         }
@@ -476,6 +476,13 @@ final class ProcessTableView {
             }
         }
         return mx >= lastX && mx < lastX + lastW && my >= lastY && my < lastY + lastH;
+    }
+
+    /** The process picked, how far down the table is, and whose processes it lists. */
+    void shares(final SharedFields fields) {
+        fields.number("process", () -> this.selectedPid, told -> this.selectedPid = Math.max(0, told))
+                .number("processes_from", () -> this.scroll, told -> this.scroll = Math.max(0, told))
+                .on("all_users", () -> this.allUsers, told -> this.allUsers = told);
     }
 
     /** Ends the picked process: Frames' End task, or End process tree with its children. */
@@ -558,7 +565,7 @@ final class ProcessTableView {
     private void row(final GuiGraphics g, final OsSkin skin, final int x, final int ry, final int w,
                      final LiveProcess p, final int mx, final int my) {
         if (p.pid() == selectedPid) {
-            g.fill(x, ry, x + w, ry + ROW_H, PALETTE.get().selected());
+            g.fill(x, ry, x + w, ry + ROW_H, Tones.of(skin).chosen());
         } else if (mx >= x && mx < x + w && my >= ry && my < ry + ROW_H) {
             g.fill(x, ry, x + w, ry + ROW_H, skin.listHover());
         }
@@ -584,7 +591,8 @@ final class ProcessTableView {
             }
             Texts.small(g, font, names[i], col[i], y + 8, skin.dim());
             if (i > 0) {
-                g.fill(col[i] - 3, y, col[i] - 2, y + HEAD_H - 2, PALETTE.get().divider());
+                g.fill(col[i] - 3, y, col[i] - 2, y + HEAD_H - 2, skin.isDark() ? skin.edge()
+                        : PALETTE.get().divider());
             }
         }
         g.fill(col[0] - 2, y + HEAD_H - 2, col[0] - 2 + w, y + HEAD_H - 1, skin.edge());
@@ -719,7 +727,6 @@ final class ProcessTableView {
     }
 
     /** The list's colours, as the palette names them. */
-    private record Colours(int heat1, int heat2, int heat3, int heat4, int heat5, int selected, int divider, int ink,
-                           int dim) {
+    private record Colours(int heat1, int heat2, int heat3, int heat4, int heat5, int divider, int ink, int dim) {
     }
 }

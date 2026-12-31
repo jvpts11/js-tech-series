@@ -153,9 +153,4 @@ public record MdArray(String name, List<Integer> members, long sizeMb, int rebui
             return Optional.empty();
         }
     }
-
-    /** The Linux name of the disk at position {@code index} of the machine: sda, sdb... */
-    public static String deviceName(final int index) {
-        return "sd" + (char) ('a' + Math.max(0, Math.min(25, index)));
-    }
 }

@@ -20,6 +20,8 @@ Table: The firmware of each era
 | Advanced | A gamers' UEFI, black and red, with dials. |
 | Exa | A UEFI in titanium and cyan that asks what to start. |
 
+The machines of Sun, Pakard, IMB and Quince are the exception: their makers wrote their own firmware, and a Mainframe is one of them. See [](jsc:house_firmware).
+
 A board can also come with no firmware on it, and its tooltip says so: every board assembled at a bench does, while the boards you find in abandoned buildings, buy from a villager or take from the creative tabs have theirs. A computer built on a blank board powers up and turns its fans, and nothing more: no self-test, no picture, and the monitor says the motherboard has no firmware. A Preinstaller writes the firmware of the board's era onto the board, or onto the computer it is in ([](jsc:computer_making_machines)).
 
 You meet the firmware in three places: the self-test each time the computer starts ([](jsc:turning_on)), the Boot Menu, where you pick what to start this once ([](jsc:boot_menu)), and the Setup, where its settings are ([](jsc:setup_utility)).

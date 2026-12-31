@@ -18,6 +18,7 @@ import dev.jstech.computers.slurry.JobKind;
 import dev.jstech.computers.slurry.JobWork;
 import dev.jstech.computers.slurry.Slurry;
 import dev.jstech.computers.slurry.SlurryJob;
+import dev.jstech.computers.slurry.SlurryTexts;
 import dev.jstech.computers.supercomputer.Supercomputers;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.state.CoreState;
@@ -90,7 +91,7 @@ public final class Top500 {
                                         final HbwInterfaceBlockEntity hub, @Nullable final UUID owner) {
         final int nodes = Supercomputers.figures(level, hub).readyNodes();
         if (nodes <= 0) {
-            return new Slurry.Submission(null, Slurry.Refusal.NOT_READY);
+            return Slurry.Submission.refused(Slurry.Refusal.NOT_READY, SlurryTexts.NO_NODE_UP.text());
         }
         return Slurry.submit(level, network, hub, JobKind.HPL, "", nodes, JobWork.of(nodes, RUN_SECONDS), "",
                 owner);

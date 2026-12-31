@@ -31,7 +31,7 @@ As páginas do instalador são cartões claros, com uma pergunta em cada um. Tod
 
 ## O que só ele tem
 
-O visual é o moderno: uma barra de tarefas escura, com tudo no centro, e um menu Iniciar que flutua acima dela, com uma caixa de pesquisa e os programas fixados numa grade.
+O visual é o moderno: uma barra de tarefas escura, com tudo no centro, e um menu Iniciar que flutua acima dela, com uma caixa de pesquisa, os programas fixados e os últimos arquivos que você abriu ([](jsc:start_menus)). O menu do botão direito é um cartão claro. Num arquivo, o que mais se usa, como Renomear e Excluir, fica lado a lado no alto dele, cada um com uma figurinha.
 
 O programa de arquivos é o Explorador de Arquivos, como no Frames 10, só que com uma barra de comandos no lugar da faixa de opções: Novo, depois Recortar, Copiar, Colar, Renomear, Compartilhar e Excluir em figuras, e depois Ordenar, Exibir e Filtro. Ele abre no Início, que tem uma Galeria, e o Este Computador mostra só as unidades ([](jsc:file_explorer)).
 

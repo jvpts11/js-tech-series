@@ -41,6 +41,10 @@ public sealed interface IMediaDrive {
     /** Keeps a change made in place to what the drive holds, and shows it to the players near it. */
     void commit();
 
+    /** The machine read or wrote what the drive holds just now, for a drive with a lamp of its own to show it. */
+    default void worked() {
+    }
+
     /**
      * What the eject of a screen does: an optical drive opens its tray, the disc waiting on it for a hand; any other
      * hands its medium to the player, or drops it by the drive when the player has no room. Answers why nothing
@@ -154,6 +158,11 @@ public sealed interface IMediaDrive {
         @Override
         public void commit() {
             dock.diskChanged();
+        }
+
+        @Override
+        public void worked() {
+            dock.diskWorked(bay);
         }
 
         @Override

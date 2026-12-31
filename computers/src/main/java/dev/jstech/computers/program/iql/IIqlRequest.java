@@ -11,10 +11,11 @@ package dev.jstech.computers.program.iql;
  * A request about the network's Operations and the upkeep of its storage, read apart from the item verbs because each
  * is worded its own way (computers/docs/design/operations.md): an Operation's life ({@link IqlLifecycle}), MIGRATE
  * ({@link IqlMigrate}), SCRUB ({@link IqlScrub}), RESTORE ({@link IqlRestore}), EXPORT ({@link IqlExport}), CHECK CRAFT
- * ({@link IqlCheckCraft}) and a composed Operation ({@link IqlComposed}). Pure: no part of the game.
+ * ({@link IqlCheckCraft}), a composed Operation ({@link IqlComposed}) and TELL ({@link IqlTell}). Pure: no part of the
+ * game.
  */
 public sealed interface IIqlRequest permits IqlLifecycle, IqlMigrate, IqlScrub, IqlRestore, IqlExport, IqlCheckCraft,
-        IqlComposed {
+        IqlComposed, IqlTell {
 
     /**
      * Reads {@code input} as one of these requests, or null when it is none of them.
@@ -43,6 +44,9 @@ public sealed interface IIqlRequest permits IqlLifecycle, IqlMigrate, IqlScrub, 
         }
         if (words.isWord(0, "CHECK") && words.isWord(1, "CRAFT")) {
             return IqlCheckCraft.parse(words);
+        }
+        if (words.isWord(0, IqlTell.KEYWORD)) {
+            return IqlTell.parse(words);
         }
         return null;
     }

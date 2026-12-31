@@ -51,8 +51,8 @@ Table: Opções da família DOS
 
 | Opção | Comando, e o que ela faz |
 | --- | --- |
-| `/y` | format: confirma que você quer mesmo apagar a unidade. |
-| `/s` | rmdir: remove a pasta com tudo que está dentro dela. |
+| `/y` | format: confirma que você quer mesmo apagar a unidade. copy, move e xcopy: gravam por cima de um arquivo com aquele nome, sem perguntar. |
+| `/s` | rmdir: remove a pasta com tudo que está dentro dela. dir e xcopy: levam em conta as pastas de dentro. |
 | `/PID` | taskkill: diz qual tarefa parar, pelo número. |
 | `/IM` | taskkill: diz qual tarefa parar, pelo nome. |
 | `/EVERY:` | at: roda a tarefa só nos dias que vêm depois dela. |
@@ -78,9 +78,24 @@ As duas mostram ali no prompt a página do comando, que é a mesma do help <coma
 
 O que está entre aspas duplas vale como uma palavra só. Um arquivo com espaço no nome vai entre aspas, então type "lista de compras.txt" mostra esse arquivo. O find recebe o texto do mesmo jeito: find "oak log" procura a frase inteira.
 
-Na família DOS, um nome entre sinais de porcentagem, como %USERNAME%, é trocado pelo valor dele antes de o comando rodar. Os que já existem são HOSTNAME, COMPUTERNAME, USER, USERNAME, OS, CD (o prompt) e PATH. Para dar valor a um nome, use o set ([](jsc:shell_verbs)).
+Na família DOS, um nome entre sinais de porcentagem, como %USERNAME%, é trocado pelo valor dele antes de o comando rodar. Para dar valor a um nome, use o set ([](jsc:shell_verbs)). A {{table}} mostra os que já vêm com um.
 
-Um asterisco (\*) vale por quaisquer letras, e um ponto de interrogação por uma só, na hora de listar arquivos: dir \*.txt lista os arquivos de texto da pasta. Os outros comandos trabalham com um arquivo por vez, então del \*.txt não apaga nada.
+Table: Os nomes que já vêm com valor
+
+| Nome | O que ele vale |
+| --- | --- |
+| `COMPUTERNAME` | O hostname do computador. |
+| `USERNAME` | Quem você é, que é sempre player. |
+| `CD` | A pasta em que você está. |
+| `ERRORLEVEL` | O número com que o último comando terminou: 0 quando deu certo. |
+| `PATH` | As pastas em que o prompt procura um programa. |
+| `OS` | O sistema. |
+| `TEMP`, `WINDIR` | No Frames, uma pasta para arquivos de passagem e a pasta do sistema. |
+| `USERPROFILE`, `PROGRAMFILES` | Do Frames XP em diante, a sua pasta e a pasta dos programas. |
+
+Do Frames XP em diante, cd %USERPROFILE% leva você para a sua pasta. No Megashell, um til faz o mesmo: cd ~.
+
+Um asterisco (\*) vale por quaisquer letras, e um ponto de interrogação por uma só. O dir, o copy e o move entendem os dois: dir \*.txt lista os arquivos de texto da pasta. O del trabalha com um arquivo por vez, então del \*.txt não apaga nada.
 
 ## Uma palavra que não é comando
 

@@ -156,7 +156,8 @@ public final class MirrorConsole {
         if (tape.isEmpty()) {
             return ICliComputer.OpResult.fail(MirrorConsoleTexts.NO_TAPE);
         }
-        final String repository = tape.get().repository().id();
+        final Object repository = tape.get().everything() ? MirrorConsoleTexts.EVERYTHING.text()
+                : tape.get().repository().id();
         return ICliComputer.OpResult.ok((MirrorAdmin.restore(level, served.get()) ? MirrorConsoleTexts.RESTORING
                 : MirrorConsoleTexts.HAS_ALL).with(repository, tape.get().label()));
     }

@@ -168,7 +168,7 @@ public final class PostGameTests {
             helper.fail("no rack at " + pos);
             return;
         }
-        TestWorldBuilder.mountDefaultServer(rack, 0);
+        TestWorldBuilder.mountBareServer(rack, 0);
         final IOsHost unit = rack.unitHost(0);
         helper.startSequence()
                 .thenExecuteAfter(PAST_THE_POST, () -> {

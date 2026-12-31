@@ -116,6 +116,18 @@ On a computer of the Exa, once Quizkit is installed from the Mirror, quizkit bac
 id: jsc:command/frames/quizkit
 ```
 
+## A server's pools
+
+A server that runs a Mining Pool or a Staking Pool has a command for it, so it needs no desktop ([](jsc:mining_pools), [](jsc:staking)). miningpool alone says how the pool stands: its hashrate, its miners, its blocks and who asks to join. With a word after it, it changes the pool: miningpool fee 2 sets the fee to 2 percent, and miningpool accept with a name lets that player in. stakingpool does the same for a Staking Pool.
+
+```command
+id: jsc:command/mc_dos/miningpool
+```
+
+```command
+id: jsc:command/mc_dos/stakingpool
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The prompt says it does not know the command.

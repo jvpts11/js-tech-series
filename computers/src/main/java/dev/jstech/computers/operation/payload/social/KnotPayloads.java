@@ -7,50 +7,64 @@
  */
 package dev.jstech.computers.operation.payload.social;
 
-import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
-
-import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.client.os.KnotApp;
+import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.knot.IKnotStore;
+import dev.jstech.computers.knot.KnotCommit;
+import dev.jstech.computers.knot.KnotDiff;
+import dev.jstech.computers.knot.KnotFolder;
+import dev.jstech.computers.knot.KnotGraph;
+import dev.jstech.computers.knot.KnotHistory;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.KnotActionPayload;
 import dev.jstech.computers.operation.payload.KnotStatePayload;
+import dev.jstech.computers.operation.payload.KnotStatePayload.Change;
+import dev.jstech.computers.operation.payload.KnotStatePayload.Label;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
-import dev.jstech.computers.os.fs.DiskFilesystem;
-import dev.jstech.computers.program.KnotHubs;
-import dev.jstech.computers.program.KnotRepository;
-import dev.jstech.computers.program.KnotWorkingCopy;
-import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.computers.host.Hosts;
+import dev.jstech.computers.program.KnotAtMachine;
+import dev.jstech.computers.program.cli.KnotTrips;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * The KnotHub as a Knot window reaches it: the network's own hub, or one across a federation that lets this network
- * see it. Its repositories are top folders of what it keeps; a folder of the machine is a working copy of the one
- * named as it is. A commit reads the ticked files off the machine's disk and saves them in one go; a pull or a clone
- * writes the repository's newest files back the same way; making a repository commits a whole folder.
+ * Knot's window: what it asks is done to the repository in the folder it is on, on the machine's own disk, as the
+ * prompt would do it, and the answer is how the repository stands after.
  */
+@TextHolder
 public final class KnotPayloads {
 
-    /**
-     * The longest line of a comparison the answer carries. A source may have a longer one, and the payload's cap
-     * throws when handed more: one long line would stop the whole window rather than being shown short.
-     */
-    private static final int MAX_DIFF_LINE = 240;
+    public static final TextKey NO_SYSTEM_DISK = TextKey.of("jsc.knot.note.no_system_disk", "No system disk");
+    public static final TextKey COMMITTED = TextKey.of("jsc.knot.note.committed", "Committed as %s");
+    public static final TextKey ON_BRANCH = TextKey.of("jsc.knot.note.on_branch", "On branch %s");
+    public static final TextKey MERGED = TextKey.of("jsc.knot.note.merged", "%s is in");
+    public static final TextKey FETCHED = TextKey.of("jsc.knot.note.fetched", "Fetched from %s");
+    public static final TextKey PUSHED = TextKey.of("jsc.knot.note.pushed", "Pushed %s to %s");
+    public static final TextKey CLONED = TextKey.of("jsc.knot.note.cloned", "Cloned into %s");
+    public static final TextKey BEGUN = TextKey.of("jsc.knot.note.begun", "A new repository in %s");
+    public static final TextKey NOTHING_PICKED = TextKey.of("jsc.knot.note.nothing_picked", "No file is ticked");
+    public static final TextKey LEFT = TextKey.of("jsc.knot.note.left", "The merge is left");
+    public static final TextKey SETTLED = TextKey.of("jsc.knot.note.settled", "%s is settled");
+    /** The most commits the window lists. */
+    private static final int MOST_LOG = 500;
+    /** The most lines of one comparison. */
+    private static final int MOST_LINES = 4_000;
 
     private KnotPayloads() {
     }
@@ -63,236 +77,202 @@ public final class KnotPayloads {
                 ClientPayloadHandlers.onMainThread(KnotPayloads::handleState));
     }
 
-    private static void handle(final KnotActionPayload payload, final ServerPlayer player, final ServerLevel level) {
-        final IComputerTerminalHost terminal = niHost(player, level, payload.hostPos(), payload.monitorPos());
-        final KnotHubs.Reach reach = terminal == null ? null : KnotHubs.of(level, terminal.networkUuid());
-        final ServerServices.Host host = reach == null || !reach.see() ? null : reach.host();
-        final KnotRepository repository = host == null ? null : host.holder().knotAt(host.slot());
-        if (repository == null) {
-            PacketDistributor.sendToPlayer(player, KnotStatePayload.none().answering(payload.hostPos(),
-                    payload.where().folder()));
-            return;
-        }
-        final Machine machine = machineOf(payload, level);
-        final String folder = payload.where().folder();
-        // A folder is the working copy of the repository named as it is, unless the window named another.
-        final String repo = payload.where().repo().isEmpty() ? leafOf(folder) : payload.where().repo();
-        final Text note;
-        if (machine.why() != null) {
-            note = payload.action() == KnotActionPayload.LOOK ? Text.EMPTY : machine.why();
-        } else {
-            note = switch (payload.action()) {
-                case KnotActionPayload.COMMIT -> reach.send()
-                        ? commit(payload, player, level, host, repository, machine, repo)
-                        : KnotStatePayload.MAY_NOT_SEND.text();
-                case KnotActionPayload.PULL -> pull(level, repository, machine, repo, folder, false);
-                case KnotActionPayload.CLONE -> pull(level, repository, machine, repo, folder, true);
-                case KnotActionPayload.MAKE -> reach.send() ? make(player, level, host, repository, machine, folder)
-                        : KnotStatePayload.MAY_NOT_SEND.text();
-                default -> Text.EMPTY;
-            };
-        }
-        PacketDistributor.sendToPlayer(player, stateOf(host, repository, machine, repo, folder, payload, note)
-                .answering(payload.hostPos(), folder));
+    private static void handle(final KnotActionPayload asked, final ServerPlayer player, final ServerLevel level) {
+        PacketDistributor.sendToPlayer(player, answer(asked, player, level));
     }
 
-    /* The machine the window is on, its system disk and the kind of its file system; or why there is none. */
-    private static Machine machineOf(final KnotActionPayload payload, final ServerLevel level) {
-        if (!(Hosts.at(level, payload.hostPos()) instanceof IOsHost computer)) {
-            return new Machine(null, ItemStack.EMPTY, FilesystemKind.NONE, KnotStatePayload.NO_COMPUTER.text());
+    /** Does what a window asks, and says how the repository stands after. */
+    public static KnotStatePayload answer(final KnotActionPayload asked, final ServerPlayer player,
+                                          final ServerLevel level) {
+        if (!(Hosts.at(level, asked.hostPos()) instanceof IOsHost machine) || machine.systemDisk().isEmpty()
+                || FileAccess.filesystemKindOf(machine) == FilesystemKind.NONE) {
+            return KnotStatePayload.none(asked.hostPos(), asked.folder(), NO_SYSTEM_DISK.text());
         }
-        final ItemStack disk = computer.systemDisk();
-        final FilesystemKind kind = FileAccess.filesystemKindOf(computer);
-        return disk.isEmpty() || kind == FilesystemKind.NONE
-                ? new Machine(computer, disk, kind, KnotStatePayload.NO_SYSTEM_DISK.text())
-                : new Machine(computer, disk, kind, null);
+        final KnotAtMachine knot = new KnotAtMachine(machine, level, player.getGameProfile().getName());
+        if (asked.folder().isEmpty()) {
+            return KnotStatePayload.none(asked.hostPos(), "", Text.EMPTY);
+        }
+        final Text note = act(asked, knot);
+        final KnotFolder folder = KnotFolder.in(knot.files(asked.folder()));
+        return folder == null ? KnotStatePayload.none(asked.hostPos(), asked.folder(), note)
+                : state(asked, folder, note);
     }
 
-    /* The ticked files, as the working copy has them, saved in one commit; a file it no longer has, as gone. */
-    private static Text commit(final KnotActionPayload payload, final ServerPlayer player, final ServerLevel level,
-                               final ServerServices.Host host, final KnotRepository repository,
-                               final Machine machine, final String repo) {
-        if (payload.files().isEmpty()) {
-            return KnotStatePayload.NOTHING_PICKED.text();
+    private static Text act(final KnotActionPayload asked, final KnotAtMachine knot) {
+        if (asked.action() == KnotActionPayload.LOOK) {
+            return Text.EMPTY;
         }
-        final Map<String, String> local = KnotWorkingCopy.read(machine.disk(), machine.kind(),
-                payload.where().folder());
-        final Map<String, String> changed = new LinkedHashMap<>();
-        for (final String file : payload.files()) {
-            // None when the folder no longer has it, which takes it out; a file with nothing in it is kept empty.
-            changed.put(repo + "/" + file, local.get(file));
+        final String first = asked.words().isEmpty() ? "" : asked.words().getFirst();
+        final String second = asked.words().size() < 2 ? "" : asked.words().get(1);
+        if (asked.action() == KnotActionPayload.INIT) {
+            return KnotFolder.make(knot.files(asked.folder())) == null ? NO_SYSTEM_DISK.text()
+                    : BEGUN.with(asked.folder());
         }
-        final int number = repository.commitAll(changed, player.getGameProfile().getName(), payload.message(),
-                level.getDayTime());
-        if (number == 0) {
-            // A file that did change and was not taken is one more than the hub keeps.
-            for (final Map.Entry<String, String> file : changed.entrySet()) {
-                if (!Objects.equals(file.getValue(), repository.head(file.getKey()))) {
-                    return KnotStatePayload.NO_ROOM_IN_HUB.text();
+        if (asked.action() == KnotActionPayload.CLONE) {
+            final KnotTrips.Trip trip = KnotTrips.clone(knot, first, asked.folder());
+            return trip.why() != null ? trip.why() : CLONED.with(asked.folder());
+        }
+        final KnotFolder folder = KnotFolder.in(knot.files(asked.folder()));
+        if (folder == null) {
+            return Text.EMPTY;
+        }
+        return switch (asked.action()) {
+            case KnotActionPayload.COMMIT -> commit(folder, knot, first,
+                    asked.words().subList(Math.min(1, asked.words().size()), asked.words().size()));
+            case KnotActionPayload.SWITCH -> done(folder.switchTo(first, false), first, ON_BRANCH.with(first));
+            case KnotActionPayload.BRANCH -> KnotFolder.name(first)
+                    ? done(folder.switchTo(first, true), first, ON_BRANCH.with(first))
+                    : KnotTrips.badName(first);
+            case KnotActionPayload.MERGE -> merge(folder, knot, first);
+            case KnotActionPayload.FETCH -> {
+                final KnotTrips.Trip trip = KnotTrips.fetch(knot, folder, first);
+                yield trip.why() != null ? trip.why() : FETCHED.with(first);
+            }
+            case KnotActionPayload.PULL -> {
+                final KnotTrips.Trip trip = KnotTrips.fetch(knot, folder, first);
+                yield trip.why() != null ? trip.why() : merge(folder, knot, first + "/" + folder.branch());
+            }
+            case KnotActionPayload.PUSH -> {
+                final KnotTrips.Trip trip = KnotTrips.push(knot, folder, first, folder.branch());
+                yield trip.why() != null ? trip.why() : PUSHED.with(folder.branch(), first);
+            }
+            case KnotActionPayload.REMOTE -> {
+                if (KnotFolder.name(first)) {
+                    folder.remote(first, second.isBlank() ? null : second.strip());
                 }
+                yield Text.EMPTY;
             }
-            return KnotStatePayload.NOTHING_CHANGED.text();
-        }
-        host.changed();
-        // Of the files ticked only those that differ are in the commit, so it is asked how many it saved.
-        return KnotStatePayload.COMMITTED.with(repository.filesOf(number).size(), number);
+            case KnotActionPayload.SETTLE -> {
+                knot.files(asked.folder()).write(first, second);
+                yield folder.settle(first) ? SETTLED.with(first) : Text.EMPTY;
+            }
+            case KnotActionPayload.LEAVE -> folder.leaveMerge() ? LEFT.text() : Text.EMPTY;
+            case KnotActionPayload.RESTORE -> {
+                folder.restore(asked.words());
+                yield Text.EMPTY;
+            }
+            default -> Text.EMPTY;
+        };
     }
 
-    /*
-     * The repository's newest files written into the working copy, each one that differs; a clone first refuses a
-     * repository the hub does not keep, since it would make an empty folder.
-     */
-    private static Text pull(final ServerLevel level, final KnotRepository repository, final Machine machine,
-                             final String repo, final String folder, final boolean clone) {
-        final String prefix = repo + "/";
-        final List<String> files = new ArrayList<>();
-        for (final String kept : repository.files()) {
-            if (kept.startsWith(prefix)) {
-                files.add(kept);
-            }
+    /* The files ticked, and only those: what was added at a prompt and is not ticked here waits for the next. */
+    private static Text commit(final KnotFolder folder, final KnotAtMachine knot, final String message,
+                               final List<String> files) {
+        final KnotFolder.Merging merging = folder.merging();
+        if (files.isEmpty() && merging == null) {
+            return NOTHING_PICKED.text();
         }
-        if (clone && files.isEmpty()) {
-            return KnotStatePayload.NO_SUCH_REPOSITORY.with(repo);
+        if (merging == null) {
+            folder.leaveOut(folder.staged().keySet());
         }
-        final Map<String, String> local = KnotWorkingCopy.read(machine.disk(), machine.kind(), folder);
-        // As git does, a clone goes into a new folder or an empty one, never over files already there.
-        if (clone && !local.isEmpty()) {
-            return KnotStatePayload.NOT_EMPTY.with(folder);
-        }
-        final List<String> edited = KnotWorkingCopy.uncommitted(repository, repo, local);
-        if (!edited.isEmpty()) {
-            // As git does: what was written here and never committed is not written over.
-            return edited.size() == 1 ? KnotStatePayload.WOULD_OVERWRITE.with(edited.getFirst())
-                    : KnotStatePayload.WOULD_OVERWRITE_MORE.with(edited.getFirst(), edited.size() - 1);
-        }
-        int written = 0;
-        for (final String kept : files) {
-            final String inside = kept.substring(prefix.length());
-            final String head = repository.head(kept);
-            if (head.equals(local.get(inside))) {
+        folder.add(files);
+        final KnotFolder.Done done = folder.commit(knot.author(), knot.now(),
+                message.isBlank() && merging != null ? "Merge " + merging.name() : message);
+        return done.ok() ? COMMITTED.with(KnotCommit.shortOf(done.commit())) : KnotTrips.refusal(done, "");
+    }
+
+    private static Text merge(final KnotFolder folder, final KnotAtMachine knot, final String name) {
+        final String other = folder.named(name);
+        return other == null ? KnotTrips.noSuch(name)
+                : done(folder.merge(other, name, knot.author(), knot.now()), name, MERGED.with(name));
+    }
+
+    private static Text done(final KnotFolder.Done done, final String name, final Text well) {
+        return done.ok() ? well : KnotTrips.refusal(done, name);
+    }
+
+    private static KnotStatePayload state(final KnotActionPayload asked, final KnotFolder folder, final Text note) {
+        final KnotHistory history = folder.history();
+        final Map<String, String> remotes = folder.remotes();
+        final String remote = remotes.containsKey(KnotTrips.ORIGIN) || remotes.isEmpty() ? KnotTrips.ORIGIN
+                : remotes.keySet().iterator().next();
+        final String head = folder.head();
+        final String seen = folder.seen(remote);
+        final KnotFolder.Merging merging = folder.merging();
+        final KnotStatePayload.Place place = new KnotStatePayload.Place(folder.branch(),
+                List.copyOf(folder.branches().keySet()), remotes.containsKey(remote) ? remote : "",
+                remotes.getOrDefault(remote, ""), history.ahead(head, seen),
+                seen == null ? 0 : history.ahead(seen, head), folder.fetched(), merging == null ? "" : merging.name());
+        final List<Change> changes = changes(folder, merging);
+        final KnotCommit shown = asked.commit().isEmpty() ? null : history.commit(asked.commit());
+        final List<Change> files = shown == null ? List.of()
+                : history.changed(shown).stream().map(one -> Change.of(one, false)).toList();
+        return new KnotStatePayload(asked.hostPos(), asked.folder(), true, note, place, changes,
+                new KnotStatePayload.Log(rows(folder), shown == null ? "" : shown.id(),
+                        shown == null ? "" : TextBounds.clip(shown.message(), 2_000), files),
+                lines(asked, folder, shown, merging));
+    }
+
+    /* Everything different from the last commit, whether it was added at a prompt or not. */
+    private static List<Change> changes(final KnotFolder folder, @Nullable final KnotFolder.Merging merging) {
+        final Map<String, String> last = folder.history().files(folder.head());
+        final Map<String, String> now = folder.now();
+        final Set<String> paths = new TreeSet<>(last.keySet());
+        paths.addAll(now.keySet());
+        final List<Change> out = new ArrayList<>();
+        for (final String path : paths) {
+            final boolean unsettled = merging != null && merging.unsettled().contains(path);
+            final String was = last.containsKey(path) ? folder.object(last.get(path)) : null;
+            final String is = now.get(path);
+            if (!unsettled && Objects.equals(was, is)) {
                 continue;
             }
-            final String path = folder + "/" + inside;
-            final int slash = path.lastIndexOf('/');
-            DiskFilesystem.mkdirs(machine.disk(), path.substring(0, slash), machine.kind());
-            final DiskFilesystem.WriteResult result = DiskFilesystem.write(machine.disk(), path,
-                    KnotWorkingCopy.typeOf(path), head, machine.computer().systemDiskFreeWeight(), machine.kind(),
-                    level.getDayTime());
-            if (result != DiskFilesystem.WriteResult.OK) {
-                machine.computer().setChanged();
-                return result == DiskFilesystem.WriteResult.DISK_FULL
-                        ? KnotStatePayload.NO_ROOM.text() : KnotStatePayload.COULD_NOT_WRITE.with(path);
-            }
-            written++;
-        }
-        machine.computer().setChanged();
-        return clone ? KnotStatePayload.CLONED.with(repo, folder) : KnotStatePayload.PULLED.with(written, folder);
-    }
-
-    /* A repository of a whole folder, named as the folder is, every file of it in its first commit. */
-    private static Text make(final ServerPlayer player, final ServerLevel level, final ServerServices.Host host,
-                             final KnotRepository repository, final Machine machine, final String folder) {
-        final String repo = leafOf(folder);
-        for (final KnotRepository.Hosted kept : repository.repositories()) {
-            if (kept.name().equals(repo)) {
-                return KnotStatePayload.ALREADY_A_REPOSITORY.with(repo);
-            }
-        }
-        final Map<String, String> changed = new LinkedHashMap<>();
-        for (final Map.Entry<String, String> file
-                : KnotWorkingCopy.read(machine.disk(), machine.kind(), folder).entrySet()) {
-            changed.put(repo + "/" + file.getKey(), file.getValue());
-        }
-        if (changed.isEmpty()) {
-            return KnotStatePayload.NOTHING_CHANGED.text();
-        }
-        if (repository.commitAll(changed, player.getGameProfile().getName(), "Start " + repo,
-                level.getDayTime()) == 0) {
-            return KnotStatePayload.NO_ROOM_IN_HUB.text();
-        }
-        host.changed();
-        return KnotStatePayload.MADE.with(repo, changed.size());
-    }
-
-    private static KnotStatePayload stateOf(final ServerServices.Host host, final KnotRepository repository,
-                                            final Machine machine, final String repo, final String folder,
-                                            final KnotActionPayload payload, final Text note) {
-        final List<KnotStatePayload.Repo> repos = new ArrayList<>();
-        for (final KnotRepository.Hosted kept : repository.repositories()) {
-            if (repos.size() < KnotStatePayload.MAX_LIST) {
-                repos.add(new KnotStatePayload.Repo(clip(kept.name()), kept.owner(), kept.commits(), kept.lastAt()));
-            }
-        }
-        final List<KnotStatePayload.Change> changes = new ArrayList<>();
-        final Map<String, String> local = machine.why() == null && !folder.isEmpty()
-                ? KnotWorkingCopy.read(machine.disk(), machine.kind(), folder) : Map.of();
-        if (!folder.isEmpty()) {
-            for (final KnotRepository.Changed change : KnotWorkingCopy.changes(repository, repo, local)) {
-                if (changes.size() < KnotStatePayload.MAX_LIST) {
-                    changes.add(new KnotStatePayload.Change(clip(change.path()), change.kind()));
-                }
-            }
-        }
-        final List<KnotStatePayload.Commit> commits = new ArrayList<>();
-        for (final KnotRepository.Commit commit : repository.commits(repo)) {
-            if (commits.size() < KnotStatePayload.MAX_LIST) {
-                commits.add(new KnotStatePayload.Commit(commit.number(), commit.author(), commit.message(),
-                        commit.at(), commit.files()));
-            }
-        }
-        // A commit named is the history's; none named, the window is on the working copy's changes.
-        final int shown = payload.revision();
-        final List<KnotStatePayload.Change> files = new ArrayList<>();
-        final String prefix = repo + "/";
-        for (final KnotRepository.Changed saved : repository.filesOf(shown)) {
-            if (saved.path().startsWith(prefix) && files.size() < KnotStatePayload.MAX_LIST) {
-                files.add(new KnotStatePayload.Change(clip(saved.path().substring(prefix.length())), saved.kind()));
-            }
-        }
-        final String file = payload.file();
-        final List<KnotStatePayload.DiffLine> lines = file.isEmpty() ? List.of()
-                : shown > 0 ? diff(repository.at(prefix + file, shown - 1), repository.at(prefix + file, shown))
-                : diff(repository.head(prefix + file), local.get(file));
-        return new KnotStatePayload(
-                new KnotStatePayload.Hub(new KnotStatePayload.Service(true,
-                        TextBounds.clip(host.name(), KnotStatePayload.Service.MAX_HOST), repository.bytes(), note),
-                        repos),
-                new KnotStatePayload.Copy(clip(repo), clip(folder), changes),
-                new KnotStatePayload.Log(commits, shown, files),
-                new KnotStatePayload.Diff(clip(file), lines));
-    }
-
-    /* What changed from {@code before} to {@code after}, either of which may be no file at all. */
-    private static List<KnotStatePayload.DiffLine> diff(final String before, final String after) {
-        final List<KnotStatePayload.DiffLine> out = new ArrayList<>();
-        for (final KnotRepository.DiffLine line : KnotRepository.diff(before == null ? "" : before,
-                after == null ? "" : after)) {
-            if (out.size() >= KnotStatePayload.MAX_DIFF) {
-                break;
-            }
-            out.add(new KnotStatePayload.DiffLine(switch (line.kind()) {
-                case ADDED -> KnotStatePayload.DiffLine.ADDED;
-                case REMOVED -> KnotStatePayload.DiffLine.REMOVED;
-                case CONTEXT -> KnotStatePayload.DiffLine.CONTEXT;
-            }, TextBounds.clip(line.text(), MAX_DIFF_LINE)));
+            final List<KnotDiff.Line> lines = KnotDiff.of(was, is);
+            out.add(new Change(path, was == null ? KnotHistory.Kind.ADDED : is == null ? KnotHistory.Kind.DELETED
+                    : KnotHistory.Kind.MODIFIED, KnotDiff.count(lines, KnotDiff.Kind.ADDED),
+                    KnotDiff.count(lines, KnotDiff.Kind.REMOVED), unsettled));
         }
         return out;
     }
 
-    private static String leafOf(final String folder) {
-        final int slash = folder.lastIndexOf('/');
-        return slash >= 0 ? folder.substring(slash + 1) : folder;
+    private static List<KnotStatePayload.Row> rows(final KnotFolder folder) {
+        final Map<String, String> refs = folder.refs();
+        final List<KnotStatePayload.Row> out = new ArrayList<>();
+        for (final KnotGraph.Row one : KnotGraph.of(folder.history().log(refs.values(), MOST_LOG),
+                folder.branches().get(KnotFolder.MAIN))) {
+            final List<Label> labels = new ArrayList<>();
+            refs.forEach((ref, commit) -> {
+                if (commit.equals(one.commit().id())) {
+                    labels.add(ref.startsWith(IKnotStore.HEADS)
+                            ? new Label(ref.substring(IKnotStore.HEADS.length()), Label.BRANCH)
+                            : ref.startsWith(IKnotStore.TAGS)
+                            ? new Label(ref.substring(IKnotStore.TAGS.length()), Label.TAG)
+                            : new Label(ref.substring(IKnotStore.REMOTES.length()), Label.REMOTE));
+                }
+            });
+            out.add(new KnotStatePayload.Row(one.commit().id(), one.commit().title(), one.commit().author(),
+                    one.commit().at(), one.column(), one.lines(), labels));
+        }
+        return out;
     }
 
-    private static String clip(final String path) {
-        return TextBounds.clip(path, KnotStatePayload.MAX_PATH);
+    private static KnotStatePayload.Lines lines(final KnotActionPayload asked, final KnotFolder folder,
+                                                @Nullable final KnotCommit shown,
+                                                @Nullable final KnotFolder.Merging merging) {
+        final String file = asked.file();
+        if (file.isEmpty()) {
+            return KnotStatePayload.Lines.NONE;
+        }
+        final KnotHistory history = folder.history();
+        if (shown == null && merging != null && merging.unsettled().contains(file)) {
+            final KnotCommit ours = history.commit(folder.head());
+            final KnotCommit theirs = history.commit(merging.other());
+            return new KnotStatePayload.Lines(file, List.of(), folder.sides(file), List.of(
+                    new KnotStatePayload.Side(folder.branch(), ours == null ? "" : ours.author(),
+                            ours == null ? 0L : ours.at()),
+                    new KnotStatePayload.Side(merging.name(), theirs == null ? "" : theirs.author(),
+                            theirs == null ? 0L : theirs.at())));
+        }
+        final List<KnotDiff.Line> all = shown == null
+                ? KnotDiff.of(history.text(folder.head(), file), folder.now().get(file))
+                : KnotDiff.of(shown.parents().isEmpty() ? null : history.text(shown.parents().getFirst(), file),
+                history.text(shown.id(), file));
+        return new KnotStatePayload.Lines(file, KnotDiff.shown(all).stream().limit(MOST_LINES).map(line ->
+                new KnotDiff.Line(line.kind(), line.before(), line.after(),
+                        TextBounds.clip(line.text(), KnotStatePayload.MOST_LINE))).toList(), List.of(), List.of());
     }
 
     private static void handleState(final KnotStatePayload payload, final Player player) {
         KnotApp.accept(payload);
-    }
-
-    /* The machine a window is on, the disk and file system its working copies are on, and why it has none. */
-    private record Machine(IOsHost computer, ItemStack disk, FilesystemKind kind, Text why) {
     }
 }

@@ -213,14 +213,6 @@ public abstract class AbstractBusScreen<T extends AbstractBusMenu> extends Abstr
                     return true;
                 }
             }
-            final boolean onBar = switch (tab) {
-                case BusLayout.TAB_ACTIVITY -> activity.pressBar(mouseX, mouseY);
-                case BusLayout.TAB_SOFTWARE -> software.pressBar(mouseX, mouseY);
-                default -> configure.pressBar(mouseX, mouseY);
-            };
-            if (onBar) {
-                return true;
-            }
             if (tab == BusLayout.TAB_CONFIGURE && configure.click(mouseX, mouseY, leftPos, topPos)) {
                 setFocused(null);
                 nameBox.setFocused(false);
@@ -228,26 +220,6 @@ public abstract class AbstractBusScreen<T extends AbstractBusMenu> extends Abstr
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    /** A drag with a scrollbar held moves its list; any other drag is the container's. */
-    @Override
-    public boolean mouseDragged(final double mouseX, final double mouseY, final int button, final double dragX,
-                                final double dragY) {
-        final boolean onBar = button == 0 && switch (tab) {
-            case BusLayout.TAB_ACTIVITY -> activity.dragBar(mouseY);
-            case BusLayout.TAB_SOFTWARE -> software.dragBar(mouseY);
-            default -> configure.dragBar(mouseY);
-        };
-        return onBar || super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
-    }
-
-    @Override
-    public boolean mouseReleased(final double mouseX, final double mouseY, final int button) {
-        configure.releaseBar();
-        activity.releaseBar();
-        software.releaseBar();
-        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override

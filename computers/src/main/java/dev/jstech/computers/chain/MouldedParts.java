@@ -154,7 +154,14 @@ public final class MouldedParts {
             bezel(HardwareEra.LEGACY, "pakard_integrum_cx2600").named("Bezel (Pakard Integrum cx2600)"),
             bezel(HardwareEra.TRANSITION, "pakard_integrum_cx2620").named("Bezel (Pakard Integrum cx2620)"),
             bezel(HardwareEra.STANDARD, "pakard_integrum_cx2800_i2").named("Bezel (Pakard Integrum cx2800 i2)"),
-            bezel(HardwareEra.ADVANCED, "pakard_integrum_cx2800_i6").named("Bezel (Pakard Integrum cx2800 i6)"));
+            bezel(HardwareEra.ADVANCED, "pakard_integrum_cx2800_i6").named("Bezel (Pakard Integrum cx2800 i6)"),
+            // The Subframes.
+            bezel(HardwareEra.VINTAGE, "vintage_subframe").named("Bezel (Vintage Subframe)"),
+            bezel(HardwareEra.LEGACY, "legacy_subframe").named("Bezel (Legacy Subframe)"),
+            bezel(HardwareEra.TRANSITION, "transition_subframe").named("Bezel (Transition Subframe)"),
+            bezel(HardwareEra.STANDARD, "subframe").named("Bezel (Subframe)"),
+            bezel(HardwareEra.ADVANCED, "advanced_subframe").named("Bezel (Advanced Subframe)"),
+            bezel(HardwareEra.EXA, "exa_subframe").named("Bezel (Exa Subframe)"));
     /** Each cable's jacket, extruded through the cable's own die, in the order of the eras. */
     public static final List<Part> JACKETS = List.of(
             jacket(HardwareEra.VINTAGE, "thin_coax_cable").named("Jacket (Thin Coaxial Cable)"),

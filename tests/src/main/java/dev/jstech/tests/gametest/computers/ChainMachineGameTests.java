@@ -205,11 +205,11 @@ public final class ChainMachineGameTests {
         helper.succeed();
     }
 
-    /* Every machine of the chain but the Prebuilder, whose sounds follow its own steps, runs a loop of its own. */
+    /* Every machine of the chain but the two Prebuilders, whose sounds follow their own steps, runs a loop. */
     @GameTest(template = ARENA, timeoutTicks = 20)
     public static void every_machineRunsALoopOfItsOwnWhileItWorks(final GameTestHelper helper) {
         for (final ChainMachine machine : ChainMachines.all()) {
-            if (machine.id().equals("prebuilder")) {
+            if (machine.id().endsWith("prebuilder")) {
                 continue;
             }
             final Optional<SoundKey> work = ChainSounds.work(machine.id());

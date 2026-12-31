@@ -16,8 +16,10 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
+import dev.jstech.tests.testkit.computers.EraParts;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
@@ -28,6 +30,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -68,11 +71,12 @@ public final class NeverstopGameTests {
     public static void neverstop_pairRunsInStepAndFailsOverWithNoLoss(final GameTestHelper helper) {
         final ServerRackBlockEntity rack = pairedRack(helper);
         helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rack.neverstopFacts(FIRST).orElseThrow().state()
+                        == NeverstopFacts.State.IN_STEP, "the two run in step once NonStop OS is up on both"))
                 .thenExecuteAfter(SETTLE, () -> {
                     final NeverstopFacts first = rack.neverstopFacts(FIRST).orElseThrow();
                     helper.assertTrue(first.partnerU() == SECOND + 1,
                             "the NS16200 at 3U pairs with the one at 5U: " + first);
-                    helper.assertTrue(first.state() == NeverstopFacts.State.IN_STEP, "and the two run in step");
                     helper.assertTrue(!first.failedOver(), "with no failover yet");
                     helper.assertTrue(rack.neverstopFacts(0).isEmpty(), "the ordinary server has no pair");
                     rack.setBayPower(SECOND, false);
@@ -84,7 +88,26 @@ public final class NeverstopGameTests {
                             "and runs alone: " + first);
                     helper.assertTrue(first.failedOver() && first.downU() == SECOND + 1,
                             "the failover is written down, with the one that went down");
+                    helper.assertTrue(rack.neverstopFacts(SECOND).orElseThrow().state() == NeverstopFacts.State.DOWN,
+                            "and the one that fell says its partner runs");
                 })
+                .thenSucceed();
+    }
+
+    /** Two of them switched on with no system, or both off, are a pair of which neither runs. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void neverstop_withNoSystemOrOffNeitherRuns(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = rackOfTwo(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(rack.unitRunning(FIRST) && rack.unitRunning(SECOND), "both are switched on");
+                    helper.assertTrue(rack.neverstopFacts(FIRST).orElseThrow().state()
+                            == NeverstopFacts.State.NEITHER_RUNS, "with no system, neither runs");
+                    rack.setBayPower(FIRST, false);
+                    rack.setBayPower(SECOND, false);
+                })
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(rack.neverstopFacts(FIRST).orElseThrow().state()
+                        == NeverstopFacts.State.NEITHER_RUNS, "nor off"))
                 .thenSucceed();
     }
 
@@ -94,6 +117,8 @@ public final class NeverstopGameTests {
         final ServerRackBlockEntity rack = pairedRack(helper);
         final int[] before = {0};
         helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rack.neverstopFacts(FIRST).orElseThrow().state()
+                        == NeverstopFacts.State.IN_STEP, "the two run in step"))
                 .thenExecuteAfter(SETTLE, () -> {
                     final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile("Keeper.sgs",
                             KEEPER)));
@@ -144,8 +169,18 @@ public final class NeverstopGameTests {
                 .thenSucceed();
     }
 
-    /* A running Mainframe, a cable, and a rack with its seeded server and two NS16200 under it. */
+    /* The same rack with NonStop OS on both of the pair, each on a disk of its own. */
     private static ServerRackBlockEntity pairedRack(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = rackOfTwo(helper);
+        for (final int row : new int[] {FIRST, SECOND}) {
+            helper.assertTrue(rack.insertDrive(row, new ItemStack(EraParts.smallestDiskFor(HardwareEra.TRANSITION)))
+                    && rack.unitHost(row).installOs(id("nonstop_os")), "NonStop OS goes on the server at row " + row);
+        }
+        return rack;
+    }
+
+    /* A running Mainframe, a cable, and a rack with its seeded server and two NS16200 under it. */
+    private static ServerRackBlockEntity rackOfTwo(final GameTestHelper helper) {
         TestWorldBuilder.forGameTest(helper).placeRunningMainframe(new BlockPos(1, 2, 2));
         TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
         final ServerRackBlockEntity rack = TestWorldBuilder.forGameTest(helper)

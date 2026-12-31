@@ -88,7 +88,8 @@ final class AdvancedFace implements ISetupFace {
         switch (key) {
             case GLFW.GLFW_KEY_F6 -> setup.run(SetupCommand.DEFAULTS);
             case GLFW.GLFW_KEY_F7 -> setup.open(setup.page() == SetupPage.HOME ? SetupPage.TUNING : SetupPage.HOME);
-            case GLFW.GLFW_KEY_F11 -> setup.open(SetupPage.BOOT);
+            // The key its start names; F11, which the real one has, is the game's own for the whole screen.
+            case GLFW.GLFW_KEY_F12, GLFW.GLFW_KEY_F11 -> setup.open(SetupPage.BOOT);
             default -> {
                 return false;
             }
@@ -150,8 +151,8 @@ final class AdvancedFace implements ISetupFace {
         final int gigabytes = machine.ramMb() / 1024;
         gauge(c, FirmwareLayout.ADVANCED_MEMORY, SetupTexts.MEMORY, gigabytes > 0 ? Integer.toString(gigabytes)
                 : Integer.toString(machine.ramMb()), gigabytes > 0 ? "GB" : "MB",
-                machine.ramSlots() == 0 ? 0 : machine.ramModules() / (double) machine.ramSlots(),
-                SetupPaint.say(SetupTexts.SLOTS.with(machine.ramModules(), machine.ramSlots())));
+                machine.ramSlots() == 0 ? 1.0 : machine.ramModules() / (double) machine.ramSlots(),
+                SetupPaint.slots(machine));
         c.box(FirmwareLayout.ADVANCED_FACTS, v.card(), v.edge());
         final String[] values = {SetupPaint.processor(setup), SetupPaint.memory(machine),
             SetupPaint.say(machine.boardName()), machine.gpuName().isEmpty() ? "-" : SetupPaint.say(machine.gpuName()),
@@ -277,7 +278,7 @@ final class AdvancedFace implements ISetupFace {
         pair(c, 123, SetupTexts.CPU_VCORE, SetupPaint.coreVolts(draft) + " V");
         if (tuning.nitrogen() > 0) {
             pair(c, 136, SetupTexts.BOILING_OFF, String.format(Locale.ROOT, "%.1f mB/s",
-                    LiquidNitrogen.boiled(watts)));
+                    LiquidNitrogen.boiled(tuning.machineWatts(draft))));
         } else {
             pair(c, 136, SetupTexts.COOLING_LEFT, tuning.coolerWatts() == 0 ? "-" : tuning.coolerWatts() - watts
                     + " W");
@@ -384,14 +385,14 @@ final class AdvancedFace implements ISetupFace {
         final Gamer v = GAMER.get();
         final String warning = setup.warning();
         if (!warning.isEmpty()) {
-            c.text(warning, 10, 243, W - 20, v.gold());
+            c.footer(warning, 10, 243, W - 20, v.gold());
             return;
         }
         SetupPaint.keys(c, setup, 243, 94, List.of(
                 new SetupPaint.Hint("F6", SetupTexts.DEFAULTS, GLFW.GLFW_KEY_F6),
                 new SetupPaint.Hint("F7", SetupTexts.MODE, GLFW.GLFW_KEY_F7),
                 setup.page() == SetupPage.TUNING ? new SetupPaint.Hint("+ -", SetupTexts.CHANGE, GLFW.GLFW_KEY_EQUAL)
-                        : new SetupPaint.Hint("F11", SetupTexts.BOOT_MENU, GLFW.GLFW_KEY_F11),
+                        : new SetupPaint.Hint("F12", SetupTexts.BOOT_MENU, GLFW.GLFW_KEY_F12),
                 new SetupPaint.Hint("F10", SetupTexts.SAVE_EXIT_SHORT, GLFW.GLFW_KEY_F10)),
                 v.accent(), v.dim());
     }

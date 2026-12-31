@@ -11,6 +11,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
@@ -46,6 +47,8 @@ public final class UiWidgets {
     public static final String PROGRESS_BAR = "ProgressBar";
     public static final String LIST_BOX = "ListBox";
     public static final String CANVAS = "Canvas";
+    /** A sheet of letters all as wide as each other, each in a colour of its own on another. */
+    public static final String TEXT_GRID = "TextGrid";
     public static final String MESSAGE_BOX = "MessageBox";
     public static final String TEXT_AREA = "TextArea";
     public static final String NUMBER_BOX = "NumberBox";
@@ -86,6 +89,18 @@ public final class UiWidgets {
     public static final String WEIGHTS = "Weights";
     public static final String SPACING = "Spacing";
     public static final String OPEN = "Open";
+    /** How much room a window has inside it on the screen it is on, which may be less than its program asked for. */
+    public static final String ROOM_WIDTH = "RoomWidth";
+    public static final String ROOM_HEIGHT = "RoomHeight";
+    /** Whether a window's program ever asked which keys are held down, so its screen says so from then on. */
+    public static final String READS_KEYS = "ReadsKeys";
+    public static final String ON_KEY = "OnKey";
+    /** Whether a widget's words are in letters all as wide as each other. */
+    public static final String MONOSPACED = "Monospaced";
+    /** How many rows of letters a sheet of them has; its columns are under {@link #COLUMNS}. */
+    public static final String ROWS = "Rows";
+    /** The colour a sheet of letters was last cleared to, which the rows it scrolls in have. */
+    public static final String GROUND = "Ground";
     public static final String PLACED = "Placed";
     public static final String ITEMS = "Items";
     public static final String RIGHTS = "Rights";
@@ -141,6 +156,8 @@ public final class UiWidgets {
     public static final String PHONE = "Phone";
     /** How many times what a window shows has changed, so whatever draws it can tell one it already has. */
     public static final String REVISION = "Revision";
+    /** The revision a window stood at when its program last said the picture in it was whole. */
+    public static final String WHOLE = "Whole";
     /** How many times a canvas was cleared, or a dialog shown; between two clears its strokes only grow. */
     public static final String EPOCH = "Epoch";
 
@@ -192,10 +209,20 @@ public final class UiWidgets {
     public static final int MOST_WIDE = 640;
     public static final int MOST_TALL = 360;
 
+    /** The most letters a sheet of them has across and down, and how large one is, in the desktop's own pixels. */
+    public static final int MOST_GRID_COLUMNS = 106;
+    public static final int MOST_GRID_ROWS = 35;
+    public static final int CELL_W = 6;
+    public static final int CELL_H = 10;
+    /* The colours a letter begins in, by their numbers: white on black. */
+    private static final int WHITE = 0;
+    private static final int BLACK = 15;
+
     private static final Set<String> KINDS = Set.of(WINDOW, ROW, COLUMN, LABEL, BUTTON, TEXT_BOX, CHECK_BOX,
-            PROGRESS_BAR, LIST_BOX, CANVAS, MESSAGE_BOX, TEXT_AREA, NUMBER_BOX, SLIDER, RADIO_GROUP, COMBO_BOX,
-            TAB_VIEW, GROUP_BOX, SCROLL_VIEW, TABLE, TREE_VIEW, MENU_BAR, TOOL_BAR, CONTEXT_MENU, STATUS_BAR, IMAGE,
-            CHART, LOG_VIEW, OPEN_FILE_DIALOG, SAVE_FILE_DIALOG, ITEM_SLOT, ITEM_PICKER, OPERATION_VIEW, GENERIC);
+            PROGRESS_BAR, LIST_BOX, CANVAS, TEXT_GRID, MESSAGE_BOX, TEXT_AREA, NUMBER_BOX, SLIDER, RADIO_GROUP,
+            COMBO_BOX, TAB_VIEW, GROUP_BOX, SCROLL_VIEW, TABLE, TREE_VIEW, MENU_BAR, TOOL_BAR, CONTEXT_MENU,
+            STATUS_BAR, IMAGE, CHART, LOG_VIEW, OPEN_FILE_DIALOG, SAVE_FILE_DIALOG, ITEM_SLOT, ITEM_PICKER,
+            OPERATION_VIEW, GENERIC);
     /** What a window does not lay out with the rest: a menu waits for its click, a dialog is a window of its own. */
     private static final Set<String> FLOATING = Set.of(CONTEXT_MENU, OPEN_FILE_DIALOG, SAVE_FILE_DIALOG);
     /**
@@ -256,6 +283,9 @@ public final class UiWidgets {
                 made.set(CONTENT, null);
                 made.set(PLACED, new Values.ListValue());
                 made.set(OPEN, Boolean.FALSE);
+                made.set(ROOM_WIDTH, made.get(WIDTH));
+                made.set(ROOM_HEIGHT, made.get(HEIGHT));
+                made.set(READS_KEYS, Boolean.FALSE);
                 made.set(ID, 0L);
                 made.set(REVISION, 0L);
                 made.set(DIALOG, null);
@@ -265,7 +295,13 @@ public final class UiWidgets {
                 made.set(WEIGHTS, new Values.ListValue());
                 made.set(SPACING, 4);
             }
-            case LABEL, BUTTON, TEXT_BOX, TEXT_AREA -> made.set(TEXT, text(arguments, 0, ""));
+            case BUTTON, TEXT_BOX -> made.set(TEXT, text(arguments, 0, ""));
+            case LABEL, TEXT_AREA -> {
+                made.set(TEXT, text(arguments, 0, ""));
+                made.set(MONOSPACED, Boolean.FALSE);
+            }
+            case TEXT_GRID -> grid(made, Math.clamp(whole(arguments, 0, 40), 1, MOST_GRID_COLUMNS),
+                    Math.clamp(whole(arguments, 1, 20), 1, MOST_GRID_ROWS));
             case CHECK_BOX -> {
                 made.set(TEXT, text(arguments, 0, ""));
                 // A true written out is a one, which the assembly has no other word for.
@@ -302,6 +338,7 @@ public final class UiWidgets {
             case LOG_VIEW -> {
                 made.set(ITEMS, new Values.ListValue());
                 made.set(COUNT, 0);
+                made.set(MONOSPACED, Boolean.FALSE);
             }
             case TAB_VIEW -> {
                 made.set(CHILDREN, new Values.ListValue());
@@ -375,6 +412,7 @@ public final class UiWidgets {
                 made.set(CLICK_X, 0);
                 made.set(CLICK_Y, 0);
                 made.set(EPOCH, 0);
+                made.set(MONOSPACED, Boolean.FALSE);
                 if (!arguments.isEmpty()) {
                     made.set(WIDTH, side(whole(arguments, 0, 0), MOST_WIDE));
                     made.set(HEIGHT, side(whole(arguments, 1, 0), MOST_TALL));
@@ -385,6 +423,43 @@ public final class UiWidgets {
             }
         }
         return made;
+    }
+
+    /** The two colours of a letter of a sheet as they are kept, a character for each letter: its own on the other. */
+    public static char inks(final int ink, final int ground) {
+        return (char) (' ' + (ink & 0xF) + ((ground & 0xF) << 4));
+    }
+
+    /** The colour of the letter whose colours are kept as {@code kept}, and with {@code ground} the one behind it. */
+    public static int inkOf(final char kept, final boolean ground) {
+        final int both = kept - ' ';
+        return ground ? both >> 4 & 0xF : both & 0xF;
+    }
+
+    /** One letter over and over, as a text of its own: the memory of a program counts each text it holds by itself. */
+    static String run(final char letter, final int times) {
+        final char[] letters = new char[times];
+        Arrays.fill(letters, letter);
+        return new String(letters);
+    }
+
+    /* A sheet of letters begins as spaces, white on black: a row of letters and a row of their colours, each a text. */
+    private static void grid(final Values.Obj made, final int columns, final int rows) {
+        final Values.ListValue letters = new Values.ListValue();
+        final Values.ListValue colours = new Values.ListValue();
+        for (int row = 0; row < rows; row++) {
+            letters.items().add(run(' ', columns));
+            colours.items().add(run(inks(WHITE, BLACK), columns));
+        }
+        made.set(ITEMS, letters);
+        made.set(RIGHTS, colours);
+        made.set(GROUND, BLACK);
+        made.set(COLUMNS, columns);
+        made.set(ROWS, rows);
+        made.set(CLICK_X, 0);
+        made.set(CLICK_Y, 0);
+        made.set(WIDTH, Math.min(MOST_WIDE, columns * CELL_W + 2));
+        made.set(HEIGHT, Math.min(MOST_TALL, rows * CELL_H + 2));
     }
 
     /** The small window a message box is: a title, what it has to say, and nothing to do but close it. */
@@ -473,6 +548,22 @@ public final class UiWidgets {
     /** Moves a window's revision on, because something it shows has changed. */
     static void touch(final Values.Obj window) {
         window.set(REVISION, Numbers.toLong(window.get(REVISION)) + 1);
+    }
+
+    /**
+     * Whether a window shows a picture its program is in the middle of: one it draws on, changed since the last time it
+     * said it was whole.
+     */
+    public static boolean unfinished(final Values.Obj window) {
+        if (window.get(WHOLE) != null && window.get(WHOLE).equals(window.get(REVISION))) {
+            return false;
+        }
+        for (final Values.Obj widget : inside(window)) {
+            if (CANVAS.equals(widget.type()) || TEXT_GRID.equals(widget.type())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether a window shows that widget, anywhere inside what it holds. */

@@ -95,16 +95,16 @@ public final class NetToolsGameTests {
                     final MinecraftServer server = server(helper);
                     helper.assertTrue(pc.networkUuid() != null, "the PC is on the network");
                     final String address = MachineAddresses.of(server, pc).orElseThrow().ipv4().toString();
-                    helper.assertTrue(Domains.add(server, pc.networkUuid(), "oresnetwork.test", true).isEmpty(),
+                    helper.assertTrue(Domains.add(server, pc.networkUuid(), "ironworks.test", true).isEmpty(),
                             "a network gives itself a domain");
-                    helper.assertTrue(Domains.setName(server, pc.networkUuid(), "oresnetwork.test",
+                    helper.assertTrue(Domains.setName(server, pc.networkUuid(), "ironworks.test",
                             new DnsRecord("www", DnsRecord.Type.CNAME, pc.hostname())).isEmpty(),
                             "and names www in it");
                     final TerminalAt term = new TerminalAt(pc, helper.getLevel());
-                    final String looked = term.type("nslookup www.oresnetwork.test");
+                    final String looked = term.type("nslookup www.ironworks.test");
                     helper.assertTrue(looked.contains("Address:  " + address) && looked.contains("Aliases:"),
                             "nslookup follows the CNAME to the computer; got " + looked);
-                    final String dug = term.type("dig www.oresnetwork.test");
+                    final String dug = term.type("dig www.ironworks.test");
                     helper.assertTrue(dug.contains("CNAME") && dug.contains("IN\tA\t" + address),
                             "dig prints the CNAME and the address; got " + dug);
                     Domains.forget(server, pc.networkUuid());

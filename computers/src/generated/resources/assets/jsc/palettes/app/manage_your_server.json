@@ -1,0 +1,20 @@
+{
+  "arrow": "#FF2A7A2A",
+  "box": "#FF808080",
+  "boxInk": "#FF202020",
+  "boxLight": "#FFE4E2DC",
+  "dimOnBanner": "#FFDBE6FA",
+  "from": "#FF1A4A9C",
+  "head": "#FF1A3A7C",
+  "ink": "#FF404040",
+  "link": "#FF0A3AC8",
+  "onBanner": "#FFFFFFFF",
+  "page": "#FFFFFFFF",
+  "row": "#FFF6F8FC",
+  "rowEdge": "#FFD0D8E8",
+  "rule": "#FFC0C8D8",
+  "side": "#FFE4ECF8",
+  "sideRule": "#FF9AB0D8",
+  "stripe": "#14FFFFFF",
+  "to": "#FF6A9AE0"
+}

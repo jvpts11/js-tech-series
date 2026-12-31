@@ -9,6 +9,7 @@ package dev.jstech.computers.program.install;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -82,6 +83,26 @@ class FdiskProcessTest {
 
         assertEquals(1, this.disks.table("sda").size(), "the refused answers made nothing");
         assertEquals(100, this.disks.table("sda").get(0).sizeMb(), "and the defaults then made the one asked for");
+    }
+
+    @Test
+    void delete_leavesTheOthersWhereTheyAreAndItsPlaceToTheNext() {
+        type("n", "", "", "+512M", "n", "", "", "+1G", "n", "", "", "+2G");
+        type("d", "2", "w");
+        assertEquals(List.of(0L, 1_536L), this.starts());
+
+        type("n", "", "", "");
+        assertEquals(List.of(0L, 1_536L), this.starts(), "the editor is over once it has written");
+        final FdiskProcess again = new FdiskProcess(this.disks, "sda", 20_480L);
+        for (final String line : List.of("n", "", "", "", "w")) {
+            again.answer(line, 0L, null);
+        }
+        assertEquals(List.of(0L, 512L, 1_536L), this.starts());
+        assertEquals(1_024, this.disks.table("sda").get(1).sizeMb(), "a new one takes the hole and no more");
+    }
+
+    private List<Long> starts() {
+        return this.disks.table("sda").stream().map(LiveDisks.Partition::startMb).toList();
     }
 
     private void type(final String... lines) {

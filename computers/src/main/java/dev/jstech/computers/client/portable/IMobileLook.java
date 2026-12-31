@@ -10,10 +10,10 @@ package dev.jstech.computers.client.portable;
 import dev.jstech.computers.portable.MobileSystem;
 
 /**
- * How a portable's system draws its screens (computers/docs/design/wireless.md), one for each family, each as the
- * K0.11 pages drew it: Frames Pocket's ({@link FramesPocketLook}), qOS's ({@link QosLook}), Droidix's
- * ({@link DroidixLook}). A look draws the page a frame is on and marks what can be pressed as it draws; how its lock
- * lets go and whether its alerts are pulled down from the top are its own too.
+ * How a portable's system draws its screens (computers/docs/design/wireless.md), one for each family: Frames
+ * Pocket's ({@link FramesPocketLook}), qOS's ({@link QosLook}), Droidix's ({@link DroidixLook}). A look draws
+ * the page a frame is on and marks what can be pressed as it draws; how its lock lets go and whether its alerts are
+ * pulled down from the top are its own too.
  */
 public sealed interface IMobileLook permits FramesPocketLook, QosLook, DroidixLook {
 

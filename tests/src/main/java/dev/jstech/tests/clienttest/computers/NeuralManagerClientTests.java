@@ -15,6 +15,12 @@ import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.ModelFile;
 import dev.jstech.computers.ai.Offload;
+import dev.jstech.computers.api.ai.ITokenLease;
+import dev.jstech.computers.api.ai.LanguageModelDef;
+import dev.jstech.computers.api.ai.LanguageModels;
+import dev.jstech.computers.api.ai.LoadedLanguageModel;
+import dev.jstech.computers.api.ai.ModelConversation;
+import dev.jstech.computers.api.network.Networks;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
@@ -23,19 +29,29 @@ import dev.jstech.computers.client.os.NeuralKeys;
 import dev.jstech.computers.client.os.NeuralManagerApp;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.machine.OpenComputer;
 import dev.jstech.computers.neural.Hx1Cards;
-import dev.jstech.computers.operation.payload.neural.NeuralStatePayload;
+import dev.jstech.computers.neural.NeuralFiles;
+import dev.jstech.computers.neural.NeuralWork;
+import dev.jstech.computers.operation.payload.neural.MachineRow;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.gui.TextScreen;
+import dev.jstech.tests.TestAddon;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.AiFixtures;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -53,6 +69,17 @@ public final class NeuralManagerClientTests {
     /* Its pages on a computer with no neural processor, which has no This PC page; and that page's place. */
     private static final int PAGES = 5;
     private static final int THIS_PC = 5;
+    private static final int SERVERS = 4;
+    private static final int A_SECOND = 25;
+    /* Its dialogs as the window opens them for a test, and the fields and the lists of theirs the tests work. */
+    private static final int TRAINING = 1;
+    private static final int DATASETS_LIST = 2;
+    private static final int SAMPLE = 2;
+    private static final int NEW_MODEL = 3;
+    private static final int PARAMETERS = 1;
+    private static final int HOW_MANY = 0;
+    private static final int SAMPLED_INTO = 1;
+    private static final int ITEMS_LIST = 1;
 
     private static final BlockPos MACHINE = new BlockPos(5, 2, 2);
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
@@ -115,12 +142,13 @@ public final class NeuralManagerClientTests {
     }
 
     /**
-     * A computer that runs models gets the This PC page: a Tallas HX1 cast with a model, and a model loaded in its own
-     * memory, each listed with what it runs on.
+     * A computer that runs models gets the This PC page: its video memory as one bar of the model and the conversations
+     * with it, the one being answered lit, the Tallas HX1's model named, and Load opens the choice of where one goes,
+     * with the computer picked and what it would take of its card.
      */
-    @ClientTest(timeoutTicks = 2000)
-    public static void neuralManager_showsThisPcForAComputerThatRunsModels(final ClientTestContext ctx) {
-        final ModelFile inMemory = stoneModel("in-memory");
+    @ClientTest(timeoutTicks = 2400)
+    public static void neuralManager_showsWhatIsOnThisPcsCard(final ClientTestContext ctx) {
+        final List<ITokenLease> answering = new ArrayList<>();
         // The network's computer is an Exa one here: a Tallas HX1 is an Exa card, which an older board takes none of.
         open(ctx, world -> {
             world.buildCraftingNetwork();
@@ -128,19 +156,96 @@ public final class NeuralManagerClientTests {
                     stoneModel("on-card")), Programs.NEURAL_MANAGER);
         })
                 .thenServer(SETTLE, level -> {
-                    if (!(level.getBlockEntity(ctx.abs(MACHINE)) instanceof PersonalComputerBlockEntity computer)) {
-                        throw new IllegalStateException("no computer at " + MACHINE);
-                    }
-                    AiFixtures.load(level, computer.networkUuid(), computer.nodeUuid(), inMemory,
-                            new Offload(0L, inMemory.bytes()));
+                    final PersonalComputerBlockEntity computer = computer(ctx, level);
+                    final LanguageModelDef babble = LanguageModels.get(TestAddon.MODEL).orElseThrow();
+                    final ModelFile talker = ModelFile.read(LanguageModels.file(babble, 32_768L));
+                    AiFixtures.load(level, computer.networkUuid(), computer.nodeUuid(), talker, Offload.NONE);
+                    AiFixtures.load(level, computer.networkUuid(), computer.nodeUuid(), stoneModel("cobble-gan",
+                            2_000_000_000L), Offload.NONE);
+                    ctx.assertTrue(NeuralFiles.write(level, computer.networkUuid(), computer.nodeUuid(),
+                            "models/masterpiece.mdl", stoneModel("masterpiece", 6_000_000_000L).write()),
+                            "a model more is on the computer's disk");
+                    NeuralWork.lookOverDisks(level, computer.networkUuid());
+                })
+                .thenServer(A_SECOND, level -> {
+                    final LoadedLanguageModel loaded = LanguageModels.loaded(Networks.of(OpenComputer.of((IOsHost)
+                            computer(ctx, level)).orElseThrow()).orElseThrow()).getFirst();
+                    talk(loaded, "Fix the smelter", 160_000L).release();
+                    talk(loaded, "Rail yard", 90_000L).release();
+                    answering.add(talk(loaded, "TinySQL", 270_000L));
                 })
                 .thenWaitUntil(() -> manager(ctx).state().pc().hx1().equals("on-card")
-                                && manager(ctx).state().pc().running().stream()
-                                .anyMatch(run -> run.on() == NeuralStatePayload.RunRow.ON_NPU), SCREEN_WAIT,
-                        "the Neural Manager to hear of the card's model and the one in memory")
+                                && held(ctx, MachineRow.HeldRow.TALK) == 3 && held(ctx, MachineRow.HeldRow.CAST) == 1,
+                        SCREEN_WAIT, "the Neural Manager to hear of the card's models and the three conversations")
                 .then(SETTLE, () -> manager(ctx).showPage(THIS_PC))
                 .then(SETTLE, () -> ctx.assertTrue(manager(ctx).page() == THIS_PC, "the This PC page shows"))
-                .thenScreenshot(SETTLE, "neural-manager-this-pc");
+                .thenWaitUntil(() -> manager(ctx).state().pc().machine().load() > 0, SCREEN_WAIT,
+                        "the card to be seen at work")
+                .thenScreenshot(A_SECOND, "neural-manager-this-pc")
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).pointOf("pc.load")))
+                .thenWaitUntil(() -> manager(ctx).modalActive() && manager(ctx).placesTold() > 0, SCREEN_WAIT,
+                        "the choice of where a model is loaded to open")
+                .thenScreenshot(SETTLE, "neural-manager-load")
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .then(SETTLE, () -> ctx.assertTrue(!manager(ctx).modalActive(), "Escape closes it"))
+                .then(SETTLE, () -> manager(ctx).showPage(SERVERS))
+                .thenScreenshot(SETTLE, "neural-manager-server")
+                .thenServer(SETTLE, level -> answering.forEach(ITokenLease::release));
+    }
+
+    /** A click on New Model's Parameters gives it the keyboard, and a letter among the figures is not taken. */
+    @ClientTest(timeoutTicks = 1600)
+    public static void neuralManager_newModelTakesWhatIsTypedInTheFieldClicked(final ClientTestContext ctx) {
+        open(ctx, "frames_10")
+                .then(SETTLE, () -> manager(ctx).openDialog(NEW_MODEL))
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).fieldPoint(PARAMETERS)))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_END))
+                .then(1, () -> ctx.type("7x5"))
+                .then(SETTLE, () -> ctx.assertTrue(manager(ctx).typed(PARAMETERS).equals("10000075"),
+                        "the figures typed are in the field; it holds " + manager(ctx).typed(PARAMETERS)))
+                .thenScreenshot(SETTLE, "neural-manager-new-model");
+    }
+
+    /** Sample opens with How many ready to type over, offers the item the network holds, and closes on Escape. */
+    @ClientTest(timeoutTicks = 1600)
+    public static void neuralManager_sampleOffersWhatIsHeldAndClosesOnEscape(final ClientTestContext ctx) {
+        open(ctx, world -> {
+            final TestWorldBuilder.CraftingNetwork wired = world.buildCraftingNetwork();
+            wired.cc().installOs(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_10"));
+            wired.cc().console().install(Programs.NEURAL_MANAGER.toString());
+            wired.seed(Items.COBBLESTONE, 256);
+        })
+                .thenWaitUntil(() -> !manager(ctx).state().samples().isEmpty(), SCREEN_WAIT,
+                        "the Neural Manager to hear of the network's cobblestone")
+                .then(SETTLE, () -> manager(ctx).openDialog(SAMPLE))
+                .then(1, () -> ctx.type("128"))
+                .then(SETTLE, () -> {
+                    ctx.assertTrue(manager(ctx).typed(HOW_MANY).equals("128"), "what is typed takes the place of "
+                            + "what was filled in; it holds " + manager(ctx).typed(HOW_MANY));
+                    ctx.assertTrue(manager(ctx).offered(ITEMS_LIST).size() == 1, "the one item held is offered; got "
+                            + manager(ctx).offered(ITEMS_LIST));
+                    ctx.assertTrue(manager(ctx).typed(SAMPLED_INTO).equals("datasets/cobblestone.ds"),
+                            "its dataset is named after it; got " + manager(ctx).typed(SAMPLED_INTO));
+                })
+                .thenScreenshot(SETTLE, "neural-manager-sample")
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .then(SETTLE, () -> ctx.assertTrue(manager(ctx) != null && !manager(ctx).modalActive(),
+                        "Escape closes the dialog and leaves the window open"));
+    }
+
+    /** An arrow pressed on a list with nothing to offer, as the datasets' before any SAMPLE, leaves the dialog be. */
+    @ClientTest(timeoutTicks = 1600)
+    public static void neuralManager_anArrowOnAnEmptyListChoosesNothing(final ClientTestContext ctx) {
+        open(ctx, "frames_10")
+                .then(SETTLE, () -> manager(ctx).openDialog(TRAINING))
+                // It opens with its one field ready to type in: three Tabs on is the last of its lists.
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_TAB))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_TAB))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_DOWN))
+                .then(SETTLE, () -> ctx.assertTrue(manager(ctx).modalActive()
+                                && manager(ctx).offered(DATASETS_LIST).isEmpty(),
+                        "the dialog is still there, with no dataset to choose"));
     }
 
     /* A crafting network whose computer runs {@code os} with a monitor, the Neural Manager open on its desktop. */
@@ -181,9 +286,30 @@ public final class NeuralManagerClientTests {
         return screen != null && screen.text().contains(words);
     }
 
+    /* The conversations or the models of a kind on the computer, as the Neural Manager was told of them. */
+    private static long held(final ClientTestContext ctx, final byte kind) {
+        return manager(ctx).state().pc().machine().held().stream().filter(row -> row.kind() == kind).count();
+    }
+
+    /* An answer begun to a conversation called {@code title}, as long as it says. */
+    private static ITokenLease talk(final LoadedLanguageModel loaded, final String title, final long tokens) {
+        return LanguageModels.hold(loaded, new ModelConversation(UUID.randomUUID(), title, "Dev", tokens)).orElseThrow();
+    }
+
+    private static PersonalComputerBlockEntity computer(final ClientTestContext ctx, final ServerLevel level) {
+        if (!(level.getBlockEntity(ctx.abs(MACHINE)) instanceof PersonalComputerBlockEntity computer)) {
+            throw new IllegalStateException("no computer at " + MACHINE);
+        }
+        return computer;
+    }
+
     /* A trained model that knows cobblestone. */
     private static ModelFile stoneModel(final String name) {
-        return AiFixtures.trained(name, Architecture.MLP, 1_000_000L,
+        return stoneModel(name, 1_000_000L);
+    }
+
+    private static ModelFile stoneModel(final String name, final long parameters) {
+        return AiFixtures.trained(name, Architecture.MLP, parameters,
                 DatasetFile.ofItems("minecraft:cobblestone", 1_024L, 0L, ""));
     }
 

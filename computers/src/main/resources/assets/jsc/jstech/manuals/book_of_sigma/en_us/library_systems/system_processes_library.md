@@ -19,7 +19,7 @@ Table: Processes members
 | `Processes.Yield()` | Gives the rest of the turn to the next program. |
 | `Processes.Current` | The process that asks. |
 
-What a Process and a ProcessInfo hold is in [](jsc:programs_and_processes) and [](jsc:computer_info).
+A ProcessInfo has four values: Id, Name, State and HeldBytes. Written whole, in Console.PrintLine(info), it gives only the name of its type, as any class does, so write the value you want: info.Name. More on it and on a Process is in [](jsc:computer_info) and [](jsc:programs_and_processes).
 
 The room on the system's disk and in the machine's memory is read with these members:
 

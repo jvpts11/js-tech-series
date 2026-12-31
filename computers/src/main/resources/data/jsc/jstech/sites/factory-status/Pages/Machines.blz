@@ -1,0 +1,17 @@
+@page "/machines"
+@using FactoryStatus
+<title>Factory Status: Machines</title>
+<div class="page">
+<Side Open="Machines"/>
+<div class="main">
+<div class="head"><h1>Machines</h1></div>
+<div class="card"><table>
+@foreach (RemoteComputer machine in Status.Machines()) {
+<tr><td><b>@machine.Name</b></td><td>@machine.Type</td><td>@machine.Os</td>
+<td style="text-align: right"><span class="pill @Tone(machine.Online)">@Word(machine.Online)</span></td></tr>
+}
+</table></div></div></div>
+@code {
+    string Tone(bool on) { return on ? "green" : "red"; }
+    string Word(bool on) { return on ? "ON" : "OFF"; }
+}

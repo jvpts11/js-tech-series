@@ -352,7 +352,7 @@ public final class Emitter {
                 // A const is written into every place that reads it, so the listing keeps no field for it.
                 case IDecl.FieldDecl field when field.modifiers().contains(IDecl.Modifier.CONST) -> { }
                 case IDecl.FieldDecl field -> {
-                    final ITypeSymbol held = this.declarations.resolve(field.type());
+                    final ITypeSymbol held = this.declarations.resolve(field.type(), type);
                     written.addField(new AsmType.Field(field.name(), held.describe(),
                             field.modifiers().contains(IDecl.Modifier.STATIC)));
                     // A struct field is never nothing: one declared without a value starts as an empty one.
@@ -367,7 +367,7 @@ public final class Emitter {
                 case IDecl.PropertyDecl property -> {
                     final boolean isStatic = property.modifiers().contains(IDecl.Modifier.STATIC);
                     written.addField(new AsmType.Field(property.name(),
-                            this.declarations.resolve(property.type()).describe(), isStatic));
+                            this.declarations.resolve(property.type(), type).describe(), isStatic));
                     // One written with an arrow holds a known value, set as a field's would be when it is made.
                     if (property.arrow()) {
                         (isStatic ? staticStart : instanceStart).add(new IDecl.FieldDecl(property.modifiers(),
@@ -376,7 +376,7 @@ public final class Emitter {
                     }
                 }
                 case IDecl.EventDecl event -> written.addEvent(new AsmType.Event(event.name(),
-                        this.declarations.resolve(event.type()).describe()));
+                        this.declarations.resolve(event.type(), type).describe()));
                 default -> { }
             }
         }
@@ -389,8 +389,8 @@ public final class Emitter {
                  * made through the class that declares it then names a method the program has, and runs the one the
                  * object's own class writes.
                  */
-                written.addMethod(new AsmMethod(method.name(), this.declarations.resolve(method.returnType())
-                        .describe(), this.written(method.parameters()), false, 0, null));
+                written.addMethod(new AsmMethod(method.name(), this.declarations.resolve(method.returnType(), type)
+                        .describe(), this.written(type, method.parameters()), false, 0, null));
             } else if (member instanceof IDecl.ConstructorDecl constructor) {
                 written.addMethod(this.emitConstructor(type, constructor, instanceStart));
             }
@@ -432,7 +432,7 @@ public final class Emitter {
 
     private AsmType emitDelegate(final NamedType type, final IDecl.DelegateDecl declaration) {
         final AsmType written = new AsmType(AsmType.Kind.DELEGATE, type.qualifiedName());
-        written.setInvoke(new AsmMethod("Invoke", this.declarations.resolve(declaration.returnType())
+        written.setInvoke(new AsmMethod("Invoke", this.declarations.resolve(declaration.returnType(), type)
                 .describe(), writtenParameters(type.invoke()), false, 0, null));
         return written;
     }
@@ -440,12 +440,12 @@ public final class Emitter {
     // methods
 
     private AsmMethod emitMethod(final NamedType type, final IDecl.MethodDecl method) {
-        final ITypeSymbol returns = this.declarations.resolve(method.returnType());
+        final ITypeSymbol returns = this.declarations.resolve(method.returnType(), type);
         final MethodBody body = new MethodBody(this, type, returns);
         body.parameters(method.parameters());
         body.openClosure(this.closures.forMethod(type, this.lowered.capturesOf(method)));
         this.statements(body).block(this.lowered.bodyOf(method));
-        return this.finished(method(method.name(), returns.describe(), this.written(method.parameters()),
+        return this.finished(method(method.name(), returns.describe(), this.written(type, method.parameters()),
                 method.modifiers().contains(IDecl.Modifier.STATIC), body), body);
     }
 
@@ -469,8 +469,8 @@ public final class Emitter {
             body.openClosure(this.closures.forMethod(type, this.lowered.capturesOf(constructor)));
             writes.block(this.lowered.bodyOf(constructor));
         }
-        return this.finished(method(AsmMethod.CONSTRUCTOR, "void", this.written(constructor.parameters()), false,
-                body), body);
+        return this.finished(method(AsmMethod.CONSTRUCTOR, "void", this.written(type, constructor.parameters()),
+                false, body), body);
     }
 
     /*
@@ -488,10 +488,11 @@ public final class Emitter {
         return new StatementWriter(this, body, new ExpressionWriter(this, body));
     }
 
-    private List<String> written(final List<IDecl.Parameter> parameters) {
+    /* The parameters as the listing names them, each type read where {@code type}, which declares them, was written. */
+    private List<String> written(final NamedType type, final List<IDecl.Parameter> parameters) {
         final List<String> names = new ArrayList<>();
         for (final IDecl.Parameter parameter : parameters) {
-            names.add(parameterText(parameter.outward(), this.declarations.resolve(parameter.type())));
+            names.add(parameterText(parameter.outward(), this.declarations.resolve(parameter.type(), type)));
         }
         return names;
     }

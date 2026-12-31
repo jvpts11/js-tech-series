@@ -9,22 +9,24 @@ shows: [jsc:dock_station]
 A Dock Station, ou simplesmente dock, serve para o computador ler discos de armazenamento e pen drives USB pelo lado de fora. Ela tem três baias para discos e uma porta USB para um pen drive. É útil para ver o que tem num disco que saiu de outro computador sem abrir gabinete nenhum, para levar arquivos de um lugar para outro e para instalar um sistema a partir de um pen drive. Você liga ela ao computador como qualquer aparelho ([](jsc:peripheral_cables)), com um cabo de qualquer era. Existe uma só, da era Standard.
 
 ```scene
-{"balloons": [{"detail": "Recebe um disco rígido (HDD).", "number": 1, "part": {"box": [5, 10, 15, 14, 14, 16], "x": 15, "y": 0, "z": 15}, "text": "A baia de 3,5\""}, {"detail": "Recebe um SSD.", "number": 2, "part": {"box": [5, 6, 15, 14, 9, 16], "x": 15, "y": 0, "z": 15}, "text": "A baia de 2,5\""}, {"detail": "Recebe um disco NVMe.", "number": 3, "part": {"box": [5, 2, 15, 14, 5, 16], "x": 15, "y": 0, "z": 15}, "text": "A gaveta M.2"}, {"detail": "Recebe um pen drive USB.", "number": 4, "part": {"box": [2, 7, 15, 4, 9, 16], "x": 15, "y": 0, "z": 15}, "text": "A porta USB"}, {"number": 5, "part": {"x": 15, "y": 0, "z": 14}, "text": "O Cabo Periférico"}, {"number": 6, "part": {"x": 12, "y": 0, "z": 14}, "text": "O computador"}], "blocks": [{"state": "jsc:personal_computer[facing=south]", "x": 12, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,4144,0,0,0,0,0]}", "state": "jscore:cable", "x": 13, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,48,0,0,0,0,0]}", "state": "jscore:cable", "x": 14, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2072,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 14}, {"data": "{LinkedOwner:3298534940672L,MediaSlot:{Size:1,Items:[{Slot:0,id:\"jsc:usb_flash_drive\",count:1}]},Bays:{Size:3,Items:[{Slot:0,id:\"jsc:disk_hdd_500g\",count:1},{Slot:1,id:\"jsc:disk_ssd_500g\",count:1},{Slot:2,id:\"jsc:disk_nvme_500g\",count:1}]}}", "state": "jsc:dock_station[facing=south,loaded=true]", "x": 15, "y": 0, "z": 15}], "caption": "Uma Dock Station ligada a um Computador Pessoal, com um disco em cada uma das três baias e um pen drive na porta. Arraste a cena para ver a parte de trás.", "height": 120, "view": {"zoom": 1.35}}
+{"balloons": [{"detail": "Recebe um disco rígido (HDD).", "number": 1, "part": {"box": [5, 7, 2, 14, 15, 5], "x": 15, "y": 0, "z": 15}, "text": "A baia de 3,5\""}, {"detail": "Recebe um SSD.", "number": 2, "part": {"box": [2, 5, 7, 9, 12, 10], "x": 15, "y": 0, "z": 15}, "text": "A baia de 2,5\""}, {"detail": "Recebe um disco NVMe.", "number": 3, "part": {"box": [2, 4, 11, 14, 6, 15], "x": 15, "y": 0, "z": 15}, "text": "A gaveta M.2"}, {"detail": "Recebe um pen drive USB.", "number": 4, "part": {"box": [11, 1, 15, 14, 3, 16], "x": 15, "y": 0, "z": 15}, "text": "A porta USB"}, {"number": 5, "part": {"x": 15, "y": 0, "z": 14}, "text": "O Cabo Periférico"}, {"number": 6, "part": {"x": 12, "y": 0, "z": 14}, "text": "O computador"}], "blocks": [{"state": "jsc:personal_computer[facing=south]", "x": 12, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,4144,0,0,0,0,0]}", "state": "jscore:cable", "x": 13, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,48,0,0,0,0,0]}", "state": "jscore:cable", "x": 14, "y": 0, "z": 14}, {"data": "{Wires:[{cable:\"jsc:peripheral_cable\"}],Links:[I;0,0,0,2072,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 14}, {"data": "{LinkedOwner:3298534940672L,MediaSlot:{Size:1,Items:[{Slot:0,id:\"jsc:usb_flash_drive\",count:1}]},Bays:{Size:3,Items:[{Slot:0,id:\"jsc:disk_hdd_500g\",count:1},{Slot:1,id:\"jsc:disk_ssd_500g\",count:1},{Slot:2,id:\"jsc:disk_nvme_500g\",count:1}]}}", "state": "jsc:dock_station[facing=south,loaded=true]", "x": 15, "y": 0, "z": 15}], "caption": "Uma Dock Station ligada a um Computador Pessoal, com um disco em cada uma das três baias e um pen drive na porta. Arraste a cena para ver a parte de trás.", "height": 120, "view": {"zoom": 1.35}}
 ```
 
 > [!DEFINE] Baia
 > Um lugar da dock que recebe um disco, de um tamanho só.
 
-Quando você coloca a dock, a frente dela, com as baias e a porta, vira para você, e o cabo encaixa no meio da parte de trás. Cabo de energia ela não usa.
+A dock tem três degraus, com uma baia em cada um. O disco rígido e o SSD ficam em pé nos encaixes deles, e o NVMe deitado embaixo da tampa transparente do degrau da frente, então dá para ver de longe o que está nela. Quando você coloca a dock, a frente dela, com a porta, vira para você, e o cabo encaixa no meio da parte de trás. Cabo de energia ela não usa.
 
 Table: As baias e a porta
 
 | Lugar | O que recebe | O que está escrito na dock |
 | --- | --- | --- |
-| Baia | Um disco rígido (HDD) | BAIA 3,5" |
-| Baia | Um SSD | BAIA 2,5" |
-| Baia | Um disco NVMe (Non-Volatile Memory Express) | GAVETA M.2 |
-| Porta | Um pen drive USB | USB |
+| Baia do degrau de trás | Um disco rígido (HDD) | 3.5 |
+| Baia do degrau do meio | Um SSD | 2.5 |
+| Baia do degrau da frente | Um disco NVMe (Non-Volatile Memory Express) | M.2 |
+| Porta, na frente | Um pen drive USB | nada |
+
+A frente também conta o que o computador está vendo. Em cima de cada tamanho aparece a letra que o computador deu àquele disco, com um traço embaixo: verde com o disco lá parado, e piscando enquanto o computador lê ou grava nele. A luzinha na ponta de cada degrau faz a mesma coisa. Já a luz azul, à direita, fica acesa enquanto a dock estiver ligada a um computador. Se esse computador estiver desligado, a janela da dock avisa do lado do nome dele, "desligado", e os discos esperam.
 
 Em cada baia vai um disco, do tamanho dela, e ele precisa ser da era da dock, a Standard, ou de uma mais antiga. Além de discos e pen drives, mais nada entra nela: disquetes, CDs e companhia vão nas unidades deles ([](jsc:drives)).
 
@@ -32,8 +34,9 @@ Em cada baia vai um disco, do tamanho dela, e ele precisa ser da era da dock, a 
 
 1. Clique na dock com um disco na mão, e ele vai para a baia do tamanho dele.
 2. Clique na dock com um pen drive na mão, e ele vai para a porta USB.
-3. Agache e clique com a mão vazia para tirar as coisas, uma de cada vez: primeiro o pen drive, depois os discos, de baixo para cima.
-4. Clique com a mão vazia, sem agachar, para abrir a janela dela.
+3. Clique num disco, ou no pen drive, com a mão vazia, e é ele que sai. Quando você olha para um deles, aparece um contorno em volta.
+4. Agache e clique com a mão vazia para tirar tudo, uma coisa de cada vez: primeiro o pen drive, depois os discos, da frente para trás.
+5. Clique em qualquer outro ponto da dock com a mão vazia para abrir a janela dela.
 
 O instalador de um sistema pode estar num pen drive na dock, então dá para instalar um sistema a partir dela ([](jsc:installing)).
 
@@ -66,8 +69,8 @@ making: jsc:dock_station
 
 ## Se algo der errado
 
-> [!PROBLEM] Essa gaveta já tem um disco - agache e clique ou use a janela para tirá-lo.
-> Em cada baia vai um disco só. Tire pela janela o que já está lá.
+> [!PROBLEM] Essa gaveta já tem um disco - clique nele com a mão vazia para tirar.
+> Em cada baia vai um disco só. Tire antes o que já está lá.
 
 > [!PROBLEM] A dock diz "Não está ligada a um computador" ou "Nenhum computador ligado".
 > Ligue a dock a um computador com um cabo periférico ([](jsc:peripheral_cables)).

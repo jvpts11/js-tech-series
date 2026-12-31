@@ -329,7 +329,7 @@ public final class PeripheralLinkValidator {
         final OptionalLong now = owner.hubOf(endpointPos);
         final boolean linked = owner.isLinked(endpointPos);
         if (hub == null) {
-            return (linked && now.isEmpty()) || owner.portsInUse(kind) < owner.ports(kind);
+            return (linked && now.isEmpty()) || owner.takesMore(kind);
         }
         return (linked && now.isPresent() && now.getAsLong() == hub) || owner.portsInUseThrough(hub) < hubPorts(hub);
     }

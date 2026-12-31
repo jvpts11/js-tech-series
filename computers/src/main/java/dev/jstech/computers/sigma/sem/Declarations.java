@@ -796,12 +796,18 @@ public final class Declarations {
                 this.parametersOf(declaration.parameters()), Set.of(IDecl.Modifier.PUBLIC)));
     }
 
-    /** Resolves a type as it was written. Reports what it cannot resolve and gives back the error type. */
-    public ITypeSymbol resolve(final TypeRef reference) {
+    /*
+     * Resolves a type of the declaration being filled, in that declaration's own scope. Kept to this pass: once it is
+     * over there is no such declaration, and a type read by whichever was the last one means what it means there.
+     */
+    private ITypeSymbol resolve(final TypeRef reference) {
         return this.resolve(reference, this.current);
     }
 
-    /** Resolves a type as it was written inside {@code from}, whose scope decides what a bare name means. */
+    /**
+     * Resolves a type as it was written inside {@code from}, whose scope decides what a bare name means. Reports what
+     * it cannot resolve and gives back the error type.
+     */
     public ITypeSymbol resolve(final TypeRef reference, final NamedType from) {
         if (reference == null) {
             return ITypeSymbol.Special.ERROR;

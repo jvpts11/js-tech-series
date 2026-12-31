@@ -10,7 +10,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "jscore:hafnium_ingot"
+      "tag": "c:ingots/hafnium"
     }
   ],
   "result": {

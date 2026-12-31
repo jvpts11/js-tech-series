@@ -1,0 +1,33 @@
+@page "/talk"
+@using BlockWiki
+<title>Talk: @Read.At(Wiki.Titles, Number()) - BlockWiki</title>
+<link rel="stylesheet" href="/Site.css">
+<div class="page">
+<Side/>
+<div class="main">
+<div class="tabs"><a href="/page?p=@Number()">article</a> <a class="here" href="/talk?p=@Number()">discussion</a> <a
+href="/edit?p=@Number()">edit</a> <a href="/history">history</a></div>
+<div class="body">
+<h1>Talk: @Read.At(Wiki.Titles, Number())</h1>
+<ul>@foreach (string line in Lines()) {<li>@line</li>}</ul>
+@if (Lines().Count == 0) {<p>Nobody has said anything about this page.</p>}
+<p><input size="40" @bind="talk"> <button @onclick="Say">Add to the talk page</button></p>
+</div></div></div>
+@code {
+    string talk = "";
+    int Number() { return Read.Place(Param("p"), Wiki.Titles.Count); }
+    List<string> Lines() {
+        List<string> mine = new List<string>();
+        string page = Read.At(Wiki.Titles, Number()) + ": ";
+        foreach (string line in Wiki.Talk) {
+            if (line.StartsWith(page)) { mine.Add(line.Substring(page.Length)); }
+        }
+        return mine;
+    }
+    void Say() {
+        if (Number() >= 0 && talk != "") {
+            Wiki.Say(Number(), talk);
+            talk = "";
+        }
+    }
+}

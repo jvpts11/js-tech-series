@@ -619,6 +619,10 @@ public final class PlayActing {
                 return Optional.of(McpResult.failed(McpTexts.NO_WORLD.text()));
             }
             if (tick == 1) {
+                // Nobody uses a block with a screen before them: the hands are on the screen until it is closed.
+                if (game.screen != null) {
+                    return Optional.of(screenOpen(game.screen));
+                }
                 point.ifPresent(at -> Play.lookAt(player, at));
                 return Optional.empty();
             }
@@ -659,6 +663,11 @@ public final class PlayActing {
         return McpResult.json(out);
     }
 
+    /* Why the hands do nothing in the world: a screen is open, which the player would close first. */
+    private static McpResult screenOpen(final Screen open) {
+        return McpResult.failed(McpTexts.SCREEN_IN_THE_WAY.with(open.getClass().getSimpleName()));
+    }
+
     /*
      * Breaks the block as holding the attack key on it does: the game mode's own digging, tick by tick, from the tick
      * after the look, by when the server has it too. Of a block in parts the part looked at is broken: its shape, no
@@ -676,6 +685,9 @@ public final class PlayActing {
             final LocalPlayer player = game.player;
             if (player == null || game.gameMode == null) {
                 return Optional.of(McpResult.failed(McpTexts.NO_WORLD.text()));
+            }
+            if (tick == 1 && game.screen != null) {
+                return Optional.of(screenOpen(game.screen));
             }
             if (tick == 1 && asked.isEmpty() && game.hitResult instanceof BlockHitResult hit
                     && hit.getType() == HitResult.Type.BLOCK) {

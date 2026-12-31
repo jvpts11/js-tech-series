@@ -249,7 +249,7 @@ final class VolumePopup {
             case FRAMES_95, FRAMES_XP -> Look.CLASSIC;
             case FRAMES_7 -> Look.GLASS;
             case FRAMES_10 -> Look.FLYOUT;
-            case FRAMES_11 -> Look.QUICK;
+            case FRAMES_11 -> desktop.prefs().skin().twelve() ? Look.PANE : Look.QUICK;
             case KDE -> Look.PLASMA;
             // Droidix's and ChromoOS's quick settings rise from their status as GNOME's system menu drops from its.
             case GNOME, DROIDIX, CHROMO -> Look.SYSTEM_MENU;
@@ -277,7 +277,7 @@ final class VolumePopup {
         final Font font = ctx.font();
         final Geometry geo = VolumePopupLayout.of(look, expanded, labels(look), font::width);
         geometry = geo;
-        final boolean floats = look == Look.QUICK || look == Look.FLYOUT;
+        final boolean floats = look == Look.QUICK || look == Look.FLYOUT || look == Look.PANE;
         final int margin = floats || look == Look.SYSTEM_MENU ? 4 : 2;
         originX = Math.max(2, sw - margin - geo.width());
         originY = topBar ? DesktopScreen.TASKBAR_H + 3 : tbY - (floats ? 4 : 1) - geo.height();
@@ -291,6 +291,7 @@ final class VolumePopup {
             case SYSTEM_MENU -> drawSystemMenu(g, font, geo, mx, my);
             case GLASS -> drawGlass(g, font, skin, geo, mx, my);
             case FLYOUT -> drawFlyout(g, font, skin, geo, mx, my);
+            case PANE -> drawPane(new AutopilotPen(g, font, skin.isDark(), null, mx, my), geo, mx, my);
             default -> drawPanelApplet(g, font, skin, geo, mx, my);
         }
         g.pose().popPose();
@@ -376,7 +377,7 @@ final class VolumePopup {
                     outputs, names, "");
             case PERIOD -> new VolumePopupLayout.Labels(words(VolumeTexts.VOLUME), words(VolumeTexts.MUTE), "",
                     outputs, names, words(VolumeTexts.MIXER));
-            case QUICK -> new VolumePopupLayout.Labels("", "", words(VolumeTexts.SOUND_OUTPUT), outputs, names,
+            case QUICK, PANE -> new VolumePopupLayout.Labels("", "", words(VolumeTexts.SOUND_OUTPUT), outputs, names,
                     words(VolumeTexts.MORE_SOUND_SETTINGS));
             case PLASMA -> new VolumePopupLayout.Labels(words(VolumeTexts.AUDIO_VOLUME), "",
                     words(VolumeTexts.PLAY_THROUGH), outputs, names, words(VolumeTexts.CONFIGURE_DEVICES));
@@ -445,6 +446,33 @@ final class VolumePopup {
                 Draw.text(g, font, outputWords(i), row.x() + 11, row.y() + 2, c.ink(), c.paper());
             }
         }
+    }
+
+    /*
+     * Frames 12's, one of Autopilot's panes: the outputs with the bar down the one in use, the slider filled in the
+     * line's colours up to its handle, its figure, and the way to the settings.
+     */
+    private void drawPane(final AutopilotPen pen, final Geometry geo, final int mx, final int my) {
+        pen.pane(0, 0, geo.width(), geo.height());
+        pen.bold(words(VolumeTexts.SOUND_OUTPUT), geo.heading().x(), geo.heading().y(), pen.ink(), ShellPen.SMALL);
+        for (int i = 0; i < geo.outputs().size(); i++) {
+            final Rect row = geo.outputs().get(i);
+            final boolean chosen = LISTED.get(i) == output;
+            if (chosen) {
+                pen.picked(row.x(), row.y(), row.w(), row.h());
+            } else if (row.contains(mx, my)) {
+                pen.rect(row.x(), row.y(), row.w(), row.h(), pen.pale());
+            }
+            pen.text(outputWords(i), row.x() + 7, row.y() + 4.33F, chosen ? pen.link() : pen.ink(), ShellPen.SMALL);
+        }
+        final Rect icon = geo.icon();
+        pen.glyph(muted ? DroidixMarks.MUTED : DroidixMarks.SPEAK, icon.x() + 1, icon.y() + 1, pen.ink());
+        final Rect t = geo.track();
+        final int inset = VolumePopupLayout.thumbAt(geo, 0) - t.x();
+        pen.slider(t.x() + inset, t.y() + 3, t.w() - 2 * inset, muted ? 0 : volume / 100.0);
+        pen.textTo(Integer.toString(volume), geo.percent().right(), geo.percent().y(), pen.ink(), ShellPen.SMALL);
+        pen.text(words(VolumeTexts.MORE_SOUND_SETTINGS), geo.footer().x() + 1, geo.footer().y() + 2, pen.link(),
+                ShellPen.SMALL);
     }
 
     /*

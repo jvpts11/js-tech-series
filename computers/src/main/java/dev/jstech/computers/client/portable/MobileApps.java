@@ -138,10 +138,6 @@ public final class MobileApps {
         if (session.app() == MobileApp.NOTES) {
             return session.apps().newLine();
         }
-        if (session.app() == MobileApp.MESSENGER) {
-            MESSENGER.send(session.device(), session.apps());
-            return true;
-        }
         return session.typing().enter();
     }
 

@@ -12,6 +12,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.computers.host.IHostAddress;
@@ -334,7 +335,9 @@ public final class RemoteDesktopGameTests {
         final MainframeBlockEntity near = WanFixtures.nearMainframe(helper);
         final MainframeBlockEntity far = WanFixtures.farMainframe(helper);
         WanFixtures.line(helper);
-        final IOsHost server = WanFixtures.nearRack(helper).unitHost(0);
+        final ServerRackBlockEntity rack = WanFixtures.nearRack(helper);
+        TestWorldBuilder.takeSystem(rack, 0);
+        final IOsHost server = rack.unitHost(0);
         helper.assertTrue(server.installOs(FRAMES_7), "a system with a desktop goes on the server");
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(server.isRunning() && server.nodeUuid() != null

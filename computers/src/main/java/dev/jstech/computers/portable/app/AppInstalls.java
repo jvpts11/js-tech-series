@@ -9,6 +9,8 @@ package dev.jstech.computers.portable.app;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.SongFiles;
+import dev.jstech.computers.audio.SoundfoundryServers;
+import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.machine.MirrorService;
 import dev.jstech.computers.operation.payload.portable.PortableFilesPayload;
 import dev.jstech.computers.operation.payload.portable.PortableFilesPayload.FileRow;
@@ -21,12 +23,16 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.MobileFamily;
 import dev.jstech.computers.portable.MobileSetting;
 import dev.jstech.computers.portable.PortableDevices;
 import dev.jstech.computers.portable.PortableGallery;
 import dev.jstech.computers.portable.PortableLinks;
 import dev.jstech.computers.portable.PortableState;
+import dev.jstech.computers.portable.PortableStore;
+import dev.jstech.computers.portable.store.StoreListing;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -79,6 +85,43 @@ public final class AppInstalls {
     /** Sends {@code player} the apps made by players in the store of the device, with what was last done there. */
     public static void shelf(final ServerPlayer player, final ServerLevel level, final UUID device,
                              final PortableState state, final Text note) {
+        final Map<MobileApp, Integer> phones = PortableDevices.get(level.getServer()).installs();
+        final List<PortableShelfPayload.Own> own = new ArrayList<>();
+        final NetworkUuid network = networkOf(level, device);
+        for (final MobileApp app : MobileApp.values()) {
+            if (StoreListing.of(app) != null) {
+                own.add(new PortableShelfPayload.Own(app.serializedName(), state.store().version(app),
+                        phones.getOrDefault(app, 0), network != null && suits(level, network, app)));
+            }
+        }
+        PacketDistributor.sendToPlayer(player, new PortableShelfPayload(device, cards(level, device, state), own,
+                note));
+    }
+
+    /** Asks for the app {@code id} made by a player, which comes from its store as any other does. */
+    public static void ask(final ServerPlayer player, final ServerLevel level, final UUID device,
+                           final PortableState state, final String id) {
+        for (final AppCard card : cards(level, device, state)) {
+            if (card.id().equals(id)) {
+                PortableStore.askOwn(player, level, device, state, card);
+                return;
+            }
+        }
+        shelf(player, level, device, state, GONE.text());
+    }
+
+    /* Whether {@code network} has what {@code app} is for: a pool that pays, songs to play, somebody to talk to. */
+    private static boolean suits(final ServerLevel level, final NetworkUuid network, final MobileApp app) {
+        return switch (app) {
+            case CRYPTO_WALLET -> ServerServices.find(level, network, Programs.MINING_POOL) != null
+                    || ServerServices.find(level, network, Programs.STAKING_POOL) != null;
+            case SOUNDFOUNDRY -> !SoundfoundryServers.of(level, network).isEmpty();
+            case MESSENGER -> ServerServices.find(level, network, Programs.MESSENGER_SERVICE) != null;
+            default -> false;
+        };
+    }
+
+    private static List<AppCard> cards(final ServerLevel level, final UUID device, final PortableState state) {
         final NetworkUuid network = networkOf(level, device);
         final List<AppCard> cards = new ArrayList<>();
         if (network != null) {
@@ -91,7 +134,7 @@ public final class AppInstalls {
                 }
             }
         }
-        PacketDistributor.sendToPlayer(player, new PortableShelfPayload(device, cards, note));
+        return cards;
     }
 
     /** Installs the app {@code id} from the store, or its newer version over the one on the device. */

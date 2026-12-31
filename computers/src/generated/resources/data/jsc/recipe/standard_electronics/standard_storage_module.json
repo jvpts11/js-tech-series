@@ -11,7 +11,7 @@
     },
     {
       "count": 4,
-      "item": "jscore:steel_plate"
+      "tag": "c:plates/steel"
     },
     {
       "type": "neoforge:components",
@@ -26,7 +26,7 @@
     },
     {
       "count": 6,
-      "item": "jscore:copper_wire"
+      "tag": "c:wires/copper"
     }
   ],
   "outputs": [

@@ -30,6 +30,8 @@ import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.autopilot.Autopilot;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.storage.StorageKey;
@@ -220,6 +222,10 @@ public final class AutodeckPayloads {
     /* Assist's three drafts of the sentence, on Frames 12 with a neural processor strong enough. */
     private static AutodeckReplyPayload assist(final ServerLevel level, final AbstractComputerBlockEntity computer,
                                                final AutodeckActionPayload payload) {
+        if (!PartSetup.has(computer, ProgramParts.AUTODECK, ProgramParts.ASSIST)) {
+            return reply(payload, false, PartSetup.leftOut(ProgramParts.AUTODECK, ProgramParts.ASSIST), List.of(),
+                    List.of());
+        }
         if (!Autopilot.runsOn(computer)) {
             return reply(payload, false, AdkTexts.ASSIST_OFF.with(Autopilot.LEAST_TOPS, Autopilot.tops(computer)),
                     List.of(), List.of());

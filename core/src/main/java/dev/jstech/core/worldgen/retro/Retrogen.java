@@ -34,6 +34,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
@@ -76,6 +77,8 @@ public final class Retrogen {
                 }
             }
         });
+        // The chunks that wait are a world's own: none is left for the next world opened to find under its name.
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> WAITING.clear());
     }
 
     /**

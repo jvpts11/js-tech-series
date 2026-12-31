@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.component;
 
 import dev.jstech.core.client.gui.logic.ScrollState;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -36,7 +37,7 @@ public final class ListView<T> extends UiComponent {
     }
 
     private final Supplier<List<T>> items;
-    private final int rowHeight;
+    private int rowHeight;
     private final IRowRenderer<T> renderer;
     private IRowClick onClick = (index, button, mx, my) -> { };
     private boolean selectable;
@@ -48,7 +49,7 @@ public final class ListView<T> extends UiComponent {
     /* The rows a turn of the wheel moves the list by, as a desktop's lists go. */
     private static final int ROWS_PER_NOTCH = 3;
     /** How wide the thumb of a list with more rows than it shows is. */
-    private static final int THUMB_W = 2;
+    private static final int THUMB_W = 3;
 
     public ListView(final Supplier<List<T>> items, final int rowHeight, final IRowRenderer<T> renderer) {
         this.items = items;
@@ -94,6 +95,27 @@ public final class ListView<T> extends UiComponent {
 
     public ListView<T> setScroll(final int value) {
         scroll = Math.max(0, value);
+        return this;
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        return selectable ? scroll + " " + selected : Integer.toString(scroll);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        final int[] numbers = StateNumbers.of(told, scroll, selected);
+        scroll = Math.max(0, numbers[0]);
+        selected = selectable ? numbers[1] : selected;
+    }
+
+    /** Makes the rows {@code height} tall, as a program that changes its look with its system's needs. */
+    @ApiStatus.Experimental
+    public ListView<T> setRowHeight(final int height) {
+        rowHeight = Math.max(1, height);
         return this;
     }
 
@@ -164,6 +186,8 @@ public final class ListView<T> extends UiComponent {
             final int maxScroll = Math.max(1, list.size() - visible);
             final int thumbY = y() + paddingY + (trackH - thumbH) * Math.min(scroll, maxScroll) / maxScroll;
             ctx.skin().scrollThumb(g, x() + width() - THUMB_W - 1, thumbY, THUMB_W, thumbH);
+            ScrollGrips.upright(g, x() + width() - THUMB_W - 1, y() + paddingY, THUMB_W, trackH, thumbY, thumbH,
+                    maxScroll, this::setScroll);
         }
     }
 

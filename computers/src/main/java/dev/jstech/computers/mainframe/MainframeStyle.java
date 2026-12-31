@@ -14,6 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -21,7 +22,7 @@ import java.util.stream.Collectors;
 /**
  * The nine Mainframe cabinets a module is drawn for (computers/docs/design/computers.md): the five eras' own and the
  * makers' four. Each style has its own modules, on a cabinet whose front is that Mainframe's bezel, and its modules
- * dock only on a Mainframe of the same style.
+ * dock only on a Mainframe of the same style, or on the Subframe of that style's era.
  */
 @ApiStatus.Experimental
 public enum MainframeStyle implements IStableName {
@@ -44,6 +45,8 @@ public enum MainframeStyle implements IStableName {
     /* Each style by the model of the cabinet it is drawn for. */
     private static final Map<String, MainframeStyle> BY_CABINET = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(MainframeStyle::cabinet, Function.identity()));
+    /* The eras' own styles, the oldest first: every one but the makers'. */
+    private static final List<MainframeStyle> ERAS = List.of(VINTAGE, LEGACY, TRANSITION, STANDARD, ADVANCED, EXA);
 
     MainframeStyle(final String path, final String label, final Era era, final String cabinet) {
         this.path = path;
@@ -56,6 +59,17 @@ public enum MainframeStyle implements IStableName {
     @Nullable
     public static MainframeStyle ofCabinet(final String cabinetModel) {
         return BY_CABINET.get(cabinetModel);
+    }
+
+    /** The style of the modules an era's Subframe takes: its era's own, or the latest before it for one with none. */
+    public static MainframeStyle ofEra(final Era era) {
+        MainframeStyle found = VINTAGE;
+        for (final MainframeStyle style : ERAS) {
+            if (style.era.isAtMost(era)) {
+                found = style;
+            }
+        }
+        return found;
     }
 
     /** Its module blocks save it by its path. */

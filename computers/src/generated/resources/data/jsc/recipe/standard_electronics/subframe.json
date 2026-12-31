@@ -1,0 +1,35 @@
+{
+  "type": "jsc:standard_electronics",
+  "inputs": [
+    {
+      "count": 6,
+      "tag": "c:plates/steel"
+    },
+    {
+      "count": 2,
+      "tag": "c:plates/aluminium"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_standard"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_standard"
+    },
+    {
+      "count": 4,
+      "tag": "c:wires/copper"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_subframe"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:subframe"
+    }
+  ]
+}

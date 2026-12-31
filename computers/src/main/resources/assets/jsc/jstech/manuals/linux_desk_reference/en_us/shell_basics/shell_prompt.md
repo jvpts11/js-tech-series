@@ -41,6 +41,8 @@ Table: Keys at the prompt
 | `Tab` | Finishes the word you are typing. |
 | `Ctrl+C` | Copies the text you picked out with the mouse. With nothing picked out, it stops the tool that is running. |
 | `Ctrl+V` | Pastes text, up to 16 lines. Every line but the last runs as it arrives. |
+| `Ctrl+L` | Clears the terminal, as clear does. What you were typing stays, and it works in a session to another computer too. |
+| `Page Up, Page Down` | Go back through what was answered a page at a time, and on again. |
 | Mouse wheel | Scrolls back through what was answered. |
 
 ## Finishing a word with Tab

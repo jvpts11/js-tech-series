@@ -187,6 +187,14 @@ public final class MiningPanelApp implements IDesktopApp {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("tab", () -> this.tab, told -> this.tab = told)
+                .number("pool", () -> this.chosenPool, told -> this.chosenPool = told)
+                .text("asking", () -> this.askingPicked, told -> this.askingPicked = told.isEmpty() ? null : told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         WINDOWS.closed(host, this);
     }
@@ -474,7 +482,8 @@ public final class MiningPanelApp implements IDesktopApp {
         final MiningPanelStatePayload.Pool pool = state.pool();
         final int px = x + PAD;
         final int pw = width - 2 * PAD;
-        final String fee = percent(pool.feePermille());
+        // With no address to pay it to, no fee is taken.
+        final String fee = percent(pool.owner().isEmpty() ? 0 : pool.feePermille());
         final String header = pool.owner().isEmpty()
                 ? GameText.resolve(MiningPanelTexts.HEADER_NO_OWNER.with(pool.name(), pool.host(), fee))
                 : GameText.resolve(MiningPanelTexts.HEADER.with(pool.name(), pool.host(), fee,
@@ -584,8 +593,11 @@ public final class MiningPanelApp implements IDesktopApp {
             Draw.text(g, font, GameText.resolve(MiningPanelTexts.NOBODY_ASKS), askingList.x() + 5,
                     askingList.y() + 3, skin.dim());
         }
-        Draw.text(g, font, Texts.clip(font, GameText.resolve(MiningPanelTexts.FEE_NOTE), width - 2 * PAD), px,
-                y + height - STATUS_H - 13, skin.dim());
+        // A fee with nowhere to go is not taken, which is worth more than how it is taken.
+        final boolean untaken = pool.feePermille() > 0 && pool.owner().isEmpty();
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(untaken ? MiningPanelTexts.FEE_UNTAKEN
+                : MiningPanelTexts.FEE_NOTE), width - 2 * PAD), px, y + height - STATUS_H - 13,
+                untaken ? colours().share() : skin.dim());
     }
 
     private void renderMiner(final GuiGraphics g, final UiContext ctx, final MiningPanelStatePayload.Miner miner,

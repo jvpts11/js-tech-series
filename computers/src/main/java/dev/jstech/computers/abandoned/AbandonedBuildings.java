@@ -69,8 +69,8 @@ public final class AbandonedBuildings {
             Structures.structure(structure(building)).chosen(CHOOSER, templates(building))
                     .biomes(BiomeTags.IS_OVERWORLD).spacing(building.spacing(), building.spacing() / SEPARATION)
                     .clearOf(CLEAR_OF).fit(new StructureFit(building.reach(), building.slope(), LOWEST, HIGHEST,
-                            true, building.sunk()))
-                    .terrain(terrain(building)).foundation(() -> Blocks.DIRT).declare();
+                            true, building.sunk()).searching(StructureFit.FURTHEST_SEARCH))
+                    .terrain(terrain(building)).foundation(() -> Blocks.DIRT).treeless().declare();
         }
     }
 

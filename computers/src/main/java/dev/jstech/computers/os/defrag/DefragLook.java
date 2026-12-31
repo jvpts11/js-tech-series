@@ -10,6 +10,8 @@ package dev.jstech.computers.os.defrag;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableNames;
+import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * How a system shows its Defrag, the program every computer comes with (computers/docs/design/storage.md): DEFRAG's
@@ -127,18 +129,28 @@ public enum DefragLook implements IStableName {
 
     /** The device a Unix's fsck is pointed at for that disk, as its own tree names it. */
     public String device(final int index) {
-        return this.devicePrefix + drive(index);
+        return device(drive(index));
+    }
+
+    /** The same of a disk by the name the system gives it, for one whose name says what kind of disk it is. */
+    public String device(final String drive) {
+        return this.devicePrefix + drive;
+    }
+
+    /** The same among the first {@code disks}, each by the name its place gives it. */
+    public int diskNamed(final String name, final int disks) {
+        return diskNamed(name, IntStream.range(0, disks).mapToObj(this::drive).toList());
     }
 
     /**
      * Which disk a name stands for, the way the system would read it ({@code C:}, {@code d}, {@code /dev/sdb1},
-     * {@code ada1p1}, {@code /dev/dsk/1s1}); -1 when it names none of the first {@code disks}.
+     * {@code ada1p1}, {@code /dev/dsk/1s1}); -1 when it names none of {@code drives}, the disks in their order.
      */
-    public int diskNamed(final String name, final int disks) {
+    public int diskNamed(final String name, final List<String> drives) {
         final String wanted = name == null ? "" : name.trim();
-        for (int i = 0; i < disks; i++) {
-            final String drive = drive(i);
-            if (wanted.equalsIgnoreCase(drive) || wanted.equalsIgnoreCase(device(i))
+        for (int i = 0; i < drives.size(); i++) {
+            final String drive = drives.get(i);
+            if (wanted.equalsIgnoreCase(drive) || wanted.equalsIgnoreCase(device(drive))
                     || !fsck() && wanted.length() == 1 && Character.toUpperCase(wanted.charAt(0)) == drive.charAt(0)) {
                 return i;
             }

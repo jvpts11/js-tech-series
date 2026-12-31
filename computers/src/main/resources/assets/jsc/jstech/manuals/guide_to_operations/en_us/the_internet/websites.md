@@ -13,15 +13,17 @@ Table: The ready-made websites
 
 | Site | Era | What it is |
 | --- | --- | --- |
-| Steve's Home Page | Vintage | A personal page of the 1990s: animated pictures, a hit counter, a guestbook. |
-| Ores Portal | Legacy | A portal: news, weather, links and a search box. |
+| Steve's Home Page | Vintage | A personal page of the 1990s: a night of stars behind it, a hit counter, a guestbook. |
+| Overworld Portal | Legacy | A portal: news, the weather, the network's stock, a poll and a search box. |
 | Miners Board | Legacy | A forum: forums, threads and members. |
 | Mining Log | Transition | A blog: posts, comments and archives. |
-| OresWiki | Transition | A wiki: pages, their history and a talk page. |
-| Ores Supply | Standard | A shop on the network's stock, read live. |
+| BlockWiki | Transition | A wiki: pages, their history and a talk page. |
+| Overworld Supply | Standard | A shop on the network's stock, read live. Each order is an Operation that brings the items to the site's own computer. |
 | Factory Status | Standard | A dashboard of the network's machines and Operations, read live. |
 | Mirror Front Page | Standard | What the Mirror Server on the same computer serves, read live ([](jsc:mirror_servers)). |
 | TOP500 | Standard | The supercomputers of the Minecraft server, ranked by LINPACK, read live ([](jsc:top500)). |
+
+Each looks as sites did in its day, and shows best in the browsers of its day or newer. The first three need no style, so Netscope and Internet Expedition show them in full. The others look their best from Fireferret on, and an older browser shows their words, pictures and links ([](jsc:styling_a_site)).
 
 > [!DEFINE] Mining Log
 > The ready-made blog, with posts, comments and archives.
@@ -30,21 +32,21 @@ Table: The ready-made websites
 > The ready-made forum, with forums, threads and members.
 
 > [!DEFINE] Steve's Home Page
-> The ready-made personal page, with its animated pictures, hit counter and guestbook.
+> The ready-made personal page, with its ground of stars, hit counter and guestbook.
 
 > [!DEFINE] Mirror Front Page
 > The ready-made page that shows what the Mirror Server beside it holds.
 
-> [!DEFINE] Ores Portal
+> [!DEFINE] Overworld Portal
 > The ready-made portal, with news, weather, links and a search box.
 
 > [!DEFINE] Factory Status
 > The ready-made dashboard of the network's machines and Operations.
 
-> [!DEFINE] Ores Supply
+> [!DEFINE] Overworld Supply
 > The ready-made shop, which lists the network's stock.
 
-> [!DEFINE] OresWiki
+> [!DEFINE] BlockWiki
 > The ready-made wiki, with pages, history and a talk page.
 
 ## Setting a site up
@@ -59,6 +61,8 @@ Setup puts a site on a computer that runs Linux or Frames, which keep services: 
 6. Press Install. Setup writes the site's files, builds them and starts the site at once.
 
 The last page says where the site answers and opens it in the server's browser. Any other computer of the network opens it at the same address. To change the site, edit its files in a text editor, or open its folder as a Blazar project in Virtual Studio.
+
+What visitors write in Steve's Home Page, the Miners Board, the Mining Log and BlockWiki, and their votes in the Overworld Portal's poll, are kept in the kept folder, beside the site's files. They are still there after the site or the server restarts, and after you run Setup again. A site set up before its look was made gets it that way: run its Setup again on the same folder. Pages you changed yourself are written anew, so copy them first. To start over with the sample content, stop the site and delete that folder.
 
 For players of another network to see it, their network must be federated with yours, and your gateway must forward the port to the server ([](jsc:ports_and_forwarding)).
 
@@ -76,4 +80,4 @@ For players of another network to see it, their network must be federated with y
 > [!PROBLEM] The Mirror Front Page says this mirror holds nothing yet.
 > It reads the Mirror Server of its own computer. Set the page up on the computer that runs your Mirror Server.
 
-> [!SEE] jsc:browsers, jsc:blazar_sites, jsc:services
+> [!SEE] jsc:browsers, jsc:blazar_sites, jsc:styling_a_site, jsc:services

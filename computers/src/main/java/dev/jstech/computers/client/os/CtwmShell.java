@@ -49,7 +49,10 @@ final class CtwmShell {
             "jsc:calculator");
     private static final int CELL_W = 32;
     private static final int CELL_H = 9;
-    private static final int MANAGER_W = 78;
+    /** Where the workspaces' panel ends, from the top of the glass. */
+    static final int PANEL_FOOT = 4 + CELL_H + 4;
+    /** How wide the Icon Manager is, at the right. */
+    static final int MANAGER_W = 78;
     private static final int ROW = 8;
     private static final int MENU_W = 72;
 

@@ -15,8 +15,8 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
-import dev.jstech.computers.client.os.ShellApp;
-import dev.jstech.computers.client.os.TaskManagerApp;
+import dev.jstech.computers.client.os.FramesTaskManagerApp;
+import dev.jstech.computers.client.os.ITaskManager;
 import dev.jstech.computers.client.os.VirtualStudioApp;
 import dev.jstech.computers.client.os.VirtualStudioCodeApp;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -251,17 +251,21 @@ public final class EraProgrammingClientTests {
                     final int[] at = ctx.screen(DesktopScreen.class).panelMenuPoint("Task Manager");
                     ctx.click(at[0] + 0.5, at[1] + 0.5);
                 })
-                .thenWaitUntil(() -> DesktopSteps.app(ctx, TASK_MANAGER, TaskManagerApp.class) != null, WAIT,
+                .thenWaitUntil(() -> DesktopSteps.app(ctx, TASK_MANAGER, ITaskManager.class) != null, WAIT,
                         "the Task Manager to open")
                 // The older Task Manager opens on its applications, the windows; the processes are its second tab.
+                // Frames 10's opens on the windows alone, and More details shows the rest.
                 .then(SETTLE, () -> {
-                    final int[] processes = DesktopSteps.app(ctx, TASK_MANAGER, TaskManagerApp.class).pageCentre(1);
-                    if (tabbed(kit) && processes != null) {
+                    final ITaskManager tasks = DesktopSteps.app(ctx, TASK_MANAGER, ITaskManager.class);
+                    final int[] processes = tabbed(kit) ? tasks.pageCentre(1)
+                            : tasks.pageCentre(0) == null && tasks instanceof FramesTaskManagerApp frames
+                            ? frames.pointOf("details") : null;
+                    if (processes != null) {
                         ctx.clickDesktop(processes);
                     }
                 })
                 .thenWaitUntil(() -> {
-                    final TaskManagerApp tasks = DesktopSteps.app(ctx, TASK_MANAGER, TaskManagerApp.class);
+                    final ITaskManager tasks = DesktopSteps.app(ctx, TASK_MANAGER, ITaskManager.class);
                     return tasks != null && String.join(" ", tasks.rowLabels()).toLowerCase(Locale.ROOT)
                             .contains("watch");
                 }, WAIT, "the Task Manager to list the script")

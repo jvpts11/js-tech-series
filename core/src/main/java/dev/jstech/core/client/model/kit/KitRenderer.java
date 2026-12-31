@@ -10,6 +10,8 @@ package dev.jstech.core.client.model.kit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.jstech.core.client.light.KitGlows;
+import dev.jstech.core.client.light.LightCubes;
+import dev.jstech.core.light.LightCube;
 import dev.jstech.core.model.BakedGeometry;
 import dev.jstech.core.model.GeometryBaker;
 import dev.jstech.core.model.MeshDeformer;
@@ -53,6 +55,9 @@ public final class KitRenderer {
     private static final float SHRUNK = 1.0E-9F;
     /* Where a model drawn in the world stands from the camera, worked out on the render thread. */
     private static final Vector3f SEEN = new Vector3f();
+    private static final Vector3f NORMAL = new Vector3f();
+    /* The half of a packed light that is the block's, the sky's in the other. */
+    private static final int BLOCK_LIGHT = 0xFFFF;
 
     private KitRenderer() {
     }
@@ -91,19 +96,21 @@ public final class KitRenderer {
         final Level glowsIn = world && level != null && definition.glowLight() > 0 ? level : null;
         final long tick = KitClock.tick();
         final float size = PIXEL * model.scale();
+        // In the world each side of it takes the light of the lamps before it, as the blocks around do.
+        final LightCube cube = world ? LightCubes.on(poses.last().pose(), model.bounds(), light) : null;
         poses.pushPose();
         poses.scale(size, size, size);
-        if (!world || !KitInstancing.take(instance, model, hidden, painted, poses, buffers, light, overlay,
+        if (!world || !KitInstancing.take(instance, model, hidden, painted, poses, buffers, light, cube, overlay,
                 glowsIn)) {
-            lay(instance, model, hidden, painted, poses, buffers, null, light, overlay, tick, glowsIn);
+            lay(instance, model, hidden, painted, poses, buffers, null, light, cube, overlay, tick, glowsIn);
             if (glowsAnywhere(model, painted)) {
                 lay(instance, model, hidden, painted, poses, buffers, KitRenderer::glowingType,
-                        LightTexture.FULL_BRIGHT, overlay, tick, null);
+                        LightTexture.FULL_BRIGHT, null, overlay, tick, null);
             }
             final List<IKitLayer> layers = KitLayers.of(model.id());
             if (!layers.isEmpty()) {
                 final IKitFaces faces = (type, lit, over) -> lay(instance, model, hidden, painted, poses, buffers,
-                        type, lit, over, tick, null);
+                        type, lit, null, over, tick, null);
                 for (final IKitLayer layer : layers) {
                     layer.draw(instance, faces, buffers, light, overlay);
                 }
@@ -127,7 +134,7 @@ public final class KitRenderer {
         final MultiBufferSource tinted = type -> new TintedVertices(buffers.getBuffer(type), argb);
         poses.pushPose();
         poses.scale(size, size, size);
-        lay(instance, model, hidden, null, poses, tinted, RenderType::entityTranslucent, light,
+        lay(instance, model, hidden, null, poses, tinted, RenderType::entityTranslucent, light, null,
                 OverlayTexture.NO_OVERLAY, KitClock.tick(), null);
         poses.popPose();
     }
@@ -209,13 +216,15 @@ public final class KitRenderer {
     /*
      * Lays every face shown this frame: the bones' faces where the bones are, then the meshes that bend or morph,
      * each into its own way ({@code type} none) or into the way {@code type} gives its texture, skipping a face it
-     * gives none for; telling the world of the glowing parts in {@code glowsIn}, when there is one.
+     * gives none for, in {@code light} or, where lamps light it, in {@code cube}; telling the world of the glowing
+     * parts in {@code glowsIn}, when there is one.
      */
     private static void lay(final KitInstance instance, final KitModel model, final boolean[] hidden,
                             @Nullable final ResourceLocation painted, final PoseStack poses,
                             final MultiBufferSource buffers,
                             @Nullable final Function<ResourceLocation, @Nullable RenderType> type, final int light,
-                            final int overlay, final long tick, @Nullable final Level glowsIn) {
+                            @Nullable final LightCube cube, final int overlay, final long tick,
+                            @Nullable final Level glowsIn) {
         final Matrix4f[] matrices = instance.world();
         final List<List<BakedGeometry.Part>> bones = model.geometry().bones();
         final ModelPose pose = instance.pose();
@@ -233,12 +242,13 @@ public final class KitRenderer {
                 if (into != null) {
                     emit(into(buffers, into, type == null && glass(model, part.seeThrough())), poses.last(),
                             part.vertices(), part.vertices().length,
-                            part.glow() ? LightTexture.FULL_BRIGHT : light, overlay,
+                            part.glow() ? LightTexture.FULL_BRIGHT : light, part.glow() ? null : cube, overlay,
                             KitTextures.of(location).frames(), tick, colour);
                 }
                 if (glowsIn != null && part.glow()) {
-                    KitGlows.report(glowsIn, middle(poses.last(), part.vertices()), model.definition().glowLight(),
-                            model.definition().glowColour());
+                    final KitMesh.Glow glow = KitMesh.Glow.of(i, part.vertices());
+                    KitGlows.report(glowsIn, seen(poses.last(), glow), model.definition().glowLight(),
+                            model.definition().glowColour(), glow.size() * PIXEL * model.scale());
                 }
             }
             poses.popPose();
@@ -264,9 +274,8 @@ public final class KitRenderer {
                 poses.mulPose(matrices[deformed.bone()]);
             }
             emit(into(buffers, into, type == null && glass(model, deformed.mesh().seeThrough())), poses.last(),
-                    laid.data(), laid.size(),
-                    deformed.glow() ? LightTexture.FULL_BRIGHT : light, overlay, KitTextures.of(location).frames(),
-                    tick);
+                    laid.data(), laid.size(), deformed.glow() ? LightTexture.FULL_BRIGHT : light,
+                    deformed.glow() ? null : cube, overlay, KitTextures.of(location).frames(), tick, WHITE);
             poses.popPose();
         }
     }
@@ -350,18 +359,9 @@ public final class KitRenderer {
         return false;
     }
 
-    /* Where the middle of a part's faces is in the world, from the pose that draws it, which stands at the camera. */
-    private static Vec3 middle(final PoseStack.Pose pose, final float[] vertices) {
-        float x = 0;
-        float y = 0;
-        float z = 0;
-        final int corners = vertices.length / BakedGeometry.STRIDE;
-        for (int at = 0; at < vertices.length; at += BakedGeometry.STRIDE) {
-            x += vertices[at];
-            y += vertices[at + 1];
-            z += vertices[at + 2];
-        }
-        final Vector3f seen = pose.pose().transformPosition(x / corners, y / corners, z / corners, new Vector3f());
+    /* Where the middle of a glowing part is in the world, from the pose that draws it, which stands at the camera. */
+    private static Vec3 seen(final PoseStack.Pose pose, final KitMesh.Glow glow) {
+        final Vector3f seen = pose.pose().transformPosition(glow.x(), glow.y(), glow.z(), new Vector3f());
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().add(seen.x(), seen.y(), seen.z());
     }
 
@@ -369,21 +369,30 @@ public final class KitRenderer {
     static void emit(final VertexConsumer consumer, final PoseStack.Pose pose, final float[] vertices,
                      final int count, final int light, final int overlay, final TextureFrames frames,
                      final long tick) {
-        emit(consumer, pose, vertices, count, light, overlay, frames, tick, WHITE);
+        emit(consumer, pose, vertices, count, light, null, overlay, frames, tick, WHITE);
     }
 
-    /* The same, every face's texture multiplied by {@code colour}: a tinted bone's. */
-    private static void emit(final VertexConsumer consumer, final PoseStack.Pose pose, final float[] vertices,
-                             final int count, final int light, final int overlay, final TextureFrames frames,
-                             final long tick, final int colour) {
+    /**
+     * Emits the faces, their textures multiplied by {@code colour}, as a tinted bone's are, and by what the lamps around
+     * give the side each looks to where there is a {@code cube}, which then has the block light to draw them at.
+     */
+    static void emit(final VertexConsumer consumer, final PoseStack.Pose pose, final float[] vertices,
+                     final int count, final int light, @Nullable final LightCube cube, final int overlay,
+                     final TextureFrames frames, final long tick, final int colour) {
         final float scale = frames.vScale();
         final float offset = frames.vOffset(tick);
+        final int lit = cube == null ? light : light & ~BLOCK_LIGHT | cube.block();
         for (int at = 0; at < count; at += BakedGeometry.STRIDE) {
+            int drawn = colour;
+            if (cube != null) {
+                pose.transformNormal(vertices[at + 5], vertices[at + 6], vertices[at + 7], NORMAL);
+                drawn = cube.tinted(colour, NORMAL.x(), NORMAL.y(), NORMAL.z());
+            }
             consumer.addVertex(pose, vertices[at], vertices[at + 1], vertices[at + 2])
-                    .setColor(colour)
+                    .setColor(drawn)
                     .setUv(vertices[at + 3], vertices[at + 4] * scale + offset)
                     .setOverlay(overlay)
-                    .setLight(light)
+                    .setLight(lit)
                     .setNormal(pose, vertices[at + 5], vertices[at + 6], vertices[at + 7]);
         }
     }

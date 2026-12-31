@@ -9,6 +9,7 @@ package dev.jstech.core.client.gui.component;
 
 import dev.jstech.core.client.gui.logic.StepperMath;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.function.LongConsumer;
 
@@ -63,6 +64,29 @@ public final class AmountStepper extends Panel {
     public AmountStepper setOnChange(final LongConsumer action) {
         onChange = action;
         return this;
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        return Long.toString(amount);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        try {
+            set(StepperMath.clamp(Long.parseLong(told), min, max));
+        } catch (final NumberFormatException unreadable) {
+            // Nothing a stepper wrote: the amount stays as it is.
+            return;
+        }
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public boolean speaksForItsOwn() {
+        return true;
     }
 
     /** Hands the keyboard to the amount with all of it selected, so the digits typed next replace it. */

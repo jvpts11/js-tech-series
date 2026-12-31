@@ -2,6 +2,8 @@
   "active": "#26FFFFFF",
   "activeMark": "#FF4C84F0",
   "bar": "#F01E1F23",
+  "behind": "#10FFFFFF",
+  "behindEdge": "#40FFFFFF",
   "classicButton": "#FFE3E5EE",
   "hairline": "#18FFFFFF",
   "hover": "#18FFFFFF",

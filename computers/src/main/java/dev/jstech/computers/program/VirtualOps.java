@@ -63,7 +63,8 @@ public final class VirtualOps {
                             ask.mb(), ask.ports(), ask.now()),
                     ICliVirtual.HarborVerb.START, (machine, ask) -> Harbor.start(machine, ask.name(), ask.now()),
                     ICliVirtual.HarborVerb.STOP, (machine, ask) -> Harbor.stop(machine, ask.name(), ask.now()),
-                    ICliVirtual.HarborVerb.REMOVE, (machine, ask) -> Harbor.remove(machine, ask.name())));
+                    ICliVirtual.HarborVerb.REMOVE, (machine, ask) -> Harbor.remove(machine, ask.name(),
+                            ask.now())));
 
     private VirtualOps() {
     }

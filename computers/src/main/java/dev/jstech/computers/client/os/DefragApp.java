@@ -127,6 +127,15 @@ public final class DefragApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     @Override
+    public void shares(final SharedFields fields) {
+        fields.number("drive", () -> this.selected, told -> this.selected = told)
+                .on("details", () -> this.details, told -> this.details = told)
+                .on("legend", () -> this.legend, told -> this.legend = told)
+                .on("report", () -> this.report, told -> this.report = told)
+                .panel("page", this.root);
+    }
+
+    @Override
     public void onClosed() {
         CodeFileReplies.forget(this);
     }

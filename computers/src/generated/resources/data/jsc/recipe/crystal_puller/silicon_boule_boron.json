@@ -10,11 +10,11 @@
   "inputs": [
     {
       "count": 4,
-      "item": "jscore:polysilicon_rod"
+      "tag": "c:rods/polysilicon"
     },
     {
       "count": 1,
-      "item": "jscore:boron_dust"
+      "tag": "c:dusts/boron"
     }
   ],
   "outputs": [

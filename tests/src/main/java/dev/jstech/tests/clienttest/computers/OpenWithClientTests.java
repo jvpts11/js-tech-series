@@ -50,7 +50,7 @@ public final class OpenWithClientTests {
 
     private static List<DesktopWindow> editors(final ClientTestContext ctx) {
         final DesktopScreen desktop = ctx.screen(DesktopScreen.class);
-        return desktop == null ? List.of() : desktop.windowsFor("Editor");
+        return desktop == null ? List.of() : desktop.windowsFor("jsc:editor");
     }
 
     private static boolean newestEditorHas(final ClientTestContext ctx, final String name) {

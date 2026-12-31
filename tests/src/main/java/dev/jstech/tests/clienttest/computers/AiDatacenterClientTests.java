@@ -13,8 +13,13 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.ai.Architecture;
 import dev.jstech.computers.ai.DatasetFile;
 import dev.jstech.computers.ai.ModelFile;
+import dev.jstech.computers.ai.Offload;
 import dev.jstech.computers.ai.TrainWork;
 import dev.jstech.computers.ai.WeightWriting;
+import dev.jstech.computers.api.ai.LanguageModels;
+import dev.jstech.computers.api.ai.LoadedLanguageModel;
+import dev.jstech.computers.api.ai.ModelConversation;
+import dev.jstech.computers.api.network.Networks;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRackStructure;
 import dev.jstech.computers.blockentity.AbstractServerHostBlockEntity;
@@ -30,11 +35,13 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.neural.AiMachine;
 import dev.jstech.computers.neural.AiSettings;
 import dev.jstech.computers.neural.ModelIcons;
+import dev.jstech.computers.neural.NeuralFiles;
 import dev.jstech.computers.neural.NeuralMachines;
 import dev.jstech.computers.neural.NeuralState;
 import dev.jstech.computers.neural.NeuralWork;
 import dev.jstech.computers.neural.TrainOperation;
 import dev.jstech.computers.operation.NetworkStorage;
+import dev.jstech.computers.operation.payload.neural.MachineRow;
 import dev.jstech.computers.operation.payload.neural.NeuralStatePayload;
 import dev.jstech.computers.operation.payload.neural.NeuralStates;
 import dev.jstech.computers.plant.CoolingWater;
@@ -46,13 +53,16 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import dev.jstech.tests.TestAddon;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.AiFixtures;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -77,6 +87,7 @@ import org.jetbrains.annotations.Nullable;
 public final class AiDatacenterClientTests {
 
     private static final int SETTLE = 4;
+    private static final int A_WHILE = 60;
     private static final int SCREEN_WAIT = 200;
     private static final int BOOT_WAIT = 600;
     private static final int WORK_WAIT = 2400;
@@ -208,6 +219,18 @@ public final class AiDatacenterClientTests {
                                     + ", joined " + row.joined() + ", cards " + row.cards().size());
                 })
                 .thenScreenshot(SETTLE, "ai-rack-servers")
+                .thenServer(0, level -> fillCards(ctx, level))
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).pointOf("server." + firstOfTheRack(ctx).name())))
+                .thenWaitUntil(() -> firstOfTheRack(ctx).machine().held().stream()
+                                .anyMatch(row -> row.kind() == MachineRow.HeldRow.LOADING && row.vram() > 0L), SCREEN_WAIT,
+                        "the server's page to show the model being read")
+                .thenServer(SETTLE, level -> talkTo(ctx, level))
+                .thenScreenshot(A_WHILE, "ai-server-page")
+                .then(SETTLE, () -> manager(ctx).showPage(MODELS))
+                .then(SETTLE, () -> manager(ctx).openLoading())
+                .thenWaitUntil(() -> manager(ctx).placesTold() == 2, SCREEN_WAIT,
+                        "both servers to say what the model would take of them")
+                .thenScreenshot(SETTLE, "ai-rack-load")
                 .then(0, () -> ctx.player().closeContainer())
                 .thenAwaitNoScreen(SCREEN_WAIT)
                 .thenTeleport(SETTLE, ADVANCED_RACK.east(2), Direction.WEST)
@@ -430,6 +453,43 @@ public final class AiDatacenterClientTests {
                 .then(0, () -> ctx.assertTrue(isKey(state(ctx).needs().getFirst(), NeuralStates.LOOK_COLLAPSED),
                         "a collapse comes first among what needs a look"))
                 .thenScreenshot(SETTLE, "datacenter-collapsed");
+    }
+
+    /* The first machine of the first AI Rack, as the Neural Manager was last told of it. */
+    private static NeuralStatePayload.ServerRow firstOfTheRack(final ClientTestContext ctx) {
+        return state(ctx).servers().stream().filter(each -> each.rack() == 1).findFirst().orElseThrow();
+    }
+
+    private static NeuralMachines.Found first(final ClientTestContext ctx, final ServerLevel level) {
+        return NeuralMachines.named(level, network(ctx, level), firstOfTheRack(ctx).name()).orElseThrow();
+    }
+
+    /* Puts a model that makes items and one that talks on the rack's first server, and has it read a large one. */
+    private static void fillCards(final ClientTestContext ctx, final ServerLevel level) {
+        final NetworkUuid network = network(ctx, level);
+        final NodeUuid server = first(ctx, level).machine().node();
+        final DatasetFile stone = DatasetFile.ofItems(COBBLESTONE, 1_024L, 0L, "");
+        AiFixtures.load(level, network, server, AiFixtures.trained("Diamond Forge", Architecture.MLP, 47_000_000_000L,
+                stone), Offload.NONE);
+        AiFixtures.load(level, network, server, ModelFile.read(LanguageModels.file(LanguageModels.get(TestAddon.MODEL)
+                .orElseThrow(), 32_768L)), Offload.NONE);
+        final ModelFile large = AiFixtures.trained("Masterpiece", Architecture.MLP, 280_000_000_000L, stone);
+        ctx.assertTrue(NeuralFiles.write(level, network, server, "models/masterpiece.mdl", large.write()),
+                "the large model's file goes on the server's drive");
+        NeuralWork.lookOverDisks(level, network);
+        final NeuralWork.Outcome asked = NeuralWork.load(mainframe(ctx, level), "masterpiece",
+                firstOfTheRack(ctx).name(), BY);
+        ctx.assertTrue(asked.ok(), "the LOAD starts; said " + asked.said().english());
+    }
+
+    /* Two conversations with the model that talks: one just answered, and one being answered. */
+    private static void talkTo(final ClientTestContext ctx, final ServerLevel level) {
+        final LoadedLanguageModel model = LanguageModels.loaded(Networks.of(level, network(ctx, level)).orElseThrow())
+                .getFirst();
+        LanguageModels.hold(model, new ModelConversation(UUID.randomUUID(), "Sales page", "mira", 900_000L))
+                .orElseThrow().release();
+        LanguageModels.hold(model, new ModelConversation(UUID.randomUUID(), "TinySQL", "Dev", 1_400_000L))
+                .orElseThrow();
     }
 
     /* The crafting network, its computer on Frames 10 with the Neural Manager and a monitor, and the racks planned. */

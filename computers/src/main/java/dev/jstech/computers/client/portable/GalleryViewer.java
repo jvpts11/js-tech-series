@@ -299,6 +299,8 @@ final class GalleryViewer {
             askToDelete(page, picture, at::close);
         } else if (at.sending()) {
             GalleryAppView.sheet(page, picture, () -> at.sending(false));
+        } else {
+            GalleryAppView.cameTo(page);
         }
     }
 

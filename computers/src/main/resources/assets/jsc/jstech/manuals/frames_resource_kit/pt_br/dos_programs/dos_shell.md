@@ -97,7 +97,7 @@ Table: O menu Arquivo
 
 No menu Opções, Confirmação... diz se o shell pergunta antes de excluir, e Opções de Exibição de Arquivos... escolhe quais arquivos aparecem, por um padrão de nome, e se eles vêm em ordem de nome, extensão, data ou tamanho. Mostrar Informações... abre os dados do arquivo escolhido, da pasta e do disco. Já Ativar Alternador de Tarefas guarda cada programa que você abre como tarefa, para você trocar entre eles. Ele começa ligado, e não dá para desligar enquanto houver tarefa na lista.
 
-Em Utilitários de Disco só há o Formatar. O campo da janela dele vem com "a:", uma unidade que esta máquina nunca tem. Troque pela unidade que você quer e acrescente /y, como em D: /y. Sem o /y ele só mostra o aviso e não apaga nada.
+Em Utilitários de Disco só há o Formatar. O campo da janela dele vem com "a:", que é o primeiro drive de disquete. Deixe assim para um disquete, ou escreva outra unidade no lugar, e acrescente /y, como em a: /y. Sem o /y ele só mostra o aviso e não apaga nada.
 
 > [!WARNING]
 > Com /y, o Formatar apaga tudo o que está na unidade na hora, sem perguntar de novo ([](jsc:format_a_drive)).

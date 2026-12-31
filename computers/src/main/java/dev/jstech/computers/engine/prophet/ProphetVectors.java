@@ -13,6 +13,7 @@ import dev.jstech.computers.database.DatabaseStore;
 import dev.jstech.computers.database.DbTable;
 import dev.jstech.computers.database.RowRunner;
 import dev.jstech.computers.database.VectorIndexes;
+import dev.jstech.computers.machine.IqlTables;
 import dev.jstech.computers.neural.NeuralFiles;
 import dev.jstech.computers.neural.NeuralMachines;
 import dev.jstech.computers.neural.NeuralState;
@@ -104,14 +105,16 @@ final class ProphetVectors {
         final Text on = loaded.map(one -> LOADED_ON.with(machine, numbers.compact(one.offload().vramBytes(),
                 Unit.BYTES))).orElse(NOT_LOADED.text());
         final DbTable table = database.table(index.table());
-        final long items = table == null ? 0L : table.held().size();
-        final String server = database.servers().isEmpty() ? "" : hostOf(ctx, network, database.servers()
-                .getFirst());
+        // A row a vector, of whatever the rows are: a player's own table holds no items, and read as none of them.
+        final long items = table == null ? IqlTables.count(ctx.level(), network, index.table()) : table.rowCount();
+        final String weight = numbers.compact(items * ItemVectors.DIMENSIONS * Float.BYTES, Unit.BYTES);
+        // One that shares the network's disks is on no server of its own to name.
+        final Text size = database.servers().isEmpty() ? Text.literal(weight)
+                : SIZE.with(weight, hostOf(ctx, network, database.servers().getFirst()));
         final long minutes = Math.max(0L, (ctx.level().getGameTime() - index.builtAt()) / TICKS_A_MINUTE);
         return List.of(Text.literal(name), Text.literal(index.table()), COLUMN.with(String.join(", ",
                 index.columns()).toLowerCase(Locale.ROOT), ItemVectors.DIMENSIONS), model, on, READS.text(),
-                ITEMS.with(numbers.compact(items)), SIZE.with(numbers.compact(items * ItemVectors.DIMENSIONS
-                        * Float.BYTES, Unit.BYTES), server), BUILT.with(minutes), Text.literal(Long.toString(items)),
+                ITEMS.with(numbers.compact(items)), size, BUILT.with(minutes), Text.literal(Long.toString(items)),
                 Text.literal(index.model()), Text.literal(machine));
     }
 

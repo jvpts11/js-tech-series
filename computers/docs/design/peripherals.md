@@ -63,8 +63,11 @@ Ten monitors, all of their time:
 The tube paints what reaches the glass: a phosphor monitor shows the screen in its own colour. The Exa Monitor's glass
 runs edge to edge in a titanium hairline, over a titanium chin with a cyan light line and a round button, cyan when on
 and amber asleep. The Holographic Monitor has no glass: a low titanium plinth (6/16 of a block) projects the screen
-floating over it, with no frame, seen from every side (mirrored from behind), in its own colours with a cyan cast, every
-third row open, a cyan rule at its top and foot and a sheet of light from the emitter. Using the plinth while sneaking
+floating over it, with no frame, seen from every side (mirrored from behind), in its own colours with a cyan cast and
+fine open lines across it, which thin out as one walks away so the words stay easy to read. It moves as a projection
+does: a line of light goes down it, it sways and flickers a little, motes and rings of light rise from the emitter, and
+for a moment each turn a few strips of it slip aside. Sat at, its screen is framed as what it is, the picture floating
+between the plinth's lights and not inside a flat monitor's case. Using the plinth while sneaking
 makes the projection a block wider, up to four blocks, and once more brings it back to one; it joins no other monitor. A
 projection is heavy work: it holds four monitors' video memory for each block of its width, and while lit it keeps its
 computer working, at least fifteen hundredths of all the computer can do for each block of its width, so the computer
@@ -77,6 +80,13 @@ draws more power and runs hotter.
   memory stays dark and says how much it needs.
 - **Panels:** identical flat monitors side by side join, up to 8 × 6, into a single screen on a single video output,
   holding the video memory of every block.
+- **Wide screens:** the screen has the shape the blocks have together, from 3:2 to 21:9. Between the two the frame under
+  the glass thins until the picture fills it, and past 21:9 the glass keeps that shape in the middle. A wider screen is
+  a wider desktop, never a stretched one: 384 by 256 points alone, and up to 596 by 256. The windows have the more room,
+  a terminal more columns, and every wallpaper of the systems a picture painted that wide. What a real machine draws at
+  a size of its own (MC-DOS, the firmware, the boot, the installers) stays 384 wide in the middle, black at each side.
+  A monitor taken away gives the shape back, and the open windows are moved and cut to fit. A tube and the Holographic
+  Monitor are no part of it.
 - The number of monitors has no effect on the network's performance; it is limited by video outputs and video memory.
 
 **Its face in the world** shows live what its screen shows (the POST, the installer, booting, the prompt, the desktop
@@ -121,8 +131,11 @@ the older optical ones.
 A drive's era is the era of the port at its back; by the port rule, it takes the cable of its era and of the eras before
 (a DVD Drive serves a Transition computer through a Transition cable).
 
-The **Dock Station** has three trays (a 3.5" hard disk, a 2.5" SSD and an M.2 NVMe disk) and the USB port for a stick. A
-disk in a tray is an external drive of the linked computer (a letter on Frames, in This PC, mounted under `/media` or
+The **Dock Station** has three trays (a 3.5" hard disk, a 2.5" SSD and an M.2 NVMe disk) and the USB port for a stick.
+Its model is three steps, a tray on each: the disk itself stands in its slot, or lies under a clear lid, and the front
+shows the letter the computer gives each and blinks while it is read. A click with an empty hand on a disk, or on the
+stick, takes that one out, each with a selection box of its own; anywhere else it opens the window. A disk in a tray is
+an external drive of the linked computer (a letter on Frames, in This PC, mounted under `/media` or
 `/mnt` on the Unix systems), with Eject. It is also where a disk whose system no longer starts goes to be repaired
 ([Storage](storage.md)).
 
@@ -274,8 +287,9 @@ The Wi-Fi cards ([Wireless](wireless.md)), the WAN Interface Cards and the Netwo
 One an era, the series' own: the Expansion Base (Vintage), the Port Replicator (Legacy and Transition), the USB Dock
 (Standard), the USB-C Dock (Advanced, a riser tilting the notebook ten degrees) and the Exa Dock. A dock takes only the
 notebooks of its own era (the Port Replicator those of the Legacy and the Transition), and a notebook set on it stands
-on it as one block. It charges the notebook from the dock's power line and joins it to the network and the dock's
-monitors at once; with the lid closed on a dock, its LID CLOSED: DISPLAYS switch on, the notebook runs on with its
+on it as one block, lying on its plate in front of the row of ports at its back and leaning as the plate leans; one
+larger than the dock reaches out over its front. It charges the notebook from the dock's power line and joins it to the
+network and the dock's monitors at once; with the lid closed on a dock, its LID CLOSED: DISPLAYS switch on, the notebook runs on with its
 picture only on the dock's monitors, and with it off the notebook sleeps. Its window, from the dock's plate, shows the
 notebook and the switch; picking the notebook up leaves the dock empty ([Power](power.md),
 [Computers](computers.md)).

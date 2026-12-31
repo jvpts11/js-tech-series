@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "jsc:block/chain/machine/plug_head_front",
+    "side": "jsc:block/chain/machine/plug_head_side",
+    "top": "jsc:block/chain/machine/plug_head_top"
+  }
+}

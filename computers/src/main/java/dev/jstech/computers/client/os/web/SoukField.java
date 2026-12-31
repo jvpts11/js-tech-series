@@ -7,26 +7,42 @@
  */
 package dev.jstech.computers.client.os.web;
 
-/** A field of an OpenSouk page that a player types in: its words, at most so many, shown as dots for a password. */
+import dev.jstech.core.client.gui.component.TypedText;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+
+/** A field of an OpenSouk page that a player types in: its words, at most so many, shown as stars for a password. */
 final class SoukField {
 
-    private final StringBuilder text = new StringBuilder();
+    private final TypedText text;
     private final int most;
     private final boolean masked;
     private boolean focused;
 
+    private static final char MASK = '*';
+
     SoukField(final int most, final boolean masked) {
+        this.text = new TypedText(most);
         this.most = most;
         this.masked = masked;
     }
 
     String text() {
-        return text.toString();
+        return text.text();
     }
 
-    /** What the field shows: its words, or a star for each letter of a password. */
-    String shown() {
-        return masked ? "*".repeat(text.length()) : text.toString();
+    boolean isEmpty() {
+        return text.isEmpty();
+    }
+
+    /** Draws its words in {@code width}, or a star for each letter of a password. */
+    void draw(final GuiGraphics g, final Font font, final int x, final int y, final int width, final int ink,
+              final boolean caret) {
+        if (masked) {
+            text.drawHidden(g, font, MASK, x, y, width, ink, caret);
+        } else {
+            text.draw(g, font, x, y, width, ink, caret);
+        }
     }
 
     boolean focused() {
@@ -39,25 +55,16 @@ final class SoukField {
 
     /** Puts {@code words} in the field in place of what it held. */
     void set(final String words) {
-        text.setLength(0);
-        text.append(words.length() > most ? words.substring(0, most) : words);
+        text.set(words.length() > most ? words.substring(0, most) : words);
     }
 
     /** A letter typed; whether the field took it. */
     boolean typed(final char c) {
-        if (c < ' ' || text.length() >= most) {
-            return false;
-        }
-        text.append(c);
-        return true;
+        return text.type(c);
     }
 
-    /** The last letter taken back; whether there was one. */
-    boolean erased() {
-        if (text.isEmpty()) {
-            return false;
-        }
-        text.setLength(text.length() - 1);
-        return true;
+    /** A key pressed; whether it was one of a field's own. A password never goes to the clipboard. */
+    boolean pressed(final int key, final int modifiers) {
+        return masked ? text.pressHidden(key, modifiers) : text.press(key, modifiers);
     }
 }

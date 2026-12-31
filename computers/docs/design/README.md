@@ -42,6 +42,7 @@ For using the mod rather than building it, the player and developer guides are o
 | [Σ and Σ#](sigma.md) | The design of the mod's programming languages. |
 | [Operating systems](operating-systems.md) | Firmware, kernels, systems, desktops, help, and the web. |
 | [Systems written by players](player-systems.md) | Operating systems and desktops players write in Σ or Σ#, and share. |
+| [NixOS](nixos.md) | The system whose whole machine is one file: rebuilding, generations, installing it by hand. |
 | [Quince](quince.md) | The third family: Quince's computers, servers, Mainframe and systems, after Apple's. |
 | [Security](security.md) | The directory, accounts, ID cards and hardware security modules. |
 | [Artificial intelligence](ai.md) | Training models and generating items. |

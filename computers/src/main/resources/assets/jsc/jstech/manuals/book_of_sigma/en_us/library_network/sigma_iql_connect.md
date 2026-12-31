@@ -38,10 +38,12 @@ Table: Keys of a connection string
 
 | Key | Also written | What it says |
 | --- | --- | --- |
-| `Server` | `Data Source`, `Host` | The network's Mainframe, by its host name or its address, with :port or ,port after it. This key is the only one you must write. |
+| `Server` | `Data Source`, `Host` | The network's Mainframe: the word mainframe, its host name or its address, with :port or ,port after it. This key is the only one you must write. |
 | `Port` | | The port, a number from 1 to 65535. |
 | `Database` | `Initial Catalog` | The database the statements run in; master when it is left out. |
 | `User` | `User Id`, `UID` | A name for whoever connects, which the connection keeps. |
+
+`Server=mainframe` means the Mainframe of the network the program runs on, whatever its host name is, so one program works on every network. If a computer of your network truly has the host name mainframe, the word means that computer.
 
 Keys go in any case and any order. The network has one engine, so the port and the user change nothing: they are there so that a connection string reads as a real one does.
 
@@ -65,7 +67,7 @@ A connection has nothing to close: it costs nothing while you hold it. Opening o
 ## If something goes wrong
 
 > [!PROBLEM] Iql.Connect stops the program, saying the server is not this network's Mainframe.
-> Write the host name or address of the Mainframe of the network your computer is on. Network.Computers lists it, with the type Mainframe ([](jsc:remote_computers)).
+> Write Server=mainframe, or the host name the message gives, which is the Mainframe of the network your computer is on. Network.Computers lists it too, with the type Mainframe ([](jsc:remote_computers)).
 
 > [!PROBLEM] Iql.Connect stops the program, saying it cannot read a piece of the string.
 > Write each piece as Key=value, separated by semicolons.

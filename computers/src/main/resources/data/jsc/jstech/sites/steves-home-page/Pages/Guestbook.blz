@@ -1,0 +1,29 @@
+@page "/guestbook"
+@using SteveHome
+<title>Steve's Guestbook</title>
+<body bgcolor="#000018" background="stars.pix" text="#ffffff" link="#50c0ff">
+<center><font size="5" color="#ffe040">My Guestbook</font>
+<hr src="rainbow.pix" size="2" width="90%"></center>
+<table align="center" width="90%" bgcolor="#1a1a4a" border="1" bordercolor="#c080ff" cellpadding="4">
+<tr><td bgcolor="#2a2a6a"><font color="#50e060">What people said</font></td></tr>
+@foreach (string entry in Home.Entries) {<tr><td>@entry</td></tr>}
+@if (Home.Entries.Count == 0) {<tr><td>Nobody has signed it yet. Be the first!</td></tr>}
+</table>
+<br>
+<table align="center" width="90%" cellpadding="3">
+<tr><td width="70"><font color="#ffe040">Your name:</font></td><td><input size="16" @bind="name"></td></tr>
+<tr><td><font color="#ffe040">Your words:</font></td><td><input size="40" @bind="words"></td></tr>
+<tr><td></td><td><button @onclick="Sign">Sign the guestbook</button></td></tr>
+</table>
+<center><a href="/">Back to my page</a></center>
+</body>
+@code {
+    string name = "";
+    string words = "";
+    void Sign() {
+        if (name != "" && words != "") {
+            Home.Sign(name + " wrote: " + words);
+            words = "";
+        }
+    }
+}

@@ -21,8 +21,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * man reading an entry of a manual on UNIX and FreeBSD: the entry laid out as a manual page of section 7, its headings
- * in capitals at the margin and its text set in under them, read through the pager as every page is.
+ * man reading an entry of a manual on a Unix that is no Linux: the entry laid out as a manual page of section 7,
+ * its headings in capitals at the margin and its text set in under them, read through the pager as every page is.
  *
  * <p>The page is the entry the binder prints, in the player's language, laid out again for the width of the glass
  * when the glass changes size; the keys are the pager's.

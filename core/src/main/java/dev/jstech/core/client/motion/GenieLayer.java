@@ -65,6 +65,8 @@ public final class GenieLayer {
         final RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         g.flush();
         final TextureTarget into = sized(main.width, main.height);
+        // Poured back onto what is being drawn on now, which in a remote session is the far desktop's own picture.
+        final int[] bound = RenderTargets.bound();
         into.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
         into.clear(Minecraft.ON_OSX);
         into.bindWrite(true);
@@ -72,7 +74,7 @@ public final class GenieLayer {
             paint.run();
             g.flush();
         } finally {
-            main.bindWrite(true);
+            RenderTargets.rebind(bound);
         }
         pour(g, into, pose, toward, x, y, w, h, tx, ty, tw, th);
     }

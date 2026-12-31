@@ -27,7 +27,7 @@
   "inputs": [
     {
       "count": 1,
-      "item": "jscore:gallium_nitride_wafer"
+      "tag": "c:wafers/gallium_nitride"
     }
   ],
   "matter_inputs": [

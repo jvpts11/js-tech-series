@@ -15,12 +15,15 @@ import dev.jstech.computers.hardware.X86Level;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.files.TrashPayloads;
+import dev.jstech.computers.os.DefaultPins;
 import dev.jstech.computers.os.DesktopEffects;
+import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramLoading;
 import dev.jstech.computers.os.ProgramSpec;
@@ -31,12 +34,16 @@ import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.SystemLayout;
 import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.fs.TrashFolder;
+import dev.jstech.computers.os.install.SetupGate;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystems;
+import dev.jstech.computers.os.work.GraphicsLoad;
+import dev.jstech.computers.os.work.MachineActivity;
 import dev.jstech.computers.os.work.Workloads;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.DesktopLayout;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.remote.RemoteSessions;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -66,6 +73,9 @@ public final class DesktopListings {
     private static final int BASIC_SCALE = 100;
     /* The CDE scheme a family's workstations come up in, where it is not the default: PK-UX's, in Pakard's colours. */
     private static final Map<Platform, CdeScheme> HOUSE_SCHEMES = Map.of(Platform.PK_UX, CdeScheme.PAKARD);
+    /* The desktops that wear a distribution's theme, or one of their own. */
+    private static final Set<PanelStyle> UNIX_DESKTOPS = Set.of(PanelStyle.GNOME, PanelStyle.KDE,
+            PanelStyle.CINNAMON);
 
     private DesktopListings() {
     }
@@ -86,15 +96,29 @@ public final class DesktopListings {
         return computer.missingRoles().contains(SystemTree.Role.VIDEO) ? BASIC_SCALE : settings.guiScale();
     }
 
-    /*
+    /**
      * The CDE look the workstation keeps: its own once the Style Manager has chosen one, else its house's scheme, as a
      * PK-UX workstation came up in Pakard's colours.
      */
-    private static CdeStyle cdeStyleOf(final IOsHost computer, final ComputerConsoleState console) {
+    public static CdeStyle cdeStyleOf(final IOsHost computer, final ComputerConsoleState console) {
         final CdeStyle kept = console.desktop().cdeStyle();
         final OsDef system = computer.installedOs();
         final CdeScheme house = system == null ? null : HOUSE_SCHEMES.get(system.platform());
         return house != null && kept.equals(CdeStyle.DEFAULT) ? kept.withPalette(house.label()) : kept;
+    }
+
+    /**
+     * The look the machine's own desktop keeps, as that desktop reads it: Droidix's, that of GNOME, Plasma and
+     * Cinnamon, or CDE's for every other.
+     */
+    public static String lookOf(final IOsHost computer, final ComputerConsoleState console) {
+        final OsDef system = computer.installedOs();
+        if (system != null && system.platform() == Platform.DROIDIX) {
+            return console.desktop().droidixStyle().encoded();
+        }
+        final DesktopEnvironmentDef desktop = OsRegistry.getDesktop(computer.bootedDesktopId());
+        return desktop != null && UNIX_DESKTOPS.contains(desktop.panelStyle()) ? console.desktop().unixStyle().encoded()
+                : cdeStyleOf(computer, console).encoded();
     }
 
     /**
@@ -122,15 +146,51 @@ public final class DesktopListings {
         // What the system goes without, for files of its own the player deleted, and the programs whose file is gone.
         final Set<SystemTree.Role> missing = computer.missingRoles();
         final int scale = scaleOf(computer, settings);
-        return new DesktopFilesPayload(files, console.desktop().wallpaper(), cdeStyleOf(computer, console).encoded(),
+        return new DesktopFilesPayload(files, console.desktop().wallpaper(), lookOf(computer, console),
                 console.computerName(), installedApps(computer), sourceBuilt(console), iconCells(computer, files),
                 new DesktopFilesPayload.Prefs(settings.accent(), settings.brightness(), settings.clock12h(),
                         settings.taskbarCentered(), settings.darkMode(), scale,
                         MachineEffects.of(computer, settings)),
-                community, settings.pinned(), settings.startTiles().encoded(), settings.defaultApps(), trashFull,
+                community, pinsOf(computer), settings.startTiles().encoded(), settings.defaultApps(), trashFull,
                 versions(console),
                 (float) loadRate(computer, disk), partitions(settings), RemovedFiles.names(missing),
-                List.copyOf(ProgramFilesProjection.missingPrograms(computer)));
+                List.copyOf(ProgramFilesProjection.missingPrograms(computer)), leftOut(console), unfit(computer),
+                MachineActivity.onItsCard(computer, GraphicsLoad.WHOLE));
+    }
+
+    /** The programs on the machine's panel: those somebody chose, or the ones its desktop comes with. */
+    public static List<String> pinsOf(final IOsHost computer) {
+        final ComputerConsoleState console = computer.console();
+        if (console != null && console.settings().pinsChosen()) {
+            return console.settings().pinned();
+        }
+        return DefaultPins.of(OsRegistry.getDesktop(computer.bootedDesktopId()));
+    }
+
+    /**
+     * The programs a Preinstaller wrote onto the machine's disk while it was in no machine, that this one cannot run:
+     * a program its own setup put in was asked about then, and opens as it always did.
+     */
+    public static List<DesktopFilesPayload.WireUnfit> unfit(final IOsHost computer) {
+        final List<DesktopFilesPayload.WireUnfit> out = new ArrayList<>();
+        for (final String program : computer.console().installed()) {
+            final ProgramSpec spec = computer.console().copyOf(program).loose()
+                    ? OsRegistry.getProgram(ResourceLocation.tryParse(program)) : null;
+            if (spec != null) {
+                SetupGate.cannotRun(computer, spec).ifPresent(why ->
+                        out.add(new DesktopFilesPayload.WireUnfit(spec.id().getPath(), why)));
+            }
+        }
+        return out;
+    }
+
+    /* The parts the machine's programs were set up without, each by its program and its own name. */
+    private static List<String> leftOut(final ComputerConsoleState console) {
+        final List<String> out = new ArrayList<>();
+        for (final String program : console.installed()) {
+            console.copyOf(program).leftOut().forEach(part -> out.add(DesktopFilesPayload.part(program, part)));
+        }
+        return out;
     }
 
     /** The memory blocks a classic Quince system was told to open its programs in. */
@@ -141,11 +201,11 @@ public final class DesktopListings {
         return out;
     }
 
-    /*
+    /**
      * How fast the machine loads a program: the disk it starts from, at its processor's pace, slower while the open
      * programs ask more than its cores have, and faster on a system whose packages are built for its processor's level.
      */
-    private static double loadRate(final IOsHost computer, final ItemStack disk) {
+    public static double loadRate(final IOsHost computer, final ItemStack disk) {
         final int tier = HardwareRegistry.disk(disk) instanceof DiskSpec spec ? spec.tier().speedMultiplier() : 1;
         final List<String> open = new ArrayList<>();
         for (final OpenWindow window : computer.openWindows()) {
@@ -248,7 +308,7 @@ public final class DesktopListings {
         final OsDef os = computer.installedOs();
         // A package, or a program its system's install put on the machine (Linux Mint's own two).
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.kind().launchedFromDesktop() && os != null
+            if (Programs.launchedFromDesktop(spec) && os != null
                     && spec.platforms().contains(os.platform()) && installedAndAllowed(computer, spec)) {
                 apps.add(spec.id().getPath());
             }

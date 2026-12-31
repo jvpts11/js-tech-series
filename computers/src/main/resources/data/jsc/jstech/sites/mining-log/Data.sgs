@@ -1,0 +1,96 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Utils.*;
+using Blazar.*;
+
+namespace MiningLog;
+
+// A post: its title, its words, the day it was written, and what it is about.
+class Entry {
+    public string Title;
+    public string Body;
+    public int Day;
+    public List<string> Tags = new List<string>();
+    public Entry(string title, string body, int day, string tags) {
+        Title = title;
+        Body = body;
+        Day = day;
+        foreach (string tag in tags.Split(' ')) { Tags.Add(tag); }
+    }
+}
+
+// The blog's posts and what readers said of them, shared by every visitor. A post's number is its place here, so a new
+// one goes at the end: the comments readers left are kept by it.
+class Blog {
+    public static List<Entry> Entries = new List<Entry>();
+    public static List<string> Comments = new List<string>();
+    public static List<int> CommentPost = new List<int>();
+    static bool filled = false;
+
+    // Leaves a comment.
+    public static void Say(int post, string text) {
+        AddComment(post, text);
+        Store.Add("comments", post + " " + Read.Short(text, 500));
+    }
+
+    static void AddComment(int post, string text) {
+        Comments.Add(Read.Short(text, 500));
+        CommentPost.Add(post);
+        if (Comments.Count > 500) {
+            Comments.RemoveAt(0);
+            CommentPost.RemoveAt(0);
+        }
+    }
+
+    static void Recall() {
+        foreach (string line in Store.Lines("comments")) {
+            AddComment(Read.Int(line), line.Substring(line.IndexOf(" ") + 1));
+        }
+    }
+
+    public static List<string> CommentsOf(int post) {
+        List<string> found = new List<string>();
+        for (int i = 0; i < Comments.Count; i++) {
+            if (CommentPost.Get(i) == post) { found.Add(Comments.Get(i)); }
+        }
+        return found;
+    }
+
+    // How many comments a post has, in words.
+    public static string Said(int post) {
+        int said = CommentsOf(post).Count;
+        return said == 1 ? "1 comment" : said + " comments";
+    }
+
+    // The posts' numbers, the newest first.
+    public static List<int> Newest() {
+        List<int> all = new List<int>();
+        for (int i = Entries.Count - 1; i >= 0; i--) { all.Add(i); }
+        return all;
+    }
+
+    static void Write(string title, string body, int ago, string tags) {
+        Entries.Add(new Entry(title, body, Math.Max(0, (int) Time.Day - ago), tags));
+    }
+
+    public static void Fill(bool sample, string folder) {
+        if (filled) { return; }
+        filled = true;
+        if (sample) {
+            Write("Third level reached", "We broke through to the third level at noon. The lamps went up before dark, "
+                + "and the first cart of ore came out before supper.", 40, "mines caves");
+            Write("Why copper goes green", "Copper turns green as the air works on it, slowly. Wax it if you like it "
+                + "orange, or wait and have the roof for free.", 21, "copper building");
+            Write("A week at the northern camp", "Seven days of cold mornings and good ore. The rails reach the gate "
+                + "now, so nobody walks back anymore.", 7, "camp rails");
+            Write("The new mirror is half full", "I found a Debian DVD in the old lab under the hill and uploaded "
+                + "everything I had installed from it. If you have discs, send them my way.", 0, "debian mirror caves");
+        }
+        if (Store.Open(folder)) {
+            Recall();
+        } else if (sample) {
+            Say(3, "alex: I have the second disc somewhere. Give me a day.");
+        }
+    }
+}

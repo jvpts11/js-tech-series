@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A map of the land round a place, in the game's own map colours and shading, north up: the places the owner marks
@@ -49,6 +50,18 @@ public final class MapView extends UiComponent {
     /** How many blocks each pixel of the map covers. */
     public int blocksPerPixel() {
         return blocksPerPixel;
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public String shownState() {
+        return Integer.toString(this.blocksPerPixel);
+    }
+
+    @Override
+    @ApiStatus.Experimental
+    public void showState(final String told) {
+        this.blocksPerPixel = Math.max(1, StateNumbers.of(told, this.blocksPerPixel)[0]);
     }
 
     @Override

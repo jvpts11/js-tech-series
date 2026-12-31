@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.core.text.CountText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -86,12 +87,16 @@ final class ShopManagerTexts {
             "Sales are paid to no wallet yet: set one in Settings");
     static final TextKey STATUS_UNIQUE = TextKey.of("jsc.shop_manager.status_unique",
             "A terminal's name is unique on its network");
-    static final TextKey STATUS_TERMINALS = TextKey.of("jsc.shop_manager.status_terminals", "%s terminals on %s");
+    static final CountText STATUS_TERMINALS = new CountText(
+            TextKey.of("jsc.shop_manager.status_terminals.one", "%s terminal on %s"),
+            TextKey.of("jsc.shop_manager.status_terminals", "%s terminals on %s"));
     static final TextKey NO_NETWORK = TextKey.of("jsc.shop_manager.no_network",
             "This computer is on no network: a shop is its network's.");
     static final TextKey POPUP_ADD = TextKey.of("jsc.shop_manager.popup_add", "Add listing");
     static final TextKey POPUP_PRICE = TextKey.of("jsc.shop_manager.popup_price", "Change price");
     static final TextKey FIELD_ITEM = TextKey.of("jsc.shop_manager.field.item", "Item");
+    static final TextKey SEARCH_ITEMS = TextKey.of("jsc.shop_manager.search_items", "Search items");
+    static final TextKey NO_ITEM_FOUND = TextKey.of("jsc.shop_manager.no_item_found", "No item of that name");
     static final TextKey FIELD_PRICE = TextKey.of("jsc.shop_manager.field.price", "Price (TRC)");
     static final TextKey FIELD_TERMINALS = TextKey.of("jsc.shop_manager.field.terminals", "On terminals");
     static final TextKey TERMINALS_HINT = TextKey.of("jsc.shop_manager.terminals_hint",

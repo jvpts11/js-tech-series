@@ -243,6 +243,7 @@ public final class RackUnitGameTests {
         rack.getServers().setStackInSlot(0, ServerStacks.defaultServer());
         helper.assertTrue(rack.insertDrive(0, nvmeDrive()), "the bay must take the first drive");
         helper.assertTrue(rack.insertDrive(0, nvmeDrive()), "the bay must take the second drive");
+        TestWorldBuilder.giveSystem(rack, 0);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final long stored = rack.getServerStorage(0).insert(StorageKey.of(Items.COBBLESTONE), 100L);
@@ -734,6 +735,7 @@ public final class RackUnitGameTests {
         final ServerRackBlockEntity rack = storageArray(helper, new BlockPos(2, 2, 2), 3);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
+                    TestWorldBuilder.giveSystemOnLastDrive(rack, 0);
                     helper.assertTrue(rack.setRaidMode(0, RaidMode.RAID1), "the mirror forms");
                     final long stored = rack.getServerStorage(0).insert(StorageKey.of(Items.COBBLESTONE), 900L);
                     helper.assertTrue(stored == 900L, "the mirror must accept 900 items; got " + stored);
@@ -773,6 +775,7 @@ public final class RackUnitGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     helper.assertTrue(DriveVolumes.isDisk(rack.getFrontSlots().getStackInSlot(shelfBay)),
                             "a member stands in the shelf's first bay");
+                    TestWorldBuilder.giveSystem(rack, 0);
                     helper.assertTrue(rack.setRaidMode(0, RaidMode.RAID1), "the mirror forms");
                     rack.getServerStorage(0).insert(StorageKey.of(Items.COBBLESTONE), 900L);
                     final ItemStack pulled = rack.getFrontSlots().extractItem(shelfBay, 1, false);
@@ -791,8 +794,10 @@ public final class RackUnitGameTests {
         final ServerRackBlockEntity rack = storageArray(helper, new BlockPos(2, 2, 2), 3);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
+                    TestWorldBuilder.giveSystemOnLastDrive(rack, 0);
                     helper.assertTrue(rack.setRaidMode(0, RaidMode.RAID0), "the stripe forms");
-                    rack.getServerStorage(0).insert(StorageKey.of(Items.COBBLESTONE), 900L);
+                    helper.assertTrue(rack.getServerStorage(0).insert(StorageKey.of(Items.COBBLESTONE), 900L) == 900L,
+                            "and holds 900 items");
 
                     final ItemStack pulled = rack.getFrontSlots().extractItem(0, 1, false);
                     helper.assertTrue(DriveVolumes.contents(pulled).items().isEmpty(),
@@ -809,6 +814,7 @@ public final class RackUnitGameTests {
         final ServerRackBlockEntity rack = storageArray(helper, new BlockPos(2, 2, 2), 3);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
+                    TestWorldBuilder.giveSystemOnLastDrive(rack, 0);
                     helper.assertTrue(rack.setRaidMode(0, RaidMode.RAID5), "the parity array forms");
                     rack.getServerStorage(0).insert(StorageKey.of(Items.COBBLESTONE), 500L);
                     rack.getFrontSlots().extractItem(0, 1, false);

@@ -137,6 +137,7 @@ Table: What a slot shows
 | NO PHI CARD | The node holds no Phi. |
 | RATING LOW | The Phi is rated only for the slots before this one. |
 | BAY OFF | The node's bay is switched off, or the node is not a whole computer yet. |
+| IN A JOB | A Slurry job holds the node: the slot gives its crafts again when the job is over ([](jsc:slurry)). |
 | NO NODE | No node sits in that slot. |
 
 There the supercomputer is ONLINE when its interface is on a network and at least one slot gives crafts. A supercomputer without a single Phi reads OFFLINE, and works its jobs all the same.

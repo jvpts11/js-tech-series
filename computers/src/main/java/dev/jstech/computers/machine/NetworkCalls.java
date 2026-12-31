@@ -58,6 +58,7 @@ final class NetworkCalls {
                 final Values.Obj made = new Values.Obj("StockInfo");
                 made.set("Item", held.name().english());
                 made.set("Amount", held.quantity());
+                made.set("Id", held.id());
                 all.items().add(made);
             }
             return all;

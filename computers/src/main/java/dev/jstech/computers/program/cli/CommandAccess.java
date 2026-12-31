@@ -55,6 +55,9 @@ public final class CommandAccess {
         if (scope.needs(Need.COMPILER) && !computer.hasCompiler()) {
             return false;
         }
+        if (scope.needs(Need.ENVYA_CARD) && !computer.hasEnvyaCard()) {
+            return false;
+        }
         return !scope.needs(Need.PORTS) || computer.hasPorts();
     }
 

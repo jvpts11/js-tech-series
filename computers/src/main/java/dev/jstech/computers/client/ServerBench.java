@@ -66,6 +66,8 @@ final class ServerBench {
     private static final String[] CPU_SEATS = DeviceLamps.numbered("seat_cpu_", NAMED);
     private static final String[] RAM_SEATS = DeviceLamps.numbered("seat_ram_", NAMED);
     private static final String[] CARD_SEATS = DeviceLamps.numbered("seat_card_", NAMED);
+    /* How far past the board's edge a card may reach, in pixels, before the chassis's own wall. */
+    private static final double CARD_OVER = 1.0;
     private static final double MIDDLE = 0.5;
     /* Shows the front of the kind of server drawn, one at a time on the thread that draws. */
     private static final IKitDriver<String> FRONTS = new IKitDriver<>() {
@@ -144,6 +146,7 @@ final class ServerBench {
                               final PartModels.Drawer drawer) {
         KitInstance board = null;
         int drives = 0;
+        final Map<Integer, PrebuilderJob.Piece> cards = new HashMap<>();
         for (final PrebuilderJob.Piece piece : kept.pieces()) {
             final PartModels.Part part = seated.test(piece.slot()) ? PartModels.part(piece.drawn()) : null;
             final int bay = piece.slot() - ServerHardwareHandler.SLOTS;
@@ -160,24 +163,32 @@ final class ServerBench {
                 final String kind = part.kind();
                 final String form = kind != null && kind.startsWith(DISK) ? kind.substring(DISK.length()) : FULL_SIZE;
                 drawer.draw(key, part, chassis, "seat_" + form + "_" + nth, false, null, null);
+            } else if (piece.slot() >= ServerHardwareHandler.GPU_START) {
+                cards.put(cardSeat(piece.slot()), piece);
             } else if (board != null) {
                 drawer.draw(key, part, board, boardSeat(piece.slot()), false, null, null);
             }
         }
+        if (board != null && !cards.isEmpty()) {
+            drawer.cards(board, CARD_SEATS.length, k -> cards.get(k).slot(),
+                    k -> cards.containsKey(k) ? cards.get(k).drawn() : null, k -> CARD_SEATS[k], CARD_OVER);
+        }
     }
 
-    /* The seat on the board of what is in hardware slot {@code slot}: a processor's, a module's or a card's. */
+    /* The seat on the board of what is in hardware slot {@code slot}: a processor's or a module's. */
     private static String boardSeat(final int slot) {
         if (slot < ServerHardwareHandler.RAM_START) {
             final int nth = slot - ServerHardwareHandler.CPU_START;
             return nth == 0 ? SEAT_CPU : CPU_SEATS[nth];
         }
-        if (slot < ServerHardwareHandler.GPU_START) {
-            return RAM_SEATS[slot - ServerHardwareHandler.RAM_START];
-        }
-        return CARD_SEATS[slot >= ServerHardwareHandler.BASEBOARD_START
+        return RAM_SEATS[slot - ServerHardwareHandler.RAM_START];
+    }
+
+    /* Which of the board's cards the one in hardware slot {@code slot} is. */
+    private static int cardSeat(final int slot) {
+        return slot >= ServerHardwareHandler.BASEBOARD_START
                 ? slot - ServerHardwareHandler.BASEBOARD_START + ServerHardwareHandler.GPU
-                : slot - ServerHardwareHandler.GPU_START];
+                : slot - ServerHardwareHandler.GPU_START;
     }
 
     /* The chassis of the server's era as it is this frame, or none while its model is not loaded. */

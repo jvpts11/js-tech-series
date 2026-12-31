@@ -379,10 +379,10 @@ public final class NetworkInteractorClientTests {
                                 && interactor(ctx).detailsUsedIn().contains("Iron Nugget"),
                         "made by the furnace recipe, used in the nugget pattern; madeBy=" + interactor(ctx).detailsMadeBy()
                                 + " usedIn=" + interactor(ctx).detailsUsedIn()))
-                // F stars it: at once in the window, and on the machine.
-                .then(1, () -> ctx.key(GLFW.GLFW_KEY_F))
+                // Control, Shift and F star it: at once in the window, and on the machine.
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_F, GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT))
                 .then(1, () -> ctx.assertTrue(interactor(ctx).favouriteIds().contains(IRON_ID),
-                        "F stars the keyboard's item; got " + interactor(ctx).favouriteIds()))
+                        "Control+Shift+F stars the keyboard's item; got " + interactor(ctx).favouriteIds()))
                 .thenWaitUntilServer(level -> TestWorldBuilder.at(level, ctx.origin())
                                 .blockEntity(CRAFTING_COMPUTER, CraftingComputerBlockEntity.class)
                                 .console().settings().isFavourite(IRON_ID),
@@ -477,6 +477,15 @@ public final class NetworkInteractorClientTests {
                 .then(1, () -> ctx.clickDesktop(point(ctx, interactor(ctx).gridCellCenter(5))))
                 .then(1, () -> ctx.assertTrue(interactor(ctx).selectedNames().isEmpty(),
                         "a click on empty grid drops the selection; got " + interactor(ctx).selectedNames()))
+                // Control and Tab go to the tab after this one, and with Shift back to it.
+                .then(1, () -> {
+                    final int from = interactor(ctx).activeTab();
+                    ctx.key(GLFW.GLFW_KEY_TAB, GLFW.GLFW_MOD_CONTROL);
+                    ctx.assertTrue(interactor(ctx).activeTab() == from + 1, "Control+Tab goes to the next tab");
+                    ctx.key(GLFW.GLFW_KEY_TAB, GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SHIFT);
+                    ctx.assertTrue(interactor(ctx).activeTab() == from, "Control+Shift+Tab goes back to it");
+                })
+                .thenWaitUntil(() -> interactor(ctx).listedNames().size() == 3, SCREEN_WAIT, "the grid again")
                 // A double click opens the item's request dialog.
                 .then(1, () -> {
                     ctx.clickDesktop(point(ctx, interactor(ctx).gridCellCenter(0)));
@@ -827,9 +836,9 @@ public final class NetworkInteractorClientTests {
                 })
                 .then(1, () -> ctx.assertTrue(interactor(ctx).isRequestPopupOpen(),
                         "a double click opens the storage dialog"))
-                .then(1, () -> ctx.pointAtDesktop(point(ctx, interactor(ctx).storagePopupToInventoryCenter())))
+                .then(1, () -> ctx.pointAtDesktop(point(ctx, interactor(ctx).requestPopupSubmitCenter())))
                 .thenScreenshot(2, "storage-dialog-pointer")
-                .then(1, () -> ctx.clickDesktop(point(ctx, interactor(ctx).storagePopupToInventoryCenter())))
+                .then(1, () -> ctx.clickDesktop(point(ctx, interactor(ctx).requestPopupSubmitCenter())))
                 .thenWaitUntil(() -> ctx.mc().player.getInventory().countItem(Items.IRON_INGOT) == 8, SCREEN_WAIT,
                         "the eight ingots to reach the inventory with no network",
                         () -> "inventory=" + ctx.mc().player.getInventory().countItem(Items.IRON_INGOT))

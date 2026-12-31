@@ -9,14 +9,17 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.MmcLayout;
+import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -30,9 +33,6 @@ import net.minecraft.resources.ResourceLocation;
 @PaletteHolder
 final class MmcPanes {
 
-    /** The consoles' menus, the same in each. */
-    static final List<TextKey> MENUS = List.of(FramesFirewallTexts.FILE, FramesFirewallTexts.ACTION,
-            FramesFirewallTexts.VIEW, FramesFirewallTexts.HELP);
     /** The Actions pane's links: blue, as Frames draws them; a rule that blocks and a service stopped in their own. */
     static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/frames_console",
             new Colours(0xFF1A5FB4, 0xFFC42B1C, 0xFF2E8B3E));
@@ -40,17 +40,29 @@ final class MmcPanes {
     private MmcPanes() {
     }
 
-    /** The menu bar along the top of a console {@code width} wide. */
-    static void menu(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y,
-                     final int width) {
-        // Frames draws the console's menus on the window itself, a rule under them.
+    /**
+     * The menus of the console {@code app}, the same in each: Action holds what the Actions pane does, {@code lines}
+     * with the pane's own heading first, each done by {@code follow} with its place; View asks again.
+     */
+    static ProgramMenus menus(final IDesktopApp app, final String program, final Supplier<List<String>> lines,
+                              final IntConsumer follow, final Runnable refresh) {
+        return new ProgramMenus(app, program).file(FramesFirewallTexts.FILE, List::of)
+                .add(FramesFirewallTexts.ACTION, () -> {
+                    final List<String> all = lines.get();
+                    final List<ContextMenu.Item> out = new ArrayList<>();
+                    for (int i = 1; i < all.size(); i++) {
+                        final int line = i;
+                        out.add(new ContextMenu.Item(all.get(i), true, () -> follow.accept(line)));
+                    }
+                    return out;
+                })
+                .add(FramesFirewallTexts.VIEW, () -> List.of(ProgramMenus.refresh(refresh)))
+                .help(FramesFirewallTexts.HELP);
+    }
+
+    /** The rule under the menus of a console {@code width} wide. */
+    static void rule(final GuiGraphics g, final OsSkin skin, final int x, final int y, final int width) {
         g.fill(x + 2, y + MmcLayout.MENU_H, x + width - 2, y + MmcLayout.MENU_H + 1, skin.edge());
-        int mx = x + MmcLayout.PAD;
-        for (final TextKey menu : MENUS) {
-            final String word = GameText.resolve(menu);
-            Draw.text(g, font, word, mx, y + 2, skin.text());
-            mx += font.width(word) + 10;
-        }
     }
 
     /**

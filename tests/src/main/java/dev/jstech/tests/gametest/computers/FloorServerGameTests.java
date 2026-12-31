@@ -34,6 +34,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import dev.jstech.testkit.gametest.GameTestPlayers;
 import java.util.List;
 import java.util.UUID;
@@ -318,6 +319,7 @@ public final class FloorServerGameTests {
         host.getServers().setStackInSlot(0, server);
         host.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1)));
         host.insertDrive(0, new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1)));
+        TestWorldBuilder.giveSystem(host, 0);
         return mainframe;
     }
 

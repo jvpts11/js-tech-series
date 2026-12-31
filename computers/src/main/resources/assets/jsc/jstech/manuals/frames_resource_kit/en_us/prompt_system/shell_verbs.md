@@ -70,10 +70,18 @@ whoami prints this computer's name, its type and its node, one row each. A compu
 id: jsc:command/mc_dos/whoami
 ```
 
-exit closes a remote session that you opened with ssh ([](jsc:network_verbs)), and a Megashell that you started in this window. On the prompt of this computer, exit only says that it is not connected. To leave the window, close it as any other.
+exit closes a remote session that you opened with ssh ([](jsc:network_verbs)), and a Megashell that you started in this window. With none of them left to close, it closes the prompt's own window. On MC-DOS, which has no windows, you leave the monitor with [[Esc]].
 
 ```command
 id: jsc:command/mc_dos/exit
+```
+
+## title
+
+On Frames, title gives the prompt's window another name, which is handy when you have several open: title Copying to the archive. With no words after it, the window has its own name again.
+
+```command
+id: jsc:command/frames/title
 ```
 
 ## set and variables
@@ -109,8 +117,5 @@ id: jsc:command/mc_dos/set
 
 > [!PROBLEM] set says "usage: set NAME=value".
 > Put an equals sign between the name and the value: set NAME=value.
-
-> [!PROBLEM] exit says "not connected - close the window to leave this terminal".
-> exit only closes an ssh session. To leave the monitor, press [[Esc]].
 
 > [!SEE] jsc:finding_a_command, jsc:help_on_a_computer, jsc:network_verbs

@@ -22,6 +22,7 @@ final class WeatherTexts {
     static final TextKey NEXT_DAYS = TextKey.of("jsc.weather.next_days", "The next %s days");
     static final TextKey NEXT_DAY = TextKey.of("jsc.weather.next_day", "The next day");
     static final TextKey NEXT_HOURS = TextKey.of("jsc.weather.next_hours", "The next %s hours");
+    static final TextKey NEXT_HOUR = TextKey.of("jsc.weather.next_hour", "The next hour");
     static final TextKey DAY = TextKey.of("jsc.weather.day", "Day %s");
     static final TextKey SURE = TextKey.of("jsc.weather.sure", "sure  %s%%");
     static final TextKey REACH_TITLE = TextKey.of("jsc.weather.reach_title",
@@ -30,6 +31,8 @@ final class WeatherTexts {
     static final TextKey ON_SERVER = TextKey.of("jsc.weather.on_server", "On a server");
     static final TextKey ON_NODES = TextKey.of("jsc.weather.on_nodes", "On a supercomputer of %s nodes");
     static final TextKey ON_MOST = TextKey.of("jsc.weather.on_most", "On %s nodes");
+    static final TextKey ON_OWN_NODES = TextKey.of("jsc.weather.on_own_nodes", "On %s, %s nodes");
+    static final TextKey ON_OWN_NODE = TextKey.of("jsc.weather.on_own_node", "On %s, 1 node");
     static final TextKey HOURS_AHEAD = TextKey.of("jsc.weather.hours_ahead", "%s hours ahead");
     static final TextKey ONE_DAY_AHEAD = TextKey.of("jsc.weather.one_day_ahead", "1 day ahead");
     static final TextKey DAYS_AHEAD = TextKey.of("jsc.weather.days_ahead", "%s days ahead");
@@ -40,7 +43,8 @@ final class WeatherTexts {
             "A site on the network can show it too, from the same forecast.");
     static final TextKey HELD = TextKey.of("jsc.weather.held",
             "The weather is held still in this world: it will stay as it is.");
-    static final TextKey COMPUTED_ON = TextKey.of("jsc.weather.computed_on", "Computed on %s by job %s, %s nodes, %s");
+    static final TextKey COMPUTED_ON = TextKey.of("jsc.weather.computed_on",
+            "Computed on %s by job %s, nodes: %s, %s");
     static final TextKey COMPUTED_ALONE = TextKey.of("jsc.weather.computed_alone", "Computed on this computer alone");
     static final TextKey COMPUTED_SERVER = TextKey.of("jsc.weather.computed_server", "Computed on this server");
     static final TextKey NEXT_RUN = TextKey.of("jsc.weather.next_run", "Next run in %s min");

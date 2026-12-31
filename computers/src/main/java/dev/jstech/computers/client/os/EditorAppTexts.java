@@ -14,7 +14,10 @@ import dev.jstech.core.text.TextKey;
 @TextHolder
 final class EditorAppTexts {
 
-    static final TextKey TITLE = TextKey.of("jsc.editor_app.title", "%s - Editor");
+    /** The page's name and the editor's, or on CDE the other way about. */
+    static final TextKey TITLE = TextKey.of("jsc.editor_app.title", "%s - %s");
+    /** What the Frames up to 10 call a page nobody has saved yet. */
+    static final TextKey UNTITLED = TextKey.of("jsc.editor_app.untitled", "Untitled");
 
     private EditorAppTexts() {
     }

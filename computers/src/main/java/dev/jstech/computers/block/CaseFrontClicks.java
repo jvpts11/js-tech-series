@@ -14,6 +14,7 @@ import dev.jstech.computers.os.media.DiscTray;
 import dev.jstech.computers.os.media.EjectButton;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IDriveFront;
+import dev.jstech.computers.os.media.MediaDriveType;
 import dev.jstech.computers.os.media.MediaReaderBlock;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.text.GameText;
@@ -54,6 +55,8 @@ public final class CaseFrontClicks {
             "The port already holds a stick - sneak-click to pull it out.");
     private static final TextKey BAY_TAKEN = TextKey.of("jsc.case_front.bay_taken",
             "The bay already holds a disk - click it with an empty hand to take it out.");
+    private static final TextKey NEEDS_DRIVE = TextKey.of("jsc.case_front.needs_drive",
+            "No drive of this case reads %s: put a %s against the computer, or on its peripheral cable.");
     private static final TextKey DISK_REFUSED = TextKey.of("jsc.case_front.disk_refused",
             "This computer does not take that disk.");
 
@@ -91,6 +94,23 @@ public final class CaseFrontClicks {
             final FrontArea area = layout.bays().get(bay);
             final boolean onTray = front.tray(bay).isOpen() && ahead != null && area.contains(ahead[0], ahead[1]);
             if ((area.contains(at[0], at[1]) || onTray) && bay(front, bay, held, player)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether what the hand holds is a medium no part of the front took: a floppy pushed at the mouth of a case that
+     * has no drive behind it did nothing and said nothing. The player is told what reads it and where that goes.
+     */
+    public static boolean needsDrive(final ItemStack held, final Player player) {
+        if (!(held.getItem() instanceof FormattedMediaItem medium)) {
+            return false;
+        }
+        for (final MediaDriveType drive : MediaDriveType.values()) {
+            if (drive.accepts(medium.format())) {
+                tell(player, NEEDS_DRIVE.with(GameText.of(held.getHoverName()), drive.inSentence()));
                 return true;
             }
         }

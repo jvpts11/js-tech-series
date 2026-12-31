@@ -18,10 +18,13 @@ Table: The requests between networks
 | `SEND` | `send` | `SEND 64 iron_ingot TO NETWORK 'Base B'` |
 | `RECEIVE` | `take` | `RECEIVE 64 iron_ingot FROM NETWORK 'Base B'` |
 | `CRAFT ... ON` | `craft` | `CRAFT 64 torch ON NETWORK 'Base B'` |
-| `QUERY ... ON` | `see` | `QUERY items ON NETWORK 'Base B' WHERE qty > 100` |
+| `QUERY items ON` | `see` | `QUERY items ON NETWORK 'Base B' WHERE qty > 100` |
+| `QUERY hosts ON` | `call` | `QUERY hosts ON NETWORK 'Base B' WHERE state = 'running'` |
 | `LOCK ... ON` | `take` | `LOCK 64 iron_ingot ON NETWORK 'Base B' AS 'rocket' FOR 10m` |
 
 You name the other network as its players named it, or by its short id when it has no name. The Federated tab of the Network program shows it ([](jsc:network_interactor)).
+
+`QUERY hosts ON NETWORK` lists the other network's computers by their full names, which are what `ping`, `ssh` and a browser take from here ([](jsc:names_and_domains)).
 
 SEND ALL TO NETWORK sends everything this network keeps. What the far network has no room for stays here. With no quantity, a SEND, a RECEIVE and a CRAFT ... ON ask for one item only.
 

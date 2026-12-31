@@ -3,10 +3,10 @@
 *Added 2026-10-16.*
 
 Light in the Core is the game's own light, made to do more: lamps that turn on by redstone or by power, flicker and
-break; spotlights and beams that reach far past the game's fifteen blocks; light of a colour that tints the world it
-lights; a torch held lighting the way; and the glow of bright things, drawn without a shader. The brightness is always
-the game's, so everything that counts light counts it: what spawns, what grows, a daylight sensor. The colour and the
-glow are drawn on each player's game, and look the same with Sodium, Embeddium and Iris as without them.
+break; spotlights and beams that reach far past the game's fifteen blocks; light that falls in a circle about its lamp,
+in its colour; a torch held lighting the way; and the glow of bright things, drawn without a shader. The light that
+counts is always the game's: what spawns, what grows, a daylight sensor. How it looks is drawn on each player's game,
+the same with Sodium, Embeddium and Iris as without them, and is off until the player turns it on.
 
 ## Kinds of light
 
@@ -87,16 +87,53 @@ an item gives held or lying on the ground, `item/held_lights.json`; and the ligh
 { "values": { "mymod:flashlight": { "level": 13, "colour": "#FFF4E0" } } }
 ```
 
-A block the map says nothing of gives white light, which tints nothing, as the game's own warm light; a held block
-that gives light gives its own level in its colour; anything on fire gives a fire's. The Core fills the maps for the
-game's own: soul fire's blue, redstone's red, the sea lantern's cyan, amethyst's violet, the froglights, a bucket of
-lava, a blaze rod, the glowing mobs.
+A block the map says nothing of gives white light; a held block that gives light gives its own level in its colour;
+anything on fire gives a fire's. The Core fills the maps for the game's own: the amber of flames, lava and glowstone,
+soul fire's blue, redstone's red, the sea lantern's cyan, amethyst's violet, the froglights, a bucket of lava, a blaze
+rod, the glowing mobs.
 
-Light of several colours mixes, each by the light it brings, and a colour shows only where its light goes: each
-source's light is spread through the blocks as the game spreads its own, a level less each block, round walls and
-never through them, so a lamp behind a wall colours nothing on the other side. Open sky takes from a place's tint, as
-daylight drowns a lamp. The world's mesh carries the colour in the corners of its faces, blended across them, so a
-floor fades smoothly from red to white away from an alarm.
+*Added 2026-12-30:* **how strong a light is.** A light is as strong beside itself as its level is out of fifteen. One
+that is dimmer than its level says, a wall of small lamps that lights far and burns no eye, says its strength and the
+size of its glow beside its colour, 1 for a lamp's and 0 for none:
+
+```json
+{ "values": { "mymod:wall_panel": { "colour": "#A0D0FF", "strength": 0.2, "glow": 0.3 } } }
+```
+
+## How light falls
+
+*Changed 2026-12-30.*
+
+Each source's light is spread through the blocks from place to place, round walls and never through them, so a lamp
+behind a wall lights nothing on the other side but what comes round. It falls by how far its way is, in a circle about
+the lamp, where the game's own falls as a diamond, a level less each block. Light of several lamps adds, colour by
+colour, and is eased, so a red lamp and a blue one meet in violet and a wall of lamps never burns white. Open sky by day
+drowns most of it. Where walls meet, a corner is a little darker. A lamp as big as its block has some of its colour on
+its own faces.
+
+The sum is kept place by place (`LightField`), so what draws the world asks once whatever the number of lamps. A
+source's light is added when it is found and taken away when it goes. A lake of lava or a wall of lamps counts as a few
+sources spread over it.
+
+Every corner of a face carries a block light and a colour that together draw it so in the game's own light table,
+whatever the player's brightness setting is (`LightCurve`, `FaceLight`). Light the Core knows no lamp of, another mod's,
+stays as the game draws it.
+
+**Machines** and everything else drawn with the Core's models takes the same light: each of its six sides that of the
+places before it (`LightCube`), so a machine between a red lamp and a blue one is red on one side and blue on the other.
+A renderer that draws with `KitRenderer` does nothing for it.
+
+**Screens.** A block entity that shines a little and lights nothing the game counts, a computer's screen, implements
+`FaintLights.IFaintLight` and is handed in while it is loaded. It lights the desk before it in a dark room and keeps no
+monster away.
+
+```java
+@Override
+public void onLoad() {
+    super.onLoad();
+    FaintLights.show(this);
+}
+```
 
 *Added 2026-10-22:* **light through coloured glass.** Light that passes a block that tints it takes the block's
 colour on the far side: white light through a wall of red glass lights the floor beyond red, and white on the near
@@ -109,9 +146,10 @@ beam's colour if it colours one, as the game's stained glass and its panes do, a
 { "values": { "mymod:amber_window": "#FFB040" } }
 ```
 
-The light of every source near is spread away from the main thread, a batch of sections a tick, and the main thread
-only hands the batch over and takes it back; `ColouredLights.lastTickMillis()` says what it spent (a field of a hundred
-coloured lamps costs it about a fifth of a millisecond a tick), and `spread()` how many sources' light is spread.
+The light of every source near is spread away from the main thread, a section looked at when it comes near and again
+only when a block changes in it or beside it, and the main thread only hands the work over and lays what comes back, for
+a millisecond and a half a tick at the most; `ColouredLights.lastTickMillis()` says what it spent, and `spread()` how
+many sources' light is spread.
 
 ## Dynamic light
 
@@ -129,18 +167,18 @@ DynamicLightsClient.provide(level -> Cars.near(level).stream()
 
 ## Glow
 
-Bright lamps, blocks that give coloured or bright light, and glowing parts that cast light have a soft halo in their
-colour, and spotlights a shaft of light through the air, bright at the lamp and fading along its reach, as dust and
-haze show it. Both are light added to what lies behind them; only the nearest are drawn. They are drawn after the
-clouds, so a cloud lies behind them.
+Lamps, blocks that give light and glowing parts that cast it have a soft glow in their colour, and spotlights a shaft
+of light through the air, bright at the lamp and fading along its reach, as dust and haze show it. Both are light laid
+over what lies behind them; only the nearest are drawn. They are drawn after the clouds, so a cloud lies behind them.
 
-A halo is the glare the eye sees (*changed 2026-10-25*): it is drawn over the whole picture, whole, never cut by the
-floor a lamp stands on or the wall beside it, and it fades only as the light itself is hidden. Five points of the
-light are looked at from the eye, a few lights a frame; as many of them as a block between hides by its shape, a wall,
-a slab, so much of the halo goes, smoothly, while glass, leaves and what draws nothing hide none of it. A block's glow
-follows its drawing: a whole block glows about its middle, and so do fire and liquids; a smaller one, a lantern or a
-torch, about the middle of its shape and as big as its shape; a flat one, glow lichen or a layer, glows in its own
-drawing alone, with no halo about it. The shafts of spotlights stay in the world, hidden behind walls.
+A glow is tight and bright about its lamp with a wide faint one round it (*changed 2026-12-30*), as big as the lamp is:
+a lantern's is smaller than a whole block's, and a machine's small lamp glows no farther than a few of its own sizes. It
+is laid as light is seen over a picture, taking only what the picture leaves dark, so it never burns a bright wall or a
+screen white. **What stands before the lamp hides it**: a post, a machine, a player walking by, softly at the edge. The
+floor a lamp stands on and the wall it hangs on do not cut it. It fades too as the lamp itself goes out of sight, while
+glass and leaves hide none of it. A block's glow follows its drawing: a whole block glows about its middle, and so do
+fire and liquids; a smaller one, a lantern or a torch, about the middle of its shape; a flat one, glow lichen or a
+layer, glows in its own drawing alone.
 
 ## Under a shader pack
 
@@ -163,11 +201,16 @@ public List<Reading> readings() {   // a light sensor
 
 ## Settings and stepping aside
 
-The player's `jstech-lighting.toml` says whether coloured light and dynamic light are drawn, how strong the glow is (0
-for none, up to twice), and how far all of it reaches, from 16 to 128 blocks. While LambDynamicLights or Sodium
-Dynamic Lights is installed, dynamic light is left to it; while Shimmer is, coloured light and glow are left to it.
-The settings `step_aside.dynamic_light` and `step_aside.coloured_light` in `jstech-step-aside.toml` keep the Core's own
-on as well. Light that counts in the game (lamps, spotlights) is never stepped aside.
+All of this is behind one switch, `lighting.enabled` in the player's `jstech-lighting.toml`, off as the game comes
+(*added 2026-12-30*). Off, the world is drawn as the game draws it, no glow is left about a lamp, and nothing is worked
+out or kept. With it on, the same file says whether coloured light and dynamic light are drawn, how strong the glow is
+(0 for none, up to twice), and how far all of it reaches, from 16 to 128 blocks. A file from before the switch, with
+either light on, has it on.
+
+While LambDynamicLights or Sodium Dynamic Lights is installed, dynamic light is left to it; while Shimmer is, coloured
+light and glow are left to it. The settings `step_aside.dynamic_light` and `step_aside.coloured_light` in
+`jstech-step-aside.toml` keep the Core's own on as well. Light that counts in the game (lamps, spotlights) is never
+stepped aside.
 
 ## What can go wrong
 
@@ -175,8 +218,9 @@ on as well. Light that counts in the game (lamps, spotlights) is never stepped a
   kind's id names no declared kind and no file, so it is a plain white lamp: check the id.
 - **A spotlight lights nothing.** Its rays meet nothing light does not pass within its reach: the place lit is the
   one before what a ray meets, so a spotlight into the open sky, or onto glass with nothing behind it, lights nothing.
-- **No colour shows.** The block's colour is not in the map (white tints nothing), the place is under open sky, the
-  player turned coloured light off, or Shimmer is installed and the Core stepped aside.
+- **No colour shows.** The Core's light is off, as it comes (`lighting.enabled`), or its coloured light is; the block's
+  colour is not in the map, so its light is white; the place is under open sky by day; or Shimmer is installed and the
+  Core stepped aside.
 - **Glass does not tint the light.** The block is in no `light_tints` map and colours no beacon beam, or no light
   passes it: tinted glass, like a wall, lets none through.
 - **A model's glowing part casts no light.** Its declaration gives no `glowLight`, or it is drawn in a hand or a

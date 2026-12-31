@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.integration.jei;
 
+import dev.jstech.computers.client.os.ParadoxApp;
 import dev.jstech.computers.client.os.PatternStudioApp;
 import dev.jstech.computers.crafting.OutputChance;
 import dev.jstech.computers.crafting.PatternWorkbench;
@@ -32,6 +33,7 @@ import mezz.jei.api.recipe.transfer.IUniversalRecipeTransferHandler;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -73,6 +75,19 @@ public final class StudioProcessingTransferHandler implements IUniversalRecipeTr
     public @Nullable IRecipeTransferError transferRecipe(final DesktopMenu container, final Object recipe,
                                                          final IRecipeSlotsView recipeSlotsView, final Player player,
                                                          final boolean maxTransfer, final boolean doTransfer) {
+        final ParadoxApp plan = JscJeiPlugin.planInFront(container);
+        if (plan != null) {
+            if (doTransfer) {
+                final boolean perTick = ChemicalBridges.perTickUsage(recipe);
+                final List<PatternWorkbench.DataCell> gives = new ArrayList<>();
+                final List<Integer> chances = new ArrayList<>();
+                outputs(recipeSlotsView, ownPage(recipe, player.level()).map(
+                        StudioProcessingTransferHandler::slotChances).orElse(List.of()), gives, chances);
+                plan.addRecipe(idOf(recipe, player.level()), cells(recipeSlotsView, RecipeIngredientRole.INPUT,
+                        perTick), gives, chances);
+            }
+            return null;
+        }
         final PatternStudioApp studio = PatternStudioApp.active();
         if (studio == null || !JscJeiPlugin.studioInFront(container)) {
             return helper.createUserErrorWithTooltip(GameText.component(JeiTexts.OPEN_STUDIO));
@@ -158,6 +173,31 @@ public final class StudioProcessingTransferHandler implements IUniversalRecipeTr
             }
         }
         return Optional.empty();
+    }
+
+    /* The id a recipe is known by to the game or to the series' own pages, or empty for one only its viewer knows. */
+    private static String idOf(final Object recipe, final Level level) {
+        if (recipe instanceof RecipeHolder<?> holder) {
+            return holder.id().toString();
+        }
+        for (final RecipeViewKind<?> kind : RecipeViews.declared()) {
+            final String id = idIn(kind, recipe, level);
+            if (!id.isEmpty()) {
+                return id;
+            }
+        }
+        return "";
+    }
+
+    private static <T> String idIn(final RecipeViewKind<T> kind, final Object recipe, final Level level) {
+        if (kind.type().isInstance(recipe)) {
+            for (final T own : kind.recipes(level)) {
+                if (own.equals(recipe)) {
+                    return String.valueOf(kind.idOf(own));
+                }
+            }
+        }
+        return "";
     }
 
     /* {@code recipe}'s page in {@code kind}, when it is one of that kind's recipes. */

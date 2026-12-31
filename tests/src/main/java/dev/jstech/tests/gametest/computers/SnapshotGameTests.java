@@ -19,6 +19,7 @@ import dev.jstech.computers.os.disk.DiskSnapshots;
 import dev.jstech.computers.os.disk.PartitionScheme;
 import dev.jstech.computers.os.disk.ZfsMember;
 import dev.jstech.computers.os.disk.ZfsMirrors;
+import dev.jstech.computers.os.disk.ZfsPool;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
@@ -30,6 +31,7 @@ import dev.jstech.computers.storage.StorageVolumes;
 import dev.jstech.computers.storage.VolumeSnapshot;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestCli;
+import dev.jstech.tests.testkit.computers.TestShell;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -192,6 +194,64 @@ public final class SnapshotGameTests {
                     final CliShell.Response degraded = shell.run("zpool status ada1p1", cli);
                     helper.assertTrue(TestCli.contains(degraded, "DEGRADED") && TestCli.contains(degraded, "REMOVED")
                             && TestCli.contains(degraded, "data errors"), "and the pool says so");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * zpool create makes a pool of a whole disk, erasing what it holds only with -f and never the system's own disk,
+     * and a mirror of two; list and status name it as it was named, and destroy lets it go.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void zpool_makesPoolsOfFreeDisksAndLetsThemGo(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper, FREEBSD);
+        final StorageKey diamond = StorageKey.of(Items.DIAMOND);
+        helper.startSequence()
+                .thenExecute(() -> {
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    final CliShell shell = CliCommands.shellFor(cli, 100);
+                    ask(pc, DiskCommand.create(SECOND, 0L, 1_024L, "ufs"));
+                    store(pc, 1, diamond, 20L);
+                    final CliShell.Response holds = shell.run("zpool create tank ada1", cli);
+                    helper.assertTrue(TestCli.contains(holds, "use '-f'") && volume(pc, 1).count(diamond) == 20L,
+                            "a disk with something on it is refused, untouched");
+                    helper.assertTrue(TestCli.contains(shell.run("zpool create -f tank ada0", cli), "in use"),
+                            "the system's own disk always");
+                    shell.run("zpool create -f tank ada1", cli);
+                    final CliShell.Response listed = shell.run("zpool list", cli);
+                    helper.assertTrue(TestCli.contains(listed, "tank") && volume(pc, 1).count(diamond) == 0L,
+                            "-f erases it and makes the pool");
+                    helper.assertTrue(TestCli.contains(shell.run("zpool create tank ada2", cli), "already exists"),
+                            "whose name no other pool takes");
+                    shell.run("zpool destroy tank", cli);
+                    helper.assertTrue(!TestCli.contains(shell.run("zpool list", cli), "tank"), "destroy lets it go");
+                    helper.assertTrue(TestCli.contains(shell.run("zpool create safe mirror ada1 ada1", cli),
+                            "two different disks"), "a mirror is not on one disk");
+                    // This board has ports for two disks alone, so the mirror is made of two of its partitions.
+                    ask(pc, DiskCommand.create(SECOND, 0L, 1_024L, "zfs"));
+                    ask(pc, DiskCommand.create(SECOND, 1_024L, 1_024L, "zfs"));
+                    ask(pc, DiskCommand.pool("safe", new ZfsPool.Member(SECOND, 1), new ZfsPool.Member(SECOND, 2)));
+                    final CliShell.Response status = shell.run("zpool status safe", cli);
+                    helper.assertTrue(TestCli.contains(status, "mirror-0") && TestCli.contains(status, "ada1p1")
+                            && TestCli.contains(status, "ada1p2"), "and two members make a mirror; got "
+                            + TestShell.text(status));
+                })
+                .thenSucceed();
+    }
+
+    /** A snapshot of a disk with only its system on it refers to that system, not to nothing. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void zfs_snapshotOfAFreshSystemRefersToIt(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper,
+                ResourceLocation.fromNamespaceAndPath("jsc", "solarix_10"));
+        helper.startSequence()
+                .thenExecute(() -> {
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    final CliShell.Response said = CliCommands.shellFor(cli, 100).run("zfs snapshot rpool@fresh", cli);
+                    final DiskReport.Snap fresh = report(pc, DiskCommand.look()).disk(0).parts().stream()
+                            .flatMap(part -> part.snapshots().stream()).findFirst().orElse(null);
+                    helper.assertTrue(fresh != null && fresh.referMb() > 0L, "it refers to the system: " + fresh
+                            + " " + TestShell.text(said));
                 })
                 .thenSucceed();
     }

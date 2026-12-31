@@ -1,0 +1,68 @@
+using System.*;
+using System.IO.*;
+using System.Threading.*;
+namespace Corpus;
+class GlassCorpus {
+    static double[] cells = new double[64];
+
+    static void Main() {
+        Console.CursorVisible = false;
+        Console.ForegroundColor = ConsoleColor.White;
+        Console.BackgroundColor = ConsoleColor.Black;
+        Dot(0, ConsoleColor.DarkBlue);
+        Dot(1, ConsoleColor.DarkGreen);
+        Dot(2, ConsoleColor.DarkCyan);
+        Dot(3, ConsoleColor.DarkRed);
+        Dot(4, ConsoleColor.DarkMagenta);
+        Dot(5, ConsoleColor.DarkYellow);
+        Dot(6, ConsoleColor.Gray);
+        Dot(7, ConsoleColor.DarkGray);
+        Dot(8, ConsoleColor.Blue);
+        Dot(9, ConsoleColor.Green);
+        Dot(10, ConsoleColor.Cyan);
+        Dot(11, ConsoleColor.Red);
+        Dot(12, ConsoleColor.Magenta);
+        Dot(13, ConsoleColor.Yellow);
+        Console.GotoXY(1, 1);
+        Console.TextColor(14);
+        Console.TextBackground(1);
+        Console.PrintLine("" + Console.CursorLeft + "," + Console.CursorTop);
+        Console.ResetColor();
+        if (Console.KeyAvailable || Console.HasKey()) {
+            Console.PrintLine("" + Console.ReadKey());
+        }
+
+        clrscr();
+        gotoxy(2, 3);
+        textcolor(10);
+        textbackground(0);
+        if (kbhit()) {
+            Console.PrintLine("" + getch());
+        }
+
+        double turn = Math.PI / 4.0;
+        double around = Math.Sin(turn) + Math.Cos(turn) + Math.Tan(turn) + Math.Asin(0.5) + Math.Acos(0.5)
+            + Math.Atan(1.0) + Math.Atan2(1.0, 2.0) + Math.Exp(1.0) + Math.Log(2.0) + Math.Log10(100.0);
+        double same = sin(turn) + cos(turn) + tan(turn) + asin(0.5) + acos(0.5) + atan(1.0) + atan2(1.0, 2.0)
+            + exp(1.0) + log(2.0) + log10(100.0) + ceil(1.5);
+        Console.PrintLine("" + around + " " + same);
+
+        if (Gpu.Available) {
+            Console.PrintLine(Gpu.Name + " " + Gpu.Api + " " + Gpu.Cores);
+            Gpu.Run(cells.Length, Fill);
+            Thread rest = Gpu.Start(cells.Length, Fill);
+            rest.Join();
+        }
+        Console.CursorVisible = true;
+    }
+
+    static void Dot(int at, string colour) {
+        Console.SetCursorPosition(at % Console.WindowWidth, Console.WindowHeight - 1);
+        Console.ForegroundColor = colour;
+        Console.Print("#");
+    }
+
+    static void Fill(int at) {
+        cells[at] = Math.Sin(at * 0.1);
+    }
+}

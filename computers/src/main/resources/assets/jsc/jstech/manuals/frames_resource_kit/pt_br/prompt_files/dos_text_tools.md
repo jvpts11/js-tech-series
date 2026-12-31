@@ -71,6 +71,14 @@ O more só faz as pausas com um arquivo que você indica. No fim de um pipe ele 
 id: jsc:command/mc_dos/more
 ```
 
+## findstr, no Frames
+
+O findstr procura várias palavras de uma vez, e em vários arquivos. findstr /I /N "iron gold" C:\\LOGS\\\*.txt mostra cada linha que tem iron ou gold, com o arquivo em que ela está e o número dela. O /C: na frente das aspas procura tudo o que está dentro delas como uma frase só, e o /M mostra só os nomes dos arquivos.
+
+```command
+id: jsc:command/frames/findstr
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O find não mostra nada.

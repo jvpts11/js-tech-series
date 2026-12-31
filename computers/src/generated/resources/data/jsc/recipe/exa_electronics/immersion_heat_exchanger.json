@@ -7,11 +7,11 @@
     },
     {
       "count": 4,
-      "item": "jscore:aluminium_sheet"
+      "tag": "c:sheets/aluminium"
     },
     {
       "count": 2,
-      "item": "jscore:stainless_steel_plate"
+      "tag": "c:plates/stainless_steel"
     },
     {
       "count": 1,

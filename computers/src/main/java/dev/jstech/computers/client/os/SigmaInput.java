@@ -31,6 +31,7 @@ final class SigmaInput {
 
     private final SigmaWindowApp app;
     private final SigmaUiState ui;
+    private final ProgramKeys keys = new ProgramKeys();
     private double pointerX;
     private double pointerY;
 
@@ -113,6 +114,10 @@ final class SigmaInput {
             }
             case "ItemPicker" -> this.pickerClicked(hit, rect, x, y);
             case "Canvas" -> this.app.send("click", hit.id(), "", (int) (x - rect.x() - 1), (int) (y - rect.y() - 1));
+            // A sheet of letters is told the column and the row of the letter pressed.
+            case "TextGrid" -> this.app.send("click", hit.id(), "",
+                    Math.max(0, (int) (x - rect.x() - 1) / UiWidgets.CELL_W),
+                    Math.max(0, (int) (y - rect.y() - 1) / UiWidgets.CELL_H));
             case "GenericComponent" -> this.genericClicked(hit, x, y, button);
             default -> {
                 // A label, a bar, a picture, a chart or a frame is not something to press.
@@ -166,12 +171,17 @@ final class SigmaInput {
 
     boolean charTyped(final char c) {
         final UiWindowPayload.Widget focused = this.app.widgetOf(this.ui.focused);
-        if (focused == null || c < 32 || c == 127) {
+        if (focused == null) {
+            return this.app.state().keys() && this.keys.typed(c, this::tell);
+        }
+        if (c < 32 || c == 127) {
             return false;
         }
         switch (focused.kind()) {
-            case "TextBox" -> this.type(focused, this.ui.textOf(focused) + c, UiWidgets.MOST_TEXT);
-            case "TextArea" -> this.type(focused, this.ui.textOf(focused) + c, UiWidgets.MOST_AREA);
+            case "TextBox" -> this.type(focused, this.ui.selection.typed(focused.id(), this.ui.textOf(focused), c,
+                    UiWidgets.MOST_TEXT), UiWidgets.MOST_TEXT);
+            case "TextArea" -> this.type(focused, this.ui.selection.typed(focused.id(), this.ui.textOf(focused), c,
+                    UiWidgets.MOST_AREA), UiWidgets.MOST_AREA);
             case "NumberBox" -> {
                 final String typed = this.ui.typing.getOrDefault(focused.id(), "");
                 if (Character.isDigit(c) || c == '-' && typed.isEmpty()) {
@@ -191,20 +201,47 @@ final class SigmaInput {
         return true;
     }
 
+    /** A key let go, which a program that asks what is held is told. */
+    boolean keyReleased(final int key) {
+        return this.keys.released(key, this::tell);
+    }
+
+    /** The window lost the keyboard, or its program did to one of its boxes. */
+    void letGo() {
+        this.keys.letGo(this::tell);
+    }
+
+    private void tell(final String kind, final int key) {
+        this.app.send(kind, 0L, "", key, 0);
+    }
+
     boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         if (key == GLFW.GLFW_KEY_ESCAPE && this.ui.popupOpen()) {
             this.ui.closePopup();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_TAB) {
-            // On to the next widget that takes the keyboard, back with Shift, as the windows of letters do.
-            return this.moveFocus((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1);
+        // On to the next widget that takes the keyboard, back with Shift, as the windows of letters do.
+        if (key == GLFW.GLFW_KEY_TAB && this.moveFocus((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1)) {
+            return true;
         }
         final UiWindowPayload.Widget focused = this.app.widgetOf(this.ui.focused);
         if (focused == null) {
-            return false;
+            return this.app.state().keys() && this.keys.pressed(key, modifiers, this::tell);
         }
         final boolean enter = key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER;
+        final boolean area = "TextArea".equals(focused.kind());
+        if (area || "TextBox".equals(focused.kind())) {
+            // Select all, copy, cut and paste, as every field takes them, before the box's own keys.
+            final int most = area ? UiWidgets.MOST_AREA : UiWidgets.MOST_TEXT;
+            final String had = this.ui.textOf(focused);
+            final String edited = this.ui.selection.key(focused.id(), had, key, modifiers, most, area);
+            if (edited != null) {
+                if (!edited.equals(had)) {
+                    this.type(focused, edited, most);
+                }
+                return true;
+            }
+        }
         switch (focused.kind()) {
             case "TextBox" -> {
                 if (enter) {
@@ -268,11 +305,21 @@ final class SigmaInput {
 
     /* Gives the keyboard to that widget, or to none; a number half typed into a box is sent as it goes. */
     private void focus(final long id) {
+        if (id != 0) {
+            this.letGo();
+        }
         final UiWindowPayload.Widget was = this.app.widgetOf(this.ui.focused);
         if (was != null && was.id() != id && "NumberBox".equals(was.kind())) {
             this.commitNumber(was);
         }
+        this.ui.selection.clear();
+        final boolean moved = this.ui.focused != id;
         this.ui.focused = id;
+        // A box newly given the keyboard tells its program, which may show what it is for or how it is filled in.
+        final UiWindowPayload.Widget now = moved ? this.app.widgetOf(id) : null;
+        if (now != null && ("TextBox".equals(now.kind()) || "TextArea".equals(now.kind()))) {
+            this.app.send("focus", id, "", 0, 0);
+        }
     }
 
     private void type(final UiWindowPayload.Widget box, final String said, final int most) {

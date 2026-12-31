@@ -43,12 +43,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @PaletteHolder
 @TextHolder
-public final class ChimeApp implements IDesktopApp {
+public final class ChimeApp implements IMenuedApp {
 
     private static final Set<ChimeApp> OPEN = new HashSet<>();
 
     private final IHostAddress host;
-    private final ContextMenu context = new ContextMenu(110, 11);
+    private final ProgramMenus menus = new ProgramMenus(this, "chime").file(FILE, List::of)
+            .add(VIEW, () -> List.of(ProgramMenus.item(START, !this.running, () -> this.press(START)),
+                    ProgramMenus.item(PAUSE, this.running, () -> this.press(PAUSE)),
+                    ProgramMenus.item(SNAPSHOT, true, () -> this.press(SNAPSHOT))))
+            .add(TRACES, this::traceLines).help(HELP);
     /* The three busiest processes' counts, a sample a second, the oldest first. */
     private final Deque<long[]> history = new ArrayDeque<>();
     private List<LiveProcess> rows = List.of();
@@ -58,14 +62,14 @@ public final class ChimeApp implements IDesktopApp {
     private boolean running = true;
     /* A single reading asked for while paused, taken from the next answer alone. */
     private boolean snapshot;
+    /* Whether what is shown is a snapshot taken by the button, which the foot then says. */
+    private boolean snapped;
     private boolean kernelOpen;
     private long askedAt = Long.MIN_VALUE;
     private OsSkin skin = OsSkin.fallback();
     private final AppIcons icons = new AppIcons("chime");
     private int lastX;
     private int lastY;
-    private int lastW;
-    private int lastH;
 
     private static final int MENU_H = 11;
     private static final int BAR_H = 15;
@@ -77,7 +81,6 @@ public final class ChimeApp implements IDesktopApp {
     private static final int SHOWN = 5;
     private static final int SAMPLES = 60;
     private static final long ASK_EVERY_TICKS = 20L;
-    private static final String KEY = "jsc:chime";
     /** Chime's colours: the five processes' swatches, the graph's ground and grid. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "program/chime",
             new Colours(0xFF5B6FC4, 0xFF3C9A5A, 0xFFC8902E, 0xFFA04A8A, 0xFF707070, 0xFFFFFFFF, 0xFFE4E4EC,
@@ -85,7 +88,6 @@ public final class ChimeApp implements IDesktopApp {
 
     private static final TextKey TITLE = TextKey.of("jsc.chime.title", "Chime: %s by Process");
     private static final TextKey FILE = TextKey.of("jsc.chime.file", "File");
-    private static final TextKey EDIT = TextKey.of("jsc.chime.edit", "Edit");
     private static final TextKey VIEW = TextKey.of("jsc.chime.view", "View");
     private static final TextKey TRACES = TextKey.of("jsc.chime.traces", "Traces");
     private static final TextKey HELP = TextKey.of("jsc.chime.help", "Help");
@@ -108,14 +110,13 @@ public final class ChimeApp implements IDesktopApp {
             "%s   every 1 s   probes %s   %s of %s processes shown");
     private static final TextKey RUNNING = TextKey.of("jsc.chime.running", "Running");
     private static final TextKey PAUSED = TextKey.of("jsc.chime.paused", "Paused");
-    private static final TextKey CLOSE = TextKey.of("jsc.chime.close", "Close");
-    private static final TextKey HELP_TOPICS = TextKey.of("jsc.chime.help_topics", "Help Topics");
+    private static final TextKey SNAPSHOT_TAKEN = TextKey.of("jsc.chime.snapshot_taken", "Snapshot taken");
     private static final TextKey TRACE_CALLS = TextKey.of("jsc.chime.trace.calls", "System Calls");
     private static final TextKey TRACE_DISK = TextKey.of("jsc.chime.trace.disk", "Disk I/O");
     private static final TextKey TRACE_NETWORK = TextKey.of("jsc.chime.trace.network", "Network");
     private static final TextKey TRACE_CPU = TextKey.of("jsc.chime.trace.cpu", "CPU Time");
-    private static final TextKey TRACE_READS = TextKey.of("jsc.chime.trace.reads", "Reads by File");
-    private static final TextKey TRACE_WRITES = TextKey.of("jsc.chime.trace.writes", "Writes by File");
+    private static final TextKey TRACE_READS = TextKey.of("jsc.chime.trace.reads", "File Reads");
+    private static final TextKey TRACE_WRITES = TextKey.of("jsc.chime.trace.writes", "File Writes");
     private static final TextKey UNIT_CALLS = TextKey.of("jsc.chime.unit.calls", "Calls/s");
     private static final TextKey UNIT_KB = TextKey.of("jsc.chime.unit.kb", "KB/s");
     private static final TextKey UNIT_KBIT = TextKey.of("jsc.chime.unit.kbit", "Kbit/s");
@@ -161,19 +162,11 @@ public final class ChimeApp implements IDesktopApp {
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         lastX = x;
         lastY = y;
-        lastW = width;
-        lastH = height;
         final Minecraft mc = Minecraft.getInstance();
         if (running && mc.level != null && mc.level.getGameTime() - askedAt >= ASK_EVERY_TICKS) {
             ask();
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        int mx = x + 4;
-        for (final TextKey menu : List.of(FILE, EDIT, VIEW, TRACES, HELP)) {
-            final String words = GameText.resolve(menu);
-            Draw.text(g, font, words, mx, y + 2, skin.text());
-            mx += font.width(words) + 10;
-        }
         final int barY = y + MENU_H + 1;
         int bx = x + 4;
         for (final TextKey label : List.of(START, PAUSE, SNAPSHOT)) {
@@ -192,48 +185,31 @@ public final class ChimeApp implements IDesktopApp {
         renderTree(g, font, x + 2, top, bottom);
         renderTable(g, font, x + TREE_W + 6, top, width - TREE_W - 8, bottom);
         skin.statusBar(g, x, bottom, width, STATUS_H);
-        final String status = GameText.resolve(STATUS.with(GameText.resolve(running ? RUNNING : PAUSED),
+        final String status = GameText.resolve(STATUS.with(
+                GameText.resolve(snapped ? SNAPSHOT_TAKEN : running ? RUNNING : PAUSED),
                 trace.probe, Math.min(SHOWN, rows.size()), total));
         Draw.text(g, font, Texts.clip(font, status, width - 8), x + 4, bottom + 2, skin.text());
-        if (context.isOpen()) {
-            context.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
-        }
+        menus.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick), x, y, width, height);
+    }
+
+    @Override
+    public ProgramMenus menus() {
+        return menus;
     }
 
     @Override
     public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY, final int button) {
-        if (context.isOpen()) {
-            context.mouseClicked(mouseX, mouseY, button);
+        if (menus.clicked(mouseX, mouseY, button)) {
             return;
         }
         final Font font = Minecraft.getInstance().font;
-        if (mouseY < lastY + MENU_H) {
-            int mx = lastX + 4;
-            for (final TextKey menu : List.of(FILE, EDIT, VIEW, TRACES, HELP)) {
-                final int w = font.width(GameText.resolve(menu));
-                if (mouseX >= mx - 2 && mouseX < mx + w + 4) {
-                    context.open(menuItems(menu), mx - 2, lastY + MENU_H, lastX, lastY, lastW, lastH);
-                    return;
-                }
-                mx += w + 10;
-            }
-            return;
-        }
         final int barY = lastY + MENU_H + 1;
         if (mouseY >= barY && mouseY < barY + BAR_H) {
             int bx = lastX + 4;
             for (final TextKey label : List.of(START, PAUSE, SNAPSHOT)) {
                 final int w = font.width(GameText.resolve(label)) + 12;
                 if (mouseX >= bx && mouseX < bx + w) {
-                    // Snapshot takes one reading and leaves a paused trace paused; Start runs it, Pause holds it.
-                    if (label == SNAPSHOT) {
-                        snapshot = true;
-                    } else {
-                        running = label == START;
-                    }
-                    if (label != PAUSE) {
-                        ask();
-                    }
+                    press(label);
                     return;
                 }
                 bx += w + 4;
@@ -243,6 +219,14 @@ public final class ChimeApp implements IDesktopApp {
         if (mouseX < lastX + TREE_W + 4) {
             clickTree(mouseY);
         }
+    }
+
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.one("trace", () -> this.trace, told -> this.trace = told, Trace.values())
+                .words("stacked", () -> this.stacked, told -> this.stacked = told)
+                .on("running", () -> this.running, told -> this.running = told)
+                .on("kernel", () -> this.kernelOpen, told -> this.kernelOpen = told);
     }
 
     @Override
@@ -260,6 +244,8 @@ public final class ChimeApp implements IDesktopApp {
         if (!running && !snapshot) {
             return;
         }
+        // The foot says a reading was taken until Start or Pause is pressed: a paused trace shows nothing else of it.
+        snapped = snapshot || snapped && !running;
         snapshot = false;
         total = payload.total();
         final List<LiveProcess> sorted = new ArrayList<>(payload.rows());
@@ -268,7 +254,7 @@ public final class ChimeApp implements IDesktopApp {
         final List<String> busiest = new ArrayList<>();
         final long[] sample = new long[3];
         for (int i = 0; i < Math.min(3, sorted.size()); i++) {
-            busiest.add(sorted.get(i).name());
+            busiest.add(sorted.get(i).command());
             sample[i] = trace.count.applyAsLong(sorted.get(i));
         }
         if (!busiest.equals(stacked)) {
@@ -354,7 +340,7 @@ public final class ChimeApp implements IDesktopApp {
             final long n = trace.count.applyAsLong(p);
             final int ry = top + ROW_H * (i + 1) + 3;
             g.fill(x + 4, ry + 1, x + 10, ry + 7, swatch(c, i));
-            Draw.text(g, font, Texts.clip(font, p.name(), cols[1] - cols[0] - 14), cols[0] + 10, ry, skin.text());
+            Draw.text(g, font, Texts.clip(font, p.command(), cols[1] - cols[0] - 14), cols[0] + 10, ry, skin.text());
             Draw.text(g, font, String.valueOf(p.pid()), cols[1], ry, skin.text());
             Draw.text(g, font, String.format(Locale.ROOT, "%,d", n), cols[2], ry, skin.text());
             final int barW = (int) ((x + w - 6 - cols[3]) * n / most);
@@ -378,8 +364,9 @@ public final class ChimeApp implements IDesktopApp {
         if (h < 10) {
             return;
         }
-        g.fill(x, y, x + w, y + h, c.ground());
-        g.fill(x, y + h / 3, x + w, y + h / 3 + 1, c.grid());
+        // On a dark system the graph's ground is the system's, whose ink its scale is written in.
+        g.fill(x, y, x + w, y + h, skin.isDark() ? skin.fieldBg() : c.ground());
+        g.fill(x, y + h / 3, x + w, y + h / 3 + 1, skin.isDark() ? skin.edge() : c.grid());
         Draw.outline(g, x, y, w, h, skin.edge());
         long peak = 1L;
         for (final long[] sample : history) {
@@ -400,24 +387,30 @@ public final class ChimeApp implements IDesktopApp {
         }
     }
 
-    private List<ContextMenu.Item> menuItems(final TextKey menu) {
-        if (menu == TRACES) {
-            final List<ContextMenu.Item> out = new ArrayList<>();
-            for (final Trace t : Trace.values()) {
-                out.add(new ContextMenu.Item(GameText.resolve(t.name), true, () -> {
-                    trace = t;
-                    history.clear();
-                    stacked = List.of();
-                    ask();
-                }));
-            }
-            return out;
+    /* Snapshot takes one reading and leaves a paused trace paused; Start runs it, Pause holds it. */
+    private void press(final TextKey label) {
+        if (label == SNAPSHOT) {
+            snapshot = true;
+        } else {
+            running = label == START;
+            snapped = false;
         }
-        if (menu == HELP) {
-            return List.of(new ContextMenu.Item(GameText.resolve(HELP_TOPICS), true,
-                    () -> ActiveDesktop.openProgramById("help_viewer")));
+        if (label != PAUSE) {
+            ask();
         }
-        return List.of(new ContextMenu.Item(GameText.resolve(CLOSE), true, () -> ActiveDesktop.requestClose(KEY)));
+    }
+
+    private List<ContextMenu.Item> traceLines() {
+        final List<ContextMenu.Item> out = new ArrayList<>();
+        for (final Trace t : Trace.values()) {
+            out.add(ProgramMenus.item(t.name, t != trace, () -> {
+                trace = t;
+                history.clear();
+                stacked = List.of();
+                ask();
+            }));
+        }
+        return out;
     }
 
     private static String scaleLabel(final long value) {

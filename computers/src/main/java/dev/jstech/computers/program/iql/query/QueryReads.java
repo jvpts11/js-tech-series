@@ -66,6 +66,14 @@ public final class QueryReads {
         return total;
     }
 
+    /**
+     * Every row it worked through: those it scanned, and those its joins made of them, which are far more where every
+     * row of a table meets every row of another.
+     */
+    public long workedRows() {
+        return this.scannedRows() + Math.max(0L, joined);
+    }
+
     void scan(@Nullable final String database, final String table, final long rows) {
         scans.add(new Scan(database, table, rows));
     }

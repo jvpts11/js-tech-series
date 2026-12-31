@@ -9,6 +9,7 @@ package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IqlTable;
+import dev.jstech.computers.wan.FederatedNetwork;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
@@ -39,6 +40,11 @@ public interface ICliNetwork {
     /** Counts that describe the network at a glance. */
     default ICliComputer.NetSummary network() {
         return new ICliComputer.NetSummary(false, 0, 0, 0, 0, false);
+    }
+
+    /** The networks federated with this computer's, the nearest first. */
+    default List<FederatedNetwork> federatedNetworks() {
+        return List.of();
     }
 
     /**

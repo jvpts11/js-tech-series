@@ -77,6 +77,9 @@ public final class HttpTraffic {
         private String target = "";
         private String remote = "";
         private int servedAt;
+        /* Who hears how its server met it, or null when nobody asked to. */
+        @Nullable
+        private IMet heard;
 
         Exchange(@Nullable final MachinePrograms client, final int clientProgram,
                  @Nullable final HttpAnswer.IReceiver receiver,
@@ -102,6 +105,20 @@ public final class HttpTraffic {
         String bodyOf(final String body) {
             return HEAD.equals(method) ? "" : body;
         }
+
+        /* Says its server answered it, or, when {@code full}, turned it away for want of room. */
+        void met(final boolean full) {
+            if (heard != null) {
+                heard.met(full);
+            }
+        }
+    }
+
+    /** Hears how a request was met where it arrived: answered, or turned away by a site with no room for it. */
+    @FunctionalInterface
+    interface IMet {
+
+        void met(boolean full);
     }
 
     /* One program of one machine: two machines number their programs alike. */
@@ -131,6 +148,7 @@ public final class HttpTraffic {
             EXCHANGES.clear();
             BY_PROGRAM.clear();
             BlazarSites.clear();
+            WebSearch.clear();
         });
     }
 
@@ -214,7 +232,16 @@ public final class HttpTraffic {
                 exchange.target, status, headers, now - exchange.servedAt, exchange.remote);
         POSTS.add(full == null ? reply(id, status, headers, exchange.bodyOf(body))
                 : reply(id, full.status(), full.headers(), exchange.bodyOf(full.body())), now + exchange.ticks);
+        exchange.met(full != null);
         return true;
+    }
+
+    /** Has {@code heard} told how the request {@code id} is met by the server it is on its way to. */
+    static void whenMet(final long id, final IMet heard) {
+        final Exchange exchange = EXCHANGES.get(id);
+        if (exchange != null) {
+            exchange.heard = heard;
+        }
     }
 
     /** Program {@code program} of {@code programs} ended: what it served is reset, what it called dropped. */
@@ -318,6 +345,7 @@ public final class HttpTraffic {
             exchange.answered = true;
             POSTS.add(reply(packet.id(), site.status(), site.headers(), exchange.bodyOf(site.body())),
                     now + exchange.ticks);
+            exchange.met(site.status() == BlazarSites.UNAVAILABLE);
             return;
         }
         final MachinePrograms.HttpHanded handed = there.deliverHttpRequest(packet.port(), packet.id(),

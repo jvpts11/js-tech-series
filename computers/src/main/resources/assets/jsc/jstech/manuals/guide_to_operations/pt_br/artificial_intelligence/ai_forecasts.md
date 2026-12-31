@@ -9,7 +9,7 @@ Um modelo de previsão é uma RNN, uma LSTM, um Transformer ou um SSM treinado c
 
 Para ter um, tire uma amostra do estoque do item com SAMPLE STOCK OF, que não gasta item nenhum, treine com esse arquivo um modelo de uma dessas arquiteturas, e carregue ele numa máquina da rede ([](jsc:ai_statements)). O estoque é lido no registro do Mainframe, então, quanto mais tempo a sua rede tiver o item, mais o modelo tem para aprender.
 
-O job Previsão, do Gerenciador de Automação ([](jsc:automation_manager)), crafta uma quantidade de um item antes que o estoque dele caia abaixo dela, se um modelo de previsão carregado disser que isso vai acontecer nos próximos um a três dias. Em IQL, é CRAFT n item WHEN forecast(item, days) < n. Se nenhum modelo carregado conhecer o item, o job espera até você carregar um.
+O job Previsão, do Gerenciador de Automação ([](jsc:automation_manager)), crafta uma quantidade de um item antes que o estoque dele caia abaixo dela, se um modelo de previsão carregado disser que isso vai acontecer nos próximos um a três dias. Em IQL, o mesmo job cabe em uma linha, com o item, os dias e a quantidade que você quiser: `iql CREATE JOB bread_ahead AS CRAFT 64 bread WHEN forecast(bread, 2) < 64` ([](jsc:iql_jobs)). Se nenhum modelo carregado conhecer o item, o job espera até você carregar um.
 
 O serviço Cache Preditivo ([](jsc:network_services)) aceita um modelo de previsão nas Propriedades dele, nos Serviços do Frames, em Modelo de previsão. Com um modelo carregado na mesma máquina do cache, ele deixa pronta a próxima meia hora de leituras previstas, e as leituras ficam 20% mais rápidas em vez de 15%.
 

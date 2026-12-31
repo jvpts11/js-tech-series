@@ -40,6 +40,18 @@ final class AssemblyTexts {
     static final TextKey TITLE_CRAFTING = TextKey.of("jsc.assembly.title_crafting", "CC");
     static final TextKey TITLE_CLUSTER_MANAGEMENT = TextKey.of("jsc.assembly.title_cluster_management", "CMC");
     static final TextKey TITLE_MAINFRAME = TextKey.of("jsc.assembly.title_mainframe", "MAINFRAME");
+    static final TextKey TITLE_SUBFRAME = TextKey.of("jsc.assembly.title_subframe", "SUBFRAME");
+    /** What a Subframe adds to its Mainframe, and its door's switch where a Mainframe has its failover's. */
+    static final TextKey ADDS_TO = TextKey.of("jsc.assembly.adds_to", "ADDS TO");
+    static final TextKey ADDS_TO_LENDS = TextKey.of("jsc.assembly.adds_to.lends", "Lends %s items per tick to %s.");
+    static final TextKey ADDS_TO_NOTHING = TextKey.of("jsc.assembly.adds_to.nothing",
+            "Lends nothing now: it needs a Mainframe on its network, running the same engine.");
+    static final TextKey ADDS_TO_RUNS = TextKey.of("jsc.assembly.adds_to.runs",
+            "Runs the network while its Mainframe is gone.");
+    static final TextKey IN_CHARGE = TextKey.of("jsc.assembly.in_charge", "IN CHARGE");
+    static final TextKey FRONT_GRILLE = TextKey.of("jsc.assembly.front_grille", "FRONT GRILLE");
+    /** Something it adds: "+2", "+8,192". */
+    static final TextKey ADDED = TextKey.of("jsc.assembly.added", "+%s");
     /** A Pakard Hyperdome, whose cabinet holds the Mainframe and its standby in two partitions. */
     static final TextKey TITLE_HYPERDOME = TextKey.of("jsc.assembly.hyperdome_partitions", "PAKARD HYPERDOME");
     /* The Hyperdome's two partitions under its board, each in its colour, and which one takes over. */
@@ -51,8 +63,17 @@ final class AssemblyTexts {
     static final TextKey TITLE_RIG = TextKey.of("jsc.assembly.title_rig", "RIG");
     static final TextKey NAME_THIS_RIG = TextKey.of("jsc.assembly.name_this_rig", "Name this rig");
     // The Mining Computer's frame and what its front panel shows.
-    static final TextKey RISERS = TextKey.of("jsc.assembly.risers", "RISERS");
-    static final TextKey PSU = TextKey.of("jsc.assembly.psu", "PSU");
+    static final TextKey SUPPLY = TextKey.of("jsc.assembly.supply", "SUPPLY %s");
+    static final TextKey SUPPLIES = TextKey.of("jsc.assembly.supplies", "SUPPLIES");
+    static final TextKey SUPPLIES_OF = TextKey.of("jsc.assembly.supplies_of", "%s of %s");
+    static final TextKey SUPPLY_GIVES = TextKey.of("jsc.assembly.supply_gives", "Supply %s: %s W of %s W");
+    static final TextKey SUPPLY_SHORT = TextKey.of("jsc.assembly.supply_short",
+            "Supply %s: asked for %s W, gives %s W");
+    static final TextKey SUPPLY_DEAD = TextKey.of("jsc.assembly.supply_dead", "Supply %s has failed");
+    static final TextKey SUPPLY_SILENT = TextKey.of("jsc.assembly.supply_silent",
+            "Supply %s gives nothing: its cards are off.");
+    static final TextKey SUPPLIES_SHARE = TextKey.of("jsc.assembly.supplies_share",
+            "The cards are shared among them, from the left. The first feeds the board too.");
     static final TextKey MINING = TextKey.of("jsc.assembly.mining", "MINING");
     static final TextKey HASHRATE = TextKey.of("jsc.assembly.hashrate", "HASHRATE");
     static final TextKey CARDS = TextKey.of("jsc.assembly.cards", "CARDS");
@@ -158,6 +179,9 @@ final class AssemblyTexts {
     static final TextKey ALL_CHECKS_PASSED = TextKey.of("jsc.assembly.all_checks_passed", "All checks passed");
     static final TextKey CARD_IDLE = TextKey.of("jsc.assembly.card_idle",
             "%s does nothing: no free slot of the board takes it");
+    /** Said to an AI Server whose own supply falls short of its cards: what in its rack feeds it. */
+    static final TextKey SHELF_FEEDS = TextKey.of("jsc.assembly.shelf_feeds",
+            "A Power Shelf in its AI Rack feeds it in full");
     static final TextKey MORE = TextKey.of("jsc.assembly.more", "+%s more");
 
     // The case: which way it faces, what its top row seats, the board's bus.
@@ -188,8 +212,10 @@ final class AssemblyTexts {
     static final TextKey CHECKS = TextKey.of("jsc.assembly.checks", "CHECKS");
     static final TextKey IN_THE_RACK = TextKey.of("jsc.assembly.in_the_rack", "in the rack");
     static final TextKey IN_ITS_FRONT = TextKey.of("jsc.assembly.in_its_front", "in its front");
-    /* The Crafting Card's two stats as one readout: how many stages it runs at once, and how much faster. */
-    static final TextKey CRAFT_THREADS = TextKey.of("jsc.assembly.craft_threads", "%sT x%s");
+    /* What the Crafting Card comes to, and its two stats: how many stages it runs at once, and how much faster. */
+    static final TextKey CRAFT_RATE = TextKey.of("jsc.assembly.craft_rate", "%s items/s");
+    static final TextKey CRAFT_THREADS = TextKey.of("jsc.assembly.craft_threads.long",
+            "Its cards run %s stages at once, each at x%s of its processor's speed");
     static final TextKey CRAFT_SPEED = TextKey.of("jsc.assembly.craft_speed", "%s items a second of its era's parts");
     static final TextKey RAM_BUFFER_LINE = TextKey.of("jsc.assembly.ram_buffer_line", "RAM buffer: %s it");
     static final TextKey CLUSTERS_SHORT = TextKey.of("jsc.assembly.clusters_short", "CLUSTERS");

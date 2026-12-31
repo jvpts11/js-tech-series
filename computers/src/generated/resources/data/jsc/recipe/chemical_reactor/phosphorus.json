@@ -14,11 +14,11 @@
     },
     {
       "count": 1,
-      "item": "jscore:coke_lump"
+      "tag": "c:lumps/coke"
     },
     {
       "count": 1,
-      "item": "minecraft:sand"
+      "tag": "c:sands/colorless"
     }
   ],
   "outputs": [

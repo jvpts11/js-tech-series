@@ -211,8 +211,8 @@ final class IsmsDatabaseDialogs {
             final int cw = IsmsDatabaseLayout.contentW(p.width());
             facts.setBounds(x, p.y() + IsmsLayout.DIALOG_TITLE_H + IsmsLayout.DIALOG_PAD, cw,
                     5 * IsmsDatabaseLayout.ROW_H);
-            table.setBounds(x, p.y() + IsmsDatabaseLayout.propertiesFilesY(), cw,
-                    (Math.min(IsmsDatabaseLayout.MOST_FILES, files.size()) + 1) * IsmsDatabaseLayout.ROW_H);
+            table.setBounds(x, p.y() + IsmsDatabaseLayout.propertiesFilesY() - IsmsDatabaseLayout.ROW_H, cw,
+                    (Math.min(IsmsDatabaseLayout.MOST_FILES, files.size()) + 2) * IsmsDatabaseLayout.ROW_H);
             bar.setBounds(x, p.y() + IsmsDatabaseLayout.barY(files.size()) - IsmsDatabaseLayout.ROW_H, cw,
                     IsmsDatabaseLayout.ROW_H + IsmsDatabaseLayout.BAR_H + 3 + IsmsDatabaseLayout.ROW_H);
             away.setBounds(x, p.y() + IsmsDatabaseLayout.awayY(files.size()), cw, IsmsDatabaseLayout.ROW_H * 2);
@@ -300,7 +300,7 @@ final class IsmsDatabaseDialogs {
         return folder + (folder.contains("\\") ? "\\" : "/") + file;
     }
 
-    /* A computer's name before its domain: srv-3 of srv-3.ores.com. */
+    /* A computer's name before its domain: srv-3 of srv-3.iron-works.com. */
     private static String shortName(final String host) {
         final int dot = host.indexOf('.');
         return dot < 0 ? host : host.substring(0, dot);
@@ -351,9 +351,8 @@ final class IsmsDatabaseDialogs {
 
     private void cell(final GuiGraphics g, final String value, final int x, final int y, final int w, final int col,
                       final int colour) {
-        final int[] columns = IsmsDatabaseLayout.FILE_COLUMNS;
-        final int left = x + 2 + columns[col];
-        final int right = col + 1 < columns.length ? x + columns[col + 1] : x + w - 2;
+        final int left = x + 2 + IsmsDatabaseLayout.fileColumn(col, w);
+        final int right = x + IsmsDatabaseLayout.fileColumn(col + 1, w);
         text(g, Texts.clip(app.font(), value, Math.max(0, right - left - 2)), left, y, colour);
     }
 

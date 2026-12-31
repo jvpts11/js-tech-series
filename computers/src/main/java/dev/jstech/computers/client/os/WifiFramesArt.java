@@ -17,6 +17,7 @@ import dev.jstech.computers.gui.layout.WifiPopupLayout.Row;
 import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
+import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -311,7 +312,7 @@ final class WifiFramesArt {
                 v.wrong() ? c.error() : ink);
         g.fill(field.x(), field.y(), field.right(), field.bottom(), c.knob());
         Draw.outline(g, field.x(), field.y(), field.w(), field.h(), accent);
-        WifiArt.fieldText(g, f, field, WifiArt.shown(v.password(), v.visible()), c.fieldInk(), true);
+        WifiArt.fieldText(g, f, field, v.password(), v.visible(), c.fieldInk(), true);
         flat(g, f, row.next(), say(WifiTexts.NEXT), accent, c.knob());
         flat(g, f, row.cancel(), say(WifiTexts.CANCEL), cancelFill, buttonInk);
     }
@@ -348,11 +349,11 @@ final class WifiFramesArt {
 
     /* A labelled key field of the skin's own, the label left of it. */
     private static void keyField(final GuiGraphics g, final Font f, final OsSkin s, final Rect r,
-                                 final TextKey label, final String typed, final boolean visible,
+                                 final TextKey label, final TypedText typed, final boolean visible,
                                  final boolean typing) {
         Draw.text(g, f, say(label), 10, r.y() + 2, s.text());
         s.field(g, r.x(), r.y(), r.w(), r.h(), typing);
-        WifiArt.fieldText(g, f, r, WifiArt.shown(typed, visible), s.text(), typing);
+        WifiArt.fieldText(g, f, r, typed, visible, s.text(), typing);
     }
 
     /* What a dialog says when the key given was not the network's, or the two keys were not the same. */

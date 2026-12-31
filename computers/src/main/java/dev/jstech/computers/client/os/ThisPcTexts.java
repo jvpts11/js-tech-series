@@ -114,7 +114,6 @@ final class ThisPcTexts {
     static final TextKey BUILD = TextKey.of("jsc.this_pc.build", "Build");
     static final TextKey NONE = TextKey.of("jsc.this_pc.none", "none");
     static final TextKey MEMORY_VALUE = TextKey.of("jsc.this_pc.memory_value", "%s it");
-    static final TextKey GRAPHICS_VALUE = TextKey.of("jsc.this_pc.graphics_value", "%s × %s MB VRAM");
     static final TextKey NONE_LINKED = TextKey.of("jsc.this_pc.none_linked", "none linked");
     static final TextKey COMES_UP = TextKey.of("jsc.this_pc.comes_up", "OK, the machine comes up");
     static final TextKey NOT_VALID = TextKey.of("jsc.this_pc.not_valid", "not valid");
@@ -141,7 +140,6 @@ final class ThisPcTexts {
     static final TextKey GRAPHICS_CARD = TextKey.of("jsc.this_pc.about.graphics_card", "Graphics Card");
     static final TextKey ABOUT_DISK_USE = TextKey.of("jsc.this_pc.about.disk_use", "%s, %s used");
     static final TextKey ABOUT_MEMORY_VALUE = TextKey.of("jsc.this_pc.about.memory_value", "%s MB");
-    static final TextKey ABOUT_GRAPHICS_VALUE = TextKey.of("jsc.this_pc.about.graphics_value", "%s MB VRAM");
     static final TextKey BITS_64 = TextKey.of("jsc.this_pc.about.bits_64", "64-bit");
     static final TextKey BITS_32 = TextKey.of("jsc.this_pc.about.bits_32", "32-bit");
     static final TextKey OS_TYPE_VALUE = TextKey.of("jsc.this_pc.about.os_type_value", "%s (%s)");

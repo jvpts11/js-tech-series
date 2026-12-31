@@ -9,434 +9,541 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.client.portable.PhoneClipboard;
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.operation.payload.RequestFileContentPayload;
-import dev.jstech.computers.operation.payload.SaveFilePayload;
-import dev.jstech.computers.os.fs.FileOpeners;
-import dev.jstech.computers.os.fs.FileType;
-import dev.jstech.core.client.gui.component.Button;
+import dev.jstech.computers.operation.payload.DiskFilesPayload;
+import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.writing.TextFace;
+import dev.jstech.computers.writing.TextStyle;
+import dev.jstech.computers.writing.TextTools;
+import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
-import dev.jstech.core.client.gui.component.TextArea;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.text.Text;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeSet;
+import java.util.function.UnaryOperator;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
+import net.minecraft.client.GameNarrator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
-import java.util.Locale;
-
 /**
- * The text editor every system here ships with, and the one a fresh install opens a {@code .txt} with.
- *
- * <p>It was a name field, a text area and a status line. It is now what a text editor is expected to be:
- * line numbers down the side, find and replace, go to line, the line and column in the bar, Open and Save
- * As through the system's own file window, and more than one file open at a time.
+ * The text editor every system here ships with, and the one a fresh install opens a {@code .txt} with
+ * (computers/docs/design/interface.md): Notepad on Frames as it was in each of its years, GNOME's, Kate, Xed, CDE's,
+ * SimpleText and TextPad. What a page is and what is done to it is said once, here and in {@link EditorPages}; the
+ * bars, the menus and the way things are found are each editor's own ({@link EditorFace}).
  *
  * <p>It stays a text editor. Syntax highlighting, completion, projects and a compiler are what tell the
  * five development environments apart, and they stay theirs.
  */
 public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
 
-    private static final int TOOLBAR_H = 15;
-    private static final int TAB_H = 13;
-    private static final int STATUS_H = 10;
-    /* The band over a page taken up from a phone, and how long the tip of a paste from one shows. */
-    private static final int HANDOFF_H = 12;
-    private static final long PASTED_MS = 2_500L;
-    private static final int GUTTER_MIN = 14;
-    private static final int MARGIN = 3;
-    private static final int MAX_TABS = 8;
-    private static final String UNTITLED = "untitled.txt";
-    /** The editor's own id, whose name on the desktop its printouts say they came from. */
-    private static final String PROGRAM = "jsc:editor";
-
-    /** One file open in the window: what it is called, what is in it, and whether it has been changed. */
-    private static final class Tab {
-
-        private String path;
-        private String name;
-        private String text = "";
-        private boolean dirty;
-        /** The line the view was on, so coming back to a tab finds it where it was left. */
-        private int caretLine;
-
-        Tab(final String path, final String name) {
-            this.path = path;
-            this.name = name;
-        }
-    }
-
-    /** A save on its way: the page it is of and the text that was sent. */
-    private record Saving(Tab tab, String text) {
-    }
-
     private final IHostAddress host;
-    private final FileDialog dialog;
+    private final ResourceLocation desktopId;
+    private final WritingArea area = new WritingArea();
     private final Panel root = new Panel();
-    private final TextArea body = new TextArea();
-    /** The size shown in the status bar, kept until the text changes so it is not re-encoded every frame. */
-    private String bytesLabel = "";
-    private long bytesRevision = -1;
-    private final Button openButton;
-    private final Button saveButton;
-    private final Button saveAsButton;
-    private final Button printButton;
-    private final PrintDialog printDialog;
-    private final Button findButton;
-    private final Button gotoButton;
-    private final EditorFindBar find;
-
-    private final List<Tab> tabs = new ArrayList<>();
-    /**
-     * The pages the machine is writing, the oldest first, each with the text that was sent: its answer marks the
-     * right one saved, and only while that page still holds what was written.
-     */
-    private final Deque<Saving> saving = new ArrayDeque<>();
-    private int active;
-    /** A page whose close was asked for while it had unsaved changes, and is waiting to be asked again. */
-    @Nullable
-    private Tab closing;
-
+    private final EditorPages pages;
+    private final EditorFind find;
+    private final FileDialog files;
+    private final PrintDialog printer;
+    private final ContextMenu list = new ContextMenu(LIST_W, LIST_ROW);
+    private final TaskHits hits = new TaskHits();
+    /** What the editor has on its window's own bar, drawn apart from the rest. */
+    private final TaskHits barHits = new TaskHits();
+    /** The lines marked to come back to, counted from nought. */
+    private final TreeSet<Integer> bookmarks = new TreeSet<>();
+    private EditorFace face;
     private OsSkin skin = OsSkin.fallback();
-    private String status = GameText.resolve(EditorTexts.CTRL_S_TO_SAVE);
-    /** Where the tab strip was last drawn, so a click on it reads the same numbers. */
-    private int tabStripY;
-    /* The phone a page was taken up from by Continuity, its band shown until the page is saved; empty for none. */
-    private String pickedUpFrom = "";
-    /* The qPhone what was just pasted was copied on, and until when the tip saying so shows. */
+    private TextFace shownIn = TextFace.SANS;
+    private int zoom = WHOLE;
+    private boolean statusBar = true;
+    private boolean toolbar = true;
+    private boolean numbers = true;
+    private boolean hereLit = true;
+    private boolean sidePanel = true;
+    private boolean smallMap = true;
+    private boolean ruler = true;
+    private boolean closing;
+    private int mouseX;
+    private int mouseY;
+    /** The files of the page's folder as the machine last listed them, and the folder asked for. */
+    private List<String> beside = List.of();
+    private String listedFolder = "";
+    /** The qPhone what was just pasted was copied on, and until when the tip saying so shows. */
     private String pastedFrom = "";
     private long pastedUntil;
-    private int tabStripX;
-    private final List<Integer> tabEnds = new ArrayList<>();
+    /** A menu to drop once the window is drawn, for a picture of it open. */
+    private int menuToDrop = -1;
 
-    public EditorApp(final IHostAddress host) {
+    /** The editor's own id, whose name on the desktop its printouts say they came from. */
+    static final String PROGRAM = "jsc:editor";
+    private static final int WHOLE = 100;
+    private static final int LEAST_ZOOM = 50;
+    private static final int MOST_ZOOM = 300;
+    private static final int ZOOM_STEP = 10;
+    private static final int LIST_W = 120;
+    private static final int LIST_ROW = 11;
+    /** The band over a page taken up from a phone, and how long the tip of a paste from one shows. */
+    private static final int HANDOFF_H = 12;
+    private static final long PASTED_MS = 2_500L;
+    /** The columns CDE's editor fills a paragraph to. */
+    private static final int COLUMNS = 72;
+
+    public EditorApp(final IHostAddress host, final ResourceLocation desktopId) {
         this.host = host;
-        this.dialog = new FileDialog(host, this);
-        this.find = new EditorFindBar(body::document, this::edited);
-        openButton = root.add(new Button(GameText.resolve(EditorTexts.OPEN), this::chooseOpen));
-        saveButton = root.add(new Button(GameText.resolve(EditorTexts.SAVE), this::save));
-        saveAsButton = root.add(new Button(GameText.resolve(EditorTexts.SAVE_AS), this::chooseSaveAs));
-        this.printDialog = new PrintDialog(host, this);
-        printButton = root.add(new Button(GameText.resolve(PrintTexts.PRINT), this::print));
-        findButton = root.add(new Button(GameText.resolve(EditorTexts.FIND),
-                () -> toggleFind(EditorFindBar.Mode.FIND)));
-        gotoButton = root.add(new Button(GameText.resolve(EditorTexts.GO_TO),
-                () -> toggleFind(EditorFindBar.Mode.GO_TO_LINE)));
-        root.add(body);
-        body.setOnEdit(this::edited);
-        tabs.add(new Tab("", UNTITLED));
-        root.focus(body);
+        this.desktopId = desktopId;
+        this.root.add(this.area);
+        this.pages = new EditorPages(host, this.area);
+        this.find = new EditorFind(this.area, this.root);
+        this.files = new FileDialog(host, this);
+        this.printer = new PrintDialog(host, this);
+        this.face = EditorFace.of(this, desktopId, this.skin);
+        this.pages.setSingle(this.face.single());
+        this.area.setShowsStyles(this.face.rich());
+        this.area.setWraps(this.face.wrapsAtFirst());
+        this.root.focus(this.area);
     }
 
-    /* What is open */
+    // what the faces draw and ask of
 
-    private Tab current() {
-        return tabs.get(Math.max(0, Math.min(active, tabs.size() - 1)));
+    WritingArea area() {
+        return this.area;
     }
 
-    private void edited() {
-        current().dirty = true;
-        // Typing again takes back a close that was asked for, so the next one asks afresh.
-        this.closing = null;
+    EditorPages pages() {
+        return this.pages;
     }
 
-    private void switchTo(final int index) {
-        if (index < 0 || index >= tabs.size() || index == active) {
-            return;
+    EditorFind find() {
+        return this.find;
+    }
+
+    ContextMenu list() {
+        return this.list;
+    }
+
+    OsSkin skin() {
+        return this.skin;
+    }
+
+    int zoom() {
+        return this.zoom;
+    }
+
+    boolean statusBar() {
+        return this.statusBar;
+    }
+
+    boolean toolbar() {
+        return this.toolbar;
+    }
+
+    boolean numbers() {
+        return this.numbers;
+    }
+
+    boolean hereLit() {
+        return this.hereLit;
+    }
+
+    boolean sidePanel() {
+        return this.sidePanel;
+    }
+
+    boolean smallMap() {
+        return this.smallMap;
+    }
+
+    boolean ruler() {
+        return this.ruler;
+    }
+
+    List<Integer> bookmarks() {
+        return List.copyOf(this.bookmarks);
+    }
+
+    /** The files beside the page's own, asked of the machine as the folder changes. */
+    List<String> beside() {
+        final String folder = this.pages.current().folder();
+        if (!folder.equals(this.listedFolder) && !OffscreenDesktop.drawingFace()) {
+            this.listedFolder = folder;
+            this.beside = List.of();
+            if (!folder.isEmpty()) {
+                CodeFileReplies.expectListing(this, folder);
+                PacketDistributor.sendToServer(new RequestDiskFilesPayload(this.host, folder));
+            }
         }
-        stash();
-        this.active = index;
-        final Tab tab = current();
-        body.setText(tab.text);
-        body.document().setCursor(Math.min(tab.caretLine, Math.max(0, body.document().lineCount() - 1)), 0);
-        this.status = tab.path.isEmpty() ? GameText.resolve(EditorTexts.NEW_FILE) : tab.path;
-        root.focus(body);
+        return this.beside;
     }
 
-    /** Keeps what is in the area against the tab it belongs to, before anything replaces it. */
-    private void stash() {
-        final Tab tab = current();
-        tab.text = body.text();
-        tab.caretLine = body.document().cursorLine();
-    }
-
-    /** Opens another page; answers false when there is no room for one, so a caller can stop. */
-    private boolean newTab(final String path, final String name) {
-        if (tabs.size() >= MAX_TABS) {
-            this.status = GameText.resolve(EditorTexts.ONLY_SO_MANY.with(MAX_TABS));
-            return false;
+    /** Draws the page where the editor has it, under the band of one taken up from a phone. */
+    void page(final PagePen pen, final int x, final int y, final int w, final int h, final WritingArea.Look look) {
+        int top = y;
+        final String from = this.pages.pickedUpFrom();
+        // A page taken up from a phone says so in a band over it, as Handoff's did.
+        if (!from.isEmpty()) {
+            pen.fill(x, y, w, HANDOFF_H, pen.skin().listHover());
+            pen.small(PagePen.say(EditorTexts.PICKED_UP_BAND.with(from)), x + 5, y + 3, pen.accent());
+            top += HANDOFF_H;
         }
-        stash();
-        tabs.add(new Tab(path, name));
-        this.active = tabs.size() - 1;
-        body.setText("");
-        root.focus(body);
-        return true;
-    }
-
-    private void closeTab(final int index) {
-        if (index < 0 || index >= tabs.size()) {
-            return;
-        }
-        /*
-         * A page with unsaved work on it asks once before it goes. One misplaced click on a cross is not a
-         * reason to lose everything typed since the last save, and there is nothing to undo it with.
-         */
-        final Tab asked = tabs.get(index);
-        if (asked.dirty && closing != asked) {
-            this.closing = asked;
-            this.status = GameText.resolve(EditorTexts.UNSAVED.with(asked.name));
-            return;
-        }
-        this.closing = null;
-        if (tabs.size() == 1) {
-            // The last one is emptied rather than closed, so the window is never left with no page at all.
-            final Tab only = tabs.get(0);
-            only.path = "";
-            only.name = UNTITLED;
-            only.dirty = false;
-            only.text = "";
-            body.setText("");
-            return;
-        }
-        /*
-         * What is in the area belongs to the tab that is showing, and closing another one must not throw it
-         * away: without this, closing a background tab put the showing tab back to its last saved text and
-         * everything typed since was gone.
-         */
-        final boolean closingTheShownOne = index == active;
-        if (!closingTheShownOne) {
-            stash();
-        }
-        tabs.remove(index);
-        this.active = Math.max(0, Math.min(active > index ? active - 1 : active, tabs.size() - 1));
-        if (closingTheShownOne) {
-            final Tab tab = current();
-            body.setText(tab.text);
-            body.document().setCursor(
-                    Math.min(tab.caretLine, Math.max(0, body.document().lineCount() - 1)), 0);
+        this.area.setLook(look);
+        this.area.setBounds(x, top, w, Math.max(20, y + h - top));
+        this.area.render(pen.graphics(), new UiContext(this.skin, pen.font(), this.mouseX, this.mouseY, 0F));
+        if (Util.getMillis() < this.pastedUntil) {
+            final String said = GameText.resolve(EditorTexts.PASTED_FROM.with(this.pastedFrom));
+            final int tx = x + look.gutter() + 8;
+            pen.fill(tx - 3, top + 2, pen.font().width(said) + 6, 11, this.skin.text());
+            Draw.text(pen.graphics(), pen.font(), said, tx, top + 4, this.skin.windowBg());
         }
     }
 
-    /* Opening and saving */
-
-    /* The page being read, to the machine's printer, by way of the system's Print window. */
-    private void print() {
-        printDialog.show(PrintDialog.Document.text(current().name, ActiveDesktop.windowName(PROGRAM), body.text()));
+    /** Draws the fields of the panel that finds, over the ground it was given. */
+    void fields(final PagePen pen) {
+        final UiContext ctx = new UiContext(this.skin, pen.font(), this.mouseX, this.mouseY, 0F);
+        this.root.children().stream().filter(one -> one != this.area && one.visible())
+                .forEach(one -> one.render(pen.graphics(), ctx));
     }
 
-    private void chooseOpen() {
-        dialog.openFile(EditorTexts.OPEN.text(), "", FileDialog.Filter.sources(), this::openFile);
+    // what the menus and the buttons do
+
+    void open() {
+        this.files.openFile(EditorTexts.OPEN.text(), this.pages.current().folder(), FileDialog.Filter.sources(),
+                this::openFile);
     }
+
+    void save() {
+        // A page never saved has no file yet: Save asks where and under what name, as Save As does.
+        if (this.pages.named()) {
+            this.pages.save();
+        } else {
+            this.saveAs();
+        }
+    }
+
+    void saveAs() {
+        this.files.saveAs(EditorTexts.SAVE_AS.text(), this.pages.current().folder(), this.pages.nameToSave(),
+                FileDialog.Filter.sources(), this.pages::saveAs);
+    }
+
+    /** The page being read, to the machine's printer, by way of the system's Print window. */
+    void print() {
+        this.printer.show(PrintDialog.Document.text(this.pages.current().name(), ActiveDesktop.windowName(PROGRAM),
+                this.area.text()));
+    }
+
+    void newWindow() {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            desktop.wm().open(PROGRAM, new EditorApp(this.host, this.desktopId));
+        }
+    }
+
+    /** Closes the window as its own Exit does, asking first about what is not saved. */
+    void quit() {
+        final DesktopState desktop = DesktopScreen.current();
+        final DesktopWindow window = desktop == null ? null : desktop.wm().windowOf(this);
+        if (window != null) {
+            desktop.wm().askClose(window);
+        } else {
+            this.closing = true;
+        }
+    }
+
+    void minimize() {
+        final DesktopState desktop = DesktopScreen.current();
+        final DesktopWindow window = desktop == null ? null : desktop.wm().windowOf(this);
+        if (window != null) {
+            desktop.wm().minimizeGroup(window.groupKey());
+        }
+    }
+
+    void fillDesktop() {
+        final DesktopState desktop = DesktopScreen.current();
+        final DesktopWindow window = desktop == null ? null : desktop.wm().windowOf(this);
+        if (window != null) {
+            window.toggleMaximize();
+        }
+    }
+
+    void delete() {
+        this.area.change(() -> this.area.document().deleteSelection());
+    }
+
+    /** Writes the hour and the day at the caret, as Notepad's F5 did. */
+    void writeTime() {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            this.area.write(PagePen.say(EditorMenuTexts.HOUR_AND_DAY.with(desktop.prefs().clockText(),
+                    desktop.prefs().dayOfWorld())));
+        }
+    }
+
+    /** What the editor's About says: its name, and the system it came with. */
+    void about() {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            final OsDef system = OsRegistry.getOs(desktop.osId());
+            desktop.notices().showBalloon(ActiveDesktop.windowName(PROGRAM), system == null ? ""
+                    : system.displayName());
+        }
+    }
+
+    /** The face every letter of a page of plain text is shown in. */
+    TextFace shownIn() {
+        return this.shownIn;
+    }
+
+    void showIn(final TextFace value) {
+        this.shownIn = value;
+    }
+
+    void zoomTo(final int percent) {
+        this.zoom = percent;
+    }
+
+    /** Changes what is selected, or the caret's line where nothing is. */
+    void onLines(final UnaryOperator<String> change) {
+        final TextDocument doc = this.area.document();
+        if (!doc.hasSelection()) {
+            doc.selectLine();
+        }
+        final int[] chosen = this.area.selection();
+        final String after = change.apply(doc.selectedText());
+        this.area.write(after);
+        this.area.select(chosen[0], chosen[0] + after.length());
+    }
+
+    /** Fills the caret's paragraph again to CDE's width, or the whole page. */
+    void fillParagraphs(final boolean all) {
+        final TextDocument doc = this.area.document();
+        if (all) {
+            doc.selectAll();
+        } else {
+            int from = doc.cursorLine();
+            int to = from;
+            while (from > 0 && !doc.line(from - 1).isBlank()) {
+                from--;
+            }
+            while (to < doc.lineCount() - 1 && !doc.line(to + 1).isBlank()) {
+                to++;
+            }
+            doc.select(from, 0, to, doc.line(to).length());
+        }
+        this.area.write(TextTools.filled(doc.selectedText(), COLUMNS));
+    }
+
+    /** Says how much is written on the page. */
+    void count() {
+        final String text = this.area.text();
+        this.pages.say(EditorMenuTexts.COUNTED.with(this.area.document().lineCount(), TextTools.words(text),
+                text.length()));
+    }
+
+    void goTo(final int line) {
+        this.area.document().setCursor(Math.max(0, Math.min(line, this.area.document().lineCount() - 1)), 0);
+        this.root.focus(this.area);
+    }
+
+    void bookmark() {
+        final int line = this.area.document().cursorLine();
+        if (!this.bookmarks.remove(line)) {
+            this.bookmarks.add(line);
+        }
+    }
+
+    void turnZoom(final int steps) {
+        this.zoom = steps == 0 ? WHOLE : Math.max(LEAST_ZOOM, Math.min(MOST_ZOOM, this.zoom + steps * ZOOM_STEP));
+    }
+
+    void turnStatusBar() {
+        this.statusBar = !this.statusBar;
+    }
+
+    void turnToolbar() {
+        this.toolbar = !this.toolbar;
+    }
+
+    void turnNumbers() {
+        this.numbers = !this.numbers;
+    }
+
+    void turnHereLit() {
+        this.hereLit = !this.hereLit;
+    }
+
+    void turnSidePanel() {
+        this.sidePanel = !this.sidePanel;
+    }
+
+    void turnSmallMap() {
+        this.smallMap = !this.smallMap;
+    }
+
+    void turnRuler() {
+        this.ruler = !this.ruler;
+    }
+
+    /**
+     * Changes how letters are written, on a page that keeps it; one of plain text says where it would be kept.
+     */
+    void style(final UnaryOperator<TextStyle> change) {
+        if (this.area.rich() == null) {
+            this.pages.say(EditorMenuTexts.KEPT_IN_RTF.text());
+        } else {
+            this.area.style(change);
+        }
+        this.root.focus(this.area);
+    }
+
+    /** Reads the page aloud in the voice the game reads its own screens with, or falls silent. */
+    void speak(final boolean aloud) {
+        final GameNarrator narrator = Minecraft.getInstance().getNarrator();
+        narrator.clear();
+        if (aloud) {
+            narrator.sayNow(this.area.text());
+        }
+    }
+
+    // what is open, for whoever opens a file in it and for the tests
 
     @Override
     public void openFile(final String path) {
-        if (path == null || path.isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < tabs.size(); i++) {
-            if (tabs.get(i).path.equals(path)) {
-                switchTo(i);
-                return;
-            }
-        }
-        CodeFileReplies.expectContent(this, path);
-        PacketDistributor.sendToServer(new RequestFileContentPayload(host, path));
+        this.pages.open(path);
     }
 
     /**
-     * Takes up a note left open on a phone, as Continuity hands it over (computers/docs/design/wireless.md): a new page
-     * named {@code name} with its words, unsaved, and the band over it saying the phone {@code from} it came from.
-     * Answers false, with nothing taken up, when every page it may have is open already.
+     * Takes up a note left open on a phone ({@link EditorPages#pickUp}): a new page named {@code name} with its words.
+     * Answers false when every page it may have is open already.
      */
     public boolean pickUp(final String name, final String text, final String from) {
-        final Tab blank = current();
-        final boolean untouched = blank.path.isEmpty() && !blank.dirty && body.text().isEmpty();
-        if (!untouched && !newTab("", name)) {
-            return false;
-        }
-        current().name = name;
-        current().path = "";
-        body.setText(text);
-        current().dirty = true;
-        pickedUpFrom = from;
-        this.status = GameText.resolve(EditorTexts.PICKED_UP.with(from));
-        root.focus(body);
-        return true;
+        final boolean taken = this.pages.pickUp(name, text, from);
+        this.root.focus(this.area);
+        return taken;
     }
 
-    @Override
-    public void onContent(final String path, final String content, final boolean exists) {
-        final Tab blank = current();
-        if (blank.path.isEmpty() && !blank.dirty && body.text().isEmpty()) {
-            // An untouched new page takes the file rather than opening a second one beside it.
-            blank.path = path;
-            blank.name = leaf(path);
-            blank.dirty = false;
-            body.setText(content);
-        } else if (newTab(path, leaf(path))) {
-            body.setText(content);
-            current().dirty = false;
-        } else {
-            /*
-             * There was no room for another page, and the file is not opened at all. Writing it into the
-             * area anyway put the file somebody asked for over the one they were writing, kept that page's
-             * own name on it, and marked it saved, so the next save wrote it away.
-             */
-            return;
-        }
-        this.status = GameText.resolve((exists ? EditorTexts.OPENED : EditorTexts.NEW_FILE_NAMED).with(leaf(path)));
-        root.focus(body);
-    }
-
-    private void chooseSaveAs() {
-        final Tab tab = current();
-        dialog.saveAs(EditorTexts.SAVE_AS.text(), "", tab.name.isEmpty() ? UNTITLED : tab.name,
-                FileDialog.Filter.sources(), this::saveAs);
-    }
-
-    private void saveAs(final String path) {
-        if (path == null || path.isEmpty()) {
-            return;
-        }
-        final Tab tab = current();
-        tab.path = path;
-        tab.name = leaf(path);
-        save();
-    }
-
-    private void save() {
-        final Tab tab = current();
-        // A page never saved has no file yet: Save asks where and under what name, as Save As does.
-        if (tab.path.isEmpty()) {
-            chooseSaveAs();
-            return;
-        }
-        final String target = tab.path;
-        // A .dat is a read-only projection of stored items; it can never be created or written by hand.
-        if (FileType.of(FileOpeners.extensionOf(target)) == FileType.DAT) {
-            this.status = GameText.resolve(EditorTexts.CANNOT_SAVE_DAT);
-            ActiveDesktop.showDatLockedError();
-            return;
-        }
-        final String text = body.text();
-        /*
-         * Refused here rather than thrown at the network: the cap on what a save may carry throws when it
-         * is handed more, which would take the packet down instead of telling the player anything.
-         */
-        if (text.length() > SaveFilePayload.MAX_CONTENT) {
-            this.status = GameText.resolve(EditorTexts.TOO_LONG.with(text.length(), SaveFilePayload.MAX_CONTENT));
-            return;
-        }
-        this.status = GameText.resolve(EditorTexts.SAVING);
-        /*
-         * Which page is being saved is held, not looked up again when the answer comes back: a player who
-         * moves to another tab while the machine is writing would otherwise have that one marked saved and
-         * the one that really was written left showing unsaved changes.
-         */
-        this.saving.addLast(new Saving(tab, text));
-        CodeFileReplies.expectSaved(this);
-        PacketDistributor.sendToServer(new SaveFilePayload(host, target, text));
-        FilesApps.diskChanged();
-    }
-
-    /**
-     * A file the machine could not hand over is not opened at all.
-     *
-     * <p>Opening it as an empty page would be the dangerous thing: the page looks like the file, and
-     * saving it would write the real one away.
-     */
-    @Override
-    public void onContentTooLarge(final String path) {
-        this.status = GameText.resolve(EditorTexts.TOO_LARGE.with(leaf(path)));
-    }
-
-    @Override
-    public void onSaved(final boolean ok, final Text message) {
-        this.status = GameText.resolve(message);
-        final Saving saved = saving.pollFirst();
-        // Typing after the save was sent is not on the disk, so a page changed since stays marked changed.
-        if (ok && saved != null && tabs.contains(saved.tab()) && textOf(saved.tab()).equals(saved.text())) {
-            saved.tab().dirty = false;
-        }
-    }
-
-    /* What a page holds now: the area's text for the page in front, its kept text for the others. */
-    private String textOf(final Tab tab) {
-        return tab == current() ? body.text() : tab.text;
-    }
-
-    @Override
-    public void onClosed() {
-        CodeFileReplies.forget(this);
-    }
-
-    @Override
-    public boolean unsavedWork() {
-        for (final Tab tab : tabs) {
-            if (tab.dirty) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private void toggleFind(final EditorFindBar.Mode mode) {
-        if (find.isOpen() && find.mode() == mode) {
-            find.close();
-            root.focus(body);
-        } else {
-            find.open(mode);
-        }
-    }
-
-    /* The window */
-
-    @Override
-    public String title() {
-        final Tab tab = current();
-        return GameText.resolve(EditorAppTexts.TITLE.with((tab.dirty ? "*" : "") + tab.name));
-    }
-
-    /** The Print window this editor opens over itself. */
-    public PrintDialog printDialog() {
-        return printDialog;
-    }
-
-    /** The text in the buffer, which is what the player is reading or writing. */
+    /** The text on the page in front, which is what the player is reading or writing. */
     public String text() {
-        return body.text();
+        return this.area.text();
     }
 
-    /** The file the buffer holds, or empty for one not saved yet. */
+    /** The file the page in front is of, or empty for one not saved yet. */
     public String openFile() {
-        return current().path;
+        return this.pages.current().path();
+    }
+
+    /** What every page open is called, in their order. */
+    public List<String> pageNames() {
+        return this.pages.all().stream().map(EditorPages.Page::name).toList();
+    }
+
+    /** What the editor last had to say. */
+    public String said() {
+        return this.pages.status();
     }
 
     /** The system's file window this editor opens over itself to open a file or save one under a name. */
     public FileDialog fileDialog() {
-        return dialog;
+        return this.files;
+    }
+
+    /** The Print window this editor opens over itself. */
+    public PrintDialog printDialog() {
+        return this.printer;
+    }
+
+    /** The middle of what goes by {@code id} in the window, or {0, 0} while it draws nothing of that name. */
+    public int[] at(final String id) {
+        final int[] found = this.hits.centre(id);
+        final int[] onBar = found == null ? this.barHits.centre(id) : found;
+        return onBar == null ? new int[] {0, 0} : onBar;
+    }
+
+    /** The line of the menu that is down that says {@code words}, or null while none does. */
+    @Nullable
+    public int[] listPoint(final String words) {
+        for (int i = 0; this.list.isOpen() && i < this.list.items().size(); i++) {
+            if (words.equals(ChatFormatting.stripFormatting(this.list.items().get(i).words()))) {
+                return this.list.itemCenter(i);
+            }
+        }
+        return null;
+    }
+
+    /** What is selected on the page in front. */
+    public String selected() {
+        return this.area.document().selectedText();
+    }
+
+    /** Whether the letters at the caret, or those selected, are bold. */
+    public boolean boldNow() {
+        return this.area.styleNow().bold();
+    }
+
+    /**
+     * For a picture: {@code plan} has a page of notes open among others, {@code find} what is found on it, {@code
+     * replace} the same with what goes in its place, {@code rich} the notes with their styles, and {@code menu.2} the
+     * third of its menus down; several at once with commas between.
+     */
+    @Override
+    public void showExample(final String shown) {
+        for (final String one : shown.split(",")) {
+            switch (one) {
+                case "plan", "rich" -> EditorExamples.fill(this.pages, one.equals("rich"), this.face.single());
+                case "find" -> this.finding(EditorFind.Mode.FIND);
+                case "replace" -> this.finding(EditorFind.Mode.REPLACE);
+                default -> {
+                    if (one.startsWith("menu.")) {
+                        this.menuToDrop = Integer.parseInt(one.substring(one.indexOf('.') + 1));
+                    }
+                }
+            }
+        }
+    }
+
+    private void finding(final EditorFind.Mode mode) {
+        this.area.select(EditorExamples.FROM, EditorExamples.TO);
+        this.find.show(mode);
+    }
+
+    // the replies of the machine
+
+    @Override
+    public void onListing(final DiskFilesPayload listing) {
+        final List<String> names = new ArrayList<>();
+        for (final DiskFilesPayload.WireFile file : listing.files()) {
+            if (!file.directory() && !file.system()) {
+                names.add(file.path());
+            }
+        }
+        this.beside = List.copyOf(names);
+    }
+
+    // the window
+
+    @Override
+    public String title() {
+        final EditorPages.Page page = this.pages.current();
+        return this.face.title(page, (page.dirty() ? "*" : "") + page.name());
     }
 
     @Override
     public int defaultWidth() {
-        return 300;
+        return this.face.size()[0];
     }
 
     @Override
     public int defaultHeight() {
-        return 200;
+        return this.face.size()[1];
     }
 
     @Override
@@ -450,255 +557,226 @@ public final class EditorApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     @Override
+    public boolean fillsWindow() {
+        return this.face.fillsWindow();
+    }
+
+    @Override
+    public boolean wantsToClose() {
+        return this.closing;
+    }
+
+    @Override
+    public boolean unsavedWork() {
+        return this.pages.unsaved();
+    }
+
+    @Override
+    public void onClosed() {
+        this.pages.closed();
+        CodeFileReplies.forget(this);
+    }
+
+    /** Every page open, what is written on it and where its reader is, as far as a window's state holds. */
+    @Override
+    public String saveState() {
+        return this.pages.state();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        this.pages.restore(state);
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        this.pages.follow(state);
+        return true;
+    }
+
+    @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
+        final EditorFace fits = EditorFace.of(this, this.desktopId, osSkin);
+        if (fits.getClass() != this.face.getClass()) {
+            this.face = fits;
+            this.pages.setSingle(fits.single());
+            this.area.setShowsStyles(fits.rich());
+        }
     }
 
     @Override
-    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y,
-                              final int width, final int height, final int mouseX, final int mouseY,
-                              final float partialTick) {
-        final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
-        g.fill(x, y, x + width, y + height, skin.windowBg());
-        layoutToolbar(font, x, y, width);
-        drawTabs(g, font, x, y + TOOLBAR_H, width);
-
-        final int gutter = gutterWidth(font);
-        int bodyTop = y + TOOLBAR_H + TAB_H;
-        // A page taken up from a phone says so in a band over it, as Handoff's did.
-        if (!pickedUpFrom.isEmpty() && current().path.isEmpty()) {
-            g.fill(x, bodyTop, x + width, bodyTop + HANDOFF_H, skin.listHover());
-            Draw.text(g, font, GameText.resolve(EditorTexts.PICKED_UP_BAND.with(pickedUpFrom)), x + MARGIN + 2,
-                    bodyTop + 2, skin.accent());
-            bodyTop += HANDOFF_H;
-        }
-        final int barH = find.isOpen() ? EditorFindBar.HEIGHT : 0;
-        final int bodyBottom = y + height - STATUS_H - barH;
-        body.setBounds(x + gutter, bodyTop, width - gutter, Math.max(20, bodyBottom - bodyTop));
-        root.render(g, ctx);
-        drawGutter(g, font, x, bodyTop, gutter, Math.max(20, bodyBottom - bodyTop));
-        if (Util.getMillis() < pastedUntil) {
-            final String said = GameText.resolve(EditorTexts.PASTED_FROM.with(pastedFrom));
-            final int tx = x + gutter + 8;
-            final int ty = bodyTop + 4;
-            g.fill(tx - 3, ty - 2, tx + font.width(said) + 3, ty + 9, skin.text());
-            Draw.text(g, font, said, tx, ty, skin.windowBg());
-        }
-        find.render(g, ctx, font, x, bodyBottom, width);
-        drawStatus(g, font, x, y + height - STATUS_H, width);
+    public List<MenuStrip.Menu> barMenus() {
+        return this.face.menusAtTop() ? this.face.menus() : List.of();
     }
 
-    private void layoutToolbar(final Font font, final int x, final int y, final int width) {
-        int bx = x + MARGIN;
-        bx = place(openButton, font, GameText.resolve(EditorTexts.OPEN), bx, y);
-        bx = place(saveButton, font, GameText.resolve(EditorTexts.SAVE), bx, y);
-        bx = place(saveAsButton, font, GameText.resolve(EditorTexts.SAVE_AS), bx, y);
-        bx = place(printButton, font, GameText.resolve(PrintTexts.PRINT), bx, y);
-        bx = place(findButton, font, GameText.resolve(EditorTexts.FIND), bx, y);
-        final int gotoW = font.width(GameText.resolve(EditorTexts.GO_TO)) + 8;
-        // Pinned right, never back over the button before it; a narrow window clips rather than overlaps.
-        gotoButton.setBounds(Math.max(bx, x + width - MARGIN - gotoW), y + 1, gotoW, 12);
-        findButton.setPrimary(find.isOpen() && find.mode() == EditorFindBar.Mode.FIND);
-        gotoButton.setPrimary(find.isOpen() && find.mode() == EditorFindBar.Mode.GO_TO_LINE);
+    @Override
+    public boolean renderTitleBar(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                                  final int end, final int mx, final int my) {
+        this.barHits.clear();
+        return this.face.drawTitle(new PagePen(g, font, this.skin, this.barHits, mx, my), x, y, width, end);
     }
 
-    private static int place(final Button button, final Font font, final String label,
-                             final int bx, final int y) {
-        final int w = font.width(label) + 8;
-        button.setBounds(bx, y + 1, w, 12);
-        return bx + w + 2;
+    @Override
+    public boolean onTitleBar(final double mx, final double my) {
+        return this.barHits.on(mx, my);
     }
 
-    private void drawTabs(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        this.tabStripY = y;
-        this.tabStripX = x + MARGIN;
-        tabEnds.clear();
-        g.fill(x, y + TAB_H - 1, x + width, y + TAB_H, skin.edge());
-        int bx = x + MARGIN;
-        for (int i = 0; i < tabs.size(); i++) {
-            final Tab tab = tabs.get(i);
-            final String label = (tab.dirty ? "*" : "") + tab.name;
-            final int w = Math.min(90, font.width(label) + 14);
-            if (bx + w > x + width - MARGIN) {
-                break;
+    @Override
+    public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                              final int height, final int mx, final int my, final float partialTick) {
+        this.mouseX = mx;
+        this.mouseY = my;
+        this.hits.clear();
+        this.find.lift();
+        final PagePen pen = new PagePen(g, font, this.skin, this.hits, mx, my);
+        pen.fill(x, y, width, height, this.skin.windowBg());
+        this.face.draw(pen, x, y, width, height);
+        if (this.menuToDrop >= 0) {
+            final int[] box = this.hits.box("menu." + this.menuToDrop);
+            if (box != null && this.menuToDrop < this.face.menus().size()) {
+                PageMenus.drop(this.list, this.face.menus().get(this.menuToDrop).items().get(), box[0],
+                        box[1] + box[3]);
             }
-            final boolean on = i == active;
-            g.fill(bx, y + 1, bx + w, y + TAB_H - (on ? 0 : 1), on ? skin.fieldBg() : skin.listHover());
-            g.fill(bx, y + 1, bx + w, y + 2, on ? skin.accent() : skin.edge());
-            Draw.text(g, font, font.plainSubstrByWidth(label, w - 14), bx + 4, y + 3,
-                    on ? skin.text() : skin.dim());
-            // The cross that closes it, drawn small so it is not mistaken for part of the name.
-            Draw.text(g, font, "x", bx + w - 7, y + 3, skin.dim());
-            bx += w + 2;
-            tabEnds.add(bx);
+            this.menuToDrop = -1;
         }
     }
-
-    /**
-     * The column of line numbers.
-     *
-     * <p>Drawn from the area's own first visible line and its own row pitch, so the two cannot drift apart:
-     * a gutter that counts for itself is wrong by a whole screen the moment the text is scrolled.
-     */
-    private void drawGutter(final GuiGraphics g, final Font font, final int x, final int y,
-                            final int gutter, final int heightOfBody) {
-        g.fill(x, y, x + gutter, y + heightOfBody, skin.listHover());
-        g.fill(x + gutter - 1, y, x + gutter, y + heightOfBody, skin.edge());
-        final TextDocument doc = body.document();
-        final int first = body.firstVisibleLine();
-        final int pitch = body.lineHeight();
-        final int caret = doc.cursorLine();
-        for (int i = 0; i < body.visibleLines() && first + i < doc.lineCount(); i++) {
-            final String number = String.valueOf(first + i + 1);
-            Draw.text(g, font, number, x + gutter - 3 - font.width(number),
-                    body.textTop() + i * pitch + 1, first + i == caret ? skin.text() : skin.dim());
-        }
-    }
-
-    private int gutterWidth(final Font font) {
-        final int widest = font.width(String.valueOf(Math.max(99, body.document().lineCount())));
-        return Math.max(GUTTER_MIN, widest + 6);
-    }
-
-    private void drawStatus(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
-        g.fill(x, y, x + width, y + STATUS_H, skin.windowBg());
-        final TextDocument doc = body.document();
-        final String left = GameText.resolve(EditorTexts.LINE_AND_COLUMN.with(doc.cursorLine() + 1,
-                doc.cursorCol() + 1));
-        Draw.text(g, font, left, x + MARGIN, y + 1, skin.text());
-        final String right = GameText.resolve(
-                (doc.lineCount() == 1 ? EditorTexts.ONE_LINE : EditorTexts.LINES).with(doc.lineCount()))
-                + "   " + bytesLabel(doc);
-        Draw.text(g, font, right, x + width - MARGIN - font.width(right), y + 1, skin.dim());
-        final int room = width - MARGIN * 2 - font.width(left) - font.width(right) - 12;
-        if (room > 20) {
-            Draw.text(g, font, font.plainSubstrByWidth(status, room),
-                    x + MARGIN + font.width(left) + 6, y + 1, skin.dim());
-        }
-    }
-
-    private String bytesLabel(final TextDocument doc) {
-        if (this.bytesRevision != doc.revision()) {
-            this.bytesLabel = bytes(body.text());
-            this.bytesRevision = doc.revision();
-        }
-        return this.bytesLabel;
-    }
-
-    private static String bytes(final String text) {
-        final int size = text.getBytes(StandardCharsets.UTF_8).length;
-        return GameText.resolve(size < 1024 ? ArchiverTexts.BYTES.with(size)
-                : ArchiverTexts.KILOBYTES.with(String.format(Locale.ROOT, "%.1f", size / 1024.0)));
-    }
-
-    private static String leaf(final String path) {
-        final int slash = path.lastIndexOf('/');
-        return slash >= 0 && slash < path.length() - 1 ? path.substring(slash + 1) : path;
-    }
-
-    /* Input */
 
     @Override
-    public void mouseClicked(final DesktopWindow window, final double mouseX, final double mouseY,
-                             final int button) {
-        if (find.mouseClicked(mouseX, mouseY, button)) {
-            return;
-        }
-        if (mouseY >= tabStripY && mouseY < tabStripY + TAB_H && clickedTab(mouseX)) {
-            return;
-        }
-        root.mouseClicked(mouseX, mouseY, button);
+    public boolean modalActive() {
+        return this.list.isOpen();
     }
 
-    /** A click on the strip picks a tab, or closes it when it landed on the cross at its right end. */
-    private boolean clickedTab(final double mouseX) {
-        int bx = tabStripX;
-        for (int i = 0; i < tabEnds.size(); i++) {
-            final int end = tabEnds.get(i);
-            if (mouseX >= bx && mouseX < end - 2) {
-                if (mouseX >= end - 11) {
-                    closeTab(i);
-                } else {
-                    switchTo(i);
-                }
-                return true;
+    @Override
+    public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
+                            final int height, final int mx, final int my) {
+        this.list.render(g, new UiContext(this.skin, font, mx, my, 0F));
+    }
+
+    @Override
+    public void mouseClicked(final DesktopWindow window, final double mx, final double my, final int button) {
+        if (this.list.isOpen()) {
+            this.list.mouseClicked(mx, my, button);
+            return;
+        }
+        if (this.barHits.press(mx, my, button)) {
+            return;
+        }
+        if (this.find.typedAt(mx, my) || !this.hits.press(mx, my, button)) {
+            this.root.mouseClicked(mx, my, button);
+            if (button == 1 && this.area.contains(mx, my)) {
+                PageMenus.drop(this.list, EditorMenus.onPage(this), (int) mx, (int) my);
             }
-            bx = end;
         }
-        return false;
     }
 
     @Override
-    public void mouseReleased(final DesktopWindow window, final double mouseX, final double mouseY,
-                              final int button) {
-        if (find.mouseReleased(mouseX, mouseY, button)) {
-            return;
-        }
-        root.mouseReleased(mouseX, mouseY, button);
+    public void mouseDragged(final DesktopWindow window, final double mx, final double my, final int button) {
+        this.root.mouseDragged(mx, my, button);
+    }
+
+    @Override
+    public void mouseReleased(final DesktopWindow window, final double mx, final double my, final int button) {
+        this.root.mouseReleased(mx, my, button);
+        this.area.mouseReleased(mx, my, button);
     }
 
     @Override
     public boolean mouseScrolled(final double delta) {
-        return body.mouseScrolled(body.x(), body.y(), delta);
+        return this.list.isOpen() ? this.list.mouseScrolled(this.mouseX, this.mouseY, delta)
+                : this.area.mouseScrolled(this.mouseX, this.mouseY, delta);
     }
 
     @Override
     public boolean takesTyping() {
-        return find.hasFocus() || IDesktopApp.typingIn(root);
+        return IDesktopApp.typingIn(this.root);
     }
 
     @Override
     public boolean charTyped(final char c) {
-        if (find.hasFocus()) {
-            return find.charTyped(c);
-        }
-        return root.charTyped(c);
+        return this.root.charTyped(c);
     }
 
     @Override
     public boolean wantsEscape() {
-        return find.isOpen();
+        return this.find.open() || this.list.isOpen();
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        if (key == GLFW.GLFW_KEY_ESCAPE && find.isOpen()) {
-            find.close();
-            root.focus(body);
+        if (this.list.isOpen()) {
+            return this.list.keyPressed(key, scanCode, modifiers);
+        }
+        if (this.find.keyPressed(key)) {
             return true;
         }
-        if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && shortcut(key)) {
+        final boolean held = (modifiers & GLFW.GLFW_MOD_CONTROL) != 0;
+        if (held && this.shortcut(key, (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
             return true;
         }
-        if (find.hasFocus()) {
-            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-                find.go();
-                return true;
-            }
-            return find.keyPressed(key, scanCode, modifiers);
+        if (key == GLFW.GLFW_KEY_F3) {
+            this.find.go((modifiers & GLFW.GLFW_MOD_SHIFT) != 0);
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_F5 && !this.find.typing()) {
+            this.writeTime();
+            return true;
         }
         // What a qPhone copied, pasted here, says where it came from, as Continuity's shared clipboard did.
-        if (key == GLFW.GLFW_KEY_V && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+        if (key == GLFW.GLFW_KEY_V && held) {
             final String from = PhoneClipboard.pastedFrom(Minecraft.getInstance().keyboardHandler.getClipboard());
             if (!from.isEmpty()) {
-                pastedFrom = from;
-                pastedUntil = Util.getMillis() + PASTED_MS;
+                this.pastedFrom = from;
+                this.pastedUntil = Util.getMillis() + PASTED_MS;
             }
         }
-        return root.keyPressed(key, scanCode, modifiers);
+        return this.root.keyPressed(key, scanCode, modifiers);
     }
 
-    /** The keys held with control, which are the ones a text editor is expected to answer. */
-    private boolean shortcut(final int key) {
+    /** The keys held with Control, which are the ones a text editor is expected to answer. */
+    private boolean shortcut(final int key, final boolean shifted) {
         switch (key) {
-            case GLFW.GLFW_KEY_S -> save();
-            case GLFW.GLFW_KEY_O -> chooseOpen();
-            case GLFW.GLFW_KEY_P -> print();
-            case GLFW.GLFW_KEY_F -> toggleFind(EditorFindBar.Mode.FIND);
-            case GLFW.GLFW_KEY_G -> toggleFind(EditorFindBar.Mode.GO_TO_LINE);
-            case GLFW.GLFW_KEY_N -> newTab("", UNTITLED);
-            case GLFW.GLFW_KEY_W -> closeTab(active);
-            case GLFW.GLFW_KEY_TAB -> switchTo((active + 1) % Math.max(1, tabs.size()));
+            case GLFW.GLFW_KEY_S -> {
+                if (shifted) {
+                    this.saveAs();
+                } else {
+                    this.save();
+                }
+            }
+            case GLFW.GLFW_KEY_O -> this.open();
+            case GLFW.GLFW_KEY_P -> this.print();
+            case GLFW.GLFW_KEY_F -> this.find.show(EditorFind.Mode.FIND);
+            case GLFW.GLFW_KEY_H -> this.find.show(EditorFind.Mode.REPLACE);
+            case GLFW.GLFW_KEY_G -> this.find.show(EditorFind.Mode.LINE);
+            case GLFW.GLFW_KEY_N -> this.pages.openNew();
+            case GLFW.GLFW_KEY_W -> {
+                if (this.face.single()) {
+                    this.quit();
+                } else {
+                    this.pages.close(this.pages.active());
+                }
+            }
+            case GLFW.GLFW_KEY_TAB -> this.pages.switchTo((this.pages.active() + 1) % this.pages.all().size());
+            case GLFW.GLFW_KEY_EQUAL, GLFW.GLFW_KEY_KP_ADD -> this.turnZoom(1);
+            case GLFW.GLFW_KEY_MINUS, GLFW.GLFW_KEY_KP_SUBTRACT -> this.turnZoom(-1);
+            case GLFW.GLFW_KEY_0 -> this.turnZoom(0);
+            case GLFW.GLFW_KEY_B -> {
+                if (this.face.rich()) {
+                    this.style(one -> one.withBold(!one.bold()));
+                } else {
+                    this.bookmark();
+                }
+            }
+            case GLFW.GLFW_KEY_I -> {
+                if (this.face.rich()) {
+                    this.style(one -> one.withItalic(!one.italic()));
+                }
+            }
+            case GLFW.GLFW_KEY_U -> {
+                if (this.face.rich()) {
+                    this.style(one -> one.withUnderline(!one.underline()));
+                }
+            }
             default -> {
                 return false;
             }

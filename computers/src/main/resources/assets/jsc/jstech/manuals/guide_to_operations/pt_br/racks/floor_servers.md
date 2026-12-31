@@ -10,10 +10,10 @@ covers: [jsc:sun_enterprise_450, jsc:floor_server_legacy, jsc:floor_server_trans
 O Servidor de Piso é um servidor de verdade que fica no chão, sem precisar de rack. É por ele que vale a pena começar numa rede pequena ou no começo do jogo. Ele tem um servidor dentro, que faz tudo o que um servidor de rack faz: entra na rede, roda os serviços ([](jsc:network_services)) e guarda os itens da rede nos discos das baias dele.
 
 > [!DEFINE] Servidor de Piso
-> Um servidor num gabinete só dele, deitado no chão: dois blocos de largura, um de altura e dois de profundidade, sem a tampa de cima, então dá para ver a placa-mãe, a memória, as fontes e as placas.
+> Um servidor num gabinete só dele, deitado no chão: dois blocos de largura, um de altura e dois de profundidade, sem a tampa de cima, então dá para ver a placa-mãe, a memória, as placas e as fontes que você colocou, atrás de uma parede de cinco ventoinhas.
 
 ```scene
-{"blocks": [{"state": "jsc:floor_server[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "O Servidor de Piso da Standard, sem a tampa de cima. Arraste para girar.", "height": 110, "view": {"pitch": 30.0, "yaw": -35.0, "zoom": 1.0}}
+{"blocks": [{"data": "{ServerParts:['jsc:motherboard_eeb_s_2011','jsc:cpu_integra_servo_2620','jsc:cpu_integra_servo_2620','minecraft:air','minecraft:air','jsc:ram_ddr3_16384_rdimm','jsc:ram_ddr3_16384_rdimm','jsc:ram_ddr3_16384_rdimm','jsc:ram_ddr3_16384_rdimm','minecraft:air','minecraft:air','minecraft:air','minecraft:air','jsc:gpu_tessera_k40','minecraft:air','minecraft:air','jsc:optical_network_card','minecraft:air','minecraft:air','jsc:psu_1200p']}", "state": "jsc:floor_server[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "O Servidor de Piso da Standard, sem a tampa de cima. Arraste para girar.", "height": 110, "view": {"pitch": 30.0, "yaw": -35.0, "zoom": 1.0}}
 ```
 
 ## Como montar um

@@ -234,7 +234,7 @@ public final class MirrorDisk {
 
     /* Where the part of {@code packed} beginning at {@code from} ends: what a file holds, never inside a character. */
     private static int endOfPart(final String packed, final int from) {
-        final int to = Math.min(packed.length(), from + StoredFile.MOST_CHARS);
+        final int to = Math.min(packed.length(), from + StoredFile.PART_CHARS);
         return to < packed.length() && Character.isHighSurrogate(packed.charAt(to - 1)) ? to - 1 : to;
     }
 

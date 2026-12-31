@@ -267,6 +267,10 @@ public final class PixImage {
 
     /** Reads a picture back, or null when the text is not one. */
     public static PixImage decode(final String text) {
+        if (text != null && text.startsWith(ColourPicture.MAGIC)) {
+            final ColourPicture own = ColourPicture.decode(text);
+            return own == null ? null : own.nearest();
+        }
         if (text == null || !text.startsWith(MAGIC)) {
             return null;
         }
@@ -308,7 +312,7 @@ public final class PixImage {
     }
 
     /** Takes the pixels back, or null when the text is not what it claims to be. */
-    private static byte[] decodePixels(final String encoded) {
+    static byte[] decodePixels(final String encoded) {
         final byte[] packed;
         try {
             packed = Base64.getDecoder().decode(encoded);

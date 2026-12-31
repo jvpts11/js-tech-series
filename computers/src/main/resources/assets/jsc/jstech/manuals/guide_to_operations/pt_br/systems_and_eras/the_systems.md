@@ -47,7 +47,7 @@ Os sistemas da Quince só rodam nos processadores para os quais foram feitos: o 
 
 O NixOS monta a máquina inteira a partir de um arquivo, e cada mudança vira uma geração, que você pode escolher de novo na hora de ligar. O CachyOS instala pacotes feitos para o nível do seu processador dentro do x86-64, que é o mais rápido que ele consegue rodar ([](jsc:nixos_and_cachyos)).
 
-O Frames 12 traz o Autopilot, um assistente que roda no processador neural, quando ele dá TOPS (trilhões de operações por segundo) suficientes ([](jsc:frames_12)). O Frames XP Edição de 64 Bits, o Frames Server 2003 e o 2008 só rodam no Itanic. E o Droidix, o sistema de celular da Doodle, também roda em um computador.
+O Frames 12 traz o Autopilot, um assistente que roda no processador neural, quando ele dá TOPS (trilhões de operações por segundo) suficientes ([](jsc:frames_12)). O Frames XP Edição de 64 Bits, o Frames Server 2003 e o 2008 só rodam no Itanic. E o Droidix, o sistema de celular da Doodle, também roda em um computador e trabalha junto com o telefone que você carrega ([](jsc:droidix_pc)).
 
 O ChromoOS é o sistema da Doodle para notebooks pequenos e, com o nome de ChromoOS Flex, para qualquer computador da era Standard ou mais novo. Se algum arquivo dele some, ele mesmo conserta ([](jsc:chromo_os)).
 

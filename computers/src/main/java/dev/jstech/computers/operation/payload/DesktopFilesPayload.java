@@ -8,12 +8,17 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.gui.CdeStyle;
+import dev.jstech.computers.gui.DroidixStyle;
+import dev.jstech.computers.gui.UnixStyle;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.install.InstallerFlow;
+import dev.jstech.computers.os.work.GraphicsLoad;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.DesktopLayout;
 import dev.jstech.computers.program.StartTiles;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.core.text.TextCodecs;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,22 +41,28 @@ import java.util.Map;
  * free auto-layout cell. {@code pinned} names the programs pinned to the panel, by program id path, in
  * the order they sit there, and {@code startTiles} the tiles of Frames 10's Start, each {@code <program>:<size>} in
  * the player's order. {@code defaultApps} holds the program chosen with Always for each extension.
- * {@code cdeStyle} is CDE's palette and backdrops as the machine keeps them, which only CDE reads.
+ * {@code look} is the desktop's own look as the machine keeps it, which only that desktop reads: CDE's palette and
+ * backdrops, or Droidix's theme, light and widgets.
  * {@code trashFull} says whether anything is in the desktop's trash, which is the picture its icon wears.
  * {@code sourceBuilt} names, by program id path, the installed programs the machine built from source, whose
  * windows hold a little less memory, so the desktop weighs a window the way the machine does.
  * {@code versions} gives, by program id path, the version each installed package is at, which is what an editor
  * reads the version of the language from: the machine's compiler knows the language up to its own number.
+ * {@code leftOut} names the parts its programs were set up without ({@link #part}), which those programs then lack.
+ * {@code unfit} names the programs a Preinstaller wrote onto its disk that this machine cannot run, and why.
  * {@code loadMbPerSecond} is how fast the machine loads a program, its disk at its processor's pace, which is how long
  * the desktop shows a program's start under way.
+ * {@code drawingCost} is what a whole second of its era's middle graphics card takes of the machine's own, in
+ * thousandths, 0 for one with no graphics: under a thousand on a better card, and more on an older one.
  */
-public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String wallpaper, String cdeStyle,
+public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String wallpaper, String look,
                                   String computerName, List<String> programs, List<String> sourceBuilt,
                                   List<WireIconCell> iconCells, Prefs prefs,
                                   List<WireCommunity> community, List<String> pinned, List<String> startTiles,
                                   Map<String, String> defaultApps, boolean trashFull, Map<String, String> versions,
                                   float loadMbPerSecond, List<WirePartition> partitions, List<String> missingRoles,
-                                  List<String> missingPrograms)
+                                  List<String> missingPrograms, List<String> leftOut, List<WireUnfit> unfit,
+                                  int drawingCost)
         implements CustomPacketPayload {
 
     /** How many of the system's roles, and of the programs whose file is gone, a listing names at most. */
@@ -63,14 +74,56 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
      * by id, whose executable is gone.
      */
     public DesktopFilesPayload(final List<DiskFilesPayload.WireFile> files, final String wallpaper,
-                               final String cdeStyle, final String computerName, final List<String> programs,
+                               final String look, final String computerName, final List<String> programs,
                                final List<String> sourceBuilt, final List<WireIconCell> iconCells, final Prefs prefs,
                                final List<WireCommunity> community, final List<String> pinned,
                                final List<String> startTiles, final Map<String, String> defaultApps,
                                final boolean trashFull, final Map<String, String> versions,
                                final float loadMbPerSecond, final List<WirePartition> partitions) {
-        this(files, wallpaper, cdeStyle, computerName, programs, sourceBuilt, iconCells, prefs, community, pinned,
+        this(files, wallpaper, look, computerName, programs, sourceBuilt, iconCells, prefs, community, pinned,
                 startTiles, defaultApps, trashFull, versions, loadMbPerSecond, partitions, List.of(), List.of());
+    }
+
+    /** A listing of a machine whose programs were all set up whole. */
+    public DesktopFilesPayload(final List<DiskFilesPayload.WireFile> files, final String wallpaper,
+                               final String look, final String computerName, final List<String> programs,
+                               final List<String> sourceBuilt, final List<WireIconCell> iconCells, final Prefs prefs,
+                               final List<WireCommunity> community, final List<String> pinned,
+                               final List<String> startTiles, final Map<String, String> defaultApps,
+                               final boolean trashFull, final Map<String, String> versions,
+                               final float loadMbPerSecond, final List<WirePartition> partitions,
+                               final List<String> missingRoles, final List<String> missingPrograms) {
+        this(files, wallpaper, look, computerName, programs, sourceBuilt, iconCells, prefs, community, pinned,
+                startTiles, defaultApps, trashFull, versions, loadMbPerSecond, partitions, missingRoles,
+                missingPrograms, List.of(), List.of());
+    }
+
+    /** A listing of a machine whose graphics card is just what its era's programs are made for. */
+    public DesktopFilesPayload(final List<DiskFilesPayload.WireFile> files, final String wallpaper,
+                               final String look, final String computerName, final List<String> programs,
+                               final List<String> sourceBuilt, final List<WireIconCell> iconCells, final Prefs prefs,
+                               final List<WireCommunity> community, final List<String> pinned,
+                               final List<String> startTiles, final Map<String, String> defaultApps,
+                               final boolean trashFull, final Map<String, String> versions,
+                               final float loadMbPerSecond, final List<WirePartition> partitions,
+                               final List<String> missingRoles, final List<String> missingPrograms,
+                               final List<String> leftOut, final List<WireUnfit> unfit) {
+        this(files, wallpaper, look, computerName, programs, sourceBuilt, iconCells, prefs, community, pinned,
+                startTiles, defaultApps, trashFull, versions, loadMbPerSecond, partitions, missingRoles,
+                missingPrograms, leftOut, unfit, GraphicsLoad.WHOLE);
+    }
+
+    /**
+     * A program this machine cannot run.
+     *
+     * @param program its id path
+     * @param why     what the machine lacks, in its setup's words
+     */
+    public record WireUnfit(String program, Text why) {
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, WireUnfit> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(PayloadCodecs.MOST_PROGRAM_ID), WireUnfit::program,
+                TextCodecs.STREAM_CODEC, WireUnfit::why, WireUnfit::new);
     }
 
     /**
@@ -90,6 +143,9 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
                         WirePartition::new);
     }
 
+    /** The longest any desktop's own look is written. */
+    public static final int MOST_LOOK = Math.max(CdeStyle.MOST_LETTERS,
+            Math.max(DroidixStyle.MOST_LETTERS, UnixStyle.MOST_LETTERS));
     public static final int MAX_FILES = 256;
     public static final int MAX_ICON_CELLS = DesktopLayout.MOST_ICON_CELLS;
     public static final int MAX_PINNED = ComputerSettings.MAX_PINNED;
@@ -103,6 +159,10 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
     private static final int MOST_TILE_LETTERS = PayloadCodecs.MOST_PROGRAM_ID + 2;
     /* The longest name of one of the system's roles, and of a program whose file is gone. */
     private static final int MOST_MISSING_LETTERS = 64;
+    /* The longest name of a part a program went without: the program's id, a slash and the part's. */
+    private static final int MOST_PART_LETTERS = 96;
+    private static final StreamCodec<ByteBuf, List<String>> LEFT_OUT =
+            ByteBufCodecs.stringUtf8(MOST_PART_LETTERS).apply(ByteBufCodecs.list());
     /*
      * As many as the machine has, with no most: the server says it of the programs the mods brought, and a mod may
      * bring any number. The caps there were, sixteen, then 128, then 256, were each outgrown.
@@ -174,7 +234,7 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
                 .encode(buf, payload.files.size() > MAX_FILES ? payload.files.subList(0, MAX_FILES) : payload.files);
         // A picture of the player's own hangs by its whole path, the longest a disk holds, with its prefix.
         buf.writeUtf(TextBounds.clip(payload.wallpaper, PayloadCodecs.MOST_PATH), PayloadCodecs.MOST_PATH);
-        buf.writeUtf(TextBounds.clip(payload.cdeStyle, CdeStyle.MOST_LETTERS), CdeStyle.MOST_LETTERS);
+        buf.writeUtf(TextBounds.clip(payload.look, MOST_LOOK), MOST_LOOK);
         /*
          * A name as long as a name may be. Written at that length, and cut to it rather than refused: this
          * packet is what puts a desktop in front of somebody, and a name a letter too long used to throw here
@@ -215,13 +275,16 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
         WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, payload.partitions);
         MISSING.encode(buf, payload.missingRoles);
         MISSING.encode(buf, payload.missingPrograms);
+        LEFT_OUT.encode(buf, payload.leftOut);
+        WireUnfit.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, payload.unfit);
+        buf.writeVarInt(payload.drawingCost);
     }
 
     private static DesktopFilesPayload decode(final RegistryFriendlyByteBuf buf) {
         final List<DiskFilesPayload.WireFile> files =
                 DiskFilesPayload.WireFile.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FILES)).decode(buf);
         final String wallpaper = buf.readUtf(PayloadCodecs.MOST_PATH);
-        final String cdeStyle = buf.readUtf(CdeStyle.MOST_LETTERS);
+        final String look = buf.readUtf(MOST_LOOK);
         final String computerName = buf.readUtf(InstallerFlow.MOST_NAME_LETTERS);
         final List<String> programs = PROGRAM_IDS.decode(buf);
         final List<String> sourceBuilt = PROGRAM_IDS.decode(buf);
@@ -251,9 +314,11 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
                 WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf);
         final List<String> missingRoles = MISSING.decode(buf);
         final List<String> missingPrograms = MISSING.decode(buf);
-        return new DesktopFilesPayload(files, wallpaper, cdeStyle, computerName, programs, sourceBuilt, cells, prefs,
+        final List<String> leftOut = LEFT_OUT.decode(buf);
+        final List<WireUnfit> unfit = WireUnfit.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf);
+        return new DesktopFilesPayload(files, wallpaper, look, computerName, programs, sourceBuilt, cells, prefs,
                 community, pinned, startTiles, defaultApps, trashFull, versions, loadMbPerSecond, partitions,
-                missingRoles, missingPrograms);
+                missingRoles, missingPrograms, leftOut, unfit, buf.readVarInt());
     }
 
     /*
@@ -276,6 +341,13 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
                 .toList();
         missingRoles = PayloadCodecs.fitting(missingRoles, MOST_MISSING_LETTERS, MAX_MISSING);
         missingPrograms = PayloadCodecs.fitting(missingPrograms, MOST_MISSING_LETTERS, MAX_MISSING);
+        leftOut = PayloadCodecs.fitting(leftOut, MOST_PART_LETTERS);
+        unfit = unfit.stream().filter(one -> one.program().length() <= PayloadCodecs.MOST_PROGRAM_ID).toList();
+    }
+
+    /** A part an installed program was set up without, as {@code leftOut} names it. */
+    public static String part(final String program, final String part) {
+        return program + "/" + part;
     }
 
     @Override

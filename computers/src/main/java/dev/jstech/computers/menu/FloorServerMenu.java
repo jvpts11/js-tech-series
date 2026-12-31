@@ -16,6 +16,7 @@ import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.FloorServer;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.StorageCards;
+import dev.jstech.computers.machine.StartRefusal;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
@@ -95,6 +96,12 @@ public class FloorServerMenu extends CoreMenu {
                                               final RegistryFriendlyByteBuf buf) {
         return new FloorServerMenu(containerId, playerInventory,
                 MenuOpening.blockEntity(playerInventory, buf, FloorServerBlockEntity.class));
+    }
+
+    /** A double click gathers the disks the player carries, never the ones in the server's trays. */
+    @Override
+    public boolean canTakeItemForPickAll(final ItemStack stack, final Slot slot) {
+        return slot.container instanceof Inventory && super.canTakeItemForPickAll(stack, slot);
     }
 
     /** Which of the Floor Servers this is: its era, its title and the trays of its front. */
@@ -180,6 +187,7 @@ public class FloorServerMenu extends CoreMenu {
     private void switchPower(final Player player) {
         if (floor.getLevel() instanceof ServerLevel level) {
             Audio.at(level, floor.getBlockPos(), ComputingSounds.POWER_BUTTON);
+            StartRefusal.tell(player, floor.startRefusal(FloorServerBlockEntity.SERVER_ROW));
             floor.toggleBayPower(FloorServerBlockEntity.SERVER_ROW);
         }
     }
@@ -193,6 +201,11 @@ public class FloorServerMenu extends CoreMenu {
             serverPlayer.displayClientMessage(GameText.component(SWITCH_OFF_FIRST), true);
             return;
         }
+        /*
+         * A server not whole yet has its switch on and nothing running: opening it leaves the switch off, so it does not
+         * start with its case open the moment its last part goes in.
+         */
+        floor.setBayPower(FloorServerBlockEntity.SERVER_ROW, false);
         final FloorServerBlockEntity held = floor;
         serverPlayer.openMenu(new SimpleMenuProvider((id, inventory, p) -> new ServerAssemblyMenu(id, inventory,
                 held), GameText.component(ASSEMBLY_TITLE)), buf -> ServerAssemblyMenu.writeFloor(buf, held));

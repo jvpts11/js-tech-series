@@ -50,6 +50,10 @@ class PackageRunTest {
         this.computer.busy = false;
         run.advance(3, null);
         assertEquals(List.of("install paint", "install vim"), this.computer.asked);
+        // The manager holds the terminal until the last package is set up, not only until it has begun.
+        assertFalse(run.over());
+
+        this.computer.busy = false;
         assertTrue(run.over());
     }
 

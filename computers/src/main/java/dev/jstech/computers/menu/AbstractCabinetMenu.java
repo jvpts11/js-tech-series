@@ -65,9 +65,25 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
     /** The tabs that turn the screen to the board's face and to the cooling face. */
     public static final int BUTTON_FACE_BOARD = 3;
     public static final int BUTTON_FACE_COOLING = 4;
+    /** POWER pressed with Shift held, which opens a Quince's start-up choices as its case's own button does. */
+    public static final int BUTTON_POWER_CHOICES = 9;
+
+    /** The slots a kind of cabinet has besides the parts every cabinet has, as a Subframe has a second supply's. */
+    @FunctionalInterface
+    protected interface ICabinetSlots {
+
+        /** Adds them to {@code into}, each where {@code layout} seats it, shown while {@code onBoard} says so. */
+        void add(List<Slot> into, GuiLayout layout, BooleanSupplier onBoard);
+    }
 
     protected AbstractCabinetMenu(final MenuType<?> type, final int containerId, final Inventory playerInventory,
                                   final B be, final AssemblyGeometry geometry) {
+        this(type, containerId, playerInventory, be, geometry, (into, layout, onBoard) -> { });
+    }
+
+    /** As the other, with the slots the cabinet has besides every cabinet's, seated right after its disks'. */
+    protected AbstractCabinetMenu(final MenuType<?> type, final int containerId, final Inventory playerInventory,
+                                  final B be, final AssemblyGeometry geometry, final ICabinetSlots cabinetSlots) {
         super(type, containerId, playerInventory, MenuValidity.blockEntity(be));
         this.blockEntity = be;
         final GuiLayout layout = geometry.layout("gpu");
@@ -77,7 +93,8 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
         final List<Slot> hardwareSlots = new ArrayList<>();
         hardwareSlots.add(faced(hardware, MOTHERBOARD_SLOT, layout.slotAt("mobo"), board));
         hardwareSlots.add(faced(hardware, PSU_SLOT, layout.slotAt("psu"), board));
-        for (int i = 0; i < CPU_SLOTS; i++) {
+        // A cabinet whose boards have fewer sockets than its slots seats only as many as they have, a Subframe two.
+        for (int i = 0; i < CPU_SLOTS && layout.hasSlot("cpu_" + i); i++) {
             final GuiLayout.SlotPosition at = layout.slotAt("cpu_" + i);
             hardwareSlots.add(new BoardSlot(hardware, CPU_SLOTS_START + i, at.x(), at.y(), i, be::boardCpuSlots,
                     board));
@@ -97,6 +114,7 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
             hardwareSlots.add(new BoardSlot(hardware, DISK_SLOTS_START + i, at.x(), at.y(), i, be::boardDiskSlots,
                     board));
         }
+        cabinetSlots.add(hardwareSlots, layout, board);
         // The bridge across linked graphics cards, over the risers' tops while two cards that link are in or it is.
         final int bridge = be.bridgeSlot();
         if (bridge >= 0 && layout.hasSlot("bridge")) {
@@ -106,7 +124,7 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
         }
         // A cooler over each socket the board seats, on the cooling face.
         final GuiLayout cooling = geometry.coolingLayout();
-        for (int i = 0; i < COOLER_SLOTS; i++) {
+        for (int i = 0; i < COOLER_SLOTS && cooling.hasSlot("cooler_" + i); i++) {
             final GuiLayout.SlotPosition at = cooling.slotAt("cooler_" + i);
             final Slot slot = new BoardSlot(hardware, COOLER_SLOTS_START + i, at.x(), at.y(), i,
                     be::boardCpuSlots, () -> face == AssemblyGeometry.Face.COOLING);
@@ -121,7 +139,14 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
 
         data(be.fields().menuData());
 
-        button(BUTTON_POWER, p -> blockEntity.togglePower());
+        button(BUTTON_POWER, p -> {
+            blockEntity.askStartupChoices(false);
+            blockEntity.togglePower();
+        });
+        button(BUTTON_POWER_CHOICES, p -> {
+            blockEntity.askStartupChoices(!blockEntity.isManualOn());
+            blockEntity.togglePower();
+        });
         button(BUTTON_AUTOSTART, p -> blockEntity.toggleAutoStart());
         button(BUTTON_FACE_BOARD, p -> showFace(AssemblyGeometry.Face.BOARD));
         button(BUTTON_FACE_COOLING, p -> showFace(AssemblyGeometry.Face.COOLING));
@@ -135,6 +160,12 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
     /** Turns the screen to {@code face}: only its slots are there to click, on the player's side and the server's. */
     public void showFace(final AssemblyGeometry.Face face) {
         this.face = face;
+    }
+
+    /** A double click gathers the parts the player carries, never the ones seated in the cabinet. */
+    @Override
+    public boolean canTakeItemForPickAll(final ItemStack stack, final Slot slot) {
+        return slot.container instanceof Inventory && super.canTakeItemForPickAll(stack, slot);
     }
 
     /** Whether {@code slot} is one of the cooling face's, a cooler's. */
@@ -176,7 +207,8 @@ public abstract class AbstractCabinetMenu<B extends AbstractCabinetComputerBlock
 
     /** Why {@code stack} stays out of {@code slot}, when it is one of the cabinet's part slots; nothing otherwise. */
     public List<Component> refusal(final Slot slot, final ItemStack stack) {
-        return PartSlots.refusal(slot, blockEntity.getHardware(), stack, blockEntity::refusal, false);
+        return PartSlots.refusal(slot, blockEntity.getHardware(), stack, blockEntity::refusal,
+                blockEntity::refusalLines);
     }
 
     public int boardCpuSlots() {

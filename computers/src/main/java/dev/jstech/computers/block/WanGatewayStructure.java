@@ -46,6 +46,9 @@ public final class WanGatewayStructure {
     public static final BigBlockFootprint FOOTPRINT = new BigBlockFootprint(PATTERN);
     /* The pattern's column of the origin, from which a part's column is counted. */
     private static final int ORIGIN_COLUMN = 2;
+    /** How many blocks of the cabinet stand on each side of its origin, as the machine itself has its sides. */
+    public static final int LEFT_OF_ORIGIN = ORIGIN_COLUMN;
+    public static final int RIGHT_OF_ORIGIN = WIDTH - 1 - ORIGIN_COLUMN;
 
     private WanGatewayStructure() {
     }

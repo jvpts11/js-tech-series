@@ -131,6 +131,7 @@ public final class Structures {
      * @param chooser     the chooser that picks its start among its templates as it is placed; none for a pick by
      *                    weight
      * @param ownSet      whether it is laid by a set of its own; not for one that joins another's
+     * @param treeless    whether the trees the world grows in it are cleared
      */
     public record StructureSpec(ResourceLocation id, List<Element> elements, TagKey<Biome> biomes,
                                 GenerationStep.Decoration step, TerrainAdjustment terrain, int spacing,
@@ -138,7 +139,7 @@ public final class Structures {
                                 List<ChunkPos> fixedAt, int size, int reach, StructureFit fit,
                                 @Nullable Supplier<? extends Block> foundation, Optional<Growth> growth,
                                 List<Worn> worn, double age, boolean streets, Optional<ResourceLocation> chooser,
-                                boolean ownSet) {
+                                boolean ownSet, boolean treeless) {
 
         public StructureSpec {
             elements = List.copyOf(elements);
@@ -216,6 +217,7 @@ public final class Structures {
         private TerrainAdjustment terrain = TerrainAdjustment.BEARD_THIN;
         private @Nullable ResourceLocation chooser;
         private boolean ownSet = true;
+        private boolean treeless;
 
         private StructureBuilder(final ResourceLocation id) {
             this.id = Objects.requireNonNull(id, "id");
@@ -356,21 +358,33 @@ public final class Structures {
         }
 
         /**
+         * No tree of the world's stands in it: those that grow through it are cleared, and what its own template puts
+         * down stays ({@link TreeClearing}). Only a structure whose template is {@link #chosen} knows its own blocks.
+         */
+        public StructureBuilder treeless() {
+            this.treeless = true;
+            return this;
+        }
+
+        /**
          * Declares the structure.
          *
-         * @throws IllegalStateException when it names no template or no biomes, or its separation is not less than
-         *                               its spacing
+         * @throws IllegalStateException when it names no template or no biomes, its separation is not less than its
+         *                               spacing, or it is treeless and its template is not a chosen one
          */
         public StructureSpec declare() {
             if (elements.isEmpty() || biomes == null) {
                 throw new IllegalStateException("the structure " + id + " names its template and its biomes");
+            }
+            if (treeless && chooser == null) {
+                throw new IllegalStateException("the structure " + id + " is treeless, so its template is chosen");
             }
             if (fixedAt.isEmpty() && (separation >= spacing || separation < 0)) {
                 throw new IllegalStateException("the structure " + id + " keeps its separation under its spacing");
             }
             final StructureSpec spec = new StructureSpec(id, elements, biomes, step, terrain, spacing, separation, salt,
                     frequency, minDistance, clearOf, fixedAt, size, reach, fit, foundation, growth, worn, age, streets,
-                    Optional.ofNullable(chooser), ownSet);
+                    Optional.ofNullable(chooser), ownSet, treeless);
             STRUCTURES.add(spec);
             return spec;
         }

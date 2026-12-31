@@ -7,13 +7,15 @@ icon: jsc:monitor
 
 Duas fabricantes de máquinas grandes escreveram os seus próprios sistemas: a Sun fez o Solarix, e a Pakard fez o PK-UX. Cada um traz ferramentas que nenhum outro sistema tem, e esta página é um passeio por elas: para que cada uma serve e como abrir. Para instalar os sistemas em si, veja a página deles ([](jsc:the_systems)).
 
-Quase todas já vêm com o sistema. A exceção é o StellarOffice Writer, que você instala a partir do CD dele, da era Legacy ([](jsc:programs)).
+Quase todas já vêm com o sistema. A exceção é o StellarOffice Writer, que você instala a partir do CD dele, da era Legacy ([](jsc:programs)). As janelas ficam no menu da área de trabalho, e também abrem pelo nome no prompt: smc, zfsadm, chime, sam.
 
 ## No Solarix
 
 O DTrace conta o que cada programa faz. Por exemplo, `dtrace -n 'syscall:::entry { @[execname] = count(); }'` conta as chamadas de sistema de cada um; já os provedores io, ip e profile contam o disco, a rede e as amostras do processador. O Chime mostra tudo isso ao vivo, em uma janela. O DTrace existe no Solarix 10 em diante e no FreeBSD; o Chime, só no Solarix 10 em diante ([](jsc:process_tools)).
 
 O StellarOffice Writer serve para escrever documentos. Cada parágrafo tem um estilo (Padrão, Título, Subtítulo, Lista), pode ficar em negrito, itálico ou sublinhado, e alinhado à esquerda, no centro, à direita ou justificado. O documento é salvo como um arquivo .sdw. Ele ocupa 180 megabytes (MB) de disco e pede o Solarix 8 ou mais novo.
+
+No menu Editar dá para desfazer e refazer ([[Ctrl]]+[[Z]] e [[Ctrl]]+[[Y]]), selecionar o documento inteiro ([[Ctrl]]+[[A]]) e localizar palavras ([[Ctrl]]+[[F]]). Na faixa que aparece embaixo, [[Enter]] vai para o próximo lugar em que elas estão, [[Shift]]+[[Enter]], para o anterior, e [[Esc]] fecha a faixa. Com tudo selecionado, o estilo, o negrito ou o alinhamento valem para todos os parágrafos.
 
 A Administração do ZFS, no Sun Java Web Console, mostra os pools de armazenamento, a saúde deles, os sistemas de arquivos e os snapshots, e também tira um snapshot ou volta a um. Ela existe no Solarix 10 em diante, que é quando os discos passam a ser ZFS. No prompt, `zfs` e `zpool` fazem o mesmo ([](jsc:zfs_mirrors)).
 

@@ -8,6 +8,8 @@
 package dev.jstech.computers.gui.layout;
 
 import dev.jstech.core.gui.layout.GuiLayout;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Where the Neural Manager draws what it draws (computers/docs/design/ai.md), as the approved pictures lay it out,
@@ -25,17 +27,17 @@ public final class NeuralManagerLayout {
     public static final int CLASSIC_H = 260;
     public static final int CLASSIC_MIN_W = 360;
     public static final int CLASSIC_MIN_H = 220;
-    public static final int PAD = 12;
-    public static final int SIDEBAR_W = 128;
-    public static final int SIDE_ROW_H = 26;
-    public static final int SIDE_TOP = 10;
-    public static final int TITLE_Y = 10;
-    public static final int SUBTITLE_Y = 28;
-    public static final int BAR_Y = 44;
+    public static final int PAD = 10;
+    public static final int SIDEBAR_W = 84;
+    public static final int SIDE_ROW_H = 17;
+    public static final int SIDE_TOP = 4;
+    public static final int TITLE_Y = 7;
+    public static final int SUBTITLE_Y = 22;
+    public static final int BAR_Y = 36;
     public static final int BAR_H = 18;
     public static final int BAR_BUTTON_W = 92;
     public static final int SEARCH_W = 150;
-    public static final int CONTENT_Y = 70;
+    public static final int CONTENT_Y = 60;
     public static final int CARD_GAP = 8;
     public static final int MODEL_ROW_H = 40;
     public static final int DATASET_ROW_H = 38;
@@ -46,9 +48,19 @@ public final class NeuralManagerLayout {
     public static final int BUTTON_H = 16;
     public static final int DIALOG_W = 560;
     public static final int DIALOG_H = 360;
+    /** What the bar of a dialog's window takes of that height. */
+    public static final int DIALOG_BAR = 16;
     public static final int FIELD_H = 16;
     public static final int FIELD_PITCH = 24;
     public static final int FIELD_LABEL_W = 90;
+    /** The least a dialog's button takes; one with longer words is as wide as they are. */
+    public static final int DIALOG_BUTTON_W = 84;
+    /** A line of text where words wrap. */
+    public static final int LINE_H = 10;
+    /** What a model's lineage takes over its panel's buttons: its heading and its boxes. */
+    public static final int LINEAGE_H = 36;
+    /* The lines the Datasets page's legend takes in the narrowest window. */
+    private static final int LEGEND_LINES = 4;
     public static final int CLASSIC_TREE_W = 60;
     public static final int CLASSIC_MENU_H = 12;
     public static final int CLASSIC_STATUS_H = 12;
@@ -62,7 +74,7 @@ public final class NeuralManagerLayout {
         final GuiLayout l = new GuiLayout(w, h);
         l.box("sidebar", 0, 0, SIDEBAR_W, h);
         for (int i = 0; i < 6; i++) {
-            l.textBox("page" + i, PAD, SIDE_TOP + i * SIDE_ROW_H + 6, SIDEBAR_W - 2 * PAD, 9);
+            l.textBox("page" + i, 22, SIDE_TOP + i * SIDE_ROW_H + 5, SIDEBAR_W - 26, 9);
         }
         l.textBox("title", left(), TITLE_Y, contentW(w), 16);
         l.textBox("subtitle", left(), SUBTITLE_Y, contentW(w), 9);
@@ -113,8 +125,8 @@ public final class NeuralManagerLayout {
             inner.textBox("label" + i, PAD, dialogFieldY(i), FIELD_LABEL_W - 4, 9);
             inner.box("field" + i, PAD + FIELD_LABEL_W, dialogFieldY(i), dialogFieldW(box[2]), FIELD_H);
         }
-        inner.box("ok", box[2] - PAD - 2 * 84 - 6, box[3] - PAD - BUTTON_H, 84, BUTTON_H);
-        inner.box("cancel", box[2] - PAD - 84, box[3] - PAD - BUTTON_H, 84, BUTTON_H);
+        inner.box("ok", box[2] - PAD - 2 * DIALOG_BUTTON_W - 6, box[3] - PAD - BUTTON_H, DIALOG_BUTTON_W, BUTTON_H);
+        inner.box("cancel", box[2] - PAD - DIALOG_BUTTON_W, box[3] - PAD - BUTTON_H, DIALOG_BUTTON_W, BUTTON_H);
         return inner;
     }
 
@@ -209,9 +221,43 @@ public final class NeuralManagerLayout {
         return BAR_Y + index * (DATASET_ROW_H + 4);
     }
 
-    /** The y of server row {@code index} on the Servers page, under its band. */
-    public static int serverRowY(final int index) {
-        return BAR_Y + 26 + index * SERVER_ROW_H;
+    /** The Datasets page's list, over its buttons: x, y, w, h. */
+    public static int[] datasetsList(final int w, final int h) {
+        return new int[] {left(), BAR_Y, contentW(w), Math.max(DATASET_ROW_H, datasetButtonsY(h) - 6 - BAR_Y)};
+    }
+
+    /** The y of the Datasets page's buttons, over its legend. */
+    public static int datasetButtonsY(final int h) {
+        return h - 4 - LEGEND_LINES * LINE_H - 5 - BUTTON_H;
+    }
+
+    /** The Servers page's list, over the legend of its cards: x, y, w, h. */
+    public static int[] serversList(final int w, final int h) {
+        return new int[] {left(), BAR_Y, contentW(w), Math.max(CARD_H, h - 20 - BAR_Y)};
+    }
+
+    /** How tall the accuracy chart of the training shown stands, its buttons under it. */
+    public static int trainingChartH(final int h) {
+        return Math.max(60, Math.min(150, h - CONTENT_Y - 38 - 40));
+    }
+
+    /**
+     * Where things {@code widths} wide stand one after another in {@code room} pixels, {@code gap} between them, going
+     * on to the next row where the one they are on has no room left: each one's x and its row, the first 0.
+     */
+    public static List<int[]> rowsOf(final int[] widths, final int room, final int gap) {
+        final List<int[]> out = new ArrayList<>();
+        int x = 0;
+        int row = 0;
+        for (final int width : widths) {
+            if (x > 0 && x + width > room) {
+                x = 0;
+                row++;
+            }
+            out.add(new int[] {x, row});
+            x += width + gap;
+        }
+        return out;
     }
 
     /**

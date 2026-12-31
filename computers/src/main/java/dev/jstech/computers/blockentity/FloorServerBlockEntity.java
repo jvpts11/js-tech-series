@@ -14,17 +14,22 @@ import dev.jstech.computers.hardware.FloorServers;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A Floor Server (computers/docs/design/computers.md): one server standing on the floor in its own block, with the
@@ -33,6 +38,15 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * drives inside its item, and placed again it is the same server.
  */
 public class FloorServerBlockEntity extends AbstractServerHostBlockEntity {
+
+    /**
+     * The item in each slot of its server's hardware, air where there is none, told to the players who see it: it lies
+     * open, so they see each part on its board.
+     */
+    private final ValueField<List<ResourceLocation>> parts =
+            fields().value("ServerParts", ResourceLocation.CODEC.listOf(), List.of()).save().toClient();
+    /* The hardware the record above was written from. */
+    private @Nullable ItemContainerContents shown;
 
     /** The row its server stands at, the only one it has. */
     public static final int SERVER_ROW = 0;
@@ -99,6 +113,33 @@ public class FloorServerBlockEntity extends AbstractServerHostBlockEntity {
     @Override
     protected void tickHost(final ServerLevel level) {
         ensureServer();
+        showParts();
+    }
+
+    /** The id of the item in slot {@code slot} of its server's hardware, as the players who see it know it, or null. */
+    public @Nullable ResourceLocation serverPart(final int slot) {
+        final List<ResourceLocation> seen = parts.get();
+        if (slot < 0 || slot >= seen.size()) {
+            return null;
+        }
+        final ResourceLocation part = seen.get(slot);
+        return part.equals(BuiltInRegistries.ITEM.getKey(Items.AIR)) ? null : part;
+    }
+
+    /* Tells the players who see it the parts its server holds, when they are no longer the ones told last. */
+    private void showParts() {
+        final ItemContainerContents now = ServerItem.hardware(getServers().getStackInSlot(SERVER_ROW));
+        if (now == shown) {
+            return;
+        }
+        shown = now;
+        final List<ResourceLocation> ids = new ArrayList<>(now.getSlots());
+        for (int slot = 0; slot < now.getSlots(); slot++) {
+            ids.add(BuiltInRegistries.ITEM.getKey(now.getStackInSlot(slot).getItem()));
+        }
+        if (!ids.equals(parts.get())) {
+            parts.set(List.copyOf(ids));
+        }
     }
 
     /*

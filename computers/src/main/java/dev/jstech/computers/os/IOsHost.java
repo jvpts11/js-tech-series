@@ -12,6 +12,7 @@ import dev.jstech.computers.audio.ProgramCue;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.core.text.Text;
@@ -31,6 +32,7 @@ import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.os.virt.GuestKey;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.program.job.MachineJobs;
 import dev.jstech.computers.rack.NeverstopFacts;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -43,6 +45,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -64,6 +67,27 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
 
     /** Whether the machine is powered on with a valid build. */
     boolean isRunning();
+
+    /** Whether the machine can stand by: a personal one can, a server or a Mainframe serves others and cannot. */
+    default boolean canStandBy() {
+        return false;
+    }
+
+    /**
+     * Whether the machine stands by: its system and everything open kept in memory and nothing running, its screens
+     * dark, its network left, drawing next to nothing.
+     */
+    default boolean standingBy() {
+        return false;
+    }
+
+    /** Puts the machine to stand by, when it can; nothing on one that cannot. */
+    default void standBy() {
+    }
+
+    /** Wakes the machine from standing by, as its power button and a hand at its screen do. */
+    default void wake() {
+    }
 
     /** How long the machine's system has been up at {@code now}, in ticks; zero for one that is not up. */
     default long upTicks(final long now) {
@@ -151,10 +175,18 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
      *
      * <p>Not how many processors: work is spread over cores, so one four-core processor gets through four
      * times what a single core does, and that is the number anything timing work on this machine wants.
-     * A host that cannot be asked what it is built of answers with a core for each processor it reports.
+     * A host that cannot say what it is built of answers with a core for each processor it reports.
      */
     default int cpuCores() {
-        return Math.max(1, this.installedCpus());
+        final ComputerBuild build = this.currentBuild();
+        if (build == null) {
+            return Math.max(1, this.installedCpus());
+        }
+        int cores = 0;
+        for (final CpuSpec cpu : build.cpus()) {
+            cores += cpu.cores();
+        }
+        return Math.max(1, cores);
     }
 
     /** The total VRAM in MB across installed GPUs, or 0 with no valid build. */
@@ -442,6 +474,30 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
                 : QuinceStart.of(build.motherboard().formFactor(), build.motherboard().era());
     }
 
+    /** Whether it is one of the Mainframes IMB makes, whose consoles are IMB's. */
+    default boolean madeByImb() {
+        return false;
+    }
+
+    /** Whose firmware the machine carries: a PC's, or the one its maker wrote for it. */
+    default FirmwareHouse firmwareHouse() {
+        return FirmwareRules.houseOf(this);
+    }
+
+    /** What its firmware keeps of it besides the order its disks start in. */
+    default FirmwareSettings firmwareSettings() {
+        return FirmwareSettings.NEW;
+    }
+
+    /** Sets what its firmware keeps; a machine that keeps nothing of the kind takes none of it. */
+    default void setFirmwareSettings(final FirmwareSettings settings) {
+    }
+
+    /** Whether its firmware starts {@code os}, which a Quince chip set strictly does not do of every system. */
+    default boolean firmwareStarts(final OsDef os) {
+        return FirmwareRules.starts(this, os);
+    }
+
     /**
      * What is wrong with a machine switched on with parts that make no computer, a board and a supply with no
      * processor or no memory, say: the first thing its board's self-test finds; null for a machine that runs, is off,
@@ -458,6 +514,11 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
      */
     default List<ItemStack> hardwareStacks() {
         return List.of();
+    }
+
+    /** The parts soldered in it, which are no items and so are named here; none on a machine built from parts. */
+    default SolderedParts solderedParts() {
+        return SolderedParts.NONE;
     }
 
     /**
@@ -614,6 +675,16 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     }
 
     /**
+     * {@code viewer} has the console of this machine's running guest {@code guest} open in their shell window
+     * {@code session}, on the screen of the computer {@code at}: what comes out at that console is sent there from now
+     * on. False when no such guest runs here.
+     */
+    default boolean openGuestConsole(final GuestKey guest, final ServerPlayer viewer, final int session,
+                                     final IHostAddress at) {
+        return false;
+    }
+
+    /**
      * The memory the guest this machine is answering as was given, in megabytes, which is all its programs share: a
      * virtual machine's own, or a zone's ceiling. 0 for a zone with none, and for a machine answering as itself.
      */
@@ -709,6 +780,16 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
 
     /** Starts that service again after it was ended in this run, as Server Admin's Start does. */
     default void startService(final ResourceLocation service) {
+    }
+
+    /** The jobs left with the machine, or with its guest in focus, those being run now among them. */
+    default List<MachineJobs.Job> listedJobs() {
+        return List.of();
+    }
+
+    /** Takes that job off the machine's list and stops what it is at; false when there was neither. */
+    default boolean stopJob(final int id) {
+        return false;
     }
 
     /**

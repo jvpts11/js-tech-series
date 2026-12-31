@@ -21,7 +21,7 @@ Table: The questions of the Fedora installer
 | Copy | Progress | Wait for the steps, from the environment to the host name. |
 | Done | Complete! | Take the install medium out, then press ENTER to reboot. |
 
-The installer fills in what it can: the first disk with room for the system, and the name the computer already has. So the hub may have nothing left to ask, and then the one thing to look at is the desktop. With no Mirror on the network, its one choice is "None, the terminal only".
+The installer fills in what it can: the first disk with room for the system, and the name the computer already has. So the hub may have nothing left to ask, and then the one thing to look at is the desktop. They come on the disc, so you can take one with no network.
 
 The hint at the foot of the hub reads "Please make a selection from the above ['b' to begin installation, 'q' to quit, 'r' to refresh]:". Q quits, as F3 does, before anything is written to a disk. R has nothing to do, because the page is always up to date. On the disk and desktop pages, C goes back to the hub, as ENTER does.
 
@@ -43,7 +43,7 @@ It worked when the computer starts from its own disk ([](jsc:first_boot)).
 > A question is still marked [!]. Open it with its digit, answer it, and then press B.
 
 > [!PROBLEM] The Software selection page has no desktop on it.
-> No Mirror answers. Install without one, and add it after the first boot with dnf install gnome ([](jsc:dnf)).
+> The computer is older than every desktop, or the installer came over the network, from a Mirror that holds none. Install from the disc, or add one after the first boot with dnf install gnome ([](jsc:dnf)).
 
 > [!PROBLEM] Q does not quit.
 > The copy has begun, and it cannot be left half done. Wait for it to finish.

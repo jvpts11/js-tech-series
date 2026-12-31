@@ -1,0 +1,22 @@
+{
+  "bannerFoot": "#FF7AB4F4",
+  "bannerLine": "#2FFFFFFF",
+  "bannerTop": "#FF0A3C9C",
+  "branch": "#FFB0B0B0",
+  "disk": "#FFD8D8D8",
+  "diskRim": "#FF505050",
+  "frame": "#FF7F9DB9",
+  "group": "#FFD0D0BF",
+  "groupInk": "#FF0046D5",
+  "ink": "#FF000000",
+  "lesser": "#FF3A3A3A",
+  "markInk": "#FFFFFFFF",
+  "no": "#FFD02A10",
+  "paper": "#FFFFFFFF",
+  "picked": "#FF316AC5",
+  "pickedInk": "#FFFFFFFF",
+  "rule": "#FFACA899",
+  "table": "#48FFFFFF",
+  "tableRim": "#FFD8E8FC",
+  "yes": "#FF2FA62F"
+}

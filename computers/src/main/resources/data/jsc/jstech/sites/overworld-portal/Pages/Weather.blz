@@ -1,0 +1,12 @@
+@page "/weather"
+@using OverworldPortal
+<title>Overworld Portal: Weather</title>
+<body bgcolor="#ffffff" text="#303030" link="#0000cc">
+<Top Open="Weather"/>
+<table width="100%" cellpadding="6"><tr><td>
+<table width="100%" background="sky.pix" cellpadding="2"><tr><td><font color="#ffffff">Weather today</font></td></tr></table>
+<table width="100%" bgcolor="#dcf0ff" cellpadding="12"><tr><td>
+<font size="5" color="#1a4a78">@Supercomputers.WeatherToday()</font>
+<p>As the network's supercomputer sees it from its latest forecast.</p></td></tr></table>
+</td></tr></table>
+</body>

@@ -37,10 +37,12 @@ public final class SkinSprites {
     /*
      * The looks that draw only some pictures in a set of their own and borrow the rest from the look they grew out
      * of, rather than from the oldest Frames edition's: Frames 12 from Frames 11, quinceOS 30 from the Quince OS X
-     * set, Solarix's Blueprint and ChromoOS's from GNOME, OpenWindows and CTWM from CDE, the X desktops nearest them.
+     * set, Solarix's Blueprint, ChromoOS's and Droidix's from GNOME, OpenWindows and CTWM from CDE, the X desktops
+     * nearest them.
      */
     private static final Map<String, String> PARENTS = Map.of("frames_12", "frames_11", "quinceos_30", "quince_os_x",
-            "solarix_blueprint", "gnome", "chromo_os", "gnome", "openwindows", "cde", "ctwm", "cde");
+            "solarix_blueprint", "gnome", "chromo_os", "gnome", "openwindows", "cde", "ctwm", "cde", "droidix",
+            "gnome");
 
     /*
      * Whether a file is there, asked once per path: the fallback walks several paths a frame, and the answer
@@ -120,8 +122,8 @@ public final class SkinSprites {
                 return tex;
             }
         }
-        final String parent = PARENTS.get(look);
-        if (parent != null) {
+        // Up the line of what each look grew out of, the nearest one that has the picture.
+        for (String parent = PARENTS.get(look); parent != null; parent = PARENTS.get(parent)) {
             tex = texture(set, name, parent);
             if (exists(tex)) {
                 return tex;

@@ -62,12 +62,8 @@ public final class QuinceStartLayout {
     /** The Advanced's line over its volumes. */
     public static final int OPTIONS_LINE_Y = 45;
 
-    /** Open Firmware's page: its lines from the top left, a wall of text's row apart. */
-    public static final int PAGE_X = 8;
-    public static final int PAGE_TOP = 9;
+    /** How far apart the lines under a picture are. */
     public static final int PAGE_ROW = 8;
-    /** As many lines as the page holds, the oldest scrolling off the top. */
-    public static final int PAGE_LINES = (HEIGHT - 2 * PAGE_TOP) / PAGE_ROW;
 
     /** The words under a picture that has nothing to boot, in a box of the page's colours. */
     public static final int NO_BOOT_W = 224;
@@ -93,15 +89,6 @@ public final class QuinceStartLayout {
         final int cx = volumeCenterX(0, MOST_VOLUMES);
         l.box("button", cx - ARROW_W / 2, BUTTON_TOP, ARROW_W, BUTTON_H);
         l.text("optionsLine", WIDTH / 2 - 60, OPTIONS_LINE_Y, 32, 0.75f);
-        return l;
-    }
-
-    /** Open Firmware's page, full: every line it holds. */
-    public static GuiLayout openFirmwareLayout() {
-        final GuiLayout l = new GuiLayout(WIDTH, HEIGHT);
-        for (int i = 0; i < PAGE_LINES; i++) {
-            l.text("line" + i, PAGE_X, PAGE_TOP + i * PAGE_ROW, 80, 0.75f);
-        }
         return l;
     }
 

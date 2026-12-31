@@ -17,23 +17,29 @@ import dev.jstech.computers.ai.TrainWork;
 import dev.jstech.computers.ai.WeightWriting;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.RackUnitHost;
+import dev.jstech.computers.internet.NetworkHosts;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.IMachineWork;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -218,7 +224,8 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
             writeCheckpoint(false); // a clean shutdown keeps everything
             return;
         }
-        NeuralMachines.worked(found);
+        // Its accelerators at full, and nothing generated: what it trains with is no token of an answer.
+        NeuralMachines.worked(found, level.getGameTime(), 0L, 0L);
         if (writingLeft > 0L) {
             if (--writingLeft == 0L) {
                 writeCheckpoint(found.machine().thermalMilli() <= TRIP_MILLI);
@@ -246,7 +253,9 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
             finish();
         } else if (++sinceCheckpoint >= checkpointEvery) {
             sinceCheckpoint = 0L;
-            writingLeft = Math.max(1L, WeightWriting.ticks(model.model().bytes(), found.machine().disk()));
+            // Beside the model, so at the pace of the drive the model is on, whichever machine trains it.
+            writingLeft = Math.max(1L, WeightWriting.ticks(model.model().bytes(), NeuralFiles.tierOf(level, network,
+                    model.via(), model.path())));
         }
     }
 
@@ -300,12 +309,20 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
         return label;
     }
 
+    /* The log's row is of what it teaches, counted in samples: its dataset's item, whatever the model's icon. */
     @Override
     public OperationRecord toRecord() {
-        return new OperationRecord(operationId, OperationRecord.TYPE_TRAIN, ModelIcons.keyOf(model.model()),
-                1_000L, permille(), status, priority,
-                List.of(new OperationRecord.MoveRow(dataset.path(), dataset.dataset().samples(), machineName)),
-                List.of(), 0L, 0L, cause);
+        final DatasetFile data = dataset.dataset();
+        final Item taught = data.kind() == DatasetFile.Kind.ITEMS || data.kind() == DatasetFile.Kind.STOCK
+                ? ModelIcons.itemOf(data.item()) : Items.AIR;
+        final long samples = Math.max(1L, model.model().unseen(data));
+        final String about = AiStatements.about(data.kind(), data.item());
+        return new OperationRecord(operationId, OperationRecord.TYPE_TRAIN, taught == Items.AIR
+                ? ModelIcons.keyOf(model.model()) : StorageKey.of(taught), samples, BigInteger.valueOf(samples)
+                .multiply(BigInteger.valueOf(permille())).divide(BigInteger.valueOf(1_000L)).longValue(), status,
+                priority, List.of(new OperationRecord.MoveRow(dataset.path(), data.samples(), machineName)),
+                List.of(), 0L, 0L, cause, "", "", about.isEmpty() && taught == Items.AIR ? model.model().name()
+                : about).withQuery(AiStatements.train(model.model().name(), dataset.path(), machineName));
     }
 
     @Override
@@ -444,7 +461,26 @@ public final class TrainOperation implements IMachineWork, IPersistentOperation 
                     Integer.toString(trained.syntheticBp() / 100)));
             return;
         }
-        settle(OperationRecord.STATUS_COMPLETED, OperationFailure.NONE);
+        // A machine serves what it loaded until it loads again, as a real one: said, or the training looks wasted.
+        final String stale = servedAsItWas();
+        settle(OperationRecord.STATUS_COMPLETED, stale.isEmpty() ? OperationFailure.NONE
+                : OperationFailure.of(NeuralTexts.SERVES_AS_LOADED, trained.name(), stale));
+    }
+
+    /*
+     * The machines of this network with the model in their memory as it was before this training, by name; empty for
+     * none. A copy of the file taken to another network is that network's own, whatever happens to this one.
+     */
+    private String servedAsItWas() {
+        final List<String> names = new ArrayList<>();
+        NeuralState.of(level.getServer()).allLoaded().forEach((node, models) -> {
+            if (models.stream().anyMatch(loaded -> loaded.network().equals(network)
+                    && loaded.model().id().equals(model.model().id()))) {
+                names.add(NeuralFiles.host(level, network, node).map(NetworkHosts.Host::hostname)
+                        .orElse(ShortId.of(node.value().toString())));
+            }
+        });
+        return String.join(", ", names);
     }
 
     /*

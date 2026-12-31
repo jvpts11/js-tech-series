@@ -33,6 +33,7 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.FastColor;
@@ -55,6 +56,7 @@ import static dev.jstech.computers.client.os.StorageInsightsTexts.BY_SERVER;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.LOADING_ITEM;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.LOW_STOCK;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.LOW_TILE;
+import static dev.jstech.computers.client.os.StorageInsightsTexts.MILLIBUCKETS;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.NOTHING_ON_NETWORK;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.NOT_ON_A_BUS;
 import static dev.jstech.computers.client.os.StorageInsightsTexts.NO_MATCH;
@@ -94,6 +96,14 @@ public final class StorageInsightsApp implements IDesktopApp {
     private static final int USE_CELL = 16;
     private static final int PIN_W = 8;
     private static final int SEARCH_MAX = 32;
+    /* The first row: the gap between two figures, and the least the search keeps. */
+    private static final int TILE_GAP = 8;
+    private static final int LEAST_SEARCH_W = 60;
+    /* A row of the chart: its name, the least of the name and of the bar, and the amount with its unit. */
+    private static final int NAME_W = 96;
+    private static final int LEAST_NAME_W = 52;
+    private static final int LEAST_BAR_W = 40;
+    private static final int QTY_W = 50;
 
     private final IHostAddress host;
     private final IHostAddress monitorPos;
@@ -268,6 +278,24 @@ public final class StorageInsightsApp implements IDesktopApp {
         request();
     }
 
+    /** What counts as low, the favourites, and the item whose page is open. */
+    @Override
+    public void shares(final SharedFields fields) {
+        fields.number("low", () -> this.threshold, told -> this.threshold = Math.clamp(told, 1, 4096))
+                .words("pinned", () -> this.pinned, told -> {
+                    this.pinned.clear();
+                    this.pinned.addAll(told);
+                })
+                .coded("item", ItemStack.CODEC, () -> this.detailMode ? this.asked : null, told -> {
+                    if (told == null) {
+                        this.detailMode = false;
+                    } else {
+                        this.openDetail(told);
+                    }
+                })
+                .panel("page", this.root);
+    }
+
     @Override
     public void onClosed() {
         OPEN.remove(this);
@@ -280,7 +308,7 @@ public final class StorageInsightsApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return 320;
+        return 360;
     }
 
     @Override
@@ -362,13 +390,16 @@ public final class StorageInsightsApp implements IDesktopApp {
         if (!ready) {
             return;
         }
-        // Search bar + summary tiles on the first row.
-        final int searchW = (int) (w * 0.42);
-        search.setBounds(x, y, searchW, 13);
-        final int tileW = (w - searchW - 6) / 3;
-        typesTile.setBounds(x + searchW + 6, y + 3, tileW, 8);
-        totalTile.setBounds(x + searchW + 6 + tileW, y + 3, tileW, 8);
-        lowTile.setBounds(x + searchW + 6 + 2 * tileW, y + 3, tileW, 8);
+        // The first row: each figure as wide as its words, from the right, and the search in what is left of it.
+        final Font font = Minecraft.getInstance().font;
+        int right = x + w;
+        for (final Label tile : List.of(lowTile, totalTile, typesTile)) {
+            final int tileW = font.width(tile.text());
+            right -= tileW;
+            tile.setBounds(right, y + 3, tileW, 8);
+            right -= TILE_GAP;
+        }
+        search.setBounds(x, y, Math.max(LEAST_SEARCH_W, right - x), 13);
 
         final int colTop = y + 18;
         final int colH = h - 18;
@@ -475,14 +506,22 @@ public final class StorageInsightsApp implements IDesktopApp {
         final boolean pin = pinned.contains(e.key().toString());
         Draw.text(g, font, pin ? "*" : "-", x, y + 2, pin ? PALETTE.get().pinned() : ctx.skin().dim());
         itemIcon(g, e.key(), x + 8, y, 12);
-        Draw.text(g, font, Texts.clip(font, e.key().displayName().getString(), 96 - 24), x + 22, y + 2, ctx.skin().text());
-        final int barX = x + 96;
-        final int qtyW = 34;
-        final int barW = Math.max(10, w - 96 - qtyW - 4);
+        // The name gives way to the bar in a narrow window, and the bar never runs under the amount.
+        final int nameW = Math.max(LEAST_NAME_W, Math.min(NAME_W, w - QTY_W - LEAST_BAR_W));
+        Draw.text(g, font, Texts.clip(font, e.key().displayName().getString(), nameW - 24), x + 22, y + 2,
+                ctx.skin().text());
+        final int barX = x + nameW;
+        final int barW = Math.max(10, w - nameW - QTY_W - 4);
         g.fill(barX, y + 4, barX + barW, y + 10, ctx.skin().fieldBg());
         g.fill(barX, y + 4, barX + (int) (barW * Math.min(1.0, (double) e.total() / max)), y + 10, ctx.skin().accent());
-        final String q = JsTechTheme.fmt(e.total());
+        final String q = amount(e.key(), e.total());
         Draw.text(g, font, q, x + w - font.width(q), y + 2, ctx.skin().dim());
+    }
+
+    /* How much of {@code key} there is: an item by the count, a fluid or a chemical in millibuckets, saying so. */
+    private static String amount(final StorageKey key, final long held) {
+        final String count = JsTechTheme.fmt(held);
+        return key.isItem() ? count : GameText.resolve(MILLIBUCKETS.with(count));
     }
 
     private void topClicked(final int index, final int button, final double mx, final double my) {

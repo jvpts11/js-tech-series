@@ -39,7 +39,9 @@ import dev.jstech.computers.teracoin.ColdkeyData;
 import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.persistence.SaveLayout;
 import dev.jstech.core.text.LongText;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
@@ -204,6 +206,10 @@ public final class ComputingComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
             MEDIA_PART = saved("media_part", Codec.intRange(1, 16), ByteBufCodecs.VAR_INT);
 
+    // The disc of a system that starts at a prompt and is installed by hand, of one that has a guided installer too.
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>>
+            MEDIA_BY_HAND = saved("media_by_hand", Codec.unit(Unit.INSTANCE), StreamCodec.unit(Unit.INSTANCE));
+
     // An installer found in an abandoned building, as its chest held it; a copy of it is not one.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>>
             MEDIA_FOUND = saved("media_found", Codec.unit(Unit.INSTANCE), StreamCodec.unit(Unit.INSTANCE));
@@ -242,6 +248,14 @@ public final class ComputingComponents {
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>>
             FILES_ID = saved("files_id", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
+
+    /*
+     * The folders of the system on this volume that are on partitions of their own (MountedFolders), each with the
+     * partition's number on the same disk.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Map<String, Integer>>>
+            MOUNTED_FOLDERS = saved("mounted_folders", Codec.unboundedMap(Codec.STRING, Codec.INT),
+                    ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT));
 
     // What the disk's tooltip shows of its files: how many, the first names, how many of each kind.
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FilesSummary>>

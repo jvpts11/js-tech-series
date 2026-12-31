@@ -215,7 +215,8 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
         }
         final double[] ahead = DeviceFront.point(facing, pos, hit, player.getEyePosition(),
                 -CaseFrontClicks.TRAY_REACH);
-        if (CaseFrontClicks.click(computer.front(), front, at, ahead, held, player)) {
+        if (CaseFrontClicks.click(computer.front(), front, at, ahead, held, player)
+                || CaseFrontClicks.needsDrive(held, player)) {
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

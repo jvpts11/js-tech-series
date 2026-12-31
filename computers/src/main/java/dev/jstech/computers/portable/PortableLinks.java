@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,9 +86,10 @@ public final class PortableLinks {
 
     /**
      * A device on a network: which it is, of what model, the network, its link through the access point, the game time
-     * it was switched on and the one it was last heard from.
+     * it was switched on and the one it was last heard from; and, as it was then, who had it, where they stood and its
+     * battery in percent.
      */
     public record Joined(UUID device, PortableModel model, NetworkUuid network, WirelessLink link, long onSince,
-                         long seenAt) {
+                         long seenAt, String holder, BlockPos at, int battery) {
     }
 }

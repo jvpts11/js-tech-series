@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.program.CalcEngine;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
@@ -80,6 +81,29 @@ public final class CalculatorApp implements IDesktopApp {
     @Override
     public String title() {
         return ProgramClient.nameOf("calculator");
+    }
+
+    @Override
+    public String saveState() {
+        return new KeptFields().put("typed", input).put("answer", result).put("degrees", degrees)
+                .put("answered", justResult).write();
+    }
+
+    @Override
+    public void restoreState(final String state) {
+        final KeptFields kept = KeptFields.read(state);
+        if (kept.has("typed")) {
+            this.input = kept.get("typed");
+            this.result = kept.get("answer");
+            this.degrees = kept.on("degrees");
+            this.justResult = kept.on("answered");
+        }
+    }
+
+    @Override
+    public boolean followState(final String state) {
+        restoreState(state);
+        return true;
     }
 
     @Override

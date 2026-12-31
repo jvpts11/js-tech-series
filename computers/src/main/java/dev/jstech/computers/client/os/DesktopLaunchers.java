@@ -132,8 +132,8 @@ final class DesktopLaunchers {
 
     /**
      * Builds the launchers again from the program registry. A program that ships with the system is gated here by
-     * the desktop that bundles it, the machine it may run on and the system's rank (the Network Manager on a
-     * Mainframe, Frames XP or newer); an installed one was gated by the server, which only lists it when it passed.
+     * the desktop that bundles it, the machine it may run on (the Network Manager on a Mainframe) and the system's
+     * rank; an installed one was gated by the server, which only lists it when it passed.
      */
     void build() {
         all.clear();
@@ -142,16 +142,18 @@ final class DesktopLaunchers {
         for (final ProgramSpec spec : OsRegistry.programs()) {
             // A hybrid runs headless and has its panel where there is a desktop (BorderLink, Lithography): it is
             // launched as an app is, or its window could never be opened.
-            if (!spec.kind().launchedFromDesktop() || !spec.platforms().contains(platform)
+            if (!Programs.launchedFromDesktop(spec) || !spec.platforms().contains(platform)
                     || !ProgramClient.hasWindow(spec.id())) {
                 continue;
             }
             if (spec.preinstalled()) {
                 /*
                  * A program that ships with a system rather than with its desktop (Linux Mint's own two, the live
-                 * medium's installer) is on the machine because that system's install put it there.
+                 * medium's installer) is on the machine because that system's install put it there; Sun's and
+                 * Pakard's own tools are on every machine of theirs, from the version that brought each.
                  */
-                if (chrome != null && !chrome.bundles(spec.id()) && !installed.contains(spec.id().getPath())) {
+                if (chrome != null && !chrome.bundles(spec.id()) && !installed.contains(spec.id().getPath())
+                        && !Programs.isSystemTool(spec.id())) {
                     continue;
                 }
                 if (!hostScopeAllows(spec.hostScope())) {
@@ -208,9 +210,14 @@ final class DesktopLaunchers {
         if (trash.onWallpaper()) {
             icons.add(trash.launcher());
         }
+        // Droidix keeps its apps in the drawer: only the player's own things and the trash lie on its desk.
+        if (desktop.panelStyle() == PanelStyle.DROIDIX) {
+            return;
+        }
         // A system tool the desktop keeps under its menu (the Disk Defragmenter) has no icon of its own.
         for (final Launcher launcher : all) {
-            if (chrome == null || launcher.programId() == null || chrome.onWallpaper(launcher.programId())) {
+            if (chrome == null || launcher.programId() == null
+                    || chrome.onWallpaper(launcher.programId()) && !Programs.isSystemTool(launcher.programId())) {
                 icons.add(launcher);
             }
         }
@@ -250,6 +257,18 @@ final class DesktopLaunchers {
             return spec != null && (chrome != null ? chrome.launcherLabel(spec).text().english()
                     : spec.displayName()).equals(name);
         });
+    }
+
+    /**
+     * The launcher of the program {@code typed} names, by what it reads as here first and then by any other name it
+     * has, the Task Manager among them though no list shows it; or null.
+     */
+    @Nullable
+    Launcher named(final String typed) {
+        final Launcher labelled = find(l -> l.label().equalsIgnoreCase(typed.strip()));
+        final Launcher known = labelled != null ? labelled : find(l -> ProgramNames.answers(l, typed));
+        final Launcher taskManager = known == null ? taskManager() : null;
+        return taskManager != null && ProgramNames.answers(taskManager, typed) ? taskManager : known;
     }
 
     /** The launcher of a program, or null when this desktop does not offer it. */

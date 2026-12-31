@@ -255,7 +255,7 @@ public final class PeripheralLinks {
                 && Loaded.blockEntity(level, BlockPos.of(pos)) instanceof IPeripheralHub hub) {
             return owner.portsInUseThrough(pos) < hub.hubPorts();
         }
-        return owner.portsInUse(kind) < owner.ports(kind);
+        return owner.takesMore(kind);
     }
 
     /*

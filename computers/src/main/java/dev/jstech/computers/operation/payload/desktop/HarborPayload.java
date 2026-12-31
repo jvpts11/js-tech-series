@@ -8,6 +8,8 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.host.IHostAddress;
+import dev.jstech.computers.os.harbor.HarborImages;
+import dev.jstech.computers.os.harbor.OwnImage;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -25,13 +27,14 @@ import net.minecraft.resources.ResourceLocation;
  * @param action   what to do, empty for nothing
  * @param selected the container whose log the window shows
  * @param rows     the containers
- * @param images   the images the containers were made of
+ * @param images   the images the machine has: those the containers were made of, and those players built
+ * @param registry the images there are to run: the network registry's, and those on its Mirror
  * @param ramMb    the machine's memory
  * @param logs     the selected container's last lines
  * @param said     what the command came to, empty for none
  */
 public record HarborPayload(IHostAddress hostPos, boolean ask, String action, String selected, List<Row> rows,
-                            List<ImageRow> images, int ramMb, List<String> logs, String said)
+                            List<ImageRow> images, List<ImageRow> registry, int ramMb, List<String> logs, String said)
         implements CustomPacketPayload {
 
     private static final int MAX = 32;
@@ -45,13 +48,15 @@ public record HarborPayload(IHostAddress hostPos, boolean ask, String action, St
 
     public HarborPayload {
         rows = List.copyOf(rows.subList(0, Math.min(MAX, rows.size())));
-        images = List.copyOf(images.subList(0, Math.min(MAX, images.size())));
+        // As many as players built: what they make has no most.
+        images = List.copyOf(images);
+        registry = List.copyOf(registry);
         logs = List.copyOf(logs.subList(0, Math.min(MAX, logs.size())));
     }
 
     /** The window asking, with {@code action} and the log of {@code selected}. */
     public static HarborPayload asking(final IHostAddress hostPos, final String action, final String selected) {
-        return new HarborPayload(hostPos, true, action, selected, List.of(), List.of(), 0, List.of(), "");
+        return new HarborPayload(hostPos, true, action, selected, List.of(), List.of(), List.of(), 0, List.of(), "");
     }
 
     @Override
@@ -67,8 +72,22 @@ public record HarborPayload(IHostAddress hostPos, boolean ask, String action, St
                       int heldMb, int limitMb) {
     }
 
-    /** One image pulled: its name and tag, its size and how many days ago it was made. */
-    public record ImageRow(String ref, int sizeMb, int madeDays) {
+    /**
+     * One image: its name and tag, its size in bytes, how many days ago it was made, and whether a player built it.
+     */
+    public record ImageRow(String ref, long bytes, int madeDays, boolean own) {
+
+        private static final long MEGABYTE = 1_024L * 1_024L;
+
+        /** One of the network registry's own. */
+        public static ImageRow of(final HarborImages.Image image) {
+            return new ImageRow(image.ref(), image.sizeMb() * MEGABYTE, image.madeDays(), false);
+        }
+
+        /** One a player built, seen on the world's day {@code today}. */
+        public static ImageRow of(final OwnImage image, final long today) {
+            return new ImageRow(image.ref(), image.bytes(), (int) Math.max(0L, today - image.made()), true);
+        }
     }
 
     private static void write(final RegistryFriendlyByteBuf buf, final HarborPayload p) {
@@ -87,12 +106,8 @@ public record HarborPayload(IHostAddress hostPos, boolean ask, String action, St
             buf.writeVarInt(r.heldMb());
             buf.writeVarInt(r.limitMb());
         }
-        buf.writeVarInt(p.images().size());
-        for (final ImageRow i : p.images()) {
-            buf.writeUtf(clip(i.ref()), TEXT);
-            buf.writeVarInt(i.sizeMb());
-            buf.writeVarInt(i.madeDays());
-        }
+        writeImages(buf, p.images());
+        writeImages(buf, p.registry());
         buf.writeVarInt(p.ramMb());
         buf.writeVarInt(p.logs().size());
         for (final String line : p.logs()) {
@@ -112,18 +127,35 @@ public record HarborPayload(IHostAddress hostPos, boolean ask, String action, St
             rows.add(new Row(buf.readUtf(TEXT), buf.readUtf(TEXT), buf.readBoolean(), buf.readVarInt(),
                     buf.readUtf(TEXT), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
         }
-        final int imageCount = Math.max(0, Math.min(buf.readVarInt(), MAX));
-        final List<ImageRow> images = new ArrayList<>(imageCount);
-        for (int i = 0; i < imageCount; i++) {
-            images.add(new ImageRow(buf.readUtf(TEXT), buf.readVarInt(), buf.readVarInt()));
-        }
+        final List<ImageRow> images = readImages(buf);
+        final List<ImageRow> registry = readImages(buf);
         final int ramMb = buf.readVarInt();
         final int logCount = Math.max(0, Math.min(buf.readVarInt(), MAX));
         final List<String> logs = new ArrayList<>(logCount);
         for (int i = 0; i < logCount; i++) {
             logs.add(buf.readUtf(TEXT));
         }
-        return new HarborPayload(hostPos, ask, action, selected, rows, images, ramMb, logs, buf.readUtf(TEXT));
+        return new HarborPayload(hostPos, ask, action, selected, rows, images, registry, ramMb, logs,
+                buf.readUtf(TEXT));
+    }
+
+    private static void writeImages(final RegistryFriendlyByteBuf buf, final List<ImageRow> images) {
+        buf.writeVarInt(images.size());
+        for (final ImageRow i : images) {
+            buf.writeUtf(clip(i.ref()), TEXT);
+            buf.writeVarLong(i.bytes());
+            buf.writeVarInt(i.madeDays());
+            buf.writeBoolean(i.own());
+        }
+    }
+
+    private static List<ImageRow> readImages(final RegistryFriendlyByteBuf buf) {
+        final int count = buf.readVarInt();
+        final List<ImageRow> images = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            images.add(new ImageRow(buf.readUtf(TEXT), buf.readVarLong(), buf.readVarInt(), buf.readBoolean()));
+        }
+        return images;
     }
 
     private static String clip(final String text) {

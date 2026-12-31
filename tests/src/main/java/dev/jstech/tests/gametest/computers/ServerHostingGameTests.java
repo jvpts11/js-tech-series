@@ -172,8 +172,8 @@ public final class ServerHostingGameTests {
     public static void rackServers_eachShowTheirOwnSystemInTheComputersTable(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = storageNetwork(helper);
         final ServerRackBlockEntity rack = seededRack(helper);
+        TestWorldBuilder.takeSystem(rack, 0);
         TestWorldBuilder.mountDefaultServer(rack, SECOND_ROW);
-        rack.unitHost(SECOND_ROW).installOs(DEBIAN);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final IqlTable computers = runIql(mainframe, new ServerCliComputer(mainframe, helper.getLevel()),

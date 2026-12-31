@@ -47,9 +47,11 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>The copy belongs to the machine, the way a program's setup does ({@link SetupRunner} beside this). Nobody
  * has to be watching for it to finish, closing the monitor does not throw it away, and it is saved with the
- * machine, so one that was under way when the world went away carries on where it was. Two things end it early
- * and write nothing: the power going off, which drops it with the rest of the session, and the medium leaving
- * the drive it was being read from.
+ * machine, so one that was under way when the world went away carries on where it was. Three things end it early
+ * and leave no system: the machine going dark, which takes it with everything else in its memory, the medium
+ * leaving the drive it was being read from, and the disk leaving its slot. Each lets the medium and the disk go,
+ * and a disk an installer had begun writing says at the next start that it holds half a system
+ * ({@link DiskMarks#halfInstalled}).
  *
  * <p>How far it may run is the installer's business, not the clock's: the work goes to the end of the page it is
  * on and waits there, so a question nobody has answered is never copied past.
@@ -66,8 +68,8 @@ public final class OsInstallRunner {
     private static final TextKey DEFAULT_DISK = TextKey.of("jsc.install.os_install_runner.default_disk",
             "the default disk");
     private static final TextKey DISK_SLOT = TextKey.of("jsc.install.os_install_runner.disk_slot", "Disk %s");
-    /* Where a disk says which system is being copied onto it. */
-    private static final String COPYING = "JscInstalling";
+    /* How long a machine is dark before the copy it held is given up: two seconds. */
+    private static final int DARK_TICKS = 40;
 
     private OsInstallRunner() {
     }
@@ -76,10 +78,24 @@ public final class OsInstallRunner {
     public static void tick(final IOsHost machine, final ServerLevel level, final IHostAddress at) {
         final OsInstallJob job = machine.installing();
         if (job == null) {
+            startOver(machine, level, at);
             return;
         }
         final OsDef system = OsRegistry.getOs(ResourceLocation.tryParse(job.osId()));
         final InstallerFlow flow = machine.installer();
+        if (!machine.isRunning()) {
+            /*
+             * A machine that went dark copies nothing: its switch, its power, a part pulled out of it. The copy is
+             * not waited for either, since it was in a memory that is now empty, so the disk and the medium are
+             * let go. A moment is given first: a machine whose parts are still being gathered as its part of the
+             * world loads is not running for a tick or two, and its copy carries on where it was.
+             */
+            if (job.darkFor(DARK_TICKS)) {
+                cut(machine, job, flow);
+            }
+            return;
+        }
+        job.lit();
         if (flow != null && flow.page() == InstallerPage.INSERT) {
             waitForDisk(machine, level, at, job, flow);
             return;
@@ -88,9 +104,7 @@ public final class OsInstallRunner {
             return;
         }
         if (mediumGone(machine, level, job, flow)) {
-            letGo(machine, targetOf(job, flow));
-            machine.setInstalling(null);
-            machine.setInstaller(null);
+            cut(machine, job, flow);
             tell(level, machine, at, job, system, MEDIUM_TAKEN_OUT.text());
             return;
         }
@@ -112,6 +126,46 @@ public final class OsInstallRunner {
             }
         }
         finish(machine, level, at, job, flow, system);
+    }
+
+    /**
+     * The machine is starting over: a copy that had begun writing was in the run that ended, and is cut short. A
+     * machine in a rack keeps what it holds while its bay is off, so this is where its copy learns of it; one that
+     * has written nothing yet is the installation the machine was restarted for, and stays.
+     */
+    public static void restarted(final IOsHost machine) {
+        final OsInstallJob job = machine.installing();
+        if (job != null && job.ticksLeft() < job.ticksTotal()) {
+            cut(machine, job, machine.installer());
+        }
+    }
+
+    /** What ending the installer leaves: no installer, the copy done, and the disk it wrote booted first. */
+    public static void leave(final IOsHost machine, final InstallerFlow flow) {
+        final int slot = flow.targetSlot();
+        machine.setInstaller(null);
+        machine.setInstalling(null);
+        machine.setPendingInstallSlot(IOsHost.NO_PENDING_INSTALL);
+        if (slot >= 0) {
+            machine.setBootDiskSlot(slot);
+        }
+    }
+
+    /*
+     * An install nobody answers, done and its last page read: the machine starts over by itself into the system it
+     * wrote, and whoever watched the install watches it come up.
+     */
+    private static void startOver(final IOsHost machine, final ServerLevel level, final IHostAddress at) {
+        final InstallerFlow flow = machine.installer();
+        if (flow == null || !machine.isRunning() || !flow.restedOnTheLastPage()) {
+            return;
+        }
+        leave(machine, flow);
+        machine.setNeedsPost(true);
+        machine.markChanged();
+        if (machine.onScreen()) {
+            ScreenSessions.bootWatchers(level, at);
+        }
     }
 
     /**
@@ -161,22 +215,36 @@ public final class OsInstallRunner {
      */
     private static void aim(final IOsHost machine, final OsInstallJob job, final int slot) {
         if (!job.aimed() && slot >= 0 && slot < machine.diskSlots()) {
-            DiskMarks.write(machine.diskInSlot(slot), COPYING, job.osId());
+            DiskMarks.write(machine.diskInSlot(slot), DiskMarks.COPYING, job.osId());
             job.aim();
         }
     }
 
-    /* Takes the copy's mark off the disk in {@code slot}: the copy is over, one way or the other. */
+    /* Takes the copy's mark off the disk in {@code slot}: the copy is over, and the disk holds no half of it. */
     private static void letGo(final IOsHost machine, final int slot) {
         if (slot >= 0 && slot < machine.diskSlots()) {
-            DiskMarks.write(machine.diskInSlot(slot), COPYING, "");
+            DiskMarks.write(machine.diskInSlot(slot), DiskMarks.COPYING, "");
         }
+    }
+
+    /*
+     * Ends a copy before its end: the machine holds neither it nor its installer, so the medium it read can be taken
+     * and the disk it went on is free for another. A disk an installer had begun writing keeps the copy's mark, which
+     * is how the next start knows it holds half a system; one written only at the very end is as it was.
+     */
+    private static void cut(final IOsHost machine, final OsInstallJob job, @Nullable final InstallerFlow flow) {
+        if (flow == null) {
+            letGo(machine, job.targetSlot());
+        }
+        machine.setInstalling(null);
+        machine.setInstaller(null);
+        machine.markChanged();
     }
 
     /* Whether the disk the copy was going on is no longer in its slot: taken out, or another in its place. */
     private static boolean diskGone(final IOsHost machine, final OsInstallJob job, final int slot) {
         return job.aimed() && slot >= 0 && (slot >= machine.diskSlots()
-                || !job.osId().equals(DiskMarks.read(machine.diskInSlot(slot), COPYING)));
+                || !job.osId().equals(DiskMarks.read(machine.diskInSlot(slot), DiskMarks.COPYING)));
     }
 
     /*

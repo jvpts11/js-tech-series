@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -54,11 +55,14 @@ public final class FileOpeners {
         BY_TYPE.put(FileType.SGS, code);
         // The smaller language opens in the same editors: an old language is no reason for a worse one.
         BY_TYPE.put(FileType.SG, code);
+        BY_TYPE.put(FileType.CSS, code);
         BY_TYPE.put(FileType.ASM, List.of(RUNTIME, "virtual_studio_code", "virtual_studio", "exposure", EDITOR));
         BY_TYPE.put(FileType.SLN, List.of("virtual_studio", EDITOR));
         BY_TYPE.put(FileType.SGSPROJ, List.of("virtual_studio", EDITOR));
         BY_TYPE.put(FileType.SGPROJ, List.of("virtual_studio", EDITOR));
-        BY_TYPE.put(FileType.IQL, List.of("isms", EDITOR));
+        BY_TYPE.put(FileType.IQL, List.of("isms", "nextgre_studio", "youriql_workbench", EDITOR));
+        BY_TYPE.put(FileType.MWB, List.of("youriql_workbench", EDITOR));
+        BY_TYPE.put(FileType.VPX, List.of("visual_paradox", EDITOR));
         BY_TYPE.put(FileType.CRAFT, List.of("crafting_manager"));
         BY_TYPE.put(FileType.ADK, List.of("autodeck"));
         /*
@@ -79,10 +83,13 @@ public final class FileOpeners {
         BY_TYPE.put(FileType.ENCH, List.of(EDITOR));
         BY_TYPE.put(FileType.MAP, List.of("paint"));
         BY_TYPE.put(FileType.TXT, List.of(EDITOR));
+        BY_TYPE.put(FileType.RTF, List.of(EDITOR));
         BY_TYPE.put(FileType.CFG, List.of(EDITOR));
         BY_TYPE.put(FileType.CSV, List.of(EDITOR));
         BY_TYPE.put(FileType.CMD, List.of(EDITOR));
         BY_TYPE.put(FileType.LOG, List.of(EDITOR));
+        // A wallet's file is money: its program opens it, and the editor for a player who wants to see what it holds.
+        BY_TYPE.put(FileType.WALLET, List.of("crypto_wallet", EDITOR));
     }
 
     /**
@@ -101,9 +108,17 @@ public final class FileOpeners {
      * {@link #registerAnyFileOpener}.
      */
     private static final List<String> ANY_FILE = new CopyOnWriteArrayList<>(
-            List.of(EDITOR, "virtual_studio_code", "virtual_studio", "exposure"));
+            List.of(EDITOR, "virtual_studio_code", "virtual_studio", "exposure", "vim", "emacs", "vi", "ee"));
+
+    /* The editors among them that take a terminal rather than a window: a file given to one opens in the system's. */
+    private static final Set<String> AT_TERMINAL = Set.of("vim", "emacs", "vi", "ee");
 
     private FileOpeners() {
+    }
+
+    /** Whether that program is an editor that opens its file in a terminal. */
+    public static boolean atTerminal(final String programId) {
+        return AT_TERMINAL.contains(programId);
     }
 
     /** The kinds of file a player can create, in the order to offer them. */

@@ -14,30 +14,30 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
  * Where a Mining Computer's risers stand (computers/docs/design/teracoin.md), in sixteenths of a block, as its model
  * draws them facing north: x from the origin block's west side eastward (one block, or two: a wide rig's second block
  * stands east of its origin, on the left of a player facing its front), y up from the floor, z from the front, the
- * north face, to the back. The risers lie across the rails at even steps about the rig's middle, and a card stands on
- * each, its bracket to the front. A player aiming at a riser's place seats a card there. Pure.
+ * north face, to the back. The risers lie across the rails at even steps about the rig's middle, the first on the left
+ * of a player facing the front, and a card stands on each, its bracket to the back. A player aiming at a riser's place
+ * seats a card there. Pure.
  *
  * @param risers how many risers it carries
  * @param width  how wide it is: 16, or 32 for a rig two blocks wide
  * @param pitch  the step from one riser to the next
- * @param left   the left of the run of risers
- * @param right  the right of the run of risers
- * @param railY  the top of the rails the risers lie on
- * @param front  where the risers' places begin, from the front
  */
-public record RigGeometry(int risers, int width, double pitch, double left, double right, double railY,
-                          double front) {
+public record RigGeometry(int risers, int width, double pitch) {
 
     /** The Transition's rig: four risers in one block. */
-    public static final RigGeometry TRANSITION = new RigGeometry(4, 16, 3.6, 2.0, 14.0, 9.2, 1.2);
+    public static final RigGeometry TRANSITION = new RigGeometry(4, 16, 3.55);
     /** The Standard's rig: six risers two blocks wide. */
-    public static final RigGeometry STANDARD = new RigGeometry(6, 32, 4.6, 1.5, 30.5, 8.4, 1.0);
+    public static final RigGeometry STANDARD = new RigGeometry(6, 32, 4.7);
     /** The Advanced's rig: eight risers two blocks wide. */
-    public static final RigGeometry ADVANCED = new RigGeometry(8, 32, 3.55, 1.5, 30.5, 8.4, 1.0);
-    /* How far a riser's place reaches under the rail, over it (a card standing on it), and from its front back. */
+    public static final RigGeometry ADVANCED = new RigGeometry(8, 32, 3.75);
+    /** The top of the rails the risers lie on. */
+    public static final double RAIL_Y = 9.6;
+    /* Where a riser's place begins, from the front, and how far back it goes. */
+    private static final double FRONT = 2.0;
+    private static final double DEPTH = 11.6;
+    /* How far a riser's place reaches under the rail, and over it: a card standing on it. */
     private static final double BELOW = 0.5;
-    private static final double ABOVE = 5.0;
-    private static final double DEPTH = 9.5;
+    private static final double ABOVE = 5.4;
     /* A place's sides stand this far inside half a step, so two neighbours never touch. */
     private static final double GAP = 0.1;
     private static final double BLOCK = 16.0;
@@ -52,16 +52,16 @@ public record RigGeometry(int risers, int width, double pitch, double left, doub
         return era.isAtMost(HardwareEra.STANDARD) ? STANDARD : ADVANCED;
     }
 
-    /** The middle of riser {@code index} across the rig. */
+    /** The middle of riser {@code index} across the rig, the first farthest east: on the left, seen from the front. */
     public double riserX(final int index) {
-        return (left + right) / 2.0 - (risers - 1) * pitch / 2.0 + index * pitch;
+        return width / 2.0 + (risers - 1) * pitch / 2.0 - index * pitch;
     }
 
     /** The place of riser {@code index}, facing north: {x0, y0, z0, x1, y1, z1}, in sixteenths. */
     public double[] place(final int index) {
         final double x = riserX(index);
         final double half = pitch / 2.0 - GAP;
-        return new double[] {x - half, railY - BELOW, front, x + half, railY + ABOVE, front + DEPTH};
+        return new double[] {x - half, RAIL_Y - BELOW, FRONT, x + half, RAIL_Y + ABOVE, FRONT + DEPTH};
     }
 
     /**

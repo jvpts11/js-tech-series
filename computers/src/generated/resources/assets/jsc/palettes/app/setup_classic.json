@@ -1,0 +1,20 @@
+{
+  "floppy": "#FF1C1C24",
+  "lines": "#FF8A8AC0",
+  "name": "#FFFFFFFF",
+  "nameBehind": "#FF000000",
+  "paper": "#FFF4F4EC",
+  "picked": "#FF000080",
+  "pickedInk": "#FFFFFFFF",
+  "rule": "#FF808080",
+  "ruleLight": "#FFFFFFFF",
+  "shutter": "#FFC0C0C8",
+  "skyFoot": "#FF000010",
+  "skyMiddle": "#FF0000A0",
+  "skyTop": "#FF0000FF",
+  "slide": "#FF808080",
+  "teal": "#FF0A8A8A",
+  "tealFoot": "#FF004A5A",
+  "title": "#FF000080",
+  "titleInk": "#FFFFFFFF"
+}

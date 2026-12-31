@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.api.language.IProgrammingLanguage;
+import dev.jstech.computers.os.edit.ProblemReport;
 import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import dev.jstech.computers.sigma.blazar.BlazarTexts;
 import java.util.ArrayList;
@@ -76,12 +77,15 @@ public final class BlazarLanguage implements IProgrammingLanguage {
     @Override
     public CompileReport report(final List<SourceText> sources, final CompileOptions options) {
         final BlazarBuild.Built built = BlazarBuild.assemble(sources);
-        if (!built.complaints().isEmpty()) {
+        if (!built.complaints().stream().allMatch(ProblemReport::aboutTheWhole)) {
             return new CompileReport(CompileResult.failed(built.complaints()), List.of(), false);
         }
         // A site serves HTTP, which came with Sigma# 3: it is built at the newest version whatever it was held to.
-        return SigmaLanguage.SIGMA_SHARP.report(built.files(), new CompileOptions(options.isa(),
-                CompileOptions.NEWEST, options.defined()));
+        final CompileOptions held = new CompileOptions(options.isa(), CompileOptions.NEWEST, options.defined());
+        final CompileReport said = SigmaLanguage.SIGMA_SHARP.report(built.files(), held);
+        // A site whose own Sigma# only helps its pages is started as one with no Sigma# of its own is.
+        return placed(built, startsNowhere(said) ? SigmaLanguage.SIGMA_SHARP.report(built.started().files(), held)
+                : said);
     }
 
     @Override
@@ -107,6 +111,23 @@ public final class BlazarLanguage implements IProgrammingLanguage {
         }
         out.sort(Comparator.comparingInt(Token::line).thenComparingInt(Token::column));
         return out;
+    }
+
+    /* Whether all that is wrong is that nothing in the sources starts. */
+    private static boolean startsNowhere(final CompileReport said) {
+        final List<Complaint> wrong = said.result().complaints();
+        return wrong.size() == 1 && ProblemReport.startsNowhere(wrong.getFirst());
+    }
+
+    /*
+     * What the compiler said, each complaint and warning told of the file its player wrote, and after them that the
+     * site has no page, when it has none: its components are checked all the same, since a library is only those.
+     */
+    private static CompileReport placed(final BlazarBuild.Built built, final CompileReport said) {
+        final List<Complaint> wrong = new ArrayList<>(said.result().complaints().stream().map(built::placed).toList());
+        wrong.addAll(built.complaints());
+        return new CompileReport(wrong.isEmpty() ? said.result() : CompileResult.failed(wrong),
+                said.warnings().stream().map(built::placed).toList(), said.more());
     }
 
     private static void marks(final List<Token> out, final String line, final int number, final Pattern pattern,

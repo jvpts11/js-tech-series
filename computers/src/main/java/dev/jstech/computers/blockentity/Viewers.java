@@ -16,7 +16,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
@@ -31,6 +34,8 @@ final class Viewers {
     /* Asked each time rather than kept, since a notebook's machine is found by its identity wherever it is carried. */
     private final Supplier<IHostAddress> host;
     private final List<ServerPlayer> watching = new ArrayList<>();
+    /* Those whose desktop has asked the machine for what it shows since they opened it. */
+    private final Set<UUID> greeted = new HashSet<>();
     private boolean known;
 
     Viewers(final Supplier<IHostAddress> host) {
@@ -65,11 +70,18 @@ final class Viewers {
         if (!this.watching.contains(viewer)) {
             this.watching.add(viewer);
         }
+        this.greeted.remove(viewer.getUUID());
     }
 
     /** A player closed this machine's desktop or prompt. */
     void closed(final ServerPlayer viewer) {
         this.watching.remove(viewer);
+        this.greeted.remove(viewer.getUUID());
+    }
+
+    /** Whether this is the first that {@code viewer}'s desktop asks of the machine since it opened. */
+    boolean firstAsk(final ServerPlayer viewer) {
+        return this.greeted.add(viewer.getUUID());
     }
 
     /** Whether that player's open menu is this machine's prompt, its desktop, or a monitor's terminal of it. */

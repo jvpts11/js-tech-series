@@ -14,11 +14,13 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.SolutionFile;
 import dev.jstech.computers.sigma.LanguageLevel;
+import dev.jstech.computers.sigma.blazar.BlazarBuild;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The solution the Virtual Studio has open: its file, the project files under it, and the folder they live in.
@@ -46,7 +49,7 @@ final class VirtualStudioLoader {
     /** Project files still to be read, in order, since one file is waited for at a time. */
     private final Deque<String> loading = new ArrayDeque<>();
     /** The files to put on tabs once the solution being read is in. */
-    private final List<String> openWhenLoaded = new ArrayList<>();
+    private final List<String> filesWhenLoaded = new ArrayList<>();
     private SolutionFile solution;
     private String solutionDir = "";
     /** The solution or project file being waited for, empty for none. */
@@ -94,6 +97,29 @@ final class VirtualStudioLoader {
         return "." + language.sourceExtensions().iterator().next();
     }
 
+    /**
+     * Whether that project builds the file {@code path}: one of its own language's, or a site's own Sigma#, its style
+     * sheets and its pictures.
+     */
+    static boolean takes(final ProjectFile project, final String path) {
+        return path.endsWith(sourceSuffix(project)) || BlazarBuild.LANGUAGE.equals(project.language())
+                && (path.endsWith("." + LanguageLevel.SIGMA_SHARP.sourceExtension()) || BlazarBuild.isServed(path));
+    }
+
+    /**
+     * The name Add New Item offers in that project, the first the project has no file of: a component's in a site or a
+     * library of components, a class's in any other.
+     */
+    static String newItemName(final ProjectFile project) {
+        final String stem = BlazarBuild.LANGUAGE.equals(project.language()) ? "Component" : "Class";
+        final String suffix = sourceSuffix(project);
+        int number = 1;
+        while (project.sources().contains(stem + number + suffix)) {
+            number++;
+        }
+        return stem + number + suffix;
+    }
+
     /** The open solution, or null on a plain folder or the Start Window. */
     SolutionFile solution() {
         return this.solution;
@@ -132,10 +158,26 @@ final class VirtualStudioLoader {
      * The files wait for the solution because the machine answers one file at a time and the solution goes first.
      */
     void openSolution(final String dir, final List<String> files, final String current) {
-        this.openWhenLoaded.clear();
-        this.openWhenLoaded.addAll(files);
-        this.currentWhenLoaded = current;
+        openWhenLoaded(files, current);
         openSolutionFolder(dir);
+    }
+
+    /** Puts {@code files} on tabs once the solution on its way is in, ending on {@code current}. */
+    void openWhenLoaded(final List<String> files, final String current) {
+        this.filesWhenLoaded.clear();
+        this.filesWhenLoaded.addAll(files);
+        this.currentWhenLoaded = current;
+    }
+
+    /** Whether a solution, or one of its projects, is still on its way. */
+    boolean waiting() {
+        return !this.awaited.isEmpty();
+    }
+
+    /** Shows {@code dir} as what is open, asking the machine for nothing, for a monitor's face. */
+    void standIn(final String dir) {
+        this.solutionDir = dir;
+        this.onOpened.run();
     }
 
     /** Opens a plain folder, with no solution around it: the files are the tree. */
@@ -257,6 +299,30 @@ final class VirtualStudioLoader {
         return own == null ? 0 : this.projects.get(own).languageVersion();
     }
 
+    /**
+     * The program {@code path} is a source of, as its project is built: null for a file in no project, for one its
+     * project does not build, and for the parts of a system, which are read by the folders its build links.
+     */
+    @Nullable
+    CodeWorkspace.Program programOf(final String path) {
+        final String own = projectOf(path);
+        final ProjectFile project = own == null ? null : this.projects.get(own);
+        if (project == null || project.kind() == ProjectFile.Kind.SYSTEM) {
+            return null;
+        }
+        final IProgrammingLanguage language = JsComputersApi.languages().get(
+                ResourceLocation.tryParse(project.language()));
+        final Deque<String> order = new ArrayDeque<>();
+        collectOrder(own, order, new HashSet<>());
+        final List<String> paths = new ArrayList<>();
+        for (final String each : order) {
+            for (final String source : this.projects.get(each).sources()) {
+                paths.add(join(projectDir(each), source));
+            }
+        }
+        return language == null || !paths.contains(path) ? null : new CodeWorkspace.Program(language, paths);
+    }
+
     /** The project the solution starts: the one it names, else the first that builds a listing, else none. */
     String startupName() {
         if (this.solution == null) {
@@ -309,9 +375,9 @@ final class VirtualStudioLoader {
         this.onOpened.run();
         remember(this.solutionDir);
         this.workspace.say(GameText.resolve(EditorTexts.OPENED.with(this.solution.name())));
-        if (!this.openWhenLoaded.isEmpty()) {
-            final List<String> paths = new ArrayList<>(this.openWhenLoaded);
-            this.openWhenLoaded.clear();
+        if (!this.filesWhenLoaded.isEmpty()) {
+            final List<String> paths = new ArrayList<>(this.filesWhenLoaded);
+            this.filesWhenLoaded.clear();
             this.workspace.openAll(paths, this.currentWhenLoaded);
             this.currentWhenLoaded = "";
         }

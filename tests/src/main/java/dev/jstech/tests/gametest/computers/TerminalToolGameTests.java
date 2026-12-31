@@ -14,15 +14,22 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.program.DesktopShellPayloads;
 import dev.jstech.computers.operation.payload.program.TerminalTools;
+import dev.jstech.computers.program.AtTerminal;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.program.cli.DosStartCommand;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import dev.jstech.tests.testkit.computers.TestFetchCommand;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -121,7 +128,8 @@ public final class TerminalToolGameTests {
      * A tool written down in a save is found again and finishes when it would have.
      *
      * <p>What is written down is how the tool was made, not the tool: the line and the tick. Nothing it was
-     * run for has happened yet, so typing the line again where nobody can see makes the same tool.
+     * run for has happened yet, so typing the line again where nobody can see makes the same tool. The lines it had
+     * printed are written down with it, so whoever opens the terminal finds them and not a blank glass.
      */
     @GameTest(template = ARENA)
     public static void aTool_writtenDownInASave_isFoundAgainAndFinishes(final GameTestHelper helper) {
@@ -132,9 +140,17 @@ public final class TerminalToolGameTests {
         start(helper, computer);
         helper.startSequence()
                 .thenExecuteAfter(WORK / 2, () -> {
+                    // Half way through a bar, too: the line it grows on is one line, drawn over nothing once saved.
+                    computer.console().printed(false, List.of(new WireLine("part 1", CliStyle.PLAIN.id()),
+                            WireLine.over(new CliLine("part 2", CliStyle.OK))));
+                    final List<WireLine> glass = computer.console().glass();
                     final CompoundTag saved = new CompoundTag();
                     computer.console().save(saved);
                     computer.console().load(saved);
+                    helper.assertTrue(!glass.isEmpty() && computer.console().glass().equals(glass),
+                            "what it had printed comes back; had " + glass + ", got " + computer.console().glass());
+                    helper.assertTrue(glass.getLast().text().equals("part 2") && !glass.getLast().over(),
+                            "the bar's last look alone; got " + glass.getLast());
                     helper.assertTrue(computer.console().foreground().running(), "it is written down as running");
                     helper.assertTrue(computer.console().foreground().tool() == null,
                             "though the tool itself did not survive the save");
@@ -163,20 +179,22 @@ public final class TerminalToolGameTests {
         TestFetchCommand.forget(idOf(helper, computer));
         final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
         cli.useSession(WINDOW);
-        final CliShell.Response response = CliCommands.shellFor(cli, WIDTH).run(TestFetchCommand.NAME, cli);
-        if (response.started() == null) {
-            helper.fail("the test command did not leave a tool running");
-            return;
-        }
-        TerminalTools.started(computer, helper.getLevel(), TestFetchCommand.NAME, response.started(), WINDOW);
-        helper.assertTrue(computer.console().foreground().session() == WINDOW, "the tool knows its window");
+        AtTerminal.run(WINDOW, () -> {
+            final CliShell.Response response = CliCommands.shellFor(cli, WIDTH).run(TestFetchCommand.NAME, cli);
+            if (response.started() == null) {
+                helper.fail("the test command did not leave a tool running");
+            }
+            TerminalTools.started(computer, helper.getLevel(), TestFetchCommand.NAME, response.started());
+        });
+        helper.assertTrue(runsAt(computer, WINDOW), "the tool stands in front of its window");
+        helper.assertFalse(runsAt(computer, AtTerminal.PROMPT), "and of no other: the machine's own prompt is free");
         final CompoundTag saved = new CompoundTag();
         computer.console().save(saved);
         computer.console().load(saved);
-        helper.assertTrue(computer.console().foreground().session() == WINDOW,
-                "and still does after a save; got " + computer.console().foreground().session());
-        computer.console().foreground().clear();
-        helper.assertTrue(computer.console().foreground().session() == 0, "a cleared one stands for no window");
+        helper.assertTrue(runsAt(computer, WINDOW), "and still does after a save");
+        helper.assertFalse(runsAt(computer, AtTerminal.PROMPT), "with the prompt still free");
+        AtTerminal.run(WINDOW, () -> computer.console().foreground().clear());
+        helper.assertFalse(runsAt(computer, WINDOW), "a cleared one stands in front of nothing");
         helper.succeed();
     }
 
@@ -216,7 +234,11 @@ public final class TerminalToolGameTests {
         if (response.started() == null) {
             helper.fail("the test command did not leave a tool running");
         }
-        return TerminalTools.started(computer, helper.getLevel(), TestFetchCommand.NAME, response.started(), 0);
+        return TerminalTools.started(computer, helper.getLevel(), TestFetchCommand.NAME, response.started());
+    }
+
+    private static boolean runsAt(final IComputerTerminalHost computer, final int terminal) {
+        return AtTerminal.of(terminal, () -> computer.console().foreground().running());
     }
 
     private static String idOf(final GameTestHelper helper, final IComputerTerminalHost computer) {
@@ -229,6 +251,46 @@ public final class TerminalToolGameTests {
             out.append(line.text()).append('\n');
         }
         return out.toString();
+    }
+
+    /**
+     * A folder opens on the desktop from the prompt: by the file manager's own name on each desktop, by xdg-open on a
+     * Unix and by explorer on a Frames; another desktop's file manager is no command here.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void openers_giveTheDesktopTheFolderTheyAreNamed(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final PersonalComputerBlockEntity mint = world.placeRunningPersonalComputer(new BlockPos(2, 2, 2),
+                id("linux_mint"));
+        final PersonalComputerBlockEntity frames = world.placeRunningPersonalComputer(new BlockPos(5, 2, 2),
+                id("frames_10"));
+        helper.startSequence()
+                .thenExecuteAfter(10, () -> {
+                    opens(helper, mint, "mkdir models", "", "");
+                    opens(helper, mint, "nemo models", DosStartCommand.FOLDER, "models");
+                    opens(helper, mint, "xdg-open models", DosStartCommand.FOLDER, "models");
+                    opens(helper, mint, "xdg-open nowhere", "", "");
+                    opens(helper, mint, "nautilus models", "", "");
+                    opens(helper, mint, "nemo", CliShell.HandOver.WINDOW, "files");
+                    opens(helper, frames, "mkdir models", "", "");
+                    opens(helper, frames, "explorer models", DosStartCommand.FOLDER, "models");
+                    opens(helper, frames, "explorer", CliShell.HandOver.WINDOW, "files");
+                })
+                .thenSucceed();
+    }
+
+    /* Types {@code line} and looks at what the desktop is handed: under what, and a name ending as it should. */
+    private static void opens(final GameTestHelper helper, final PersonalComputerBlockEntity computer,
+                              final String line, final String under, final String named) {
+        final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
+        final CliShell.HandOver given = CliCommands.shellFor(cli, 100).run(line, cli).handOver();
+        helper.assertTrue(under.isEmpty() ? given == null
+                : given != null && given.editor().equals(under) && given.path().endsWith(named), line + " gave "
+                + given);
+    }
+
+    private static ResourceLocation id(final String path) {
+        return ResourceLocation.fromNamespaceAndPath("jsc", path);
     }
 
     /** A running Legacy machine, which is all a tool needs to run on. */

@@ -126,9 +126,9 @@ public final class PayloadLimitsGameTests {
     /** Knot opens on a history with a commit whose message is longer than a window lets one be written. */
     @GameTest(template = ARENA)
     public static void knot_opensOnACommitWithALongMessage(final GameTestHelper helper) {
-        final KnotStatePayload.Commit read = sent(helper, KnotStatePayload.Commit.STREAM_CODEC,
-                new KnotStatePayload.Commit(4, LONG, LONG, 12L, 1));
-        helper.assertTrue(read.number() == 4 && LONG.startsWith(read.message()) && LONG.startsWith(read.author()),
+        final KnotStatePayload.Row read = sent(helper, KnotStatePayload.Row.STREAM_CODEC,
+                new KnotStatePayload.Row("a4f19c2", LONG, LONG, 12L, 1, List.of(), List.of()));
+        helper.assertTrue(read.column() == 1 && LONG.startsWith(read.title()) && LONG.startsWith(read.author()),
                 "the commit comes with its message cut short");
         helper.succeed();
     }

@@ -33,6 +33,9 @@ public final class JobStorage {
             one.putLong("LastRun", job.lastRun());
             one.putInt("Hour", job.when().hour());
             one.putIntArray("Days", job.when().dayNumbers());
+            if (!job.folder().isEmpty()) {
+                one.putString("Folder", job.folder());
+            }
             list.add(one);
         }
         tag.put("Jobs", list);
@@ -45,7 +48,8 @@ public final class JobStorage {
         for (int i = 0; i < list.size(); i++) {
             final CompoundTag one = list.getCompound(i);
             kept.add(new MachineJobs.Job(one.getInt("Id"), one.getString("Line"),
-                    JobWhen.of(one.getInt("Hour"), one.getIntArray("Days")), one.getLong("LastRun")));
+                    JobWhen.of(one.getInt("Hour"), one.getIntArray("Days")), one.getLong("LastRun"),
+                    one.getString("Folder")));
         }
         jobs.restore(kept, tag.getInt("NextJob"));
     }

@@ -13,12 +13,18 @@ import dev.jstech.computers.autodeck.AdkFile;
 import dev.jstech.computers.autodeck.AdkTexts;
 import dev.jstech.computers.autodeck.AutodeckFace;
 import dev.jstech.computers.autodeck.IAdkCommand;
+import dev.jstech.computers.client.ClientHosts;
 import dev.jstech.computers.gui.layout.AutodeckLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.integration.create.SchematicTags;
 import dev.jstech.computers.operation.payload.AutodeckReplyPayload;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.os.FramesTree;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OpenWindow;
+import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.CommandLine;
 import dev.jstech.core.client.gui.component.Panel;
@@ -39,6 +45,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -73,7 +80,10 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
     private Tab tab = Tab.HOME;
     private boolean sending;
     private boolean exporting;
-    private boolean fileMenu;
+    private final DrawnDialog sendBox = new DrawnDialog(() -> GameText.resolve(AutodeckTexts.SEND_TITLE),
+            () -> this.sending, this::drawSend, () -> this.sending = false);
+    /* 2002's menus, which the later faces' ribbons took the place of. */
+    private final ProgramMenus menus;
     private int turn;
     private boolean mirrored;
     private boolean layerByLayer = true;
@@ -92,6 +102,8 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     private static final List<AutodeckApp> OPEN = new CopyOnWriteArrayList<>();
     private static final int MAX_LINE = 200;
+    /* The longest drawing told whole to whoever else has the window; what else is told of must fit beside it. */
+    private static final int MOST_SHARED = OpenWindow.STATE_MAX / 2;
     /* The folder of AutodeckCAD's pictures inside its window, textures/gui/app/autodeck. */
     private static final String ICONS = "autodeck";
 
@@ -103,13 +115,15 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
                 .floorLevel(() -> this.session.drawing().layer()).look(AutodeckPalette.look(this.face));
         this.command = new CommandLine(MAX_LINE, this::submit).setPrompt(() -> this.session.asking().isEmpty()
                 ? "> " : this.session.asking() + " ")
-                .setIdle(() -> GameText.resolve(this.face == AutodeckFace.EXA ? AutodeckTexts.TELL_ASSIST
-                        : AutodeckTexts.TYPE_COMMAND), () -> AutodeckPalette.of(this.face).dim());
+                .setIdle(() -> GameText.resolve(this.face == AutodeckFace.EXA && hasAssist()
+                        ? AutodeckTexts.TELL_ASSIST : AutodeckTexts.TYPE_COMMAND),
+                        () -> AutodeckPalette.of(this.face).dim());
         this.root.add(this.view);
         this.root.add(this.command);
         // What is typed goes to the command line from the start, as a drafting program's does.
         this.root.focus(this.command);
         this.files = new FileDialog(host, this);
+        this.menus = AutodeckMenus.of(this);
         OPEN.add(this);
         // The first block of the inventory is the one drawn with, so a click draws at once.
         AutodeckSession.inventoryBlocks().keySet().stream().findFirst().ifPresent(this.session::use);
@@ -165,12 +179,19 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
         final IAdkCommand parsed = AdkCommands.parse(line, this.session.drawing().layer());
         switch (parsed) {
             case IAdkCommand.Project p -> this.openSend();
+            case IAdkCommand.Save s when !s.name().isEmpty() -> this.saveTo(beside(s.name()));
             case IAdkCommand.Save s -> this.save();
             case IAdkCommand.Export e -> this.exporting = true;
             case IAdkCommand.Fit f -> this.view.fit();
-            case IAdkCommand.Unknown u when this.face == AutodeckFace.EXA && !line.isBlank() -> this.askAssist(line);
+            case IAdkCommand.Unknown u when this.face == AutodeckFace.EXA && hasAssist() && !line.isBlank() ->
+                    this.askAssist(line);
             default -> this.session.typed(line);
         }
+    }
+
+    /** Whether the program was set up with Assist. */
+    static boolean hasAssist() {
+        return ActiveDesktop.hasPart(ProgramParts.AUTODECK, ProgramParts.ASSIST);
     }
 
     /** Asks Assist for three drafts of {@code said}. */
@@ -182,9 +203,22 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /** Takes the draft chosen as the drawing. */
     public void useDraft() {
-        if (this.chosenDraft < this.session.drafts().size()) {
-            this.session.replace(this.session.drafts().get(this.chosenDraft));
+        if (this.chosenDraft >= this.session.drafts().size()) {
+            return;
+        }
+        final AdkDrawing draft = this.session.drafts().get(this.chosenDraft);
+        this.unlessUnsaved(AutodeckTexts.DRAFT_OVER, () -> {
+            this.session.replace(draft);
             this.view.fit();
+        });
+    }
+
+    /* Does {@code then}, which takes the drawing away, asking {@code first} when it has changes that are not saved. */
+    private void unlessUnsaved(final TextKey first, final Runnable then) {
+        if (this.session.dirty()) {
+            ActiveDesktop.ask(GameText.resolve(AutodeckTexts.TITLE), GameText.resolve(first), then);
+        } else {
+            then.run();
         }
     }
 
@@ -207,7 +241,7 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
     /** Saves to the drawing's file, asking for one when it has none. */
     public void save() {
         if (this.session.path().isEmpty()) {
-            this.files.saveAs(AutodeckTexts.TITLE.text(), "", fileName(),
+            this.files.saveAs(AutodeckTexts.TITLE.text(), this.documents(), fileName(),
                     List.of(FileDialog.Filter.of(AutodeckTexts.DRAWINGS, AdkFile.EXTENSION)), this::saveTo);
             return;
         }
@@ -217,7 +251,8 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
     /** Opens a drawing from a file chosen in the file window. */
     public void chooseOpen() {
         this.files.openFile(AutodeckTexts.TITLE.text(), "", List.of(FileDialog.Filter.of(AutodeckTexts.DRAWINGS,
-                AdkFile.EXTENSION), FileDialog.Filter.ALL), this::openFile);
+                AdkFile.EXTENSION), FileDialog.Filter.ALL),
+                target -> this.unlessUnsaved(AutodeckTexts.OPEN_OVER, () -> this.openFile(target)));
     }
 
     /** Exports the drawing: another drawing file, or a Create schematic printed or saved. */
@@ -352,13 +387,42 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
+    /** The drawing as it stands, saved or not, how it is looked at and with what it is drawn. */
     @Override
-    public String saveState() {
-        return this.session.path() + "\n" + this.view.state().write();
+    public void shares(final SharedFields fields) {
+        fields.text("path", this.session::path, told -> this.session.stands(told, this.session.dirty()))
+                .on("changed", this.session::dirty, told -> this.session.stands(this.session.path(), told))
+                .text("drawing", () -> this.session.standing().length() > MOST_SHARED ? "" : this.session.standing(),
+                        told -> {
+                            if (told.isEmpty()) {
+                                // One too large to be told of is read where it was last saved.
+                                this.openFile(this.session.path());
+                            } else {
+                                this.session.follow(told);
+                            }
+                        })
+                .text("view", () -> this.view.state().write(),
+                        told -> ViewState.read(told).ifPresent(this.view::restore))
+                .one("tab", () -> this.tab, this::tab, Tab.values())
+                .one("tool", this.session::tool, this.session::tool, AutodeckSession.Tool.values())
+                .text("block", this.session::block, told -> {
+                    if (!told.isEmpty()) {
+                        this.session.use(told);
+                    }
+                })
+                .number("turn", () -> this.turn, this::toggleTurn)
+                .on("mirrored", () -> this.mirrored, told -> this.mirrored = told)
+                .on("layers", () -> this.layerByLayer, told -> this.layerByLayer = told)
+                .on("missing", () -> this.missingOnly, told -> this.missingOnly = told)
+                .on("straight", () -> this.straightOn, told -> this.toggleOrtho())
+                .number("draft", () -> this.chosenDraft, this::chooseDraft)
+                .text("sentence", () -> this.sentence, told -> this.sentence = told)
+                .component("command", this.command);
     }
 
+    /** The file and the view were kept in words of their own before the machine kept the drawing with them. */
     @Override
-    public void restoreState(final String state) {
+    public void restoreWords(final String state) {
         final String[] lines = state.split("\n", 2);
         if (lines.length == 2) {
             ViewState.read(lines[1]).ifPresent(this.view::restore);
@@ -398,19 +462,24 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
         if (this.face == AutodeckFace.EXA) {
             this.drafts(g, ctx, chrome);
         }
-        if (this.sending) {
-            chrome.sendDialog(this.turn, this.mirrored, this.layerByLayer, this.missingOnly, this.chosenProjector);
-        }
         if (this.exporting) {
             chrome.exportMenu();
         }
-        if (this.fileMenu) {
-            chrome.fileMenu();
+        if (this.classic()) {
+            this.menus.render(g, ctx, x, y, w, h);
+        }
+        if (this.sending) {
+            // The window under it hears nothing until it is answered.
+            this.hit(x, y, w, h, () -> { });
+            this.sendBox.show(g, ctx, AutodeckChrome.DIALOG_W, AutodeckChrome.DIALOG_H, x, y, w, h);
         }
     }
 
     @Override
     public void mouseClicked(final DesktopWindow win, final double mx, final double my, final int button) {
+        if (this.classic() && !this.sending && this.menus.clicked(mx, my, button)) {
+            return;
+        }
         // The last drawn on top takes the click: a dialog's or a menu's hits come after the window's.
         for (int i = this.hits.size() - 1; i >= 0; i--) {
             final Hit hit = this.hits.get(i);
@@ -419,10 +488,8 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
                 return;
             }
         }
-        if (this.sending || this.exporting || this.fileMenu) {
-            this.sending = false;
+        if (this.sending || this.exporting) {
             this.exporting = false;
-            this.fileMenu = false;
             return;
         }
         final boolean taken = this.root.mouseClicked(mx, my, button);
@@ -456,11 +523,11 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        if (key == GLFW.GLFW_KEY_ESCAPE && (this.sending || this.exporting || this.fileMenu
-                || !this.session.asking().isEmpty())) {
-            this.sending = false;
-            this.exporting = false;
-            this.fileMenu = false;
+        if (this.menus.keyPressed(key, scanCode, modifiers)) {
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE && (this.sending || this.exporting || !this.session.asking().isEmpty())) {
+            this.closeDialogs();
             this.session.cancel();
             return true;
         }
@@ -483,12 +550,7 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     @Override
     public boolean wantsEscape() {
-        return this.sending || this.exporting || this.fileMenu || !this.session.asking().isEmpty();
-    }
-
-    @Override
-    public boolean modalActive() {
-        return this.sending;
+        return this.sending || this.exporting || this.menus.isOpen() || !this.session.asking().isEmpty();
     }
 
     /* Hands */
@@ -530,11 +592,6 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
     void closeDialogs() {
         this.sending = false;
         this.exporting = false;
-        this.fileMenu = false;
-    }
-
-    void openFileMenu() {
-        this.fileMenu = !this.fileMenu;
     }
 
     void openExport() {
@@ -561,6 +618,18 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
 
     String sentence() {
         return this.sentence;
+    }
+
+    private boolean classic() {
+        return this.face == AutodeckFace.LEGACY;
+    }
+
+    /* What the Send to projector window holds, in the drawing program's own colours and with its own small signs. */
+    private void drawSend(final GuiGraphics g, final UiContext ctx, final int x, final int y, final int width,
+                          final int height) {
+        new AutodeckChrome(this, g, ctx.font(), AutodeckPalette.of(this.face), x, y, width, height, Map.of(),
+                this.hits).sendDialog(this.turn, this.mirrored, this.layerByLayer, this.missingOnly,
+                this.chosenProjector);
     }
 
     /* Assist's three drafts, each in a small 3D view of its own, the chosen one framed. */
@@ -596,6 +665,10 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
         if (target == null || target.isEmpty()) {
             return;
         }
+        // The drawing goes by its file's name, so what is exported from it is named as what the player saved.
+        final String file = target.substring(Math.max(target.lastIndexOf('/'), target.lastIndexOf('\\')) + 1);
+        final int dot = file.lastIndexOf('.');
+        this.session.drawing().rename(dot > 0 ? file.substring(0, dot) : file);
         final String written = this.session.fileText(this.view.state().write());
         if (written.length() > SaveFilePayload.MAX_CONTENT) {
             this.session.say(AdkTexts.TOO_LARGE.text());
@@ -626,6 +699,30 @@ public final class AutodeckApp implements IDesktopApp, CodeFileReplies.IReader {
         } catch (final IOException e) {
             this.session.say(AutodeckTexts.SCHEMATIC_FAILED.text());
         }
+    }
+
+    /* Where a drawing saved by name alone goes: beside the one it was, or in the player's documents. */
+    private String beside(final String name) {
+        final String file = named(name);
+        if (file.indexOf('/') >= 0 || file.indexOf('\\') >= 0) {
+            return file;
+        }
+        final int slash = this.session.path().lastIndexOf('/');
+        final String folder = slash >= 0 ? this.session.path().substring(0, slash) : this.documents();
+        return folder.isEmpty() ? file : folder + "/" + file;
+    }
+
+    /* The folder a first save starts in: the player's documents on a Frames, their home on a Unix. */
+    private String documents() {
+        return ClientHosts.at(this.host) instanceof IOsHost machine && machine.installedOs() != null
+                && machine.installedOs().platform() == Platform.FRAMES
+                ? FramesTree.of(machine.installedOs()).documents() : "";
+    }
+
+    /** {@code name} with a drawing's ending, given when it has none. */
+    static String named(final String name) {
+        return name.toLowerCase(Locale.ROOT).endsWith("." + AdkFile.EXTENSION) ? name
+                : name + "." + AdkFile.EXTENSION;
     }
 
     private String fileName() {
