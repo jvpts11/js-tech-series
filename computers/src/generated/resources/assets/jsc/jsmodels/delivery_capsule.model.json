@@ -1,0 +1,6 @@
+{
+  "model": "jsc:geo/delivery_capsule.geo.json",
+  "textures": [
+    "jsc:textures/model/delivery_capsule.png"
+  ]
+}

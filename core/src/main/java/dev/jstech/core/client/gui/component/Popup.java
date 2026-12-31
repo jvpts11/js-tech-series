@@ -97,6 +97,12 @@ public class Popup extends Panel {
         render(g, ctx);
     }
 
+    /** Whether it has a window of its own now, whose bar says its title and closes it. */
+    @ApiStatus.Experimental
+    public boolean seated() {
+        return seat != null;
+    }
+
     /** Takes it out of the window it had. */
     @ApiStatus.Experimental
     public void stand() {

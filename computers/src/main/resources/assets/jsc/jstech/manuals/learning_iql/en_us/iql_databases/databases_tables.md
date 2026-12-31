@@ -59,7 +59,7 @@ From then on the two tables hold each other:
 - A person who still has orders cannot be deleted, nor their name changed. Take their orders out first.
 - people cannot be dropped or emptied while orders references it.
 
-To add a reference to a table you have already, use ALTER TABLE orders ADD COLUMN and write it after the new column's type. Both tables have to be in the same database, and a table of items cannot be referenced. The YourIQL Workbench draws these references as lines between the tables ([](jsc:youriql_workbench)).
+To add a reference to a column you have already, use ALTER TABLE orders ADD FOREIGN KEY (who) REFERENCES people (who). It is refused while a row holds a name people does not have. For a new column, use ALTER TABLE orders ADD COLUMN and write the reference after the column's type. Both tables have to be in the same database, and a table of items cannot be referenced. The YourIQL Workbench draws these references as lines between the tables ([](jsc:youriql_workbench)).
 
 ## Reading rows
 

@@ -52,8 +52,8 @@ final class WelcomeTexts {
             "pckmgr installs programs once this network has a Mirror.");
     static final TextKey NOT_CABLED = TextKey.of("jsc.welcome.not_cabled", "Not cabled to a network.");
     static final TextKey CABLED_WITH_MIRROR =
-            TextKey.of("jsc.welcome.cabled_with_mirror", "Cabled to %s, and its Mirror answers.");
-    static final TextKey CABLED = TextKey.of("jsc.welcome.cabled", "Cabled to %s.");
+            TextKey.of("jsc.welcome.cabled_with_mirror", "On the network of %s, and its Mirror answers.");
+    static final TextKey CABLED = TextKey.of("jsc.welcome.cabled", "On the network of %s.");
 
     // The way out.
     static final TextKey SHOW_AT_STARTUP = TextKey.of("jsc.welcome.show_at_startup", "Show this at startup");

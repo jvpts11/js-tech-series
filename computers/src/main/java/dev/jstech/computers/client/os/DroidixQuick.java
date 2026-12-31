@@ -136,8 +136,10 @@ final class DroidixQuick {
                     case DUSK -> DroidixStyle.NightLight.ON;
                     case ON -> DroidixStyle.NightLight.OFF;
                 })));
-        this.tile(pen, x, 2, DroidixTexts.CAST, DroidixPen.say(this.casting ? DroidixTexts.CASTING
-                : DroidixTexts.OFF), this.casting, () -> this.cast(!this.casting));
+        // Shown to nobody while the computer is on no network, however it was left.
+        this.tile(pen, x, 2, DroidixTexts.CAST, DroidixPen.say(!this.casting ? DroidixTexts.OFF
+                : on ? DroidixTexts.CASTING : DroidixTexts.UNPLUGGED), this.casting && on,
+                () -> this.cast(!this.casting));
         final boolean dark = this.desktop.prefs().droidixDark();
         this.tile(pen, x, 3, DroidixTexts.DARK_THEME, DroidixPen.say(switch (style.theme()) {
             case DARK -> DroidixTexts.ON;

@@ -38,6 +38,7 @@ import dev.jstech.computers.block.SmallComputerBlock;
 import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.audio.catalog.SoundfoundryCatalog;
 import dev.jstech.computers.audio.catalog.SoundfoundryCommand;
+import dev.jstech.computers.catalogue.CatalogueOrders;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.contraption.ContraptionBook;
 import dev.jstech.computers.crafting.BenchRecipes;
@@ -324,6 +325,8 @@ public class JsComputers {
         HttpTraffic.listen();
         DialUpCalls.listen();
         MirrorJobs.listen();
+        // The software catalogue's orders, let go of over their players as each is due.
+        CatalogueOrders.listen();
         // The supercomputers' job queue and the kinds of work it runs.
         Slurry.listen();
         SupercomputerUses.declare();

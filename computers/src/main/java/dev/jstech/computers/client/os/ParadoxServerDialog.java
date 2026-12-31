@@ -112,10 +112,13 @@ final class ParadoxServerDialog extends ParadoxDialog {
             pen.text(pen.cut(table.says(TableDrawing.NAME), LIST_W - 26, ShellPen.SMALL), x + 22, at + 3.6F,
                     page.ink(), ShellPen.SMALL);
             final int more = TableDrawing.added(table, there).size();
-            pen.text(pen.cut(PagePen.say(state == State.NEW ? ParadoxTableTexts.NEW_TABLE.text()
-                    : state == State.CHANGED ? ParadoxTableTexts.MORE_COLUMNS.of(more) : state == State.SAME
-                    ? ParadoxTableTexts.AS_IT_IS.text() : ParadoxTableTexts.STAYS.text()), LIST_W - 26,
-                    ShellPen.SMALL), x + 22, at + 13.2F, page.dim(), ShellPen.SMALL);
+            pen.text(pen.cut(PagePen.say(switch (state) {
+                case NEW -> ParadoxTableTexts.NEW_TABLE.text();
+                case CHANGED -> more > 0 ? ParadoxTableTexts.MORE_COLUMNS.of(more)
+                        : ParadoxTableTexts.MORE_REFERENCES.of(TableDrawing.ruled(table, there).size());
+                case SAME -> ParadoxTableTexts.AS_IT_IS.text();
+                case DIFFERS -> ParadoxTableTexts.STAYS.text();
+            }), LIST_W - 26, ShellPen.SMALL), x + 22, at + 13.2F, page.dim(), ShellPen.SMALL);
         }
         page.scrolled(x + LIST_W + 2, y, ROWS * ROW_H - 2, this.tables, all.size(), ROWS, to -> this.tables = to);
     }

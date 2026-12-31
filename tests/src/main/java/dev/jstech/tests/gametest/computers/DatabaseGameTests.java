@@ -127,6 +127,36 @@ public final class DatabaseGameTests {
                 .thenSucceed();
     }
 
+    /** A column that is there is made to reference another table's, once every row of it keeps to that. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void references_areAddedToAColumnThatIsThere(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    ok(helper, mainframe, "CREATE DATABASE quarry");
+                    ok(helper, mainframe, "USE quarry");
+                    ok(helper, mainframe, "CREATE TABLE people (who TEXT PRIMARY KEY, since INT)");
+                    ok(helper, mainframe, "CREATE TABLE orders (id INT PRIMARY KEY, who TEXT, qty INT)");
+                    ok(helper, mainframe, "INSERT INTO people VALUES ('mira', 121)");
+                    ok(helper, mainframe, "INSERT INTO orders VALUES (1, 'mira', 64), (2, 'kai', 8)");
+                    refused(helper, mainframe, "ALTER TABLE orders ADD FOREIGN KEY (who) REFERENCES people (who)",
+                            "an order of somebody who is not there");
+                    refused(helper, mainframe, "ALTER TABLE orders ADD FOREIGN KEY (qty) REFERENCES people",
+                            "a number that references a name");
+                    refused(helper, mainframe, "ALTER TABLE orders ADD FOREIGN KEY (buyer) REFERENCES people",
+                            "a column the table has not");
+                    ok(helper, mainframe, "INSERT INTO orders VALUES (3, 'noor', 1)");
+                    ok(helper, mainframe, "DELETE FROM orders WHERE id > 1");
+                    ok(helper, mainframe, "ALTER TABLE orders ADD FOREIGN KEY (who) REFERENCES people");
+                    refused(helper, mainframe, "INSERT INTO orders VALUES (2, 'kai', 8)", "nobody of that name");
+                    refused(helper, mainframe, "DELETE FROM people WHERE who = 'mira'", "an order needs them");
+                    ok(helper, mainframe, "CREATE TABLE visits (id INT PRIMARY KEY, who TEXT REFERENCES people)");
+                    refused(helper, mainframe, "INSERT INTO visits VALUES (1, 'kai')", "no brackets means the key");
+                    ok(helper, mainframe, "DROP DATABASE quarry");
+                })
+                .thenSucceed();
+    }
+
     /** A player's table takes rows by its types and rules, changes and loses them, and QUERY reads them in full. */
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void tables_takeRowsByTheirRulesAndQueryReadsThem(final GameTestHelper helper) {

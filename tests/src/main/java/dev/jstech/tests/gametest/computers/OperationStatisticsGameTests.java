@@ -82,6 +82,11 @@ public final class OperationStatisticsGameTests {
                             "the first pull has been running; got " + live.get(0));
                     helper.assertTrue(live.get(1).waitedTicks() >= 5 && live.get(1).ranTicks() == 0,
                             "the second pull has been waiting; got " + live.get(1));
+                    // Asked while they run: the peak is the day's, and a day of the game may end before they do.
+                    final long now = helper.getLevel().getGameTime();
+                    final int peak = Math.max(mainframe.statistics().peakToday(now),
+                            mainframe.statistics().peakToday(now - 1));
+                    helper.assertTrue(peak >= 2, "two Operations are in flight at once; peak " + peak);
                 })
                 .thenExecuteAfter(60, () -> {
                     helper.assertTrue(StorageNetworkFixture.count(first) == 30
@@ -109,8 +114,6 @@ public final class OperationStatisticsGameTests {
                     final NetworkStatistics.Summary day = summaryOf(mainframe.statistics().summaries(now,
                             NetworkStatistics.DAY), OperationRecord.TYPE_SELECT);
                     helper.assertTrue(day != null && day.count() == 2, "the day counts them too; got " + day);
-                    helper.assertTrue(mainframe.statistics().peakToday(now) >= 2,
-                            "two Operations were in flight at once; peak " + mainframe.statistics().peakToday(now));
                     final int[] graph = mainframe.statistics().graph(now);
                     int used = 0;
                     for (final int sample : graph) {

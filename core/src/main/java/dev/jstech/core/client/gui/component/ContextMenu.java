@@ -160,8 +160,10 @@ public final class ContextMenu extends UiComponent {
     private int openChild = -1;
     /** The menu opened beside this one, made when first needed. */
     private ContextMenu child;
-    /* Whether this one is opened beside another, which answers for it. */
+    /* Whether this one is opened beside another, which answers for it, and where that one begins and ends across. */
     private boolean beside;
+    private int besideFrom;
+    private int besideTo;
     private int openings;
 
     public ContextMenu(final int itemWidth, final int itemHeight) {
@@ -277,7 +279,12 @@ public final class ContextMenu extends UiComponent {
     /** Puts the menu at its anchor, {@code w} wide, moved as needed to stay inside its bounds. */
     private void place(final int w) {
         final int h = rowTop(items.size()) - y() + inset();
-        final int mx = Math.max(boundX, Math.min(anchorX, boundX + boundW - w - 1));
+        /*
+         * One beside another goes to its right while it fits there as wide as its labels made it, and ends where the
+         * other begins otherwise, so it never lies over the entries it came from.
+         */
+        final int at = !beside ? anchorX : besideTo + 1 + w <= boundX + boundW ? besideTo + 1 : besideFrom - w - 1;
+        final int mx = Math.max(boundX, Math.min(at, boundX + boundW - w - 1));
         final int my = Math.max(boundY, Math.min(anchorY, boundY + boundH - h - 1));
         setBounds(mx, my, w, h);
     }
@@ -312,9 +319,9 @@ public final class ContextMenu extends UiComponent {
             child.beside = true;
         }
         openChild = index;
-        final int rowY = rowTop(index);
-        final int atX = right() + itemWidth + 1 <= boundX + boundW ? right() + 1 : Math.max(boundX, x() - itemWidth - 1);
-        child.open(item.children(), atX, rowY - 1, boundX, boundY, boundW, boundH);
+        child.besideFrom = x();
+        child.besideTo = right();
+        child.open(item.children(), right() + 1, rowTop(index) - 1, boundX, boundY, boundW, boundH);
         child.selected = -1;
     }
 

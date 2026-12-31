@@ -15,6 +15,7 @@ import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.os.devices.DeviceRows;
 import dev.jstech.computers.os.devices.WorkstationDeviceRows;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -245,6 +246,10 @@ public final class WorkstationDevicesApp implements IDesktopApp {
                         ink);
             }
         }
+        final int top = this.top + WorkstationDevicesLayout.rowY(0);
+        ScrollBar.beside(g, this.skin, this.left + well.x() + well.w() - 2, top,
+                WorkstationDevicesLayout.ROWS * WorkstationDevicesLayout.ROW_H, this.scroll,
+                WorkstationDevicesLayout.ROWS, this.rows.size(), to -> this.scroll = to);
     }
 
     /* A button along the foot; one that would do nothing now is drawn with its word in the quieter ink. */

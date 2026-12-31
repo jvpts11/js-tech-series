@@ -19,6 +19,7 @@ import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.TITLE_SCALE;
 
 import dev.jstech.computers.gui.layout.ClusterSectionsLayout;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollGrips;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
@@ -26,6 +27,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.IntConsumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.FormattedText;
@@ -54,6 +56,9 @@ final class ClusterKit {
     /* A chosen row's band, from its text's top: three screen px above it, seventeen under. */
     private static final int SELECT_ABOVE = ClusterSectionsLayout.len(3);
     private static final int SELECT_H = ClusterSectionsLayout.len(20);
+    /* A list's bar, in the margin past its right end, and the shortest its thumb is. */
+    private static final int GRIP_W = 3;
+    private static final int GRIP_LEAST = 8;
 
     /**
      * Starts a frame drawn at {@code left, top} as {@code worn} has it, the pointer at {@code mouseX, mouseY} of the
@@ -95,6 +100,23 @@ final class ClusterKit {
 
     void outline(final int x, final int y, final int w, final int h, final int color) {
         g.renderOutline(x0 + x, y0 + y, w, h, color);
+    }
+
+    /**
+     * The bar of a list whose rows are not all shown, in the margin past its right end {@code right}: {@code shown} of
+     * {@code all} from the one numbered {@code first}, {@code to} told where it is dragged. Nothing for a list shown
+     * whole.
+     */
+    void grip(final int right, final int y, final int tall, final int first, final int shown, final int all,
+              final IntConsumer to) {
+        if (shown <= 0 || all <= shown) {
+            return;
+        }
+        final int thumb = Math.max(GRIP_LEAST, tall * shown / all);
+        final int at = y + (tall - thumb) * first / (all - shown);
+        fill(right + 1, y, GRIP_W, tall, c().track());
+        fill(right + 1, at, GRIP_W, thumb, c().dim());
+        ScrollGrips.upright(g, x0 + right, y0 + y, GRIP_W + 2, tall, y0 + at, thumb, all - shown, to);
     }
 
     void hline(final int x, final int right, final int y, final int color) {

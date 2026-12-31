@@ -13,7 +13,6 @@ import dev.jstech.computers.client.HostMemory;
 import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.client.os.netmap.NetworkMapCache;
 import dev.jstech.computers.host.IHostAddress;
-import dev.jstech.computers.monitor.HoloMapLayout;
 import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.NetworkMapPayload;
@@ -21,14 +20,11 @@ import dev.jstech.computers.operation.payload.RequestNetworkMapPayload;
 import dev.jstech.computers.os.KeptFields;
 import dev.jstech.core.client.gui.viewport.ViewportLook;
 import dev.jstech.core.gui.viewport.LayerView;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
 import net.minecraft.util.FastColor;
@@ -46,16 +42,13 @@ final class HoloVolumes {
     /* The Network Manager's page of the Map, as its window names it. */
     private static final String MAP = "MAP";
     private static final String MANAGER = "network_manager";
-    /* How tall the volume stands for its width, and where it starts over the plinth. */
+    /* Where the volume starts over the plinth, and how wide, deep and tall it is for the projection's width. */
     private static final float FOOT = 0.45F;
+    private static final float WIDE_PER_WIDE = 0.9F;
     private static final float DEEP_PER_WIDE = 0.75F;
-    private static final float TALL_PER_WIDE = 0.6F;
-    /* The Map's names keep one size in the world; a machine's parts' keep to its volume, which they crowd. */
-    private static final float LABEL_SCALE = 0.012F;
+    private static final float TALL_PER_WIDE = 0.64F;
+    /* A letter of the names of a machine's parts, in the volume's own units. */
     private static final float PART_LABEL_SCALE = 0.034F;
-    /* How many rows over its machine a name may rise to miss another, and the font's pixels between two of them. */
-    private static final int LABEL_ROWS = 3;
-    private static final int LABEL_APART = 6;
     private static final long ASK_EVERY_MS = 2000L;
     /* How much of the cast the floor's grid takes, and how pale a machine that is off stands. */
     private static final int GRID_ALPHA = 0x66;
@@ -63,7 +56,9 @@ final class HoloVolumes {
     /* How many monitors' volumes are kept made at once. */
     private static final int KEPT = 8;
     private static final Map<IHostAddress, Long> ASKED = new HashMap<>();
-    private static final Map<IHostAddress, HoloMap> MAPS = HostMemory.ofLatest(KEPT, HoloMap::close);
+    /* A computer's Map by the width of the projection: two of its monitors may be set to different widths. */
+    private static final Map<IHostAddress, Map<Integer, HoloMap>> MAPS = HostMemory.ofLatest(KEPT,
+            byWidth -> byWidth.values().forEach(HoloMap::close));
     private static final Map<IHostAddress, HoloParts> PARTS = HostMemory.ofLatest(KEPT, HoloParts::close);
 
     private HoloVolumes() {
@@ -106,29 +101,33 @@ final class HoloVolumes {
         if (show.parts() != null) {
             final HoloParts parts = PARTS.computeIfAbsent(show.host(), host -> new HoloParts());
             parts.take(nodeOf(map, show.parts()));
-            enter(pose, facing, width, parts.box());
+            enter(pose, facing, width, HoloParts.BOX);
             parts.lightPaint().paint(pose, buffers, parts.light(), light(), LayerView.ALL, seconds);
-            parts.machinePaint().paint(pose, buffers, parts.machine(), machines(), LayerView.ALL, seconds);
+            parts.draw(pose, buffers, machines(), seconds);
             parts.labels().forEach(label -> words(pose, label, PART_LABEL_SCALE, facing));
             pose.popPose();
             return;
         }
-        final HoloMap volume = MAPS.computeIfAbsent(show.host(), host -> new HoloMap());
-        volume.take(map, NetworkManagerApp.nodesOf(show.host()));
+        final HoloMap volume = MAPS.computeIfAbsent(show.host(), host -> new HashMap<>())
+                .computeIfAbsent(width, across -> new HoloMap());
+        volume.take(map, NetworkManagerApp.nodesOf(show.host()), width * WIDE_PER_WIDE, width * TALL_PER_WIDE,
+                width * WIDE_PER_WIDE * DEEP_PER_WIDE);
         final double[] box = volume.box();
         if (box == null) {
             return;
         }
-        final float letters = LABEL_SCALE / enter(pose, facing, width, box);
+        enter(pose, facing, width, box);
         volume.lightPaint().paint(pose, buffers, volume.light(), light(), LayerView.ALL, seconds);
-        volume.machinesPaint().paint(pose, buffers, volume.machines(), machines(), LayerView.ALL, seconds);
-        readable(volume.labels(), letters).forEach(label -> words(pose, label, letters, facing));
+        final ViewportLook look = machines();
+        volume.machines().forEach(one -> one.as().draw(pose, buffers, look, one.x(), one.y(), one.z(), one.larger(),
+                seconds));
+        volume.labels().forEach(label -> words(pose, label, volume.letters(), facing));
         pose.popPose();
     }
 
-    /* Into the volume's own units, its room {@code box} fitted over the plinth and turned with it: the scale. */
-    private static float enter(final PoseStack pose, final Direction facing, final int width, final double[] box) {
-        final float wide = width * 0.9F;
+    /* Into the volume's own units, its room {@code box} fitted over the plinth and turned with it. */
+    private static void enter(final PoseStack pose, final Direction facing, final int width, final double[] box) {
+        final float wide = width * WIDE_PER_WIDE;
         final double spanX = Math.max(1.0, box[3] - box[0]);
         final double spanY = Math.max(1.0, box[4] - box[1]);
         final double spanZ = Math.max(1.0, box[5] - box[2]);
@@ -140,7 +139,6 @@ final class HoloVolumes {
         pose.translate(0.0F, FOOT, 0.0F);
         pose.scale(scale, scale, scale);
         pose.translate(-(box[0] + box[3]) / 2.0, -box[1], -(box[2] + box[5]) / 2.0);
-        return scale;
     }
 
     private static NetworkMapPayload.@Nullable Node nodeOf(@Nullable final NetworkMapPayload map, final String id) {
@@ -152,29 +150,6 @@ final class HoloVolumes {
             }
         }
         return null;
-    }
-
-    /*
-     * The names there is room for: the Mainframe's first, then those of machines that want looking at, then the rest
-     * from the nearest back, each over its machine or a row or two higher where it would be written over another; one
-     * with no such row is left out.
-     */
-    private static List<HoloLabel> readable(final List<HoloLabel> labels, final float letters) {
-        final Font font = Minecraft.getInstance().font;
-        final List<HoloLabel> all = labels.stream().sorted(Comparator.comparingInt(HoloLabel::rank).thenComparing(
-                Comparator.comparingDouble(HoloLabel::z).reversed())).toList();
-        final double[] heights = HoloMapLayout.lifted(all.stream().mapToDouble(HoloLabel::x).toArray(),
-                all.stream().mapToDouble(HoloLabel::y).toArray(),
-                all.stream().mapToDouble(label -> (font.width(label.text()) + LABEL_APART) * letters).toArray(),
-                (font.lineHeight + 1) * letters, LABEL_ROWS);
-        final List<HoloLabel> out = new ArrayList<>();
-        for (int i = 0; i < heights.length; i++) {
-            if (!Double.isNaN(heights[i])) {
-                final HoloLabel label = all.get(i);
-                out.add(new HoloLabel(label.x(), heights[i], label.z(), label.text(), label.colour(), label.rank()));
-            }
-        }
-        return out;
     }
 
     /* Words floating over the volume, facing whoever looks, as the hologram's names do. */

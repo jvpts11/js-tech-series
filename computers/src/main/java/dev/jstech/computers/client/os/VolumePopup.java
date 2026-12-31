@@ -71,6 +71,9 @@ final class VolumePopup {
 
     private static final int MENU_W = 96;
     private static final int MENU_ITEM_H = 12;
+    /* Where the two lines of the Speakers' row begin, under its top. */
+    private static final int FIRST_OF_TWO = 3;
+    private static final int SECOND_OF_TWO = 13;
     private static final int WHEEL_STEP = 5;
     private static final long SEND_EVERY_MILLIS = 100L;
     private static final long SETTLE_MILLIS = 700L;
@@ -636,9 +639,11 @@ final class VolumePopup {
             final boolean chosen = LISTED.get(i) == output;
             skin.listRow(g, row.x(), row.y(), row.w(), row.h(), row.contains(mx, my), chosen);
             final int rowGround = chosen ? skin.listSelect() : ground;
-            Draw.text(g, font, outputWords(i), row.x() + indent, row.y() + 2, skin.listRowText(chosen), rowGround);
+            // The row of two lines has as much air over the first as under the second.
+            Draw.text(g, font, outputWords(i), row.x() + indent, row.y() + (i == 1 ? FIRST_OF_TWO : 2),
+                    skin.listRowText(chosen), rowGround);
             if (i == 1) {
-                Draw.text(g, font, speakerNames(), row.x() + indent, row.y() + 11, skin.dim(), rowGround);
+                Draw.text(g, font, speakerNames(), row.x() + indent, row.y() + SECOND_OF_TWO, skin.dim(), rowGround);
             }
         }
         final Rect f = geo.footer();
@@ -679,9 +684,10 @@ final class VolumePopup {
             if (LISTED.get(i) == output) {
                 check(g, row.x() + 4, row.y() + 2, accent);
             }
-            Draw.text(g, font, outputWords(i), row.x() + 15, row.y() + 2, c.menuInk(), c.menuWell());
+            Draw.text(g, font, outputWords(i), row.x() + 15, row.y() + (i == 1 ? FIRST_OF_TWO : 2), c.menuInk(),
+                    c.menuWell());
             if (i == 1) {
-                Draw.text(g, font, speakerNames(), row.x() + 15, row.y() + 11, c.menuDim(), c.menuWell());
+                Draw.text(g, font, speakerNames(), row.x() + 15, row.y() + SECOND_OF_TWO, c.menuDim(), c.menuWell());
             }
         }
         for (final int rule : geo.rules()) {

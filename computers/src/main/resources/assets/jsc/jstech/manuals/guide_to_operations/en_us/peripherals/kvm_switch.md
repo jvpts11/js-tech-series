@@ -29,6 +29,7 @@ Table: The channel bar
 | 1 to 8 | The number of each channel, one row for each computer, and the key that picks it. |
 | Name | The name of the machine. A machine with no name shows its place in the rack, such as "bay 3U". |
 | Status | ONLINE when the machine runs, and OFF when it does not. |
+| Power button | At the end of each row. It starts that machine when it is off, and switches it off when it runs, as the button on its faceplate in the rack does. |
 
 Pick a channel with a click on its row, or with the number keys 1 to 8. The machine's own screen then opens on top. The bar holds 8 channels at most. Each time you sit at the monitor, the bar comes up first, so you can pick another machine.
 
@@ -75,6 +76,6 @@ making: jsc:exa_kvm_switch
 > Put a computer in the rack.
 
 > [!PROBLEM] The channel says OFF.
-> That machine is not running. Pick its row, then press the power button beside the monitor's frame: it turns on, and the row says ONLINE. The power button on the machine's faceplate, in the rack, does the same ([](jsc:server_racks)).
+> That machine is not running. Press the power button at the end of its row: it turns on, and the row says ONLINE. The power button beside the monitor's frame starts the machine that is picked, and the one on the machine's faceplate, in the rack, does the same ([](jsc:server_racks)).
 
 > [!SEE] jsc:server_racks, jsc:rack_equipment, jsc:monitors

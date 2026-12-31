@@ -218,7 +218,7 @@ final class LunaTaskFace extends TaskFace {
         this.button(g, "end", right - 3 * bw - 8, by, bw, BUTTON_H, TaskManagerTexts.END_TASK, picked != null,
                 () -> this.window().end(this.picked()));
         this.button(g, "switch", right - 2 * bw - 4, by, bw, BUTTON_H, TaskManagerTexts.SWITCH_TO, picked != null,
-                () -> ActiveDesktop.openOrFocus(this.machine().feed().windowKey(this.picked())));
+                () -> ActiveDesktop.openOrFocus(this.machine().feed().shownBy(this.picked())));
         this.button(g, "new", right - bw, by, bw, BUTTON_H, FramesTaskTexts.NEW_TASK, true,
                 () -> this.window().newTask());
     }

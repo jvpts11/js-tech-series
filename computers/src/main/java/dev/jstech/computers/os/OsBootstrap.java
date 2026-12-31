@@ -1827,7 +1827,7 @@ public final class OsBootstrap {
                     .named("Vim")
                     .described("A text editor that takes over the terminal it was started from, so it works where"
                             + " there is no desktop.")
-                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.BUNDLED).withRam(4),
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.VIM_VOLUNTEERS).withRam(4),
             /*
              * Emacs is also a terminal editor and also the answer to a different question: it splits the
              * glass, so the source and what the compiler said about it are readable at once. Three times
@@ -1837,7 +1837,7 @@ public final class OsBootstrap {
                     .named("Emacs")
                     .described("A text editor that splits the terminal, so the source and what the compiler said"
                             + " about it are read together.")
-                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.BUNDLED).withRam(12),
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.EMACS_COMMONS).withRam(12),
             /*
              * vi comes bundled with both systems that have their own, so it is never installed and never
              * takes a drive: FreeBSD's is nvi, UNIX System V's is the original, one engine behind both.

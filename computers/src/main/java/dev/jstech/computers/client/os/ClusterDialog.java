@@ -113,6 +113,7 @@ final class ClusterDialog {
             kit.row(1, WIDTH - 1, at, () -> onChoice.accept(index));
             at += CHOICE_H;
         }
+        kit.grip(WIDTH - PAD, PAD, shown * CHOICE_H, scroll, shown, choices.size(), to -> scroll = to);
         for (int i = 0; i < fields.size(); i++) {
             kit.words(labels.get(i), PAD, at + len(4), LABEL_W - len(4), c.dim());
             kit.field(fields.get(i), PAD + LABEL_W, at, WIDTH - 2 * PAD - LABEL_W);

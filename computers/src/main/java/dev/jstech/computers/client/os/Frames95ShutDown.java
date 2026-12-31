@@ -46,6 +46,7 @@ final class Frames95ShutDown {
     private static final ResourceLocation DITHER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/frames95/shut_down_dither.png");
     private static final int DITHER_TILE = 16;
+    private static final float INTO_A_DOT = 0.01F;
     /** The radio buttons' colours, as the approved picture draws them. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "desktop/frames_95_shut_down",
             new Colours(0xFFFFFFFF, 0xFF808080, 0xFF000000));
@@ -77,7 +78,11 @@ final class Frames95ShutDown {
     /** Draws the checkerboard over the desktop {@code sw} by {@code sh}, and the dialog centred on it. */
     void render(final GuiGraphics g, final Font font, final OsSkin skin, final int sw, final int sh,
                 final int mouseX, final int mouseY) {
-        Draw.blended(() -> g.blit(DITHER, 0, 0, 0.0F, 0.0F, sw, sh, DITHER_TILE, DITHER_TILE));
+        /*
+         * A hair into the picture's dots: on their very edges the two triangles of the rectangle did not agree on which
+         * dot a pixel falls in, and the checkerboard had a line of missing dots from one corner to the other.
+         */
+        Draw.blended(() -> g.blit(DITHER, 0, 0, INTO_A_DOT, INTO_A_DOT, sw, sh, DITHER_TILE, DITHER_TILE));
         width = W;
         for (final Choice one : CHOICES) {
             width = Math.max(width, WORDS_X + CHOICE_X + font.width(GameText.resolve(one.words())) + EDGE);

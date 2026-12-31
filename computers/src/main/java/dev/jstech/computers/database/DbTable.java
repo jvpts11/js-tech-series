@@ -310,6 +310,11 @@ public final class DbTable {
         return null;
     }
 
+    /** The column at {@code at} by other rules, its name and its type the same, so every row keeps what it holds. */
+    public void column(final int at, final DbColumn now) {
+        columns.set(at, now);
+    }
+
     /** Drops the column at {@code at}, from every row. */
     public void dropColumn(final int at) {
         keysStale = true;

@@ -233,7 +233,7 @@ final class MachineToolCommands {
     @TextHolder
     static final class Which implements ICliCommand {
 
-        private static final TextKey USAGE = TextKey.of("jsc.cli.tool.which.usage", "<command>");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.tool.which.usage", "<command>...");
         private static final TextKey ABOUT = TextKey.of("jsc.cli.tool.which.about", "Says whether a command is"
                 + " here at all and what put it there: the system itself, or a package installed on top of it,"
                 + " which is the one to remove or reinstall if it misbehaves.");
@@ -271,7 +271,10 @@ final class MachineToolCommands {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
                 return;
             }
-            MachineFacts.whereIs(ctx, ctx.arg(0), ShellFamily.POSIX);
+            // One line to each name, in the order they were typed.
+            for (final String name : ctx.args()) {
+                MachineFacts.whereIs(ctx, name, ShellFamily.POSIX);
+            }
         }
     }
 

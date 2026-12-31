@@ -281,9 +281,13 @@ final class GreeterOverlay {
         }
         pen.hit("password", x + 14, y + 65, 128, 17, this::login);
         pen.button("sign_in", DroidixPen.say(DroidixTexts.SIGN_IN), x + 14, y + 92, 128, 17, true, this::login);
-        pen.textMid(DroidixPen.say(DroidixTexts.SOMEONE_ELSE), w / 2.0F, y + 132, ink.bar(), DroidixPen.SMALL);
-        // Whoever else comes is whoever is at the machine: its accounts are the players'.
-        pen.hit("someone_else", w / 2.0F - 40, y + 128, 80, 14, this::login);
+        // Whoever else comes is whoever is at the machine: its accounts are the players'. On a ground of its own, since
+        // the wallpaper under it is dark in one place and light in another.
+        final String someoneElse = DroidixPen.say(DroidixTexts.SOMEONE_ELSE);
+        final float elseW = pen.wide(someoneElse, DroidixPen.SMALL) + 18;
+        pen.panel(w / 2.0F - elseW / 2, y + 123, elseW, 15);
+        pen.textMid(someoneElse, w / 2.0F, y + 127.5F, ink.ink(), DroidixPen.SMALL);
+        pen.hit("someone_else", w / 2.0F - elseW / 2, y + 123, elseW, 15, this::login);
         for (final DroidixPen.Hit hit : pressed) {
             hits.add(new Hit((int) hit.x(), (int) hit.y(), (int) hit.w(), (int) hit.h(), hit.pressed()));
         }

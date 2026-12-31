@@ -271,6 +271,8 @@ final class ClusterInventoryTab implements IClusterTab {
         final List<String[]> rows = serversShown();
         scroll = Math.max(0, Math.min(scroll, rows.size() - fits));
         final int shown = Math.min(fits, rows.size() - scroll);
+        kit.grip(r, row(SERVERS_ROW0, ROW_PITCH, 0) - 4, fits * ROW_PITCH, scroll, shown, rows.size(),
+                to -> scroll = to);
         String[] chosen = null;
         for (int i = 0; i < shown; i++) {
             final String[] s = rows.get(scroll + i);

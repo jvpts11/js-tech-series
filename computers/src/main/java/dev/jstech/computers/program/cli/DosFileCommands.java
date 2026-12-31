@@ -268,7 +268,7 @@ final class DosFileCommands {
 
         private static final TextKey SUMMARY =
                 TextKey.of("jsc.cli.dos.cd.summary", "show or change the current directory");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.cd.usage", "[directory]");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.cd.usage", "[/d] [directory]");
 
         @Override public CommandScope scope() {
             return DOS_FILES;
@@ -285,11 +285,18 @@ final class DosFileCommands {
         @Override public Text usage() { return USAGE.text(); }
 
         @Override public void run(final CliContext ctx) {
-            if (!ctx.hasArgs()) {
+            /*
+             * cmd's /d takes the prompt to another drive with the folder. This prompt goes there either way, so the
+             * switch is only read past; COMMAND.COM, which 95 still had, never knew it.
+             */
+            final boolean other = ctx.hasArgs() && ctx.arg(0).equalsIgnoreCase("/d")
+                    && ctx.computer().osEdition() > 1;
+            final String place = ctx.rest(other ? 1 : 0);
+            if (place.isEmpty()) {
                 ctx.out().line(ctx.computer().currentLocation().dosPath());
                 return;
             }
-            final ICliComputer.FsResult result = ctx.computer().changeDir(ctx.rest(0));
+            final ICliComputer.FsResult result = ctx.computer().changeDir(place);
             if (!result.ok()) {
                 ctx.out().error(result.message());
             }

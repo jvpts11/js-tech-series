@@ -244,6 +244,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private static final List<TextKey> BASE_TABS = List.of(STATUS_TAB, LOCAL_TAB, NETWORK_TAB,
             NetworkInteractorTexts.FEDERATED_TAB, CRAFTING_TAB, OPERATIONS_TAB);
     private static final int TAB_STATUS = 0;
+    /* How wide the network's card is before its parts stand side by side. */
+    private static final int CARD_SIDE_BY_SIDE = 260;
     private static final int TAB_LOCAL = 1;
     private static final int TAB_NETWORK = 2;
     /** A network this one is federated with, in a view of its own: {@link InteractorFederation}. */
@@ -1917,17 +1919,36 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /**
      * The network's card: the Mainframe, the storage gauge, what is on the network and what is running. The
-     * details panel shows it when nothing is chosen, and the Status tab shows it at full width.
+     * details panel shows it when nothing is chosen, one part under the other; the Status tab shows it at full width,
+     * the parts side by side, since the inventory under it leaves it less height than they take on top of each other.
      */
     private void renderNetworkCard(final GuiGraphics g, final Font font, final int dx, final int dy, final int dw,
                                    final int dh) {
         cardShown = true;
         final int px = dx + 5;
-        int py = panelHeader(g, font, dx, dy, dw, null, GameText.resolve(THIS_NETWORK),
+        final int top = panelHeader(g, font, dx, dy, dw, null, GameText.resolve(THIS_NETWORK),
                 GameText.resolve(online ? MAINFRAME_ONLINE : MAINFRAME_OFFLINE),
                 online ? InteractorPalette.get().online() : InteractorPalette.get().offline(),
                 false);
-        py = sectionRule(g, font, px, py, dw, GameText.resolve(STORAGE));
+        final int under;
+        if (dw >= CARD_SIDE_BY_SIDE) {
+            final int first = dw * 2 / 5;
+            final int next = (dw - first) / 2;
+            final int storage = renderCardStorage(g, font, px, top, first);
+            under = Math.max(storage, renderCardNetwork(g, font, px + first, top, next));
+            renderCardRunning(g, font, px + first + next, top, next);
+        } else {
+            under = renderCardRunning(g, font, px, renderCardNetwork(g, font, px,
+                    renderCardStorage(g, font, px, top, dw) + 2, dw) + 2, dw);
+        }
+        if (under + 10 < dy + dh) {
+            Texts.small(g, font, GameText.resolve(SELECT_AN_ITEM), px, under + 4, skin.dim());
+        }
+    }
+
+    /* How full the network's storage is; returns where the next part goes. */
+    private int renderCardStorage(final GuiGraphics g, final Font font, final int px, final int top, final int dw) {
+        int py = sectionRule(g, font, px, top, dw, GameText.resolve(STORAGE));
         final int gw = dw - 12;
         g.fill(px, py, px + gw, py + 5, skin.fieldBg());
         Draw.outline(g, px, py, gw, 5, skin.edge());
@@ -1939,19 +1960,24 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         py = cardRow(g, font, px, py, dw, GameText.resolve(USED), capacityItems > 0
                 ? GameText.resolve(OF.with(DiskSpec.sizeLabel(usedMb), DiskSpec.sizeLabel(capacityMb)))
                 : DiskSpec.sizeLabel(usedMb));
-        py = cardRow(g, font, px, py, dw, GameText.resolve(HELD), GameText.resolve(capacityItems > 0
+        return cardRow(g, font, px, py, dw, GameText.resolve(HELD), GameText.resolve(capacityItems > 0
                 ? OF_ITEMS.with(formatCount(usedItems), formatCount(capacityItems))
                 : ITEMS.with(formatCount(usedItems))));
-        py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(ON_THE_NETWORK));
+    }
+
+    /* What there is on the network, counted; returns where the next part goes. */
+    private int renderCardNetwork(final GuiGraphics g, final Font font, final int px, final int top, final int dw) {
+        int py = sectionRule(g, font, px, top, dw, GameText.resolve(ON_THE_NETWORK));
         py = cardRow(g, font, px, py, dw, GameText.resolve(ITEM_TYPES), Integer.toString(networkItems.size()));
         py = cardRow(g, font, px, py, dw, GameText.resolve(SERVERS), Integer.toString(serverCount));
         py = cardRow(g, font, px, py, dw, GameText.resolve(CRAFTABLE), Integer.toString(crafts.size()));
-        py = cardRow(g, font, px, py, dw, GameText.resolve(FAVOURITES), Integer.toString(favourites.size()));
-        py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(RUNNING));
-        py = cardRow(g, font, px, py, dw, GameText.resolve(OPERATIONS), GameText.resolve(LIVE.with(ops.liveCount())));
-        if (py + 10 < dy + dh) {
-            Texts.small(g, font, GameText.resolve(SELECT_AN_ITEM), px, py + 4, skin.dim());
-        }
+        return cardRow(g, font, px, py, dw, GameText.resolve(FAVOURITES), Integer.toString(favourites.size()));
+    }
+
+    /* What runs on it; returns where the next part goes. */
+    private int renderCardRunning(final GuiGraphics g, final Font font, final int px, final int top, final int dw) {
+        final int py = sectionRule(g, font, px, top, dw, GameText.resolve(RUNNING));
+        return cardRow(g, font, px, py, dw, GameText.resolve(OPERATIONS), GameText.resolve(LIVE.with(ops.liveCount())));
     }
 
     /**

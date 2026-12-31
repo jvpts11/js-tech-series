@@ -47,7 +47,7 @@ public final class InteractorRequestClientTests {
     private static final BlockPos PLAYER = WanFixtures.NEAR_MAINFRAME.east(7);
     /** The parts both windows must have: how many, from where, to where, how soon, and the button that asks. */
     private static final List<String> PARTS = List.of("act", "quick.one", "quick.stack", "quick.half", "quick.max",
-            "best", "level.0", "level.1", "level.2", "iql", "close");
+            "best", "level.0", "level.1", "level.2", "iql");
     private static final StorageKey IRON = StorageKey.of(Items.IRON_INGOT);
     private static final StorageKey PLANKS = StorageKey.of(Items.BIRCH_PLANKS);
     private static final ResourceLocation FRAMES_11 = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,

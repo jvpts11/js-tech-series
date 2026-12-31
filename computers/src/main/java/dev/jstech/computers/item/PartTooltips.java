@@ -30,8 +30,10 @@ import dev.jstech.computers.hardware.WanCardSpec;
 import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -61,6 +63,8 @@ public final class PartTooltips {
             return List.of();
         }
         final List<Component> lines = new ArrayList<>();
+        PartKinds.of(stack.getItem()).ifPresent(kind -> lines.add(GameText.component(kind)
+                .withStyle(ChatFormatting.GRAY)));
         switch (part.spec()) {
             case CpuSpec cpu -> ProcessorTooltip.append(cpu, lines);
             case GpuSpec gpu -> GraphicsCardTooltip.append(gpu, lines);

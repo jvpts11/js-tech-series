@@ -90,6 +90,8 @@ final class CryptoWalletTexts {
     static final TextKey NO_WALLET = TextKey.of("jsc.crypto_wallet.no_wallet", "No wallet yet");
     static final TextKey WALLET_IS = TextKey.of("jsc.crypto_wallet.wallet_is",
             "A wallet is a file that keeps the key of an address.");
+    static final TextKey NOT_A_WALLET = TextKey.of("jsc.crypto_wallet.not_a_wallet",
+            "%s is not a wallet, or it is damaged.");
     static final TextKey NAME = TextKey.of("jsc.crypto_wallet.name", "Name");
     static final TextKey SAVE_IN = TextKey.of("jsc.crypto_wallet.save_in", "Save in");
     static final TextKey COPY_TO = TextKey.of("jsc.crypto_wallet.copy_to", "Also save a copy on the USB stick (%s:)");

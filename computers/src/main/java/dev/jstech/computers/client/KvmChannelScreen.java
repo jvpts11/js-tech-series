@@ -8,14 +8,17 @@
 package dev.jstech.computers.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.jstech.computers.client.monitor.PowerStrip;
 import dev.jstech.computers.gui.layout.KvmChannelLayout;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.operation.payload.KvmPowerPayload;
 import dev.jstech.computers.operation.payload.KvmSelectPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -27,7 +30,8 @@ import java.util.List;
 /**
  * The KVM Switch's channel bar: one monitor, several machines. A rack holding two or more computers
  * needs the switch to say which of them the screen means, so this is what the monitor shows first:
- * pick a channel (click it, or press its number key) and the machine's own session opens on top.
+ * pick a channel (click it, or press its number key) and the machine's own session opens on top. Each row ends in its
+ * machine's power button, which is the one on its faceplate in the rack.
  */
 public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessionMenu> {
 
@@ -38,9 +42,15 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
     private final IHostAddress rackPos;
     private final IHostAddress monitorPos;
     private final int activeChannel;
-    private final List<OpenKvmPayload.Channel> channels;
+    private List<OpenKvmPayload.Channel> channels;
     /* The row the arrows stand on, which Enter takes: the machine shown now when the bar opens. */
     private int picked;
+    private int ticks;
+
+    /** How often the bar asks how its machines stand, in ticks: one may be started from somewhere else. */
+    private static final int ASKED_EVERY = 20;
+    /** How wide and tall the power sign is. */
+    private static final int SIGN = 9;
 
     public KvmChannelScreen(final MonitorSessionMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title);
@@ -59,9 +69,16 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
         }
     }
 
-    /** The bar the rack is showing, said before the session that shows it is opened. */
+    /**
+     * The bar the rack is showing: said before the session that shows it is opened, and again to the one that is up,
+     * with how its machines stand by now.
+     */
     public static void expect(final OpenKvmPayload payload) {
         pending = payload;
+        if (Minecraft.getInstance().screen instanceof KvmChannelScreen shown && shown.rackPos.equals(payload.rackPos())
+                && shown.channels.size() == payload.channels().size()) {
+            shown.channels = payload.channels();
+        }
     }
 
     /** Whether the machine the switch shows now is off, which the monitor's power button then switches on. */
@@ -107,8 +124,32 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
          */
     }
 
+    /* The row whose power button the pointer is on, or -1. */
+    private int powerUnder(final int mouseX, final int mouseY) {
+        for (int i = 0; i < channels.size(); i++) {
+            if (hover(mouseX, mouseY, KvmChannelLayout.POWER_X, KvmChannelLayout.rowY(i) + KvmChannelLayout.POWER_DY,
+                    KvmChannelLayout.POWER, KvmChannelLayout.POWER)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        if (++ticks % ASKED_EVERY == 0) {
+            PacketDistributor.sendToServer(new KvmPowerPayload(rackPos, monitorPos, KvmPowerPayload.ONLY_ASKS));
+        }
+    }
+
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        final int power = powerUnder((int) mouseX, (int) mouseY);
+        if (power >= 0) {
+            PacketDistributor.sendToServer(new KvmPowerPayload(rackPos, monitorPos, channels.get(power).slot()));
+            return true;
+        }
         for (int i = 0; i < channels.size(); i++) {
             if (hover((int) mouseX, (int) mouseY, KvmChannelLayout.PAD, KvmChannelLayout.rowY(i),
                     KvmChannelLayout.WIDTH - 2 * KvmChannelLayout.PAD, KvmChannelLayout.ROW_BOX_H)) {
@@ -177,6 +218,27 @@ public final class KvmChannelScreen extends AbstractComputerScreen<MonitorSessio
             JsTechTheme.text(g, font, state,
                     x + KvmChannelLayout.WIDTH - KvmChannelLayout.ROW_STATE_MARGIN - font.width(state),
                     rowY + KvmChannelLayout.ROW_TEXT_DY, channel.running() ? JsTechTheme.green() : JsTechTheme.red());
+            drawPower(g, x + KvmChannelLayout.POWER_X, rowY + KvmChannelLayout.POWER_DY, channel.running(),
+                    powerUnder(mouseX, mouseY) == i);
+        }
+    }
+
+    /* A machine's own power button, its sign in the colour of what a press comes to: green starts it, red ends it. */
+    private static void drawPower(final GuiGraphics g, final int x, final int y, final boolean running,
+                                  final boolean lit) {
+        g.renderOutline(x, y, KvmChannelLayout.POWER, KvmChannelLayout.POWER,
+                lit ? JsTechTheme.accent() : JsTechTheme.dim());
+        PowerStrip.powerSign(g, x + (KvmChannelLayout.POWER - SIGN) / 2, y + (KvmChannelLayout.POWER - SIGN) / 2,
+                running ? JsTechTheme.red() : JsTechTheme.green());
+    }
+
+    @Override
+    protected void renderTooltip(final GuiGraphics g, final int mouseX, final int mouseY) {
+        super.renderTooltip(g, mouseX, mouseY);
+        final int power = powerUnder(mouseX, mouseY);
+        if (power >= 0) {
+            g.renderTooltip(font, GameText.component(channels.get(power).running() ? MonitorScreenTexts.KVM_TURN_OFF
+                    : MonitorScreenTexts.KVM_TURN_ON), mouseX, mouseY);
         }
     }
 

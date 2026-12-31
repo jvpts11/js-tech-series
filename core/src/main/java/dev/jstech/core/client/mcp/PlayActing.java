@@ -110,8 +110,9 @@ public final class PlayActing {
     /* The ticks a wheel turned by an agent waits after its pointer moved, for the screen to be drawn with it there. */
     private static final int SCROLL_AFTER = 2;
     private static final String AT_ABOUT = "A point of the block to look at, in sixteenths from its lowest corner as "
-            + "a model counts (0 to 16, decimals too): a port or a button on a face; with a face, on it, its own axis "
-            + "left out or not. Its middle, or the face's, when left out; a point off the block is refused.";
+            + "a model counts (0 to 16, decimals too): a port or a button on a face; with a face, its own axis may be "
+            + "left out, and is then where the block's shape ends on that side. The middle of the shape, or of the "
+            + "shape's face, when left out; a point off the block is refused.";
 
     private PlayActing() {
     }
@@ -215,7 +216,8 @@ public final class PlayActing {
                         + "open, where a key that writes a character writes it too, or in the world, where the actions "
                         + "bound to it act; with another held, as Ctrl+A is a with control.", McpSchema.object()
                         .words("key", "The key's name.", true)
-                        .words(WITH, "A key held down with it, as control, shift or alt.", false)
+                        .words(WITH, "A key held down with it, as control, shift or alt, or several joined by a plus, "
+                                + "as control+alt.", false)
                         .build(), McpPermission.ACT, PlayActing::key),
                 new McpTool("key_hold", "Holds a key or a key mapping down for a number of ticks, as a finger on it "
                         + "does, then lets go: a key by its name (w, space, left.control...), or a mapping of the game "
@@ -224,7 +226,7 @@ public final class PlayActing {
                         + "reading a key itself, finds it down.", McpSchema.object()
                         .words("key", "The key's name.", false)
                         .words(MAPPING, "A key mapping, by the game's name for it.", false)
-                        .words(WITH, "A key held down with it, as left.control.", false)
+                        .words(WITH, "A key held down with it, as left.control, or several joined by a plus.", false)
                         .whole(TICKS, "How long it is held, in ticks.", 1, MOST_HOLD, true).build(),
                         McpPermission.ACT, PlayActing::hold),
                 new McpTool("screen_close", "Closes the screen open, as Escape does.", McpSchema.object().build(),
@@ -858,13 +860,12 @@ public final class PlayActing {
         if (key.isEmpty()) {
             return WorldTools.done(McpCall.wrong("key", McpWords.A_KEY.text()));
         }
-        final Optional<InputConstants.Key> with = call.text(WITH).flatMap(PlayActing::keyNamed);
-        if (call.text(WITH).isPresent() && with.isEmpty()) {
+        final Optional<List<InputConstants.Key>> with = heldWith(call);
+        if (with.isEmpty()) {
             return WorldTools.done(McpCall.wrong(WITH, McpWords.A_KEY.text()));
         }
         final int ticks = (int) (long) call.whole(TICKS).orElse(1L);
-        final List<InputConstants.Key> keys = new ArrayList<>();
-        with.ifPresent(keys::add);
+        final List<InputConstants.Key> keys = new ArrayList<>(with.get());
         keys.add(key.get());
         return PlayTasks.run(call, ticks + LET_GO_TICKS, new PlayTasks.ITask() {
             private boolean held;
@@ -931,25 +932,43 @@ public final class PlayActing {
         if (named.isEmpty()) {
             return WorldTools.done(McpCall.wrong("key", McpWords.A_KEY.text()));
         }
-        final Optional<InputConstants.Key> with = call.text(WITH).flatMap(PlayActing::keyNamed);
-        if (call.text(WITH).isPresent() && with.isEmpty()) {
+        final Optional<List<InputConstants.Key>> with = heldWith(call);
+        if (with.isEmpty()) {
             return WorldTools.done(McpCall.wrong(WITH, McpWords.A_KEY.text()));
         }
         final InputConstants.Key key = named.get();
         final Minecraft game = Minecraft.getInstance();
         return game.submit(() -> {
-            with.ifPresent(held -> AgentKeys.hold(held.getValue()));
+            with.get().forEach(held -> AgentKeys.hold(held.getValue()));
             try {
-                press(game, key, with.map(held -> modifierOf(held.getValue())).orElse(0));
+                press(game, key, with.get().stream().mapToInt(held -> modifierOf(held.getValue())).reduce(0,
+                        (one, other) -> one | other));
             } finally {
-                with.ifPresent(held -> AgentKeys.release(held.getValue()));
+                with.get().forEach(held -> AgentKeys.release(held.getValue()));
             }
+            // What goes on while a key is held, as going from window to window does, ends as the key goes up.
+            with.get().stream().filter(held -> game.screen != null).forEach(held ->
+                    ScreenGestures.keyUp(game.screen, held.getValue()));
             // A recorded test keeps keys pressed alone, as it plays them.
-            if (with.isEmpty()) {
+            if (with.get().isEmpty()) {
                 TestRecorder.agentDid(new RecordedTest.Key(key.getValue()));
             }
             return done("pressed", true);
         });
+    }
+
+    /* The keys to hold with another, as control+alt names two; empty for none asked, none for a name that is no key. */
+    private static Optional<List<InputConstants.Key>> heldWith(final McpCall call) {
+        final List<InputConstants.Key> keys = new ArrayList<>();
+        for (final String name : call.text(WITH).filter(words -> !words.isBlank()).map(words -> words.split("\\+"))
+                .orElse(new String[0])) {
+            final Optional<InputConstants.Key> key = keyNamed(name);
+            if (key.isEmpty()) {
+                return Optional.empty();
+            }
+            keys.add(key.get());
+        }
+        return Optional.of(keys);
     }
 
     /* Presses {@code key} on the screen open, or in the world with none, {@code modifiers} held as GLFW counts them. */

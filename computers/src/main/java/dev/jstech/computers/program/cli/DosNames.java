@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * nothing stands for stays in the line as it was typed, per cent signs and all, as it does at a real prompt: a line of
  * a program written with {@code echo} keeps its {@code %d}.
  */
-final class DosNames {
+public final class DosNames {
 
     /* The longest a line comes out with its names filled in, as many letters as a file holds. */
     private static final int MOST_LETTERS = StoredFile.MOST_CHARS;
@@ -41,7 +41,7 @@ final class DosNames {
     }
 
     /** The line with every name in it that stands for something put in, and the rest as it was typed. */
-    static String expand(final String line, final ICliComputer computer) {
+    public static String expand(final String line, final ICliComputer computer) {
         int open = line.indexOf('%');
         if (open < 0) {
             return line;

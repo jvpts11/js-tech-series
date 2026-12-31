@@ -74,6 +74,8 @@ public final class DatabaseTexts {
             "Commands completed successfully: table %s emptied.");
     public static final TextKey COLUMN_ADDED = TextKey.of("jsc.database.column_added",
             "Commands completed successfully: column %s added to %s.");
+    public static final TextKey REFERENCE_ADDED = TextKey.of("jsc.database.reference_added",
+            "Commands completed successfully: column %s references %s.");
     public static final TextKey COLUMN_DROPPED = TextKey.of("jsc.database.column_dropped",
             "Commands completed successfully: column %s dropped from %s.");
     public static final TextKey NO_COLUMN = TextKey.of("jsc.database.no_column", "Invalid column name '%s'.");

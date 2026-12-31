@@ -59,7 +59,7 @@ Daí em diante uma tabela segura a outra:
 - Uma pessoa que ainda tem pedidos não pode ser apagada, nem ter o nome trocado. Tire os pedidos dela primeiro.
 - people não pode ser apagada nem esvaziada enquanto orders faz referência a ela.
 
-Para pôr uma referência numa tabela que já existe, use ALTER TABLE orders ADD COLUMN e escreva a referência depois do tipo da coluna nova. As duas tabelas precisam estar no mesmo banco de dados, e uma tabela de itens não pode ser referenciada. O YourIQL Workbench desenha essas referências como linhas entre as tabelas ([](jsc:youriql_workbench)).
+Para pôr uma referência numa coluna que já existe, use ALTER TABLE orders ADD FOREIGN KEY (who) REFERENCES people (who). O comando é recusado enquanto alguma linha tiver um nome que people não tem. Se a coluna é nova, use ALTER TABLE orders ADD COLUMN e escreva a referência depois do tipo dela. As duas tabelas precisam estar no mesmo banco de dados, e uma tabela de itens não pode ser referenciada. O YourIQL Workbench desenha essas referências como linhas entre as tabelas ([](jsc:youriql_workbench)).
 
 ## Lendo linhas
 

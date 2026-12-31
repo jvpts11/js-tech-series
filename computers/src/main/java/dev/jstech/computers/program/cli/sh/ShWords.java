@@ -31,17 +31,16 @@ public final class ShWords {
     }
 
     /**
-     * Puts in what each name stands for: {@code $HOME} and {@code ${HOME}} alike, and {@code %HOME%} for the
-     * family that writes it that way.
+     * Puts in what each name stands for, {@code $HOME} and {@code ${HOME}} alike.
      *
-     * <p>A name nothing stands for comes out as nothing, which is what every shell does and what makes a
-     * misspelt name show itself at once. A word that would come out longer than {@link #MOST_LETTERS} is cut there.
+     * <p>A name nothing stands for comes out as nothing, which is what every shell of this family does and what makes
+     * a misspelt name show itself at once. A word that would come out longer than {@link #MOST_LETTERS} is cut there.
      */
-    public static String expand(final String word, final Map<String, String> named, final boolean dosStyle) {
+    public static String expand(final String word, final Map<String, String> named) {
         if (word == null || word.isEmpty()) {
             return "";
         }
-        final String filled = dosStyle ? expandPercent(word, named) : expandDollar(word, named);
+        final String filled = expandDollar(word, named);
         return filled.length() > MOST_LETTERS ? filled.substring(0, MOST_LETTERS) : filled;
     }
 
@@ -102,23 +101,7 @@ public final class ShWords {
         return out.toString();
     }
 
-    private static String expandPercent(final String word, final Map<String, String> named) {
-        final StringBuilder out = new StringBuilder(word.length());
-        int i = 0;
-        while (i < word.length() && out.length() <= MOST_LETTERS) {
-            final int open = word.indexOf('%', i);
-            final int close = open < 0 ? -1 : word.indexOf('%', open + 1);
-            if (open < 0 || close < 0) {
-                out.append(word.substring(i));
-                break;
-            }
-            out.append(word, i, open).append(standingFor(word.substring(open + 1, close), named));
-            i = close + 1;
-        }
-        return out.toString();
-    }
-
-    /** Names are read without regard to case, since one family of systems has never regarded it. */
+    /** Names are read without regard to case, as a player types them. */
     private static String standingFor(final String name, final Map<String, String> named) {
         final String value = named.get(name);
         if (value != null) {

@@ -101,6 +101,9 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
             // A Network Manager on its Map, or on a machine's parts, stands as a volume rather than a picture.
             final HoloVolumes.Show volume = state.getValue(MonitorBlock.LIT)
                     ? HoloVolumes.of(MonitorPictureCache.of(screen.getBlockPos())) : null;
+            if (volume != null || shown != null) {
+                HologramTouch.drawn(pos, state.getValue(MonitorBlock.FACING), screen.hologramWidth());
+            }
             if (volume != null && buffers instanceof MultiBufferSource.BufferSource source) {
                 HoloVolumes.draw(pose, source, volume, state.getValue(MonitorBlock.FACING), screen.hologramWidth());
                 return;

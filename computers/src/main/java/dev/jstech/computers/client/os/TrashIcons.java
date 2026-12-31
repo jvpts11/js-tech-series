@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.TrashItem;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout.Rect;
 import dev.jstech.computers.gui.layout.TrashLayout;
 import dev.jstech.core.client.gui.component.ContextMenu;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -71,6 +72,9 @@ final class TrashIcons {
             TrashApp.write(g, font, name, nx, ny, picked ? inks.pickedText() : inks.text(),
                     picked ? inks.pickedFill() : inks.ground(), Texts.SMALL);
         }
+        final int shown = TrashLayout.rowsShown(view);
+        ScrollBar.beside(g, app.skin(), view.x() + view.w(), view.y(), view.h(), app.scroll(), shown,
+                shown + scrollLimit(app, view), app::scrollTo);
     }
 
     /** The item under a point of the view, or -1 for the bare view. */

@@ -89,6 +89,7 @@ import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -506,7 +507,7 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
      * that did not come, as a view's of a station out of reach when the window was opened.
      */
     private void askAgain() {
-        if (OffscreenDesktop.drawingFace() || !refresh.due()) {
+        if (!refresh.due(host)) {
             return;
         }
         if (opening) {
@@ -763,7 +764,7 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
         final String imaged = s.job() == 0 ? GameText.resolve(SeismicViewerTexts.NOT_IMAGED)
                 : GameText.resolve(SeismicViewerTexts.IMAGED_FACT.with(s.job(), s.machine(),
                         s.imagingSecs() < 0 ? "" : GameText.resolve(SupercomputerTexts.duration(s.imagingSecs()))));
-        final long day = Math.floorDiv(s.recordedAt(), WeatherDays.DAY) + 1;
+        final long day = GameCalendar.day(s.recordedAt());
         final int minutes = WeatherDays.clockMinutes(s.recordedAt());
         final String[][] facts = {
             {GameText.resolve(SeismicViewerTexts.FACT_STATION), stationWords},
@@ -942,8 +943,8 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
 
     private void remember(final String path, final String what) {
         views.removeIf(view -> view[0].equals(path));
-        final long day = Minecraft.getInstance().level == null ? 1
-                : Math.floorDiv(Minecraft.getInstance().level.getDayTime(), WeatherDays.DAY) + 1;
+        final long day = Minecraft.getInstance().level == null ? 0
+                : GameCalendar.day(Minecraft.getInstance().level.getDayTime());
         views.add(new String[] {path, what.replace(CELL, "/"), Long.toString(day)});
         while (views.size() > MOST_VIEWS) {
             views.removeFirst();
@@ -1049,8 +1050,7 @@ public final class SeismicViewerApp implements IDesktopApp, SupercomputerApps.IW
         if (ClusterRows.number(r, 5) < 1000) {
             return SeismicViewerTexts.SURVEY_IMAGING.with(side, side);
         }
-        return SeismicViewerTexts.SURVEY_DONE.with(side, side, Math.floorDiv(ClusterRows.longNumber(r, 4),
-                WeatherDays.DAY) + 1);
+        return SeismicViewerTexts.SURVEY_DONE.with(side, side, GameCalendar.day(ClusterRows.longNumber(r, 4)));
     }
 
     private int summaryColour(final String[] r) {

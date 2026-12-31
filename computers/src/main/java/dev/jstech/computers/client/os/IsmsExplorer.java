@@ -13,6 +13,7 @@ import dev.jstech.computers.machine.IqlTables;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.payload.IsmsSchemaPayload;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -202,6 +203,7 @@ final class IsmsExplorer {
             }
         }
         Draw.popScissor(g);
+        ScrollBar.beside(g, c.splitEdge(), c.dim(), x + w, y, h, start, fit, visible.size(), to -> scroll = to);
     }
 
     /** What the Properties Window lists for {@code node}: a name for each fact and what it is. */

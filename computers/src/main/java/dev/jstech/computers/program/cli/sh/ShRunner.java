@@ -17,6 +17,7 @@ import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.CliTokenizer;
+import dev.jstech.computers.program.cli.DosNames;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.PosixPath;
@@ -65,19 +66,14 @@ public final class ShRunner {
          * anything that is not Unix.
          */
         final boolean dos = computer.shellFamily() == ShellFamily.DOS;
-        /*
-         * A DOS machine's own PATH is read from its disk, so building it costs a real seek; every other name
-         * here is free. Asking for it only when a token could actually stand for it keeps a line with nothing
-         * between per cent signs, such as "cls" or "ver", from touching the disk at all.
-         */
-        final boolean needsPath = dos && holdsPercent(tokens);
-        final Map<String, String> named = namesOf(computer, needsPath);
+        final Map<String, String> named = dos ? Map.of() : namesOf(computer);
         final List<ShWord> out = new ArrayList<>(tokens.size());
         // Each folder a star looks into is listed once a line, and only for a line that has a star in it.
         final Map<String, List<String>> listed = new LinkedHashMap<>();
         for (final CliTokenizer.Token token : tokens) {
             final ShWord typed = ShWord.typed(token);
-            final String filled = ShWords.expand(token.text(), named, dos);
+            final String filled = dos ? DosNames.expand(token.text(), computer)
+                    : ShWords.expand(token.text(), named);
             if (typed.operator()) {
                 // What a mark was is settled; only the name written against an arrow is put in.
                 out.add(new ShWord(filled, true));
@@ -231,16 +227,6 @@ public final class ShRunner {
         return before.isEmpty() || before.endsWith("\n") ? content : "\n" + content;
     }
 
-    /** Whether any word on the line holds a per cent sign, the only way a DOS line ever names %PATH%. */
-    private static boolean holdsPercent(final List<CliTokenizer.Token> tokens) {
-        for (final CliTokenizer.Token token : tokens) {
-            if (token.text().indexOf('%') >= 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
      * The names a word with a star in it opens out into, or the word itself when it matches nothing.
      *
@@ -270,47 +256,39 @@ public final class ShRunner {
     }
 
     /**
-     * The names a shell knows: where it is, who it is and what it runs, and then whatever the player set.
+     * The names a shell knows: where it is, who it is and what it runs, and then whatever the player set. The DOS
+     * family's are {@link DosNames}.
      *
      * <p>What was set wins, because a shell that would not let you say what {@code HOME} means is a shell
      * arguing with the person typing at it.
      */
-    private static Map<String, String> namesOf(final ICliComputer computer, final boolean needsPath) {
-        final Map<String, String> named = builtIn(computer, needsPath);
+    private static Map<String, String> namesOf(final ICliComputer computer) {
+        final Map<String, String> named = builtIn(computer);
         named.putAll(computer.shellVariables());
         return named;
     }
 
     /** The ones nobody set, which the machine answers for out of what it is. */
-    private static Map<String, String> builtIn(final ICliComputer computer, final boolean needsPath) {
+    private static Map<String, String> builtIn(final ICliComputer computer) {
         final Map<String, String> named = new LinkedHashMap<>();
         named.put("HOSTNAME", computer.hostname());
         named.put("COMPUTERNAME", computer.hostname());
         named.put("USER", "player");
         named.put("USERNAME", "player");
         named.put("OS", computer.platform().label());
-        switch (computer.shellFamily()) {
-            case DOS -> {
-                named.put("CD", computer.prompt());
-                if (needsPath) {
-                    named.put("PATH", ByNameProgram.defaultPath(computer));
-                }
+        // A flat disk has no folder to be standing in and no home, so it answers for neither.
+        if (computer.shellFamily() == ShellFamily.POSIX) {
+            named.put("?", String.valueOf(computer.exitStatus()));
+            named.put("HOME", PosixPath.render(computer.tree(), PosixPath.home(computer.tree())));
+            named.put("PWD", PosixPath.render(computer.tree(), computer.currentLocation()));
+            /*
+             * Only the family a bare name is ever searched for on gets a PATH built this way; a FreeBSD or a
+             * Linux installs its programs where its own tree says, not under this bare "bin"/"usr/bin" guess.
+             * Nothing here reads a disk to build it, so it costs nothing to always answer for it.
+             */
+            if (computer.platform() == Platform.UNIX) {
+                named.put("PATH", ByNameProgram.defaultPath(computer));
             }
-            case POSIX -> {
-                named.put("?", String.valueOf(computer.exitStatus()));
-                named.put("HOME", PosixPath.render(computer.tree(), PosixPath.home(computer.tree())));
-                named.put("PWD", PosixPath.render(computer.tree(), computer.currentLocation()));
-                /*
-                 * Only the family a bare name is ever searched for on gets a PATH built this way; a FreeBSD or a
-                 * Linux installs its programs where its own tree says, not under this bare "bin"/"usr/bin" guess.
-                 * Nothing here reads a disk to build it, so it costs nothing to always answer for it.
-                 */
-                if (computer.platform() == Platform.UNIX) {
-                    named.put("PATH", ByNameProgram.defaultPath(computer));
-                }
-            }
-            /* A flat disk has no folder to be standing in and no home, so it answers for neither. */
-            case NET -> { }
         }
         return named;
     }

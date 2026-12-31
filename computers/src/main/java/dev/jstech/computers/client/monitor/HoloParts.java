@@ -7,42 +7,51 @@
  */
 package dev.jstech.computers.client.monitor;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.jstech.computers.operation.payload.NetworkMapPayload;
-import dev.jstech.core.client.gui.viewport.CellLook;
 import dev.jstech.core.client.gui.viewport.KeptScenePaint;
+import dev.jstech.core.client.gui.viewport.ViewportLook;
 import dev.jstech.core.client.gui.viewport.ViewportScene;
 import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One machine part by part as a volume: the machine itself, and beside it its parts in groups, each drawn out of its
- * seat and named: the board, the processors and their coolers, the memory, the cards, the disks, the power. What the
- * network does not know, a machine that is off or stands out of reach, is said in the air over it, so the plinth never
- * stands empty with nothing to say why.
+ * One machine part by part as a volume: the machine itself in the middle, and its parts at its sides in groups, each
+ * drawn out of it to a place of its own, as many of it as the machine holds, with its name under it and a line of
+ * light to where it came from. What the network does not know, a machine that is off or stands out of reach, is said
+ * in the air over it, so the plinth never stands empty with nothing to say why.
  */
 final class HoloParts implements AutoCloseable {
 
-    private final ViewportScene machine = new ViewportScene();
     private final ViewportScene light = new ViewportScene();
-    private final KeptScenePaint machinePaint = new KeptScenePaint();
     private final KeptScenePaint lightPaint = new KeptScenePaint();
     private final List<HoloLabel> labels = new ArrayList<>();
-    private double[] box = new double[6];
+    private @Nullable HoloMachine machine;
+    private double larger = 1.0;
     private @Nullable NetworkMapPayload.Node madeOf;
     private boolean made;
 
-    /*
-     * How far left of the machine its first group stands and each next one further, the machine's top, and the rows
-     * the names rise by.
-     */
-    private static final double PART_GAP = 0.6;
-    private static final double PART_STEP = 0.75;
-    private static final double TOP = 2.0;
-    private static final double LABEL_ROW = 0.42;
+    /** The room the volume takes, its low corner and its high one: whoever looks stands at its low side in depth. */
+    static final double[] BOX = {-4.1, 0.0, -1.6, 4.1, 5.4, 1.6};
+    /* How large the machine is at its largest, and how high its foot stands. */
+    private static final double MACHINE = 2.9;
+    private static final double MACHINE_FOOT = 1.2;
+    /* The places of the groups at either side: how far out, the lowest one's foot and how far over it the next is. */
+    private static final double SIDE = 3.0;
+    private static final double LOWEST = 0.55;
+    private static final double RISE = 1.75;
+    private static final int AT_A_SIDE = 3;
+    /* The room a group has, across and in height. */
+    private static final double WIDE = 1.7;
+    private static final double TALL = 1.05;
+    private static final double UNDER = 0.08;
+    /* The most of a part drawn one by one: past it, the name says how many there are. */
+    private static final int MOST_DRAWN = 8;
 
     /** Takes in the machine to show, null for one the Map says nothing of, making the volume anew when it changed. */
     void take(@Nullable final NetworkMapPayload.Node node) {
@@ -51,24 +60,15 @@ final class HoloParts implements AutoCloseable {
         }
         this.made = true;
         this.madeOf = node;
-        this.machine.clear();
+        this.letGo();
         this.light.clear();
         this.labels.clear();
         this.make(node == null ? 0 : node.block(), node == null ? NetworkMapPayload.Parts.NONE : node.parts());
-        this.machine.touched();
         this.light.touched();
-    }
-
-    ViewportScene machine() {
-        return this.machine;
     }
 
     ViewportScene light() {
         return this.light;
-    }
-
-    KeptScenePaint machinePaint() {
-        return this.machinePaint;
     }
 
     KeptScenePaint lightPaint() {
@@ -79,59 +79,94 @@ final class HoloParts implements AutoCloseable {
         return this.labels;
     }
 
-    double[] box() {
-        return this.box;
+    /** Draws the machine in the middle of its parts. */
+    void draw(final PoseStack pose, final MultiBufferSource.BufferSource buffers, final ViewportLook look,
+              final double seconds) {
+        if (this.machine != null) {
+            this.machine.draw(pose, buffers, look, 0.0, MACHINE_FOOT, 0.0, this.larger, seconds);
+        }
     }
 
     @Override
     public void close() {
-        this.machinePaint.close();
+        this.letGo();
         this.lightPaint.close();
+    }
+
+    private void letGo() {
+        if (this.machine != null) {
+            this.machine.close();
+            this.machine = null;
+        }
     }
 
     private void make(final int block, final NetworkMapPayload.Parts parts) {
         final BlockState state = block == 0 ? null : Block.stateById(block);
+        double wide = MACHINE / 2.0;
+        double tall = MACHINE / 2.0;
         if (state != null && !state.isAir()) {
-            this.machine.put(0, 0, 0, state, CellLook.NORMAL);
+            this.machine = new HoloMachine(state, false);
+            this.larger = MACHINE / Math.max(this.machine.wide(), Math.max(this.machine.tall(), this.machine.deep()));
+            wide = this.machine.wide() * this.larger;
+            tall = this.machine.tall() * this.larger;
         } else {
-            this.light.box(new ViewportScene.Box(0.0, 0.0, 0.0, TOP, TOP, 1.4, HoloColours.faint(), false, null));
+            this.light.box(new ViewportScene.Box(-wide / 2.0, MACHINE_FOOT, -wide / 2.0, wide / 2.0,
+                    MACHINE_FOOT + tall, wide / 2.0, HoloColours.faint(), false, null));
         }
-        final Group[] groups = {
-            new Group(PartGroup.BOARD, new double[] {1.85, 0.2, 0.1, 1.95, 1.8, 1.3}),
-            new Group(PartGroup.PROCESSORS, new double[] {1.55, 1.1, 0.3, 1.85, 1.5, 1.1}),
-            new Group(PartGroup.MEMORY, new double[] {1.6, 0.6, 0.25, 1.85, 1.0, 1.15}),
-            new Group(PartGroup.CARDS, new double[] {1.2, 0.3, 0.2, 1.55, 0.6, 1.2}),
-            new Group(PartGroup.DISKS, new double[] {0.2, 0.1, 0.2, 0.8, 0.5, 1.2}),
-            new Group(PartGroup.POWER, new double[] {0.2, 1.4, 0.3, 0.8, 1.8, 1.1})};
-        int out = 0;
-        for (final Group group : groups) {
-            final int count = group.part().installed(parts);
-            if (count == 0) {
-                continue;
+        final List<PartGroup> held = new ArrayList<>();
+        for (final PartGroup group : PartGroup.values()) {
+            if (group.installed(parts) > 0) {
+                held.add(group);
             }
-            final double[] b = group.box();
-            final String name = group.part().name();
-            this.light.box(new ViewportScene.Box(b[0], b[1], b[2], b[3], b[4], b[5], HoloColours.cast(), true, name));
-            /*
-             * Each group drawn out of the machine's open side to its left, the next one further out, so none stands in
-             * front of another; its name on a row of its own over it, the rows rising one per group.
-             */
-            final double left = -PART_GAP - out * PART_STEP;
-            this.light.offset(name, left - b[0], 0.0, 0.0);
-            this.labels.add(new HoloLabel(left + (b[3] - b[0]) / 2.0, TOP + LABEL_ROW * (out + 1), (b[2] + b[5]) / 2.0,
-                    GameText.resolve(PartsTexts.COUNTED.with(GameText.resolve(group.part().words()), count)),
-                    HoloColours.ink(), out));
-            out++;
         }
-        if (out == 0) {
-            this.labels.add(new HoloLabel(TOP / 2.0, TOP + LABEL_ROW, 0.7, GameText.resolve(PartsTexts.NOT_KNOWN),
-                    HoloColours.ink(), 0));
+        for (int i = 0; i < held.size(); i++) {
+            // Down one side and then the other, the first at the top on the left as the front is seen.
+            final double x = i < AT_A_SIDE ? SIDE : -SIDE;
+            final double foot = LOWEST + (AT_A_SIDE - 1 - i % AT_A_SIDE) * RISE;
+            this.group(held.get(i), held.get(i).installed(parts), x, foot);
+            this.light.line(new ViewportScene.Line(x - Math.signum(x) * WIDE / 2.0, foot + TALL / 2.0, 0.0,
+                    Math.signum(x) * wide / 2.0, Math.clamp(foot + TALL / 2.0, MACHINE_FOOT, MACHINE_FOOT + tall), 0.0,
+                    HoloColours.cast()));
         }
-        this.light.floor(new ViewportScene.Floor(-1 - out, -1, 2, 2, 0));
-        this.box = new double[] {-PART_GAP - out * PART_STEP - 0.4, 0.0, -0.2, 2.2, TOP + LABEL_ROW * (out + 1.5), 1.6};
+        if (held.isEmpty()) {
+            this.labels.add(new HoloLabel(0.0, MACHINE_FOOT + tall + 0.6, 0.0,
+                    GameText.resolve(PartsTexts.NOT_KNOWN), HoloColours.ink(), 0));
+        }
+        this.light.floor(new ViewportScene.Floor(-4, -2, 4, 2, 0));
     }
 
-    /* A group of parts and where it sits in the machine. */
-    private record Group(PartGroup part, double[] box) {
+    /* A group in its place: its parts one by one, side by side or on one another as they sit in a machine. */
+    private void group(final PartGroup group, final int count, final double x, final double foot) {
+        final int drawn = Math.min(count, MOST_DRAWN);
+        switch (group) {
+            case BOARD -> this.box(x, foot, WIDE * 0.75, TALL, 0.08);
+            case MEMORY -> this.beside(x, foot, drawn, 0.1, TALL * 0.55, 1.0);
+            case PROCESSORS -> this.beside(x, foot, Math.min(drawn, 4), 0.36, 0.16, 0.36);
+            case CARDS -> this.over(x, foot, Math.min(drawn, 4), WIDE * 0.8, 0.12, 0.6);
+            case DISKS -> this.over(x, foot, Math.min(drawn, 5), 0.8, 0.14, 1.0);
+            case POWER -> this.beside(x, foot, Math.min(drawn, 3), 0.5, 0.55, 0.9);
+        }
+        this.labels.add(new HoloLabel(x, foot - UNDER, -0.5, GameText.resolve(PartsTexts.COUNTED.with(
+                GameText.resolve(group.words()), count)), HoloColours.ink(), 1));
+    }
+
+    private void beside(final double x, final double foot, final int count, final double wide, final double tall,
+                        final double deep) {
+        final double step = Math.min(wide * 1.6, WIDE / count);
+        for (int i = 0; i < count; i++) {
+            this.box(x + (i - (count - 1) / 2.0) * step, foot, wide, tall, deep);
+        }
+    }
+
+    private void over(final double x, final double foot, final int count, final double wide, final double tall,
+                      final double deep) {
+        for (int i = 0; i < count; i++) {
+            this.box(x, foot + i * tall * 1.6, wide, tall, deep);
+        }
+    }
+
+    private void box(final double x, final double foot, final double wide, final double tall, final double deep) {
+        this.light.box(new ViewportScene.Box(x - wide / 2.0, foot, -deep / 2.0, x + wide / 2.0, foot + tall,
+                deep / 2.0, HoloColours.cast(), true, null));
     }
 }

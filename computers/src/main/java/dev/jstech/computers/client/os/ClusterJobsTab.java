@@ -145,6 +145,8 @@ final class ClusterJobsTab implements IClusterTab {
         final int fits = jobsRows(height);
         scroll = Math.max(0, Math.min(scroll, jobs.size() - fits));
         final int shown = Math.min(fits, jobs.size() - scroll);
+        kit.grip(r, row(JOBS_ROW0, ROW_PITCH, 0) - 4, fits * ROW_PITCH, scroll, shown, jobs.size(),
+                to -> scroll = to);
         if (jobs.isEmpty()) {
             kit.text(ClusterSectionTexts.NO_JOBS, col[0], row(JOBS_ROW0, ROW_PITCH, 0), c.dim());
         }

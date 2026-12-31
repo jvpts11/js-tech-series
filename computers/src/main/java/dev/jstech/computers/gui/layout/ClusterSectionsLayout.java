@@ -28,7 +28,7 @@ public final class ClusterSectionsLayout {
     public static final int TAB_X = Math.max(0, x(101));
     public static final int TAB_PAD = len(10);
     public static final int TAB_GAP = len(2);
-    public static final int LEFT = x(106);
+    public static final int LEFT = x(112);
     public static final int TITLE_Y = y(118);
     public static final int HINT_Y = y(124);
     public static final float TITLE_SCALE = 4f / 3f;

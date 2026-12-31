@@ -57,7 +57,10 @@ final class PosixFileCommands {
     static final class Ls implements ICliCommand {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.posix.ls.summary", "list directory contents");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.posix.ls.usage", "[-l] [-h] [file...]");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.posix.ls.usage", "[-l] [-h] [-R] [file...]");
+        /* How deep -R goes into a tree, so a loop in a broken disk ends. */
+        private static final int DEEPEST = 32;
+        private static final String HERE = ".";
 
         @Override public CommandScope scope() {
             return POSIX_FILES;
@@ -78,14 +81,17 @@ final class PosixFileCommands {
         @Override public void run(final CliContext ctx) {
             boolean longFormat = false;
             boolean human = false;
+            boolean deep = false;
             final List<String> named = new ArrayList<>();
             for (final String arg : ctx.args()) {
                 // Options are letters after a dash, run together or apart (-l, -la, -lh, -a -l), never a place.
                 if (arg.startsWith("--")) {
                     human |= arg.equals("--human-readable");
+                    deep |= arg.equals("--recursive");
                 } else if (arg.length() > 1 && arg.startsWith("-")) {
                     longFormat |= arg.indexOf('l') > 0;
                     human |= arg.indexOf('h') > 0;
+                    deep |= arg.indexOf('R') > 0;
                 } else {
                     named.add(arg);
                 }
@@ -105,7 +111,7 @@ final class PosixFileCommands {
                 }
                 final ICliComputer.FsResult result = ctx.computer().listDisk(dos(ctx, path));
                 if (result.ok()) {
-                    folders.put(path, withMounts(ctx, path, result.entries()));
+                    this.into(ctx, path, withMounts(ctx, path, result.entries()), folders, deep ? DEEPEST : 0);
                 } else {
                     ctx.out().error(PosixWords.complaint(ctx.computer(), name(), PosixWords.Doing.LIST, path,
                             result.message()));
@@ -118,11 +124,31 @@ final class PosixFileCommands {
                 if (between) {
                     ctx.out().blank();
                 }
-                if (named.size() > 1) {
-                    ctx.out().line(folder.getKey() + ":");
+                if (named.size() > 1 || deep) {
+                    ctx.out().line((folder.getKey().isEmpty() ? HERE : folder.getKey()) + ":");
                 }
                 print(ctx, folder.getKey(), folder.getValue(), longFormat, human);
                 between = true;
+            }
+        }
+
+        /* Puts a folder in the listing and, while it goes on, every folder in it after it, as -R lists a tree. */
+        private void into(final CliContext ctx, final String path, final List<ICliComputer.FsEntry> held,
+                          final Map<String, List<ICliComputer.FsEntry>> folders, final int deeper) {
+            folders.put(path, held);
+            if (deeper == 0) {
+                return;
+            }
+            final String under = path.isEmpty() ? HERE + "/" : path.endsWith("/") ? path : path + "/";
+            for (final ICliComputer.FsEntry entry : held) {
+                if (!entry.isDir()) {
+                    continue;
+                }
+                final String at = under + entry.name();
+                final ICliComputer.FsResult result = ctx.computer().listDisk(dos(ctx, at));
+                if (result.ok()) {
+                    this.into(ctx, at, withMounts(ctx, at, result.entries()), folders, deeper - 1);
+                }
             }
         }
 

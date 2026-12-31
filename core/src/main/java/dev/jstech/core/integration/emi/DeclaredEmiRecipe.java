@@ -134,7 +134,15 @@ final class DeclaredEmiRecipe<T> extends BasicEmiRecipe {
                             rule.colour()));
         }
         for (final RecipeFaces.Note note : RecipeFaces.notes(page)) {
-            widgets.addTooltipText(note.lines(), note.x(), note.y(), note.width(), note.height());
+            if (note.matter().material().roomState() != MatterState.GAS) {
+                // The other states of matter are no stack of EMI's: they are only told.
+                widgets.addTooltipText(note.lines(), note.x(), note.y(), note.width(), note.height());
+                continue;
+            }
+            final SlotWidget gas = widgets.add(new GasGlassWidget(note));
+            if (!note.taking()) {
+                gas.recipeContext(this);
+            }
         }
     }
 

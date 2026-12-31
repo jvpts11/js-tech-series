@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -67,6 +69,18 @@ final class ProgramOpener {
      */
     private static final Set<String> ONE_WINDOW = Set.of(Programs.MEDIA_PLAYER.getPath(), "virtual_studio",
             "virtual_studio_code", "exposure");
+    /*
+     * The programs that show one thing of the machine or of its network, so they have one window: asked for again,
+     * from Start, an icon or a prompt, that window comes forward, as Settings and the Task Manager do on a real one.
+     */
+    private static final Set<String> ALONE = Stream.of("settings", "system_properties", "task_manager",
+            "device_manager", "frames_firewall", "frames_services", "event_viewer", "quince_console", "borderlink",
+            "gateway_manager", "network_manager", "cluster_manager", "neural_manager", "contraption_manager",
+            "mirror_server", "storage_insights", "messenger", "media_player", "qtunes", "soundfoundry",
+            "quince_store", "droidix_store", "droidix_network", "software_manager", "software_sources",
+            "update_manager", "mining_panel", "staking_panel", "shop_manager", "nerdbench", "weather", "your_phone",
+            "printers").map(name -> WindowKeys.of(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, name)))
+            .collect(Collectors.toUnmodifiableSet());
 
     ProgramOpener(final DesktopState desktop, final IHostAddress host, final IHostAddress monitorPos,
                   final ResourceLocation desktopId) {
@@ -128,6 +142,9 @@ final class ProgramOpener {
             case OpenRequest.Program program -> {
                 // By its window key, or by the name a player typed for it at a shell.
                 final String key = desktop.keyFor(program.key());
+                if (broughtForward(key)) {
+                    return;
+                }
                 // Asked for on this game, by the player or a program they run, so it runs for this player.
                 final IDesktopApp app = openedByHand(key);
                 if (app != null && desktop.memory().allowOpen(key)) {
@@ -183,6 +200,10 @@ final class ProgramOpener {
                     launcher.label())));
             return;
         }
+        if (broughtForward(launcher.key())) {
+            StartHabits.started(host, launcher.key());
+            return;
+        }
         if (desktop.memory().allowOpen(launcher.key())) {
             StartHabits.started(host, launcher.key());
             // A program with no window of its own (the live medium's installer, which hands the machine over) is none.
@@ -217,7 +238,9 @@ final class ProgramOpener {
                     && l.factory() != null);
         }
         if (launcher != null) {
-            desktop.wm().open(launcher.key(), AddonDesktopApp.byHand(launcher.factory()));
+            if (!broughtForward(launcher.key())) {
+                desktop.wm().open(launcher.key(), AddonDesktopApp.byHand(launcher.factory()));
+            }
             return;
         }
         // A program this desktop lists no launcher for, the Task Manager among them, opens by its window's key.
@@ -266,6 +289,16 @@ final class ProgramOpener {
     @Nullable
     IDesktopApp openedByHand(final String key) {
         return AddonDesktopApp.byHand(() -> factoryFor(key));
+    }
+
+    /* Whether a program that has one window has it up already, which then comes forward instead of a second one. */
+    private boolean broughtForward(final String key) {
+        final DesktopWindow open = ALONE.contains(key) ? desktop.windowFor(key) : null;
+        if (open == null) {
+            return false;
+        }
+        desktop.wm().focus(open);
+        return true;
     }
 
     /** Opens that window, or brings it forward when one of that key is already up. */

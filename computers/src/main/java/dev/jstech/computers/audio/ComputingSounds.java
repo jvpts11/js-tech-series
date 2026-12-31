@@ -182,12 +182,12 @@ public final class ComputingSounds {
     public static final SoundKey PROGRAMMERS_DESK_WORK = CONTENT.sound("villager/programmers_desk")
             .range(12).subtitle("Programmer types").register();
 
-    /** A server's rails taking its weight as it goes into a rack's bay, and the knock at the end. */
+    /** The rails of a server, a sled, a drawer or a card taking its weight as it goes in, and the knock at the end. */
     public static final SoundKey RACK_SLIDE_IN = CONTENT.sound("rack/slide_in")
-            .channel(AudioChannels.DEVICES).subtitle("Server slides into a rack").register();
+            .channel(AudioChannels.DEVICES).subtitle("Hardware slides in").register();
 
     public static final SoundKey RACK_SLIDE_OUT = CONTENT.sound("rack/slide_out")
-            .channel(AudioChannels.DEVICES).subtitle("Server slides out of a rack").register();
+            .channel(AudioChannels.DEVICES).subtitle("Hardware slides out").register();
 
     /*
      * The printers, each one page coming out: a printer plays its loop while it prints, once a page, and stops when

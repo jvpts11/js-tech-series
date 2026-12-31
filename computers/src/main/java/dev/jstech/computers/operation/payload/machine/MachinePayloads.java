@@ -41,6 +41,7 @@ import dev.jstech.computers.menu.SpeakerMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.GameMusicPayload;
+import dev.jstech.computers.operation.payload.KvmPowerPayload;
 import dev.jstech.computers.operation.payload.KvmSelectPayload;
 import dev.jstech.computers.monitor.IMonitorPictureSink;
 import dev.jstech.computers.monitor.IScreen;
@@ -142,6 +143,10 @@ public final class MachinePayloads {
                 ComputerAccess.screenAt(KvmSelectPayload::rackPos, KvmSelectPayload::monitorPos,
                         MonitorSessionMenu.Phase.KVM),
                 MachinePayloads::handleKvmSelect);
+        ComputerAccess.accept(registrar, KvmPowerPayload.TYPE, KvmPowerPayload.STREAM_CODEC,
+                ComputerAccess.screenAt(KvmPowerPayload::rackPos, KvmPowerPayload::monitorPos,
+                        MonitorSessionMenu.Phase.KVM),
+                MachinePayloads::handleKvmPower);
         ComputerAccess.onMenu(registrar, RenameServerPayload.TYPE, RenameServerPayload.STREAM_CODEC,
                 ServerAssemblyMenu.class, MachinePayloads::handleRenameServer);
         ComputerAccess.onMenu(registrar, RenamePcPayload.TYPE, RenamePcPayload.STREAM_CODEC,
@@ -342,6 +347,21 @@ public final class MachinePayloads {
         // With the channel set, the rack answers as that machine: start its session.
         MonitorBlock.openSelectedChannel(
                 player, level, payload.monitorPos(), payload.rackPos());
+    }
+
+    /* The power button of a machine on the channel bar, which is the one on its faceplate in the rack. */
+    private static void handleKvmPower(final KvmPowerPayload payload, final ServerPlayer player,
+                                       final ServerLevel level) {
+        if (!(Hosts.at(level, payload.rackPos()) instanceof ServerRackBlockEntity rack)
+                || rack.computerSlots().size() > 1 && !rack.hasKvmSwitch()) {
+            return;
+        }
+        if (rack.computerSlots().contains(payload.slot())) {
+            Audio.at(level, rack.getBlockPos(), ComputingSounds.POWER_BUTTON);
+            StartRefusal.tell(player, rack.startRefusal(payload.slot()));
+            rack.toggleBayPower(payload.slot());
+        }
+        MonitorBlock.tellKvmChannels(player, rack, payload.monitorPos());
     }
 
     private static void handleMachinePower(final MachinePowerPayload payload, final ServerPlayer player,

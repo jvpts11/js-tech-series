@@ -357,8 +357,8 @@ asks for no pairing and runs nothing: it is read only, and loads nothing from an
 
 *Added 2026-10-21.*
 
-On a screen declared in a file, F12 opens the inspector and Ctrl+E from it the editor, which writes every change to
-your mod's source; `/jstech screen new` makes a new screen for the block you look at. All three are in
+On a screen declared in a file, Ctrl+F12 opens the inspector and Ctrl+E from it the editor, which writes every change
+to your mod's source; `/jstech screen new` makes a new screen for the block you look at. All three are in
 [Screens](SCREENS.md#tools-for-building-a-screen), and open while developer mode is on.
 
 ## What can go wrong

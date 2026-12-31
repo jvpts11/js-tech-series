@@ -105,7 +105,9 @@ final class SetupWizardTexts {
             "Add the rest any time by running this setup again.");
     static final TextKey LOCATION_LINE = TextKey.of("jsc.setup_wizard.location_line", "Location: %s");
     static final TextKey NEEDS_LINE = TextKey.of("jsc.setup_wizard.needs_line",
-            "Needs %s, %s free. About %s seconds from this %s.");
+            "Needs %s, %s free. About %s seconds from %s.");
+    /** The medium a setup copies from, where the sentence says what from: "this floppy", beside "the Mirror". */
+    static final TextKey THIS_MEDIUM = TextKey.of("jsc.setup_wizard.this_medium", "this %s");
     static final TextKey INSTALL = TextKey.of("jsc.setup_wizard.install", "Install");
     static final TextKey MODIFY = TextKey.of("jsc.setup_wizard.modify", "Modify");
     static final TextKey LAUNCH = TextKey.of("jsc.setup_wizard.launch", "Launch");

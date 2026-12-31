@@ -85,6 +85,9 @@ public final class CryptoWalletApp implements IDesktopApp {
     private String wallet = "";
     /* The wallet's file the desktop opened this window with, until the computer's wallets have been told. */
     private String fileAsked = "";
+    /* A file opened that keeps no wallet, by its name, and until when that is said. */
+    private String noWallet = "";
+    private long noWalletUntil;
     /* The coin shown, the id of its Coin: 0 Teracoin, 1 Ethera. */
     private int coin;
     private int tab;
@@ -674,6 +677,9 @@ public final class CryptoWalletApp implements IDesktopApp {
 
     /* The note of the last request while it is fresh, or empty. */
     private String freshNote() {
+        if (Util.getMillis() < noWalletUntil) {
+            return GameText.resolve(CryptoWalletTexts.NOT_A_WALLET.with(noWallet));
+        }
         return Util.getMillis() < noteUntil && note != WalletStatePayload.NOTE_NONE ? GameText.resolve(noteText(note))
                 : "";
     }
@@ -686,6 +692,12 @@ public final class CryptoWalletApp implements IDesktopApp {
         state = payload;
         wallet = payload.current().path();
         openAsked();
+        if (!fileAsked.isEmpty()) {
+            // The computer told every wallet it has, and the file this was opened with is none of them.
+            noWallet = fileAsked.substring(fileAsked.lastIndexOf('/') + 1);
+            noWalletUntil = Util.getMillis() + NOTE_MILLIS;
+            fileAsked = "";
+        }
         printTab.take(payload);
         if (payload.current().note() != WalletStatePayload.NOTE_NONE) {
             note = payload.current().note();

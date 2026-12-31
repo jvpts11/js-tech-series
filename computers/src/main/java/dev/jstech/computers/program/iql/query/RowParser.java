@@ -244,9 +244,7 @@ public final class RowParser {
                 fallback = constant();
             } else if (in.accept("REFERENCES")) {
                 references = tableName();
-                in.sign("(");
-                referenced = in.name();
-                in.sign(")");
+                referenced = referenced();
             } else {
                 return new RowStatement.ColumnSpec(name, type, primary, notNull, unique, fallback, references,
                         referenced);
@@ -283,12 +281,44 @@ public final class RowParser {
         in.word("TABLE");
         final RowStatement.TableName name = tableName();
         if (in.accept("ADD")) {
+            if (in.accept("CONSTRAINT")) {
+                // A rule's name is read and not kept: a column has one reference, found by the column.
+                in.name();
+                in.word("FOREIGN");
+                return reference(name);
+            }
+            if (in.accept("FOREIGN")) {
+                return reference(name);
+            }
             in.accept("COLUMN");
             return new RowStatement.AlterTable(name, column(), null);
         }
         in.word("DROP");
         in.accept("COLUMN");
         return new RowStatement.AlterTable(name, null, in.name());
+    }
+
+    /* The rest of ADD FOREIGN KEY: the column, and the one it takes its values from. */
+    private RowStatement reference(final RowStatement.TableName of) {
+        in.word("KEY");
+        in.sign("(");
+        final String column = in.name();
+        in.sign(")");
+        in.word("REFERENCES");
+        final RowStatement.TableName to = tableName();
+        return new RowStatement.AddReference(of, column, to, referenced());
+    }
+
+    /* The column a reference names in brackets after its table, or null for that table's key. */
+    @Nullable
+    private String referenced() {
+        if (!in.peek().sign("(")) {
+            return null;
+        }
+        in.sign("(");
+        final String column = in.name();
+        in.sign(")");
+        return column;
     }
 
     private RowStatement drop() {

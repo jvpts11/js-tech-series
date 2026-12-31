@@ -27,6 +27,9 @@ public final class GuideSearch {
 
     /** The most a search lists, so a word on every page does not flood the list. */
     public static final int MOST = 100;
+    /* The letter of a line up to which what was found shows from the line's start, and how much is shown before it. */
+    private static final int SEEN_FROM_THE_START = 18;
+    private static final int WORDS_BEFORE = 10;
 
     private GuideSearch() {
     }
@@ -68,9 +71,12 @@ public final class GuideSearch {
             if (entry.isEmpty() || listed.contains(entry.get().target())) {
                 continue;
             }
-            for (final GuidePiece piece : book.pages().get(page).pieces()) {
-                final String line = lineHolding(piece, wanted);
-                if (!line.isEmpty()) {
+            final List<GuidePiece> pieces = book.pages().get(page).pieces();
+            for (int at = 0; at < pieces.size(); at++) {
+                final String held = lineHolding(pieces.get(at), wanted);
+                if (!held.isEmpty()) {
+                    final String line = pieces.get(at) instanceof GuidePiece.Text ? around(wholeLine(pieces, at),
+                            wanted) : around(held, wanted);
                     final GuideBook.IndexLine found = entry.get();
                     hits.add(new Hit(found.text(), found.target(), book.pages().get(page).folio(), found.icon(),
                             false, page, line));
@@ -170,6 +176,43 @@ public final class GuideSearch {
             }
         }
         return "";
+    }
+
+    /*
+     * The whole line a run of words stands on: a line with a link or a key in it is laid in as many pieces, one after
+     * the other at one height. Two cells of a table stand at one height too, and meet letter against letter.
+     */
+    private static String wholeLine(final List<GuidePiece> pieces, final int at) {
+        final int y = ((GuidePiece.Text) pieces.get(at)).y();
+        final StringBuilder line = new StringBuilder(wordsOf(pieces.get(at), y));
+        for (int i = at - 1; i >= 0 && goesOn(wordsOf(pieces.get(i), y), line.toString()); i--) {
+            line.insert(0, wordsOf(pieces.get(i), y));
+        }
+        for (int i = at + 1; i < pieces.size() && goesOn(line.toString(), wordsOf(pieces.get(i), y)); i++) {
+            line.append(wordsOf(pieces.get(i), y));
+        }
+        return line.toString().strip();
+    }
+
+    /* What a piece says when it is words or a key at that height, or empty. */
+    private static String wordsOf(final GuidePiece piece, final int y) {
+        return piece instanceof GuidePiece.Text text && text.y() == y ? text.text()
+                : piece instanceof GuidePiece.Key key && key.y() == y ? key.name() : "";
+    }
+
+    private static boolean goesOn(final String before, final String after) {
+        return !before.isEmpty() && !after.isEmpty() && !(Character.isLetterOrDigit(before.charAt(before.length() - 1))
+                && Character.isLetterOrDigit(after.charAt(0)));
+    }
+
+    /* A line from a few words before what was looked for, when that stands too far along it to be seen. */
+    private static String around(final String line, final String wanted) {
+        final int at = line.toLowerCase(Locale.ROOT).indexOf(wanted);
+        if (at <= SEEN_FROM_THE_START) {
+            return line;
+        }
+        final int from = line.lastIndexOf(' ', at - WORDS_BEFORE);
+        return from <= 0 ? line : "..." + line.substring(from);
     }
 
     private static List<Hit> cut(final List<Hit> hits) {

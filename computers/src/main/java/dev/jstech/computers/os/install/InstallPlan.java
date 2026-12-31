@@ -52,6 +52,8 @@ public final class InstallPlan {
             "No system is installed on this partition.");
     private static final TextKey CANNOT_SHRINK = TextKey.of("jsc.install.plan.cannot_shrink",
             "That partition cannot be shrunk to this size.");
+    private static final TextKey FIXED_SIZE = TextKey.of("jsc.install.plan.fixed_size",
+            "The file system here cannot be made smaller to give %s room.");
 
     private InstallPlan() {
     }
@@ -180,6 +182,7 @@ public final class InstallPlan {
             case NEEDS_FORMAT -> NEEDS_FORMAT.with(systemName);
             case NOT_FOR_A_SYSTEM -> NOT_FOR_A_SYSTEM.text();
             case CANNOT_SHRINK -> CANNOT_SHRINK.text();
+            case FIXED_SIZE -> FIXED_SIZE.with(systemName);
         };
     }
 
@@ -245,7 +248,18 @@ public final class InstallPlan {
         if (empty != null) {
             return onPartition(flow, disk, empty, flow.facts().fileSystem().serializedName());
         }
-        return Plan.refused(disk.slot(), Problem.NO_ROOM);
+        return Plan.refused(disk.slot(), fixedSize(flow, disk) ? Problem.FIXED_SIZE : Problem.NO_ROOM);
+    }
+
+    /* Whether there would be room for the system beside another whose file system only never gives any back, as ZFS. */
+    private static boolean fixedSize(final InstallerFlow flow, final InstallerFlow.Disk disk) {
+        for (final DiskSpot spot : disk.spots()) {
+            if (spot.hasSystem() && spot.fileSystem() != null && !spot.fileSystem().resizes(false, false)
+                    && spot.freeMb() >= flow.footprintMb()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* Whether a partition is a data one with no system and no files on it: formatted and empty, or never formatted. */
@@ -456,7 +470,7 @@ public final class InstallPlan {
 
     /** Why the installer cannot put the system where it was asked. */
     public enum Problem {
-        NO_DISK, NO_ROOM, TABLE_FULL, TOO_BIG, NEEDS_FORMAT, NOT_FOR_A_SYSTEM, CANNOT_SHRINK
+        NO_DISK, NO_ROOM, TABLE_FULL, TOO_BIG, NEEDS_FORMAT, NOT_FOR_A_SYSTEM, CANNOT_SHRINK, FIXED_SIZE
     }
 
     /**

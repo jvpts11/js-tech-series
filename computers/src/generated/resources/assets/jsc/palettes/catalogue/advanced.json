@@ -1,0 +1,12 @@
+{
+  "accent": "#FFB04A3A",
+  "band": "#FFFFFFFF",
+  "edge": "#FFE4E6EA",
+  "faint": "#FF747B88",
+  "ink": "#FF15181E",
+  "onAccent": "#FFFFFFFF",
+  "onBand": "#FF15181E",
+  "paper": "#FFFFFFFF",
+  "rule": "#FFE4E6EA",
+  "shade": "#FFF3F5F8"
+}

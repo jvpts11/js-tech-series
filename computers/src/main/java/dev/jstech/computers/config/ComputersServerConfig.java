@@ -9,6 +9,7 @@ package dev.jstech.computers.config;
 
 import dev.jstech.computers.abandoned.AbandonedSettings;
 import dev.jstech.computers.api.language.ExecutionBalance;
+import dev.jstech.computers.catalogue.CatalogueSettings;
 import dev.jstech.computers.crafting.CraftingWork;
 import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.neural.AiSettings;
@@ -300,6 +301,7 @@ public final class ComputersServerConfig {
     public static final ConfigFile FILE = AiSettings.addTo(EtheraSettings.addTo(TeracoinSettings.addTo(
             VillagerSettings.addTo(
             AbandonedSettings.addTo(
+            CatalogueSettings.addTo(
             ConfigFile.builder(
             "jscomputers-server",
                     ConfigSide.SERVER, ConfigFormats.TOML)
@@ -380,7 +382,7 @@ public final class ComputersServerConfig {
             .key(OUTSIDE_COMPONENTS)
             .key(PLAYER_SYSTEM_MEMORY_MB)
             .key(LOST_DEVICE_HOURS)
-            .key(OWN_CHAIN))))))
+            .key(OWN_CHAIN)))))))
             .build();
 
     private ComputersServerConfig() {

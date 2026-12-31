@@ -283,8 +283,8 @@ public final class DroidixKit implements IAppKit {
             c.rect(x, y + 12, w, 1, focused ? ink(Tone.ACCENT) : k.value2014());
         }
         final String shown = typed.isEmpty() ? placeholder : c.fit(typed, w - 12, MobileCanvas.SMALL);
-        final float tw = c.text(shown, x + 6, y + 3.5F, typed.isEmpty() ? k.hint() : ink(Tone.TEXT),
-                MobileCanvas.SMALL);
+        final float tw = c.text(shown, x + 6 + (typed.isEmpty() && focused ? MobileCanvas.CARET_ROOM : 0), y + 3.5F,
+                typed.isEmpty() ? k.hint() : ink(Tone.TEXT), MobileCanvas.SMALL);
         if (focused) {
             c.rect(x + 6 + (typed.isEmpty() ? 0 : tw) + 0.5F, y + 3, 0.5F, 7, ink(Tone.ACCENT));
         }

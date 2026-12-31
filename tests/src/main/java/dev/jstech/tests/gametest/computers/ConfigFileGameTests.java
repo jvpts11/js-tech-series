@@ -276,7 +276,8 @@ public final class ConfigFileGameTests {
                 "install_by_hand.gentoo_every_step", "install_by_hand.arch_every_step", "prompt.list_commands",
                 "soundfoundry.catalog", "soundfoundry.ethernet_kilobytes_per_second", "programs.outside_components",
                 "programs.player_system_memory_mb",
-                "wireless.lost_device_hours", "survival.own_chain", "survival.working_ruin_chance"));
+                "wireless.lost_device_hours", "survival.own_chain", "catalogue.orders", "catalogue.prices",
+                "catalogue.minutes", "survival.working_ruin_chance"));
         // Each abandoned building's table of three, named by the building.
         for (final AbandonedBuilding building : AbandonedBuilding.values()) {
             for (final String key : List.of("enabled", "spacing", "eras")) {

@@ -23,7 +23,7 @@ You are given one the first time you join a world. Another is in the creative ta
 1. Use it to open it at its cover, and click the cover to open it. From then on this copy opens at the page you closed it at.
 2. Click a line of the contents, a tab, a link in a sentence or a number after See to go there. Back and Forward, on the top edge, take you where you came from and forward again.
 3. Turn pages with the arrows, the arrow keys, Page Up and Page Down, or the mouse wheel. Home goes to the contents.
-4. Use the magnifier on the top edge to search the whole manual: its titles, its words, and the recipes its pages show.
+4. Use the magnifier on the top edge to search the whole manual: its titles, its words, and the recipes its pages show. Enter opens the first page found.
 5. Hold the manual key, [[M]] unless you changed it, over any item, in an inventory or in your hand, to open its page. An item with a page says so in its tooltip.
 
 The rest of the top edge is for making the book yours:

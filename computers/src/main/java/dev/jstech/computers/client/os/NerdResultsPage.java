@@ -102,7 +102,7 @@ final class NerdResultsPage {
     private void tests(final PagePen pen, final NerdLook.Colours c, final BenchRun run, final int x, final int y,
                        final int split, final int foot) {
         final int end = split - PAD;
-        pen.small(pen.cut(PagePen.say(BenchTexts.EVERY_TEST), split - x - 20), x + PAD, y + 98, c.ink());
+        int room = split - x - 20;
         if (split - x > 250) {
             final String own = PagePen.say(BenchTexts.OWN_KEY);
             final String now = PagePen.say(BenchTexts.NOW);
@@ -113,7 +113,10 @@ final class NerdResultsPage {
             DbGrid.Tiny.draw(pen, own, ownAt, y + 99, c.dim());
             pen.fill(nowAt - 9, y + 99, 6, 6, c.accent());
             DbGrid.Tiny.draw(pen, now, nowAt, y + 99, c.dim());
+            // The heading ends before what the two colours are, on the same line.
+            room = Math.min(room, nowAt - 18 - x - PAD);
         }
+        pen.small(pen.cut(PagePen.say(BenchTexts.EVERY_TEST), room), x + PAD, y + 98, c.ink());
         final List<Integer> made = run.scores().tests();
         final List<Integer> own = run.own().tests();
         final int most = (int) (Math.max(1, made.stream().mapToInt(Integer::intValue).max().orElse(1)) * HEADROOM);

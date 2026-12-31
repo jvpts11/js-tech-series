@@ -318,7 +318,7 @@ public final class WelcomeApp implements IDesktopApp {
     /** The middle shape: a pane of doors, and the machine itself written out beside them. */
     private void renderPaned(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                              final int h) {
-        final int paneW = 88;
+        final int paneW = 100;
         this.skin.panel(g, x, y, paneW, h - ROW - 4);
         Draw.text(g, font, clip(font, GameText.resolve(WelcomeTexts.GET_GOING), paneW - 10), x + 5, y + 5,
                 this.skin.accent());
@@ -402,15 +402,22 @@ public final class WelcomeApp implements IDesktopApp {
 
     private int fact(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                      final String key, final String value) {
-        final int keyW = Math.min(76, w / 2);
+        final int keyW = Math.min(92, w / 2);
         Draw.text(g, font, clip(font, key, keyW - 4), x, y, this.skin.dim());
-        // A value longer than its room is said in the small letters before any of it is cut.
+        // A value longer than its room is said in the small letters, over two lines, before any of it is cut.
         if (font.width(value) <= w - keyW) {
             Draw.text(g, font, value, x + keyW, y, this.skin.text());
-        } else {
-            Texts.small(g, font, clip(font, value, Texts.smallFits(w - keyW)), x + keyW, y + 1, this.skin.text());
+            return y + 11;
         }
-        return y + 11;
+        final List<FormattedText> lines = font.getSplitter().splitLines(value, Texts.smallFits(w - keyW), Style.EMPTY);
+        Texts.small(g, font, lines.getFirst().getString(), x + keyW, y + 1, this.skin.text());
+        if (lines.size() == 1) {
+            return y + 11;
+        }
+        final String rest = value.substring(Math.min(value.length(), lines.getFirst().getString().length())).strip();
+        Texts.small(g, font, clip(font, rest, Texts.smallFits(w - keyW)), x + keyW, y + 1 + SMALL_LINE_H,
+                this.skin.text());
+        return y + 11 + SMALL_LINE_H;
     }
 
     private void card(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,

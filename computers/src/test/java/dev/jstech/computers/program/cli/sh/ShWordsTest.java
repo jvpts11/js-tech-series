@@ -25,34 +25,30 @@ class ShWordsTest {
 
     @Test
     void expand_putsInWhatANameStandsFor() {
-        assertEquals("/usr/player", ShWords.expand("$HOME", NAMED, false));
-        assertEquals("/usr/player/progs", ShWords.expand("${PWD}", NAMED, false));
-        assertEquals("cd /usr/player", ShWords.expand("cd $HOME", NAMED, false));
+        assertEquals("/usr/player", ShWords.expand("$HOME", NAMED));
+        assertEquals("/usr/player/progs", ShWords.expand("${PWD}", NAMED));
+        assertEquals("cd /usr/player", ShWords.expand("cd $HOME", NAMED));
     }
 
     @Test
-    void expand_readsTheNameOfTheOtherFamilyTheOtherWay() {
-        assertEquals("/usr/player", ShWords.expand("%HOME%", NAMED, true));
-        assertEquals("$HOME", ShWords.expand("$HOME", NAMED, true), "a DOS shell does not read a dollar");
-        assertEquals("%HOME%", ShWords.expand("%HOME%", NAMED, false), "and a Unix one does not read percents");
+    void expand_leavesTheNamesOfTheOtherFamilyAlone() {
+        assertEquals("%HOME%", ShWords.expand("%HOME%", NAMED), "a Unix shell does not read percents");
     }
 
     @Test
     void expand_aNameNothingStandsForComesOutAsNothing() {
-        assertEquals("", ShWords.expand("$NOWHERE", NAMED, false));
-        assertEquals("x", ShWords.expand("$NOWHERE" + "x", NAMED, false).isEmpty() ? "x" : "x");
+        assertEquals("", ShWords.expand("$NOWHERE", NAMED));
+        assertEquals("/end", ShWords.expand("$NOWHERE/end", NAMED));
     }
 
     @Test
     void expand_readsANameWhateverCaseItWasWrittenIn() {
-        assertEquals("/usr/player", ShWords.expand("$home", NAMED, false));
-        assertEquals("/usr/player", ShWords.expand("%Home%", NAMED, true));
+        assertEquals("/usr/player", ShWords.expand("$home", NAMED));
     }
 
     @Test
     void expand_aLoneMarkIsJustAMark() {
-        assertEquals("cost: $", ShWords.expand("cost: $", NAMED, false));
-        assertEquals("50%", ShWords.expand("50%", NAMED, true));
+        assertEquals("cost: $", ShWords.expand("cost: $", NAMED));
     }
 
     @Test

@@ -32,6 +32,7 @@ import dev.jstech.tests.clienttest.computers.BusWindowClientTests;
 import dev.jstech.tests.clienttest.computers.CabinetInsideClientTests;
 import dev.jstech.tests.clienttest.computers.CabinetItemClientTests;
 import dev.jstech.tests.clienttest.computers.CableLineClientTests;
+import dev.jstech.tests.clienttest.computers.CatalogueClientTests;
 import dev.jstech.tests.clienttest.computers.CdeClientTests;
 import dev.jstech.tests.clienttest.computers.ChainMachineIconsClientTests;
 import dev.jstech.tests.clienttest.computers.ChromoOsClientTests;
@@ -483,6 +484,7 @@ public final class ClientTestSuite {
             FloorServerClientTests.class,
             NotebookClientTests.class,
             HolographicMonitorClientTests.class,
+            CatalogueClientTests.class,
             CdeClientTests.class,
             ComputerCaseClientTests.class,
             CoreStateClientTests.class,

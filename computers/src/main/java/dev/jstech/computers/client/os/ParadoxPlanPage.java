@@ -106,6 +106,7 @@ final class ParadoxPlanPage extends ParadoxPage {
 
     @Override
     void changed() {
+        tellEnergy(this.drawing());
         this.measure();
         this.read = PlanReading.of(this.drawing(), this::planIn);
         // A store drawn or taken off changes what goes where, never how much.
@@ -126,11 +127,29 @@ final class ParadoxPlanPage extends ParadoxPage {
         if (!this.inside.containsKey(file)) {
             this.inside.put(file, null);
             this.app().readDrawing(file, found -> {
+                if (found != null) {
+                    tellEnergy(found);
+                }
                 this.inside.put(file, found);
                 this.changed();
             });
         }
         return this.inside.get(file);
+    }
+
+    /*
+     * A step keeps what a run of it spends as its recipe told it when it was drawn. One drawn while its recipe told
+     * nothing takes what the recipe says now, or the plan would call a working machine free for ever.
+     */
+    private static void tellEnergy(final Drawing plan) {
+        for (final Shape step : plan.of(PlanShapes.STEP)) {
+            if (step.number(PlanShapes.JOULES, 0.0) <= 0.0) {
+                final Way way = ParadoxRecipes.byId(step.says(PlanShapes.RECIPE));
+                if (way != null && way.joules() > 0.0) {
+                    step.say(PlanShapes.JOULES, PlanShapes.plain(way.joules()));
+                }
+            }
+        }
     }
 
     /** What a plan used as a step is called, by its file. */
@@ -372,9 +391,10 @@ final class ParadoxPlanPage extends ParadoxPage {
         return this.comparing;
     }
 
+    /* A machine's whole name beside how many the plan asks and how many there are. */
     @Override
     int sideWidth() {
-        return this.comparing ? 0 : super.sideWidth();
+        return this.comparing ? 0 : 130;
     }
 
     @Override

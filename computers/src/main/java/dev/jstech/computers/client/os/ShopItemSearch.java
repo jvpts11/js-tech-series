@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.operation.payload.shop.ShopManagerPayload;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.unify.Unification;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -42,8 +43,9 @@ final class ShopItemSearch {
         if (everyItem) {
             final List<Named> others = new ArrayList<>();
             for (final Item item : BuiltInRegistries.ITEM) {
-                final StorageKey key = item == Items.AIR ? null : StorageKey.of(item);
-                if (key != null && !kept.contains(key)) {
+                final StorageKey key = item == Items.AIR || Unification.isHidden(item) ? null : StorageKey.of(item);
+                // Several mods' copies of one thing are that thing once, as the network keeps it.
+                if (key != null && kept.add(key)) {
                     others.add(named(key, 0L));
                 }
             }

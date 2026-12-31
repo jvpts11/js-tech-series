@@ -13,6 +13,7 @@ import dev.jstech.computers.operation.payload.desktop.ProcessTablePayload;
 import dev.jstech.computers.operation.payload.desktop.RequestProcessTablePayload;
 import dev.jstech.computers.os.proc.LiveProcess;
 import dev.jstech.computers.os.proc.ProcessDef;
+import dev.jstech.computers.os.proc.ProcessTable;
 import dev.jstech.computers.program.Programs;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -77,9 +78,22 @@ final class TaskFeed {
                 && !one.image().equals(Programs.TASK_MANAGER.toString())).toList();
     }
 
-    /** What the desktop knows the window of that process by, or empty for a process with none. */
+    /** Whether that process has a window up, a program of the desktop's or one the player wrote. */
+    boolean hasWindow(final int pid) {
+        return this.windowKeys.containsKey(pid);
+    }
+
+    /**
+     * What the desktop knows the window of that process by, or empty for a process the desktop does not end by
+     * closing a window: one with none, or a program the player wrote, which is the machine's to stop.
+     */
     String windowKey(final int pid) {
-        return this.windowKeys.getOrDefault(pid, "");
+        return ProcessTable.programIdOf(pid, true) >= 0 ? "" : this.windowKeys.getOrDefault(pid, "");
+    }
+
+    /** The window to bring forward for that process, a player's own program's too, or empty for none. */
+    String shownBy(final int pid) {
+        return ProcessTable.programIdOf(pid, true) >= 0 ? ActiveDesktop.programWindow(pid) : this.windowKey(pid);
     }
 
     /** The processes of a manual's example machine, and what they add up to. */

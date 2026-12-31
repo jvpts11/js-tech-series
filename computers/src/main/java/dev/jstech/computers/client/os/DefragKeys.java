@@ -23,7 +23,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * MC-DOS's DEFRAG on a terminal it has taken whole (computers/docs/design/storage.md), drawn in the adapter's sixteen
  * colours: the grey bar on top, the map of the disk's clusters on blue (used cyan, unused blue, read yellow, corrupted
- * red, bad black, unmovable grey), the status box with its bar and what the pass gave back, and the legend.
+ * red, bad black, unmovable green), the status box with its bar and what the pass gave back, and the legend.
  *
  * <p>Nothing of the machine is held here but what it last said; the screen asks again a few times a second while a
  * pass runs. Enter starts a pass, P pauses it, Esc gives the terminal back.
@@ -94,7 +94,8 @@ public final class DefragKeys implements TtyEditor.IKeys {
         final int mapCols = Math.max(1, (columns - 4) / BLOCK.length());
         final int mapRows = Math.max(1, rows - BOX_ROWS - 4);
         if (shown != null) {
-            final DefragMap.Cell[] cells = DefragMap.cells(shown, this.state.running(), mapCols * mapRows);
+            final DefragMap.Cell[] cells = DefragMap.cells(shown, this.state.running(), this.state.last(),
+                    mapCols * mapRows);
             for (int i = 0; i < cells.length; i++) {
                 final int ink = colour(cells[i]);
                 screen.put(2 + i % mapCols * BLOCK.length(), 2 + i / mapCols, BLOCK, ink, TextScreen.BLUE);
@@ -119,14 +120,14 @@ public final class DefragKeys implements TtyEditor.IKeys {
                     TextScreen.GREY);
             return;
         }
-        final int percent = here ? run.percent() : 0;
+        final DefragState.Result last = this.state.last();
+        final int percent = here ? run.percent() : last != null && last.disk() == this.disk ? 100 : 0;
         final long cluster = shown == null ? 0L : shown.capacityMb() * percent / 100L;
         screen.put(3, top + 1, resolve(DefragTexts.DOS_CLUSTER.with(String.format(Locale.ROOT, "%,d", cluster)))
                 + "   " + percent + "%", TextScreen.BLACK, TextScreen.GREY);
         final int barWidth = width - 2;
         screen.fill(3, top + 2, barWidth, 1, TextScreen.BLACK, TextScreen.BLACK);
         screen.fill(3, top + 2, barWidth * percent / 100, 1, TextScreen.CYAN, TextScreen.CYAN);
-        final DefragState.Result last = this.state.last();
         if (here) {
             screen.put(3, top + 3, resolve(DefragTexts.DOS_CORRUPTED.with(run.found())), TextScreen.BLACK,
                     TextScreen.GREY);
@@ -180,7 +181,7 @@ public final class DefragKeys implements TtyEditor.IKeys {
             case READING -> TextScreen.YELLOW;
             case CORRUPTED -> TextScreen.LIGHT_RED;
             case BAD -> TextScreen.BLACK;
-            case UNMOVABLE -> TextScreen.GREY;
+            case UNMOVABLE -> TextScreen.GREEN;
         };
     }
 

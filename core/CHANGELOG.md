@@ -15,10 +15,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   back (`UiComponent.shownState`, `showState`), and `ShownStates` does so for a whole panel, for a screen two players
   share or one opened again. `TextPatch` is the part of a text that changed. Experimental.
 - Scroll bars (version 132): `ScrollGrips` makes any bar a program draws one that can be held and dragged, upright
-  or lying. Experimental.
-- Windows and menus (version 132): a `Popup` may stand in a window of its host's (`Popup.IHost`), `ContextMenu.down`
-  says which menus are open, `PointerShape` has the four shapes of resizing, and `MenuBar.setLettering` sizes its words.
+  or lying, and `ScrollBar.beside` draws a thin one at the edge of a list that has no room of its own for a bar.
   Experimental.
+- Windows and menus (version 132): a `Popup` may stand in a window of its host's (`Popup.IHost`), and says so
+  (`Popup.seated`), `ContextMenu.down` says which menus are open, `PointerShape` has the four shapes of resizing, and
+  `MenuBar.setLettering` sizes its words. Experimental.
 - Scenes (version 132): a cell of a `ViewportScene` may carry what its block entity holds, for the block to be drawn
   as it stands in the world, and `KeptScenePaint` keeps a scene's picture between frames. Experimental.
 - Machine faces (version 132): a `FacePicture` may tell the work from its beginning to its end (`story`), so the
@@ -189,6 +190,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A machine that says why it waits shows the whole line on its LCD, running along it when it is long, and in
   the LCD's tooltip.
 - Using a Signal Probe on a sensor while sneaking chooses which of its readings its signal tells.
+- Manuals: Enter in a manual's search opens the first page found.
 
 ### Changed
 - JEI and EMI show each machine's recipes on the machine's own screen.
@@ -218,6 +220,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   it.
 
 ### Fixed
+- EMI: the gases and chemicals of a recipe's page can be clicked, on the glass of the machine they are
+  drawn in, and ours have a tooltip in EMI's list. In a program of a desktop, EMI and JEI know the gas or the chemical
+  under the pointer too.
+- Manuals: a long title in the Contents was cut in the middle of a word, the lines under a page found by the
+  search were bits of sentences, and the full stop of the fixed fonts read as a plus sign.
+- An item that stands for another mod's copy of it is no longer listed twice where an item is chosen.
 - A part that stands more than half a block out of its block answers a click on its far end, which the server
   refused.
 - Settings: the settings screen opens with a mod whose setting starts outside the range that mod gives it, as one

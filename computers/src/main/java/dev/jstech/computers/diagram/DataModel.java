@@ -87,6 +87,16 @@ public final class DataModel {
             return new Column(this.name, this.type, this.key, this.notNull, this.unique, this.fallback, now);
         }
 
+        /** Whether this column takes its values from another's and {@code server}, the same one there, does not. */
+        public boolean referencesMoreThan(@Nullable final Column server) {
+            return server != null && server.references.isEmpty() && !this.references.isEmpty();
+        }
+
+        /** The statement that has this column of {@code table}, which is there, take its values from the other's. */
+        public String reference(final String table) {
+            return "ALTER TABLE " + table + " ADD FOREIGN KEY (" + this.name + ") REFERENCES " + this.references + ";";
+        }
+
         /** As a CREATE TABLE writes it. */
         public String written() {
             return this.name + " " + this.type.serializedName().toUpperCase(Locale.ROOT)
@@ -328,6 +338,8 @@ public final class DataModel {
             }
             table.columns.stream().filter(column -> known.column(column.name()) == null)
                     .forEach(column -> out.add("ALTER TABLE " + full + " ADD " + column.written() + ";"));
+            table.columns.stream().filter(column -> column.referencesMoreThan(known.column(column.name())))
+                    .forEach(column -> out.add(column.reference(full)));
         }
         return out;
     }

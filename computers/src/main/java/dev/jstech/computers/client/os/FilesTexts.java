@@ -38,6 +38,8 @@ final class FilesTexts {
     static final TextKey SHARES = TextKey.of("jsc.files.shares", "Shares");
     static final TextKey SHARED_FOLDERS = TextKey.of("jsc.files.shared_folders", "Shared folders");
 
+    static final TextKey NOTHING_FOUND = TextKey.of("jsc.files.nothing_found", "No items match your search.");
+
     // What a row is.
     static final TextKey STORED_ITEMS = TextKey.of("jsc.files.stored_items", "Stored items");
     static final TextKey STORED_ITEM = TextKey.of("jsc.files.stored_item", "Stored item");

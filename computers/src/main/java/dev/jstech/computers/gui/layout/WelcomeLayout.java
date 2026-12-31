@@ -19,7 +19,7 @@ public record WelcomeLayout(int width, int height) {
     /** The edition of tips. */
     public static final WelcomeLayout SMALL = new WelcomeLayout(250, 136);
     /** The editions of a pane of doors, which write the computer's parts out beside it, a processor's whole name in. */
-    public static final WelcomeLayout PANED = new WelcomeLayout(330, 142);
+    public static final WelcomeLayout PANED = new WelcomeLayout(362, 142);
     /** The editions of cards and of tiles, which say a sentence under each program's whole name. */
     public static final WelcomeLayout WIDE = new WelcomeLayout(304, 166);
     /** Frames 12's, whose four cards say a line each beside the program's picture. */

@@ -446,6 +446,11 @@ final class InteractorRequest extends Popup {
         DesktopItems.data(pen.graphics(), pen.font(), key, 0, 0, null);
         pen.graphics().pose().popPose();
         final int room = width() - 2 * PAD - 42;
+        if (this.seated()) {
+            // Its window's bar has the name and closes it.
+            pen.small(pen.cut(this.under(), width() - 2 * PAD - 27), x + 27, y + 16, pen.ink());
+            return y + HEAD_H;
+        }
         pen.title(pen.font().plainSubstrByWidth(this.title(), room), x + 27, y + 10, pen.ink());
         pen.small(pen.cut(this.under(), room), x + 27, y + 22, pen.dim());
         final int cx = x() + width() - 15;

@@ -170,6 +170,16 @@ public final class Unification {
         return hidden;
     }
 
+    /**
+     * Whether another item stands for {@code item} and players are not shown it, as the creative inventory and the
+     * recipe viewers leave it out: a list of a mod's own to choose an item from leaves it out too. Answered on a
+     * player's game as its server said.
+     */
+    @ApiStatus.Experimental
+    public static boolean isHidden(final Item item) {
+        return hidden.contains(item) || HiddenCopies.hides(item);
+    }
+
     /** Forgets the plan, as a world stops. */
     @ApiStatus.Internal
     public static void forget() {

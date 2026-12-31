@@ -41,8 +41,8 @@ final class HomeGrid {
     private static final double SHAKE = 260.0;
     private static final float CROSS = 4;
     private static final float DOT = 1.5F;
-    /* How far a name may run over its own cell, both sides together, so that no letter of it is cut. */
-    private static final float SPILL = 5;
+    /* How far a name may run over its own cell, both sides together, before it is cut. */
+    private static final float SPILL = 4;
 
     private HomeGrid() {
     }
@@ -197,17 +197,21 @@ final class HomeGrid {
 
     private static void under(final MobileCanvas c, final Grid grid, final Spot spot) {
         if (grid.named()) {
-            // A name keeps clear of the ones beside it; one that would be cut for a letter runs over a little instead.
-            final String label = spot.tile().label();
-            final float least = c.width(label, MobileCanvas.LEAST);
-            final float clear = spot.cell() - 2;
-            final float room = least > clear && least <= clear + SPILL ? clear + SPILL : clear;
+            /*
+             * Every name in letters of one size, as a system writes them: one a little longer than its cell runs over
+             * it, into the air beside its neighbour's, and one longer still is cut. None runs off the screen's edge.
+             */
+            final String label = c.fit(spot.tile().label(), spot.cell() + SPILL, MobileCanvas.SMALL);
+            final float half = c.width(label, MobileCanvas.SMALL) / 2;
+            // On the page at rest alone: one being dragged goes off with its icon.
+            final boolean still = spot.cx() - spot.cell() / 2 > -0.5F && spot.cx() + spot.cell() / 2 < c.width() + 0.5F;
+            final float middle = still ? Math.clamp(spot.cx(), Math.min(half + 1, c.width() / 2.0F),
+                    Math.max(c.width() - half - 1, c.width() / 2.0F)) : spot.cx();
             if (grid.plate() != 0) {
-                final float wide = Math.min(room, c.width(label, MobileCanvas.SMALL)) + 3;
-                c.rounded(spot.cx() - wide / 2, spot.y() + grid.icon() + 0.5F, wide, 8.5F, 2, grid.plate(), null);
+                c.rounded(middle - half - 1.5F, spot.y() + grid.icon() + 0.5F, 2 * half + 3, 8.5F, 2, grid.plate(),
+                        null);
             }
-            c.text(label, spot.cx(), spot.y() + grid.icon() + 2, grid.ink(), MobileCanvas.SMALL, Align.CENTRE, false,
-                    room);
+            c.text(label, middle, spot.y() + grid.icon() + 2, grid.ink(), MobileCanvas.SMALL, Align.CENTRE, false);
         }
     }
 

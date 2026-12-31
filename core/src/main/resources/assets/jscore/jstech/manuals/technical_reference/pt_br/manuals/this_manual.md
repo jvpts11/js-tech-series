@@ -23,7 +23,7 @@ Você ganha um na primeira vez que entra num mundo. Se precisar de outro, ele es
 1. Use o manual para abrir ele na capa, e clique na capa para entrar. Dali em diante, essa cópia abre na página em que você fechou.
 2. Clique numa linha do sumário, numa aba, num link no meio do texto ou num número depois de Veja para ir até lá. Os botões Voltar e Avançar, na borda de cima, levam você para onde estava e de volta.
 3. Vire as páginas com as setas da tela, as setas do teclado, Page Up e Page Down, ou a roda do mouse. Home vai para o sumário.
-4. Use a lupa na borda de cima para buscar no manual inteiro: nos títulos, no texto e nas receitas que as páginas mostram.
+4. Use a lupa na borda de cima para buscar no manual inteiro: nos títulos, no texto e nas receitas que as páginas mostram. Enter abre a primeira página encontrada.
 5. Segure a tecla do manual, que é [[M]] se você não trocou, em cima de qualquer item, no inventário ou na sua mão, para abrir a página dele. O item que tem página avisa isso na dica.
 
 O resto da borda de cima serve para deixar o livro do seu jeito:

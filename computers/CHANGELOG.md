@@ -704,9 +704,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - With Create installed, AutodeckCAD exports a drawing as a Create Schematic, printed by the network's
   printer on an Empty Schematic from its tray, ready for a Schematicannon, or saved to the player's schematics folder.
   A Schematicannon against a Logistics Uplink's item face takes its blocks from the network's storage.
-- The Holographic Monitor draws the Network Manager's Map as a volume when the window is left on the Map:
-  machines as boxes where they stand, cables along the floor, pulses along the busy ones, names over them; and a
-  machine part by part, its parts drawn out of their seats in named groups, from the Map's side panel.
+- The Holographic Monitor draws the Network Manager's Map as a volume when the window is left on the Map: each
+  machine as the block it is, on one of three floors, with its name and a line of light to what it is joined to, and
+  pulses along the lines of the busy ones; and a machine part by part, its parts drawn out to its sides in named groups,
+  from the Map's side panel. Using the picture opens the computer, as using the plinth does.
 - Slurry, the supercomputers' job queue: every job a supercomputer runs (a weather forecast, LINPACK, a
   seismic survey's imaging, a big query) waits in it for its nodes, in the order sent, a smaller job going past one
   that does not fit; LINPACK takes the whole machine. A job runs as fast as its nodes and works them flat out, so
@@ -1061,8 +1062,24 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Two books: It Works on My Machine, of virtual machines, zones, containers and Helmsman, and Ship It on
   Friday, which builds a site with Blazar a page at a time and says what breaks. Both are printed from a computer's
   help and turn up in abandoned libraries, university labs and software offices.
+- The Software Catalogue: a magazine, crafted of paper, an emerald and a book, that sells every system and
+  program by mail, a number for each era and all of them open from the start. Pay in emeralds, iron or diamonds, and a
+  few minutes later a capsule falls burning from space, brakes on its rockets, lands near you and opens round your
+  parcel; it breaks nothing and climbs away once you have it. A server's owner sets its prices, how long it takes, and
+  whether it takes orders at all.
+- KVM Switch: every row has a power button, which starts the server of that row or switches it off, and the
+  red button beside the screen starts a server that is off. Each says what it is about to do.
+- `ls -R` goes down into the folders of a Unix, `which` answers for every name it is given, and `cd /d` moves
+  to another disk's folder on Frames.
 
 ### Changed
+- The music of Soundfoundry, Media Player, qTunes and the games follows Minecraft's "Jukebox/Note Blocks"
+  slider. It followed "Music", so whoever plays with the game's own music off heard none of it.
+- Settings, Task Manager, BorderLink and the other programs that show one thing of the machine have one
+  window: opening one again brings it to the front.
+- A part's tooltip begins with what it is, "Power supply" or "Graphics card", and the search of the creative
+  inventory and of JEI finds it by that.
+- About twenty lists that only the wheel moved show a thin bar at their edge, which can be dragged.
 - What is on a screen belongs to the computer. Every window of every program, each terminal with its folder
   and what runs in it, an installer half way and a firmware's page are the same for everybody at that computer, are
   drawn on its monitor, and are there after the world was closed. What runs goes on to its end with nobody at the glass.
@@ -1335,6 +1352,14 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Deleting a partition in fdisk leaves the others their numbers.
 
 ### Fixed
+- EMI: the gases and chemicals of a recipe's page can be clicked, on the glass of the machine they are
+  drawn in, and ours have a tooltip in EMI's list. In a program of a desktop, EMI and JEI know the gas or the chemical
+  under the pointer too.
+- MC-DOS's DEFRAG ends at 100% with the disk drawn together, also when there was nothing to do, and the
+  colour of what cannot be moved is told from its panel.
+- Explorer's search is over when another folder is opened, which showed empty for as long as the words stood.
+- Crypto Wallet says so when the file it is given is no wallet.
+- An item that stands for another mod's copy of it is no longer listed twice where an item is chosen.
 - Task Manager scrolls with the wheel and by its bar, and its figures no longer cover one another.
 - MC-NET's `copy` copies a file and its `rename` renames one. Both said that the file was not there.
 - FreeBSD's `pciconf` takes `-l -v`, as its own help writes it, and not only `-lv`.

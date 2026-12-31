@@ -112,6 +112,8 @@ final class ClusterImagesTab implements IClusterTab {
         final int fits = imagesRows(height, ClusterRows.first(reply, "L") != null);
         scroll = Math.max(0, Math.min(scroll, packages.size() - fits));
         final int shown = Math.min(fits, packages.size() - scroll);
+        kit.grip(r, row(SERVERS_ROW0, IMAGES_PITCH, 0) - 4, fits * IMAGES_PITCH, scroll, shown, packages.size(),
+                to -> scroll = to);
         String[] picked = null;
         for (int i = 0; i < shown; i++) {
             final String[] p = packages.get(scroll + i);

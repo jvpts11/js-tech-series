@@ -22,6 +22,7 @@ import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.MenuBar;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -770,6 +771,8 @@ public final class IsmsProfilerApp implements IDesktopApp, CodeFileReplies.IRead
                         ground);
             }
         }
+        ScrollBar.beside(g, c.splitEdge(), c.dim(), x + w, y + IsmsLayout.ROW_H, fit * IsmsLayout.ROW_H, scroll, fit,
+                rows.size(), to -> scroll = to);
     }
 
     private void drawDetail(final GuiGraphics g, final IsmsLook.Colours c, final int x, final int y, final int w,

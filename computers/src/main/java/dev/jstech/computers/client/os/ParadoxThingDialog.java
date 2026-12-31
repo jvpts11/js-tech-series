@@ -12,18 +12,23 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.gui.tooltip.ItemTooltips;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.unify.Unification;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
 
 /** Asks for a thing: any item or fluid of the game, looked for by its name, or, where it will do, only a word. */
 final class ParadoxThingDialog extends ParadoxDialog {
@@ -44,9 +49,10 @@ final class ParadoxThingDialog extends ParadoxDialog {
     private static final int MOD_W = 80;
     private static final int H = 210;
     private static final int ROW_H = 14;
-    /* Every thing of the game, by its id and its name in small letters, read once a language. */
+    /* Every thing of the game, by its id and its name in small letters, read once a language and once a world. */
     private static List<Named> all = List.of();
     private static String language = "";
+    private static @Nullable RecipeManager readIn;
 
     private record Named(String thing, String name) {
     }
@@ -74,13 +80,20 @@ final class ParadoxThingDialog extends ParadoxDialog {
 
     private static List<Named> everything() {
         final String now = Minecraft.getInstance().getLanguageManager().getSelected();
-        if (!now.equals(language)) {
+        final RecipeManager from = Minecraft.getInstance().level == null ? null
+                : Minecraft.getInstance().level.getRecipeManager();
+        if (!now.equals(language) || from != readIn) {
             language = now;
+            readIn = from;
             final List<Named> out = new ArrayList<>();
+            // Several mods' copies of one thing are that thing once: a network keeps them all as the one.
+            final Set<StorageKey> listed = new HashSet<>();
             for (final Item item : BuiltInRegistries.ITEM) {
-                if (item != Items.AIR) {
+                if (item != Items.AIR && !Unification.isHidden(item)) {
                     final StorageKey key = StorageKey.of(item);
-                    out.add(new Named(key.id(), key.displayName().getString().toLowerCase(Locale.ROOT)));
+                    if (listed.add(key)) {
+                        out.add(new Named(key.id(), key.displayName().getString().toLowerCase(Locale.ROOT)));
+                    }
                 }
             }
             for (final Fluid fluid : BuiltInRegistries.FLUID) {

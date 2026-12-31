@@ -694,6 +694,26 @@ Two professions, each with its own job site, made at the Crafting Table ([Recipe
   enough: elsewhere the game's own village stands in its place.
 - JEI shows where each program is sold and found: "sold by the Programmer (level 3)", "found in a Midsoft office".
 
+### The software catalogue
+
+Buildings and villages are a matter of luck, so there is a way to software that is not: the **Software Catalogue**, a
+magazine of a house called Crate & Byte, made at the Crafting Table of five sheets of paper, an emerald and a book, all
+to be had before the first machine.
+
+- **One number for each era**, from the Vintage to the Exa, each printed as the magazines of its years were. A number
+  sells every system and program of its era that is installed from a disk, whichever mod brought it. **No era has to be
+  reached** for its number to sell.
+- **It is paid in emeralds, or what they are worth in iron or in diamonds:** four ingots an emerald, as an armorer buys
+  them, and four emeralds a diamond, the odd part of one counted whole. A program costs half as much again as the
+  Programmer asks (6, 12, 18, 30 and 48 emeralds, and 72 for the Exa), a system twice that (estimates).
+- **An order comes down from space** a few minutes after it is sent. A capsule falls burning, brakes on its rockets,
+  lands on open ground near its player, opens its four petals round the parcel, and once that is taken shuts and climbs
+  away. It breaks no block, harms nothing, and leaves nothing behind. Under ground, it lands on the surface above and
+  says where; in a dimension with a ceiling, or while its player is away, the order waits.
+- **The parcel is for whoever paid and their team.** Used, it gives the disks of the order. An order holds 48 things.
+- **For the server's owner:** whether it takes orders, what its prices are multiplied by, and how many minutes an order
+  takes.
+
 ### The era a player reaches
 
 A player reaches an era the first time they assemble and switch on a working computer of it ([Eras](eras.md)); in
@@ -713,6 +733,11 @@ programmer = true
 it_technician = true
 computer_shop = true                     # the computer shop in villages
 networked_village_chance = 0.1           # the share of the villages built round a network; 0: none
+
+[catalogue]
+orders = true                            # whether the Software Catalogue takes orders
+prices = 1.0                             # what it asks, times this
+minutes = 3                              # how long an order takes to come down
 
 [structures.datacenter]                  # one table per building
 enabled = true

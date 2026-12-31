@@ -1257,6 +1257,29 @@ class GuideLayoutTest {
     }
 
     @Test
+    void leaderLines_neverCutAWordThatFitsTheWholeLine() {
+        final FixedText text = new FixedText(Map.of());
+
+        assertEquals(List.of("Supercomputers", "at work"), GuideLayout.leaderLines("Supercomputers at work", 90, 60,
+                TextSize.BODY, text));
+        assertEquals(List.of("Supercomputers", ""), GuideLayout.leaderLines("Supercomputers", 90, 60, TextSize.BODY,
+                text), "its page alone on the line after");
+        assertEquals(List.of("at", "work"), GuideLayout.leaderLines("at work", 90, 30, TextSize.BODY, text));
+    }
+
+    @Test
+    void leaderLines_leaveTheLastLineRoomForItsPage() {
+        final FixedText text = new FixedText(Map.of());
+
+        for (final String title : List.of("How Supercomputers work at night", "Supercomputers",
+                "A long Interoperability of many machines")) {
+            final List<String> lines = GuideLayout.leaderLines(title, 108, 60, TextSize.BODY, text);
+            assertTrue(lines.getLast().length() * 6 <= 60, lines::toString);
+            assertEquals(title, String.join(" ", lines).strip(), "every word whole and in its order");
+        }
+    }
+
+    @Test
     void lay_drawsAMultiblockThatIsThereAsAPeeledSceneAndLeavesOutOneThatIsNot() {
         final GuideBlock.Multiblock gone = new GuideBlock.Multiblock("mod:gone", GuideBlock.SceneView.CORNER, 90,
                 "gone.caption");

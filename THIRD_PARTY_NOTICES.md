@@ -64,8 +64,10 @@ SOFTWARE.
 J's Core's fonts `jscore:fixed_5x8`, `jscore:fixed_6x10`, `jscore:fixed_9x15` and `jscore:fixed_10x20`, the fonts the
 code and figures of the series' manuals and its terminals are drawn in, are the X Window System's Misc Fixed font at five by
 eight, six by ten, nine by fifteen and ten by twenty pixels, from
-Markus Kuhn's ucs-fonts as the X.Org Foundation ships them in font-misc-misc. Their glyphs are carried unchanged, laid
-out on the pictures the game's fonts are drawn from. Their makers put them in the public domain, which asks for no
+Markus Kuhn's ucs-fonts as the X.Org Foundation ships them in font-misc-misc. Their glyphs are laid out on the pictures
+the game's fonts are drawn from, and carried unchanged but for the dots of a few: the full stop of the five by eight and
+of the six by ten, and the colon and the semicolon of the six by ten, have square dots here in place of the small
+crosses, which read as plus signs at the game's size. Their makers put them in the public domain, which asks for no
 notice; they are credited here with thanks. The notice each carries:
 
 https://gitlab.freedesktop.org/xorg/font/misc-misc

@@ -136,6 +136,17 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
         return out;
     }
 
+    /** Whether its program says it has {@code file} open. */
+    public boolean hasOpen(final String file) {
+        return !file.isEmpty() && KeptFields.of(this.state).containsValue(file);
+    }
+
+    /** Whether its program says it stands in {@code folder}, or in one under it. */
+    public boolean standsIn(final String folder) {
+        return folder.isEmpty() || KeptFields.of(this.state).values().stream().anyMatch(told -> told.equals(folder)
+                || told.startsWith(folder + "/") || told.startsWith(folder + "\\"));
+    }
+
     /** Whether the window shows while that workspace is up. */
     public boolean on(final int shown) {
         return WorkspaceSet.holds(this.workspaces, shown);

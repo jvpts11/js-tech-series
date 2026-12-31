@@ -57,6 +57,11 @@ final class TaskPopup {
     private String hoverKey;
     private long hoverSince;
 
+    /** Where the cursor was at the last look, and whether the bar moved a program under it while it stood still. */
+    private int cursorX;
+    private int cursorY;
+    private boolean carriedUnder;
+
     /** When the cursor left both the popup and its program, or 0 while it has not. */
     private long leftAt;
 
@@ -146,6 +151,7 @@ final class TaskPopup {
      */
     void pressed() {
         hoverSince = Long.MAX_VALUE;
+        carriedUnder = false;
     }
 
     /**
@@ -170,10 +176,21 @@ final class TaskPopup {
         final int idx = lmy >= tbY ? strip.indexAt(lmx) : -1;
         final String under = idx >= 0 && strip.entries().get(idx).open() ? strip.entries().get(idx).key() : null;
         final long now = System.currentTimeMillis();
+        final boolean moved = lmx != cursorX || lmy != cursorY;
+        cursorX = lmx;
+        cursorY = lmy;
         if (under != null) {
             if (!under.equals(hoverKey)) {
                 hoverKey = under;
+                /*
+                 * The bar moves its programs along as windows open and close, and may put another under a cursor
+                 * nobody moved: nobody rested on that one, so its windows wait for the cursor to move there.
+                 */
+                hoverSince = moved ? now : Long.MAX_VALUE;
+                carriedUnder = !moved;
+            } else if (carriedUnder && moved) {
                 hoverSince = now;
+                carriedUnder = false;
             }
             /*
              * Once one is up, the cursor moving to a neighbouring program switches straight to it. Waiting

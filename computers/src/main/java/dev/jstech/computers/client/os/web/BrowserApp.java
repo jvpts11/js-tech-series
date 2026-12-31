@@ -281,6 +281,7 @@ public final class BrowserApp implements IDesktopApp {
         mouseX = mx;
         mouseY = my;
         final BrowserTab tab = tab();
+        tab.send();
         tab.settle();
         final BrowserLayout.Parts parts = parts(font);
         final BrowserLayout.Box box = parts.page().moved(x, y);

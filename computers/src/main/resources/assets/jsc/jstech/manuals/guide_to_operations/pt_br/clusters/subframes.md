@@ -30,8 +30,6 @@ O Subframe tem um bloco de largura, dois de altura e dois de fundo. Coloque o bl
 
 Para saber se deu certo, abra a aba Serviços no Gerenciador de Rede do orquestrador. Ela lista os Subframes com o que cada um empresta, como em "empresta 120 it/t e 2 filas". Um que roda outro motor aparece como reserva, e a aba também diz quem assume a rede se o orquestrador cair.
 
-Table: O que cabe num Subframe
-
 ```table
 {"caption": "O que cabe num Subframe", "rows": [[{"words": "Placa-mãe"}, {"words": "1 EEB ou EATX, de servidor"}], [{"words": "Processadores, cada um com o seu cooler"}, {"words": "até 2"}], [{"words": "Memória"}, {"words": "até 8"}], [{"words": "Placas de expansão, contando as de vídeo"}, {"words": "até 6"}], [{"words": "Discos"}, {"words": "até 4"}], [{"words": "Fontes de alimentação"}, {"words": "1, e mais uma de reserva"}]]}
 ```

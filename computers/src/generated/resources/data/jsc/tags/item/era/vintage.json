@@ -580,6 +580,8 @@
     "jsc:large_prebuilder_terminal",
     "jsc:large_preinstaller_terminal",
     "jsc:large_scale_printer_terminal",
-    "jsc:floppy_disk"
+    "jsc:floppy_disk",
+    "jsc:software_catalogue",
+    "jsc:parcel"
   ]
 }

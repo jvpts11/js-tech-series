@@ -42,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The developer's inspector of a screen declared in a file, opened and closed by F12 in a development run: a panel
+ * The developer's inspector of a screen declared in a file, opened and closed by Ctrl+F12 as it is built: a panel
  * beside the screen with the tree of what it is built of (a blue square for what only lays others out, a green one
  * for a component), the problems found in it, and buttons that draw it at another GUI scale, in the other language
  * of the series and in another of the states its code offers; over the screen, each box dashed in its colour and each
@@ -131,7 +131,8 @@ public final class ScreenInspector {
         if (!DeveloperMode.on()) {
             return;
         }
-        if (event.getKeyCode() == GLFW.GLFW_KEY_F12) {
+        // Never F12 alone, which is a key of the screens' own: a computer's boot menu, for one.
+        if (event.getKeyCode() == GLFW.GLFW_KEY_F12 && Screen.hasControlDown()) {
             toggle(event.getScreen());
             event.setCanceled(true);
             return;

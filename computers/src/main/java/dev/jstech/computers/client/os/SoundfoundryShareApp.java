@@ -20,6 +20,7 @@ import dev.jstech.computers.operation.payload.SoundfoundryShareStatePayload;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SongDownload;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TextKeys;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.logic.TextEditState;
@@ -514,6 +515,9 @@ public final class SoundfoundryShareApp implements IDesktopApp {
             renderFound(g, font, x, y + SoundfoundryShareLayout.ROW_TOP + row * SoundfoundryShareLayout.ROW_H,
                     found.get(index), index == pickedFound, own);
         }
+        ScrollBar.beside(g, c.lcdTop(), c.amberMid(), x + results.right() - 1, y + SoundfoundryShareLayout.ROW_TOP,
+                SoundfoundryShareLayout.ROWS * SoundfoundryShareLayout.ROW_H, foundScroll,
+                SoundfoundryShareLayout.ROWS, found.size(), to -> foundScroll = to);
         if (found.isEmpty()) {
             final String line = words(searched ? SoundfoundryAppTexts.NOTHING_FOUND : SoundfoundryAppTexts.HINT);
             SoundfoundrySkin.lit(g, font, line, x + results.x() + (results.w() - font.width(line)) / 2,
@@ -659,6 +663,10 @@ public final class SoundfoundryShareApp implements IDesktopApp {
             }
             renderFetch(g, font, x, top, fetches.get(index), picked ? c.rowPicked() : c.iron());
         }
+        ScrollBar.beside(g, c.track(), c.amberMid(), x + list.right() + ScrollBar.BESIDE,
+                y + SoundfoundryShareLayout.listDownloadTop(0), SoundfoundryShareLayout.LIST_DOWNLOADS
+                        * SoundfoundryShareLayout.DOWNLOAD_H, downloadScroll, SoundfoundryShareLayout.LIST_DOWNLOADS,
+                fetches.size(), to -> downloadScroll = to);
         if (fetches.isEmpty()) {
             final String line = words(SoundfoundryAppTexts.NO_DOWNLOADS);
             SoundfoundrySkin.engraved(g, font, line, x + list.x() + (list.w() - font.width(line)) / 2,
@@ -688,6 +696,8 @@ public final class SoundfoundryShareApp implements IDesktopApp {
             SoundfoundrySkin.lit(g, font, Texts.clip(font, shared.get(index), list.w() - 8), x + list.x() + 4,
                     y + list.y() + 4 + row * SoundfoundryShareLayout.ROW_H, c.listInk());
         }
+        ScrollBar.beside(g, c.lcdTop(), c.amberMid(), x + list.right() - 1, y + list.y() + 1, list.h() - 2,
+                sharedScroll, SoundfoundryShareLayout.LIST_ROWS, shared.size(), to -> sharedScroll = to);
         final String folder = known == null ? "" : known.state().sharedFolder();
         if (shared.isEmpty() && known != null) {
             final String line = Texts.clip(font, GameText.resolve(SoundfoundryAppTexts.NOTHING_SHARED.with(folder)),

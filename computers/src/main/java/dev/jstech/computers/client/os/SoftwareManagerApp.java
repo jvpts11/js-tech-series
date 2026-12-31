@@ -17,6 +17,7 @@ import dev.jstech.computers.os.ProgramShelf;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.TypedText;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -454,6 +455,11 @@ public final class SoftwareManagerApp implements IDesktopApp {
             Draw.text(g, font, state, x + r.right() - font.width(state) - 3, y + r.y() + 4,
                     PALETTE.get().installed());
         }
+        // In the margin past the rows, whose words go up to their end.
+        final Rect one = SoftwareManagerLayout.row(0);
+        ScrollBar.beside(g, this.skin, x + one.right() + 1 + ScrollBar.BESIDE, y + one.y(),
+                SoftwareManagerLayout.row(SoftwareManagerLayout.ROWS).y() - one.y(), this.scroll,
+                SoftwareManagerLayout.ROWS, rows.size(), to -> this.scroll = to);
     }
 
     /** A click on the front page: the program put forward, a category, or one of the newest. */

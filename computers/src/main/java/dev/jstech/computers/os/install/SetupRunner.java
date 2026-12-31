@@ -423,7 +423,12 @@ public final class SetupRunner {
      * by a build that worded it differently is still recognised.
      */
     private static boolean fromMirror(final SetupJob job) {
-        return job.source() instanceof Text.Translated said && said.key().key().equals(FROM_MIRROR.key());
+        return isMirror(job.source());
+    }
+
+    /** Whether what {@link #sourceName} answered is the Mirror, and no medium in a drive. */
+    public static boolean isMirror(final Text source) {
+        return source instanceof Text.Translated said && said.key().key().equals(FROM_MIRROR.key());
     }
 
     /** What a medium of that format is called where a setup says what it copies from; the Mirror when there is none. */

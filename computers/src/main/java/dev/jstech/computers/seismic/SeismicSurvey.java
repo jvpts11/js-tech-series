@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.seismic;
 
+import dev.jstech.core.time.GameCalendar;
 import java.util.List;
 
 /**
@@ -23,18 +24,15 @@ import java.util.List;
 public record SeismicSurvey(int id, String station, int x0, int z0, int side, int top, long day, List<String> kinds,
                             List<Long> cells, double imaged, int job, String machine, int nodes) {
 
-    /* A game day in ticks. */
-    private static final long DAY = 24_000L;
-
     public SeismicSurvey {
         kinds = List.copyOf(kinds);
         cells = List.copyOf(cells);
         imaged = Math.max(0.0, Math.min(1.0, imaged));
     }
 
-    /** The day it was recorded on, as the game counts them from day 1. */
+    /** The day it was recorded on, as the game counts them, from day 0. */
     public long dayNumber() {
-        return Math.floorDiv(day, DAY) + 1;
+        return GameCalendar.day(day);
     }
 
     /** How many layers the survey goes down through, from its top to the bottom of the world. */

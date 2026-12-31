@@ -1,0 +1,54 @@
+{
+  "reach": 64,
+  "emitters": [
+    {
+      "name": "gas",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 36
+        },
+        "bursts": [
+          {
+            "at": 0,
+            "count": 14
+          },
+          {
+            "at": 0.25,
+            "count": 12
+          },
+          {
+            "at": 0.5,
+            "count": 8
+          }
+        ],
+        "life": [
+          0.6,
+          1.1
+        ],
+        "speed": [
+          2,
+          4
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.25,
+          1.0
+        ],
+        "colour": [
+          "#F4F8FCD0",
+          "#F4F8FC00"
+        ],
+        "spin": 20
+      },
+      "motion": {
+        "buoyancy": 0.3,
+        "drag": 1.8,
+        "medium": "air"
+      }
+    }
+  ]
+}

@@ -11,8 +11,12 @@ import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.handler.EmiCraftContext;
 import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.api.widget.Bounds;
+import dev.emi.emi.api.widget.SlotWidget;
 import dev.emi.emi.registry.EmiDragDropHandlers;
 import dev.emi.emi.registry.EmiRecipeFiller;
+import dev.emi.emi.screen.RecipeScreen;
+import dev.emi.emi.screen.WidgetGroup;
 import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.chain.ChipItem;
 import dev.jstech.computers.client.os.DesktopScreen;
@@ -23,6 +27,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.villager.SoftwareSources;
+import dev.jstech.core.material.Material;
 import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
@@ -102,6 +107,20 @@ public final class EmiBridgeClientTests {
                 .thenAwaitNoScreen(WAIT);
     }
 
+    /** A gas in a machine's glass is a thing EMI knows: pressing it opens what makes that gas, and it says its name. */
+    @ClientTest(timeoutTicks = 900)
+    public static void emi_opensAGasFromTheGlassItStandsIn(final ClientTestContext ctx) {
+        if (!installed()) {
+            ctx.then(0, () -> { });
+            return;
+        }
+        ctx.thenWaitUntil(Emi::ready, LOADING, "EMI to read its recipes")
+                .then(0, () -> Emi.pressGas(ctx))
+                .thenWaitUntil(() -> ctx.mc().screen instanceof RecipeScreen, WAIT, "EMI's page of the gas")
+                .thenScreenshot(SETTLE * 2, "emi-gas-page")
+                .then(0, () -> ctx.mc().setScreen(null));
+    }
+
     private static boolean installed() {
         return ModList.get().isLoaded("emi");
     }
@@ -115,6 +134,29 @@ public final class EmiBridgeClientTests {
 
         private static void show(final Item item) {
             EmiApi.displayRecipes(EmiStack.of(item));
+        }
+
+        /* Lays out the first recipe that makes a gas as EMI does, and presses the glass the gas stands in. */
+        private static void pressGas(final ClientTestContext ctx) {
+            final EmiRecipe recipe = EmiApi.getRecipeManager().getRecipes().stream()
+                    .filter(each -> each.getOutputs().stream().anyMatch(Emi::gas)).findFirst()
+                    .orElseThrow(() -> new ClientTestFailure("no recipe in EMI makes a gas"));
+            final WidgetGroup page = new WidgetGroup(recipe, 0, 0, recipe.getDisplayWidth(),
+                    recipe.getDisplayHeight());
+            recipe.addWidgets(page);
+            final SlotWidget glass = page.widgets.stream().filter(SlotWidget.class::isInstance)
+                    .map(SlotWidget.class::cast).filter(slot -> slot.getStack().getEmiStacks().stream()
+                            .anyMatch(Emi::gas)).findFirst()
+                    .orElseThrow(() -> new ClientTestFailure(recipe.getId() + " has no gas to press on its page"));
+            final Bounds at = glass.getBounds();
+            ctx.assertTrue(at.width() > 0 && at.height() > 0, "the glass has room to be pressed: " + at);
+            ctx.assertTrue(!glass.getStack().getTooltip().isEmpty(), "the gas says its name in EMI's list");
+            ctx.assertTrue(glass.mouseClicked(at.x() + at.width() / 2, at.y() + at.height() / 2, 0),
+                    "pressing the glass is taken");
+        }
+
+        private static boolean gas(final EmiStack stack) {
+            return stack.getKey() instanceof Material;
         }
 
         private static void apart(final ClientTestContext ctx) {

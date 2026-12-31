@@ -1826,6 +1826,7 @@ stable 113
 10 dev.jstech.core.client.gui.component.Popup  boolean isOpen()
 10 dev.jstech.core.client.gui.component.Popup  boolean keyPressed(int, int, int)
 10 dev.jstech.core.client.gui.component.Popup  boolean mouseClicked(double, double, int)
+132 dev.jstech.core.client.gui.component.Popup  boolean seated()
 10 dev.jstech.core.client.gui.component.Popup  int contentTop()
 132 dev.jstech.core.client.gui.component.Popup  int roomTall()
 132 dev.jstech.core.client.gui.component.Popup  int roomWide()
@@ -1874,6 +1875,9 @@ stable 113
 10 dev.jstech.core.client.gui.component.ScrollBar  boolean mouseDragged(double, double, int)
 10 dev.jstech.core.client.gui.component.ScrollBar  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.ScrollBar  new(IntSupplier, IntSupplier, IntConsumer)
+132 dev.jstech.core.client.gui.component.ScrollBar  static final int BESIDE
+132 dev.jstech.core.client.gui.component.ScrollBar  static void beside(GuiGraphics, ISkin, int, int, int, int, int, int, IntConsumer)
+132 dev.jstech.core.client.gui.component.ScrollBar  static void beside(GuiGraphics, int, int, int, int, int, int, int, int, IntConsumer)
 10 dev.jstech.core.client.gui.component.ScrollBar  void render(GuiGraphics, UiContext)
 132 dev.jstech.core.client.gui.component.ScrollGrips  type final class
 132 dev.jstech.core.client.gui.component.ScrollGrips  static boolean holding()

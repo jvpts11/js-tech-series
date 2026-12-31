@@ -10,7 +10,10 @@ another computer or another network, and players make sites that browsers of eve
 - **Every computer gets an IPv4 and an IPv6 address**, and so does every network device with a system (a Crypto Shop
   Terminal, a Seismic Survey Station). Inside a network, a private IPv4 range, as the real 10.x.x.x: the **Mainframe is
   the DHCP server**, handing out an address to every computer that joins and keeping its lease, and a static address
-  can be set in each computer's network screen. IPv6 addresses are made by each machine itself (SLAAC).
+  can be set in each computer's network screen. The range's second address belongs to whichever machine runs the
+  network, since the network's DNS answers there: a Subframe lending its processors and a Mainframe standing by hold
+  leases as any computer does, and one that takes the network over answers at that address for as long as it runs it.
+  IPv6 addresses are made by each machine itself (SLAAC).
 - **Across networks, as the real internet**: inside, IPv4 sits behind the WAN Gateway's NAT, and a server is reached
   from outside by opening a port on the gateway (port forwarding); IPv6 is global, with no NAT, each computer reached
   directly by its global address, its firewall permitting.

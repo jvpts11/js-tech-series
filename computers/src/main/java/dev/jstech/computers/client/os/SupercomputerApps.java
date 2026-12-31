@@ -38,9 +38,15 @@ public final class SupercomputerApps {
         OPEN.remove(window);
     }
 
-    /** Asks {@code host}, for the window numbered {@code window} of the program {@code app}. */
+    /**
+     * Asks {@code host}, for the window numbered {@code window} of the program {@code app}; one drawn on a monitor's
+     * face asks only from as near as the machine would answer it.
+     */
     public static void ask(final IHostAddress host, final int window, final int app, final int action,
                            final String arg) {
+        if (OffscreenDesktop.drawingFace() && !FaceReach.near(host)) {
+            return;
+        }
         PacketDistributor.sendToServer(new SupercomputerAppPayload(host, window, app, action, arg));
     }
 

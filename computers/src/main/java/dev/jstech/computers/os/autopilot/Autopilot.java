@@ -138,6 +138,11 @@ public final class Autopilot {
     public record Row(Text text, int count, boolean done) {
     }
 
+    /** What it says as it opens the program of that name. */
+    public static Text opening(final String program) {
+        return OPENING.with(program);
+    }
+
     /**
      * Whether Autopilot runs on that machine: Frames 12, on a processor with a neural processor strong enough, where
      * nobody switched it off in the settings.

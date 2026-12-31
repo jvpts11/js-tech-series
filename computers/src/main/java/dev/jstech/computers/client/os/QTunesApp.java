@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -199,9 +200,11 @@ final class QTunesApp implements IDesktopApp {
             Draw.text(g, font, minutes(song.millis()), timeX, ry + 2, ink);
             Draw.text(g, font, clip(font, song.artist(), albumX - artistX - 8), artistX, ry + 2,
                     ink);
-            Draw.text(g, font, clip(font, song.album(), this.listX + lw - albumX - 2), albumX,
+            Draw.text(g, font, clip(font, song.album(), this.listX + lw - albumX - 2 - ScrollBar.BESIDE), albumX,
                     ry + 2, ink);
         }
+        ScrollBar.beside(g, c.face(), c.dim(), this.listX + lw, this.listY, rows * ROW, this.scroll, rows,
+                songs.size(), to -> this.scroll = to);
     }
 
     @Override

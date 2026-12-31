@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.host.IHostAddress;
 import net.minecraft.Util;
 
 /**
@@ -37,6 +38,19 @@ final class Every {
     /** Whether it is time again; when it is, the next time is one period on. */
     boolean due() {
         return due(periodMs);
+    }
+
+    /**
+     * Whether it is time to ask the machine at {@code host} again: on a monitor's face in the world as seldom, and from
+     * as near, as {@link FaceReach} lets one ask.
+     */
+    boolean due(final IHostAddress host) {
+        final long now = Util.getMillis();
+        if (!FaceReach.due(host, lastAt, now, periodMs)) {
+            return false;
+        }
+        lastAt = now;
+        return true;
     }
 
     /** Whether it is {@code millis} since the last time, for something done sooner while more is going on. */

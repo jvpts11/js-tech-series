@@ -18,14 +18,25 @@ import com.simibubi.create.content.trains.entity.Train;
 import dev.jstech.computers.contraption.BlocksBody;
 import dev.jstech.computers.contraption.ContraptionShape;
 import dev.jstech.computers.contraption.IContraptionBody;
+import dev.jstech.core.moving.LevelMovingStructures;
+import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
+import dev.jstech.core.moving.RidePlaceholderBlockEntity;
+import dev.jstech.core.moving.StructureRides;
+import dev.jstech.core.region.Box;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.util.Loaded;
+import dev.jstech.core.uuid.StructureUuid;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -40,6 +51,9 @@ final class CreateBody implements IContraptionBody {
     private final AbstractContraptionEntity entity;
     @Nullable
     private final Train train;
+    /* The blocks of the series aboard, by their places, once they were looked for. */
+    @Nullable
+    private Map<BlockPos, BlockPos> aboard;
     private static final double TICKS = 20.0;
     private static final double SECONDS = 60.0;
     private static final double FULL_TURN = 360.0;
@@ -133,16 +147,59 @@ final class CreateBody implements IContraptionBody {
 
     @Override
     public void hull(final IHullTaker out) {
-        this.entity.getContraption().getBlocks().forEach((at, info) -> out.block(at.getX(), at.getY(), at.getZ(),
-                info.state()));
+        final Map<BlockPos, BlockPos> riding = this.riding();
+        this.entity.getContraption().getBlocks().forEach((at, info) -> {
+            final BlockPos yard = riding.get(at);
+            out.block(at.getX(), at.getY(), at.getZ(), yard == null ? info.state()
+                    : this.entity.level().getBlockState(yard));
+        });
     }
 
-    /* As the block was when the contraption was put together, which is what Create itself draws of it. */
+    /* As the block was when the contraption was put together, which is what Create itself draws of it; or is now. */
     @Override
     public CompoundTag shown(final int x, final int y, final int z) {
-        final StructureTemplate.StructureBlockInfo info = this.entity.getContraption().getBlocks().get(
-                new BlockPos(x, y, z));
+        final BlockPos at = new BlockPos(x, y, z);
+        final BlockPos yard = this.riding().get(at);
+        if (yard != null) {
+            final BlockEntity one = Loaded.blockEntity(this.entity.level(), yard);
+            return one == null ? new CompoundTag() : one.getUpdateTag(this.entity.level().registryAccess());
+        }
+        final StructureTemplate.StructureBlockInfo info = this.entity.getContraption().getBlocks().get(at);
         return info == null || info.nbt() == null ? new CompoundTag() : info.nbt().copy();
+    }
+
+    /*
+     * Where in J's Core's yard each block of the series aboard runs, by where it stands among the contraption's own:
+     * the contraption keeps only something unseen in its place, which says of what structure the block is.
+     */
+    private Map<BlockPos, BlockPos> riding() {
+        if (this.aboard != null) {
+            return this.aboard;
+        }
+        final Map<BlockPos, BlockPos> found = new HashMap<>();
+        final Set<BlockPos> places = new HashSet<>();
+        final Set<StructureUuid> structures = new HashSet<>();
+        this.entity.getContraption().getBlocks().forEach((at, info) -> {
+            if (info.state().is(StructureRides.PLACEHOLDER.get()) && info.nbt() != null
+                    && info.nbt().hasUUID(RidePlaceholderBlockEntity.STRUCTURE)) {
+                places.add(at);
+                structures.add(new StructureUuid(info.nbt().getUUID(RidePlaceholderBlockEntity.STRUCTURE)));
+            }
+        });
+        for (final StructureUuid id : structures) {
+            if (LevelMovingStructures.of(this.entity.level()).byId(id) instanceof MovingStructure structure) {
+                final Box box = structure.bounds();
+                BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())
+                        .forEach(pos -> {
+                            final BlockPos local = BlockPos.containing(this.local(pos));
+                            if (places.contains(local) && !this.entity.level().getBlockState(pos).isAir()) {
+                                found.put(local, pos.immutable());
+                            }
+                        });
+            }
+        }
+        this.aboard = found;
+        return found;
     }
 
     @Override

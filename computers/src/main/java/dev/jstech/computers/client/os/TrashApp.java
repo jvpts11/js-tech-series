@@ -252,6 +252,11 @@ public final class TrashApp implements IDesktopApp {
         return this.scroll;
     }
 
+    /** Scrolled to the row {@code to}, as its bar is dragged. */
+    void scrollTo(final int to) {
+        this.scroll = Math.max(0, Math.min(this.look.scrollLimit(), to));
+    }
+
     boolean isSelected(final TrashItem item) {
         return this.selected.contains(item.stored());
     }

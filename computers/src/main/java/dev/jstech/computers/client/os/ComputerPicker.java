@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -143,6 +144,8 @@ final class ComputerPicker extends UiComponent {
             Texts.small(g, ctx.font(), detailFitting(ctx.font(), choice, Texts.smallFits(width() - 10)), x() + 5,
                     ry + 10, ctx.skin().dim());
         }
+        ScrollBar.beside(g, ctx.skin(), right() - 1, top + 1, MOST_ROWS * ROW, scroll, MOST_ROWS, shown.size(),
+                to -> scroll = to);
         // Under the computers, what typing does, or what is being looked for.
         int hintY = top + 3 + shownRows() * ROW;
         for (final String line : hintLines(ctx.font())) {

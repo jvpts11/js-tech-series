@@ -20,15 +20,20 @@ import dev.jstech.computers.eventlog.NetworkEventLog;
 import dev.jstech.computers.hardware.PsuCondition;
 import dev.jstech.computers.hardware.PsuConditions;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.internet.AddressPlan;
+import dev.jstech.computers.internet.MachineAddresses;
 import dev.jstech.computers.mainframe.MainframeModuleBlock;
 import dev.jstech.computers.mainframe.MainframeModuleKind;
 import dev.jstech.computers.mainframe.MainframeModuleStructure;
 import dev.jstech.computers.mainframe.MainframeSide;
 import dev.jstech.computers.mainframe.MainframeStyle;
 import dev.jstech.computers.menu.MainframeMenu;
+import dev.jstech.computers.operation.payload.NetworkPulsePayload;
+import dev.jstech.computers.operation.payload.network.NetworkPulsePayloads;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.testkit.gametest.GameTestPlayers;
 import dev.jstech.tests.JsTests;
@@ -138,6 +143,30 @@ public final class SubframeGameTests {
                 .thenSucceed();
     }
 
+    /** The Network Manager tells of a Subframe what it tells of any computer: its name, its address and its load. */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void subframe_isToldOfAsAnyComputerInTheNetworkManager(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = placeRunningMainframe(helper, FIRST);
+        final MainframeBlockEntity[] subframe = new MainframeBlockEntity[1];
+        cables(helper);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> subframe[0] = running(helper, SECOND))
+                // The pulse is taken once a second.
+                .thenExecuteAfter(3 * 20 + SETTLE, () -> {
+                    final String id = ShortId.of(subframe[0].nodeUuid().asString());
+                    final NetworkPulsePayload told = NetworkPulsePayloads.build(helper.getLevel(), mainframe, id);
+                    final NetworkPulsePayload.Row row = told.rows().stream().filter(one -> one.id().equals(id))
+                            .findFirst().orElse(null);
+                    helper.assertTrue(row != null, "it is on the list: " + told.rows());
+                    helper.assertFalse(row.hostname().isEmpty(), "with its hostname");
+                    helper.assertFalse(row.address().isEmpty(), "and its address: " + row);
+                    helper.assertFalse(row.era().isEmpty(), "and its era");
+                    helper.assertTrue(row.memory() > 0, "and the memory its system takes: " + row);
+                    helper.assertTrue(told.picked().cpu().length > 0, "and its last minutes: " + told.picked());
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void subframe_holdsTheNetworkAndGivesItBack(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = placeRunningMainframe(helper, FIRST);
@@ -152,6 +181,8 @@ public final class SubframeGameTests {
                 })
                 .thenExecuteAfter(PAST_THE_DELAY, () -> {
                     helper.assertTrue(runs(helper, network[0], subframe), "with its Mainframe off the Subframe runs it");
+                    helper.assertTrue(hostNumber(helper, subframe) == AddressPlan.MAINFRAME,
+                            "and answers at the address the network asks its names at");
                     mainframe.togglePower();
                 })
                 .thenExecuteAfter(1, () -> helper.assertFalse(mainframe.hasNetworkConflict()
@@ -163,6 +194,8 @@ public final class SubframeGameTests {
                             "and the two never contest it");
                     helper.assertTrue(subframe.engineRole() == EngineRole.SUBFRAME
                             && network[0].equals(subframe.networkUuid()), "the Subframe lends again");
+                    helper.assertTrue(hostNumber(helper, mainframe) == AddressPlan.MAINFRAME
+                            && AddressPlan.leasable(hostNumber(helper, subframe)), "each at an address of its own");
                     helper.assertTrue(logged(helper, network[0], "Gave the network back"), "and the log says so");
                 })
                 .thenSucceed();
@@ -370,6 +403,11 @@ public final class SubframeGameTests {
                                 final MainframeBlockEntity machine) {
         return NetworkSystem.get(helper.getLevel()).mainframeOf(network)
                 .map(node -> node.nodeUuid().equals(machine.nodeUuid())).orElse(false);
+    }
+
+    /* The host number of the machine's address in its network's range. */
+    private static int hostNumber(final GameTestHelper helper, final MainframeBlockEntity machine) {
+        return MachineAddresses.of(helper.getLevel().getServer(), machine).orElseThrow().host();
     }
 
     private static boolean logged(final GameTestHelper helper, final NetworkUuid network, final String words) {

@@ -474,9 +474,9 @@ final class InstallerMint implements IOwnInstallerPage {
 
     /* The question before anything is written: the changes, listed as the real one lists them. */
     private void writeDialog(final GuiGraphics g, final Font font, final Colours c, final int x, final int y) {
-        final int dw = 228;
+        final int dw = 234;
         final int dh = 120;
-        final int dx = x + 78;
+        final int dx = x + 75;
         final int dy = y + 57;
         this.dialog(g, font, c, x, y, dx, dy, dw, dh, GameText.resolve(WRITE_TITLE.text()));
         // Something else writes to the partition picked in its table, on the disk that one is on.

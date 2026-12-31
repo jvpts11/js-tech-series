@@ -122,6 +122,28 @@ class RowParserTest {
     }
 
     @Test
+    void parse_alterTableHasAColumnReferenceAnother() {
+        final RowStatement.AddReference named = (RowStatement.AddReference) parse(
+                "ALTER TABLE shop.orders ADD CONSTRAINT buyer FOREIGN KEY (who) REFERENCES people (name)");
+        assertEquals("shop.orders", named.name().shown());
+        assertEquals("who", named.column());
+        assertEquals("people", named.references().table());
+        assertEquals("name", named.referenced());
+        final RowStatement.AddReference toKey = (RowStatement.AddReference) parse(
+                "ALTER TABLE orders ADD FOREIGN KEY (who) REFERENCES people");
+        assertNull(toKey.referenced(), "with no brackets it is the other table's key");
+    }
+
+    @Test
+    void parse_aReferenceWithNoBracketsIsTheOtherTablesKey() {
+        final RowStatement.CreateTable create = (RowStatement.CreateTable) parse(
+                "CREATE TABLE orders (id INT PRIMARY KEY, who TEXT REFERENCES people NOT NULL, qty INT)");
+        assertEquals("people", create.columns().get(1).references().table());
+        assertNull(create.columns().get(1).referencedColumn());
+        assertEquals(3, create.columns().size());
+    }
+
+    @Test
     void parse_insertValuesOrAQuery() {
         final RowStatement.Insert values = (RowStatement.Insert) parse(
                 "INSERT INTO prices (item, price) VALUES ('diamond', 8.5), ('coal', 0.1)");

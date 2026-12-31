@@ -14,6 +14,7 @@ import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.time.GameCalendar;
 import java.util.List;
@@ -71,11 +72,13 @@ final class BorderLinkLogTab extends AbstractTerminalTab {
             Draw.text(g, font(), timeOf(row), cx, ry, DIM());
             Draw.text(g, font(), GameText.resolve(level.label()), cx + TIME_W, ry, colourOf(level));
             final String message = GameText.resolve(row.message());
-            final int width = cw - TIME_W - LEVEL_W;
+            final int width = cw - TIME_W - LEVEL_W - (rows.size() > visible() ? ScrollBar.BESIDE + 1 : 0);
             Draw.text(g, font(), font().width(message) <= width ? message
                     : font().plainSubstrByWidth(message, Math.max(0, width - 6)) + "..", cx + TIME_W + LEVEL_W, ry,
                     TEXT());
         }
+        ScrollBar.beside(g, LINE(), DIM(), cx + cw, cy + ROWS_Y, visible() * ROW, scroll, visible(), rows.size(),
+                to -> scroll = to);
     }
 
     @Override

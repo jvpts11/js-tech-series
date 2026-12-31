@@ -66,6 +66,7 @@ import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.time.GameCalendar;
 import dev.jstech.core.weather.cycle.Sky;
 import java.util.ArrayList;
 import java.util.List;
@@ -220,7 +221,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
     @Override
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
-        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
+        if (refresh.due(host)) {
             ask(WeatherAnswers.OUTLOOK, "");
         }
         g.fill(x, y, x + width, y + height, skin.windowBg());
@@ -494,8 +495,7 @@ public final class WeatherApp implements IDesktopApp, SupercomputerApps.IWindow 
             final long starts = ClusterRows.longNumber(e, 2) + offset;
             final long ends = ClusterRows.longNumber(e, 3) + offset;
             final String line = GameText.resolve(WeatherTexts.EVENT_LINE.with(AnswerText.read(ClusterRows.word(e, 4)),
-                    Math.floorDiv(starts, WeatherDays.DAY) + 1, clock(starts), Math.floorDiv(ends, WeatherDays.DAY) + 1,
-                    clock(ends)));
+                    GameCalendar.day(starts), clock(starts), GameCalendar.day(ends), clock(ends)));
             Draw.text(g, font, Texts.clip(font, line, width - 2 * TITLE_X), x + TITLE_X, events + (i + 1) * NOTE_PITCH,
                     skin.dim());
         }

@@ -7,14 +7,17 @@
  */
 package dev.jstech.core.integration.emi;
 
+import dev.emi.emi.api.render.EmiTooltipComponents;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.jstech.core.jstechseries.cylinder.CylinderTexts;
 import dev.jstech.core.jstechseries.cylinder.GasCylinders;
 import dev.jstech.core.material.Material;
 import dev.jstech.core.text.GameText;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -75,6 +78,16 @@ final class GasEmiStack extends EmiStack {
         return List.of(getName(), GameText.component(CylinderTexts.aGas(this.gas)).copy()
                         .withStyle(ChatFormatting.GRAY),
                 GameText.component(CylinderTexts.DRAG).copy().withStyle(ChatFormatting.GRAY));
+    }
+
+    /* EMI shows nothing over a stack that is not one of its own kinds unless the stack lays its lines out itself. */
+    @Override
+    public List<ClientTooltipComponent> getTooltip() {
+        final List<ClientTooltipComponent> lines = new ArrayList<>();
+        getTooltipText().forEach(line -> lines.add(EmiTooltipComponents.of(line)));
+        EmiTooltipComponents.appendModName(lines, getId().getNamespace());
+        lines.addAll(super.getTooltip());
+        return lines;
     }
 
     @Override

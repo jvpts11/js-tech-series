@@ -17,6 +17,7 @@ import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import java.util.List;
@@ -107,6 +108,8 @@ final class FederatedTerminalTab extends AbstractTerminalTab {
                 }
             }
         }
+        ScrollBar.beside(g, LINE(), DIM(), x + GRID_X + COLS * SLOT + ScrollBar.BESIDE, y + GRID_Y, ROWS * SLOT, scroll,
+                ROWS, (items.size() + COLS - 1) / COLS, to -> scroll = to);
         screen.paneBg(g, x, y);
         if (peer() != null) {
             button(g, x + TAKE_X, y + BTN_Y, takeable());

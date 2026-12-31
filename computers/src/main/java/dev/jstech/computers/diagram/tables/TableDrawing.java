@@ -53,7 +53,7 @@ public final class TableDrawing {
         SAME,
         /** The server has none of that name. */
         NEW,
-        /** It has more columns than the server's. */
+        /** It has more columns than the server's, or a column that references another and there does not. */
         CHANGED,
         /** A column of it is another than the server's, which nothing sent changes. */
         DIFFERS
@@ -121,9 +121,10 @@ public final class TableDrawing {
         State out = State.SAME;
         for (final Column column : columns(table)) {
             final Column server = known.column(column.name());
-            if (server == null) {
+            if (server == null || column.referencesMoreThan(server)) {
                 out = out == State.DIFFERS ? out : State.CHANGED;
-            } else if (server.type() != column.type() || server.key() != column.key()) {
+            } else if (server.type() != column.type() || server.key() != column.key()
+                    || !server.references().equalsIgnoreCase(column.references())) {
                 out = State.DIFFERS;
             }
         }
@@ -139,6 +140,13 @@ public final class TableDrawing {
     /** The columns of a table the server's lacks. */
     public static List<Column> added(final Shape table, @Nullable final DataModel there) {
         return columns(table).stream().filter(one -> !known(table, one, there)).toList();
+    }
+
+    /** The columns the server's table has too, which here take their values from another's and there do not. */
+    public static List<Column> ruled(final Shape table, @Nullable final DataModel there) {
+        final Table known = there == null ? null : there.table(table.says(NAME));
+        return known == null ? List.of() : columns(table).stream().filter(one ->
+                one.referencesMoreThan(known.column(one.name()))).toList();
     }
 
     /** Every statement a server runs to have all that is drawn; what it has is neither changed nor dropped. */
@@ -164,6 +172,7 @@ public final class TableDrawing {
             } else {
                 added(table, there).stream().filter(own::contains).forEach(one ->
                         out.add("ALTER TABLE " + full + " ADD " + one.written() + ";"));
+                ruled(table, there).stream().filter(own::contains).forEach(one -> out.add(one.reference(full)));
             }
         }
         for (final Shape view : drawing.of(VIEW)) {

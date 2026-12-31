@@ -23,7 +23,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public sealed interface RowStatement permits RowStatement.CreateDatabase, RowStatement.AlterDatabase,
         RowStatement.DropDatabase, RowStatement.TruncateDatabase, RowStatement.Use, RowStatement.CreateTable,
-        RowStatement.AlterTable, RowStatement.DropTable, RowStatement.TruncateTable, RowStatement.CreateIndex,
+        RowStatement.AlterTable, RowStatement.AddReference, RowStatement.DropTable, RowStatement.TruncateTable,
+        RowStatement.CreateIndex,
         RowStatement.DropIndex, RowStatement.RebuildIndex,
         RowStatement.Insert, RowStatement.Update, RowStatement.Delete, RowStatement.Transaction,
         RowStatement.CreateTrigger, RowStatement.DropTrigger {
@@ -76,6 +77,14 @@ public sealed interface RowStatement permits RowStatement.CreateDatabase, RowSta
 
     /** ALTER TABLE: a column added, or one dropped (when {@code add} is null). */
     record AlterTable(TableName name, @Nullable ColumnSpec add, @Nullable String drop) implements RowStatement {
+    }
+
+    /**
+     * ALTER TABLE ... ADD FOREIGN KEY: a column the table has already made to take its values from another's, that
+     * table's key when {@code referenced} is null.
+     */
+    record AddReference(TableName name, String column, TableName references, @Nullable String referenced)
+            implements RowStatement {
     }
 
     /** DROP TABLE, refused while an item table holds items. */

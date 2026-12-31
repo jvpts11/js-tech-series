@@ -15,6 +15,7 @@ import dev.jstech.computers.client.os.PatternStudioApp;
 import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.ItemVariants;
+import dev.jstech.computers.item.PartKinds;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -34,6 +35,7 @@ import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.registration.IIngredientAliasRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
@@ -42,6 +44,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -124,6 +127,15 @@ public final class JscJeiPlugin implements IModPlugin {
                     return told == null ? "" : told.toString();
                 }
             });
+        }
+    }
+
+    /** A part is found by the kind of thing it is, "power supply", as well as by its maker's name for it. */
+    @Override
+    public void registerIngredientAliases(final IIngredientAliasRegistration registration) {
+        for (final Item part : HardwareRegistry.parts()) {
+            PartKinds.of(part).ifPresent(kind -> registration.addAlias(VanillaTypes.ITEM_STACK, new ItemStack(part),
+                    kind.key()));
         }
     }
 

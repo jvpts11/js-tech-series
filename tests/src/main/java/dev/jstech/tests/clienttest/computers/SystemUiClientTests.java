@@ -10,17 +10,21 @@ package dev.jstech.tests.clienttest.computers;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.IDesktopApp;
 import dev.jstech.computers.client.os.ShellApp;
 import dev.jstech.computers.client.os.SigmaWindowApp;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.testkit.client.ClientTestFailure;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -80,6 +84,48 @@ public final class SystemUiClientTests {
                 public void OnDestroy() { window.Close(); }
             }
             """;
+
+    /** A program run at the prompt, which it holds for as long as it stays up, with a window of its own. */
+    private static final String HOLDER = """
+            using System.*;
+            using System.UI.*;
+            namespace Plant;
+            class Holder {
+                static void Main() {
+                    Window window = new Window("Gauge", 160, 80);
+                    window.Content = new Label("812 K");
+                    window.Show();
+                    while (true) {
+                        Thread.Sleep(5);
+                    }
+                }
+            }
+            """;
+
+    private static CraftingComputerBlockEntity computer(final ClientTestContext ctx, final ServerLevel level) {
+        return TestWorldBuilder.at(level, ctx.origin()).blockEntity(COMPUTER, CraftingComputerBlockEntity.class);
+    }
+
+    /* The computer with a program at {@code file} on its disk, the player at its desktop with the prompt open. */
+    private static void atThePrompt(final ClientTestContext ctx, final String file, final String source) {
+        ctx.thenBuild(0, world -> {
+                    final CraftingComputerBlockEntity computer = world.placeRunningCraftingComputer(COMPUTER);
+                    computer.installOs(FRAMES_XP);
+                    for (final String id : new String[] {"sgsc", "sigma"}) {
+                        computer.console().install(program(id).toString());
+                    }
+                    DiskFilesystem.write(computer.systemDisk(), file, FileType.SGS, source, Long.MAX_VALUE,
+                            FilesystemKind.HIERARCHICAL);
+                    world.placeMonitor(MONITOR, Direction.EAST);
+                })
+                .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
+                .thenRightClick(SETTLE, MONITOR)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).launcherLabels().contains(TERMINAL),
+                        SCREEN_WAIT, "the terminal to be listed in Start")
+                .then(0, () -> launch(ctx, TERMINAL))
+                .thenWaitUntil(() -> shell(ctx) != null, SCREEN_WAIT, "the terminal window to open");
+    }
 
     private static ResourceLocation program(final String path) {
         return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, path);
@@ -148,5 +194,49 @@ public final class SystemUiClientTests {
                     ctx.clickDesktop(new int[] {window.x() + window.width() - 8, window.y() + 6});
                 })
                 .thenWaitUntil(() -> panel(ctx) == null, SCREEN_WAIT, "the window to close when the player shuts it");
+    }
+
+    /** Ctrl+C at the prompt a program holds stops the program, its window with it, and not only the wait for it. */
+    @ClientTest(timeoutTicks = 3000)
+    public static void interrupt_stopsAProgramWithAWindow(final ClientTestContext ctx) {
+        atThePrompt(ctx, "progs/gauge.sgs", HOLDER);
+        ctx.then(SETTLE, () -> ctx.type("sigma run progs/gauge.sgs"))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
+                .thenWaitUntil(() -> panel(ctx) != null, SCREEN_WAIT * 3, "the program's window to open")
+                .then(SETTLE * 2, () -> {
+                    final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(TERMINAL);
+                    ctx.clickDesktop(new int[] {window.x() + 40, window.y() + 6});
+                })
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_C, GLFW.GLFW_MOD_CONTROL))
+                .thenWaitUntilServer(level -> computer(ctx, level).programs().isEmpty(), SCREEN_WAIT,
+                        "the program to stop", level -> "still running, the prompt says "
+                                + computer(ctx, level).console().glass())
+                .thenWaitUntil(() -> panel(ctx) == null, SCREEN_WAIT, "its window to go with it")
+                .thenServer(SETTLE * 6, level -> {
+                    if (!computer(ctx, level).programs().isEmpty()) {
+                        throw new ClientTestFailure("nothing starts it again");
+                    }
+                })
+                .thenAssert(0, () -> panel(ctx) == null, "nor does its window come back");
+    }
+
+    /** exit closes the prompt's window for good: no word the machine sent before it heard brings it back empty. */
+    @ClientTest(timeoutTicks = 3000)
+    public static void exit_closesThePromptForGood(final ClientTestContext ctx) {
+        atThePrompt(ctx, "progs/gauge.sgs", HOLDER);
+        for (int time = 0; time < 4; time++) {
+            ctx.then(SETTLE, () -> {
+                        if (shell(ctx) == null) {
+                            launch(ctx, TERMINAL);
+                        }
+                    })
+                    .thenWaitUntil(() -> shell(ctx) != null, SCREEN_WAIT, "the prompt to be open")
+                    .then(SETTLE * 2, () -> ctx.type("dir"))
+                    .then(1, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
+                    .then(SETTLE, () -> ctx.type("exit"))
+                    .then(1, () -> ctx.key(GLFW.GLFW_KEY_ENTER))
+                    .thenWaitUntil(() -> shell(ctx) == null, SCREEN_WAIT, "exit to close the window")
+                    .thenAssert(SETTLE * 6, () -> shell(ctx) == null, "the window stays closed");
+        }
     }
 }

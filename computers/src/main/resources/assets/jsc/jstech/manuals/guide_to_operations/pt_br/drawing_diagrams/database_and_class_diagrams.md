@@ -24,7 +24,7 @@ Dois tipos de diagrama do Visual Paradox ([](jsc:visual_paradox)) são para quem
 4. Aperte Enviar ao servidor. A janela mostra o que muda e o IQL que faz isso.
 5. Aperte Enviar.
 
-Uma marca verde numa tabela diz que o servidor ainda não a tem, e uma laranja que falta uma coluna lá. Enviar cria o que falta. Ele nunca apaga uma tabela nem muda uma coluna que já está lá, então nenhum registro se perde. Copiar o banco antes guarda uma cópia com o mesmo nome e _before no fim.
+Uma marca verde numa tabela diz que o servidor ainda não a tem, e uma laranja que falta uma coluna lá. Enviar cria o que falta. Ele nunca apaga uma tabela nem muda uma coluna que já está lá, então nenhum registro se perde. Uma ligação que você desenha entre duas colunas que o servidor já tem também é enviada. Se algum registro tiver um valor que não existe na outra tabela, o servidor recusa e diz qual é. Copiar o banco antes guarda uma cópia com o mesmo nome e _before no fim.
 
 Tabela de itens desenha uma tabela que guarda os itens de verdade da rede ([](jsc:databases_items)). Visão desenha uma pergunta cuja resposta se lê como tabela.
 

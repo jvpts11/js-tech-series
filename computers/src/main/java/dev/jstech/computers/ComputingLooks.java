@@ -43,7 +43,6 @@ import dev.jstech.computers.os.media.DockStationBlockEntity;
 import dev.jstech.computers.mainframe.IMainframeModule;
 import dev.jstech.computers.mainframe.MainframeModuleBlock;
 import dev.jstech.computers.mainframe.MainframeModuleKind;
-import dev.jstech.computers.mainframe.MainframeSide;
 import dev.jstech.computers.mainframe.MainframeStyle;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.portable.PortableModel;
@@ -386,8 +385,8 @@ public final class ComputingLooks {
     }
 
     /**
-     * The model a Mainframe module is drawn with: its block's, {@code hyperdome_2_card_expansion_module}, a Card
-     * Expansion Module in a row along a Mainframe's left drawn with its left-hand model.
+     * The model a Mainframe module is drawn with: its block's, {@code hyperdome_2_card_expansion_module}, whichever
+     * side of its Mainframe it stands on. Mirrored on one of them, a card could only stand in it upside down.
      */
     public static String mainframeModule(final BlockEntity drawn) {
         if (!(drawn instanceof IMainframeModule module)) {
@@ -396,9 +395,7 @@ public final class ComputingLooks {
         if (drawn.getBlockState().getBlock() instanceof MainframeModuleBlock block && block.own() != null) {
             return block.own().model().toString();
         }
-        final String model = module.kind().id(module.style());
-        return module.kind() == MainframeModuleKind.CARD_EXPANSION && module.row() == MainframeSide.LEFT
-                ? model + "_left" : model;
+        return module.kind().id(module.style());
     }
 
     /** The model of a WAN Gateway Computer's cabinet of {@code era}. */

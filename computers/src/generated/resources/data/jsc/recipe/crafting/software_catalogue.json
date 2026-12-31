@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:book"
+    },
+    "E": {
+      "tag": "c:gems/emerald"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "PEP",
+    " B "
+  ],
+  "result": {
+    "count": 1,
+    "id": "jsc:software_catalogue"
+  }
+}

@@ -23,6 +23,7 @@ import dev.jstech.computers.operation.payload.network.RemotePayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.proc.ProcessTable;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.text.GameText;
 import java.util.List;
@@ -179,6 +180,24 @@ public final class ActiveDesktop {
         if (desktop != null) {
             desktop.opener().openOrFocus(key);
         }
+    }
+
+    /**
+     * What this desktop knows the first window of the player's program with that process number by, or empty while it
+     * has none up.
+     */
+    static String programWindow(final int pid) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop == null) {
+            return "";
+        }
+        final int program = ProcessTable.programIdOf(pid, desktop.platform() == Platform.FRAMES);
+        for (final DesktopWindow open : desktop.wm().all()) {
+            if (open.app() instanceof SigmaWindowApp app && app.isOf(program)) {
+                return open.appKey();
+            }
+        }
+        return "";
     }
 
     /** Opens what goes by {@code key} the way a press on its notice does: a conversation in its own window. */

@@ -9,6 +9,7 @@ package dev.jstech.computers.villager;
 
 import dev.jstech.computers.abandoned.AbandonedBuilding;
 import dev.jstech.computers.abandoned.AbandonedSoftware;
+import dev.jstech.computers.catalogue.Catalogue;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -22,18 +23,22 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Where a player gets a system or a program without a disk of their own (computers/docs/design/survival.md,
  * "Villagers"): the Programmer of the level of its era sells it, and the abandoned buildings of its era hold it, a
- * house's office only its house's; a graphical system is in every building's main chest. What a recipe viewer shows
- * on the installer: "Sold by the Programmer (level 3)", "Found in a Midsoft office".
+ * house's office only its house's; a graphical system is in every building's main chest; and the Software Catalogue
+ * sends any of them. What a recipe viewer shows on the installer: "Sold by the Programmer (level 3)", "Found in a
+ * Midsoft office".
  */
 @TextHolder
 public final class SoftwareSources {
 
     public static final TextKey SOLD_BY = TextKey.of("jsc.software_sources.sold_by",
             "Sold by the Programmer (level %s)");
+    public static final TextKey BY_MAIL = TextKey.of("jsc.software_sources.by_mail",
+            "Sold by the Software Catalogue for %s emeralds");
     public static final TextKey FOUND_IN = TextKey.of("jsc.software_sources.found_in", "Found in:");
     public static final TextKey MAIN_CHESTS = TextKey.of("jsc.software_sources.main_chests",
             "Found in the main chest of every abandoned building of its era");
@@ -79,6 +84,7 @@ public final class SoftwareSources {
     /** Where {@code program} is sold and found, one line each. */
     public static List<Text> of(final ProgramSpec program) {
         final List<Text> lines = new ArrayList<>(soldBy(program.era()));
+        byMail(program.id(), false, lines);
         final List<Text> found = new ArrayList<>();
         for (final AbandonedBuilding building : AbandonedBuilding.values()) {
             if (building.eras().contains(program.era())
@@ -96,6 +102,7 @@ public final class SoftwareSources {
     /** Where {@code system} is sold and found, one line each. */
     public static List<Text> of(final OsDef system) {
         final List<Text> lines = new ArrayList<>(soldBy(HardwareEra.withParts(system.minEra())));
+        byMail(system.id(), true, lines);
         if (inMainChests(system, system.minEra()) || inMainChests(system, HardwareEra.withParts(system.minEra()))) {
             lines.add(MAIN_CHESTS.text());
         }
@@ -118,6 +125,11 @@ public final class SoftwareSources {
     private static List<Text> soldBy(final Era era) {
         final int level = HardwareEra.WITH_PARTS.indexOf(era) + 1;
         return level > 0 ? List.of(SOLD_BY.with(level)) : List.of();
+    }
+
+    /* The catalogue's own line, with what it asks, when it sells the thing. */
+    private static void byMail(final ResourceLocation id, final boolean system, final List<Text> lines) {
+        Catalogue.find(id, system).ifPresent(sold -> lines.add(BY_MAIL.with(sold.emeralds())));
     }
 
     private static Map<AbandonedBuilding, TextKey> names() {

@@ -18,6 +18,7 @@ import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -457,6 +458,8 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
             right(g, font, at < savings.size() ? GameText.resolve(ArchiverTexts.PERCENT.with(savings.get(at))) : "-",
                     cols[2], ry + 2, on ? ink : skin.dim());
         }
+        ScrollBar.beside(g, skin, x + width - 1, top, rows * ROW_H, scroll, rows, entries.size(),
+                to -> this.scroll = to);
     }
 
     private void drawChosen(final GuiGraphics g, final Font font, final int x, final int top,
@@ -482,6 +485,8 @@ public final class ArchiverApp implements IDesktopApp, CodeFileReplies.IReader {
             right(g, font, font.plainSubstrByWidth(where, cols[2] - cols[1] - 6), cols[2], ry + 2,
                     on ? ink : skin.dim());
         }
+        ScrollBar.beside(g, skin, x + width - 1, top, rows * ROW_H, scroll, rows, chosen.size(),
+                to -> this.scroll = to);
     }
 
     private void drawStatus(final GuiGraphics g, final Font font, final int x, final int y, final int width) {

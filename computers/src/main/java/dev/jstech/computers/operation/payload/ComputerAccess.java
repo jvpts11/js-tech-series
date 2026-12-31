@@ -320,6 +320,11 @@ public final class ComputerAccess {
         return IPayloadGate.menu(kind);
     }
 
+    /** Of a player it holds for by what they have with them, for a payload that acts on no machine. */
+    public static <P> IPayloadGate<P> carrying(final Predicate<Player> has) {
+        return (player, payload) -> has.test(player);
+    }
+
     /** Admitted by any one of these. */
     @SafeVarargs
     public static <P> IPayloadGate<P> anyOf(final IPayloadGate<P>... gates) {

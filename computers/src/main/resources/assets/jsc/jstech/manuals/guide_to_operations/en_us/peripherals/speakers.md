@@ -100,6 +100,9 @@ making: jsc:transition_subwoofer
 > [!PROBLEM] No sound comes out of the speaker.
 > Read its CHANNEL. "None" means it is not linked, or is disabled. "Off: monitor only" means the system sends the sound to the monitor alone: change the Output on the Sound page of Settings. If the channel is right, raise the volume, and check that the computer has more than the PC speaker, which only beeps ([](jsc:sound_cards)).
 
+> [!PROBLEM] The system's sounds come out, and the music does not.
+> Raise Jukebox/Note Blocks in Minecraft's Music & Sounds options. The music of Soundfoundry, the other players and the games follows that slider, and not the one named Music, which is the game's own.
+
 > [!PROBLEM] The music has no bass.
 > Stand a Transition subwoofer against one of the linked Transition speakers.
 

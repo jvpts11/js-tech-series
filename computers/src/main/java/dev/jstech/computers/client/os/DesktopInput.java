@@ -143,6 +143,11 @@ final class DesktopInput {
             }
             return Click.TAKEN;
         }
+        // The desktop's own menu lies over the windows, so a click on it is not the window's under it.
+        if (desktop.deskMenu().holds(mouseX, mouseY)) {
+            desktop.deskMenu().mouseClicked(mouseX, mouseY, button);
+            return Click.TAKEN;
+        }
         final Click inWindow = clickedWindow(absX, absY, mouseX, mouseY, button);
         if (inWindow == Click.TAKEN) {
             return Click.TAKEN;
@@ -298,6 +303,11 @@ final class DesktopInput {
         // A greeter or a lock over the desktop keeps every key from the windows behind it.
         if (covered()) {
             return screen != null && screen.keyPressed(key, scanCode, modifiers);
+        }
+        // The screen is printed whatever is in front of it: a program with the whole terminal would keep the key.
+        if (key == GLFW.GLFW_KEY_PRINT_SCREEN) {
+            CopiedThings.shoot(desktop, (modifiers & GLFW.GLFW_MOD_ALT) != 0);
+            return true;
         }
         final DesktopNotices notices = desktop.notices();
         final PowerDialog power = desktop.power();

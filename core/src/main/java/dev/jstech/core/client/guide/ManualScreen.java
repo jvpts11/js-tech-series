@@ -1047,6 +1047,12 @@ public final class ManualScreen extends Screen {
             return true;
         }
         if (this.searching && this.searchField.isFocused() && key != GLFW.GLFW_KEY_ESCAPE) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                // Enter goes to the first thing found, as a click on it does.
+                this.found().stream().filter(hit -> hit.page() >= 0).findFirst().ifPresent(hit ->
+                        this.jump(hit.page()));
+                return true;
+            }
             return this.searchField.keyPressed(key, scanCode, modifiers);
         }
         return switch (key) {
@@ -1378,13 +1384,17 @@ public final class ManualScreen extends Screen {
 
     /** A binder closed: its vinyl, the spine with its rivets, its tabs, and its words on a label or on itself. */
     private void drawClosedBinder(final GuiGraphics g, final ManualScreenLayout.Rect cover) {
+        // A cover's tab is as wide as one digit of the text's size: past nine chapters every number is a size down.
+        final TextSize numbers = this.chapters.size() > 9 ? TextSize.SMALL : TextSize.BODY;
         for (int i = 0; i < Math.min(this.chapters.size(), this.geometry.tabs()); i++) {
             final ManualScreenLayout.Rect tab = ManualScreenLayout.coverTab(this.geometry, i);
             final int colour = this.tabColours.get(this.chapters.get(i));
             this.bevel(g, tab.x() - 1, tab.y(), tab.width() + 1, tab.height(), colour, this.lighter(colour),
                     this.shadowOf(colour));
-            GuideFonts.draw(g, this.font, String.valueOf(i + 1), TextSize.BODY, this.style, tab.x() + 2,
-                    tab.y() + (tab.height() - 8) / 2, this.colour(GuideStyle.TAB_INK));
+            final String number = String.valueOf(i + 1);
+            GuideFonts.draw(g, this.font, number, numbers, this.style, tab.x() + (tab.width()
+                    - GuideFonts.width(this.font, number, numbers, this.style)) / 2, tab.y() + (tab.height()
+                    - (numbers == TextSize.SMALL ? 5 : 8)) / 2, this.colour(GuideStyle.TAB_INK));
         }
         final int fill = this.colour(GuideStyle.COVER);
         this.bevel(g, cover.x(), 0, cover.width(), cover.height(), fill, this.colour(GuideStyle.COVER_EDGE),

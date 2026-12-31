@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.diagram.Drawing;
+import dev.jstech.core.time.GameCalendar;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -21,7 +22,6 @@ final class ParadoxRecent {
     private final List<Opened> all = new ArrayList<>();
     private static final String FILE = "ProgramData/Paradox/recent.txt";
     private static final int MOST = 12;
-    private static final long DAY = 24_000L;
 
     ParadoxRecent(final DbFiles files) {
         this.files = files;
@@ -91,6 +91,6 @@ final class ParadoxRecent {
 
     private static long today() {
         final Minecraft game = Minecraft.getInstance();
-        return game.level == null ? 0L : game.level.getDayTime() / DAY + 1L;
+        return game.level == null ? 0L : GameCalendar.day(game.level.getDayTime());
     }
 }

@@ -107,6 +107,12 @@ final class DeskMenu {
         menu.render(g, ctx);
     }
 
+    /** Whether the menu is up and the point is on it, or on the one open beside it. */
+    boolean holds(final double mouseX, final double mouseY) {
+        final ContextMenu sub = menu.openSubmenu();
+        return menu.isOpen() && (menu.contains(mouseX, mouseY) || sub != null && sub.contains(mouseX, mouseY));
+    }
+
     /** A click while the menu is up, which it takes whatever it lands on, closing on it. */
     void mouseClicked(final double mouseX, final double mouseY, final int button) {
         menu.mouseClicked(mouseX, mouseY, button);
@@ -216,11 +222,9 @@ final class DeskMenu {
     private List<ContextMenu.Item> openWithItems(final String path) {
         final List<ContextMenu.Item> entries = new ArrayList<>();
         final List<String> installed = desktop.installedPrograms();
-        for (final String programId : FileOpeners.available(path, installed)) {
+        for (final String programId : FileOpeners.named(path, installed)) {
             final ResourceLocation program = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, programId);
-            final ProgramSpec spec = Programs.get(program);
-            final String label = spec == null ? programId : spec.displayName();
-            entries.add(MenuPictures.put(new ContextMenu.Item(label, true,
+            entries.add(MenuPictures.put(new ContextMenu.Item(ProgramOpener.openerName(programId), true,
                     () -> desktop.opener().openIn(programId, path)), program));
         }
         if (!FileOpeners.choices(path, installed).isEmpty()) {

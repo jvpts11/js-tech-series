@@ -25,6 +25,7 @@ import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.palette.Palette;
@@ -1405,6 +1406,7 @@ public final class TaskManagerApp implements IDesktopApp, ITaskManager {
                 Texts.small(g, font, GameText.resolve(TaskManagerTexts.RUNNING), x + w - 48, ry + 2, dim);
             }
         }
+        ScrollBar.beside(g, skin, x + w, y, fit * ROW_H, scroll, fit, list.size(), to -> scroll = to);
     }
 
     /** A button in the skin's own shape, greyed when the action behind it cannot run. */

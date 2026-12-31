@@ -340,6 +340,12 @@ public final class FramesAutopilot {
         pane.plan = List.of();
         pane.asks = false;
         pane.up = 0;
+        final Launcher asked = askedToOpen(desktop, request);
+        if (asked != null) {
+            pane.add(new Message(false, Autopilot.opening(asked.label())));
+            desktop.opener().run(asked);
+            return;
+        }
         // What asks for nothing the small model does goes to whatever another mod answers questions with, if anything.
         final IAutopilotAnswerer answerer = AutopilotIntents.asksNothingKnown(request)
                 ? AutopilotAnswerers.readyOn(desktop.host()).orElse(null) : null;
@@ -350,6 +356,22 @@ public final class FramesAutopilot {
             pane.waitFor(ANSWERER_PATIENCE_MS);
             answerer.answer(desktop.host(), request, new Reply(pane, pane.question, new AtomicBoolean()));
         }
+    }
+
+    /*
+     * The program of this desk a request asks for and nothing else, by its name alone or after "open", or null. The
+     * desk knows it by every name its Start menu's search does, and has the ones that are no program of the disk's,
+     * such as Settings.
+     */
+    @Nullable
+    private static Launcher askedToOpen(final DesktopState desktop, final String request) {
+        if (AutopilotIntents.asksNothingKnown(request)) {
+            return desktop.catalogue().named(request);
+        }
+        final List<AutopilotIntents.Intent> asked = AutopilotIntents.parse(request);
+        return asked.size() == 1 && asked.getFirst().kind() == AutopilotIntents.Kind.OPEN
+                && !asked.getFirst().argument().isEmpty()
+                ? desktop.catalogue().named(asked.getFirst().argument()) : null;
     }
 
     /* The player's yes to what it planned: the same request again, confirmed. */

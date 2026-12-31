@@ -257,7 +257,15 @@ final class NetDevicesPage implements INetPage {
         final boolean shown = id.equals(this.manager.partsShown());
         int at = foot - 11;
         this.link(pen, "part_by_part", x, at, shown ? NetManagerTexts.BACK_TO_MAP : NetManagerTexts.PART_BY_PART,
-                () -> this.manager.showParts(shown ? null : id));
+                () -> {
+                    if (shown) {
+                        // The Map stands on the hologram while its page is open, so it is opened too.
+                        this.manager.showParts(null);
+                        this.manager.go(NetPage.MAP);
+                    } else {
+                        this.manager.showParts(id);
+                    }
+                });
         if (GlassesClient.carried()) {
             at -= 10;
             this.link(pen, "lead_glasses", x, at, NetManagerTexts.LEAD_GLASSES, () -> GlassesClient.leadTo(id));

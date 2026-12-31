@@ -21,7 +21,7 @@ public final class DeveloperTexts {
     public static final TextKey OFF = TextKey.of("commands.jscore.developer.off",
             "Developer mode is off: turn it on in the settings, and on a server in the world's settings too");
     public static final TextKey INSPECTOR = TextKey.of("gui.jscore.inspector", "Inspector");
-    public static final TextKey INSPECTOR_KEY = TextKey.of("gui.jscore.inspector.key", "F12");
+    public static final TextKey INSPECTOR_KEY = TextKey.of("gui.jscore.inspector.key", "Ctrl+F12");
     public static final TextKey LAYOUT = TextKey.of("gui.jscore.inspector.layout", "layout");
     public static final TextKey COMPONENT = TextKey.of("gui.jscore.inspector.component", "component");
     public static final TextKey PROBLEMS = TextKey.of("gui.jscore.inspector.problems", "Problems");

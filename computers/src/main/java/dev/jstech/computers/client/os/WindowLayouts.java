@@ -66,6 +66,11 @@ final class WindowLayouts {
      * them telling where it is, none of them would be right.
      */
     private final Map<Integer, Long> theirs = new HashMap<>();
+    /*
+     * The windows closed here, once the machine is told of it. What it said before it heard may still be on its way
+     * with one of them in it, which would open it again, empty; a window's number is never another's.
+     */
+    private final Set<Integer> closedHere = new HashSet<>();
     /**
      * Set when this desktop is closing because the player shut the machine down or restarted it, so the layout is
      * not handed back to the machine on the way out: the server has just cleared it, and a late arrival would bring
@@ -372,8 +377,8 @@ final class WindowLayouts {
             final OpenWindow before = this.told.get(ow.id());
             DesktopWindow w = this.byId(ow.id());
             if (w == null) {
-                // One the machine knows and this desktop has not is one just closed here, and about to be told so.
-                if (before != null || !wire.told()) {
+                // One the machine knows and this desktop has not was just closed here, told of already or about to be.
+                if (before != null || !wire.told() || this.closedHere.contains(ow.id())) {
                     continue;
                 }
                 w = this.bringBack(ow, null);
@@ -433,6 +438,7 @@ final class WindowLayouts {
             this.toldOrder = order;
             closed.forEach(this.copies::remove);
             closed.forEach(this.theirs::remove);
+            this.closedHere.addAll(closed);
         }
         for (final OpenWindow window : now) {
             if (this.theirs.getOrDefault(window.id(), Long.MIN_VALUE) > this.touchedAt) {

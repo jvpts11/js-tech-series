@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.monitor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.jstech.core.client.gui.component.Texts;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -42,6 +43,11 @@ public final class HoloWords {
         if (SAID.size() < MOST) {
             SAID.add(new Words(new Matrix4f(pose.last().pose()), text, colour));
         }
+    }
+
+    /** {@code text} cut to {@code width} of the font's pixels, its end in dots when it does not fit. */
+    static String cut(final String text, final int width) {
+        return Texts.clip(Minecraft.getInstance().font, text, width);
     }
 
     private static void draw(final RenderLevelStageEvent event) {

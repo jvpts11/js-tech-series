@@ -17,6 +17,7 @@ import dev.jstech.computers.operation.payload.SupercomputerAppReplyPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -31,15 +32,30 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class SupercomputerAppPayloads {
 
+    /* What the Cluster Manager's tabs ask that changes nothing. */
+    private static final Set<Integer> CLUSTER_READS = Set.of(ClusterAnswers.JOBS, ClusterAnswers.INVENTORY,
+            ClusterAnswers.IMAGES, ClusterAnswers.MONITOR, ClusterAnswers.ALERTS, ClusterAnswers.RESEARCH);
+
     private SupercomputerAppPayloads() {
     }
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
         ComputerAccess.accept(registrar, SupercomputerAppPayload.TYPE, SupercomputerAppPayload.STREAM_CODEC,
-                ComputerAccess.machine(SupercomputerAppPayload::hostPos), SupercomputerAppPayloads::handle);
+                ComputerAccess.machineOrFaceWhen(SupercomputerAppPayload::hostPos, SupercomputerAppPayloads::reads),
+                SupercomputerAppPayloads::handle);
         registrar.playToClient(SupercomputerAppReplyPayload.TYPE, SupercomputerAppReplyPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(SupercomputerAppPayloads::handleReply));
+    }
+
+    /** Whether that is only a question for what a window shows, which one on a monitor in the world may ask too. */
+    public static boolean reads(final SupercomputerAppPayload asked) {
+        return switch (asked.app()) {
+            case SupercomputerAppPayload.WEATHER -> asked.action() == WeatherAnswers.OUTLOOK;
+            case SupercomputerAppPayload.SEISMIC -> asked.action() != SeismicAnswers.MARK;
+            case SupercomputerAppPayload.CLUSTER -> CLUSTER_READS.contains(asked.action());
+            default -> false;
+        };
     }
 
     /** What the computer at {@code payload}'s address answers, or null when there is none there to ask. */

@@ -397,6 +397,8 @@ final class InstallerScreenTexts {
             "1  Erase %s and install %s");
     static final TextKey SYSV_BESIDE_OPTION = TextKey.of("jsc.installer.screen.sysv_beside_option",
             "2  Install %s beside %s");
+    static final TextKey SYSV_AGAIN_OPTION = TextKey.of("jsc.installer.screen.sysv_again_option",
+            "2  Install %s again and keep its files");
     static final TextKey SYSV_INSTALLING_BESIDE = TextKey.of("jsc.installer.screen.sysv_installing_beside",
             "Installing %s on %s (beside %s)");
     static final TextKey SYSV_INSTALLING = TextKey.of("jsc.installer.screen.sysv_installing",

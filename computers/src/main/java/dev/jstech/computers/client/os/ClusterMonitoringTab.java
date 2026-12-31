@@ -14,6 +14,7 @@ import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_HEAT_Y;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_HOT_Y;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_NAME_Y;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_PAD;
+import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_STEP_Y;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_TOP;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.CARD_W;
 import static dev.jstech.computers.gui.layout.ClusterSectionsLayout.LEFT;
@@ -98,6 +99,7 @@ final class ClusterMonitoringTab implements IClusterTab {
         final int rows = (cards.size() + across - 1) / across;
         scroll = Math.max(0, Math.min(scroll, rows - down));
         final int first = scroll * across;
+        kit.grip(right(width), CARD_TOP, down * CARD_STEP_Y, scroll, Math.min(down, rows), rows, to -> scroll = to);
         for (int i = first; i < Math.min(cards.size(), first + across * down); i++) {
             drawCard(kit, cards.get(i), card(i - first, across));
         }

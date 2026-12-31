@@ -154,8 +154,15 @@ public final class PowerStrip {
         g.fill(x, y, x + 1, y + size, c.highlight());
         g.fill(x, y + size - 1, x + size, y + size, c.shadow());
         g.fill(x + size - 1, y, x + size, y + size, c.shadow());
-        final int ox = x + (size - sign[0].length()) / 2;
-        final int oy = y + (size - sign.length) / 2;
+        sign(g, sign, x + (size - sign[0].length()) / 2, y + (size - sign.length) / 2, ink);
+    }
+
+    /** Draws the power sign, nine by nine, for a button of another screen that does what the strip's does. */
+    public static void powerSign(final GuiGraphics g, final int x, final int y, final int ink) {
+        sign(g, POWER_SIGN, x, y, ink);
+    }
+
+    private static void sign(final GuiGraphics g, final String[] sign, final int ox, final int oy, final int ink) {
         for (int row = 0; row < sign.length; row++) {
             for (int col = 0; col < sign[row].length(); col++) {
                 if (sign[row].charAt(col) == '#') {

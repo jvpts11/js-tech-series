@@ -13,6 +13,7 @@ import dev.jstech.computers.gui.layout.CdeFrontPanelLayout.Rect;
 import dev.jstech.computers.gui.layout.TrashLayout;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.core.client.gui.component.ContextMenu;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
@@ -278,6 +279,8 @@ final class TrashFramesLook implements ITrashLook {
             TrashApp.write(g, font, weight, this.left + TrashLayout.sizeRight(this.width) - font.width(weight), ry + 2,
                     ink, ground, 1f);
         }
+        ScrollBar.beside(g, skin, hx + rowW, this.top + TrashLayout.rowY(0), shown * TrashLayout.ROW_H,
+                this.app.scroll(), shown, items.size(), this.app::scrollTo);
     }
 
     /** The XP look's colours, as the palette above names them. */

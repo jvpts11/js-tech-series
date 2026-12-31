@@ -53,8 +53,10 @@ public final class BrowsePayloads {
 
     /** Registers the payloads this class handles. */
     public static void register(final PayloadRegistrar registrar) {
+        // A browser on a monitor in the world shows its page to whoever passes, so it may be asked for from there.
         ComputerAccess.accept(registrar, BrowsePayload.Fetch.TYPE, BrowsePayload.Fetch.STREAM_CODEC,
-                ComputerAccess.machine(BrowsePayload.Fetch::hostPos), BrowsePayloads::fetch);
+                ComputerAccess.machineOrFaceWhen(BrowsePayload.Fetch::hostPos, asked -> GET.equals(asked.method())),
+                BrowsePayloads::fetch);
         registrar.playToClient(BrowsePayload.TYPE, BrowsePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> BrowserWindows.accept(payload)));
         registrar.playToClient(BrowsePicturePayload.TYPE, BrowsePicturePayload.STREAM_CODEC,

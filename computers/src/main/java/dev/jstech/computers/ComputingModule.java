@@ -14,6 +14,7 @@ import dev.jstech.computers.abandoned.BroughtSoftwareLoot;
 import dev.jstech.computers.advancement.JscTriggers;
 import dev.jstech.computers.neural.PretrainedModelFunction;
 import dev.jstech.computers.audio.ChainSounds;
+import dev.jstech.computers.catalogue.CatalogueContent;
 import dev.jstech.computers.audio.ComputingAudioDevices;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.backup.TapeFormat;
@@ -1967,6 +1968,7 @@ public final class ComputingModule {
         MediaDevices.init();
         SeismicDevices.init();
         QuantumDevices.init();
+        CatalogueContent.init();
         ComputingSounds.init();
         ChainSounds.init();
         ComputingAudioDevices.init();

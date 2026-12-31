@@ -41,12 +41,14 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -171,6 +173,20 @@ public final class CoreEmiPlugin implements EmiPlugin {
     public static boolean showUsesOf(final ItemStack stack) {
         EmiApi.displayUses(EmiStack.of(stack));
         return true;
+    }
+
+    /**
+     * What EMI lists under {@code id} that is neither an item nor a fluid, a gas of the Core or another mod's
+     * chemical, for a mod's own screen to say what is under the pointer; empty for one it does not list. Asked of
+     * EMI's own list, so whichever mod keeps chemicals is never named here.
+     */
+    public static EmiStack substance(final ResourceLocation id) {
+        for (final EmiStack stack : EmiApi.getIndexStacks()) {
+            if (!(stack.getKey() instanceof Item) && !(stack.getKey() instanceof Fluid) && id.equals(stack.getId())) {
+                return stack.copy();
+            }
+        }
+        return EmiStack.EMPTY;
     }
 
     /** Narrows EMI's list to what the words find, as typing them in its search does (client tests do). */

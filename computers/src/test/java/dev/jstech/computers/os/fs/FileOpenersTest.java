@@ -106,6 +106,14 @@ class FileOpenersTest {
                 FileOpeners.available("a.sgs", List.of("exposure")));
     }
 
+    /** A terminal's editor reads what the plain one reads, so a file's own menu names it too, once it is installed. */
+    @Test
+    void named_addsTheTerminalEditorsTheMachineHas() {
+        assertEquals(List.of(FileOpeners.EDITOR), FileOpeners.named("a.txt", NOTHING));
+        assertEquals(List.of(FileOpeners.EDITOR, "vim"), FileOpeners.named("a.txt", List.of("vim")));
+        assertFalse(FileOpeners.named("a.mp4", List.of("vim")).contains("vim"), "a video is no text to edit");
+    }
+
     @Test
     void available_alwaysOffersThePlainEditorForSomethingReadable() {
         for (final String path : List.of("a.sgs", "a.asm", "a.txt", "a.iql", "a.cfg", "a.csv", "a.cmd", "a.log")) {

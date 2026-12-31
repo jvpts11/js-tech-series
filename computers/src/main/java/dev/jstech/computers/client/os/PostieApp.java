@@ -19,6 +19,7 @@ import dev.jstech.computers.os.KeptFields;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -525,6 +526,10 @@ public final class PostieApp implements IDesktopApp {
             case ANSWER_COOKIES -> cookies(got);
             default -> List.of(pretty(got.body()).split("\n", -1));
         };
+        final int fit = Math.max(1, (bottom - top - 3) / PostieLayout.LINE_H);
+        scroll = Math.max(0, Math.min(scroll, lines.size() - fit));
+        ScrollBar.beside(g, skin, x + width - PostieLayout.PAD, top, bottom - top, scroll, fit, lines.size(),
+                to -> scroll = to);
         Draw.pushScissor(g, rx, top, x + width - PostieLayout.PAD, bottom);
         for (int i = scroll; i < lines.size(); i++) {
             final int ly = top + 3 + (i - scroll) * PostieLayout.LINE_H;

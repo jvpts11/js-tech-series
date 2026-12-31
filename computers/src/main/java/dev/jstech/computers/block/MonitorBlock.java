@@ -647,6 +647,14 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             final ServerPlayer player,
             final ServerRackBlockEntity rack,
             final IHostAddress monitorPos) {
+        tellKvmChannels(player, rack, monitorPos);
+        openSession(player, rack.getLevel(), monitorPos, rack.hostAddress(), rack,
+                MonitorSessionMenu.Phase.KVM);
+    }
+
+    /** Tells a client whose channel bar is up how the rack's machines stand now. */
+    public static void tellKvmChannels(final ServerPlayer player, final ServerRackBlockEntity rack,
+                                       final IHostAddress monitorPos) {
         final List<OpenKvmPayload.Channel> channels = new ArrayList<>();
         for (final int slot : rack.computerSlots()) {
             final ItemStack stack = rack.getServers().getStackInSlot(slot);
@@ -660,8 +668,6 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         PacketDistributor.sendToPlayer(player,
                 new OpenKvmPayload(
                         rack.hostAddress(), monitorPos, rack.activeChannel(), channels));
-        openSession(player, rack.getLevel(), monitorPos, rack.hostAddress(), rack,
-                MonitorSessionMenu.Phase.KVM);
     }
 
     /** Sends the client the era-styled power-on self-test for the host computer on this monitor. */

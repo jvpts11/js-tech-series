@@ -31,8 +31,12 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.ingredients.IIngredientHelper;
+import mezz.jei.api.ingredients.IIngredientType;
+import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
+import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.IExtendableCraftingRecipeCategory;
@@ -44,6 +48,7 @@ import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
+import mezz.jei.api.runtime.IIngredientManager;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -278,6 +283,28 @@ public final class CoreJeiPlugin implements IModPlugin {
         return true;
     }
 
+    /**
+     * What JEI lists under {@code id} that is neither an item nor a fluid, a gas of the Core or another mod's
+     * chemical, for a mod's own screen to say what is under the pointer; none for one it does not list. Asked of
+     * JEI's own lists, so whichever mod keeps chemicals is never named here.
+     */
+    public static Optional<ITypedIngredient<?>> substance(final ResourceLocation id) {
+        final IJeiRuntime running = runtime;
+        if (running == null) {
+            return Optional.empty();
+        }
+        final IIngredientManager all = running.getIngredientManager();
+        for (final IIngredientType<?> type : all.getRegisteredIngredientTypes()) {
+            if (type != VanillaTypes.ITEM_STACK && type != NeoForgeTypes.FLUID_STACK) {
+                final ITypedIngredient<?> found = listed(all, type, id);
+                if (found != null) {
+                    return Optional.of(found);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Narrows JEI's ingredient list to what the words find, as typing them in its search does (client tests do). */
     public static boolean search(final String words) {
         final IJeiRuntime running = runtime;
@@ -286,6 +313,19 @@ public final class CoreJeiPlugin implements IModPlugin {
         }
         running.getIngredientFilter().setFilterText(words);
         return true;
+    }
+
+    /* The one of a type of ingredient JEI lists under that id, or null. */
+    @Nullable
+    private static <V> ITypedIngredient<V> listed(final IIngredientManager all, final IIngredientType<V> type,
+                                                  final ResourceLocation id) {
+        final IIngredientHelper<V> helper = all.getIngredientHelper(type);
+        for (final ITypedIngredient<V> one : all.getAllTypedIngredients(type)) {
+            if (id.equals(helper.getResourceLocation(one.getIngredient()))) {
+                return one;
+            }
+        }
+        return null;
     }
 
     /* A kind's category, each page as large as the kind says for the recipes the player's game was sent. */

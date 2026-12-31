@@ -207,6 +207,19 @@ public final class FileOpeners {
     }
 
     /**
+     * What a file's own menu names under Open with: the programs that can open {@code path}, and for a file the plain
+     * editor reads the terminal's editors the machine has too, which read the same files.
+     */
+    public static List<String> named(final String path, final List<String> installed) {
+        final List<String> out = available(path, installed);
+        if (out.contains(EDITOR)) {
+            ANY_FILE.stream().filter(program -> atTerminal(program) && installed.contains(program)
+                    && !out.contains(program)).forEach(out::add);
+        }
+        return out;
+    }
+
+    /**
      * The program that opens {@code path} by default on such a machine, or empty when none can. A kind the
      * machines do not know has no default: the player is asked which program to use.
      */

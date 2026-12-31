@@ -51,6 +51,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
@@ -106,7 +107,6 @@ public final class NetworkManagerApp implements IDesktopApp, INetManager {
     private Text renameRefusal;
     private int hintX;
     private int hintY;
-    private int hintW;
     /* The machine a holographic monitor shows part by part, by node id, or null for the Map. */
     @Nullable
     private String holoParts;
@@ -139,6 +139,9 @@ public final class NetworkManagerApp implements IDesktopApp, INetManager {
     private static final int WAIT_W = 100;
     private static final int RENAME_W = 200;
     private static final int RENAME_H = 114;
+    /* Where the rename dialog's hint begins under its title, and the air round its buttons. */
+    private static final int HINT_TOP = 28;
+    private static final int HINT_AIR = 10;
     private static final int DIALOG_BUTTON_W = 50;
     private static final int DIALOG_BUTTON_H = 11;
     /** The page shown, by its name, and the machine shown part by part, in what the window says of itself. */
@@ -1012,6 +1015,10 @@ public final class NetworkManagerApp implements IDesktopApp, INetManager {
     private void openRename(final String name, @Nullable final Text refused) {
         this.renameRefusal = refused;
         this.renameField.set(name);
+        // As tall as what it says takes, its title and its buttons round that.
+        this.renamePopup.setPreferredSize(RENAME_W, this.renamePopup.contentTop() - this.renamePopup.y() + HINT_TOP
+                + this.renameHint(Minecraft.getInstance().font).size() * Minecraft.getInstance().font.lineHeight
+                + DIALOG_BUTTON_H + HINT_AIR);
         this.renamePopup.open();
         this.renamePopup.placeIn(this.lastX, this.lastY, this.lastW, this.lastH);
         this.renamePopup.focus(this.renameField);
@@ -1030,8 +1037,7 @@ public final class NetworkManagerApp implements IDesktopApp, INetManager {
         this.renameLabel.setBounds(p.x() + 6, top + 2, p.width() - 12, 8);
         this.renameField.setBounds(p.x() + 6, top + 12, p.width() - 12, 12);
         this.hintX = p.x() + 6;
-        this.hintY = top + 28;
-        this.hintW = p.width() - 12;
+        this.hintY = top + HINT_TOP;
         final int by = p.bottom() - DIALOG_BUTTON_H - 5;
         this.renameCancel.setBounds(p.right() - 6 - DIALOG_BUTTON_W, by, DIALOG_BUTTON_W, DIALOG_BUTTON_H);
         this.renameOk.setBounds(p.right() - 10 - DIALOG_BUTTON_W * 2, by, DIALOG_BUTTON_W, DIALOG_BUTTON_H);
@@ -1040,14 +1046,16 @@ public final class NetworkManagerApp implements IDesktopApp, INetManager {
     /* The dialog's hint, wrapped to its width, under the name typed; why a name was refused in its place. */
     private void renderRenameHint(final GuiGraphics g, final Font font) {
         int lineY = this.hintY;
-        final boolean refused = this.renameRefusal != null;
-        final String said = refused ? GameText.resolve(this.renameRefusal)
-                : GameText.resolve(NetworkManagerTexts.RENAME_HINT);
-        for (final FormattedText line : font.getSplitter().splitLines(said, this.hintW, Style.EMPTY)) {
-            Draw.text(g, font, line.getString(), this.hintX, lineY, refused ? NetManagerPalette.get().bad()
-                    : this.skin.dim(), this.skin.windowBg());
+        final int ink = this.renameRefusal != null ? NetManagerPalette.get().bad() : this.skin.dim();
+        for (final FormattedText line : this.renameHint(font)) {
+            Draw.text(g, font, line.getString(), this.hintX, lineY, ink, this.skin.windowBg());
             lineY += font.lineHeight;
         }
+    }
+
+    private List<FormattedText> renameHint(final Font font) {
+        return font.getSplitter().splitLines(GameText.resolve(this.renameRefusal != null ? this.renameRefusal
+                : NetworkManagerTexts.RENAME_HINT.text()), RENAME_W - 12, Style.EMPTY);
     }
 
     private static NetworkWirelessPayload.Point examplePoint(final String name, final BlockPos pos,

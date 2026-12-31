@@ -20,6 +20,7 @@ import dev.jstech.computers.client.SeismicMapInHand;
 import dev.jstech.computers.client.StandingPartOutline;
 import dev.jstech.computers.client.chain.ChipClassesClient;
 import dev.jstech.computers.client.guide.ComputersGuideClient;
+import dev.jstech.computers.client.monitor.HologramTouch;
 import dev.jstech.computers.client.monitor.MonitorButtonOutline;
 import dev.jstech.computers.client.monitor.MonitorChrome;
 import dev.jstech.computers.client.monitor.MonitorPainter;
@@ -80,6 +81,7 @@ public class JsComputersClient {
         CaseFrontOutline.listen();
         EjectButtonOutline.listen();
         MonitorButtonOutline.listen();
+        HologramTouch.listen();
         MonitorChrome.listen();
         MonitorPainter.listen();
         MonitorPictureCache.listen();

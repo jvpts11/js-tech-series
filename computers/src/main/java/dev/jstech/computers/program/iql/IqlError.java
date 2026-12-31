@@ -28,6 +28,8 @@ public final class IqlError extends IllegalArgumentException {
     // A statement.
     static final TextKey EMPTY_STATEMENT = TextKey.of("jsc.iql.error.empty_statement", "empty statement");
     static final TextKey UNKNOWN_VERB = TextKey.of("jsc.iql.error.unknown_verb", "unknown verb: %s");
+    static final TextKey NO_EXPLAIN = TextKey.of("jsc.iql.error.no_explain",
+            "this engine does not explain its plans: NextgreIQL and the Prophet Database do");
     static final TextKey UNEXPECTED_TOKEN = TextKey.of("jsc.iql.error.unexpected_token", "unexpected token: %s");
     static final TextKey EXPECTED = TextKey.of("jsc.iql.error.expected", "expected %s");
     static final TextKey EXPECTED_GOT = TextKey.of("jsc.iql.error.expected_got", "expected %s, got: %s");

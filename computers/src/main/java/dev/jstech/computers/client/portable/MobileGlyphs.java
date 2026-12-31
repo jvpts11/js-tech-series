@@ -46,6 +46,7 @@ final class MobileGlyphs {
     static final String[] SEARCH = {".XX..", "X..X.", "X..X.", ".XX..", "...XX"};
     static final String[] BACK = {"..X", ".X.", "X..", ".X.", "..X"};
     static final String[] CROSS = {"X.X", ".X.", "X.X"};
+    static final String[] TICK = {"....X", "...X.", "X.X..", ".X..."};
     static final String[] PLUS = {"..X..", "..X..", "XXXXX", "..X..", "..X.."};
     static final String[] LETTERS = {".X...X", "X.X.XX", "XXXX.X", "X.X.XX"};
     static final String[] TORCH = {".XX.", ".XX.", "XXXX", ".XX.", ".XX."};

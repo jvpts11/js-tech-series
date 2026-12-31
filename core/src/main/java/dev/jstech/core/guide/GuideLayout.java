@@ -9,6 +9,7 @@ package dev.jstech.core.guide;
 
 import dev.jstech.core.guide.GuideLinks.Run;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -174,6 +175,8 @@ public final class GuideLayout {
     public static final int CODE_PITCH = 9;
     public static final int CODE_PAD = 2;
     public static final int LISTING_GUTTER = 13;
+    /* What the numbers' column has besides its longest number: the frame, the rule and the air at either side. */
+    private static final int LISTING_NUMBER_AIR = 6;
     /** The width of the Copy button at the right end of a listing's strip, and the room kept clear around it. */
     public static final int LISTING_COPY = 24;
     private static final int LISTING_COPY_ROOM = LISTING_COPY + 13;
@@ -1260,7 +1263,10 @@ public final class GuideLayout {
     private void listing(final GuideBlock.Listing block) {
         this.listings++;
         final String label = this.text.text(GuideTexts.LISTING.key(), this.chapterNumber + "-" + this.listings);
-        final int columns = (this.width - LISTING_GUTTER - 3) / Math.max(1, this.text.width("0", TextSize.CODE));
+        // The numbers' column is as wide as its longest number asks, a finger of air at either side of it.
+        final int gutter = Math.max(LISTING_GUTTER, this.text.width(String.valueOf(block.lines().size()),
+                TextSize.CODE) + LISTING_NUMBER_AIR);
+        final int columns = (this.width - gutter - 3) / Math.max(1, this.text.width("0", TextSize.CODE));
         final List<GuideListing.Row> rows = GuideListing.rows(block.lines(),
                 this.text.highlight(block.language(), block.lines()), columns);
         final int frame = LISTING_HEAD + 2 * CODE_PAD;
@@ -1295,9 +1301,9 @@ public final class GuideLayout {
             final String name = at == 0 ? block.name() : fits ? continued
                     : this.text.text(GuideTexts.TABLE_CONTINUED.key(), "").strip();
             this.place(new GuidePiece.Listing(this.x(), this.y, this.width, frame + count * CODE_PITCH, label, name,
-                    LISTING_GUTTER, block.language(), block.lines()));
+                    gutter, block.language(), block.lines()));
             for (int i = 0; i < count; i++) {
-                this.codeRow(rows.get(at + i), this.y + LISTING_HEAD + CODE_PAD + i * CODE_PITCH);
+                this.codeRow(rows.get(at + i), gutter, this.y + LISTING_HEAD + CODE_PAD + i * CODE_PITCH);
             }
             this.y += frame + count * CODE_PITCH;
             at += Math.max(1, count);
@@ -1369,13 +1375,13 @@ public final class GuideLayout {
     }
 
     /** One row of a listing: the number of the line it starts in the column beside it, then its coloured code. */
-    private void codeRow(final GuideListing.Row row, final int rowY) {
+    private void codeRow(final GuideListing.Row row, final int gutter, final int rowY) {
         if (row.number() > 0) {
             final String number = String.valueOf(row.number());
-            this.place(new GuidePiece.Text(this.x() + LISTING_GUTTER - 3 - this.text.width(number, TextSize.CODE),
+            this.place(new GuidePiece.Text(this.x() + gutter - 3 - this.text.width(number, TextSize.CODE),
                     rowY, number, TextSize.CODE, GuideStyle.FAINT, ""));
         }
-        int at = this.x() + LISTING_GUTTER + 1;
+        int at = this.x() + gutter + 1;
         for (final GuideListing.Segment segment : row.segments()) {
             if (!segment.text().isBlank()) {
                 this.place(new GuidePiece.Text(at, rowY, segment.text(), TextSize.CODE,
@@ -2367,10 +2373,32 @@ public final class GuideLayout {
     private Leader contentsLine(final String number, final String title, final String target, final TextSize size,
                                 final int indent, final String widest) {
         final int hang = this.text.width(number, size);
-        final int room = this.fullWidth - indent - hang - this.text.width(widest, size) - LEADER_DOTS;
-        final List<String> lines = new ArrayList<>(wrap(title, room, size, this.text));
+        final int whole = this.fullWidth - indent - hang;
+        final List<String> lines = leaderLines(title, whole, whole - this.text.width(widest, size) - LEADER_DOTS, size,
+                this.text);
         lines.set(0, number + lines.getFirst());
         return new Leader(lines, hang, target, size, indent);
+    }
+
+    /**
+     * A title that leads to a page, in lines no wider than {@code room}, the last of which has the page beside it. A
+     * word too wide for that room is not cut in two: the lines before the last take the {@code whole} width, and one
+     * that needs all of it for its last word has its page alone on the line after.
+     */
+    static List<String> leaderLines(final String title, final int whole, final int room, final TextSize size,
+                                    final IGuideText text) {
+        if (Arrays.stream(title.split(" ")).allMatch(word -> text.width(word, size) <= room)) {
+            return new ArrayList<>(wrap(title, room, size, text));
+        }
+        final List<String> lines = new ArrayList<>(wrap(title, whole, size, text));
+        final String last = lines.getLast();
+        if (text.width(last, size) > room) {
+            final int end = last.lastIndexOf(' ');
+            final boolean parts = end > 0 && text.width(last.substring(end + 1), size) <= room;
+            lines.set(lines.size() - 1, parts ? last.substring(0, end) : last);
+            lines.add(parts ? last.substring(end + 1) : "");
+        }
+        return lines;
     }
 
     /** How many pages the contents take, the first carrying their title above them. */

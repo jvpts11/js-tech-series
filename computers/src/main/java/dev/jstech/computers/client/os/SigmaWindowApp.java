@@ -108,6 +108,11 @@ public final class SigmaWindowApp implements IDesktopApp {
         return keyFor(this.program, this.window);
     }
 
+    /** Whether this is a window of the program the machine numbers {@code number}. */
+    boolean isOf(final int number) {
+        return this.program == number;
+    }
+
     /** Takes the window as it now stands. */
     public void accept(final UiWindowPayload payload) {
         this.state = payload.addedTo(this.state);

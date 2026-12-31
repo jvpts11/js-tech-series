@@ -100,6 +100,9 @@ making: jsc:transition_subwoofer
 > [!PROBLEM] Não sai som nenhum do alto-falante.
 > Olhe o CANAL dele. "Nenhum" quer dizer que ele não está ligado, ou foi desativado. "Inativo: só monitor" quer dizer que o sistema está mandando o som só para o monitor: mude a Saída na página Som das Configurações. Se o canal estiver certo, aumente o volume e veja se o computador tem mais do que o PC speaker, que só faz bipes ([](jsc:sound_cards)).
 
+> [!PROBLEM] Os sons do sistema saem, mas a música não.
+> Aumente Jukebox/Blocos Musicais nas opções de Música e sons do Minecraft. A música do Soundfoundry, dos outros tocadores e dos jogos segue esse controle, e não o que se chama Música, que é o da trilha do próprio jogo.
+
 > [!PROBLEM] A música está sem graves.
 > Encoste um subwoofer da Transition em um dos alto-falantes da Transition ligados ao computador.
 

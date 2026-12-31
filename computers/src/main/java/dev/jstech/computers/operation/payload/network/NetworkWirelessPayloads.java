@@ -112,15 +112,16 @@ public final class NetworkWirelessPayloads {
     private static List<NetworkWirelessPayload.Device> devices(final ServerLevel level, final NetworkUuid network) {
         final List<NetworkWirelessPayload.Device> out = new ArrayList<>();
         for (final PortableLinks.Joined joined : PortableLinks.on(level, network)) {
-            out.add(device(joined.holder() + " (" + PortableItems.item(joined.model()).getDescription().getString()
-                            + ")", NetworkPayloads.kindOf(joined.model()), joined.model().era().id(), joined.link(),
+            out.add(device(level, joined.holder() + " ("
+                            + PortableItems.item(joined.model()).getDescription().getString() + ")",
+                    NetworkPayloads.kindOf(joined.model()), joined.model().era().id(), joined.link(),
                     joined.at(), joined.battery()));
         }
         for (final NetworkSystem.PersonalComputerNode pc : NetworkSystem.get(level).personalComputersOf(network)) {
             if (Loaded.blockEntity(level, BlockPos.of(pc.pos())) instanceof AbstractComputerBlockEntity computer) {
                 final WirelessLink link = computer.wirelessLink(level);
                 if (link != null) {
-                    out.add(device(NetworkLookup.nameOf(computer), NetworkNodeInfo.KIND_PC,
+                    out.add(device(level, NetworkLookup.nameOf(computer), NetworkNodeInfo.KIND_PC,
                             computer.displayEra().id(), link, computer.getBlockPos(), MAINS));
                 }
             }
@@ -130,10 +131,13 @@ public final class NetworkWirelessPayloads {
         return out;
     }
 
-    private static NetworkWirelessPayload.Device device(final String name, final int kind, final String era,
-                                                        final WirelessLink link, final BlockPos at,
-                                                        final int battery) {
+    /* How far it is is measured where both stand in the world: a carousel's or a ship's blocks are kept far from it. */
+    private static NetworkWirelessPayload.Device device(final ServerLevel level, final String name, final int kind,
+                                                        final String era, final WirelessLink link,
+                                                        final BlockPos at, final int battery) {
+        final double blocks = AccessPointBlockEntity.inWorld(level, at)
+                .distanceTo(AccessPointBlockEntity.inWorld(level, link.point()));
         return new NetworkWirelessPayload.Device(name, kind, era, AccessPointBlockEntity.hostname(link.pointNode()),
-                (int) Math.round(Math.sqrt(at.distSqr(link.point()))), (int) link.speed().itemsPerTick(), battery);
+                (int) Math.round(blocks), (int) link.speed().itemsPerTick(), battery);
     }
 }

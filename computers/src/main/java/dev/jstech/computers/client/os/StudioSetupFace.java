@@ -12,6 +12,7 @@ import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.computers.hardware.MemorySize;
 import dev.jstech.computers.os.install.PartSetup;
+import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.parts.ProgramPart;
 import dev.jstech.computers.os.parts.ProgramParts;
 import dev.jstech.core.client.gui.component.Draw;
@@ -19,6 +20,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Map;
@@ -241,9 +243,11 @@ final class StudioSetupFace extends SetupFace {
         final String why = GameText.resolve(this.wizard().offer().refusal());
         this.small(g, this.cut(why.isEmpty() ? GameText.resolve(SetupWizardTexts.LOCATION_LINE.with(
                 this.wizard().folder())) : why, w - 100), x + PAD, y + 9, why.isEmpty() ? c.dim() : c.no());
+        final Text source = this.wizard().offer().source();
         this.small(g, this.cut(GameText.resolve(SetupWizardTexts.NEEDS_LINE.with(
                 MemorySize.ofMegabytes(this.wizard().addedMb()), MemorySize.ofMegabytes(this.wizard().offer().freeMb()),
-                CopyWords.seconds(this.wizard()), this.wizard().offer().source())), w - 100), x + PAD, y + 20,
+                CopyWords.seconds(this.wizard()), SetupRunner.isMirror(source) ? source
+                        : SetupWizardTexts.THIS_MEDIUM.with(source))), w - 100), x + PAD, y + 20,
                 this.wizard().leftMb() < 0 ? c.no() : c.dim());
         this.flat(g, "install", x + w - 75, y + 9, 64, 16, this.wizard().offer().installed() ? SetupWizardTexts.MODIFY
                 : SetupWizardTexts.INSTALL, ready ? c.accent() : c.rule(), ready ? c.accent() : c.rule(),

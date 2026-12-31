@@ -67,6 +67,24 @@ class TableDrawingTest {
     }
 
     @Test
+    void statements_sendAReferenceDrawnOnAColumnThatIsThere() {
+        final DataModel there = this.server();
+        there.table("orders").columns().set(1, new Column("client", IqlType.INT));
+
+        assertEquals(State.CHANGED, TableDrawing.state(this.orders, there));
+        assertEquals(List.of("client"), TableDrawing.ruled(this.orders, there).stream().map(Column::name).toList());
+        assertTrue(TableDrawing.statements(this.shop, "shop", there).contains(
+                "ALTER TABLE shop.orders ADD FOREIGN KEY (client) REFERENCES clients(id);"));
+    }
+
+    @Test
+    void state_differsWhereTheServersColumnReferencesAnother() {
+        TableDrawing.change(this.orders, 1, new Column("client", IqlType.INT));
+
+        assertEquals(State.DIFFERS, TableDrawing.state(this.orders, this.server()));
+    }
+
+    @Test
     void state_tellsWhatIsNewAndWhatDiffers() {
         final DataModel there = this.server();
 

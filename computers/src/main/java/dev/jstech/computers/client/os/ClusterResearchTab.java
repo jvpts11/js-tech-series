@@ -81,6 +81,8 @@ final class ClusterResearchTab implements IClusterTab {
         final int fits = researchRows(height);
         scroll = Math.max(0, Math.min(scroll, groups.size() - fits));
         final int shown = Math.min(fits, groups.size() - scroll);
+        kit.grip(r, row(JOBS_ROW0, ROW_PITCH, 0) - 4, fits * ROW_PITCH, scroll, shown, groups.size(),
+                to -> scroll = to);
         if (groups.isEmpty()) {
             kit.text(ClusterSectionTexts.NO_RESEARCH, col[0], row(JOBS_ROW0, ROW_PITCH, 0), c.dim());
         }

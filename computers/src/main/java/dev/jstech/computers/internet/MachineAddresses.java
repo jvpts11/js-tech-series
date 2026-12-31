@@ -19,8 +19,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The address a machine holds on its network (computers/docs/design/internet.md): the WAN Gateway the range's first
- * host, the Mainframe the second, every other machine a lease from the Mainframe or the fixed address set on it, and
- * the IPv6 address it makes from the network's prefix when its system knows IPv6.
+ * host, the Mainframe that runs the network the second, every other machine a lease from the Mainframe or the fixed
+ * address set on it, and the IPv6 address it makes from the network's prefix when its system knows IPv6.
  */
 public final class MachineAddresses {
 
@@ -72,11 +72,17 @@ public final class MachineAddresses {
         return new Address(ipv4, ipv6, fixed, host);
     }
 
-    /** The network's own host number {@code machine} holds: the WAN Gateway's or the Mainframe's, else 0. */
+    /**
+     * The network's own host number {@code machine} holds: the WAN Gateway's or the Mainframe's, else 0. The
+     * Mainframe's is held by whichever runs the network, since its DNS answers there: a Subframe lending its
+     * processors and a Mainframe standing by are leased one of their own, and one that takes the network over takes
+     * the number with it.
+     */
     public static int reservedHost(final AbstractComputerBlockEntity machine) {
         if (machine instanceof WanGatewayBlockEntity) {
             return AddressPlan.GATEWAY;
         }
-        return machine instanceof MainframeBlockEntity ? AddressPlan.MAINFRAME : 0;
+        return machine instanceof MainframeBlockEntity mainframe && mainframe.runsItsNetwork()
+                ? AddressPlan.MAINFRAME : 0;
     }
 }

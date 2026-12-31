@@ -178,7 +178,7 @@
   "gui.jscore.inspector.file.value": "%s, line %s",
   "gui.jscore.inspector.gui_scale": "GUI scale: %s",
   "gui.jscore.inspector.gui_scale.auto": "Auto",
-  "gui.jscore.inspector.key": "F12",
+  "gui.jscore.inspector.key": "Ctrl+F12",
   "gui.jscore.inspector.language": "Language: %s",
   "gui.jscore.inspector.layout": "layout",
   "gui.jscore.inspector.no_narration": "%s: no narrator text",

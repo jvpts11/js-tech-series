@@ -185,7 +185,8 @@ public final class FramesPocketKit implements IAppKit {
         c.rect(x, y, w, 12, k.edge());
         c.rect(x + 1, y + 1, w - 2, 10, k.white());
         final String shown = typed.isEmpty() ? placeholder : c.fit(typed, w - 8, MobileCanvas.SMALL);
-        final float tw = c.text(shown, x + 3, y + 2.5F, typed.isEmpty() ? k.grey() : k.black(), MobileCanvas.SMALL);
+        final float tw = c.text(shown, x + 3 + (typed.isEmpty() && focused ? MobileCanvas.CARET_ROOM : 0), y + 2.5F,
+                typed.isEmpty() ? k.grey() : k.black(), MobileCanvas.SMALL);
         if (focused) {
             c.rect(x + 3 + (typed.isEmpty() ? 0 : tw) + 0.5F, y + 2, 0.5F, 8, k.black());
         }

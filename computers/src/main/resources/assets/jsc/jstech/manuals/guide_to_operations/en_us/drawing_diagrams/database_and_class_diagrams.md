@@ -24,7 +24,7 @@ Two kinds of diagram in Visual Paradox ([](jsc:visual_paradox)) are for people w
 4. Press Send to server. The window shows what changes, and the IQL that does it.
 5. Press Send.
 
-A green mark on a table says the server does not have it yet, and an orange one that it lacks a column. Sending makes what is missing. It never drops a table or changes a column that is there, so no row is lost. Copy the database first keeps a copy under the same name with _before at its end.
+A green mark on a table says the server does not have it yet, and an orange one that it lacks a column. Sending makes what is missing. It never drops a table or changes a column that is there, so no row is lost. A link you draw between two columns the server already has is sent too; the server refuses it while a row holds a value the other table lacks, and says which. Copy the database first keeps a copy under the same name with _before at its end.
 
 Item table draws a table that holds the network's real items ([](jsc:databases_items)). View draws a question whose answer is read like a table.
 

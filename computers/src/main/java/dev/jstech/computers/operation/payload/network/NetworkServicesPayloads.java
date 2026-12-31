@@ -18,6 +18,7 @@ import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.machine.MirrorService;
+import dev.jstech.computers.machine.NetworkLenders;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.EngineActionPayload;
@@ -30,7 +31,9 @@ import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.host.Hosts;
 import dev.jstech.core.jstechseries.network.SubframeNode;
+import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
@@ -76,6 +79,7 @@ public final class NetworkServicesPayloads {
         // A Subframe lends to the network's orchestrator, whichever Mainframe the tab is open on.
         final MainframeBlockEntity orchestrator = mainframe.orchestrator();
         final List<NetworkServicesPayload.SubframeRow> subframes = new ArrayList<>();
+        final Map<NodeUuid, String> names = lenderNames(mainframe);
         for (final SubframeNode subframe : mainframe.networkSubframes()) {
             final byte work;
             if (orchestrator == null || subframe.orchestratingMainframeUuid().isEmpty()) {
@@ -86,7 +90,8 @@ public final class NetworkServicesPayloads {
             }
             final boolean lends = work == NetworkServicesPayload.SUBFRAME_LENDS;
             subframes.add(new NetworkServicesPayload.SubframeRow(
-                    NetworkEvents.machineId(HostScope.MAINFRAME, subframe.nodeUuid()), clip(subframe.software()),
+                    clip(names.getOrDefault(subframe.nodeUuid(), NetworkEvents.machineName("", HostScope.MAINFRAME,
+                            subframe.nodeUuid()))), clip(subframe.software()),
                     clip(subframeEngine(subframe)), work, lends ? subframe.contributedCapacity() : 0L,
                     lends ? subframe.contributedQueues() : 0));
         }
@@ -232,13 +237,23 @@ public final class NetworkServicesPayloads {
         return program == null ? subframe.software() : nameOf(program);
     }
 
-    /** What the network calls a Mainframe: the name or the hostname a player gave it, or its kind and short id. */
+    /** What the network calls a Mainframe: the name or the hostname a player gave it, or the one it is born with. */
     private static String hostName(final MainframeBlockEntity mainframe) {
         final String name = NetworkLookup.nameOf(mainframe);
         if (!name.isEmpty()) {
             return name;
         }
-        return mainframe.nodeUuid() == null ? "MF" : NetworkEvents.machineId(HostScope.MAINFRAME, mainframe.nodeUuid());
+        return mainframe.nodeUuid() == null ? "" : NetworkEvents.machineName("", HostScope.MAINFRAME,
+                mainframe.nodeUuid());
+    }
+
+    /* What the network calls each machine that lends it its power, as every other list of its machines does. */
+    private static Map<NodeUuid, String> lenderNames(final MainframeBlockEntity mainframe) {
+        final Map<NodeUuid, String> out = new HashMap<>();
+        if (mainframe.networkUuid() != null) {
+            NetworkLenders.on(mainframe.networkUuid()).forEach(lender -> out.put(lender.nodeUuid(), hostName(lender)));
+        }
+        return out;
     }
 
     private static String nameOf(final ResourceLocation program) {

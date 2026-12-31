@@ -236,7 +236,7 @@ public final class DefragApp implements IDesktopApp, CodeFileReplies.IReader {
         Draw.outline(g, mx - 1, my - 1, mapW + 2, mapH + 2, c.frame());
         g.fill(mx, my, mx + mapW, my + mapH, c.free());
         if (disk != null && this.details) {
-            final DefragMap.Cell[] cells = DefragMap.cells(disk, this.state.running(),
+            final DefragMap.Cell[] cells = DefragMap.cells(disk, this.state.running(), this.state.last(),
                     DefragLayout.MAP_COLS * DefragLayout.MAP_ROWS);
             for (int i = 0; i < cells.length; i++) {
                 final int cx = mx + i % DefragLayout.MAP_COLS * DefragLayout.MAP_CELL;
@@ -426,7 +426,7 @@ public final class DefragApp implements IDesktopApp, CodeFileReplies.IReader {
                 final int badW = (int) Math.round(w * (bad - bad / 4.0));
                 g.fill(x + w - badW, y, x + w, y + DefragLayout.XP_BAR_H, c.bad());
             } else {
-                final DefragMap.Cell[] cells = DefragMap.cells(disk, null, w / 2);
+                final DefragMap.Cell[] cells = DefragMap.cells(disk, null, null, w / 2);
                 for (int i = 0; i < cells.length; i++) {
                     final int colour = switch (cells[i]) {
                         case USED -> i % 3 == 0 ? c.contiguous() : c.fragmented();

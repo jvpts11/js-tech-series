@@ -64,43 +64,39 @@ final class Play {
         player.xRotO = pitch;
     }
 
-    /** The point of {@code face} of the block at {@code pos} a click lands on: its middle. */
-    static Vec3 faceOf(final BlockPos pos, final Direction face) {
-        return Vec3.atCenterOf(pos).add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
-    }
-
     /**
      * The point of the block at {@code pos} the call asks to look at: its {@link #AT} point, in sixteenths of the
-     * block and as fine as a model's coordinates go, put on {@code face} when one is named; else the face's middle,
-     * or the block's. With a face named, the point may leave out the face's own axis. None when the point asked is
-     * no point of the block: an axis left out, one that is no number, or one outside the block. Read as whole
-     * numbers only, a point such as a riser's 3.575 was dropped without a word and the look went to the block's
-     * middle instead.
+     * block and as fine as a model's coordinates go; else the middle of its shape, on {@code face} when one is named.
+     * With a face named, the point may leave out the face's own axis, which is then where the shape ends on that side.
+     * None when the point asked is no point of the block: an axis left out, one that is no number, or one outside the
+     * block. Read as whole numbers only, a point such as a riser's 3.575 was dropped without a word and the look went
+     * to the block's middle instead.
      */
     static Optional<Vec3> pointOf(final McpCall call, final BlockPos pos, final Optional<Direction> face) {
         final Optional<JsonObject> at = call.object(AT);
+        final Vec3 corner = Vec3.atLowerCornerOf(pos);
         if (at.isEmpty()) {
-            return Optional.of(face.map(side -> faceOf(pos, side)).orElse(Vec3.atCenterOf(pos)));
+            return Optional.of(corner.add(face.map(side -> ShapeAim.on(ShapeAim.boxes(pos), side))
+                    .orElseGet(() -> ShapeAim.middle(ShapeAim.boxes(pos)))));
         }
-        final Direction.Axis[] axes = {Direction.Axis.X, Direction.Axis.Y, Direction.Axis.Z};
-        final double[] point = new double[axes.length];
-        for (int index = 0; index < axes.length; index++) {
-            final Direction.Axis axis = axes[index];
-            if (face.isPresent() && face.get().getAxis() == axis) {
-                // On the face named: its own axis at the face's plane, the other two where the point says.
-                point[index] = face.get().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0 : 0.0;
+        Vec3 point = Vec3.ZERO;
+        boolean ends = false;
+        for (final Direction.Axis axis : Direction.Axis.values()) {
+            final JsonElement said = at.get().get(axis.getName());
+            if (said == null && face.isPresent() && face.get().getAxis() == axis) {
+                ends = true;
                 continue;
             }
-            if (!(at.get().get(axis.getName()) instanceof JsonPrimitive number) || !number.isNumber()) {
+            if (!(said instanceof JsonPrimitive number) || !number.isNumber() || number.getAsDouble() < 0.0
+                    || number.getAsDouble() > SIXTEENTHS) {
                 return Optional.empty();
             }
-            final double sixteenths = number.getAsDouble();
-            if (sixteenths < 0.0 || sixteenths > SIXTEENTHS) {
-                return Optional.empty();
-            }
-            point[index] = sixteenths / SIXTEENTHS;
+            point = point.with(axis, number.getAsDouble() / SIXTEENTHS);
         }
-        return Optional.of(new Vec3(pos.getX() + point[0], pos.getY() + point[1], pos.getZ() + point[2]));
+        if (ends) {
+            point = point.with(face.get().getAxis(), ShapeAim.edge(ShapeAim.boxes(pos), face.get(), point));
+        }
+        return Optional.of(corner.add(point));
     }
 
     /** A place as JSON. */

@@ -98,7 +98,7 @@ class LayoutAuditTest {
             "ConnectionsLayout", "RemotePromptLayout", "PcElsewhereLayout", "TeamPeekerLayout",
             "ClusterSectionsLayout", "WeatherLayout", "SeismicViewerLayout", "SeismicStationLayout",
             "RescueLayout", "StartScreenLayout", "UpsLayout", "ChromoPagesLayout", "ChromoShellLayout",
-            "JavaDesktopLayout", "RunDialogLayout");
+            "JavaDesktopLayout", "RunDialogLayout", "CatalogueLayout");
 
     /**
      * One layout worth auditing, with the budget it is measured against.
@@ -708,6 +708,7 @@ class LayoutAuditTest {
         c.add(new AuditCase("SeismicViewerLayout(ores)", SeismicViewerLayout.ores(sw, sh), false));
         c.add(new AuditCase("SeismicViewerLayout(survey)", SeismicViewerLayout.survey(sw, sh), false));
         c.add(new AuditCase("SeismicStationLayout", SeismicStationLayout.layout(), false));
+        c.add(new AuditCase("CatalogueLayout", CatalogueLayout.layout(), false));
         // The Java Desktop's panel on the narrowest desktop, its Launch and its notification area at their widest.
         c.add(new AuditCase("JavaDesktopLayout(narrowest)", JavaDesktopLayout.panel(384, 46, 4, 384 - 130), false));
         return c;

@@ -15,6 +15,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
@@ -234,6 +235,11 @@ public final class UpdateManagerApp implements IDesktopApp {
                       final double my) {
         final List<UpdatePayloads.Update> updates = shown.rows();
         this.scroll = Math.max(0, Math.min(this.scroll, updates.size() - UpdateManagerLayout.ROWS));
+        // In the margin past the rows, whose sizes go up to their end.
+        final Rect one = UpdateManagerLayout.row(0);
+        ScrollBar.beside(g, this.skin, this.left + UpdateManagerLayout.WIDTH - 1, this.top + one.y(),
+                UpdateManagerLayout.row(UpdateManagerLayout.ROWS).y() - one.y(), this.scroll,
+                UpdateManagerLayout.ROWS, updates.size(), to -> this.scroll = to);
         for (int i = 0; i < UpdateManagerLayout.ROWS && this.scroll + i < updates.size(); i++) {
             final UpdatePayloads.Update update = updates.get(this.scroll + i);
             final ProgramSpec spec = specOf(update.program());

@@ -66,7 +66,11 @@ public final class AudioChannels {
             ALERTS_ABOUT));
     public static final AudioChannel AMBIENCE = register(channel("ambience", SoundSource.AMBIENT, AMBIENCE_NAME,
             AMBIENCE_ABOUT));
-    public static final AudioChannel MUSIC = register(channel("music", SoundSource.MUSIC, MUSIC_NAME, MUSIC_ABOUT));
+    /**
+     * Under the game's jukebox slider and not its music one: a record in a jukebox is what a computer's music is like,
+     * and whoever turned the game's own music off still wants to hear what they put on.
+     */
+    public static final AudioChannel MUSIC = register(channel("music", SoundSource.RECORDS, MUSIC_NAME, MUSIC_ABOUT));
     public static final AudioChannel VOICE = register(channel("voice", SoundSource.VOICE, VOICE_NAME, VOICE_ABOUT));
     public static final AudioChannel MANUALS = register(channel("manuals", SoundSource.MASTER, MANUALS_NAME,
             MANUALS_ABOUT));

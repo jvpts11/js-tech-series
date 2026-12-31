@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.catalogue.CatalogueOrderPayload;
 import dev.jstech.computers.operation.payload.automation.AutomationPayloads;
 import dev.jstech.computers.operation.payload.cluster.ClusterManagerPayloads;
 import dev.jstech.computers.operation.payload.crafting.CraftManagerPayloads;
@@ -138,6 +139,7 @@ public final class ComputingPayloads {
         StakingPanelPayloads.register(registrar);
         SoukPayloads.register(registrar);
         KnotHubPayloads.register(registrar);
+        CatalogueOrderPayload.register(registrar);
         ShopManagerPayloads.register(registrar);
         LithographyPayloads.register(registrar);
         NeuralPayloads.register(registrar);

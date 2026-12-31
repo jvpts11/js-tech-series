@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.payload.ProphetConsolePayload;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
@@ -444,6 +445,8 @@ public final class ProphetConsoleApp implements IDesktopApp {
             hits.add(new Hit(x + 1, ry - 1, w - 2, ProphetConsoleLayout.ROW_H, () -> selected = item));
             ry += ProphetConsoleLayout.ROW_H;
         }
+        ScrollBar.beside(g, skin, x + w - 1, y + ProphetConsoleLayout.COLUMNS_H, h - ProphetConsoleLayout.COLUMNS_H - 1,
+                listScroll, fit, data.states().size(), to -> listScroll = to);
     }
 
     /* A level against its band: the track, the band shaded on it, and a mark where the level stands. */
@@ -574,6 +577,10 @@ public final class ProphetConsoleApp implements IDesktopApp {
         // Scrolled no further than the last page, so the list never runs out from under the wheel.
         final int fit = Math.max(1, (h - 3) / ProphetConsoleLayout.ROW_H);
         listScroll = Math.max(0, Math.min(listScroll, data.watches().size() - fit));
+        // Each row's button stops short of the bar, when there is one.
+        final int end = x + w - (data.watches().size() > fit ? ScrollBar.BESIDE + 1 : 0);
+        ScrollBar.beside(g, skin, x + w - 1, y + 1, h - 2, listScroll, fit, data.watches().size(),
+                to -> listScroll = to);
         int ry = y + 3;
         for (int i = listScroll; i < data.watches().size() && ry + ProphetConsoleLayout.ROW_H <= y + h; i++) {
             final ProphetEngine.WatchRow row = data.watches().get(i);
@@ -584,11 +591,11 @@ public final class ProphetConsoleApp implements IDesktopApp {
             final String number = "#" + row.number();
             Draw.text(g, font, number, x + 4, ry + 1, skin.dim(), skin.fieldBg());
             final int textX = x + 8 + font.width(number);
-            Draw.text(g, font, Texts.clip(font, row.written(), w - (textX - x) - forgetW - timesW - 14), textX,
+            Draw.text(g, font, Texts.clip(font, row.written(), end - textX - forgetW - timesW - 14), textX,
                     ry + 1, skin.text(), skin.fieldBg());
-            Draw.text(g, font, times, x + w - forgetW - timesW - 4, ry + 2, row.fired() ? c.working() : c.waiting(),
+            Draw.text(g, font, times, end - forgetW - timesW - 4, ry + 2, row.fired() ? c.working() : c.waiting(),
                     skin.fieldBg(), SMALL);
-            final int fx = x + w - forgetW - 3;
+            final int fx = end - forgetW - 3;
             Draw.outline(g, fx, ry, forgetW, ProphetConsoleLayout.ROW_H - 2, skin.edge());
             Draw.text(g, font, forget, fx + 3, ry + 1, skin.text(), skin.fieldBg());
             final int watchNumber = row.number();
@@ -626,6 +633,8 @@ public final class ProphetConsoleApp implements IDesktopApp {
                     skin.text(), skin.fieldBg());
             ry += 10;
         }
+        ScrollBar.beside(g, skin, x + w - 1, y + 1, h - 2, listScroll, fit, data.reactions().size(),
+                to -> listScroll = to);
     }
 
     private void drawSettings(final GuiGraphics g, final Font font, final ProphetConsolePalette.Colours c,

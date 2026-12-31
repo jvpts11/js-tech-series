@@ -99,6 +99,7 @@ import static dev.jstech.computers.client.InstallerScreenTexts.SECOND_LEFT_SENTE
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT;
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT_MEDIUM;
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT_SENTENCE;
+import static dev.jstech.computers.client.InstallerScreenTexts.SYSV_AGAIN_OPTION;
 import static dev.jstech.computers.client.InstallerScreenTexts.SYSV_BESIDE_OPTION;
 import static dev.jstech.computers.client.InstallerScreenTexts.SYSV_CHOOSE_DISK;
 import static dev.jstech.computers.client.InstallerScreenTexts.SYSV_DONE_BOOT_ORDER;
@@ -130,6 +131,7 @@ import dev.jstech.computers.client.os.SharedFields;
 import dev.jstech.computers.client.term.TermFace;
 import dev.jstech.computers.client.term.TermText;
 import dev.jstech.computers.gui.layout.InstallerLayout;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
@@ -1208,6 +1210,11 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         return true;
     }
 
+    /* Whether the system being installed is on that disk already, and is put back on its own partition. */
+    private boolean isOn(final InstallerFlow.Disk disk) {
+        return disk.spots().stream().anyMatch(spot -> !spot.isFree() && spot.holds().equals(this.flow.systemName()));
+    }
+
     private InstallerFlow.Disk chosenDisk() {
         if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.BSD_INSTALL) {
             final BsdDiskChoice choice = this.chosenBsdChoice();
@@ -1786,7 +1793,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             ty += step;
             final int besideInk = !fits ? p.dim() : erasing ? p.text() : p.bright();
             this.say(g, (erasing || !fits ? "  " : "> ")
-                            + of(SYSV_BESIDE_OPTION.with(this.flow.systemName(), disk.holds())),
+                            + of(this.isOn(disk) ? SYSV_AGAIN_OPTION.with(this.flow.systemName())
+                                    : SYSV_BESIDE_OPTION.with(this.flow.systemName(), disk.holds())),
                     f.x(), ty, besideInk);
             if (!fits) {
                 ty += step;
@@ -2166,7 +2174,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final InstallerFrames.Paint p = f.paint();
         final int step = this.row();
         final InstallerFlow.Disk disk = this.flow.target();
-        final boolean beside = disk != null && disk.hasSystem() && this.flow.eraseSlot() != disk.slot();
+        final boolean beside = disk != null && disk.hasSystem() && this.flow.eraseSlot() != disk.slot()
+                && !this.isOn(disk);
         int ty = f.y();
         if (disk != null) {
             final String heading = beside
@@ -2421,7 +2430,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             ty += step;
             this.say(g, of(SYSV_DONE_SPACE.with(size(this.flow.footprintMb()),
                     size(disk == null ? this.flow.footprintMb() : disk.sizeMb()))), f.x(), ty, p.text());
-            if (disk != null && disk.hasSystem() && this.flow.eraseSlot() != disk.slot()) {
+            if (disk != null && disk.hasSystem() && this.flow.eraseSlot() != disk.slot() && !this.isOn(disk)) {
                 ty += step;
                 this.say(g, of(SYSV_DONE_BOOT_ORDER.with(this.flow.systemName(), disk.holds())), f.x(), ty, p.text());
             }
@@ -2449,6 +2458,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return;
         }
         final boolean deleting = ask.action() == InstallerActionPayload.ACTION_DELETE_PARTITION;
+        if (InstallerFrames.asksInItsOwn(this.flow)) {
+            g.fill(x, y, x + InstallerLayout.WIDTH, y + InstallerLayout.HEIGHT, PAGE.get().veil());
+            this.askButtons = InstallerFrames.question(g, font, this.flow, x, y, InstallerLayout.WIDTH,
+                    InstallerLayout.HEIGHT, List.of(of((deleting ? InstallerScreenTexts.DELETE_ASK
+                            : InstallerScreenTexts.FORMAT_ASK).with(ask.number(), ask.diskIndex())),
+                            of(InstallerScreenTexts.EVERY_FILE_ON_IT) + " " + of(CANNOT_UNDO)),
+                    of(InstallerScreenTexts.ASK_OK), of(InstallerScreenTexts.FRAME_CANCEL));
+            return;
+        }
         final int bx = x + InstallerLayout.eraseDialogX();
         final int by = y + InstallerLayout.eraseDialogY();
         this.dialog(g, x, y, bx, by);
@@ -2551,14 +2569,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         return disk.hasSystem() ? disk.holds() : of(NO_SYSTEM);
     }
 
-    /** Megabytes as a person reads them: whole gigabytes where they are whole, megabytes otherwise. */
+    /** Megabytes as a drive's label writes them, on every page of an installer alike. */
     private static String size(final int mb) {
-        if (mb >= 1_048_576 && mb % 1_048_576 == 0) {
-            return mb / 1_048_576 + " TB";
-        }
-        if (mb >= 1_024 && mb % 1_024 == 0) {
-            return mb / 1_024 + " GB";
-        }
-        return mb + " MB";
+        return DiskSpec.sizeLabel(mb);
     }
 }

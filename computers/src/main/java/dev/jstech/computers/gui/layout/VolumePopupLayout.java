@@ -23,7 +23,7 @@ public final class VolumePopupLayout {
     private static final int UPRIGHT_TOP = 18;
     private static final int ROW = 12;
     /** The Speakers row carries the speakers' names on a second line. */
-    private static final int ROW_WITH_NAMES = 21;
+    private static final int ROW_WITH_NAMES = 23;
     private static final int OUTPUTS_TALL = ROW + 1 + ROW_WITH_NAMES + 1 + ROW + 1;
     /** How far the thumb's centre keeps from each end of its groove, so the thumb never leaves it. */
     private static final int THUMB_MARGIN = 4;

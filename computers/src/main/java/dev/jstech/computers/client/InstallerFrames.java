@@ -128,6 +128,10 @@ final class InstallerFrames {
             new Metro(0xFF1883D7, 0xFFFFFFFF, 0xFF000000, 0xFF0078D7, 0xFF003399,
                     0xFF000000, 0xFF6D6D6D, 0xFF0078D7, 0xFFE5F1FB, 0xFF000000,
                     0xFFE1E1E1, 0xFFCCE4F7, 0xFFADADAD));
+    private static final Palette<Sign> SIGN = Palettes.declare(JsComputers.MODID, "installer/warning_sign",
+            new Sign(0xFFB08A10, 0xFFFFD42A, 0xFF1A1A1A));
+    private static final int SIGN_W = 22;
+    private static final int SIGN_H = 19;
     private static final Palette<FirstSetup> FIRST_SETUP = Palettes.declare(JsComputers.MODID,
             "installer/first_setup",
             new FirstSetup(0xFF0063B1, 0xFFFFFFFF, 0xFFCCDDEE, 0xFFFFFFFF, 0x40FFFFFF, 0xFFFFFFFF,
@@ -774,7 +778,71 @@ final class InstallerFrames {
         return new int[]{x, y, w, h};
     }
 
-    /** A sentence broken into the lines that fit {@code room}, at word boundaries. */
+    /** Whether a question is asked in a box of the setup's own there: from Frames 7 on, as its message boxes are. */
+    static boolean asksInItsOwn(final InstallerFlow flow) {
+        return brandsWelcome(flow.chrome());
+    }
+
+    /**
+     * A setup's own message box in the middle of {@code w} by {@code h} at {@code (x, y)}: the setup's name on its bar,
+     * the warning sign beside {@code says}, and its two buttons, whose rectangles are answered, the way on first.
+     */
+    static int[][] question(final GuiGraphics g, final Font font, final InstallerFlow flow, final int x, final int y,
+                            final int w, final int h, final List<String> says, final String ok, final String cancel) {
+        final boolean glass = flow.chrome() == InstallerChrome.GLASS;
+        final Glass seven = GLASS.get();
+        final Metro ten = METRO.get();
+        final int bw = InstallerLayout.ERASE_DIALOG_W;
+        final int wordsX = SIGN_W + 18;
+        final List<String> lines = new ArrayList<>();
+        says.forEach(one -> lines.addAll(wrap(font, one, bw - wordsX - 10)));
+        final int bh = TITLE_BAR + 12 + lines.size() * InstallerLayout.ROW + 10 + BUTTON + 12;
+        final int bx = x + (w - bw) / 2;
+        final int by = y + (h - bh) / 2;
+        final String title = GameText.resolve(flow.style().title(flow.systemName()));
+        if (glass) {
+            roundTop(g, bx - 1, by - 1, bw + 2, bh + 2, seven.rim(), GLASS_RADIUS);
+            roundTop(g, bx, by, bw, bh, seven.glassTop(), GLASS_RADIUS);
+            g.fillGradient(bx, by + GLASS_RADIUS, bx + bw, by + bh, seven.glassTop(), seven.glassBottom());
+            g.fill(bx + 4, by + TITLE_BAR, bx + bw - 4, by + bh - 4, seven.paper());
+            // The strip its buttons stand on, as every message box of the system has.
+            g.fill(bx + 4, by + bh - BUTTON - 16, bx + bw - 4, by + bh - 4, seven.faceTop());
+        } else {
+            g.fill(bx - 1, by - 1, bx + bw + 1, by + bh + 1, ten.border());
+            g.fill(bx, by, bx + bw, by + bh, ten.window());
+        }
+        Draw.text(g, font, title, bx + 6, by + 4, glass ? seven.title() : ten.title());
+        final int top = by + TITLE_BAR + 10;
+        warningSign(g, bx + 12, top);
+        for (int i = 0; i < lines.size(); i++) {
+            Draw.text(g, font, lines.get(i), bx + wordsX, top + 1 + i * InstallerLayout.ROW, glass ? seven.text()
+                    : ten.text());
+        }
+        final int buttonW = Math.max(46, Math.max(font.width(ok), font.width(cancel)) + 14);
+        final int buttonY = by + bh - BUTTON - 10;
+        final int cancelX = bx + bw - 12 - buttonW;
+        final int okX = cancelX - 6 - buttonW;
+        return glass ? new int[][]{sevenButton(g, font, seven, okX, buttonY, buttonW, BUTTON, ok, true, false, false),
+                sevenButton(g, font, seven, cancelX, buttonY, buttonW, BUTTON, cancel, true, false, false)}
+                : new int[][]{tenButton(g, font, ten, okX, buttonY, buttonW, BUTTON, ok, true, false),
+                        tenButton(g, font, ten, cancelX, buttonY, buttonW, BUTTON, cancel, true, false)};
+    }
+
+    /* The yellow triangle with its mark, a pixel wider on each side every row down. */
+    private static void warningSign(final GuiGraphics g, final int x, final int y) {
+        final Sign c = SIGN.get();
+        final int middle = x + SIGN_W / 2;
+        for (int row = 0; row < SIGN_H; row++) {
+            final int half = 1 + row * (SIGN_W / 2 - 1) / (SIGN_H - 1);
+            g.fill(middle - half - 1, y + row, middle + half + 1, y + row + 1, c.edge());
+            if (row > 0 && row < SIGN_H - 1) {
+                g.fill(middle - half, y + row, middle + half, y + row + 1, c.ground());
+            }
+        }
+        g.fill(middle - 1, y + 5, middle + 1, y + SIGN_H - 5, c.mark());
+        g.fill(middle - 1, y + SIGN_H - 4, middle + 1, y + SIGN_H - 2, c.mark());
+    }
+
     /** A line in the terminal font broken at its words into lines of {@code room} pixels at most. */
     static List<String> wrapTerm(final TermFace face, final float scale, final String text, final int room) {
         final List<String> out = new ArrayList<>();
@@ -796,6 +864,7 @@ final class InstallerFrames {
         return out;
     }
 
+    /** A sentence broken into the lines that fit {@code room}, at word boundaries. */
     private static List<String> wrap(final Font font, final String text, final int room) {
         final List<String> out = new ArrayList<>();
         final StringBuilder line = new StringBuilder();
@@ -1168,6 +1237,10 @@ final class InstallerFrames {
                          int text, int dim, int accent, int select, int selectText,
                          int faceTop, int faceBottom, int heldTop, int heldBottom, int bigTop, int bigBottom,
                          int faceRim, int focusRim) {
+    }
+
+    /** The warning sign of a setup's message box: its edge, its yellow and the mark on it. */
+    private record Sign(int edge, int ground, int mark) {
     }
 
     /**

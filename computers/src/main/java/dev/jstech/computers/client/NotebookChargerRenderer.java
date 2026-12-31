@@ -23,6 +23,7 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -126,13 +127,29 @@ public final class NotebookChargerRenderer implements BlockEntityRenderer<Notebo
         final List<Integer> cords = CORDS.get().byEra();
         final int colour = cords.get(Math.min(HardwareEra.seriesLevel(charger.era()), cords.size() - 1));
         final Strand strand = new Strand(out, poses, sprite, colour, light);
-        Vec3 last = start;
-        for (int k = 1; k <= PIECES; k++) {
-            final Vec3 next = along(start, leaving, coming, plug, k / (double) PIECES);
-            strand.piece(last, next, HALF);
-            last = next;
+        final List<Vec3> points = new ArrayList<>();
+        for (int k = 0; k <= PIECES; k++) {
+            points.add(along(start, leaving, coming, plug, k / (double) PIECES));
         }
-        strand.piece(plug, port.at(), PLUG_HALF);
+        /*
+         * Two pieces that meet share the edge between them, square to the way from the piece before to the one after:
+         * each ending square to itself, they left a sliver of the desk showing on the outside of every bend.
+         */
+        for (int k = 1; k <= PIECES; k++) {
+            strand.piece(points.get(k - 1), points.get(k), across(points, k - 1), across(points, k), HALF);
+        }
+        final Vec3 straight = side(plug, port.at());
+        strand.piece(plug, port.at(), straight, straight, PLUG_HALF);
+    }
+
+    /* Which way is across the cord at its point {@code k}. */
+    private static Vec3 across(final List<Vec3> points, final int k) {
+        return side(points.get(Math.max(0, k - 1)), points.get(Math.min(points.size() - 1, k + 1)));
+    }
+
+    /* To the right of the way from one point to another, along the desk. */
+    private static Vec3 side(final Vec3 from, final Vec3 to) {
+        return new Vec3(-(to.z - from.z), 0, to.x - from.x).normalize();
     }
 
     /* A point of the curve from {@code a} to {@code d} that leaves toward {@code b} and comes in from {@code c}. */
@@ -169,16 +186,17 @@ public final class NotebookChargerRenderer implements BlockEntityRenderer<Notebo
     /* A cord being drawn, piece by piece: its top and its two sides, which are what is ever seen of one on a desk. */
     private record Strand(VertexConsumer out, PoseStack poses, TextureAtlasSprite sprite, int colour, int light) {
 
-        void piece(final Vec3 from, final Vec3 to, final double half) {
-            final Vec3 side = new Vec3(-(to.z - from.z), 0, to.x - from.x).normalize();
-            final Vec3 wide = side.scale(half);
+        /* A piece from one point to another, its ends across {@code first} and {@code last}. */
+        void piece(final Vec3 from, final Vec3 to, final Vec3 first, final Vec3 last, final double half) {
+            final Vec3 near = first.scale(half);
+            final Vec3 far = last.scale(half);
             final Vec3 up = new Vec3(0, half, 0);
-            quad(from.subtract(wide).add(up), from.add(wide).add(up), to.add(wide).add(up), to.subtract(wide).add(up),
+            quad(from.subtract(near).add(up), from.add(near).add(up), to.add(far).add(up), to.subtract(far).add(up),
                     new Vec3(0, 1, 0));
-            quad(from.add(wide).add(up), from.add(wide).subtract(up), to.add(wide).subtract(up), to.add(wide).add(up),
-                    side);
-            quad(from.subtract(wide).subtract(up), from.subtract(wide).add(up), to.subtract(wide).add(up),
-                    to.subtract(wide).subtract(up), side.scale(-1));
+            quad(from.add(near).add(up), from.add(near).subtract(up), to.add(far).subtract(up), to.add(far).add(up),
+                    first);
+            quad(from.subtract(near).subtract(up), from.subtract(near).add(up), to.subtract(far).add(up),
+                    to.subtract(far).subtract(up), first.scale(-1));
         }
 
         private void quad(final Vec3 a, final Vec3 b, final Vec3 c, final Vec3 d, final Vec3 normal) {

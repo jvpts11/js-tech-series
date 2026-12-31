@@ -49,6 +49,13 @@ final class WifiAppView implements IMobileAppView {
     private static final char DOT = '•';
     /* How far apart the note's lines stand. */
     private static final float NOTE_LINE = 9;
+    /* What is written for the signal's bars, and for the tick before them, to be drawn over. */
+    private static final String BARS_ROOM = "    ";
+    private static final String TICK_ROOM = "   ";
+    /* What a row takes round a network's name and the word after it. */
+    private static final float NAME_ROOM = 14;
+    /* How much of its ink a bar the signal does not reach keeps. */
+    private static final int UNLIT = 0x50;
 
     @Override
     public int askEvery() {
@@ -96,15 +103,34 @@ final class WifiAppView implements IMobileAppView {
         final int from = page.firstRow(networks.size(), rows);
         for (int n = from; n < networks.size() && n < from + rows; n++) {
             final WifiInReach network = networks.get(n);
-            // Its name; what it is, the one it is on said so, and its signal in bars.
-            final String said = (network.connected() ? MobileTexts.say(CONNECTED)
-                    : MobileTexts.say(network.secured() ? SECURED : OPEN)) + "  " + "|".repeat(network.bars());
-            row = kit.row(c, row, null, network.name(), said,
-                    network.connected() ? IAppKit.Tone.GOOD : IAppKit.Tone.DIM,
+            final IAppKit.Tone tone = network.connected() ? IAppKit.Tone.GOOD : IAppKit.Tone.DIM;
+            final float top = row;
+            /*
+             * Its name; what it is, the one it is on said so; and its signal, drawn over the room left for it. The
+             * word gives way to a tick where the network's whole name would not fit beside it.
+             */
+            final String word = MobileTexts.say(network.connected() ? CONNECTED : network.secured() ? SECURED : OPEN);
+            final boolean ticked = network.connected() && c.width(network.name() + word + BARS_ROOM, MobileCanvas.SMALL)
+                    > c.width() - NAME_ROOM;
+            row = kit.row(c, row, null, network.name(), (ticked ? TICK_ROOM : word) + BARS_ROOM, tone,
                     MobileTap.run(() -> pick(page, network)), network.connected());
+            if (ticked) {
+                c.glyph(MobileGlyphs.TICK, c.width() - 20, top + 4, kit.ink(tone), 1);
+            }
+            signal(c, c.width() - 12, top + 9, network.bars(), kit.ink(tone));
         }
         for (int i = 0; i < lines.size(); i++) {
             c.text(lines.get(i), 8, row + 4 + i * NOTE_LINE, kit.ink(IAppKit.Tone.DIM), MobileCanvas.SMALL);
+        }
+    }
+
+    /* The four bars of a signal, each a little taller than the one before it, as many lit as it has. */
+    private static void signal(final MobileCanvas c, final float x, final float foot, final int bars,
+                               final int argb) {
+        final int dim = (argb & 0xFFFFFF) | UNLIT << 24;
+        for (int k = 0; k < 4; k++) {
+            final int tall = 2 + k;
+            c.rect(x + k * 2, foot - tall, 1, tall, k < bars ? argb : dim);
         }
     }
 

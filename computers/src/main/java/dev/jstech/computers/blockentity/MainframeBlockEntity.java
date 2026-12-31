@@ -1912,6 +1912,11 @@ public class MainframeBlockEntity extends AbstractModularCabinetBlockEntity impl
         }
     }
 
+    /** Whether the network is its own to run, rather than one it lends to as a Subframe or stands by for. */
+    public boolean runsItsNetwork() {
+        return !networking.standingBy();
+    }
+
     /** The part this Mainframe's network engine plays: the network's orchestrator, or a Subframe lending to it. */
     public EngineRole engineRole() {
         return networking.role();

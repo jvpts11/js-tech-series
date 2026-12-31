@@ -192,7 +192,7 @@ final class ClusterSections implements SupercomputerApps.IWindow {
         lastY = y - STRIP_H;
         lastH = height + STRIP_H;
         cursorX = mouseX - x;
-        if (!OffscreenDesktop.drawingFace() && refresh.due()) {
+        if (refresh.due(host)) {
             shown.ask();
             if (!researchAsked) {
                 researchAsked = true;

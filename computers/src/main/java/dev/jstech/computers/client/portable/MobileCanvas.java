@@ -41,6 +41,8 @@ public final class MobileCanvas {
     /** The font's sizes, in half pixels to a pixel of the font: as the GUI draws it, three quarters, double, triple. */
     public static final float NORMAL = 2.0F;
     public static final float SMALL = 1.5F;
+    /** How far what an empty field asks for stands from the caret before it. */
+    static final float CARET_ROOM = 2;
     public static final float BIG = 4.0F;
     public static final float HUGE = 6.0F;
     /* The smallest a name is written to fit its room, how much smaller each try is, and how tall a letter is. */

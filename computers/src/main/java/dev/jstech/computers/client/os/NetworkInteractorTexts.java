@@ -48,7 +48,7 @@ final class NetworkInteractorTexts {
     static final TextKey NO_PATTERNS = TextKey.of("jsc.interactor.no_patterns",
             "No patterns on the network. Load .craft files on a Crafting Computer.");
     static final TextKey NOTHING_STARRED = TextKey.of("jsc.interactor.nothing_starred",
-            "Nothing starred yet. Press F on an item, or its star in the details.");
+            "Nothing starred yet. Press Ctrl+Shift+F on an item, or its star in the details.");
     static final TextKey NO_FAVOURITES_MATCH =
             TextKey.of("jsc.interactor.no_favourites_match", "No favourites match the search and filters.");
     static final TextKey NOTHING_MATCHES =

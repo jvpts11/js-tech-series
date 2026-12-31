@@ -32,6 +32,7 @@ import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.villager.SoftwareSources;
+import dev.jstech.core.integration.emi.CoreEmiPlugin;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.HashSet;
@@ -150,7 +151,10 @@ public final class JscEmiPlugin implements EmiPlugin {
         if (key.isItem()) {
             return new EmiStackInteraction(EmiStack.of(key.stack(1)), null, false);
         }
-        return key.isFluid() ? new EmiStackInteraction(NeoForgeEmiStack.of(key.fluidStack(FluidType.BUCKET_VOLUME)),
-                null, false) : EmiStackInteraction.EMPTY;
+        if (key.isFluid()) {
+            return new EmiStackInteraction(NeoForgeEmiStack.of(key.fluidStack(FluidType.BUCKET_VOLUME)), null, false);
+        }
+        final EmiStack substance = CoreEmiPlugin.substance(key.registryId());
+        return substance.isEmpty() ? EmiStackInteraction.EMPTY : new EmiStackInteraction(substance, null, false);
     }
 }

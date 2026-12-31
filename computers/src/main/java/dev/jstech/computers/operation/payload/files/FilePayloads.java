@@ -106,6 +106,8 @@ public final class FilePayloads {
     private static final String THIS_PC = WindowKeys.of(Programs.THIS_PC);
     private static final IPayloadGate<RequestDiskFilesPayload> AT_THE_MACHINE =
             ComputerAccess.machine(RequestDiskFilesPayload::hostPos);
+    private static final IPayloadGate<RequestFileContentPayload> AT_THE_FILES_MACHINE =
+            ComputerAccess.machine(RequestFileContentPayload::hostPos);
 
     private FilePayloads() {
     }
@@ -122,8 +124,11 @@ public final class FilePayloads {
                 ClientPayloadHandlers.onMainThread(FilePayloads::handleDiskFiles));
         registrar.playToClient(StarredFilesPayload.TYPE, StarredFilesPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) -> FilesApps.acceptStarred(payload)));
+        // At the machine any file; in sight of its desktop, one that a window there has open.
         ComputerAccess.accept(registrar, RequestFileContentPayload.TYPE, RequestFileContentPayload.STREAM_CODEC,
-                ComputerAccess.machine(RequestFileContentPayload::hostPos), FilePayloads::handleRequestFileContent,
+                ComputerAccess.anyOf(AT_THE_FILES_MACHINE,
+                        ComputerAccess.inSightOfFace(RequestFileContentPayload::hostPos)),
+                FilePayloads::handleRequestFileContent,
                 (player, asked) -> unanswered(player, FileUnansweredPayload.CONTENT, asked.path()));
         ComputerAccess.accept(registrar, RequestFolderContentPayload.TYPE, RequestFolderContentPayload.STREAM_CODEC,
                 ComputerAccess.machine(RequestFolderContentPayload::hostPos),
@@ -143,13 +148,20 @@ public final class FilePayloads {
      */
     private static boolean onItsGlass(final IOsHost computer, final String dir) {
         for (final OpenWindow open : computer.openWindows()) {
-            final boolean files = open.key().startsWith(FILES) || open.key().startsWith(THIS_PC);
-            if (files && (dir.isEmpty() || open.state().equals(dir) || open.state().startsWith(dir + "/")
-                    || open.state().startsWith(dir + "\\"))) {
+            if ((open.key().startsWith(FILES) || open.key().startsWith(THIS_PC)) && open.standsIn(dir)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /*
+     * Whether a window open on that computer has the file {@code path} open, which its glass then shows to anybody. A
+     * path that asks something of the machine, as the disk tools' do, is no file and is asked at its screen alone.
+     */
+    private static boolean shownOpen(final IOsHost computer, final String path) {
+        return !DefragState.names(path) && !DiskCommand.names(path) && !SshFiles.names(path)
+                && computer.openWindows().stream().anyMatch(open -> open.hasOpen(path));
     }
 
     private static void handleRequestDiskFiles(final RequestDiskFilesPayload payload, final ServerPlayer player,
@@ -470,6 +482,11 @@ public final class FilePayloads {
 
     private static void handleRequestFileContent(final RequestFileContentPayload payload, final ServerPlayer player,
                                                  final ServerLevel level) {
+        if (!AT_THE_FILES_MACHINE.admits(player, payload) && !(Hosts.at(level, payload.hostPos())
+                instanceof IOsHost shown && shownOpen(shown, payload.path()))) {
+            unanswered(player, FileUnansweredPayload.CONTENT, payload.path());
+            return;
+        }
         if (SshFiles.names(payload.path())) {
             sendFarFile(payload, player, level);
             return;

@@ -481,7 +481,7 @@ the screen lays itself out again in the same window, so the text does not run pa
 While developer mode is on ([While you build](DEVELOPING.md#developer-mode)), three tools help you build a screen
 declared in a file. It is on in a development run (`runClient`) and off in a packed game, until a player turns it on.
 
-**The inspector.** On an open screen, F12 puts a panel beside it, where the recipe book sits. The panel holds:
+**The inspector.** On an open screen, Ctrl+F12 puts a panel beside it, where the recipe book sits. The panel holds:
 
 - the tree of what the screen is built of: a blue square for what only lays others out, a green one for a component,
   each named by its kind and its `id`;
@@ -528,8 +528,8 @@ takes its place.
 
 ## What can go wrong
 
-- **F12 does nothing.** Developer mode is off (in a packed game, until it is turned on in the settings, and on a server
-  in the world's settings too), or the screen is not declared in a file.
+- **Ctrl+F12 does nothing.** Developer mode is off (in a packed game, until it is turned on in the settings, and on a
+  server in the world's settings too), or the screen is not declared in a file.
 - **The editor says there is no source folder for your mod.** Your mod is loaded from a jar, not from its project's
   `build/resources/main`, so the run cannot find its `src/main/resources`; a change then holds only until the game
   closes. Run the mod from its own project.

@@ -29,6 +29,7 @@ Table: A barra de canais
 | 1 a 8 | O número de cada canal, uma linha por computador, e a tecla que o escolhe. |
 | Nome | O nome da máquina. Se ela não tiver um, aparece o lugar dela no rack, como "baia 3U". |
 | Status | ONLINE se a máquina estiver funcionando, OFF se não estiver. |
+| Botão de energia | Fica no fim de cada linha. Liga a máquina que estiver desligada e desliga a que estiver funcionando, igual ao botão que ela tem na frente, lá no rack. |
 
 Escolha o canal clicando na linha dele, ou com as teclas numéricas de 1 a 8, e a tela daquela máquina abre. Cabem até 8 canais na barra. Toda vez que você senta no monitor a barra aparece de novo, então para trocar de máquina é só sair e sentar outra vez.
 
@@ -75,6 +76,6 @@ making: jsc:exa_kvm_switch
 > Coloque um computador no rack.
 
 > [!PROBLEM] O canal diz OFF.
-> Essa máquina está desligada. Escolha a linha dela e aperte o botão de energia ao lado da moldura do monitor: ela liga, e a linha passa a dizer ONLINE. O botão de energia na frente da máquina, lá no rack, faz a mesma coisa ([](jsc:server_racks)).
+> Essa máquina está desligada. Aperte o botão de energia no fim da linha dela: ela liga, e a linha passa a dizer ONLINE. O botão ao lado da moldura do monitor liga a máquina que estiver escolhida, e o da frente da máquina, lá no rack, faz a mesma coisa ([](jsc:server_racks)).
 
 > [!SEE] jsc:server_racks, jsc:rack_equipment, jsc:monitors

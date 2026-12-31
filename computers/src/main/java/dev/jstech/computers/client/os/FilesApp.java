@@ -1221,6 +1221,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             closeRibbon();
             opened.clear();
             openedFiles.clear();
+            // What was looked for was looked for there: the folder gone to is shown whole.
+            if (!search.query().isEmpty()) {
+                search.reset();
+            }
+            searching = false;
             ExplorerHome.visited(host, target);
             // Opening a drive from Frames 95's My Computer explores it: the folder tree comes out beside it.
             if (homeForm() == ExplorerHome.Form.NINETY_FIVE && !target.equals(ExplorerHome.COMPUTER)) {
@@ -2406,6 +2411,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             drawColumns(g, font);
         }
         drawThrobber(g, x, y, width);
+        drawNothingFound(g, font);
 
         // The rubber band, over the rows it is selecting.
         if (bandActive) {
@@ -3535,6 +3541,16 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             case GNOME1 -> "gnome1";
             default -> null;
         };
+    }
+
+    /* A search that found nothing here says so in the middle of the empty list. */
+    private void drawNothingFound(final GuiGraphics g, final Font font) {
+        if (!rows.isEmpty() || search.query().isEmpty() || !fileList.visible() && !iconGrid.visible()) {
+            return;
+        }
+        final String said = Texts.clip(font, GameText.resolve(FilesTexts.NOTHING_FOUND), fileList.width() - 8);
+        Draw.text(g, font, said, fileList.x() + (fileList.width() - font.width(said)) / 2, fileList.y() + 14,
+                skin.dim());
     }
 
     /* The throbber, still at its first picture, turning while a place is slow to answer. */
@@ -5009,7 +5025,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             return GameText.resolve(FilesTexts.DISK_FREE.with(GameText.resolve(FileDialogTexts.SIZE.with(used)),
                     DiskSpec.sizeLabel(freeMb)));
         }
-        return GameText.resolve(FilesTexts.USED.with(used));
+        // The folders shown are not weighed, so a place of folders alone has no figure of its own to give.
+        return used == 0L ? "" : GameText.resolve(FilesTexts.USED.with(used));
     }
 
     @Override
@@ -5697,7 +5714,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                 final String path = target.file().path();
                 final List<String> installed = ActiveDesktop.installedProgramIds();
                 final List<ContextMenu.Item> openWith = new ArrayList<>();
-                for (final String programId : FileOpeners.available(path, installed)) {
+                for (final String programId : FileOpeners.named(path, installed)) {
                     openWith.add(MenuPictures.put(new ContextMenu.Item(ActiveDesktop.openerName(programId), true,
                             () -> ActiveDesktop.requestOpenFileWith(programId, path)),
                             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, programId)));

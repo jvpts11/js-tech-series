@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -35,6 +36,7 @@ final class ProgramNames {
             Map.entry("event_viewer", List.of("eventvwr", "eventvwr.msc")),
             Map.entry("settings", List.of("control", "Control Panel")));
     private static final String EXECUTABLE = ".exe";
+    private static final String INTERACTOR = "network";
 
     private ProgramNames() {
     }
@@ -60,6 +62,10 @@ final class ProgramNames {
             names.add(spec.commandName());
             names.add(spec.id().getPath());
             names.addAll(OF_FRAMES.getOrDefault(spec.id().getPath(), List.of()));
+            if (INTERACTOR.equals(spec.id().getPath())) {
+                // Its icon and its program both read "Network": its window and its manual say the whole name.
+                names.add(GameText.resolve(NetworkInteractorAppTexts.TITLE));
+            }
         }
         return names;
     }

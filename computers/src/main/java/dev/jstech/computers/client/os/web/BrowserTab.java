@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.client.os.web;
 
+import dev.jstech.computers.client.os.FaceReach;
 import dev.jstech.computers.client.os.KnotHubPage;
+import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.network.BrowsePayload;
 import dev.jstech.computers.operation.payload.network.BrowsePayloads;
@@ -36,6 +38,9 @@ final class BrowserTab {
     private KnotHubPage knotHub;
     /* When the page on its way was asked for. */
     private long waitingSince;
+    /* The page wanted and not asked for yet, or null. */
+    @Nullable
+    private BrowsePayload.Fetch unsent;
 
     BrowserTab(final IHostAddress host, final BrowserKind kind) {
         this.machine = host;
@@ -54,9 +59,20 @@ final class BrowserTab {
             // A site slow to answer must not come in over the page asked for after it, so its number is let go.
             window = BrowserWindows.renew(window);
             waitingSince = Util.getMillis();
-            PacketDistributor.sendToServer(new BrowsePayload.Fetch(host, window, method, url, body, headers, verify,
-                    kind.knows()));
+            unsent = new BrowsePayload.Fetch(host, window, method, url, body, headers, verify, kind.knows());
+            send();
         }, kind.speaksHttps(), kind.knows());
+    }
+
+    /**
+     * Asks for the page that was not asked for yet: a tab drawn on a monitor's face in the world asks once its player
+     * comes near enough for the machine to answer.
+     */
+    void send() {
+        if (unsent != null && (!OffscreenDesktop.drawingFace() || FaceReach.near(machine))) {
+            PacketDistributor.sendToServer(unsent);
+            unsent = null;
+        }
     }
 
     BrowserEngine engine() {

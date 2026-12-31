@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -53,6 +54,16 @@ public final class ProgramIcons {
     public static void draw(final GuiGraphics g, final int x, final int y, final int w, final int h,
                             final ResourceLocation programId, final String os) {
         SkinSprites.draw(g, SkinSprites.find(SET, pictureOf(programId, os), "generic", os), x, y, w, h, SIZE);
+    }
+
+    /**
+     * Draws {@code programId}'s icon as {@link #draw} does, in the artwork of the first of {@code styles} it has one
+     * in, for a place that is no desktop: a program of one system alone is not drawn by the stand-in of another's.
+     */
+    public static void drawFirst(final GuiGraphics g, final int x, final int y, final int w, final int h,
+                                 final ResourceLocation programId, final List<String> styles) {
+        draw(g, x, y, w, h, programId, styles.stream().filter(os -> SkinSprites.has(SET, pictureOf(programId, os), os))
+                .findFirst().orElse(styles.getFirst()));
     }
 
     /*

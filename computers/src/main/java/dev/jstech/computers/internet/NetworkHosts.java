@@ -182,8 +182,8 @@ public final class NetworkHosts {
 
     /**
      * Whether {@code host}, as an index keeps it, is still what its block says: in the world, the same node in the
-     * same slot, with the same hostname, on or off as it was, and a guest still among those its machine runs. Asks the
-     * one block, never the network.
+     * same slot, with the same hostname, on or off as it was, running its network or not as it did, and a guest still
+     * among those its machine runs. Asks the one block, never the network.
      */
     static boolean holds(final Host host) {
         if (!host.present()) {
@@ -200,7 +200,8 @@ public final class NetworkHosts {
             return false;
         }
         return host.node().equals(computer.nodeUuid()) && terminal.hostname().equals(host.hostname())
-                && terminal.computerRunning() == host.running();
+                && terminal.computerRunning() == host.running()
+                && MachineAddresses.reservedHost(computer) == host.reservedHost();
     }
 
     /* The machine as a computer of the network, and, while it runs, its running guests and zones. */

@@ -259,7 +259,7 @@ public final class JsCoreClient {
         MovingStructuresClient.listen(modEventBus);
         WindowFit.listen();
         // While developer mode is on, the mods' assets reloaded as they change, the tools for screens (the inspector
-        // on F12, the editor on the screen from it, the new screen on /jstech screen new) and the studio.
+        // on Ctrl+F12, the editor on the screen from it, the new screen on /jstech screen new) and the studio.
         LiveReloadClient.listen();
         ScreenInspector.listen(modEventBus);
         ScreenEditor.listen();

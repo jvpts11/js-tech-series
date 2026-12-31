@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.program.cli.DosStartCommand;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -73,9 +74,10 @@ public record DesktopShellOutputPayload(boolean clear, boolean busy, String prom
                 TerminalKeyboard.PROMPT);
     }
 
-    /** Whether the machine gave the terminal to an editor. */
+    /** Whether the machine gave the terminal to an editor, or something to the desktop around it. */
     public boolean handsOver() {
-        return !this.editor.isEmpty() && !this.editorPath.isEmpty();
+        // The root of the system's own disk is a folder with an empty path, and opens like any other.
+        return !this.editor.isEmpty() && (!this.editorPath.isEmpty() || DosStartCommand.FOLDER.equals(this.editor));
     }
 
     public static final CustomPacketPayload.Type<DesktopShellOutputPayload> TYPE =

@@ -118,7 +118,7 @@ final class CloseProgramFace extends TaskFace {
     private List<LiveProcess> programs() {
         final List<LiveProcess> out = new ArrayList<>(this.machine().feed().windows());
         for (final LiveProcess one : this.machine().feed().rows()) {
-            if (ProcessDef.PLAYER.equals(one.user()) && this.machine().feed().windowKey(one.pid()).isEmpty()) {
+            if (ProcessDef.PLAYER.equals(one.user()) && !this.machine().feed().hasWindow(one.pid())) {
                 out.add(one);
             }
         }

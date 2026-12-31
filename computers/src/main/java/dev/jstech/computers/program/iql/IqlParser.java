@@ -216,7 +216,9 @@ public final class IqlParser {
     private IqlOperation parseStatement() {
         final Token verbToken = expect(Type.WORD, IqlError.A_VERB);
         final IqlVerb verb = IqlVerb.fromKeyword(verbToken.text())
-                .orElseThrow(() -> IqlError.of(IqlError.UNKNOWN_VERB, verbToken.text()));
+                // The engines that explain read the word before a statement comes here: this one has none of it.
+                .orElseThrow(() -> verbToken.text().equalsIgnoreCase("EXPLAIN") ? IqlError.of(IqlError.NO_EXPLAIN)
+                        : IqlError.of(IqlError.UNKNOWN_VERB, verbToken.text()));
         return switch (verb) {
             case QUERY -> parseQuery(verb);
             case ANALYZE, VACUUM, REINDEX -> parseMaintenance(verb);

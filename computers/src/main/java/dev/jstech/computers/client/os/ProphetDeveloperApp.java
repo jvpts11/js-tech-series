@@ -25,6 +25,7 @@ import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.MenuBar;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TextArea;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -863,6 +864,8 @@ public final class ProphetDeveloperApp implements IDesktopApp {
             }
             ry += ProphetDeveloperLayout.ROW_H;
         }
+        ScrollBar.beside(g, c.edge(), c.dim(), x + w - 1, y + ProphetDeveloperLayout.COLUMNS_H,
+                h - ProphetDeveloperLayout.COLUMNS_H - 1, scroll, fit, answer.rows().size(), to -> scroll = to);
     }
 
     private void header(final GuiGraphics g, final Font font, final ProphetDeveloperPalette.Colours c, final int x,

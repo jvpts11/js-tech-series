@@ -94,7 +94,7 @@ public final class ScreenSessions {
         final List<ServerPlayer> watching = new ArrayList<>();
         final List<IHostAddress> monitors = new ArrayList<>();
         for (final ServerPlayer player : level.players()) {
-            if (player.containerMenu instanceof MonitorSessionMenu session && session.hostAddress().equals(host)) {
+            if (player.containerMenu instanceof MonitorSessionMenu session && watches(session, host)) {
                 watching.add(player);
                 monitors.add(session.screenAddress());
             }
@@ -107,7 +107,7 @@ public final class ScreenSessions {
     /** The first player watching that machine, for something the machine hands to whoever is in front of it. */
     public static Optional<ServerPlayer> firstWatcher(final ServerLevel level, final IHostAddress host) {
         for (final ServerPlayer player : level.players()) {
-            if (player.containerMenu instanceof MonitorSessionMenu session && session.hostAddress().equals(host)) {
+            if (player.containerMenu instanceof MonitorSessionMenu session && watches(session, host)) {
                 return Optional.of(player);
             }
         }
@@ -155,8 +155,7 @@ public final class ScreenSessions {
     public static void closeOthers(final ServerLevel level, final IHostAddress host,
                                    @Nullable final ServerPlayer picker) {
         eachAtMachine(level, host, (player, monitor) -> {
-            if (player != picker && !(player.containerMenu instanceof MonitorSessionMenu session
-                    && session.phase() == MonitorSessionMenu.Phase.KVM)) {
+            if (player != picker) {
                 player.closeContainer();
             }
         });
@@ -185,11 +184,19 @@ public final class ScreenSessions {
         CLOSED_DESKTOPS.remove(event.getEntity().getUUID());
     }
 
+    /*
+     * Whether that screen shows the machine at {@code host}. The channel bar of a rack's KVM Switch shows none of its
+     * servers yet: one started from it goes through its start without taking the bar away.
+     */
+    private static boolean watches(final MonitorSessionMenu session, final IHostAddress host) {
+        return session.hostAddress().equals(host) && session.phase() != MonitorSessionMenu.Phase.KVM;
+    }
+
     /* The glass a player's open menu shows that machine on, or null when it shows another or none. */
     @Nullable
     private static IHostAddress monitorOf(final AbstractContainerMenu menu, final IHostAddress host) {
         return switch (menu) {
-            case MonitorSessionMenu session when session.hostAddress().equals(host) -> session.screenAddress();
+            case MonitorSessionMenu session when watches(session, host) -> session.screenAddress();
             case DesktopMenu desktop when desktop.hostAddress().equals(host) -> desktop.screenAddress();
             case CommandPromptMenu prompt when prompt.hostAddress().equals(host) -> prompt.screenAddress();
             case ComputerTerminalMenu terminal when terminal.hostAddress().equals(host) -> terminal.screenAddress();

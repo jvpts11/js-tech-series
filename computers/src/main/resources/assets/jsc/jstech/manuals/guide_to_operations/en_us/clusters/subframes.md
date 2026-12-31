@@ -30,8 +30,6 @@ A Subframe is one block wide, two tall and two deep. Place its block at the bott
 
 You know it works by the Services tab of your orchestrator's Network Manager: it lists the Subframes with what each lends, as "lends 120 it/t and 2 queues". It marks one that runs another engine as a reserve, and says who takes the network over if the orchestrator falls.
 
-Table: What a Subframe holds
-
 ```table
 {"caption": "What a Subframe holds", "rows": [[{"words": "Motherboard"}, {"words": "1 EEB or EATX, a server's"}], [{"words": "Processors, each with its cooler"}, {"words": "up to 2"}], [{"words": "Memory"}, {"words": "up to 8"}], [{"words": "Expansion cards, graphics cards among them"}, {"words": "up to 6"}], [{"words": "Disks"}, {"words": "up to 4"}], [{"words": "Power supplies"}, {"words": "1, and a second one that stands by"}]]}
 ```

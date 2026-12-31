@@ -70,6 +70,9 @@ final class ParadoxTableTexts {
     static final CountText MORE_COLUMNS = new CountText(
             TextKey.of("jsc.paradox.tables.more_columns.one", "%s more column"),
             TextKey.of("jsc.paradox.tables.more_columns.many", "%s more columns"));
+    static final CountText MORE_REFERENCES = new CountText(
+            TextKey.of("jsc.paradox.tables.more_references.one", "%s more reference"),
+            TextKey.of("jsc.paradox.tables.more_references.many", "%s more references"));
     static final TextKey AS_IT_IS = TextKey.of("jsc.paradox.tables.as_it_is", "as it is");
     static final TextKey STAYS = TextKey.of("jsc.paradox.tables.stays", "a column differs, it stays as it is");
     static final TextKey NO_ROW_LOST = TextKey.of("jsc.paradox.tables.no_row_lost",

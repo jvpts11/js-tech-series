@@ -1,0 +1,76 @@
+{
+  "reach": 160,
+  "emitters": [
+    {
+      "name": "ring",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 174
+        },
+        "rate": 90,
+        "life": [
+          1.0,
+          1.9
+        ],
+        "speed": [
+          4,
+          7
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.5,
+          1.4
+        ],
+        "colour": [
+          "#E8DCC4B8",
+          "#E8DCC400"
+        ],
+        "spin": 14
+      },
+      "motion": {
+        "buoyancy": 0.05,
+        "drag": 2.4,
+        "collide": true,
+        "medium": "air"
+      }
+    },
+    {
+      "name": "grit",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 150
+        },
+        "rate": 30,
+        "life": [
+          0.5,
+          0.9
+        ],
+        "speed": [
+          4,
+          8
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:generic_7",
+        "size": [
+          0.1,
+          0.07
+        ],
+        "colour": [
+          "#8A6A44FF",
+          "#6A8A3C00"
+        ]
+      },
+      "motion": {
+        "gravity": 1,
+        "drag": 0.4,
+        "collide": true
+      }
+    }
+  ]
+}

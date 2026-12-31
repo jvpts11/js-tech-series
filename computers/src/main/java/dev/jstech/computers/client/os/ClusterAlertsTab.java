@@ -89,6 +89,8 @@ final class ClusterAlertsTab implements IClusterTab {
         final int fits = alertsRows(height);
         scroll = Math.max(0, Math.min(scroll, alerts.size() - fits));
         final int shown = Math.min(fits, alerts.size() - scroll);
+        kit.grip(r, row(SERVERS_ROW0, ROW_PITCH, 0) - 4, fits * ROW_PITCH, scroll, shown, alerts.size(),
+                to -> scroll = to);
         if (alerts.isEmpty()) {
             kit.text(ClusterSectionTexts.NO_ALERTS, col[0], row(SERVERS_ROW0, ROW_PITCH, 0), c.dim());
         }

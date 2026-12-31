@@ -715,7 +715,7 @@ final class DesktopPainter {
         if (desktop.taskbar().menu().isOpen()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.POPUP);
-            desktop.taskbar().menu().render(g, new UiContext(prefs.skin(), font, lmx, lmy, partialTick));
+            desktop.taskbar().menu().render(g, new UiContext(panelSkin(), font, lmx, lmy, partialTick));
             g.pose().popPose();
         }
         // So does a window's own menu on CDE, which hangs from the button at the left of its title bar.
@@ -726,6 +726,13 @@ final class DesktopPainter {
             windowMenu.render(g, lmx, lmy, prefs.cdePalette());
             g.pose().popPose();
         }
+    }
+
+    /* What the panel's own menus wear: on Frames 10 its dark, as the taskbar and Start are whatever windows wear. */
+    private OsSkin panelSkin() {
+        final OsSkin skin = desktop.prefs().skin();
+        return desktop.panelStyle() == PanelStyle.FRAMES_10 && skin.hasDarkTheme() && !skin.isDark()
+                ? skin.darkVariant().withAccent(skin.accent()) : skin;
     }
 
     /** What a desktop with nothing of its own to show is drawn with: the wall behind it. */

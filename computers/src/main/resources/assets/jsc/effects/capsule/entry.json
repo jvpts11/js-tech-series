@@ -1,0 +1,148 @@
+{
+  "reach": 512,
+  "emitters": [
+    {
+      "name": "trail",
+      "emission": {
+        "shape": {
+          "type": "sphere",
+          "radius": 0.4
+        },
+        "rate": 110,
+        "life": [
+          6,
+          9
+        ],
+        "speed": [
+          0,
+          0.4
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          2.0,
+          4.6
+        ],
+        "colour": [
+          "#F2F4F8E8",
+          "#E4E8EE00"
+        ],
+        "spin": 6
+      },
+      "motion": {
+        "drag": 0.8,
+        "buoyancy": 0.04,
+        "medium": "air"
+      }
+    },
+    {
+      "name": "fire",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 34
+        },
+        "rate": 260,
+        "life": [
+          0.25,
+          0.6
+        ],
+        "speed": [
+          10,
+          26
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:generic_7",
+        "size": [
+          1.7,
+          0.4
+        ],
+        "colour": [
+          "#FFF4C8FF",
+          "#FFC23AFF",
+          "#FF861CE8",
+          "#D8401A00"
+        ],
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.4
+      }
+    },
+    {
+      "name": "heart",
+      "emission": {
+        "shape": {
+          "type": "sphere",
+          "radius": 0.3
+        },
+        "rate": 70,
+        "life": [
+          0.1,
+          0.18
+        ],
+        "speed": [
+          0,
+          1
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:glow",
+        "size": [
+          4.6,
+          3.0
+        ],
+        "colour": [
+          "#FFFFFFFF",
+          "#FFE08000"
+        ],
+        "blend": "additive",
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.1
+      }
+    },
+    {
+      "name": "embers",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 70
+        },
+        "rate": 60,
+        "life": [
+          0.5,
+          1.2
+        ],
+        "speed": [
+          8,
+          20
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:spark",
+        "frames": 8,
+        "size": [
+          0.34,
+          0.08
+        ],
+        "colour": [
+          "#FFE0A0FF",
+          "#FF602000"
+        ],
+        "light": 15,
+        "trail": 0.18,
+        "width": 0.09,
+        "stretch": 0.05
+      },
+      "motion": {
+        "gravity": 0.4,
+        "drag": 0.4
+      }
+    }
+  ]
+}

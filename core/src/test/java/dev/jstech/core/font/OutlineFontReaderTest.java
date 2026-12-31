@@ -31,6 +31,8 @@ class OutlineFontReaderTest {
     private static final Path SQUARES = Path.of("src", "test", "resources", "font", "test_squares.ttf");
     private static final int PIXELS = 10;
     private static final int COLUMNS = 16;
+    /* What the fixed font has square dots in here, which the outline font was made without. */
+    private static final String REDRAWN = ".:;";
 
     @Test
     void read_givesTheCellAndBaselineOfTheFontAtItsSize() throws IOException {
@@ -48,15 +50,20 @@ class OutlineFontReaderTest {
             bitmap = BdfReader.read(reader);
         }
         final Map<Integer, BitmapGlyph> same = new HashMap<>();
+        final Map<Integer, BitmapGlyph> read = new HashMap<>();
         for (final BitmapGlyph glyph : outline.glyphs()) {
             final BitmapGlyph original = bitmap.glyph(glyph.codePoint());
             assertNotNull(original, "the bitmap font has U+" + Integer.toHexString(glyph.codePoint()));
-            same.put(glyph.codePoint(), original);
+            if (REDRAWN.indexOf(glyph.codePoint()) < 0) {
+                same.put(glyph.codePoint(), original);
+                read.put(glyph.codePoint(), glyph);
+            }
         }
         assertTrue(same.size() > 150, "the outline font holds Latin: " + same.size());
         final FontSheet expected = FontSheet.of(new BitmapFont("fixed", bitmap.cellWidth(), bitmap.cellHeight(),
                 bitmap.cellX(), bitmap.cellY(), "", same), COLUMNS);
-        final FontSheet drawn = FontSheet.of(outline, COLUMNS);
+        final FontSheet drawn = FontSheet.of(new BitmapFont("fixed", outline.cellWidth(), outline.cellHeight(),
+                outline.cellX(), outline.cellY(), "", read), COLUMNS);
         assertEquals(expected.rows(), drawn.rows());
         for (int y = 0; y < expected.height(); y++) {
             for (int x = 0; x < expected.width(); x++) {

@@ -48,6 +48,11 @@ public final class HiddenCopies {
         NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, HiddenCopies::onDatapackSync);
     }
 
+    /** Whether a player's game was told to leave {@code item} out. */
+    static boolean hides(final Item item) {
+        return hidden.contains(item);
+    }
+
     private static void onRegisterPayloads(final RegisterPayloadHandlersEvent event) {
         event.registrar(NETWORK_VERSION).playToClient(HiddenCopiesPayload.TYPE, HiddenCopiesPayload.STREAM_CODEC,
                 HiddenCopies::onSaid);

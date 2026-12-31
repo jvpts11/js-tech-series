@@ -1,0 +1,87 @@
+{
+  "reach": 512,
+  "emitters": [
+    {
+      "name": "ring",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.8
+        },
+        "bursts": [
+          {
+            "at": 0,
+            "count": 90
+          }
+        ],
+        "life": [
+          0.5,
+          0.9
+        ],
+        "speed": [
+          10,
+          13
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          1.2,
+          2.6
+        ],
+        "colour": [
+          "#FFFFFFF0",
+          "#FFFFFF00"
+        ],
+        "spin": 10
+      },
+      "motion": {
+        "drag": 2.0
+      }
+    },
+    {
+      "name": "flash",
+      "emission": {
+        "bursts": [
+          {
+            "at": 0,
+            "count": 3
+          }
+        ],
+        "life": [
+          0.25,
+          0.4
+        ],
+        "speed": [
+          0,
+          0.2
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:flash",
+        "size": [
+          8,
+          3
+        ],
+        "colour": [
+          "#FFE8B0FF",
+          "#FFB04000"
+        ],
+        "blend": "additive",
+        "light": 15
+      }
+    },
+    {
+      "name": "boom",
+      "kind": "screen",
+      "extra": {
+        "radius": 90,
+        "flash": 0.12,
+        "shake": 0.18,
+        "shock": 0.35,
+        "fade": 0.6
+      }
+    }
+  ]
+}

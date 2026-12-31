@@ -21,6 +21,9 @@ import dev.jstech.computers.chain.ChainBenches;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachines;
+import dev.jstech.computers.catalogue.SoftwareCatalogueItem;
+import dev.jstech.computers.client.catalogue.CapsuleShow;
+import dev.jstech.computers.client.catalogue.CatalogueScreen;
 import dev.jstech.computers.client.chain.ChainEmitters;
 import dev.jstech.computers.client.chain.ChainFaceScreens;
 import dev.jstech.computers.client.chain.ChainMachineItemRenderer;
@@ -139,6 +142,9 @@ public final class ComputingClientSetup {
         ChainRecipePages.listen(modBus);
         modBus.addListener(RegisterMenuScreensEvent.class, ComputingClientSetup::registerScreens);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, ComputingClientSetup::registerRenderers);
+        // The capsule an order of the software catalogue comes down in, and its fire.
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, CapsuleShow::registerRenderer);
+        CapsuleShow.listen();
         modBus.addListener(RegisterClientExtensionsEvent.class, ComputingClientSetup::registerItemRenderers);
         // A notebook battery's second bar, its charge over its wear.
         modBus.addListener(RegisterItemDecorationsEvent.class, NotebookBatteryBars::onRegister);
@@ -175,6 +181,7 @@ public final class ComputingClientSetup {
         IDebugStateSink.Holder.set(StudioDebug::deliver);
         IStudioPhonesSink.Holder.set(VirtualStudioApp::deliver);
         SeismicMapItem.reader(map -> Minecraft.getInstance().setScreen(new SeismicMapScreen(map)));
+        SoftwareCatalogueItem.reader(() -> Minecraft.getInstance().setScreen(new CatalogueScreen()));
         IPostScreenOpener.Holder.set((pos, monitorPos, kind, name, remaining, halted, complaint, quince, damaged) ->
                 BootSequenceScreen.expect(kind, name, remaining, halted, complaint, quince, damaged));
         IInstallDoneScreenOpener.Holder.set(

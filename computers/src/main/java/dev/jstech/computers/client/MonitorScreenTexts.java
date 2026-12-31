@@ -25,6 +25,8 @@ public final class MonitorScreenTexts {
     static final TextKey KVM_KEY = TextKey.of("jsc.kvm.key", "%s");
     static final TextKey KVM_ONLINE = TextKey.of("jsc.kvm.online", "ONLINE");
     static final TextKey KVM_OFF = TextKey.of("jsc.kvm.off", "OFF");
+    static final TextKey KVM_TURN_ON = TextKey.of("jsc.kvm.turn_on", "Turn it on");
+    static final TextKey KVM_TURN_OFF = TextKey.of("jsc.kvm.turn_off", "Switch it off");
 
     // The splash screens.
     static final TextKey SAFE_TO_TURN_OFF =

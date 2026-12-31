@@ -244,7 +244,9 @@ public final class QosKit implements IAppKit {
         final Colours k = COLOURS.get();
         c.rounded(x, y, w, 11, 3, k.field(), null);
         final String shown = typed.isEmpty() ? placeholder : c.fit(typed, w - 10, MobileCanvas.SMALL);
-        final float tw = c.text(shown, x + 5, y + 2.5F, typed.isEmpty() ? k.grey() : k.black(), MobileCanvas.SMALL);
+        // What goes in it stands clear of the caret, which is before it while nothing is typed.
+        final float tw = c.text(shown, x + 5 + (typed.isEmpty() && focused ? MobileCanvas.CARET_ROOM : 0), y + 2.5F,
+                typed.isEmpty() ? k.grey() : k.black(), MobileCanvas.SMALL);
         if (focused) {
             c.rect(x + 5 + (typed.isEmpty() ? 0 : tw) + 0.5F, y + 2, 0.5F, 7, k.blue());
         }

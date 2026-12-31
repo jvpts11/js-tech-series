@@ -54,7 +54,7 @@ final class FramesPanels {
                     0x3AFFFFFF, 0xFFFFFFFF,
                     0xFF8FDD72, 0xFF57C04B, 0xFF4CB745, 0xFF2E9A33, 0xFF2E9A33, 0xFF24802A));
     private static final Palette<Modern> MODERN = Palettes.declare(JsComputers.MODID, "panel/frames_11",
-            new Modern(0xF01E1F23, 0x18FFFFFF, 0x18FFFFFF, 0x26FFFFFF, 0x901E1F23, 0xFFE6E8EC, 0xFFE3E5EE,
+            new Modern(0xF01E1F23, 0x18FFFFFF, 0x18FFFFFF, 0x26FFFFFF, 0xFFE6E8EC, 0xFFE3E5EE,
                     0xFF4C84F0, 0xFF8A93A4, 0xFF5E6570, 0x10FFFFFF, 0x40FFFFFF));
 
     FramesPanels(final DesktopState desktop) {
@@ -121,7 +121,7 @@ final class FramesPanels {
          * active background and an indicator underneath that says how it stands. A pinned program with
          * nothing open is the icon alone; an open one carries a dot; the one in front a wide pill; a
          * program with several windows has the edge of a second button behind its own, on Frames 12 its mark split
-         * in two; and a program whose windows are all put away sits dimmed.
+         * in two; and a program whose windows are all put away has only its mark dimmed, its icon as bright as ever.
          */
         final TaskStrip strip = desktop.taskbar().strip(sw);
         for (int i = 0; i < strip.entries().size(); i++) {
@@ -146,10 +146,6 @@ final class FramesPanels {
             final int iconX = ix + (DesktopScreen.WIN11_SLOT - DesktopScreen.WIN11_ICON) / 2;
             ProgramIcons.draw(g, iconX, iconY, DesktopScreen.WIN11_ICON, DesktopScreen.WIN11_ICON - 2,
                     desktop.programIdFor(entry.key()), pen == null ? "frames_11" : desktop.icons());
-            if (entry.state() == TaskbarGroups.State.MINIMIZED) {
-                g.fill(iconX, iconY, iconX + DesktopScreen.WIN11_ICON,
-                        iconY + DesktopScreen.WIN11_ICON - 2, c.minimizedShade());
-            }
             if (pen == null) {
                 drawModernIndicator(g, ix + DesktopScreen.WIN11_SLOT / 2, bottom, entry);
             } else {
@@ -428,12 +424,11 @@ final class FramesPanels {
     }
 
     /**
-     * The dark centred bar: the bar and its hairline, an icon hovered and in front, a put-away icon's shade, the
-     * tray's ink, a flat window button, the marks under an icon in front, open and put away, and the button behind
-     * that of a program with several windows, with its edge.
+     * The dark centred bar: the bar and its hairline, an icon hovered and in front, the tray's ink, a flat window
+     * button, the marks under an icon in front, open and put away, and the button behind that of a program with
+     * several windows, with its edge.
      */
-    private record Modern(int bar, int hairline, int hover, int active, int minimizedShade, int trayInk,
-                          int classicButton, int activeMark, int openMark, int minimizedMark, int behind,
-                          int behindEdge) {
+    private record Modern(int bar, int hairline, int hover, int active, int trayInk, int classicButton,
+                          int activeMark, int openMark, int minimizedMark, int behind, int behindEdge) {
     }
 }

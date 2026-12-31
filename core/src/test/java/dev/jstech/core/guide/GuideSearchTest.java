@@ -102,6 +102,15 @@ class GuideSearchTest {
     }
 
     @Test
+    void find_showsTheWholeLineARunOfWordsStandsOn() {
+        final List<GuideSearch.Hit> hits = GuideSearch.find(linkBook(), "blazar");
+
+        assertEquals(1, hits.size(), () -> "" + hits);
+        final String line = hits.getFirst().line();
+        assertTrue(line.startsWith("See Blazar") && line.endsWith("for it."), "the words round the link too: " + line);
+    }
+
+    @Test
     void find_withoutTheRecipesInWordsFindsNoRecipe() {
         assertTrue(GuideSearch.find(pressBook(), "redstone").isEmpty());
     }
@@ -118,6 +127,16 @@ class GuideSearchTest {
         return GuideLayout.lay(MANUAL, STYLE, new GuideContents(List.of(new GuideContents.Chapter(
                 new GuideChapter("alpha", 0, "alpha.title", "", ""), List.of(new GuideContents.Section(
                         new GuideSection("alpha:section", 0, "section.title", ""), List.of(files, prompt)))))),
+                new Words(0));
+    }
+
+    /** A manual of one entry, with a link in the middle of a line of its. */
+    private static GuideBook linkBook() {
+        final GuideEntry sites = new GuideEntry("alpha:sites", "alpha:section", 0, "sites.title", "", List.of(),
+                List.of(new GuideBlock.Paragraph("See [Blazar](alpha:section) for it.")));
+        return GuideLayout.lay(MANUAL, STYLE, new GuideContents(List.of(new GuideContents.Chapter(
+                new GuideChapter("alpha", 0, "alpha.title", "", ""), List.of(new GuideContents.Section(
+                        new GuideSection("alpha:section", 0, "section.title", ""), List.of(sites)))))),
                 new Words(0));
     }
 

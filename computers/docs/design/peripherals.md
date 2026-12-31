@@ -297,11 +297,15 @@ notebook and the switch; picking the notebook up leaves the dock empty ([Power](
 ## The Holographic Monitor's volumes and the projector's drawings
 
 When the Network Manager's window is left on its Map, a Holographic Monitor draws the network as a volume over its
-plinth: the machines as boxes where they stand, the cables along the floor, pulses running along the cables of the
-machines at work, names floating over them, a machine busy or down in amber. From the Map's side panel, a machine shows
-part by part: its parts drawn out of their seats through its open side in named groups (the board, the processors, the
-memory, the cards, the disks, the power supply), each counted; drawn as boxes in the hologram's cast, not as each part's
-model. Flat monitors are unchanged.
+plinth. Real distances would leave the machines of a large network too small to tell apart, so it is laid out by what
+each machine is, on three floors: what leads out of the network at the top, with the networks it is federated with
+above; the Mainframe in the middle, among the Subframes, the servers, the Crafting Computers and the Supercomputers; and
+the computers people sit at below. Each machine is the block it is, its name under it, joined to its own by a line of
+light along which pulses run while it works, and in an amber frame when it is busy or down. More than twelve of one kind
+in one place stand as one of them with their count. From the Map's side panel, a machine shows part by part: the machine
+in the middle and its parts drawn out to its sides in named groups (the board, the processors, the memory, the cards,
+the disks, the power supply), each counted. The picture answers a click as the plinth does: it opens the computer. Flat
+monitors are unchanged.
 
 The Structure Projector shows an AutodeckCAD drawing: a computing peripheral cable plugs into either of its sides, and
 the Workstation Computer at its other end sends the drawing ("Send to projector": turned or mirrored, every layer or

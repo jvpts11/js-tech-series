@@ -14,6 +14,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.guide.TextTable;
 import dev.jstech.core.text.GameText;
@@ -178,6 +179,9 @@ public final class QuinceStoreApp implements IDesktopApp {
                 this.getting.add(row.program());
             }
         }
+        // Two programs a row.
+        ScrollBar.beside(g, c.face(), c.dim(), x + width - 2, gridTop, visible / 2 * ROW_H, this.scroll, visible / 2,
+                (rows.size() + 1) / 2, to -> this.scroll = to);
         Draw.text(g, font, GameText.resolve(SERVED), x + 10, y + height - 12, c.dim());
     }
 

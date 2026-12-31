@@ -131,6 +131,10 @@ public record SoftwareHouse(String name, String legalName) {
     public static final SoftwareHouse NEUROTIC = new SoftwareHouse("Neurotic", "");
     /** The house of the GFT models. */
     public static final SoftwareHouse CLOSEDAI = new SoftwareHouse("ClosedAI", "");
+    /** Vim's: nobody's company, the people who keep it. */
+    public static final SoftwareHouse VIM_VOLUNTEERS = new SoftwareHouse("Vim Volunteers", "the Vim Volunteers");
+    /** Emacs's, kept in common by whoever writes for it. */
+    public static final SoftwareHouse EMACS_COMMONS = new SoftwareHouse("Emacs Commons", "the Emacs Commons");
 
     /** Not a house: the program is credited to the system or desktop that ships it. */
     public static final SoftwareHouse BUNDLED = new SoftwareHouse("", "");

@@ -265,6 +265,7 @@ public final class RowRunner {
             case RowStatement.Use use -> use(use.name());
             case RowStatement.CreateTable create -> createTable(create);
             case RowStatement.AlterTable alter -> alterTable(alter);
+            case RowStatement.AddReference add -> addReference(add);
             case RowStatement.DropTable drop -> dropTable(drop.name());
             case RowStatement.TruncateTable truncate -> truncateTable(truncate.name());
             case RowStatement.CreateIndex index -> createIndex(index);
@@ -548,7 +549,7 @@ public final class RowRunner {
             if (column.references() != null && !inside(database, column.references())) {
                 return Done.refused(DatabaseTexts.REFERENCES_ELSEWHERE.with(column.name()));
             }
-            columns.add(columnOf(column));
+            columns.add(columnOf(database, create.name().table(), create.primaryKey(), column));
         }
         for (final DbColumn column : columns) {
             final Text wrong = DbReferences.wrong(database, create.name().table(), columns, create.primaryKey(),
@@ -588,7 +589,7 @@ public final class RowRunner {
             if (alter.add().references() != null && !inside(found.database(), alter.add().references())) {
                 return Done.refused(DatabaseTexts.REFERENCES_ELSEWHERE.with(alter.add().name()));
             }
-            final DbColumn added = columnOf(alter.add());
+            final DbColumn added = columnOf(found.database(), table.name(), table.primaryKey(), alter.add());
             final Text wrong = DbReferences.wrong(found.database(), table.name(), table.columns(), table.primaryKey(),
                     added);
             if (wrong != null) {
@@ -625,10 +626,62 @@ public final class RowRunner {
         return Done.ok(DatabaseTexts.COLUMN_DROPPED.with(alter.drop(), alter.name().shown()));
     }
 
-    private static DbColumn columnOf(final RowStatement.ColumnSpec column) {
+    /* A rule on a column that is there: every row has to keep it already, or the column stays as it was. */
+    private Done addReference(final RowStatement.AddReference add) {
+        final Found found = find(add.name());
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        final DbTable table = found.table();
+        if (table.seal() != TableSeal.NONE) {
+            return Done.refused((table.seal() == TableSeal.BLOCKCHAIN ? DatabaseTexts.BLOCKCHAIN_LOCKED
+                    : DatabaseTexts.MATERIALIZED).with(add.name().shown()));
+        }
+        if (inTransaction(network, actor)) {
+            return Done.refused(DatabaseTexts.NOT_IN_TRANSACTION.with("ALTER TABLE"));
+        }
+        final int at = table.columnIndex(add.column());
+        if (at < 0) {
+            return Done.refused(DatabaseTexts.NO_COLUMN.with(add.column()));
+        }
+        if (!inside(found.database(), add.references())) {
+            return Done.refused(DatabaseTexts.REFERENCES_ELSEWHERE.with(add.column()));
+        }
+        final DbColumn was = table.columns().get(at);
+        final DbColumn now = new DbColumn(was.name(), was.type(), was.notNull(), was.unique(), was.defaultValue(),
+                reference(found.database(), table.name(), table.primaryKey(), add.references(), add.referenced()));
+        final Text wrong = DbReferences.wrong(found.database(), table.name(), table.columns(), table.primaryKey(),
+                now);
+        if (wrong != null) {
+            return Done.refused(wrong);
+        }
+        table.column(at, now);
+        final Text missing = DbReferences.missing(found.database(), table, table.rows());
+        if (missing != null) {
+            table.column(at, was);
+            return Done.refused(missing);
+        }
+        store().changed();
+        return Done.ok(DatabaseTexts.REFERENCE_ADDED.with(now.name(), now.references().shown()));
+    }
+
+    /* A column of a table called {@code own}, whose key is {@code ownKey}, as it was asked for. */
+    private static DbColumn columnOf(final Database database, final String own, final List<String> ownKey,
+                                     final RowStatement.ColumnSpec column) {
         return new DbColumn(column.name(), column.type(), column.notNull(), column.unique(), column.defaultValue(),
-                column.references() == null ? null : new DbColumn.Reference(column.references().table(),
+                column.references() == null ? null : reference(database, own, ownKey, column.references(),
                         column.referencedColumn()));
+    }
+
+    /* What a column references: the column named after the table, or that table's key where none is. */
+    private static DbColumn.Reference reference(final Database database, final String own, final List<String> ownKey,
+                                                final RowStatement.TableName to, @Nullable final String column) {
+        if (column != null) {
+            return new DbColumn.Reference(to.table(), column);
+        }
+        final DbTable table = to.table().equalsIgnoreCase(own) ? null : database.table(to.table());
+        final List<String> key = table == null ? ownKey : table.primaryKey();
+        return new DbColumn.Reference(to.table(), key.size() == 1 ? key.getFirst() : "");
     }
 
     /* Whether a table named in a reference is one of {@code database}: a reference does not leave it. */

@@ -88,6 +88,8 @@ public final class GatewayLinks {
     private static final int HANDOVER_TICKS = 100;
     private static final TextKey LINE_UP = TextKey.of("jsc.event_log.wan_line_up", "Port %s: line up to %s, %s");
     private static final TextKey LINE_DOWN = TextKey.of("jsc.event_log.wan_line_down", "Port %s: line down");
+    private static final TextKey KEEPS_FALLING = TextKey.of("jsc.event_log.wan_keeps_falling",
+            "Port %s: the line fell %s times in a row and keeps coming back. Look at the energy at both its ends.");
     private static final TextKey EXTENSION = TextKey.of("jsc.wan.mode.extension", "Extension");
     private static final TextKey FEDERATION = TextKey.of("jsc.wan.mode.federation", "Federation");
     private static final TextKey ICI_OFF = TextKey.of("jsc.ici.off",
@@ -459,7 +461,8 @@ public final class GatewayLinks {
     /*
      * Writes a line's coming up and going down into the network's log, and credits a first federation. The gateway
      * keeps what the log last said of each port, so a line only asleep, one of its ends out of the world with its
-     * chunk, goes on where it was without a word: the log would fill with every player who walks away and back.
+     * chunk, goes on where it was without a word: the log would fill with every player who walks away and back. Nor
+     * does one that keeps falling and coming back fill it ({@link LineFlaps}).
      */
     private void tell(final ServerLevel level, final int port, final Port p, final int before,
                       final WanMode modeBefore) {
@@ -467,7 +470,9 @@ public final class GatewayLinks {
         if (p.state == WanGatewayBlockEntity.LINE_UP) {
             p.downFor = 0;
             if (!gateway.toldUp(port) || wasUp && modeBefore != p.mode) {
-                gateway.log(level, EventLevel.INFO, LINE_UP.with(port, p.farName, modeName(p.mode)));
+                if (p.flaps.changed(true, level.getGameTime()) == LineFlaps.Say.THE_CHANGE) {
+                    tellItStands(level, port, p);
+                }
                 gateway.tellUp(port, true);
             }
             if (p.mode == WanMode.FEDERATION && (!wasUp || modeBefore != p.mode)) {
@@ -476,9 +481,25 @@ public final class GatewayLinks {
         } else if (gateway.toldUp(port) && !asleep(level, p) && (wasUp || ++p.downFor >= GRACE_TICKS)) {
             // One found down as the world comes back is given a moment: its far end may only be a tick behind.
             p.downFor = 0;
+            switch (p.flaps.changed(false, level.getGameTime())) {
+                case THE_CHANGE -> tellItStands(level, port, p);
+                case KEEPS_FALLING -> gateway.log(level, EventLevel.WARN, KEEPS_FALLING.with(port, LineFlaps.MOST));
+                case NOTHING -> { }
+            }
+            gateway.tellUp(port, false);
+        }
+        if (p.flaps.settled(level.getGameTime())) {
+            tellItStands(level, port, p);
+        }
+    }
+
+    /* Writes down how port {@code port}'s line stands: up to whom, or down. */
+    private void tellItStands(final ServerLevel level, final int port, final Port p) {
+        if (p.state == WanGatewayBlockEntity.LINE_UP) {
+            gateway.log(level, EventLevel.INFO, LINE_UP.with(port, p.farName, modeName(p.mode)));
+        } else {
             gateway.log(level, EventLevel.WARN, p.interdimensional ? ICI_DOWN.with(port, p.first)
                     : LINE_DOWN.with(port));
-            gateway.tellUp(port, false);
         }
     }
 
@@ -618,6 +639,8 @@ public final class GatewayLinks {
         /* Ticks in a row the far end has not answered, and that the mode has read otherwise, while the line was up. */
         private int unansweredFor;
         private int otherModeFor;
+        /* What the log was told of its falls. */
+        private final LineFlaps flaps = new LineFlaps();
         /* Whether its line would join two networks and one of its ends was set up without what does that. */
         private boolean unfederated;
         /* Ticks in a row a line the log has as up has been found down, before the log says it fell. */
