@@ -5554,6 +5554,8 @@ Codename: Carbon.
 - (Core) The page of the MCP tools: the MCP server hands a browser on the same computer the page of its tools at
   `/tools`, each with what it does, whether it reads or acts and its arguments and schema, and `/jstech dump mcp`
   writes the page of every tool the game knows.
+- (Core) A picture as large as the window from the MCP: `screen_picture` takes how wide it is to be, 960 pixels when it is
+  not told.
 - (Core) The scene in numbers: the MCP tool `scene_describe` tells an agent what the player sees, read along lines of
   sight across the view: the kinds of block with the nearest of each and where it lies, the creatures, players and
   items in sight, the way the player faces, the time, weather, light and biome.

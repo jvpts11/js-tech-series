@@ -70,7 +70,9 @@ public final class PlaySeeing {
     private static final double INSIDE = 0.01;
     private static final int MOST_BLOCKS = 4_000;
     private static final int MOST_LINES = 300;
-    private static final int PICTURE_WIDTH = 960;
+    private static final long PICTURE_WIDTH = 960L;
+    private static final int MOST_PICTURE_WIDTH = 3840;
+    private static final String WIDTH = "width";
     /** How much of the end of the log is read for its last lines. */
     private static final int LOG_TAIL = 256 * 1024;
     private static final String CHAT_MARK = "[CHAT]";
@@ -101,8 +103,10 @@ public final class PlaySeeing {
                         + "stands on the screen; on a container's, its slots and what they hold.",
                         McpSchema.object().build(), McpPermission.READ, call -> Play.withPlayer(player -> tree())),
                 new McpTool("screen_picture", "A picture of the game's window as it was last drawn, at most 960 "
-                        + "pixels wide.", McpSchema.object().build(), McpPermission.READ,
-                        call -> Minecraft.getInstance().submit(PlaySeeing::picture)),
+                        + "pixels wide unless more are asked for, and never wider than the window.",
+                        McpSchema.object().whole(WIDTH, "How wide at most, in pixels.", 1, MOST_PICTURE_WIDTH, false)
+                                .build(), McpPermission.READ,
+                        call -> Minecraft.getInstance().submit(() -> picture(call))),
                 new McpTool("blocks_around", "The blocks round the player other than air, each with its place, its "
                         + "id and whether it has a block entity.", McpSchema.object().whole("radius",
                         "How far round the player, in blocks.", 1, MOST_RADIUS, false).build(), McpPermission.READ,
@@ -334,10 +338,10 @@ public final class PlaySeeing {
         return McpResult.json(out);
     }
 
-    private static McpResult picture() {
+    private static McpResult picture(final McpCall call) {
         final Minecraft game = Minecraft.getInstance();
         try (NativeImage frame = Screenshot.takeScreenshot(game.getMainRenderTarget())) {
-            final int width = Math.min(PICTURE_WIDTH, frame.getWidth());
+            final int width = (int) Math.max(1L, Math.min(call.whole(WIDTH).orElse(PICTURE_WIDTH), frame.getWidth()));
             final int height = Math.max(1, frame.getHeight() * width / frame.getWidth());
             final byte[] png;
             if (width == frame.getWidth()) {
@@ -349,7 +353,7 @@ public final class PlaySeeing {
                 }
             }
             final JsonObject about = new JsonObject();
-            about.addProperty("width", width);
+            about.addProperty(WIDTH, width);
             about.addProperty("height", height);
             about.addProperty("gui_width", game.getWindow().getGuiScaledWidth());
             about.addProperty("gui_height", game.getWindow().getGuiScaledHeight());

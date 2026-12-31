@@ -286,8 +286,10 @@ public final class McpPlayClientTests {
         steps.add(new Step("wait_until", "{\"screen\":\"inventory\",\"ticks\":100}", result -> ctx.assertTrue(
                 result.has("waited"), "the inventory's key opens it: " + result)));
         steps.add(new Step("screen_close", "{}", result -> { }));
-        steps.add(new Step("screen_picture", "{}", result -> ctx.assertTrue(result.has("width"),
-                "a picture of the window comes back: " + result)));
+        steps.add(new Step("screen_picture", "{\"width\":320}", result -> ctx.assertTrue(result.get("width").getAsInt()
+                == 320, "a picture of the window comes back as wide as asked for: " + result)));
+        steps.add(new Step("screen_picture", "{\"width\":3840}", result -> ctx.assertTrue(result.get("width").getAsInt()
+                == ctx.mc().getWindow().getWidth(), "and never wider than the window: " + result)));
         steps.add(new Step("gametests_run", "{\"words\":\"inspect_readsTheBlockItsFields\"}", result ->
                 ctx.assertTrue(result.get("ran").getAsInt() >= 1, "a GameTest runs from the world: " + result)));
         steps.add(new Step("recording_start", "{}", result -> { }));
@@ -409,7 +411,7 @@ public final class McpPlayClientTests {
                 + ",\"block\":\"minecraft:stone\"}", result -> { }));
         // A point near the top left of the face looking at the player: two sixteenths across, fourteen up.
         run(ctx, sent, key, port, new Step("player_look_at", "{\"place\":" + place(wall) + ",\"face\":\"south\","
-                + "\"at\":{\"x\":2,\"y\":14,\"z\":0}}", result -> { }));
+                + "\"at\":{\"x\":2,\"y\":14,\"z\":16}}", result -> { }));
         final Vec3 aimed = new Vec3(wall.getX() + 2 / 16.0, wall.getY() + 14 / 16.0, wall.getZ() + 1.0);
         ctx.thenAssert(SETTLE, () -> ctx.mc().hitResult instanceof BlockHitResult hit
                 && hit.getBlockPos().equals(wall) && hit.getLocation().distanceTo(aimed) < AIMED,

@@ -104,7 +104,10 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
             if (volume != null || shown != null) {
                 HologramTouch.drawn(pos, state.getValue(MonitorBlock.FACING), screen.hologramWidth());
             }
-            if (volume != null && buffers instanceof MultiBufferSource.BufferSource source) {
+            if (volume != null) {
+                // A shader mod hands a block a source wrapped in its own, which the volume cannot draw at once into.
+                final MultiBufferSource.BufferSource source = buffers instanceof MultiBufferSource.BufferSource own
+                        ? own : Minecraft.getInstance().renderBuffers().bufferSource();
                 HoloVolumes.draw(pose, source, volume, state.getValue(MonitorBlock.FACING), screen.hologramWidth());
                 return;
             }

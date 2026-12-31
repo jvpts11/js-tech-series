@@ -43,6 +43,9 @@ final class HomeGrid {
     private static final float DOT = 1.5F;
     /* How far a name may run over its own cell, both sides together, before it is cut. */
     private static final float SPILL = 4;
+    /* How far apart two names keep, and how far the plate behind one goes past it on each side. */
+    private static final float APART = 2.5F;
+    private static final float PLATE = 1.5F;
 
     private HomeGrid() {
     }
@@ -99,6 +102,7 @@ final class HomeGrid {
         final MobileSession session = f.session();
         final boolean moving = session != null && session.home().rearranging();
         final float in = comingIn(session, grid);
+        final List<Name> names = in < 1.0F ? List.of() : names(c, grid, spots);
         for (int n = 0; n < spots.size(); n++) {
             final Spot spot = spots.get(n);
             final float size = grid.icon();
@@ -112,15 +116,18 @@ final class HomeGrid {
                         c.height() / 2.0F + (cy - c.height() / 2.0F) * far - large / 2, large);
                 continue;
             }
+            final Name name = names.isEmpty() ? null : names.get(n);
             if (moving) {
-                carried(c, session, grid, spots, spot, n, painter);
+                carried(c, session, grid, spots, spot, name, n, painter);
                 continue;
             }
             painter.icon(c, spot.tile().glyph(), cx - size / 2, spot.y(), size);
             if (spot.tile().coming() != null) {
                 loading(c, f, cx - size / 2, spot.y(), size, spot.tile().coming().share());
             }
-            under(c, grid, spot);
+            if (name != null) {
+                under(c, grid, spot, name);
+            }
             MobileParts.badge(c, cx + size / 2 - 1, spot.y() + 1, spot.tile().badge());
             c.press(cx - spot.cell() / 2, spot.y(), spot.cell(), grid.pitch() - 2, spot.tile().tap());
         }
@@ -145,7 +152,8 @@ final class HomeGrid {
 
     /* An icon while the home is put in another order: shaking, or under the finger that carries it, with its cross. */
     private static void carried(final MobileCanvas c, final MobileSession session, final Grid grid,
-                                final List<Spot> spots, final Spot spot, final int n, final IPainter painter) {
+                                final List<Spot> spots, final Spot spot, @Nullable final Name name, final int n,
+                                final IPainter painter) {
         final MobileHome home = session.home();
         final float size = grid.icon();
         final boolean held = spot.tile().id().equals(home.carried());
@@ -155,8 +163,8 @@ final class HomeGrid {
         final double turn = MotionClock.reduced() || !grid.shakes() || held ? 0.0
                 : Math.sin((MotionClock.now() / SHAKE + n * 0.37) * Math.PI * 2.0) * SHAKES;
         c.turned(x, y, (float) turn, () -> painter.icon(c, spot.tile().glyph(), x - size / 2, y - size / 2, size));
-        if (!held) {
-            under(c, grid, spot);
+        if (!held && name != null) {
+            under(c, grid, spot, name);
         }
         final float left = spot.cx() - spot.cell() / 2;
         c.press(left, spot.y(), spot.cell(), grid.pitch() - 2, MobileTap.drag((along, down, done) -> {
@@ -195,24 +203,59 @@ final class HomeGrid {
         return null;
     }
 
-    private static void under(final MobileCanvas c, final Grid grid, final Spot spot) {
-        if (grid.named()) {
-            /*
-             * Every name in letters of one size, as a system writes them: one a little longer than its cell runs over
-             * it, into the air beside its neighbour's, and one longer still is cut. None runs off the screen's edge.
-             */
-            final String label = c.fit(spot.tile().label(), spot.cell() + SPILL, MobileCanvas.SMALL);
-            final float half = c.width(label, MobileCanvas.SMALL) / 2;
-            // On the page at rest alone: one being dragged goes off with its icon.
-            final boolean still = spot.cx() - spot.cell() / 2 > -0.5F && spot.cx() + spot.cell() / 2 < c.width() + 0.5F;
-            final float middle = still ? Math.clamp(spot.cx(), Math.min(half + 1, c.width() / 2.0F),
-                    Math.max(c.width() - half - 1, c.width() / 2.0F)) : spot.cx();
-            if (grid.plate() != 0) {
-                c.rounded(middle - half - 1.5F, spot.y() + grid.icon() + 0.5F, 2 * half + 3, 8.5F, 2, grid.plate(),
-                        null);
+    /*
+     * The names under {@code spots}, in their order; none where the grid names nothing. Every name is in letters of one
+     * size, as a system writes them: one a little longer than its cell runs over it, into the air beside its
+     * neighbour's, and one longer still is cut.
+     */
+    private static List<Name> names(final MobileCanvas c, final Grid grid, final List<Spot> spots) {
+        final List<Name> names = new ArrayList<>();
+        int from = 0;
+        while (grid.named() && from < spots.size()) {
+            int to = from + 1;
+            while (to < spots.size() && to - from < grid.columns() && spots.get(to).y() == spots.get(from).y()) {
+                to++;
             }
-            c.text(label, middle, spot.y() + grid.icon() + 2, grid.ink(), MobileCanvas.SMALL, Align.CENTRE, false);
+            name(c, grid, spots.subList(from, to), names);
+            from = to;
         }
+        return names;
+    }
+
+    /* Adds the names of one row to {@code names}: where not all of them fit, the longest gives way bit by bit. */
+    private static void name(final MobileCanvas c, final Grid grid, final List<Spot> row, final List<Name> names) {
+        final float cell = row.getFirst().cell();
+        final float gap = grid.plate() == 0 ? APART : APART + 2 * PLATE;
+        final String[] labels = new String[row.size()];
+        final float[] widths = new float[row.size()];
+        for (int n = 0; n < labels.length; n++) {
+            labels[n] = c.fit(row.get(n).tile().label(), cell + SPILL, MobileCanvas.SMALL);
+            widths[n] = c.width(labels[n], MobileCanvas.SMALL);
+        }
+        float[] middles = NameRow.lay(widths, cell, c.width(), gap);
+        while (middles == null) {
+            int longest = 0;
+            for (int n = 1; n < widths.length; n++) {
+                longest = widths[n] > widths[longest] ? n : longest;
+            }
+            labels[longest] = c.fit(labels[longest], widths[longest] - 1, MobileCanvas.SMALL);
+            widths[longest] = c.width(labels[longest], MobileCanvas.SMALL);
+            middles = NameRow.lay(widths, cell, c.width(), gap);
+        }
+        // A page being dragged takes its names along with its icons.
+        final float left = row.getFirst().cx() - cell / 2;
+        for (int n = 0; n < labels.length; n++) {
+            names.add(new Name(labels[n], left + middles[n], widths[n] / 2));
+        }
+    }
+
+    private static void under(final MobileCanvas c, final Grid grid, final Spot spot, final Name name) {
+        if (grid.plate() != 0) {
+            c.rounded(name.middle() - name.half() - PLATE, spot.y() + grid.icon() + 0.5F, 2 * (name.half() + PLATE),
+                    8.5F, 2, grid.plate(), null);
+        }
+        c.text(name.text(), name.middle(), spot.y() + grid.icon() + 2, grid.ink(), MobileCanvas.SMALL, Align.CENTRE,
+                false);
     }
 
     /* How far the icons have come in since the lock let go, from 0 to 1; 1 where they do not come in. */
@@ -256,6 +299,10 @@ final class HomeGrid {
 
     /* Where an icon stands this frame: the middle of it across, its top, and the width it has. */
     private record Spot(HomeTile tile, float cx, float y, float cell) {
+    }
+
+    /* An icon's name as it is written: cut if it had to be, with its middle across and half its width. */
+    private record Name(String text, float middle, float half) {
     }
 
     /** The home's colours, as the palette above names them. */
