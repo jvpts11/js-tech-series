@@ -9,9 +9,11 @@ package dev.jstech.tests.clienttest.core;
 
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
 import dev.jstech.core.JsCore;
+import dev.jstech.core.client.draw.WorldBuffers;
 import dev.jstech.core.client.effect.ClientEffects;
 import dev.jstech.core.client.effect.EffectEditorScreen;
 import dev.jstech.core.client.effect.EffectEngine;
@@ -19,10 +21,13 @@ import dev.jstech.core.client.effect.EffectFileWriter;
 import dev.jstech.core.client.effect.EffectTools;
 import dev.jstech.core.client.effect.NewEffectScreen;
 import dev.jstech.core.client.effect.ScreenEffects;
+import dev.jstech.core.client.instancing.Instancing;
 import dev.jstech.core.effect.EffectDefinition;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.clienttest.TestShaderPacks;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -31,6 +36,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -44,8 +51,9 @@ import org.slf4j.Logger;
  * and a laser at night; a tracer drawn out along its path, and the same one not, a dot; a jet attached to what emits
  * it going along with it however fast, a loose one left behind, and one held reaching further; bubbles that live only
  * in water; scorch on the ground; the screen's flash, shake, vignette and
- * the ring of a shockwave; the effects editor open on the real block, an emitter turned off and the file saved; and a
- * new effect made from a starting point and opened in the editor.
+ * the ring of a shockwave; the effects editor open on the real block, an emitter turned off and the file saved; a new
+ * effect made from a starting point and opened in the editor; and a rocket's plume lighting the night under a shader
+ * pack, run with Iris.
  */
 public final class EffectsClientTests {
 
@@ -75,6 +83,8 @@ public final class EffectsClientTests {
     private static final double LEFT_BEHIND = 10.0;
     private static final double REACH = 4.0;
     private static final double REACHED = 3.0;
+    /* How many more pixels of the night sky a rocket's plume lights at least. */
+    private static final int PLUME = 400;
 
     private EffectsClientTests() {
     }
@@ -302,6 +312,89 @@ public final class EffectsClientTests {
                         "under the block's mod")
                 .then(0, () -> ctx.mc().setScreen(null))
                 .thenServer(0, level -> clear(ctx, level));
+    }
+
+    /*
+     * A shader mod's buffers gather what they are given and draw nothing as a single batch is ended, which is how the
+     * effects draw: what is drawn late in the frame has buffers of its own then, and the game's otherwise.
+     */
+    @ClientTest
+    public static void lateBuffers_standInOnlyForAnotherModsOwn(final ClientTestContext ctx) {
+        final MultiBufferSource.BufferSource gathering = new MultiBufferSource.BufferSource(
+                new ByteBufferBuilder(RenderType.TRANSIENT_BUFFER_SIZE), new Object2ObjectLinkedOpenHashMap<>()) {
+            @Override
+            public void endBatch(final RenderType kind) {
+                // Draws nothing, as a shader mod's does.
+            }
+        };
+        ctx.thenAssert(0, () -> {
+            final MultiBufferSource.BufferSource plain = MultiBufferSource.immediate(new ByteBufferBuilder(
+                    RenderType.TRANSIENT_BUFFER_SIZE));
+            return WorldBuffers.atOnce(plain) == plain;
+        }, "the game's own buffers are drawn into as they are");
+        ctx.thenAssert(0, () -> WorldBuffers.atOnce(gathering) != gathering
+                && WorldBuffers.atOnce(gathering).getClass() == MultiBufferSource.BufferSource.class,
+                "a stand-in that draws no single batch is passed over for buffers that do");
+    }
+
+    /*
+     * Run with -PwithIris and a deferred pack in the run's shaderpacks folder; without Iris, the test says only that no
+     * pack draws.
+     */
+    @ClientTest(timeoutTicks = 2400)
+    public static void effects_showUnderAShaderPack(final ClientTestContext ctx) {
+        if (!TestShaderPacks.here()) {
+            ctx.thenAssert(0, () -> !Instancing.shaderPack(), "without Iris no shader pack draws the world");
+            return;
+        }
+        final Vec3 at = Vec3.atCenterOf(ctx.abs(new BlockPos(0, 7, 8)));
+        final int[] bright = new int[2];
+        ctx.afterTest(() -> {
+            ClientEffects.release(TOWER_HOLDER);
+            TestShaderPacks.draw(null);
+        });
+        ctx.thenTeleport(0, STAND, Direction.SOUTH)
+                .thenServer(0, level -> {
+                    clear(ctx, level);
+                    level.setDayTime(NIGHT);
+                })
+                .thenWaitUntil(() -> night(ctx), WAIT, "night on the player's game")
+                .then(0, () -> TestShaderPacks.draw(TestShaderPacks.DEFERRED))
+                .thenWaitUntil(Instancing::shaderPack, TestShaderPacks.WAIT, "the pack to draw the world")
+                .then(2, () -> ctx.lookAt(at.add(0, -1.5, 0)))
+                .then(40, () -> bright[0] = brightInTheSky(ctx))
+                .then(0, () -> ClientEffects.hold(TOWER_HOLDER, rl("rocket_plume"), () -> at, () -> new Vec3(0, 1, 0)))
+                .thenWaitUntil(() -> EffectEngine.particles() > 60, WAIT, "the plume to fill out")
+                .then(10, () -> bright[1] = brightInTheSky(ctx))
+                .thenScreenshot(0, "effects-under-a-deferred-pack")
+                .then(0, () -> LOGGER.info("[CT] {} bright pixels in the night sky under a pack, {} with a plume",
+                        bright[0], bright[1]))
+                .thenAssert(0, () -> bright[1] > bright[0] + PLUME, "a plume lights the night sky under a pack too; "
+                        + "the log says how much of it")
+                .then(0, () -> ClientEffects.release(TOWER_HOLDER))
+                .then(0, () -> TestShaderPacks.draw(null))
+                .thenWaitUntil(() -> !Instancing.shaderPack(), TestShaderPacks.WAIT, "the pack to be put away")
+                .thenServer(0, level -> {
+                    level.setDayTime(DAY);
+                    clear(ctx, level);
+                });
+    }
+
+    /* How many pixels of the band of night sky above the crosshair are bright. */
+    private static int brightInTheSky(final ClientTestContext ctx) {
+        final int width = ctx.mc().getWindow().getGuiScaledWidth();
+        final int height = ctx.mc().getWindow().getGuiScaledHeight();
+        int count = 0;
+        try (NativeImage frame = ctx.capture(width / 4, height / 8, width / 2, height / 2 - height / 8 - CROSSHAIR)) {
+            for (int y = 0; y < frame.getHeight(); y++) {
+                for (int x = 0; x < frame.getWidth(); x++) {
+                    if ((frame.getPixelRGBA(x, y) & 0xFF) > BRIGHT) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     /*

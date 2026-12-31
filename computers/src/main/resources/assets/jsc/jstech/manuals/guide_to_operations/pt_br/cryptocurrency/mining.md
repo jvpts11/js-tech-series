@@ -52,6 +52,8 @@ Deu certo quando a tela diz MINERANDO no lugar de RODANDO, e HASHRATE mostra o q
 
 Um riser aceita placas de vídeo da era dele ou de uma mais antiga. E, num riser, a placa minera com toda a potência: a mineração não sofre com o corte do slot.
 
+O resto sofre. Um rig com um framework de IA instalado treina modelos para a rede dele ([](jsc:ai_statements)), mas o riser tem uma linha só, e ali cada placa rende um oitavo do que rende num slot x16. Se é para treinar de verdade, leve as placas para um computador com slots x16 ou para um Servidor de IA ([](jsc:ai_racks)).
+
 ### As quatro fontes
 
 Um rig funciona com uma fonte só, mas tem lugar para mais três, para quando as placas pedem mais watts do que uma consegue dar. A potência delas se soma. O rig divide as placas entre as fontes que estão nele, na ordem, da esquerda para a direita: com quatro fontes e oito placas, a primeira alimenta as placas 1 e 2, a segunda as placas 3 e 4, e assim por diante. A primeira também alimenta a placa-mãe, com o processador, a memória e o disco.

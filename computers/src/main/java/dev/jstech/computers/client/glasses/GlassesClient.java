@@ -19,6 +19,7 @@ import dev.jstech.computers.glasses.GlassesViewPayload.Card;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Wire;
+import dev.jstech.core.client.draw.WorldBuffers;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.input.KeyActionsClient;
 import dev.jstech.core.format.Unit;
@@ -173,7 +174,7 @@ public final class GlassesClient {
         final Vec3 eye = event.getCamera().getPosition();
         CABLES.draw(minecraft.level, eye, event.getPoseStack());
         CableSight.moves(now.moves(), Util.getMillis() - movesAt, minecraft.level, eye, event.getPoseStack(),
-                minecraft.renderBuffers().bufferSource());
+                WorldBuffers.atOnce());
     }
 
     private static void hud(final GuiGraphics g, final DeltaTracker delta) {

@@ -117,7 +117,9 @@ its picture, its colour, its turn and its light, so thousands cost the game litt
 player's *Draw alike things together* turned off ([Models](MODELS.md)), they are laid out one by one as before.
 Effects are drawn after the clouds and the rain, so a cloud lies behind a plume of steam rather than across it; under
 the Fabulous graphics, with the game's particles, in the layer the game lays together with the clouds' by how far
-each thing is. The player's
+each thing is. A mod that draws in the world that late itself takes its buffers from `WorldBuffers.atOnce()`: a shader
+mod puts buffers of its own in the place of the game's, and what is ended in those after the particles is never drawn.
+The player's
 `jstech-effects.toml` says how many particles may live at once (6000 unless they say), how hard the screen shakes,
 how bright a flash is, and whether heat haze and shockwaves bend the view; the game's own particle setting (all,
 decreased, minimal) thins out what is emitted, and near the budget the farthest effects emit fewer. An effect too far

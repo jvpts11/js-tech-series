@@ -11,7 +11,9 @@ It follows real history:
 - In the **Vintage** and the **Legacy**, AI is small and runs on the processor of any computer with its era's AI
   framework (a Personal Computer, a server in an ordinary rack, the Mainframe): tokens per tick come from the
   processors' capacity, at a small fraction.
-- In the **Transition**, graphics cards start to train and generate (GPGPU), much faster than the processor.
+- In the **Transition**, graphics cards start to train and generate (GPGPU), much faster than the processor. A mining rig
+  with a framework trains too, each of its cards at an eighth, for the single lane of its riser
+  ([Teracoin](teracoin.md)).
 - In the **Standard** come the **AI Server** and the **AI Rack**, and AI starts generating at scale.
 - In the **Advanced** come the NPUs and the modern architectures.
 

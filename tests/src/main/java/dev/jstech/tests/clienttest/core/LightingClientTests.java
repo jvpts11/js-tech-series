@@ -19,6 +19,9 @@ import dev.jstech.testkit.client.ClientTestHelper;
 import dev.jstech.tests.TestLights;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.clienttest.TestShaderPacks;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -37,9 +40,7 @@ import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
@@ -102,13 +103,8 @@ public final class LightingClientTests {
     private static final int FIELD_STEP = 4;
     private static final int FIELD_X = 8;
     private static final int SAMPLES = 100;
-    /* What the main thread may spend on coloured light a tick, on average, with the field's light to look after. */
+    /* What the main thread may spend on coloured light in a tick as they go, with the field's light to look after. */
     private static final double MOST_MAIN_MILLIS = 0.5;
-    private static final String IRIS = "iris";
-    private static final String IRIS_CLASS = "net.irisshaders.iris.Iris";
-    /* A deferred pack, which the run's shaderpacks folder holds for a run with Iris. */
-    private static final String PACK = "ComplementaryReimagined_r5.9.3.zip";
-    private static final int PACK_WAIT = 600;
 
     private LightingClientTests() {
     }
@@ -207,8 +203,7 @@ public final class LightingClientTests {
 
     @ClientTest(timeoutTicks = 1200)
     public static void colouredLight_isWorkedOutAwayFromTheMainThread(final ClientTestContext ctx) {
-        final double[] taken = new double[2];
-        final int[] ticks = new int[1];
+        final List<Double> taken = new ArrayList<>();
         ctx.thenTeleport(0, STAND, Direction.SOUTH)
                 .thenServer(0, level -> {
                     level.setDayTime(NIGHT);
@@ -217,15 +212,19 @@ public final class LightingClientTests {
                 .thenWaitUntil(() -> ColouredLights.spread() >= FIELD_SIDE * FIELD_SIDE, WAIT,
                         "every sea lantern's light to be spread through the blocks")
                 .thenWaitUntil(() -> {
-                    taken[0] += ColouredLights.lastTickMillis();
-                    taken[1] = Math.max(taken[1], ColouredLights.lastTickMillis());
-                    return ++ticks[0] >= SAMPLES;
+                    taken.add(ColouredLights.lastTickMillis());
+                    return taken.size() >= SAMPLES;
                 }, SAMPLES + 20, "the main thread's share to be timed over " + SAMPLES + " ticks")
-                .then(0, () -> LOGGER.info("[JSC-BENCH] coloured light {} sources: main thread {} ms a tick on "
-                        + "average, {} ms at most", ColouredLights.spread(), String.format(Locale.ROOT, "%.3f",
-                        taken[0] / ticks[0]), String.format(Locale.ROOT, "%.3f", taken[1])))
-                .thenAssert(0, () -> taken[0] / ticks[0] < MOST_MAIN_MILLIS, "the main thread only hands the "
-                        + "batches over and takes them back: " + taken[0] / ticks[0] + " ms a tick")
+                // The clock runs on through a pause of the whole game, so the middle tick tells the light's own cost.
+                .then(0, () -> {
+                    Collections.sort(taken);
+                    LOGGER.info("[JSC-BENCH] coloured light {} sources: main thread {} ms in the middle tick, {} ms at "
+                            + "most", ColouredLights.spread(), String.format(Locale.ROOT, "%.3f",
+                            taken.get(SAMPLES / 2)), taken.reversed().stream().limit(5)
+                            .map(millis -> String.format(Locale.ROOT, "%.3f", millis)).toList());
+                })
+                .thenAssert(0, () -> taken.get(SAMPLES / 2) < MOST_MAIN_MILLIS, "the main thread only hands the "
+                        + "batches over and takes them back; the log says how long it takes")
                 .thenServer(0, level -> {
                     field(ctx, level, Blocks.AIR.defaultBlockState());
                     level.setDayTime(DAY);
@@ -238,11 +237,11 @@ public final class LightingClientTests {
      */
     @ClientTest(timeoutTicks = 2400)
     public static void colouredLight_showsUnderADeferredShaderPack(final ClientTestContext ctx) {
-        if (!ModList.get().isLoaded(IRIS)) {
+        if (!TestShaderPacks.here()) {
             ctx.thenAssert(0, () -> !Instancing.shaderPack(), "without Iris no shader pack draws the world");
             return;
         }
-        ctx.afterTest(() -> shaders(null));
+        ctx.afterTest(() -> TestShaderPacks.draw(null));
         ctx.thenTeleport(0, STAND, Direction.SOUTH)
                 .thenServer(0, level -> {
                     clear(ctx, level);
@@ -259,12 +258,12 @@ public final class LightingClientTests {
                 .thenWaitUntil(() -> greener(ctx), WAIT, "the floor to be tinted green without a pack")
                 .then(2, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(FLOOR))))
                 .thenScreenshot(10, "coloured-light-without-a-pack")
-                .then(0, () -> shaders(PACK))
-                .thenWaitUntil(Instancing::shaderPack, PACK_WAIT, "the pack " + PACK + " to draw the world")
+                .then(0, () -> TestShaderPacks.draw(TestShaderPacks.DEFERRED))
+                .thenWaitUntil(Instancing::shaderPack, TestShaderPacks.WAIT, "the pack to draw the world")
                 .thenAssert(40, () -> greener(ctx), "the floor's faces still carry the green the pack draws them in")
                 .thenScreenshot(20, "coloured-light-under-a-deferred-pack")
-                .then(0, () -> shaders(null))
-                .thenWaitUntil(() -> !Instancing.shaderPack(), PACK_WAIT, "the pack to be put away")
+                .then(0, () -> TestShaderPacks.draw(null))
+                .thenWaitUntil(() -> !Instancing.shaderPack(), TestShaderPacks.WAIT, "the pack to be put away")
                 .thenServer(0, level -> {
                     level.setDayTime(DAY);
                     clear(ctx, level);
@@ -618,22 +617,6 @@ public final class LightingClientTests {
     /* Whether the top of the floor beside the lamp is drawn greener than it is red and blue. */
     private static boolean greener(final ClientTestContext ctx) {
         return greener(top(ctx, FLOOR));
-    }
-
-    /* Has Iris draw the world with the shader pack {@code pack}, or with none; through its own settings. */
-    private static void shaders(@Nullable final String pack) {
-        try {
-            final Class<?> iris = Class.forName(IRIS_CLASS);
-            final Object settings = iris.getMethod("getIrisConfig").invoke(null);
-            if (pack != null) {
-                settings.getClass().getMethod("setShaderPackName", String.class).invoke(settings, pack);
-            }
-            settings.getClass().getMethod("setShadersEnabled", boolean.class).invoke(settings, pack != null);
-            settings.getClass().getMethod("save").invoke(settings);
-            iris.getMethod("reload").invoke(null);
-        } catch (final ReflectiveOperationException failed) {
-            throw new IllegalStateException("Iris could not be told to draw with " + pack, failed);
-        }
     }
 
     /* A field of {@code state}, ten by ten, four blocks apart, east of where the other tests stand. */

@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.client.effect;
 
+import dev.jstech.core.client.draw.WorldBuffers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -53,7 +54,7 @@ public final class EffectsClient {
         if (event.getStage() != stage || level == null) {
             return;
         }
-        final MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        final MultiBufferSource.BufferSource buffers = WorldBuffers.atOnce();
         WorldMarks.render(level, event.getCamera().getPosition(), event.getFrustum(), buffers);
         EffectEngine.render(event.getCamera(), event.getPartialTick().getGameTimeDeltaPartialTick(false), buffers);
     }

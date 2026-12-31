@@ -22,6 +22,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Experimental.
 - (Core) Effects (version 132): the shape `ring` throws its particles out flat, all round, as the dust under a jet or a
   splash goes (`EmitterShape.Type.RING`, `ShapeSampling.ring`). Experimental.
+- (Core) Drawing late in the frame (version 132): `WorldBuffers.atOnce` answers buffers that draw what they are given
+  after the game's particles, also under a shader mod, whose own never would. Experimental.
 - (Core) Windows and menus (version 132): a `Popup` may stand in a window of its host's (`Popup.IHost`), and says so
   (`Popup.seated`), `ContextMenu.down` says which menus are open, `PointerShape` has the four shapes of resizing, and
   `MenuBar.setLettering` sizes its words. Experimental.
@@ -1550,6 +1552,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core, Computers) EMI: the gases and chemicals of a recipe's page can be clicked, on the glass of the machine they are
   drawn in, and ours have a tooltip in EMI's list. In a program of a desktop, EMI and JEI know the gas or the chemical
   under the pointer too.
+- (Core) Shader packs: with one on, the effects (smoke, flames, sparks, marks on the ground), the shafts of spotlights,
+  what the thermal view colours and the beam of the physics tool were not drawn at all.
 - (Core) Manuals: a long title in the Contents was cut in the middle of a word, the lines under a page found by the
   search were bits of sentences, and the full stop of the fixed fonts read as a plus sign.
 - (Computers) MC-DOS's DEFRAG ends at 100% with the disk drawn together, also when there was nothing to do, and the

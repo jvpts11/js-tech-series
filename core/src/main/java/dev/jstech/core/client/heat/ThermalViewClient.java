@@ -17,6 +17,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import dev.jstech.core.JsCore;
+import dev.jstech.core.client.draw.WorldBuffers;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.heat.HeatClimate;
 import dev.jstech.core.heat.HeatReadings;
@@ -107,7 +108,7 @@ public final class ThermalViewClient {
         veil(PALETTE.get().veil());
         final Vec3 camera = event.getCamera().getPosition();
         final PoseStack poses = event.getPoseStack();
-        final MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        final MultiBufferSource.BufferSource buffers = WorldBuffers.atOnce();
         final VertexConsumer consumer = buffers.getBuffer(RenderType.debugQuads());
         poses.pushPose();
         poses.translate(-camera.x, -camera.y, -camera.z);

@@ -114,10 +114,12 @@ class ChipsetSlotsTest {
     }
 
     @Test
-    void mining_takesTheCardsOnRisers() {
-        final ExpansionSlotGroup[] groups = ChipsetSlots.mining(PcieGeneration.PCIE_3_0, 5);
+    void mining_takesEveryCardOnARiser() {
+        final ExpansionSlotGroup[] groups = ChipsetSlots.mining(PcieGeneration.PCIE_3_0, 6);
 
-        assertEquals(5, groups[1].count());
-        assertTrue(groups[1].riser());
+        assertEquals(1, groups.length);
+        assertEquals(6, groups[0].count());
+        assertEquals(SlotWidth.X1, groups[0].width());
+        assertTrue(groups[0].riser());
     }
 }

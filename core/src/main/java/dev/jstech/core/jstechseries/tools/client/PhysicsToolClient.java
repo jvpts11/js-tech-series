@@ -10,6 +10,7 @@ package dev.jstech.core.jstechseries.tools.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.jstech.core.JsCore;
+import dev.jstech.core.client.draw.WorldBuffers;
 import dev.jstech.core.client.effect.ScreenEffects;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.model.kit.KitItemRenderer;
@@ -235,7 +236,7 @@ public final class PhysicsToolClient {
         final Vec3 target = grab.heldAt();
         final Vec3 bend = muzzle.add(look.scale(target.distanceTo(muzzle) * STRAIGHT));
         final PoseStack pose = event.getPoseStack();
-        final MultiBufferSource.BufferSource buffers = game.renderBuffers().bufferSource();
+        final MultiBufferSource.BufferSource buffers = WorldBuffers.atOnce();
         pose.pushPose();
         pose.translate(-eye.x, -eye.y, -eye.z);
         final Matrix4f matrix = pose.last().pose();

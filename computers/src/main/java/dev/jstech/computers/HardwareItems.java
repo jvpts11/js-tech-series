@@ -1747,22 +1747,22 @@ public final class HardwareItems {
     public static final DeferredItem<Item> MOTHERBOARD_MNG_TRANSITION =
             board("motherboard_mng_transition", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.TRANSITION,
                     CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR2), 2, 1,
-                    ChipsetSlots.mining(PcieGeneration.PCIE_2_0, 3)))
+                    ChipsetSlots.mining(PcieGeneration.PCIE_2_0, 4)))
                     .named("MF Mining Board (Transition)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MNG_STANDARD =
             board("motherboard_mng_standard", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.STANDARD,
                     CpuSocketId.LGA_1150, 1, Set.of(RamGeneration.DDR3), 2, 1,
-                    ChipsetSlots.mining(PcieGeneration.PCIE_3_0, 5)))
+                    ChipsetSlots.mining(PcieGeneration.PCIE_3_0, 6)))
                     .named("MF Mining Board (Standard)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MNG_ADVANCED =
             board("motherboard_mng_advanced", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.ADVANCED,
                     CpuSocketId.LGA_1151, 1, Set.of(RamGeneration.DDR4), 2, 1,
-                    ChipsetSlots.mining(PcieGeneration.PCIE_4_0, 7)))
+                    ChipsetSlots.mining(PcieGeneration.PCIE_4_0, 8)))
                     .named("MF Mining Board (Advanced)").register();
     public static final DeferredItem<Item> MOTHERBOARD_MNG_EXA =
             board("motherboard_mng_exa", MotherboardSpec.grouped(FormFactor.MNG, HardwareEra.EXA,
                     CpuSocketId.LGA_1954, 1, Set.of(RamGeneration.DDR5), 2, 1,
-                    ChipsetSlots.mining(PcieGeneration.PCIE_5_0, 7)))
+                    ChipsetSlots.mining(PcieGeneration.PCIE_5_0, 8)))
                     .named("MF Mining Board (Exa)").register();
     /* The risers that carry a graphics card to a mining board's x1 slot, one for each era's board. */
     public static final DeferredItem<MiningRiserItem> MINING_RISER_TRANSITION =

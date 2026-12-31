@@ -52,6 +52,8 @@ It worked when the screen says MINING where it said it was on, and HASHRATE show
 
 A riser takes the cards of its era or older. On a riser a card mines at its full power: mining ignores the slot's cut.
 
+Other work does not. A rig with an AI framework installed trains models for its network ([](jsc:ai_statements)), but a riser is a single lane, so there each card gives an eighth of what it gives in an x16 slot. To train in earnest, move the cards to a computer with x16 slots or to an AI Server ([](jsc:ai_racks)).
+
 ### Its four power supplies
 
 A rig works with one supply, and takes three more beside it when its cards ask for more watts than one gives. Their watts add up. The rig shares its cards among the supplies in it, in order from the left: with four supplies and eight cards, the first feeds cards 1 and 2, the second cards 3 and 4, and so on. The first supply also feeds the board, with the processor, the memory and the disk.

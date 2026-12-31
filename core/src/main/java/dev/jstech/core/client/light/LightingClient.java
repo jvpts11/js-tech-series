@@ -8,6 +8,7 @@
 package dev.jstech.core.client.light;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.jstech.core.client.draw.WorldBuffers;
 import dev.jstech.core.client.instancing.Instancing;
 import dev.jstech.core.stepaside.StepAside;
 import net.minecraft.client.Minecraft;
@@ -62,7 +63,7 @@ public final class LightingClient {
         if (event.getStage() != stage || level == null || StepAside.COLOURED_LIGHT.steps()) {
             return;
         }
-        final MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        final MultiBufferSource.BufferSource buffers = WorldBuffers.atOnce();
         final PoseStack poses = event.getPoseStack();
         BeamVisuals.draw(level, event.getCamera(), poses, buffers,
                 event.getPartialTick().getGameTimeDeltaPartialTick(false));

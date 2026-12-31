@@ -124,12 +124,9 @@ public final class ChipsetSlots {
         return groups.toArray(ExpansionSlotGroup[]::new);
     }
 
-    /** A mining board: one x16 slot, then {@code x1} slots of one lane that take a graphics card through a riser. */
+    /** A mining board: {@code x1} slots of one lane and no other, each taking a graphics card through a riser. */
     public static ExpansionSlotGroup[] mining(final PcieGeneration bus, final int x1) {
-        final List<ExpansionSlotGroup> groups = new ArrayList<>();
-        groups.add(ExpansionSlotGroup.of(1, bus, SlotWidth.X16));
-        add(groups, x1, count -> ExpansionSlotGroup.of(count, bus, SlotWidth.X1).withRisers());
-        return groups.toArray(ExpansionSlotGroup[]::new);
+        return new ExpansionSlotGroup[]{ExpansionSlotGroup.of(x1, bus, SlotWidth.X1).withRisers()};
     }
 
     /* Adds the group {@code make} gives for {@code count} slots, when there is a slot at all. */
