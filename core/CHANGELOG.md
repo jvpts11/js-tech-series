@@ -17,6 +17,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Scroll bars (version 132): `ScrollGrips` makes any bar a program draws one that can be held and dragged, upright
   or lying, and `ScrollBar.beside` draws a thin one at the edge of a list that has no room of its own for a bar.
   Experimental.
+- Effects (version 132): the shape `ring` throws its particles out flat, all round, as the dust under a jet or a
+  splash goes (`EmitterShape.Type.RING`, `ShapeSampling.ring`). Experimental.
 - Windows and menus (version 132): a `Popup` may stand in a window of its host's (`Popup.IHost`), and says so
   (`Popup.seated`), `ContextMenu.down` says which menus are open, `PointerShape` has the four shapes of resizing, and
   `MenuBar.setLettering` sizes its words. Experimental.

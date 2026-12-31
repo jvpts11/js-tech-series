@@ -42,55 +42,61 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The capsule an order of the software catalogue comes down in (computers/docs/design/survival.md). It is where
- * {@link CapsuleFlight} says for its age, on the server and on every player's game alike; it lands on the ground as it
- * is, harms nothing and is harmed by nothing, and stays open until its player, or somebody of their team, takes the
- * parcel out of it.
+ * The rocket an order of the software catalogue comes down in (computers/docs/design/survival.md). It is where
+ * {@link RocketFlight} says for its age, on the server and on every player's game alike; it lands on the ground as it
+ * is, its doors towards its player, harms nothing and is harmed by nothing, and stays open until its player, or
+ * somebody of their team, takes the parcel off its tray.
  */
-public final class DeliveryCapsule extends Entity {
+public final class DeliveryRocket extends Entity {
 
     /* Who the parcel is for, and what is in it; kept by the server alone. */
     @Nullable
     private UUID buyer;
     private final List<ItemStack> parcel = new ArrayList<>();
 
-    private static final EntityDataAccessor<Long> LAUNCHED = SynchedEntityData.defineId(DeliveryCapsule.class,
+    private static final EntityDataAccessor<Long> LAUNCHED = SynchedEntityData.defineId(DeliveryRocket.class,
             EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<Long> TAKEN = SynchedEntityData.defineId(DeliveryCapsule.class,
+    private static final EntityDataAccessor<Long> TAKEN = SynchedEntityData.defineId(DeliveryRocket.class,
             EntityDataSerializers.LONG);
-    private static final EntityDataAccessor<BlockPos> SPOT = SynchedEntityData.defineId(DeliveryCapsule.class,
+    private static final EntityDataAccessor<BlockPos> SPOT = SynchedEntityData.defineId(DeliveryRocket.class,
             EntityDataSerializers.BLOCK_POS);
-    private static final SaveLayout LAYOUT = SaveLayout.of("jsc:delivery_capsule");
+    private static final SaveLayout LAYOUT = SaveLayout.of("jsc:delivery_rocket");
     private static final long NEVER = -1L;
     /* How near its player has to be for the line that says it landed, in blocks. */
     private static final double TOLD_WITHIN = 96.0;
     /* How far its fire is seen from, in blocks. */
     private static final double SEEN_FROM = 512.0;
     private static final double MIDDLE = 0.5;
-    private static final ClientHook<Consumer<DeliveryCapsule>> SHOWN = new ClientHook<>();
+    /* Every how many ticks the roar of its engine sounds again. */
+    private static final int ROARS_EVERY = 3;
+    private static final ClientHook<Consumer<DeliveryRocket>> SHOWN = new ClientHook<>();
 
-    public DeliveryCapsule(final EntityType<? extends DeliveryCapsule> type, final Level level) {
+    public DeliveryRocket(final EntityType<? extends DeliveryRocket> type, final Level level) {
         super(type, level);
         // Drawn wherever it is: its fire is looked for in the sky long before its box is on the screen.
         this.noCulling = true;
         this.noPhysics = true;
     }
 
-    /** Lets go of a capsule over {@code spot} with {@code disks} for the player {@code buyer}. */
-    public static DeliveryCapsule launch(final ServerLevel level, final BlockPos spot, final UUID buyer,
-                                         final List<ItemStack> disks) {
-        final DeliveryCapsule capsule = new DeliveryCapsule(CatalogueContent.CAPSULE.get(), level);
-        capsule.buyer = buyer;
-        capsule.parcel.addAll(disks);
-        capsule.entityData.set(SPOT, spot);
-        capsule.entityData.set(LAUNCHED, level.getGameTime());
-        capsule.stand();
-        level.addFreshEntity(capsule);
-        return capsule;
+    /** Lets go of a rocket over {@code spot} with {@code disks} for the player {@code buyer}. */
+    public static DeliveryRocket launch(final ServerLevel level, final BlockPos spot, final UUID buyer,
+                                        final List<ItemStack> disks) {
+        final DeliveryRocket rocket = new DeliveryRocket(CatalogueContent.ROCKET.get(), level);
+        rocket.buyer = buyer;
+        rocket.parcel.addAll(disks);
+        rocket.entityData.set(SPOT, spot);
+        rocket.entityData.set(LAUNCHED, level.getGameTime());
+        rocket.stand();
+        final Player player = level.getPlayerByUUID(buyer);
+        if (player != null) {
+            rocket.face(player.position());
+        }
+        level.addFreshEntity(rocket);
+        return rocket;
     }
 
     /** What the player's game does each tick beside it: its fire, its dust. */
-    public static void shown(final Consumer<DeliveryCapsule> show) {
+    public static void shown(final Consumer<DeliveryRocket> show) {
         SHOWN.set(show);
     }
 
@@ -102,7 +108,7 @@ public final class DeliveryCapsule extends Entity {
     /** The ticks since its parcel was taken, below zero while it is there. */
     public double taken(final float partial) {
         final long at = entityData.get(TAKEN);
-        return at == NEVER ? CapsuleFlight.NOT_TAKEN : level().getGameTime() - at + partial;
+        return at == NEVER ? RocketFlight.NOT_TAKEN : level().getGameTime() - at + partial;
     }
 
     /** Where it lands: the middle of the block it stands on, at its foot. */
@@ -111,9 +117,9 @@ public final class DeliveryCapsule extends Entity {
         return new Vec3(spot.getX() + MIDDLE, spot.getY(), spot.getZ() + MIDDLE);
     }
 
-    /** Takes its parcel out for {@code player}; false when it is not open, is empty, or is for somebody else. */
+    /** Gives its parcel to {@code player}; false when it is not out, is gone, or is for somebody else. */
     public boolean take(final ServerPlayer player) {
-        if (!CapsuleFlight.offers(age(0), taken(0))) {
+        if (!RocketFlight.offers(age(0), taken(0))) {
             return false;
         }
         if (!isFor(player)) {
@@ -135,7 +141,7 @@ public final class DeliveryCapsule extends Entity {
             SHOWN.ifPresent(show -> show.accept(this));
             return;
         }
-        if (taken(0) > CapsuleFlight.GONE) {
+        if (taken(0) > RocketFlight.GONE) {
             discard();
             return;
         }
@@ -151,7 +157,7 @@ public final class DeliveryCapsule extends Entity {
 
     @Override
     public InteractionResult interact(final Player player, final InteractionHand hand) {
-        if (!CapsuleFlight.offers(age(0), taken(0))) {
+        if (!RocketFlight.offers(age(0), taken(0))) {
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer server) {
@@ -163,7 +169,13 @@ public final class DeliveryCapsule extends Entity {
     /** Something to aim at only while its parcel is there to be taken. */
     @Override
     public boolean isPickable() {
-        return CapsuleFlight.offers(age(0), taken(0));
+        return RocketFlight.offers(age(0), taken(0));
+    }
+
+    /** On the ground it stands in the way as anything of steel does; in the air nothing is stopped by it. */
+    @Override
+    public boolean canBeCollidedWith() {
+        return RocketFlight.stands(age(0), taken(0));
     }
 
     @Override
@@ -181,10 +193,14 @@ public final class DeliveryCapsule extends Entity {
         return distance < SEEN_FROM * SEEN_FROM;
     }
 
-    /** Where it is goes by its age, so what the server says of its place on the way adds nothing. */
+    /**
+     * Where it is goes by its age, not by what the server says of its place; being told of it at all puts it there, so
+     * one that began in a chunk this player's game does not have still comes down.
+     */
     @Override
     public void lerpTo(final double x, final double y, final double z, final float yaw, final float pitch,
                        final int steps) {
+        stand();
     }
 
     @Override
@@ -223,14 +239,25 @@ public final class DeliveryCapsule extends Entity {
         LAYOUT.stamp(tag);
     }
 
-    /* Puts it where its flight has it at this tick. */
+    /*
+     * Puts it where its flight has it at this tick. The server keeps it straight over the spot, whose chunk it has seen
+     * loaded: off to the side it could fall through one that does not tick, and hang there. The curve of its fall is
+     * for the players' games to draw.
+     */
     private void stand() {
         final Vec3 lands = lands();
         final double age = age(0);
         final double taken = taken(0);
-        final boolean falls = taken < 0.0;
-        setPos(lands.x + (falls ? CapsuleFlight.east(age) : 0.0), lands.y + CapsuleFlight.height(age, taken),
-                lands.z + (falls ? CapsuleFlight.south(age) : 0.0));
+        final boolean falls = taken < 0.0 && level().isClientSide();
+        setPos(lands.x + (falls ? RocketFlight.east(age) : 0.0), lands.y + RocketFlight.height(age, taken),
+                lands.z + (falls ? RocketFlight.south(age) : 0.0));
+    }
+
+    /* Turns its doors towards {@code to}, as they will be once it has landed. */
+    private void face(final Vec3 to) {
+        final Vec3 way = to.subtract(lands());
+        setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        this.yRotO = getYRot();
     }
 
     /* The sounds of its flight and the word that it landed, each at its tick. */
@@ -239,24 +266,25 @@ public final class DeliveryCapsule extends Entity {
         final int taken = (int) taken(0);
         switch (age) {
             case 1 -> sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 6.0F, 0.5F);
-            case CapsuleFlight.BRAKES -> sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 8.0F, 0.6F);
-            case CapsuleFlight.LANDS -> sound(SoundEvents.ANVIL_LAND, 0.7F, 0.6F);
-            case CapsuleFlight.OPENS -> sound(SoundEvents.IRON_DOOR_OPEN, 1.0F, 0.7F);
-            case CapsuleFlight.OPEN -> landed();
+            case RocketFlight.BRAKES -> sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 8.0F, 0.6F);
+            case RocketFlight.LANDS -> sound(SoundEvents.ANVIL_LAND, 0.7F, 0.6F);
+            case RocketFlight.OPENS -> sound(SoundEvents.IRON_DOOR_OPEN, 1.0F, 0.7F);
+            case RocketFlight.OPEN -> landed();
             default -> { }
         }
         switch (taken) {
-            case CapsuleFlight.SHUTS -> sound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 0.7F);
-            case CapsuleFlight.LIFTS -> sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 3.0F, 0.6F);
+            case RocketFlight.SHUTS -> sound(SoundEvents.PISTON_CONTRACT, 0.7F, 0.7F);
+            case RocketFlight.SHUT -> sound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 0.7F);
+            case RocketFlight.LIFTS -> sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 3.0F, 0.6F);
             default -> { }
         }
-        // The roar of the rockets, for as long as they burn.
-        if (CapsuleFlight.burns(age, taken) && age % 4 == 0) {
-            sound(SoundEvents.BLAZE_SHOOT, 1.2F, 0.5F);
+        if (RocketFlight.burns(age, taken) && age % ROARS_EVERY == 0) {
+            sound(SoundEvents.BLAZE_SHOOT, 1.6F, 0.4F);
         }
     }
 
     private void landed() {
+        sound(SoundEvents.PISTON_EXTEND, 0.7F, 0.7F);
         if (buyer != null && level().getPlayerByUUID(buyer) instanceof ServerPlayer player
                 && player.distanceToSqr(this) < TOLD_WITHIN * TOLD_WITHIN) {
             player.displayClientMessage(GameText.component(CatalogueTexts.LANDED), true);

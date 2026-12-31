@@ -1064,9 +1064,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   help and turn up in abandoned libraries, university labs and software offices.
 - The Software Catalogue: a magazine, crafted of paper, an emerald and a book, that sells every system and
   program by mail, a number for each era and all of them open from the start. Pay in emeralds, iron or diamonds, and a
-  few minutes later a capsule falls burning from space, brakes on its rockets, lands near you and opens round your
-  parcel; it breaks nothing and climbs away once you have it. A server's owner sets its prices, how long it takes, and
-  whether it takes orders at all.
+  few minutes later a rocket falls burning from space, lights its engine, lands on its legs near you, opens its doors
+  and slides your parcel out; it breaks nothing and climbs away once you have it. A server's owner sets its prices, how
+  long it takes, and whether it takes orders at all.
 - KVM Switch: every row has a power button, which starts the server of that row or switches it off, and the
   red button beside the screen starts a server that is off. Each says what it is about to do.
 - `ls -R` goes down into the folders of a Unix, `which` answers for every name it is given, and `cd /d` moves

@@ -8,6 +8,7 @@
 package dev.jstech.core.effect;
 
 import java.util.random.RandomGenerator;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Where a particle starts within an emitter's shape, and the way it leaves, in the emitter's own frame, its way out
@@ -54,6 +55,25 @@ public final class ShapeSampling {
         way[0] = Math.sin(tilt) * Math.cos(turn);
         way[1] = Math.cos(tilt);
         way[2] = Math.sin(tilt) * Math.sin(turn);
+    }
+
+    /**
+     * A point across a disc of {@code radius} facing the way out into {@code at}, and the way from the disc's middle
+     * through it into {@code way}, raised off the disc by up to {@code angle} degrees: what is thrown out flat, all
+     * round.
+     */
+    @ApiStatus.Experimental
+    public static void ring(final RandomGenerator random, final double radius, final double angle, final double[] at,
+                            final double[] way) {
+        final double r = radius * Math.sqrt(random.nextDouble());
+        final double turn = 2 * Math.PI * random.nextDouble();
+        final double raised = Math.toRadians(angle) * random.nextDouble();
+        at[0] = Math.cos(turn) * r;
+        at[1] = 0;
+        at[2] = Math.sin(turn) * r;
+        way[0] = Math.cos(raised) * Math.cos(turn);
+        way[1] = Math.sin(raised);
+        way[2] = Math.cos(raised) * Math.sin(turn);
     }
 
     /** A point along a line {@code size} long down the way out, its middle at the emitter, into {@code at}. */

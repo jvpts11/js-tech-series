@@ -33,7 +33,7 @@ it.
 | `anchor` | where on a block it plays when played on one: a `face`, or a `locator` of the block's model, and an `offset` |
 | `reach` | how far a player still sees it, in blocks |
 | `kind` | `particles` (the plain value), `beam`, `arc`, `mark` or `screen` |
-| `emission.shape` | `point`, `sphere` (`radius`), `box` (`size`), `disc` (`radius`), `cone` (`angle`), `line` (`size`), `mesh` (`model`, one of the Core's models: points over its faces) |
+| `emission.shape` | `point`, `sphere` (`radius`), `box` (`size`), `disc` (`radius`), `cone` (`angle`), `line` (`size`), `ring` (`radius`, and `angle`: thrown out flat all round, up to so many degrees off the level), `mesh` (`model`, one of the Core's models: points over its faces) |
 | `emission.rate`, `bursts`, `duration` | how many a second; how many at once at times (`{"at": 0.5, "count": 20}`); how long it emits, 0 for as long as it is held (an effect fired once emits its bursts) |
 | `emission.life`, `speed` | each particle's life in seconds and the speed it leaves at, metres a second: a number or a range `[min, max]` |
 | `emission.children` | the emitters each particle carries, emitting from it: sparks that leave wisps of smoke |

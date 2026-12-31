@@ -99,10 +99,11 @@ public final class GameTestSelection {
             if (word.isEmpty()) {
                 continue;
             }
-            final Class<?> holder = holders.get(word);
-            if (holder != null) {
-                addTests(holder, names);
-            } else {
+            // Two suites may have a class of one name; naming it asks for both.
+            final List<Class<?>> named = holders.values().stream()
+                    .filter(holder -> holder.getSimpleName().equals(word)).toList();
+            named.forEach(holder -> addTests(holder, names));
+            if (named.isEmpty()) {
                 words.add(word.toLowerCase(Locale.ROOT));
             }
         }
@@ -204,7 +205,7 @@ public final class GameTestSelection {
         LOGGER.info("[JSC-GT] server {} of {} keeps {} of {} GameTests", shard + 1, shards, tests.size(), all);
     }
 
-    /* Every GameTest holder of the tests mod, by its simple name, whichever suite's package it sits in. */
+    /* Every GameTest holder of the tests mod, by its full name: two suites may have a class of one simple name. */
     private static Map<String, Class<?>> holders() {
         final Map<String, Class<?>> found = new HashMap<>();
         final List<String> classNames = ModList.get().getModFileById(JsTests.MODID).getFile().getScanResult()
@@ -213,7 +214,7 @@ public final class GameTestSelection {
         for (final String className : classNames) {
             try {
                 final Class<?> holder = Class.forName(className, false, GameTestSelection.class.getClassLoader());
-                found.put(holder.getSimpleName(), holder);
+                found.put(className, holder);
             } catch (final ClassNotFoundException missing) {
                 LOGGER.warn("[JSC-GT] the GameTest holder {} could not be loaded", className, missing);
             }

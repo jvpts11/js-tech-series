@@ -22,8 +22,8 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.catalogue.SoftwareCatalogueItem;
-import dev.jstech.computers.client.catalogue.CapsuleShow;
 import dev.jstech.computers.client.catalogue.CatalogueScreen;
+import dev.jstech.computers.client.catalogue.RocketShow;
 import dev.jstech.computers.client.chain.ChainEmitters;
 import dev.jstech.computers.client.chain.ChainFaceScreens;
 import dev.jstech.computers.client.chain.ChainMachineItemRenderer;
@@ -142,9 +142,9 @@ public final class ComputingClientSetup {
         ChainRecipePages.listen(modBus);
         modBus.addListener(RegisterMenuScreensEvent.class, ComputingClientSetup::registerScreens);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, ComputingClientSetup::registerRenderers);
-        // The capsule an order of the software catalogue comes down in, and its fire.
-        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, CapsuleShow::registerRenderer);
-        CapsuleShow.listen();
+        // The rocket an order of the software catalogue comes down in, and its fire.
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, RocketShow::registerRenderer);
+        RocketShow.listen();
         modBus.addListener(RegisterClientExtensionsEvent.class, ComputingClientSetup::registerItemRenderers);
         // A notebook battery's second bar, its charge over its wear.
         modBus.addListener(RegisterItemDecorationsEvent.class, NotebookBatteryBars::onRegister);

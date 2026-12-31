@@ -2,74 +2,109 @@
   "reach": 512,
   "emitters": [
     {
-      "name": "trail",
+      "name": "bow",
       "emission": {
         "shape": {
-          "type": "sphere",
-          "radius": 0.4
+          "type": "disc",
+          "radius": 1.1
         },
-        "rate": 110,
+        "rate": 240,
         "life": [
-          6,
-          9
+          0.12,
+          0.24
         ],
         "speed": [
-          0,
-          0.4
-        ]
-      },
-      "look": {
-        "sprite": "jscore:steam",
-        "frames": 12,
-        "size": [
-          2.0,
-          4.6
-        ],
-        "colour": [
-          "#F2F4F8E8",
-          "#E4E8EE00"
-        ],
-        "spin": 6
-      },
-      "motion": {
-        "drag": 0.8,
-        "buoyancy": 0.04,
-        "medium": "air"
-      }
-    },
-    {
-      "name": "fire",
-      "emission": {
-        "shape": {
-          "type": "cone",
-          "angle": 34
-        },
-        "rate": 260,
-        "life": [
-          0.25,
-          0.6
-        ],
-        "speed": [
-          10,
-          26
+          1,
+          4
         ]
       },
       "look": {
         "sprite": "minecraft:generic_7",
         "size": [
-          1.7,
-          0.4
+          1.3,
+          0.7
         ],
         "colour": [
-          "#FFF4C8FF",
-          "#FFC23AFF",
-          "#FF861CE8",
-          "#D8401A00"
+          "#FFFFF4FF",
+          "#FFE890F0",
+          "#FFB04000"
         ],
         "light": 15
       },
       "motion": {
-        "drag": 0.4
+        "drag": 0.4,
+        "attached": true
+      }
+    },
+    {
+      "name": "sheath",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 1.35
+        },
+        "rate": 420,
+        "life": [
+          0.3,
+          0.55
+        ],
+        "speed": [
+          11,
+          19
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:generic_7",
+        "size": [
+          0.85,
+          0.35
+        ],
+        "colour": [
+          "#FFFDF0FF",
+          "#FFE78CFF",
+          "#FFA433FF",
+          "#EE5A1FD0",
+          "#8C2C1E00"
+        ],
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.3,
+        "attached": true
+      }
+    },
+    {
+      "name": "wake",
+      "emission": {
+        "shape": {
+          "type": "sphere",
+          "radius": 0.9
+        },
+        "rate": 260,
+        "life": [
+          0.35,
+          0.9
+        ],
+        "speed": [
+          0,
+          3
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:generic_5",
+        "size": [
+          2.0,
+          0.7
+        ],
+        "colour": [
+          "#FFC45CF0",
+          "#F27A28D8",
+          "#A8361E00"
+        ],
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.8
       }
     },
     {
@@ -79,7 +114,7 @@
           "type": "sphere",
           "radius": 0.3
         },
-        "rate": 70,
+        "rate": 60,
         "life": [
           0.1,
           0.18
@@ -90,20 +125,21 @@
         ]
       },
       "look": {
-        "sprite": "minecraft:glow",
+        "sprite": "minecraft:flash",
         "size": [
-          4.6,
-          3.0
+          6.0,
+          4.0
         ],
         "colour": [
-          "#FFFFFFFF",
-          "#FFE08000"
+          "#FFDC9A90",
+          "#FFA04000"
         ],
         "blend": "additive",
         "light": 15
       },
       "motion": {
-        "drag": 0.1
+        "drag": 0.1,
+        "attached": true
       }
     },
     {
@@ -111,16 +147,16 @@
       "emission": {
         "shape": {
           "type": "cone",
-          "angle": 70
+          "angle": 60
         },
-        "rate": 60,
+        "rate": 70,
         "life": [
-          0.5,
-          1.2
+          0.6,
+          1.5
         ],
         "speed": [
           8,
-          20
+          22
         ]
       },
       "look": {

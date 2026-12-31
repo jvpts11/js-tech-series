@@ -706,10 +706,11 @@ to be had before the first machine.
 - **It is paid in emeralds, or what they are worth in iron or in diamonds:** four ingots an emerald, as an armorer buys
   them, and four emeralds a diamond, the odd part of one counted whole. A program costs half as much again as the
   Programmer asks (6, 12, 18, 30 and 48 emeralds, and 72 for the Exa), a system twice that (estimates).
-- **An order comes down from space** a few minutes after it is sent. A capsule falls burning, brakes on its rockets,
-  lands on open ground near its player, opens its four petals round the parcel, and once that is taken shuts and climbs
-  away. It breaks no block, harms nothing, and leaves nothing behind. Under ground, it lands on the surface above and
-  says where; in a dimension with a ceiling, or while its player is away, the order waits.
+- **An order comes down from space** a few minutes after it is sent. A small rocket falls burning, lights its engine,
+  lands on its legs on open ground near its player, opens its two doors towards them and slides the parcel out on a
+  tray, and once that is taken shuts and climbs away. It breaks no block, harms nothing, and leaves nothing behind.
+  Under ground, it lands on the surface above and says where; in a dimension with a ceiling, or while its player is
+  away, the order waits.
 - **The parcel is for whoever paid and their team.** Used, it gives the disks of the order. An order holds 48 things.
 - **For the server's owner:** whether it takes orders, what its prices are multiplied by, and how many minutes an order
   takes.

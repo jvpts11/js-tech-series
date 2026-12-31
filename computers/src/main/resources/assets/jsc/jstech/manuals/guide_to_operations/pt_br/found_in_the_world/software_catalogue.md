@@ -6,7 +6,7 @@ covers: [jsc:software_catalogue, jsc:parcel]
 ---
 # O Catálogo de Software
 
-O Catálogo de Software vende sistemas e programas pelo correio, para qualquer jogador, em qualquer lugar. É uma revista de uma casa chamada Crate & Byte. Você escolhe o que quer, paga com esmeraldas, ferro ou diamantes, e uns minutos depois uma cápsula desce do céu com a encomenda, perto de você. Não precisa de computador, de aldeia nem de construção abandonada.
+O Catálogo de Software vende sistemas e programas pelo correio, para qualquer jogador, em qualquer lugar. É uma revista de uma casa chamada Crate & Byte. Você escolhe o que quer, paga com esmeraldas, ferro ou diamantes, e uns minutos depois um foguete desce do espaço com a encomenda, perto de você. Não precisa de computador, de aldeia nem de construção abandonada.
 
 > [!DEFINE] Catálogo de Software
 > Uma revista que fica com você e pela qual dá para pedir sistemas e programas quantas vezes quiser.
@@ -44,15 +44,15 @@ Uma esmeralda vale quatro lingotes de ferro, e um diamante vale quatro esmeralda
 
 ## A entrega
 
-1. Olhe para cima quando a linha disser que o pedido está descendo. A cápsula cai pegando fogo, freia nos foguetes e pousa num lugar aberto perto de você. Ela não quebra bloco nenhum.
-2. Espere as quatro pétalas se abrirem.
-3. Use a cápsula para pegar a encomenda. Ela se fecha e vai embora voando.
+1. Olhe para cima quando a linha disser que o pedido está descendo. O foguete cai pegando fogo, liga o motor e pousa nas quatro pernas, num lugar aberto perto de você. Ele não quebra bloco nenhum.
+2. Espere as duas portas abrirem e a bandeja trazer a caixa. As portas ficam viradas para você.
+3. Use o foguete para pegar a encomenda. Ele fecha as portas e vai embora voando.
 4. Segure a encomenda e use. Os discos vão para a sua mochila.
 
 > [!DEFINE] Encomenda
 > Uma caixa de papelão com os discos de um pedido dentro.
 
-Se você estiver debaixo da terra, a cápsula pousa na superfície, em cima de você, e a linha mostra as coordenadas. Ela fica lá esperando. Só você e os jogadores do seu time conseguem pegar a encomenda.
+Se você estiver debaixo da terra, o foguete pousa na superfície, em cima de você, e a linha mostra as coordenadas. Ele fica lá esperando. Só você e os jogadores do seu time conseguem pegar a encomenda.
 
 Um pedido que fica pronto enquanto você está fora espera você voltar. Ele também espera enquanto você está no Nether, que não tem céu aberto.
 

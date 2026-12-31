@@ -6,7 +6,7 @@ covers: [jsc:software_catalogue, jsc:parcel]
 ---
 # The Software Catalogue
 
-The Software Catalogue sells systems and programs by mail, to any player anywhere. It is a magazine from a house called Crate & Byte. You pick what you want, pay in emeralds, iron or diamonds, and a capsule brings it down from the sky beside you a few minutes later. You need no computer, no village and no abandoned building.
+The Software Catalogue sells systems and programs by mail, to any player anywhere. It is a magazine from a house called Crate & Byte. You pick what you want, pay in emeralds, iron or diamonds, and a rocket brings it down from space beside you a few minutes later. You need no computer, no village and no abandoned building.
 
 > [!DEFINE] Software Catalogue
 > A magazine you keep, and order systems and programs from as often as you like.
@@ -44,15 +44,15 @@ An emerald is worth four iron ingots, and a diamond four emeralds. A Programmer 
 
 ## The delivery
 
-1. Look up when the line says your order is coming down. The capsule falls burning, slows down on its rockets, and lands on open ground near you. It breaks no block.
-2. Wait for its four petals to open.
-3. Use the capsule to take the parcel. The capsule shuts and climbs away.
+1. Look up when the line says your order is coming down. The rocket falls burning, lights its engine, and lands on its four legs on open ground near you. It breaks no block.
+2. Wait for its two doors to open and for the tray to bring the parcel out. The doors face you.
+3. Use the rocket to take the parcel. It shuts its doors and climbs away.
 4. Hold the parcel and use it. The disks go to your inventory.
 
 > [!DEFINE] Parcel
 > A cardboard box with the disks of one order in it.
 
-When you are underground, the capsule lands on the surface above you, and the line gives the coordinates. It waits there until you come. Only you and the players of your team can take the parcel.
+When you are underground, the rocket lands on the surface above you, and the line gives the coordinates. It waits there until you come. Only you and the players of your team can take the parcel.
 
 An order that is due while you are away waits for you. It also waits while you are in the Nether, which has no open sky.
 

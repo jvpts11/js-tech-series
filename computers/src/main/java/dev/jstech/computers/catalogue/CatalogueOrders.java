@@ -89,7 +89,7 @@ public final class CatalogueOrders extends SavedData {
         return LAYOUT.stamp(tag);
     }
 
-    /* Lets go of the capsule of each order due whose player is there to have it. */
+    /* Lets go of the rocket of each order due whose player is there to have it. */
     private void send(final MinecraftServer server) {
         if (orders.isEmpty()) {
             return;
@@ -123,12 +123,12 @@ public final class CatalogueOrders extends SavedData {
             }
             theirs.remove(at);
             setDirty();
-            DeliveryCapsule.launch(level, spot, player.getUUID(), order.disks());
+            DeliveryRocket.launch(level, spot, player.getUUID(), order.disks());
             final boolean near = spot.distToCenterSqr(player.position()) <= FAR * FAR
                     && Math.abs(spot.getY() - player.getBlockY()) <= LEVELS_AWAY;
             player.displayClientMessage(near ? GameText.component(CatalogueTexts.COMING) : GameText.component(
                     CatalogueTexts.COMING_AT.with(spot.getX(), spot.getY(), spot.getZ())), true);
-            // One at a time: two capsules let go of at once would be told as one.
+            // One at a time: two rockets let go of at once would be told as one.
             return;
         }
     }

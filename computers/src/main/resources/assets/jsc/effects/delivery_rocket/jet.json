@@ -1,32 +1,33 @@
 {
-  "reach": 256,
+  "reach": 384,
   "emitters": [
     {
       "name": "smoke",
       "emission": {
         "shape": {
           "type": "cone",
-          "angle": 16
+          "angle": 22
         },
-        "rate": 12,
+        "rate": 22,
         "life": [
           1.4,
           2.6
         ],
         "speed": [
-          5,
-          8
+          9,
+          13
         ]
       },
       "look": {
         "sprite": "jscore:steam",
         "frames": 12,
         "size": [
-          0.5,
-          1.7
+          0.7,
+          2.4
         ],
         "colour": [
-          "#F4F4F6A0",
+          "#F4F4F600",
+          "#F4F4F690",
           "#E8E8EC00"
         ],
         "spin": 10
@@ -34,75 +35,150 @@
       "motion": {
         "buoyancy": 0.3,
         "drag": 1.4,
-        "collide": true,
         "medium": "air"
       }
     },
     {
-      "name": "flame",
+      "name": "sleeve",
       "emission": {
         "shape": {
-          "type": "cone",
-          "angle": 5
+          "type": "disc",
+          "radius": 0.38
         },
-        "rate": 150,
+        "rate": 620,
         "life": [
-          0.14,
-          0.22
+          0.13,
+          0.25
         ],
         "speed": [
-          15,
+          14,
           19
         ]
       },
       "look": {
         "sprite": "minecraft:generic_7",
         "size": [
-          0.26,
           0.5,
-          0.34
+          0.62,
+          0.3
+        ],
+        "colour": [
+          "#FFFDF0FF",
+          "#FFE78CFF",
+          "#FFA433FF",
+          "#EE5A1FD0",
+          "#8C2C1E00"
+        ],
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.3,
+        "attached": true
+      }
+    },
+    {
+      "name": "core",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.14
+        },
+        "rate": 260,
+        "life": [
+          0.09,
+          0.15
+        ],
+        "speed": [
+          14,
+          18
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:generic_7",
+        "size": [
+          0.62,
+          0.24
         ],
         "colour": [
           "#FFFFFFFF",
-          "#FFE27AFF",
-          "#FF9A2AF0",
-          "#E0451A00"
+          "#FFF6C8F0",
+          "#FFE07000"
         ],
-        "light": 15,
-        "stretch": 0.02
+        "light": 15
       },
       "motion": {
-        "drag": 0.2
+        "drag": 0.2,
+        "attached": true
       }
     },
     {
       "name": "glow",
       "emission": {
-        "rate": 20,
+        "rate": 40,
         "life": [
-          0.08,
-          0.14
+          0.06,
+          0.12
         ],
         "speed": [
-          1,
-          2
+          6,
+          14
         ]
       },
       "look": {
-        "sprite": "minecraft:glow",
+        "sprite": "minecraft:flash",
         "size": [
-          1.2,
-          0.8
+          2.8,
+          2.0
         ],
         "colour": [
-          "#FF9A2A60",
-          "#FF600000"
+          "#FFB45A48",
+          "#FF701800"
         ],
         "blend": "additive",
         "light": 15
       },
       "motion": {
-        "drag": 0.5
+        "drag": 0.5,
+        "attached": true
+      }
+    },
+    {
+      "name": "sparks",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 18
+        },
+        "rate": 46,
+        "life": [
+          0.3,
+          0.7
+        ],
+        "speed": [
+          16,
+          26
+        ]
+      },
+      "look": {
+        "sprite": "minecraft:spark",
+        "frames": 8,
+        "size": [
+          0.16,
+          0.05
+        ],
+        "colour": [
+          "#FFF0B8FF",
+          "#FF7A2000"
+        ],
+        "light": 15,
+        "trail": 0.1,
+        "width": 0.035,
+        "stretch": 0.04
+      },
+      "motion": {
+        "gravity": 0.6,
+        "drag": 0.4,
+        "collide": true
       }
     }
   ]

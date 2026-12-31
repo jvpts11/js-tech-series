@@ -54,6 +54,21 @@ class ShapeSamplingTest {
     }
 
     @Test
+    void ring_leavesOutwardAndNoHigherThanItsAngle() {
+        final SplittableRandom random = new SplittableRandom(5);
+        final double[] at = new double[3];
+        final double[] way = new double[3];
+        final double highest = Math.sin(Math.toRadians(12));
+        for (int i = 0; i < DRAWS; i++) {
+            ShapeSampling.ring(random, 0.8, 12, at, way);
+            assertTrue(at[1] == 0 && Math.hypot(at[0], at[2]) <= 0.8 + CLOSE, "on the disc");
+            assertTrue(way[1] >= 0 && way[1] <= highest + CLOSE, "nearly level: " + way[1]);
+            assertTrue(at[0] * way[0] + at[2] * way[2] >= 0, "away from the middle");
+            assertEquals(1, length(way), 1e-6);
+        }
+    }
+
+    @Test
     void boxAndLine_stayWithinTheirSize() {
         final SplittableRandom random = new SplittableRandom(4);
         final double[] at = new double[3];

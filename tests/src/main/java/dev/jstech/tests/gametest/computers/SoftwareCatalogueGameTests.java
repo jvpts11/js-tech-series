@@ -7,16 +7,16 @@
  */
 package dev.jstech.tests.gametest.computers;
 
-import dev.jstech.computers.catalogue.CapsuleFlight;
 import dev.jstech.computers.catalogue.Catalogue;
 import dev.jstech.computers.catalogue.CatalogueContent;
 import dev.jstech.computers.catalogue.CatalogueOrder;
 import dev.jstech.computers.catalogue.CatalogueOrderPayload;
 import dev.jstech.computers.catalogue.CatalogueOrders;
 import dev.jstech.computers.catalogue.CatalogueSettings;
-import dev.jstech.computers.catalogue.DeliveryCapsule;
+import dev.jstech.computers.catalogue.DeliveryRocket;
 import dev.jstech.computers.catalogue.ParcelItem;
 import dev.jstech.computers.catalogue.Payment;
+import dev.jstech.computers.catalogue.RocketFlight;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -27,7 +27,6 @@ import dev.jstech.tests.JsTests;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -47,12 +46,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The software catalogue: every number sells and nothing that is sold on a disk is missing from them; an order is paid
- * for in emeralds, iron or diamonds and kept over a save; and its capsule lands near its player on the ground as it is,
+ * for in emeralds, iron or diamonds and kept over a save; and its rocket lands near its player on the ground as it is,
  * gives its parcel to them alone, and goes.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
-public final class CatalogueGameTests {
+public final class SoftwareCatalogueGameTests {
 
     private static final String ARENA = "empty";
     private static final BlockPos STANDS = new BlockPos(3, 2, 3);
@@ -60,7 +59,7 @@ public final class CatalogueGameTests {
     private static final ResourceLocation SNAKE = ResourceLocation.fromNamespaceAndPath("jsc", "snake");
     private static final double WITHIN = 24.0;
 
-    private CatalogueGameTests() {
+    private SoftwareCatalogueGameTests() {
     }
 
     @GameTest(template = ARENA)
@@ -141,36 +140,42 @@ public final class CatalogueGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = ARENA, timeoutTicks = 400)
-    public static void capsule_landsNearItsPlayerAndGivesThemItsParcel(final GameTestHelper helper) {
+    @GameTest(template = ARENA, timeoutTicks = 500)
+    public static void rocket_landsNearItsPlayerAndGivesThemItsParcel(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
         final ServerPlayer player = buyer(helper, "catalogue-waits");
         final ServerPlayer other = buyer(helper, "catalogue-thief");
-        final DeliveryCapsule[] capsule = new DeliveryCapsule[1];
+        final DeliveryRocket[] rocket = new DeliveryRocket[1];
         CatalogueOrders.get(level.getServer()).add(player.getUUID(), new CatalogueOrder(level.getGameTime(),
                 List.of(new CatalogueOrder.Line(SNAKE, false, 1), new CatalogueOrder.Line(MC_DOS, true, 1)), false));
         helper.startSequence()
                 .thenWaitUntil(() -> {
-                    capsule[0] = capsuleNear(level, player);
-                    helper.assertTrue(capsule[0] != null, "a capsule is let go of");
+                    rocket[0] = rocketNear(level, player);
+                    helper.assertTrue(rocket[0] != null, "a rocket is let go of");
                 })
                 .thenExecute(() -> {
                     helper.assertTrue(CatalogueOrders.get(level.getServer()).of(player.getUUID()).isEmpty(),
                             "the order is no longer on its way");
-                    final Vec3 lands = capsule[0].lands();
+                    final Vec3 lands = rocket[0].lands();
                     helper.assertTrue(level.getBlockState(BlockPos.containing(lands)).isAir(), "on free ground");
-                    helper.assertFalse(capsule[0].take(player), "and gives nothing on its way down");
+                    // Its player may stand higher or lower than it lands, so only the level way counts.
+                    final Vec3 way = player.position().subtract(lands).multiply(1.0, 0.0, 1.0).normalize();
+                    helper.assertTrue(rocket[0].getLookAngle().dot(way) > 0.99, "its doors towards its player; it "
+                            + "faces " + rocket[0].getLookAngle() + ", they are " + way);
+                    helper.assertFalse(rocket[0].take(player), "and gives nothing on its way down");
+                    helper.assertFalse(rocket[0].canBeCollidedWith(), "nor stops anybody");
                 })
-                .thenWaitUntil(() -> helper.assertTrue(CapsuleFlight.offers(capsule[0].age(0), capsule[0].taken(0)),
+                .thenWaitUntil(() -> helper.assertTrue(RocketFlight.offers(rocket[0].age(0), rocket[0].taken(0)),
                         "it lands and opens"))
                 .thenExecute(() -> {
-                    helper.assertTrue(capsule[0].position().distanceTo(capsule[0].lands()) < 0.01, "where it said");
-                    helper.assertFalse(capsule[0].take(other), "it is not for anybody who passes");
-                    helper.assertTrue(capsule[0].take(player), "it is for who paid for it");
-                    helper.assertFalse(capsule[0].take(player), "once");
+                    helper.assertTrue(rocket[0].position().distanceTo(rocket[0].lands()) < 0.01, "where it said");
+                    helper.assertTrue(rocket[0].canBeCollidedWith(), "and stands there");
+                    helper.assertFalse(rocket[0].take(other), "it is not for anybody who passes");
+                    helper.assertTrue(rocket[0].take(player), "it is for who paid for it");
+                    helper.assertFalse(rocket[0].take(player), "once");
                     open(helper, player);
                 })
-                .thenWaitUntil(() -> helper.assertTrue(capsule[0].isRemoved(), "and it climbs away"))
+                .thenWaitUntil(() -> helper.assertTrue(rocket[0].isRemoved(), "and it climbs away"))
                 .thenExecute(() -> {
                     GameTestPlayers.leave(player);
                     GameTestPlayers.leave(other);
@@ -193,8 +198,9 @@ public final class CatalogueGameTests {
         helper.assertTrue(slotOf(player, CatalogueContent.PARCEL.get()) < 0, "and the box is gone");
     }
 
+    /* A player who is logged in: orders come down for those the server counts as there, and tell them so. */
     private static ServerPlayer buyer(final GameTestHelper helper, final String name) {
-        final ServerPlayer player = GameTestPlayers.join(helper.getLevel(), UUID.randomUUID(), name);
+        final ServerPlayer player = GameTestPlayers.connected(helper, name);
         player.setGameMode(GameType.SURVIVAL);
         final Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(STANDS));
         player.teleportTo(helper.getLevel(), at.x, at.y, at.z, 0.0F, 0.0F);
@@ -219,8 +225,8 @@ public final class CatalogueGameTests {
         return -1;
     }
 
-    private static DeliveryCapsule capsuleNear(final ServerLevel level, final ServerPlayer player) {
-        return level.getEntitiesOfClass(DeliveryCapsule.class, new AABB(player.blockPosition()).inflate(80.0, 260.0,
+    private static DeliveryRocket rocketNear(final ServerLevel level, final ServerPlayer player) {
+        return level.getEntitiesOfClass(DeliveryRocket.class, new AABB(player.blockPosition()).inflate(80.0, 260.0,
                 80.0), one -> one.lands().distanceTo(player.position()) < WITHIN).stream().findFirst().orElse(null);
     }
 }

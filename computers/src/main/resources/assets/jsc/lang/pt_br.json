@@ -20233,7 +20233,7 @@
   "block.jsc.transition_workstation_computer": "Computador Workstation Transition",
   "block.jsc.vintage_workstation_computer": "Computador Workstation Vintage",
   "block.jsc.workstation_computer": "Computador Workstation",
-  "entity.jsc.delivery_capsule": "Cápsula de Entrega",
+  "entity.jsc.delivery_rocket": "Foguete de Entrega",
   "item.jsc.bezel_advanced_workstation_computer": "Moldura (Computador Workstation Advanced)",
   "item.jsc.bezel_legacy_workstation_computer": "Moldura (Computador Workstation Legacy)",
   "item.jsc.bezel_transition_workstation_computer": "Moldura (Computador Workstation Transition)",

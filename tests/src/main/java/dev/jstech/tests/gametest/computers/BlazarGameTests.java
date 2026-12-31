@@ -59,6 +59,8 @@ public final class BlazarGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 10;
+    /* Nobody's number: asked of a port by the test, no program of the machine. */
+    private static final int NO_PROGRAM = 0;
     private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath("jsc", "ubuntu");
     private static final String COUNTER = """
             @page "/counter"
@@ -105,7 +107,8 @@ public final class BlazarGameTests {
                     site[1] = built.binary().length();
                     address[0] = "http://" + server.hostname() + "/counter";
                 })
-                .thenExecuteAfter(SETTLE, () -> visit(helper, mainframe, 1, "GET", address[0], "", List.of(), pages))
+                .thenWaitUntil(() -> listens(helper, server, 80))
+                .thenExecute(() -> visit(helper, mainframe, 1, "GET", address[0], "", List.of(), pages))
                 .thenWaitUntil(() -> helper.assertTrue(pages.size() == 1, "the page comes"))
                 .thenExecute(() -> {
                     final BrowsePayload first = pages.getFirst();
@@ -174,8 +177,9 @@ public final class BlazarGameTests {
                     start(helper, server, "Item.blz", ITEM, new int[1]);
                     address[0] = "http://" + server.hostname() + "/item?item=";
                 })
-                .thenExecuteAfter(SETTLE, () -> visit(helper, mainframe, 1, "GET", address[0] + "iron%20ore", "",
-                        List.of(), pages))
+                .thenWaitUntil(() -> listens(helper, server, 80))
+                .thenExecute(() -> visit(helper, mainframe, 1, "GET", address[0] + "iron%20ore", "", List.of(),
+                        pages))
                 .thenWaitUntil(() -> helper.assertTrue(pages.size() == 1, "the page comes"))
                 .thenExecute(() -> {
                     helper.assertTrue(pages.getFirst().body().contains("Item: iron ore, seen 0"),
@@ -228,7 +232,8 @@ public final class BlazarGameTests {
                     helper.assertTrue(ServiceRunner.report(server, "mine-shop").run().active(),
                             "the service runs");
                 })
-                .thenExecuteAfter(SETTLE, () -> visit(helper, mainframe, 1, "GET",
+                .thenWaitUntil(() -> listens(helper, server, 8080))
+                .thenExecute(() -> visit(helper, mainframe, 1, "GET",
                         "http://" + server.hostname() + ":8080/counter", "", List.of(), pages))
                 .thenWaitUntil(() -> helper.assertTrue(pages.size() == 1, "the installed site's page comes"))
                 .thenExecute(() -> helper.assertTrue(pages.getFirst().status() == 200
@@ -299,7 +304,9 @@ public final class BlazarGameTests {
                                     false, true));
                     helper.assertTrue(board.ok(), "the board is set up and started once; said " + board.lines());
                 })
-                .thenExecuteAfter(SETTLE, () -> {
+                .thenWaitUntil(() -> listens(helper, server, 80))
+                .thenWaitUntil(() -> listens(helper, server, 8081))
+                .thenExecute(() -> {
                     visit(helper, mainframe, 1, "GET", "http://" + server.hostname() + "/", "", List.of(), pages);
                     visit(helper, mainframe, 2, "GET", "http://" + server.hostname() + ":8081/thread?t=0", "",
                             List.of(), pages);
@@ -337,7 +344,8 @@ public final class BlazarGameTests {
                                     true));
                     helper.assertTrue(blog.ok(), "the blog is set up and started; said " + blog.lines());
                 })
-                .thenExecuteAfter(SETTLE, () -> {
+                .thenWaitUntil(() -> listens(helper, server, 80))
+                .thenExecute(() -> {
                     final String url = "http://" + server.hostname() + "/";
                     final IHttpRequester http = mainframe.services().http();
                     BrowsePayloads.visit(http, helper.getLevel().getServer(), new BrowsePayload.Fetch(
@@ -396,6 +404,12 @@ public final class BlazarGameTests {
 
     private static BrowsePayload byWindow(final List<BrowsePayload> pages, final int window) {
         return pages.stream().filter(p -> p.window() == window).findFirst().orElseThrow();
+    }
+
+    /* A site just started is refused until it has its port open, which a busy machine takes a while over. */
+    private static void listens(final GameTestHelper helper, final AbstractComputerBlockEntity server,
+                                final int port) {
+        helper.assertTrue(server.programs().portTaken(port, false, NO_PROGRAM), "a site listens on port " + port);
     }
 
     private static void visit(final GameTestHelper helper, final AbstractComputerBlockEntity computer,

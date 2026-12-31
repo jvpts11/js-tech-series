@@ -15,29 +15,31 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Where a delivery capsule comes down (computers/docs/design/survival.md): a place open to the sky near its player,
- * flat when there is one, on the ground before water and before the crown of a tree. It lands on the blocks as they are
- * and breaks none.
+ * Where a delivery rocket comes down (computers/docs/design/survival.md): a place open to the sky near its player, flat
+ * when there is one, on the ground before water and before the crown of a tree. It lands on the blocks as they are and
+ * breaks none.
  */
 final class LandingSpot {
 
-    /* How near and how far from the player it may land, in blocks. */
-    private static final int NEAREST = 4;
-    private static final int FARTHEST = 14;
+    /* How near and how far from the player it may land, in blocks: never so near that its legs come down on them. */
+    private static final int NEAREST = 6;
+    private static final int FARTHEST = 18;
     /* What each fault of a place weighs, against a block farther off. */
-    private static final double UNEVEN = 40.0;
+    private static final double RISES = 14.0;
+    private static final double UNEVEN = 2.0;
     private static final double WET = 60.0;
     private static final double LEAVES = 80.0;
     private static final double TAKEN = 200.0;
     private static final double A_LEVEL = 0.5;
-    /* What a capsule stands on, its petals open, from its middle block out. */
-    private static final int STANDS_ON = 1;
-    private static final double ROOM = 3.0;
+    /* From its middle block out, in blocks: what its hull comes down over, what its feet stand on, and its room. */
+    private static final int HULL = 1;
+    private static final int FEET = 2;
+    private static final double ROOM = 5.0;
 
     private LandingSpot() {
     }
 
-    /** The place near {@code from} a capsule would land on; none where there is no sky over the world. */
+    /** The place near {@code from} a rocket would land on; none where there is no sky over the world. */
     static Optional<BlockPos> near(final ServerLevel level, final BlockPos from) {
         if (level.dimensionType().hasCeiling()) {
             return Optional.empty();
@@ -82,16 +84,20 @@ final class LandingSpot {
         if (level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot.getX(), spot.getZ()) != spot.getY()) {
             weighs += LEAVES;
         }
-        for (int dz = -STANDS_ON; dz <= STANDS_ON; dz++) {
-            for (int dx = -STANDS_ON; dx <= STANDS_ON; dx++) {
+        for (int dz = -FEET; dz <= FEET && weighs < least; dz++) {
+            for (int dx = -FEET; dx <= FEET; dx++) {
                 final BlockPos beside = top(level, spot.getX() + dx, spot.getZ() + dz);
                 if (beside == null || beside.getY() != spot.getY()) {
-                    weighs += UNEVEN / 9.0;
+                    weighs += UNEVEN;
+                }
+                // What stands higher where the hull comes down would be inside it.
+                if (beside != null && beside.getY() > spot.getY() && Math.max(Math.abs(dx), Math.abs(dz)) <= HULL) {
+                    weighs += RISES;
                 }
             }
         }
         final AABB room = new AABB(spot).inflate(ROOM);
-        if (weighs < least && !level.getEntitiesOfClass(DeliveryCapsule.class, room).isEmpty()) {
+        if (weighs < least && !level.getEntitiesOfClass(DeliveryRocket.class, room).isEmpty()) {
             weighs += TAKEN;
         }
         return weighs;

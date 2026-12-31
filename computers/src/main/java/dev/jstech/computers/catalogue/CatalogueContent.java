@@ -19,7 +19,7 @@ import net.minecraft.world.entity.MobCategory;
 
 /**
  * The things of the software catalogue (computers/docs/design/survival.md): the catalogue, the parcel an order is, and
- * the capsule it comes down in.
+ * the rocket it comes down in.
  */
 public final class CatalogueContent {
 
@@ -32,11 +32,13 @@ public final class CatalogueContent {
                     properties -> new ParcelItem(properties.stacksTo(1))).named("Parcel")
             .tab(shelf(Shelf.PROGRAMS, HardwareEra.VINTAGE)).register();
     /** What an order comes down in, seen from as far as a player sees. */
-    public static final EntityEntry<DeliveryCapsule> CAPSULE = CONTENT.entity("delivery_capsule",
-                    DeliveryCapsule::new, MobCategory.MISC).size(1.4F, 1.4F).tracking(16, 20).fireImmune().noSummon()
-            .named("Delivery Capsule").register();
-    public static final DeclaredModel CAPSULE_MODEL = CONTENT.model("delivery_capsule")
-            .file("geo/delivery_capsule.geo.json").texture("textures/model/delivery_capsule.png").register();
+    public static final EntityEntry<DeliveryRocket> ROCKET = CONTENT.entity("delivery_rocket",
+                    DeliveryRocket::new, MobCategory.MISC).size(2.0F, 7.0F).tracking(16, 20).fireImmune().noSummon()
+            .named("Delivery Rocket").register();
+    /** Its model, whose bay shines by itself. */
+    public static final DeclaredModel ROCKET_MODEL = CONTENT.model("delivery_rocket")
+            .file("jsmodels/delivery_rocket.gltf").texture("textures/model/delivery_rocket.png").glow("lamp")
+            .register();
 
     private CatalogueContent() {
     }

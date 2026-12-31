@@ -1,0 +1,42 @@
+{
+  "reach": 512,
+  "emitters": [
+    {
+      "name": "trail",
+      "emission": {
+        "shape": {
+          "type": "sphere",
+          "radius": 0.5
+        },
+        "rate": 130,
+        "life": [
+          6,
+          10
+        ],
+        "speed": [
+          0,
+          0.5
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          1.6,
+          4.8
+        ],
+        "colour": [
+          "#F6F7FAF0",
+          "#ECEEF2B0",
+          "#E4E8EE00"
+        ],
+        "spin": 6
+      },
+      "motion": {
+        "drag": 0.8,
+        "buoyancy": 0.04,
+        "medium": "air"
+      }
+    }
+  ]
+}

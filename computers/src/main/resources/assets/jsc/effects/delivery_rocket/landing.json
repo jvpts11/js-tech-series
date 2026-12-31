@@ -5,22 +5,23 @@
       "name": "dust",
       "emission": {
         "shape": {
-          "type": "cone",
-          "angle": 172
+          "type": "ring",
+          "radius": 2.2,
+          "angle": 18
         },
         "bursts": [
           {
             "at": 0,
-            "count": 60
+            "count": 70
           }
         ],
         "life": [
-          1.1,
-          2.0
+          0.9,
+          1.9
         ],
         "speed": [
           3,
-          7
+          8
         ]
       },
       "look": {
@@ -28,17 +29,17 @@
         "frames": 12,
         "size": [
           0.6,
-          1.6
+          1.7
         ],
         "colour": [
-          "#E8DCC4C8",
-          "#E8DCC400"
+          "#EFE6D0B0",
+          "#E4D9BE00"
         ],
-        "spin": 14
+        "spin": 12
       },
       "motion": {
-        "buoyancy": 0.05,
-        "drag": 2.2,
+        "buoyancy": 0.04,
+        "drag": 2.0,
         "collide": true,
         "medium": "air"
       }
@@ -53,7 +54,7 @@
         "bursts": [
           {
             "at": 0,
-            "count": 40
+            "count": 50
           }
         ],
         "life": [
@@ -62,13 +63,13 @@
         ],
         "speed": [
           4,
-          8
+          9
         ]
       },
       "look": {
         "sprite": "minecraft:generic_7",
         "size": [
-          0.17,
+          0.18,
           0.12
         ],
         "colour": [
@@ -83,56 +84,11 @@
       }
     },
     {
-      "name": "sparks",
-      "emission": {
-        "shape": {
-          "type": "cone",
-          "angle": 140
-        },
-        "bursts": [
-          {
-            "at": 0,
-            "count": 24
-          }
-        ],
-        "life": [
-          0.4,
-          0.8
-        ],
-        "speed": [
-          4,
-          8
-        ]
-      },
-      "look": {
-        "sprite": "minecraft:spark",
-        "frames": 8,
-        "size": [
-          0.14,
-          0.05
-        ],
-        "colour": [
-          "#FFE9A0FF",
-          "#FF7A2000"
-        ],
-        "blend": "additive",
-        "light": 15,
-        "trail": 0.12,
-        "width": 0.03,
-        "stretch": 0.04
-      },
-      "motion": {
-        "gravity": 1,
-        "drag": 0.3,
-        "collide": true
-      }
-    },
-    {
       "name": "thud",
       "kind": "screen",
       "extra": {
-        "radius": 14,
-        "shake": 0.45,
+        "radius": 16,
+        "shake": 0.5,
         "fade": 0.5
       }
     }

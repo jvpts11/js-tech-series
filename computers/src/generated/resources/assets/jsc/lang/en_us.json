@@ -939,7 +939,7 @@
   "block.jsc.wire_drawer_capstan": "Capstan and Die",
   "block.jsc.wire_drawer_terminal": "Wire Drawer Terminal",
   "block.jsc.workstation_computer": "Workstation Computer",
-  "entity.jsc.delivery_capsule": "Delivery Capsule",
+  "entity.jsc.delivery_rocket": "Delivery Rocket",
   "entity.minecraft.villager.jsc.it_technician": "IT Technician",
   "entity.minecraft.villager.jsc.programmer": "Programmer",
   "item.jsc.accelerator_pool": "Accelerator Pool",

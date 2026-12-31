@@ -20,6 +20,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) Scroll bars (version 132): `ScrollGrips` makes any bar a program draws one that can be held and dragged, upright
   or lying, and `ScrollBar.beside` draws a thin one at the edge of a list that has no room of its own for a bar.
   Experimental.
+- (Core) Effects (version 132): the shape `ring` throws its particles out flat, all round, as the dust under a jet or a
+  splash goes (`EmitterShape.Type.RING`, `ShapeSampling.ring`). Experimental.
 - (Core) Windows and menus (version 132): a `Popup` may stand in a window of its host's (`Popup.IHost`), and says so
   (`Popup.seated`), `ContextMenu.down` says which menus are open, `PointerShape` has the four shapes of resizing, and
   `MenuBar.setLettering` sizes its words. Experimental.
@@ -1235,9 +1237,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   help and turn up in abandoned libraries, university labs and software offices.
 - (Computers) The Software Catalogue: a magazine, crafted of paper, an emerald and a book, that sells every system and
   program by mail, a number for each era and all of them open from the start. Pay in emeralds, iron or diamonds, and a
-  few minutes later a capsule falls burning from space, brakes on its rockets, lands near you and opens round your
-  parcel; it breaks nothing and climbs away once you have it. A server's owner sets its prices, how long it takes, and
-  whether it takes orders at all.
+  few minutes later a rocket falls burning from space, lights its engine, lands on its legs near you, opens its doors
+  and slides your parcel out; it breaks nothing and climbs away once you have it. A server's owner sets its prices, how
+  long it takes, and whether it takes orders at all.
 - (Computers) KVM Switch: every row has a power button, which starts the server of that row or switches it off, and the
   red button beside the screen starts a server that is off. Each says what it is about to do.
 - (Computers) `ls -R` goes down into the folders of a Unix, `which` answers for every name it is given, and `cd /d` moves

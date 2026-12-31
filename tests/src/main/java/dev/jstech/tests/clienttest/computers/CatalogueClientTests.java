@@ -7,12 +7,12 @@
  */
 package dev.jstech.tests.clienttest.computers;
 
-import dev.jstech.computers.catalogue.CapsuleFlight;
 import dev.jstech.computers.catalogue.Catalogue;
 import dev.jstech.computers.catalogue.CatalogueContent;
 import dev.jstech.computers.catalogue.CatalogueOrders;
-import dev.jstech.computers.catalogue.DeliveryCapsule;
+import dev.jstech.computers.catalogue.DeliveryRocket;
 import dev.jstech.computers.catalogue.Payment;
+import dev.jstech.computers.catalogue.RocketFlight;
 import dev.jstech.computers.client.catalogue.CatalogueScreen;
 import dev.jstech.computers.gui.layout.CatalogueLayout;
 import dev.jstech.computers.os.media.InstallerStacks;
@@ -28,14 +28,16 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * The software catalogue as a player uses it: opened from the hand, its numbers turned through, an order written in
- * what it is paid with and sent; and the capsule it comes down in, pictured from its fire in the sky to its climb.
+ * what it is paid with and sent; and the rocket it comes down in, pictured from its fire in the sky to its climb.
  */
 public final class CatalogueClientTests {
 
     private static final int SETTLE = 4;
     private static final int WAIT = 80;
     private static final BlockPos STANDS = new BlockPos(4, 2, 1);
-    private static final BlockPos LANDS = new BlockPos(4, 2, 8);
+    private static final BlockPos LANDS = new BlockPos(6, 2, 10);
+    /* How high up the rocket its pictures are aimed, in blocks. */
+    private static final double LOOKS_AT = 3.0;
 
     private CatalogueClientTests() {
     }
@@ -77,41 +79,43 @@ public final class CatalogueClientTests {
                         level -> "none came");
     }
 
-    @ClientTest(timeoutTicks = 900)
-    public static void capsule_comesDownOpensAndClimbsAway(final ClientTestContext ctx) {
-        final DeliveryCapsule[] capsule = new DeliveryCapsule[1];
+    @ClientTest(timeoutTicks = 1_100)
+    public static void rocket_comesDownOpensAndClimbsAway(final ClientTestContext ctx) {
+        final DeliveryRocket[] rocket = new DeliveryRocket[1];
         ctx.thenGive(0).thenTeleport(SETTLE, STANDS, Direction.SOUTH)
-                .thenServer(SETTLE, level -> capsule[0] = DeliveryCapsule.launch(level, ctx.abs(LANDS),
+                .then(SETTLE, () -> ctx.mc().options.hideGui = true)
+                .thenServer(SETTLE, level -> rocket[0] = DeliveryRocket.launch(level, ctx.abs(LANDS),
                         ctx.serverPlayer().getUUID(), List.of(InstallerStacks.forProgram(
                                 ResourceLocation.fromNamespaceAndPath("jsc", "snake")))));
-        for (final int age : new int[] {14, 32, 42, 58, 76, 84, 106, 128}) {
-            at(ctx, capsule, age, false, "capsule-" + age);
+        for (final int age : new int[] {14, 34, 46, 62, 78, 92, 101, 108, 126, 152}) {
+            at(ctx, age, false, "rocket-" + age);
         }
-        ctx.thenServer(1, level -> ctx.assertTrue(capsule[0].take(ctx.serverPlayer()), "its parcel is taken"));
-        for (final int since : new int[] {18, 30, 48, 62}) {
-            at(ctx, capsule, since, true, "capsule-taken-" + since);
+        ctx.thenServer(1, level -> ctx.assertTrue(rocket[0].take(ctx.serverPlayer()), "its parcel is taken"));
+        for (final int since : new int[] {14, 26, 50, 66, 84}) {
+            at(ctx, since, true, "rocket-taken-" + since);
         }
-        ctx.thenWaitUntilServer(level -> capsule[0].isRemoved(), 200, "the capsule to be gone", level -> "it is there");
+        ctx.then(1, () -> ctx.mc().options.hideGui = false)
+                .thenWaitUntilServer(level -> rocket[0].isRemoved(), 200, "the rocket to be gone",
+                        level -> "it is there");
     }
 
-    /* Looks at the capsule until it is so old, or so long without its parcel, and takes its picture. */
-    private static void at(final ClientTestContext ctx, final DeliveryCapsule[] capsule, final int ticks,
-                           final boolean taken, final String label) {
+    /* Looks at the rocket until it is so old, or so long without its parcel, and takes its picture. */
+    private static void at(final ClientTestContext ctx, final int ticks, final boolean taken, final String label) {
         ctx.thenWaitUntil(() -> {
-            final DeliveryCapsule seen = seen(ctx);
+            final DeliveryRocket seen = seen(ctx);
             if (seen == null) {
                 return false;
             }
-            ctx.lookAt(seen.position().add(0.0, 1.0, 0.0));
+            ctx.lookAt(seen.position().add(0.0, LOOKS_AT, 0.0));
             return (taken ? seen.taken(0) : seen.age(0)) >= ticks;
-        }, CapsuleFlight.GONE + CapsuleFlight.OPEN, label).then(0, () -> ctx.screenshot(label));
+        }, RocketFlight.GONE + RocketFlight.OPEN, label).then(0, () -> ctx.screenshot(label));
     }
 
-    /* The capsule as the player's own game has it. */
-    private static DeliveryCapsule seen(final ClientTestContext ctx) {
+    /* The rocket as the player's own game has it. */
+    private static DeliveryRocket seen(final ClientTestContext ctx) {
         for (final Entity entity : ctx.mc().level.entitiesForRendering()) {
-            if (entity instanceof DeliveryCapsule capsule) {
-                return capsule;
+            if (entity instanceof DeliveryRocket rocket) {
+                return rocket;
             }
         }
         return null;

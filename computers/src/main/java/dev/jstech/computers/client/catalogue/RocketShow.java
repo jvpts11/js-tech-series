@@ -8,15 +8,14 @@
 package dev.jstech.computers.client.catalogue;
 
 import dev.jstech.computers.JsComputers;
-import dev.jstech.computers.catalogue.CapsuleFlight;
 import dev.jstech.computers.catalogue.CatalogueContent;
-import dev.jstech.computers.catalogue.DeliveryCapsule;
+import dev.jstech.computers.catalogue.DeliveryRocket;
+import dev.jstech.computers.catalogue.RocketFlight;
 import dev.jstech.core.client.effect.ClientEffects;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.KitEntityRenderer;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelPose;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
@@ -26,73 +25,73 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
- * What a player sees of a delivery capsule (computers/docs/design/survival.md): its model, its petals and legs turned
- * as {@link CapsuleFlight} has them, and round it the fire of its fall, its trail, its four jets, the dust they push out
- * of the ground, and the gas its petals let go of.
+ * What a player sees of a delivery rocket (computers/docs/design/survival.md): its model, with its fins, legs, doors
+ * and tray moved as {@link RocketFlight} has them, and round it the fire and the trail of its fall, the flame of its
+ * engine, the dust that throws out of the ground, and the steam it lets go of once it stands.
  */
-public final class CapsuleShow {
+public final class RocketShow {
 
-    /* What each capsule in sight holds of the effects that go on; let go of with it. */
-    private static final Map<DeliveryCapsule, Held> SHOWN = new WeakHashMap<>();
+    /* What each rocket in sight holds of the effects that go on; let go of with it. */
+    private static final Map<DeliveryRocket, Held> SHOWN = new WeakHashMap<>();
     private static final ResourceLocation ENTRY = effect("entry");
+    private static final ResourceLocation TRAIL = effect("trail");
     private static final ResourceLocation JET = effect("jet");
     private static final ResourceLocation DUST = effect("dust");
     private static final ResourceLocation BURST = effect("burst");
     private static final ResourceLocation LANDING = effect("landing");
-    private static final ResourceLocation GAS = effect("gas");
+    private static final ResourceLocation STEAM = effect("steam");
     private static final Vec3 UP = new Vec3(0.0, 1.0, 0.0);
-    private static final Vec3 DOWN = new Vec3(0.0, -1.0, 0.0);
-    /* Its four nozzles, from its middle, and how high over its foot they and its middle are, in blocks. */
-    private static final double NOZZLE = 6.5 / 16.0;
-    private static final double MOUTH = 0.12;
-    private static final double MIDDLE = 1.0;
-    private static final List<Vec3> NOZZLES = List.of(new Vec3(NOZZLE, MOUTH, NOZZLE), new Vec3(-NOZZLE, MOUTH, NOZZLE),
-            new Vec3(NOZZLE, MOUTH, -NOZZLE), new Vec3(-NOZZLE, MOUTH, -NOZZLE));
-    /* From how high its jets reach the ground, in blocks. */
-    private static final double REACHES = 9.0;
-    private static final double HINGE = 0.75;
+    /* How high over its feet it turns about, its bell's mouth and throat are, and its skirt's vents, in blocks. */
+    private static final double MIDDLE = 2.6;
+    private static final double MOUTH = 0.3;
+    private static final double THROAT = 1.0;
+    private static final double VENTS = 1.4;
+    /* Where the trail of its climb begins, past the end of its flame. */
+    private static final double BEHIND = -2.6;
+    /* From how high its flame reaches the ground, in blocks. */
+    private static final double REACHES = 12.0;
+    /* How long after it lands it lets go of its steam, in ticks. */
+    private static final int VENTS_AFTER = 4;
 
-    private CapsuleShow() {
+    private RocketShow() {
     }
 
-    /** Hears every capsule's ticks on the client, once, as the client is set up. */
+    /** Hears every rocket's ticks on the client, once, as the client is set up. */
     public static void listen() {
-        DeliveryCapsule.shown(CapsuleShow::tick);
+        DeliveryRocket.shown(RocketShow::tick);
     }
 
-    /** Has the game draw capsules. */
+    /** Has the game draw rockets. */
     public static void registerRenderer(final EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(CatalogueContent.CAPSULE.get(), context -> KitEntityRenderer.of(context,
-                CatalogueContent.CAPSULE_MODEL.id(), new Bones()));
+        event.registerEntityRenderer(CatalogueContent.ROCKET.get(), context -> KitEntityRenderer.of(context,
+                CatalogueContent.ROCKET_MODEL.id(), new Bones()));
     }
 
-    private static void tick(final DeliveryCapsule capsule) {
-        final Held held = SHOWN.computeIfAbsent(capsule, one -> new Held(new Object(), new Object(),
-                List.of(new Object(), new Object(), new Object(), new Object())));
-        final int age = (int) capsule.age(0);
-        final int taken = (int) capsule.taken(0);
-        final boolean there = !capsule.isRemoved();
-        final boolean burns = there && CapsuleFlight.burns(age, taken);
-        keep(held.entry(), there && CapsuleFlight.enters(age), ENTRY, () -> capsule.position().add(0.0, MIDDLE, 0.0),
-                () -> behind(capsule));
-        for (int i = 0; i < NOZZLES.size(); i++) {
-            final Vec3 nozzle = NOZZLES.get(i);
-            keep(held.jets().get(i), burns, JET, () -> capsule.position().add(nozzle), () -> DOWN);
-        }
-        keep(held.dust(), burns && CapsuleFlight.height(age, taken) < REACHES, DUST, capsule::lands, () -> UP);
+    private static void tick(final DeliveryRocket rocket) {
+        final Held held = SHOWN.computeIfAbsent(rocket, one -> new Held(new Object(), new Object(), new Object(),
+                new Object()));
+        final int age = (int) rocket.age(0);
+        final int taken = (int) rocket.taken(0);
+        final boolean there = !rocket.isRemoved();
+        final boolean burns = there && RocketFlight.burns(age, taken);
+        final boolean enters = there && RocketFlight.enters(age);
+        keep(held.entry(), enters, ENTRY, () -> along(rocket, MOUTH), () -> axis(rocket));
+        // Braking it leaves none: what its engine throws down would climb round it and hide it.
+        keep(held.trail(), enters || there && taken >= RocketFlight.LIFTS, TRAIL,
+                () -> along(rocket, RocketFlight.enters(rocket.age(0)) ? MIDDLE : BEHIND), () -> UP);
+        // From the throat: a flame is first seen a little of its way down, which is the bell's mouth.
+        keep(held.jet(), burns, JET, () -> along(rocket, THROAT), () -> axis(rocket).scale(-1.0));
+        keep(held.dust(), burns && RocketFlight.height(age, taken) < REACHES, DUST, rocket::lands, () -> UP);
         if (!there) {
-            SHOWN.remove(capsule);
+            SHOWN.remove(rocket);
             return;
         }
-        if (age == CapsuleFlight.BRAKES) {
-            ClientEffects.play(BURST, capsule.position().add(0.0, MIDDLE, 0.0), UP);
-        } else if (age == CapsuleFlight.LANDS) {
-            ClientEffects.play(LANDING, capsule.lands(), UP);
-        } else if (age == CapsuleFlight.OPENS) {
-            for (final Vec3 way : List.of(new Vec3(1, 0.3, 0), new Vec3(-1, 0.3, 0), new Vec3(0, 0.3, 1),
-                    new Vec3(0, 0.3, -1))) {
-                ClientEffects.play(GAS, capsule.lands().add(way.scale(HINGE)).add(0.0, HINGE, 0.0), way.normalize());
-            }
+        if (age == RocketFlight.BRAKES) {
+            ClientEffects.play(BURST, along(rocket, MOUTH), axis(rocket));
+        } else if (age == RocketFlight.LANDS) {
+            ClientEffects.play(LANDING, rocket.lands(), UP);
+        } else if (age == RocketFlight.LANDS + VENTS_AFTER) {
+            ClientEffects.play(STEAM, rocket.lands().add(0.0, VENTS, 0.0), UP);
         }
     }
 
@@ -107,35 +106,58 @@ public final class CapsuleShow {
         }
     }
 
-    /* The way it comes from, which its fire streams back along. */
-    private static Vec3 behind(final DeliveryCapsule capsule) {
-        final Vec3 back = new Vec3(capsule.xo, capsule.yo, capsule.zo).subtract(capsule.position());
-        return back.lengthSqr() < 1.0E-6 ? UP : back.normalize();
+    /* The place {@code up} blocks over its feet along it, however it leans. */
+    private static Vec3 along(final DeliveryRocket rocket, final double up) {
+        return rocket.position().add(0.0, MIDDLE, 0.0).add(axis(rocket).scale(up - MIDDLE));
+    }
+
+    /* The way its nose points: back the way it came as it falls, straight up from the ground on. */
+    private static Vec3 axis(final DeliveryRocket rocket) {
+        final double lean = Math.toRadians(RocketFlight.lean(rocket.age(0)));
+        return came(rocket.age(0)).scale(Math.sin(lean)).add(0.0, Math.cos(lean), 0.0);
+    }
+
+    /* The level way to where it comes from, one block long. */
+    private static Vec3 came(final double age) {
+        return new Vec3(RocketFlight.east(age), 0.0, RocketFlight.south(age)).normalize();
     }
 
     private static ResourceLocation effect(final String name) {
-        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "capsule/" + name);
+        return ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "delivery_rocket/" + name);
     }
 
-    /* The holders of the effects that go on round one capsule. */
-    private record Held(Object entry, Object dust, List<Object> jets) {
+    /* The holders of the effects that go on round one rocket. */
+    private record Held(Object entry, Object trail, Object jet, Object dust) {
     }
 
-    /* Turns its petals on their hinges and its legs on theirs, and hides the parcel once it is taken. */
-    private static final class Bones implements IKitDriver<DeliveryCapsule> {
+    /*
+     * Leans it, and moves its fins, its legs, its doors and its tray. A leg is a beam on a hinge at the skirt with a
+     * strut from higher up the hull to its middle, so the strut's turn and its reach follow from the leg's.
+     */
+    private static final class Bones implements IKitDriver<DeliveryRocket> {
 
         private static final int SIDES = 4;
-        /* How far in its petals lean while it is shut, and how far out they fall, in degrees. */
-        private static final float LEANS = 14.0F;
-        private static final float FALLS = 92.0F;
-        /* Its legs, folded up along its sides and standing, from straight down, in degrees. */
-        private static final float FOLDED = 160.0F;
-        private static final float STANDS = 48.0F;
-        /* How far its feet give as it lands, in pixels. */
-        private static final float GIVES = 2.2F;
+        /* How far each moving part turns or goes, in degrees and pixels. */
+        private static final float LEG_FOLDS = 134.0F;
+        private static final float FOOT_FOLDS = -45.0F;
+        private static final float FIN_FOLDS = 88.0F;
+        private static final float DOOR_SWINGS = 118.0F;
+        private static final float TRAY_GOES = 18.4F;
+        /* How far it settles as it lands, and how its legs give, in pixels and degrees. */
+        private static final float SETTLES = 2.4F;
+        private static final float LEG_GIVES = 5.0F;
+        /* Where a leg is hinged, its strut holds it and the hull holds the strut: up, and out as z, in pixels. */
+        private static final double HINGE_Y = 23.36;
+        private static final double HINGE_Z = -16.96;
+        private static final double MOUNT_Y = 10.995;
+        private static final double MOUNT_Z = -28.787;
+        private static final double HOLD_Y = 32.32;
+        private static final double HOLD_Z = -16.32;
+        private static final double STRUT = Math.hypot(MOUNT_Y - HOLD_Y, MOUNT_Z - HOLD_Z);
+        private static final double STRUT_WAY = Math.atan2(MOUNT_Z - HOLD_Z, MOUNT_Y - HOLD_Y);
 
         @Override
-        public void drive(final DeliveryCapsule capsule, final ModelAnimator animator, final double seconds) {
+        public void drive(final DeliveryRocket rocket, final ModelAnimator animator, final double seconds) {
         }
 
         @Override
@@ -144,31 +166,66 @@ public final class CapsuleShow {
         }
 
         @Override
-        public void move(final DeliveryCapsule capsule, final ModelPose pose, final double seconds) {
+        public void move(final DeliveryRocket rocket, final ModelPose pose, final double seconds) {
             final float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-            final double age = capsule.age(partial);
-            final double taken = capsule.taken(partial);
-            final float petals = LEANS - (LEANS + FALLS) * (float) CapsuleFlight.open(age, taken);
-            final float legs = FOLDED - (FOLDED - STANDS) * (float) CapsuleFlight.legs(age, taken);
+            final double age = rocket.age(partial);
+            final double taken = rocket.taken(partial);
+            final float sinks = (float) RocketFlight.sinks(age);
+            lean(rocket, pose, age, sinks);
+            final float folded = 1.0F - (float) RocketFlight.legs(age, taken);
+            final float leg = LEG_FOLDS * folded + LEG_GIVES * sinks;
+            final float fin = FIN_FOLDS * (1.0F - (float) RocketFlight.fins(age, taken));
             for (int i = 0; i < SIDES; i++) {
-                turn(pose, "petal_" + i, petals);
-                turn(pose, "leg_" + i, legs);
-                turn(pose, "foot_" + i, -legs);
+                turn(pose, "fin_" + i, fin, 0.0F);
+                turn(pose, "leg_" + i, leg, 0.0F);
+                turn(pose, "foot_" + i, FOOT_FOLDS * folded - LEG_GIVES * sinks, 0.0F);
+                strut(pose, i, Math.toRadians(leg));
             }
-            final int base = pose.index("base");
-            if (base >= 0) {
-                pose.addMove(base, 0.0F, -GIVES * (float) CapsuleFlight.sinks(age), 0.0F);
-            }
+            final float doors = DOOR_SWINGS * (float) RocketFlight.doors(age, taken);
+            turn(pose, "door_l", 0.0F, doors);
+            turn(pose, "door_r", 0.0F, -doors);
+            shift(pose, "tray", 0.0F, -TRAY_GOES * (float) RocketFlight.tray(age, taken));
             final int parcel = pose.index("parcel");
             if (parcel >= 0) {
                 pose.setHidden(parcel, taken >= 0.0);
             }
         }
 
-        private static void turn(final ModelPose pose, final String bone, final float degrees) {
+        /* Leans the whole of it back the way it came, seen from the way its doors face, and lets it settle. */
+        private static void lean(final DeliveryRocket rocket, final ModelPose pose, final double age,
+                                 final float sinks) {
+            final int whole = pose.index("rocket");
+            if (whole < 0) {
+                return;
+            }
+            final float degrees = (float) RocketFlight.lean(age);
+            final Vec3 way = came(age).yRot((float) Math.toRadians(rocket.getYRot() - 180.0F));
+            pose.addEuler(whole, degrees * (float) way.z, 0.0F, -degrees * (float) way.x);
+            pose.addMove(whole, 0.0F, -SETTLES * sinks, 0.0F);
+        }
+
+        /* Turns the strut of a leg turned by {@code leg} to where it holds it now, and slides its ram out to there. */
+        private static void strut(final ModelPose pose, final int side, final double leg) {
+            final double y = MOUNT_Y - HINGE_Y;
+            final double z = MOUNT_Z - HINGE_Z;
+            final double toY = HINGE_Y + y * Math.cos(leg) - z * Math.sin(leg) - HOLD_Y;
+            final double toZ = HINGE_Z + y * Math.sin(leg) + z * Math.cos(leg) - HOLD_Z;
+            turn(pose, "strut_" + side, (float) Math.toDegrees(Math.atan2(toZ, toY) - STRUT_WAY), 0.0F);
+            final double longer = (Math.hypot(toY, toZ) - STRUT) / STRUT;
+            shift(pose, "ram_" + side, (float) ((MOUNT_Y - HOLD_Y) * longer), (float) ((MOUNT_Z - HOLD_Z) * longer));
+        }
+
+        private static void turn(final ModelPose pose, final String bone, final float x, final float y) {
             final int at = pose.index(bone);
             if (at >= 0) {
-                pose.addEuler(at, degrees, 0.0F, 0.0F);
+                pose.addEuler(at, x, y, 0.0F);
+            }
+        }
+
+        private static void shift(final ModelPose pose, final String bone, final float y, final float z) {
+            final int at = pose.index(bone);
+            if (at >= 0) {
+                pose.addMove(at, 0.0F, y, z);
             }
         }
     }

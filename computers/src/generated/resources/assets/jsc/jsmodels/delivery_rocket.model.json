@@ -1,0 +1,9 @@
+{
+  "glow": [
+    "lamp"
+  ],
+  "model": "jsc:jsmodels/delivery_rocket.gltf",
+  "textures": [
+    "jsc:textures/model/delivery_rocket.png"
+  ]
+}

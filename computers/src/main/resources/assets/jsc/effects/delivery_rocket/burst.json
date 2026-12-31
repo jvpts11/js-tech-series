@@ -5,30 +5,31 @@
       "name": "ring",
       "emission": {
         "shape": {
-          "type": "disc",
-          "radius": 0.8
+          "type": "ring",
+          "radius": 0.9,
+          "angle": 0
         },
         "bursts": [
           {
             "at": 0,
-            "count": 90
+            "count": 110
           }
         ],
         "life": [
           0.5,
-          0.9
+          1.0
         ],
         "speed": [
-          10,
-          13
+          11,
+          15
         ]
       },
       "look": {
         "sprite": "jscore:steam",
         "frames": 12,
         "size": [
-          1.2,
-          2.6
+          1.3,
+          3.0
         ],
         "colour": [
           "#FFFFFFF0",
@@ -61,8 +62,8 @@
       "look": {
         "sprite": "minecraft:flash",
         "size": [
-          8,
-          3
+          10,
+          4
         ],
         "colour": [
           "#FFE8B0FF",

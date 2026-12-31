@@ -1,30 +1,35 @@
 {
-  "reach": 64,
+  "reach": 96,
   "emitters": [
     {
-      "name": "gas",
+      "name": "steam",
       "emission": {
         "shape": {
-          "type": "cone",
-          "angle": 36
+          "type": "ring",
+          "radius": 1.05,
+          "angle": 10
         },
         "bursts": [
           {
             "at": 0,
+            "count": 26
+          },
+          {
+            "at": 0.3,
+            "count": 20
+          },
+          {
+            "at": 0.7,
             "count": 14
           },
           {
-            "at": 0.25,
-            "count": 12
-          },
-          {
-            "at": 0.5,
+            "at": 1.2,
             "count": 8
           }
         ],
         "life": [
-          0.6,
-          1.1
+          0.8,
+          1.6
         ],
         "speed": [
           2,
@@ -35,17 +40,17 @@
         "sprite": "jscore:steam",
         "frames": 12,
         "size": [
-          0.25,
-          1.0
+          0.3,
+          1.3
         ],
         "colour": [
-          "#F4F8FCD0",
+          "#F6FAFED8",
           "#F4F8FC00"
         ],
-        "spin": 20
+        "spin": 16
       },
       "motion": {
-        "buoyancy": 0.3,
+        "buoyancy": 0.25,
         "drag": 1.8,
         "medium": "air"
       }

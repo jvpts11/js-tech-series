@@ -13,18 +13,22 @@ import dev.jstech.core.id.IStableName;
 import dev.jstech.core.id.StableCodecs;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Where an emitter's particles start, in its own frame, its way out along Y: from a point, within a sphere or a box,
- * across a disc facing its way, from a cone's tip, along a line, or over the faces of one of the Core's models.
+ * across a disc facing its way, from a cone's tip, along a line, all round a ring and away from it, or over the faces
+ * of one of the Core's models.
  *
  * <pre>{@code
  * {"type": "disc", "radius": 0.4}   {"type": "cone", "angle": 30}   {"type": "mesh", "model": "mymod:chimney"}
+ * {"type": "ring", "radius": 0.8, "angle": 12}
  * }</pre>
  *
  * @param type   which
- * @param radius a sphere's or a disc's radius, in blocks
- * @param angle  a cone's angle across, in degrees: its particles leave within it
+ * @param radius a sphere's, a disc's or a ring's radius, in blocks
+ * @param angle  a cone's angle across, in degrees: its particles leave within it; a ring's, how far off the level they
+ *               may leave it
  * @param size   a box's or a line's size, in blocks: a box's sides are all this, a line is this long
  * @param model  a mesh's model, one of the Core's declared models
  */
@@ -49,8 +53,8 @@ public record EmitterShape(Type type, double radius, double angle, double size, 
 
     /**
      * Picks where a particle starts, in the emitter's frame, into {@code at}, and the way it leaves into {@code way}
-     * (a unit vector): along Y but for a cone's spread, a sphere's outward. A mesh's points are its model's, picked
-     * by what draws it, so here it starts at the middle.
+     * (a unit vector): along Y but for a cone's spread, a sphere's and a ring's outward. A mesh's points are its
+     * model's, picked by what draws it, so here it starts at the middle.
      */
     public void sample(final RandomGenerator random, final double[] at, final double[] way) {
         at[0] = 0;
@@ -67,6 +71,7 @@ public record EmitterShape(Type type, double radius, double angle, double size, 
             case DISC -> ShapeSampling.disc(random, this.radius, at);
             case CONE -> ShapeSampling.cone(random, this.angle, way);
             case LINE -> ShapeSampling.line(random, this.size, at);
+            case RING -> ShapeSampling.ring(random, this.radius, this.angle, at, way);
         }
     }
 
@@ -78,7 +83,10 @@ public record EmitterShape(Type type, double radius, double angle, double size, 
         DISC("disc"),
         CONE("cone"),
         LINE("line"),
-        MESH("mesh");
+        MESH("mesh"),
+        /** Thrown out flat all round: the dust under a jet, a splash, a shockwave's edge. */
+        @ApiStatus.Experimental
+        RING("ring");
 
         private final String serializedName;
 
