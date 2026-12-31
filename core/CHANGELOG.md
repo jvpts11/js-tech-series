@@ -6,6 +6,141 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+J's Computers gains the Exa era, artificial intelligence, quantum computers, databases and websites of your own,
+addresses and names for every computer, 95 notebooks and a dozen more operating systems.
+
+Each part below is ordered by subject. "Fixed" lists only what was wrong in 0.6.9a: a fault of something new in this
+version, mended before it came out, is not told. The API, for whoever builds on the mods, comes last.
+
+### Added
+
+#### The Exa era
+- Its materials: ilmenite and magnesium in the deepslate, and titanium won from the ore as the real
+  one is, by the Kroll process, in the Chemical Reactor and the Induction Furnace.
+- Its data cables: the Cat 8 Cable, the CPO Fibre Cable, the Hollow-Core Fibre Cable and the Photonic
+  Link Cable.
+- A skin for screens, dark navy glass with a cyan edge, among the styles a player picks.
+
+#### Supercomputers and the weather
+- Weather forecasts. A computer alone sees six hours ahead, a server a day, a supercomputer five to
+  ten days, in the new Weather program.
+
+#### Books and advancements
+- Enter in a manual's search opens the first page found.
+
+#### Other mods and the Core
+- When several mods make the same ingot, the copies are gone from the creative inventory, the recipe viewers, the
+  trades and the storage. Each can be turned off, and a modpack may take them out of the game altogether.
+- With Create, the Portable JE Interface and the Portable FE Interface pass energy between what moves and what
+  stands.
+- One switch for the Core's light: every torch and lamp of any mod lights what is around it in its own colour.
+- A machine whose cable meets it where it has no port says so, and which port to use.
+- The Structure Projector shows a drawing sent to it by a computer over a cable.
+- The MCP takes a picture as large as the window: `screen_picture` is told how wide, 960 pixels when it is not.
+- A Signal Probe chooses which of a sensor's readings its signal tells.
+- A server's quota on loaded chunks is off by default, and holds when it is turned on.
+- A dimension can be closed to links by tag (`jscore:no_interdimensional_link`).
+
+### Changed
+
+#### Recipes
+- JEI and EMI show each machine's recipes on the machine's own screen.
+
+#### Performance
+- A large power grid costs the server far less: a datacenter of 182 racks went from 22 milliseconds a tick to 10.
+- A large sound or video goes to the server a piece at a time, at the pace the server takes it in.
+
+#### Manuals and languages
+- Every page of every manual was read again beside the game and rewritten where it
+  was wrong or left something out.
+- The Portuguese of the manuals and of the game was written again, in Brazilian
+  Portuguese as a player speaks it: crafting, craftar and crafting table.
+- Manuals lay their pages out anew, with tables whole under their caption, and each copy of a book keeps its own
+  page, bookmarks and notes.
+- Searching a manual lists first the pages whose title holds what was typed.
+
+### Fixed
+
+#### Lost items, crashes and freezes
+- Breaking a machine or a rack with the `doTileDrops` game rule off no longer deletes what it held.
+- A machine whose slots hold more than a stack drops everything in normal stacks, so nothing is lost at a save.
+- What lies in a slot a machine no longer has, or comes from a mod taken out of the game, is kept in the save.
+- A machine laying a planned build keeps what it holds when one of its blocks comes from a mod taken out.
+- Pollution and similar values added just before a server stops are saved.
+- A setting changed while its file was being read again could stop the server.
+- The settings screen crashed on a mod whose setting starts outside its own range, as one of Create: Enchantment
+  Industry's does.
+- The scorch marks of great explosions no longer freeze or slow the game.
+- Large cabled structures move and break, and large structure files are imported, without freezing the server.
+
+#### Privacy and protected land
+- Cables, buses, microblocks and torches can no longer be put into a claimed block from the block beside it, and
+  a run of cable stops where a claim or another mod refuses it.
+- Players in adventure or spectator mode can no longer take parts off, use the building tools or lay cable.
+- The Physics Tool moves only structures that nobody made, that you made or that your team made, and none on land
+  claimed by others.
+- A manual on a lectern in protected land can no longer be taken by a player who may not use it.
+
+#### Recipes and recipe viewers
+- EMI: the gases and chemicals of a recipe's page can be clicked, and have a tooltip in EMI's list. In
+  a program of a desktop, EMI and JEI know the one under the pointer.
+- JEI's list left out the disks that come with a system on them, and most microblocks.
+- An item that stands for another mod's copy of it is no longer listed twice where an item is chosen.
+
+#### Machines, cables and tools
+- A part that stands more than half a block out of its block answers a click on its far end.
+- A machine that works on liquids alone shows its tanks. It showed an empty window with an arrow.
+- A machine with two inlets kept for two liquids no longer fills both with the same one.
+- A machine wired on several faces is still powered through the open ones when one is closed, and changing its
+  Sides takes up or lets go of the cables at once.
+- Turning a machine's rate wheel down from 000 sets the least rate, where it jumped to 900.
+- A filter for gas, plasma and other matter set from a held cylinder matches.
+- Two machines can no longer be built sharing one port, and a copied redstone port no longer controls the machine
+  it was copied from.
+- A machine's screen no longer opens with the page of the last machine you looked at, nor shows an empty
+  inventory where nothing is put in by hand.
+- A broken Lead-Acid Battery Bank keeps its charge in its item.
+- The Signal Probe shows up to 256 frequencies, the Network Probe counts every block of a line, a flow meter's
+  wrench reads only what flows, and no reading is held over from another world.
+- The Physics Tool's beam goes out at once when a claim or a structure's owner refuses the grab.
+- The Structure Projector runs smoothly with large multiblocks.
+- The body temperature display goes back to normal in creative and spectator mode.
+
+#### Pictures, sound and screens
+- With a shader pack on, the effects (smoke, flames, sparks, marks on the ground), the shafts of spotlights, what
+  the thermal view colours and the beam of the Physics Tool were not drawn at all.
+- Models no longer flicker where two faces lay in the same place, and what stands behind glass is
+  always drawn before it.
+- The mouse was freed in the middle of the game when a monitor in the world changed its picture right after a
+  window closed.
+- What stands at the very edge of a window lost its first row or column of pixels on a small desktop.
+- Tabs, drop-down lists and the style chooser scroll or cut short what does not fit, and the words of a chosen
+  tab can be read.
+- Amounts such as 65.54KB follow the game's language, where they followed the computer's own system.
+- Machine sounds and songs come back after resource packs are reloaded or the audio device changes.
+- A server holds each player to the upload speed its owner set, and a recording it could not use counts against
+  nobody's storage.
+- A resource pack with glowing textures filled the log with thousands of lines.
+
+#### Settings, manuals and packs
+- An entry typed for a list was added by a click on any other button, Undo among them.
+- Undo, Export and Import work on every settings file of another mod, a list with one wrong entry keeps the
+  others, and a setting too large to send says so.
+- Manuals: a long title is no longer cut in the middle of a word nor written over the next page, bookmarks and
+  notes are kept when their file cannot be read, and scenes are drawn again after resource packs are reloaded.
+- Machines added by data packs take their new recipes at once after a reload.
+- A world event stopped by another mod as it is announced no longer starts anyway.
+
+#### Building with J's Core
+- The effects editor keeps values past the ends of its sliders, the studio forgets a structure of another world,
+  and a new screen never writes over a file without asking.
+- Models: two groups of one name in Blockbench each keep their animation, STEP assemblies show exact and
+  triangulated parts, USD keeps the materials outside a referenced part, and FBX turns its faces rightly.
+- The Gradle plugin's API check works with the configuration cache, and a mod's tests are loaded only in the runs
+  that test. A run no longer waits a minute after a data file is deleted.
+- The MCP: `player_break` breaks the one part looked at, `blocks_survey` no longer stops the world, a number out
+  of range is refused saying what is taken, and an agent that stops leaves the keys you hold alone.
+
 ### API
 - Versions: J's Core's API is at version 132. The entries below say what versions 116 to 132 brought.
 - Fields drawn by hand (version 132): `TypedText` is a line of text a skin draws itself, with the caret, the
@@ -150,220 +285,6 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The line being typed (version 125): `CommandLine.put` replaces it and places the caret. Experimental.
 - Copies of a manual (version 125): `ManualCopies` tells one book of a manual from another, and
   `GuideHooks.openCopy` opens a book where it was put down. Experimental.
-
-### Added
-- Copies of an item, gone from sight. With several mods that make the same ingot, the ones that do not stand are
-  left out of the creative inventory and of the recipe viewers, and a copy becomes the item kept as it is dropped, as a
-  chest with it is opened, as it comes into an inventory, in what villagers buy and sell, and in a network's storage.
-  Each can be turned off in `jstech-unification.toml`. A modpack may take plain copies out of the game altogether from
-  the studio's Recipes tab: their ids lead to the item kept in every world and chest, from the next start on.
-- One switch for the Core's light, in its settings: with it on, a torch, a lamp or a glowing block of any mod
-  lights what is around it in its own colour, softly and in a circle, and its glow hides behind what stands before it.
-  Off, nothing of the game's light changes and nothing of it costs. It is off unless the player had one of the lights on.
-- Portable energy interfaces, with Create installed: the Portable JE Interface and the Portable FE Interface pass
-  energy between something carried and something that stands, docking face to face within two blocks as Create's own
-  portable interfaces do. The one that stands gives to the one that is carried, unless an empty hand sets one to always
-  give or always take.
-- Dimension types can be tagged `jscore:no_interdimensional_link`, marking a dimension against links between
-  dimensions.
-- Chunk loading: the chunk quota is off by default. Turned on, the chunks per owner and the server's budget under
-  it hold, and lowering them lets go of the chunks taken last, said in the event log.
-- The Exa's data cables, one for every line: the Cat 8 Cable (access, 1,024 items a tick over 48
-  cables, shorter than the Cat 6a as the real one is), the CPO Fibre Cable (backbone, 8,192 over 2,048), the
-  Hollow-Core Fibre Cable (long distance, 1,024 over 40,000) and the Photonic Link Cable (high compute, 32,768 over
-  64). An Exa board carries its optical port itself: an Exa Mainframe, Cluster Management Computer or WAN Gateway takes
-  the fibre with no Optical Network Card.
-- Screens: the Exa era's skin, dark navy glass with the Exa's cyan, its panels framed as a head-up display's,
-  each corner ticked; the machine screens of the Exa wear it, and it is among the styles a player picks.
-- Machines: a formed machine whose power, item or liquid line meets one of its faces where its model draws no
-  port says so under its status, while it waits for what the line brings or cannot give out what it makes:
-  "Power at the BACK: no port there. Use the TOP port." The faces are named as a player standing before the machine
-  names them, and the words go once the line is moved.
-- The Structure Projector takes a computing peripheral cable on either side, and a computer at the cable's other
-  end can send it a drawing, which heads its list under its own name and shows as a multiblock does, turned,
-  mirrored, a layer at a time or only what is missing, until another is sent or the projector is switched off.
-- Weather forecasts: the weather is planned a few days ahead, the same draws the game will make, and part of
-  what lies more than a day ahead is drawn again each day; `Forecasts.ahead(level, ticks)` says what the sky will do,
-  each spell with how sure it is, the further the less sure, and the world events coming.
-- Armour drawn with a model of the Core's is drawn the same in a slot of Curios or Accessories.
-- The Exa's materials: ilmenite and magnesium lie in the deepslate, a vein every 32 chunks, and
-  titanium is won from the ore as the real one is, by the Kroll process: chlorinated with coke in the Chemical Reactor
-  into titanium tetrachloride, its iron leaving beside it as the Board Etcher's ferric chloride, then left as a sponge
-  by magnesium under argon, and melted in the Induction Furnace. The Chemical Reactor gives two liquids from two
-  outlets.
-- A machine that says why it waits shows the whole line on its LCD, running along it when it is long, and in
-  the LCD's tooltip.
-- Using a Signal Probe on a sensor while sneaking chooses which of its readings its signal tells.
-- Manuals: Enter in a manual's search opens the first page found.
-
-### Changed
-- JEI and EMI show each machine's recipes on the machine's own screen.
-- A large sound or video sent to the server goes at the pace the server takes it in, a piece at a time.
-- A machine's name plate goes as far as its display, so a long name is written whole.
-- Manuals: a page that covers a family of items no mod registered is told as a fault of its file, with the
-  file's others; the page still reads.
-- Energy: a large grid costs the server far less each tick, as every machine on it is fed over a way of many
-  cables: a datacenter of 182 racks on one grid went from 22 milliseconds a tick to 10. What each machine is
-  given is unchanged.
-- Manuals: a table laid out row under row widens its first column, up to two thirds of the page, rather than
-  cut a long name of code in two.
-- The manuals lay their pages out anew. Tables stand whole under their caption, or part between two rows and
-  never one line in; one that would leave much of a page empty parts early. Wide tables become lists of their rows
-  with the words of each head in full, 3D scenes are drawn whole and centred with their numbers clear of the picture,
-  every picture has a frame, and a recipe names all it takes.
-- Every page of every manual was read again beside the game and rewritten where
-  it was wrong or left something out: what each thing is for, where to get it, the first steps, how to know it worked,
-  and what to do when it does not.
-- The Portuguese of the manuals and of the game was written again, in Brazilian
-  Portuguese as a player speaks it.
-- Each copy of a manual keeps its own page, bookmarks and notes. A manual opened in a new world came up at the
-  page last read in another, and two copies of one book shared their place.
-- A listing in a manual that hardly misses the room left in half a page starts there, in place of leaving it
-  empty.
-- Manuals: searching a manual lists first the pages whose title holds what was typed, then those that speak of
-  it.
-
-### Fixed
-- EMI: the gases and chemicals of a recipe's page can be clicked, on the glass of the machine they are
-  drawn in, and ours have a tooltip in EMI's list. In a program of a desktop, EMI and JEI know the gas or the chemical
-  under the pointer too.
-- Shader packs: with one on, the effects (smoke, flames, sparks, marks on the ground), the shafts of spotlights,
-  what the thermal view colours and the beam of the physics tool were not drawn at all.
-- Manuals: a long title in the Contents was cut in the middle of a word, the lines under a page found by the
-  search were bits of sentences, and the full stop of the fixed fonts read as a plus sign.
-- An item that stands for another mod's copy of it is no longer listed twice where an item is chosen.
-- A part that stands more than half a block out of its block answers a click on its far end, which the server
-  refused.
-- Settings: the settings screen opens with a mod whose setting starts outside the range that mod gives it, as one
-  of Create: Enchantment Industry's does. It did not open from the list of mods, and the game crashed when it was
-  opened from another mod's list of settings.
-- Settings screen: an entry typed for a list was added by a click on any other button of the screen, Undo among
-  them. Enter or Add adds it.
-- Numbers: amounts such as 65.54KB were written the way the computer's own system writes them, with a comma on
-  one in Portuguese while the game was in English. They follow the game's language.
-- Development: the MCP's `player_break` breaks the one part looked at of a block in parts, a bus on a cable for
-  one, and leaves the rest; `key_press` takes a key held `with` it, as Ctrl+A.
-- Buttons: a button that opens a dialog stayed drawn pressed after it.
-- Development: the MCP server refuses a number outside what a tool says it takes, saying what it takes, and
-  `blocks_survey` reads its chunks a few a tick. A square too wide stopped the world until all of it was made.
-- Performance: a machine's port marks and a cylinder in the hand read their colours again on every frame. They are
-  read once.
-- Resource packs: a pack with glowing textures filled the log with thousands of lines each time the game loaded.
-- Settings: the words of the chosen tab could hardly be read on the settings screen opened from the menu.
-- Recipe viewers: JEI's list left out the disks that come with a system on them, all but the first
-  disk of an installer on several, and all but one of the microblocks the creative tab shows. It lists each now.
-- Machine screens: a machine that works on liquids alone showed an empty window with an arrow in it. It shows its
-  tanks, in at the left and out at the right, and a machine's name runs up to its screen before it is cut, at a whole
-  word.
-- The Gradle plugin's check of a mod's API, and with it `build`, failed in a project that keeps its configuration
-  (`org.gradle.configuration-cache`).
-- The Gradle plugin loads a mod's tests in the runs that test alone. The client, the server and the data run loaded
-  their classes too, without the kit they stand on, so a test's own event subscriber stopped the game as it opened.
-- So did a model that carries a picture that large.
-- A manual with a long title wrote it over the page beside at the foot of every page; it is cut short now.
-- What stands at the very edge of a window lost its first row or column of pixels on a desktop drawn smaller than
-  its size, most of all the first line and the first letters of a program that takes a whole terminal window.
-- A model with glass, as a ship with its canopy, could show the ground beyond it in place of its inside when it
-  was the last thing drawn; what is behind the glass is always drawn before it now.
-- What a drop-down list has chosen ran under its arrow when it was longer than the list; it is cut to the room
-  before it.
-- A setting changed at the same moment its file was being read again could stop the server, both writing the
-  file through the same one beside it: the writing is tried again, and a file that cannot be written is said in the log.
-- Screens: the mouse was freed in the middle of the game, as if a window had opened, when a monitor in the world
-  changed its picture right after a window closed (a setup restarting after its copy, a system coming up, a player
-  stepping away from a screen). Keeping the cursor in place between two windows now answers only the window that
-  really comes up.
-- A server now holds each player to the upload speed its owner set, however fast their game sends.
-- A recording that could not be put to use after it was sent no longer stays on the server or counts against
-  your share of its storage.
-- Playing a song the server has kept from an earlier start no longer makes it read the whole file first.
-- Bringing a large recording to the server no longer freezes your game while the file is being named.
-- Machine sounds and songs come back after you reload resource packs or change your audio device.
-- The sound mixer keeps a channel's volume as soon as you let go of its slider, and shows the key you chose
-  when you come back from the controls.
-- A setting too large to send to the server is no longer lost: the settings screen stays open and says so.
-- Undo, Redo, Export and Import work on every settings file of another mod, not only on its first.
-- An empty list in another mod's settings can no longer be filled with the wrong kind of value.
-- Scorch marks of great explosions no longer freeze or slow the game.
-- A row of closeable tabs that does not fit scrolls instead of running off its end.
-- Text fields of screens made from files show the value they are bound to as it changes.
-- A hidden slot of a screen made from a file can no longer be seen or clicked.
-- The lists of the style chooser scroll when they hold more than fits.
-- Bookmarks and notes in the manuals are no longer lost when their file cannot be read or a note ends in half
-  an emoji.
-- A manual says when a page is marked already or every bookmark is in use.
-- A manual's scenes are drawn again after resource packs are reloaded, and a block that fails to draw no longer
-  closes the game.
-- Torn sheets of the same manual in item frames share one laid out book, so many of them no longer fill the
-  memory.
-- A machine's screen no longer opens with the meter range and page of the last machine you looked at.
-- A machine first seen from far away no longer shows all of its moving parts at once.
-- Skies with stars of their own drawn over each other no longer slow the game.
-- The first step in a new world no longer carries the speed of the deck you walked on in the last one.
-- A video's picture rate goes back up after a hitch, and a video that could not be written leaves no file
-  behind and says that it failed.
-- When an agent stops playing for you, the keys you are holding stay held, and its search for a way no longer
-  freezes the game.
-- Enter inside a line's indentation keeps the text where it was, and undo no longer takes back an outdent that
-  did nothing.
-- The new screen tool asks before writing over a screen that has a file already.
-- The effects editor keeps values past the ends of its sliders.
-- The studio forgets the structure you caught when you leave its world, and its cost and payload pages show the
-  machine and the tick you chose.
-- Blockbench models with two groups of the same name keep both, each with its own animation.
-- STEP assemblies that mix exact parts and triangulated parts show all of them.
-- USD models keep materials that stand outside the part they reference, and their skeletons move smoothly
-  between keyframes.
-- The HUD editor's grid no longer slows the game on large windows.
-- Breaking a machine or a rack with the doTileDrops game rule off no longer deletes what it held.
-- A machine whose slots hold more than a stack drops everything in normal stacks, so nothing is lost when the
-  world is saved.
-- A broken Lead-Acid Battery Bank keeps its charge in its item, and holds it again when placed.
-- Items in a slot a machine no longer has, or from a mod taken out of the game, are kept in the save instead of
-  deleted.
-- A machine laying a planned build no longer loses everything it holds when one of its blocks comes from a mod
-  that was removed.
-- A dragged run of cable now stops where a claim or another mod refuses it, and says so when it reaches land
-  that is not loaded.
-- Cables, buses, microblocks and torches can no longer be put into a claimed block from the block beside it.
-- Players in adventure or spectator mode can no longer take parts off, build with the building tools or lay
-  cable runs.
-- The physics tool only moves structures that nobody made, that you made or that your team made, and none on
-  land claimed by others.
-- A filter for gas, plasma and other matter set from a held cylinder now matches, so the machine moves that
-  material.
-- Turning a machine's rate wheel down from 000 sets the least rate instead of jumping up to 900.
-- A new cable no longer shows the flow of the cable that was taken from its lane.
-- A machine wired on several faces is still powered through the open ones when one face is closed.
-- Changing a machine's Sides lets go of or takes up the cables beside it at once.
-- Large cabled structures move and break without freezing the server.
-- The Signal Probe shows up to 256 frequencies and always says how many it hears.
-- The Network Probe counts every block of a line, however many kinds it has.
-- The clamp meter and the probes no longer show a reading held in another world.
-- The body temperature display goes back to normal in creative and spectator mode.
-- The gas cylinder screen no longer marks a gas that the search has hidden, and a cylinder no longer blocks a
-  machine's screen when there is no gas to move.
-- Two machines can no longer be built sharing one port: the second says which block belongs to the other.
-- A copied redstone port no longer controls the machine it was copied from.
-- Damaged machines side by side each show their own cracks.
-- The Structure Projector's screen and ghosts run smoothly with large multiblocks.
-- Machines added by data packs take their new recipes at once after a reload, and their new shape within a
-  minute.
-- A map or list setting with one wrong entry keeps its other entries.
-- A world event stopped or put off by another mod as it is announced no longer starts anyway.
-- Pollution and similar values added just before a server stops are saved.
-- Importing a large structure file no longer freezes the server while it is prepared, and exporting asks for
-  the land to be loaded.
-- A machine with two inlets kept for two different liquids or gases no longer fills both with the same one.
-- The small words on a highlighted button are in the button's own colour, white on blue where the look asks for
-  it, and not in the dark of the window's text.
-- The Physics Tool's beam goes out at once when a claim or a structure's owner refuses the grab.
-- Each book of a manual keeps its own page, bookmarks and notes: a second copy no longer opens where the first
-  was left, and a book in a new world opens at its cover. Bookmarks and notes made before go to the first book of that
-  manual you open.
-- A flow meter's wrench reads only pipes and item lines. It said that nothing flowed in every other cable.
-- The About page of a manual goes on to a second page when it needs one.
-- A development run waited a minute to read its data again after a single data file was deleted.
 
 ## [0.6.9a] - 2026-12-23
 
@@ -2631,8 +2552,6 @@ Codename: Carbon.
 - The page of the MCP tools: the MCP server hands a browser on the same computer the page of its tools at
   `/tools`, each with what it does, whether it reads or acts and its arguments and schema, and `/jstech dump mcp`
   writes the page of every tool the game knows.
-- A picture as large as the window from the MCP: `screen_picture` takes how wide it is to be, 960 pixels when it is
-  not told.
 - The scene in numbers: the MCP tool `scene_describe` tells an agent what the player sees, read along lines of
   sight across the view: the kinds of block with the nearest of each and where it lies, the creatures, players and
   items in sight, the way the player faces, the time, weather, light and biome.

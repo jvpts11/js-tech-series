@@ -17,6 +17,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -43,8 +44,12 @@ final class HomeGrid {
     private static final float DOT = 1.5F;
     /* How far a name may run over its own cell, both sides together, before it is cut. */
     private static final float SPILL = 4;
-    /* How far apart two names keep, and how far the plate behind one goes past it on each side. */
+    /*
+     * How far apart two names keep, how far in a row that would have to cut one otherwise, and how far the plate behind
+     * a name goes past it on each side.
+     */
     private static final float APART = 2.5F;
+    private static final float CLOSE = 1.5F;
     private static final float PLATE = 1.5F;
 
     private HomeGrid() {
@@ -225,22 +230,29 @@ final class HomeGrid {
     /* Adds the names of one row to {@code names}: where not all of them fit, the longest gives way bit by bit. */
     private static void name(final MobileCanvas c, final Grid grid, final List<Spot> row, final List<Name> names) {
         final float cell = row.getFirst().cell();
-        final float gap = grid.plate() == 0 ? APART : APART + 2 * PLATE;
         final String[] labels = new String[row.size()];
         final float[] widths = new float[row.size()];
         for (int n = 0; n < labels.length; n++) {
             labels[n] = c.fit(row.get(n).tile().label(), cell + SPILL, MobileCanvas.SMALL);
             widths[n] = c.width(labels[n], MobileCanvas.SMALL);
         }
-        float[] middles = NameRow.lay(widths, cell, c.width(), gap);
+        float[] middles = laid(widths, cell, c.width(), grid);
         while (middles == null) {
             int longest = 0;
             for (int n = 1; n < widths.length; n++) {
                 longest = widths[n] > widths[longest] ? n : longest;
             }
-            labels[longest] = c.fit(labels[longest], widths[longest] - 1, MobileCanvas.SMALL);
-            widths[longest] = c.width(labels[longest], MobileCanvas.SMALL);
-            middles = NameRow.lay(widths, cell, c.width(), gap);
+            final String cut = c.fit(labels[longest], widths[longest] - 1, MobileCanvas.SMALL);
+            final float width = c.width(cut, MobileCanvas.SMALL);
+            if (width >= widths[longest]) {
+                // Nothing is left of any of them to cut: a screen this narrow shows its icons with no names.
+                Arrays.fill(labels, "");
+                Arrays.fill(widths, 0.0F);
+            } else {
+                labels[longest] = cut;
+                widths[longest] = width;
+            }
+            middles = laid(widths, cell, c.width(), grid);
         }
         // A page being dragged takes its names along with its icons.
         final float left = row.getFirst().cx() - cell / 2;
@@ -249,7 +261,18 @@ final class HomeGrid {
         }
     }
 
+    /* Where a row's names go, closer to one another where it takes that; null when they do not fit so either. */
+    @Nullable
+    private static float[] laid(final float[] widths, final float cell, final float width, final Grid grid) {
+        final float plates = grid.plate() == 0 ? 0.0F : 2 * PLATE;
+        final float[] apart = NameRow.lay(widths, cell, width, APART + plates);
+        return apart != null ? apart : NameRow.lay(widths, cell, width, CLOSE + plates);
+    }
+
     private static void under(final MobileCanvas c, final Grid grid, final Spot spot, final Name name) {
+        if (name.text().isEmpty()) {
+            return;
+        }
         if (grid.plate() != 0) {
             c.rounded(name.middle() - name.half() - PLATE, spot.y() + grid.icon() + 0.5F, 2 * (name.half() + PLATE),
                     8.5F, 2, grid.plate(), null);

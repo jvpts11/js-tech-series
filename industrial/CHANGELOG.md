@@ -6,20 +6,27 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+J's Computers gains the Exa era, artificial intelligence, quantum computers, databases and websites of your own,
+addresses and names for every computer, 95 notebooks and a dozen more operating systems.
+
+Each part below is ordered by subject. "Fixed" lists only what was wrong in 0.6.9a: a fault of something new in this
+version, mended before it came out, is not told. The API, for whoever builds on the mods, comes last.
+
 ### Changed
-- Textures: the atlases of the computers, cabinets, racks, printers, drives and parts are kept
-  out of the game's block atlas, which they swelled for nothing: with the series' mods and their integrations the
-  block atlas is 2048 by 2048 rather than as large as 8192 by 8192, a size some graphics cards cannot hold.
-- Every page of every manual was read again beside the game and rewritten where
-  it was wrong or left something out: what each thing is for, where to get it, the first steps, how to know it worked,
-  and what to do when it does not.
+
+#### Performance
+- The machines' textures are kept out of the game's block atlas, which goes back from as much as
+  8192 by 8192 to 2048 by 2048, a size every graphics card holds.
+
+#### Manuals and languages
+- Every page of every manual was read again beside the game and rewritten where it
+  was wrong or left something out.
 - The Portuguese of the manuals and of the game was written again, in Brazilian
-  Portuguese as a player speaks it.
+  Portuguese as a player speaks it: crafting, craftar and crafting table.
 
 ### Fixed
-- Windows: how often an open program asked the server for news hung on the frames the screen
-  drew: the network's log, map, statistics and Operations, the Task Manager, the studios, the Craft Planner and the
-  Machine Monitor fell behind on a slow game, and asked several times a second on a fast one. They go by the clock.
+
+#### Recipes and recipe viewers
 - An Industrial Controller Computer broken by a player came back twice, once with its parts and once empty.
 
 ## [0.6.9a] - 2026-12-23

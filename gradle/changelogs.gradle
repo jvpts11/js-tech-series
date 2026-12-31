@@ -1,7 +1,8 @@
 // Each mod's changelog is written from the series' changelog, which stays the one place a change is recorded: from
 // the first release that names its mods on, every entry there opens with the mods it concerns, as in
 // "(Computers) Racks and servers: ...", and a mod's file takes the entries that name it, without that opening. The
-// releases before it, whose entries name no mod, stay in the series' changelog alone.
+// releases before it, whose entries name no mod, stay in the series' changelog alone. A long section may part its
+// entries by subject, each under a "#### " heading, and a mod's file takes the headings it has entries under.
 //
 //   ./gradlew changelogs        writes core/, computers/, industrial/ and space/CHANGELOG.md
 //   ./gradlew checkChangelogs   fails when one of them is not what changelogs would write (part of every check)
@@ -64,6 +65,7 @@ abstract class ModChangelogs extends DefaultTask {
         }
         List<Map> versions = []
         Map entry = null
+        String subject = null
         for (int i = start; i < stop; i++) {
             String line = lines[i]
             String at = "CHANGELOG.md:${i + 1}"
@@ -72,6 +74,13 @@ abstract class ModChangelogs extends DefaultTask {
                 entry = null
             } else if (line.startsWith('### ')) {
                 versions[-1].sections << [header: line, entries: []]
+                subject = null
+                entry = null
+            } else if (line.startsWith('#### ')) {
+                if (versions[-1].sections.isEmpty()) {
+                    throw new GradleException("${at}: a subject stands under no section.")
+                }
+                subject = line
                 entry = null
             } else if (line.startsWith('- ')) {
                 def opening = line =~ /^- \(([^)]+)\) (.+)$/
@@ -88,7 +97,7 @@ abstract class ModChangelogs extends DefaultTask {
                 if (versions[-1].sections.isEmpty()) {
                     throw new GradleException("${at}: an entry stands under no section.")
                 }
-                entry = [mods: names, lines: ['- ' + opening.group(2)]]
+                entry = [mods: names, subject: subject, lines: ['- ' + opening.group(2)]]
                 versions[-1].sections[-1].entries << entry
             } else if (line.startsWith('  ') && entry != null) {
                 entry.lines << line
@@ -131,7 +140,14 @@ abstract class ModChangelogs extends DefaultTask {
                     List<Map> own = section.entries.findAll { (it.mods as List).contains(name) }
                     if (!own.isEmpty()) {
                         out << "\n${section.header}\n"
-                        own.each { Map e -> (e.lines as List<String>).each { out << it << '\n' } }
+                        String under = null
+                        own.each { Map e ->
+                            if (e.subject != under) {
+                                under = e.subject
+                                out << "\n${under}\n"
+                            }
+                            (e.lines as List<String>).each { out << it << '\n' }
+                        }
                     }
                 }
             }

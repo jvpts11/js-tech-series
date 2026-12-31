@@ -98,8 +98,9 @@ Every development cycle has a codename, and every release that brings more than 
    workflow by hand on that commit, every set of mods: a release goes out only when it is green.
 3. Move the `Unreleased` entries of `CHANGELOG.md` under the new version and date, followed by the
    release's name when it has one (`## [0.3.0a] - 2026-09-13 - The Programming Update`). The section
-   opens with the cycle's codename, and notes a phase change if the release crosses a gate. Its API part
-   comes first and says the version each mod's API reached. Add the name to the table above. Then run
+   opens with the cycle's codename, and notes a phase change if the release crosses a gate. A long part is
+   parted by subject, each under a `####` heading. `Fixed` lists only faults the release before it had. The
+   API part comes last and says the version each mod's API reached. Add the name to the table above. Then run
    `./gradlew changelogs`, which writes each mod's own changelog (`core/`, `computers/`, `industrial/` and
    `space/CHANGELOG.md`) from the series' one, and commit what it writes.
 4. Tag the commit `v<version>` (for example `v0.1.0a`) and push the tag.
