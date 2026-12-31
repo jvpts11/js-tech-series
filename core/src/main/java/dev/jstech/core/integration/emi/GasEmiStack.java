@@ -77,6 +77,7 @@ final class GasEmiStack extends EmiStack {
     public List<Component> getTooltipText() {
         return List.of(getName(), GameText.component(CylinderTexts.aGas(this.gas)).copy()
                         .withStyle(ChatFormatting.GRAY),
+                GameText.component(CylinderTexts.MOVES).copy().withStyle(ChatFormatting.GRAY),
                 GameText.component(CylinderTexts.DRAG).copy().withStyle(ChatFormatting.GRAY));
     }
 

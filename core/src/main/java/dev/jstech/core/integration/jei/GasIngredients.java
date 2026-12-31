@@ -110,6 +110,7 @@ final class GasIngredients {
         public List<Component> getTooltip(final MatterStack gas, final TooltipFlag flag) {
             return List.of(GameText.component(gas.material().name()),
                     GameText.component(CylinderTexts.aGas(gas.material())).copy().withStyle(ChatFormatting.GRAY),
+                    GameText.component(CylinderTexts.MOVES).copy().withStyle(ChatFormatting.GRAY),
                     GameText.component(CylinderTexts.DRAG).copy().withStyle(ChatFormatting.GRAY));
         }
     }

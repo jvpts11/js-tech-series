@@ -49,7 +49,7 @@ final class HomeGrid {
      * a name goes past it on each side.
      */
     private static final float APART = 2.5F;
-    private static final float CLOSE = 1.5F;
+    private static final float CLOSE = 1.25F;
     private static final float PLATE = 1.5F;
 
     private HomeGrid() {

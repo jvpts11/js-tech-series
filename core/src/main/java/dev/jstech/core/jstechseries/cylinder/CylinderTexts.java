@@ -34,7 +34,9 @@ public final class CylinderTexts {
     /* A gas in the viewers' lists: its formula, and what it is for. */
     public static final TextKey A_GAS = TextKey.of("jscore.gas_cylinder.a_gas", "%s, a gas");
     public static final TextKey JUST_A_GAS = TextKey.of("jscore.gas_cylinder.just_a_gas", "A gas");
-    public static final TextKey DRAG = TextKey.of("jscore.gas_cylinder.drag", "Drag it into a pattern's slot");
+    public static final TextKey MOVES = TextKey.of("jscore.gas_cylinder.moves",
+            "Goes from machine to machine by gas pipe, or by hand in a Gas Cylinder");
+    public static final TextKey DRAG =TextKey.of("jscore.gas_cylinder.drag", "Drag it into a pattern's slot");
 
     private CylinderTexts() {
     }

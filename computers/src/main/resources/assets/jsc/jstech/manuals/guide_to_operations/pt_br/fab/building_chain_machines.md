@@ -33,6 +33,16 @@ Table: As entradas e saídas de uma máquina
 | Porta Periférica | pinos dourados | o [cabo periférico](jsc:peripheral_cables) do computador que trabalha com a máquina, no caso das Estações de Litografia, da Injetora e da Impressora de Grande Escala |
 | Porta de Dados | contatos dourados numa fenda | a rede, para uma máquina que participa dela por conta própria, como o [computador quântico](jsc:quantum_computer) |
 
+Para ver uma imagem de cada uma, o que levar até ela e como passar um gás de uma máquina para outra, leia [](jscore:ports).
+
+Cada máquina tem a sua quantidade de cada tipo. A energia não está nesta tabela porque todas, menos o Forno de Coque, têm uma Entrada de Energia só.
+
+```table
+source: jsc:machine_ports
+caption: O que entra e o que sai de cada máquina
+heads: Máquina | Itens | Líquidos | Gases
+```
+
 ## Construindo
 
 Para construir uma máquina, você deve:

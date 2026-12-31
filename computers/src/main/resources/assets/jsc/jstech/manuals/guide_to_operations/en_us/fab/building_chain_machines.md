@@ -33,6 +33,16 @@ Table: The entries of a machine
 | Peripheral Port | gold pins | the [peripheral cable](jsc:peripheral_cables) of a computer that works the machine: a Lithography Station's, an Injection Moulder's or a Large Scale Printer's |
 | Data Port | gold contacts in a slot | the network, for a machine that is on it by itself, as the [quantum computer](jsc:quantum_computer) is |
 
+A picture of each, with what to bring to it and how to take a gas from one machine to another, is in [](jscore:ports).
+
+How many of each a machine has is its own. The energy is not in this table, since every machine but the Coke Oven has one Power Entry.
+
+```table
+source: jsc:machine_ports
+caption: What each machine takes in and gives out
+heads: Machine | Items | Liquids | Gases
+```
+
 ## Building it
 
 1. See the shape on the machine's own page, or have a [Structure Projector](jscore:structure_projector) show it in place before you build it.

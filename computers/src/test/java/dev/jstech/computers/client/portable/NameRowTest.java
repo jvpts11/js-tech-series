@@ -67,6 +67,6 @@ class NameRowTest {
                     - widths[n] / 2) + ", clear of what ends at " + free);
             free = middles[n] + widths[n] / 2 + GAP;
         }
-        assertTrue(free - GAP <= WIDTH - 1 + CLOSE, "the last ends on the screen, at " + (free - GAP));
+        assertTrue(free - GAP <= WIDTH + CLOSE, "the last ends on the screen, at " + (free - GAP));
     }
 }

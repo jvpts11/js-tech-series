@@ -74,8 +74,9 @@ public final class ComputersGuide {
 
     /** Declares what the manuals read from the mod's code, before anything reads them. */
     public static void declare() {
-        // The tables the pages read from the things themselves: the cables, the servers and the storage cards.
+        // The tables the pages read from the things themselves: the cables, the machines, the servers and their cards.
         CableFacts.declare();
+        MachineFacts.declare();
         RackFacts.declare();
         SigmaReferenceFacts.declare();
         // The families of parts and blocks the manuals' entries are the pages of, asked for as the manuals are read.

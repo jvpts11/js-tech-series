@@ -222,6 +222,11 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   Action at a Premium, Doomscrolling for Beginners, It Works on My Machine and Ship It on Friday.
 - Advancements for the new systems, the AI, the quantum computer, the TOP500, the players' apps and the
   glasses.
+- A page with a picture of every kind of port, what goes through it and how to take a gas from one
+  machine to another, and a table of what each machine takes in and gives out. A gas says how it travels in JEI and EMI
+  too.
+- A page in Learning IQL that sets the four dialects side by side: how each writes the same query, what only
+  one knows, how each answers and where it keeps its files.
 
 #### Other mods and the Core
 - EMI does all that JEI does, alone or beside it.

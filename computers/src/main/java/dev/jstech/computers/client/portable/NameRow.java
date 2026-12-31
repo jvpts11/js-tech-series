@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
  */
 final class NameRow {
 
-    /* How far from the screen's edges a name keeps. */
+    /* How far from the screen's left edge a name keeps; at the right, the room after its last letter does for it. */
     private static final float EDGE = 1.0F;
 
     private NameRow() {
@@ -34,7 +34,7 @@ final class NameRow {
             free = left[n] + widths[n] + gap;
         }
         // What the last ones ran past the right edge is taken back from the ones before them, as far as it reaches.
-        float most = width - EDGE;
+        float most = width;
         for (int n = widths.length - 1; n >= 0 && left[n] + widths[n] > most; n--) {
             left[n] = most - widths[n];
             most = left[n] - gap;

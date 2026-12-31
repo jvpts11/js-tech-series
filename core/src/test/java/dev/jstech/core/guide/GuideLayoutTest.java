@@ -653,6 +653,23 @@ class GuideLayoutTest {
     }
 
     @Test
+    void lay_foldsAReferenceToALongTitleInsideItsColumn() {
+        final String title = "The fab, from the ore to a whole computer";
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:one",
+                new GuideBlock.SeeAlso(List.of("gamma:bench", "gamma:fab")))))),
+                new FixedText(Map.of(), Map.of("title of gamma:bench", "The bench", "title of gamma:fab", title)));
+
+        final List<GuidePiece.Text> words = book.pages().get(book.pageOf("alpha:one").orElseThrow()).pieces().stream()
+                .filter(piece -> piece instanceof GuidePiece.Text).map(piece -> (GuidePiece.Text) piece).toList();
+        final List<GuidePiece.Text> link = words.stream().filter(piece -> piece.link().equals("gamma:fab")).toList();
+        assertEquals(title, String.join(" ", link.stream().map(GuidePiece.Text::text).toList()));
+        assertTrue(link.size() > 1, "a title longer than the column takes more than one line");
+        final int right = GuideLayout.columnX(STYLE, 0) + GuideLayout.columnWidth(STYLE);
+        assertTrue(link.stream().allMatch(piece -> piece.x() + 6 * piece.text().length() <= right),
+                () -> "no line of it runs past " + right + ": " + link);
+    }
+
+    @Test
     void lay_cutsASpecialBlockTallerThanThePageToThePage() {
         final GuideEntry tall = entry("alpha:tall", new GuideBlock.Custom("test:thing", 5000, "{}"));
         final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", tall))));
@@ -1632,6 +1649,11 @@ class GuideLayoutTest {
         @Override
         public String elsewhere(final String target) {
             return this.books.getOrDefault(target, "");
+        }
+
+        @Override
+        public String titleOf(final String target) {
+            return this.books.getOrDefault("title of " + target, "");
         }
 
         @Override

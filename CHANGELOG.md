@@ -226,6 +226,11 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   Action at a Premium, Doomscrolling for Beginners, It Works on My Machine and Ship It on Friday.
 - (Computers) Advancements for the new systems, the AI, the quantum computer, the TOP500, the players' apps and the
   glasses.
+- (Core, Computers) A page with a picture of every kind of port, what goes through it and how to take a gas from one
+  machine to another, and a table of what each machine takes in and gives out. A gas says how it travels in JEI and EMI
+  too.
+- (Computers) A page in Learning IQL that sets the four dialects side by side: how each writes the same query, what only
+  one knows, how each answers and where it keeps its files.
 - (Core) Enter in a manual's search opens the first page found.
 
 #### Other mods and the Core
@@ -768,6 +773,7 @@ version, mended before it came out, is not told. The API, for whoever builds on 
 - (Core) An entry typed for a list was added by a click on any other button, Undo among them.
 - (Core) Undo, Export and Import work on every settings file of another mod, a list with one wrong entry keeps the
   others, and a setting too large to send says so.
+- (Core) Manuals: a link with a long title at the end of a page ran off its edge. It goes on in the next line.
 - (Core) Manuals: a long title is no longer cut in the middle of a word nor written over the next page, bookmarks and
   notes are kept when their file cannot be read, and scenes are drawn again after resource packs are reloaded.
 - (Core) Machines added by data packs take their new recipes at once after a reload.

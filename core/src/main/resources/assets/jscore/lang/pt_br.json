@@ -1843,6 +1843,7 @@
   "jscore.gas_cylinder.fills_only": "Só se enche com ele. Num padrão vale pelo gás",
   "jscore.gas_cylinder.clear": "Agache e use no ar para tirar a marca",
   "jscore.gas_cylinder.mark.title": "Marcar Cilindro de Gás",
+  "jscore.gas_cylinder.moves": "Vai de uma máquina para outra por cano de gás, ou na mão, num Cilindro de Gás",
   "jscore.gas_cylinder.sneak_to_empty": "Agache e use aqui para esvaziar",
   "jscore.gas_cylinder.mark.search": "Buscar gases",
   "jscore.gas_cylinder.mark.every": "Todo gás do Core, feito ou não",

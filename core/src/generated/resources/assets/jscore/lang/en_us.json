@@ -1830,6 +1830,7 @@
   "jscore.gas_cylinder.mark.mark": "Mark",
   "jscore.gas_cylinder.mark.search": "Search gases",
   "jscore.gas_cylinder.mark.title": "Mark Gas Cylinder",
+  "jscore.gas_cylinder.moves": "Goes from machine to machine by gas pipe, or by hand in a Gas Cylinder",
   "jscore.gas_cylinder.sneak_to_empty": "Sneak and use it here to empty it",
   "jscore.gas_vent.idle": "Letting nothing out",
   "jscore.gas_vent.letting_out": "Letting out %s mB of %s a second",

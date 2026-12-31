@@ -26,6 +26,9 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   ten days, in the new Weather program.
 
 #### Books and advancements
+- A page with a picture of every kind of port, what goes through it and how to take a gas from one
+  machine to another, and a table of what each machine takes in and gives out. A gas says how it travels in JEI and EMI
+  too.
 - Enter in a manual's search opens the first page found.
 
 #### Other mods and the Core
@@ -126,6 +129,7 @@ version, mended before it came out, is not told. The API, for whoever builds on 
 - An entry typed for a list was added by a click on any other button, Undo among them.
 - Undo, Export and Import work on every settings file of another mod, a list with one wrong entry keeps the
   others, and a setting too large to send says so.
+- Manuals: a link with a long title at the end of a page ran off its edge. It goes on in the next line.
 - Manuals: a long title is no longer cut in the middle of a word nor written over the next page, bookmarks and
   notes are kept when their file cannot be read, and scenes are drawn again after resource packs are reloaded.
 - Machines added by data packs take their new recipes at once after a reload.
