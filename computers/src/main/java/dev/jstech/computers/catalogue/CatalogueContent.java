@@ -45,5 +45,6 @@ public final class CatalogueContent {
 
     public static void init() {
         // Referencing the class runs the declarations above.
+        RocketSounds.init();
     }
 }

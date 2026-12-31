@@ -59,6 +59,75 @@
     ],
     "subtitle": "subtitles.jsc.computer.vintage_startup"
   },
+  "delivery_rocket/burns": {
+    "sounds": [
+      {
+        "attenuation_distance": 48,
+        "name": "mob/ghast/fireball4"
+      }
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.burns"
+  },
+  "delivery_rocket/falls": {
+    "sounds": [
+      {
+        "attenuation_distance": 96,
+        "name": "fireworks/launch1"
+      }
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.falls"
+  },
+  "delivery_rocket/lands": {
+    "sounds": [
+      {
+        "attenuation_distance": 32,
+        "name": "random/anvil_land"
+      }
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.lands"
+  },
+  "delivery_rocket/lifts": {
+    "sounds": [
+      {
+        "attenuation_distance": 64,
+        "name": "fireworks/launch1"
+      }
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.lifts"
+  },
+  "delivery_rocket/lights": {
+    "sounds": [
+      {
+        "attenuation_distance": 128,
+        "name": "fireworks/largeblast_far1"
+      }
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.lights"
+  },
+  "delivery_rocket/opens": {
+    "sounds": [
+      "block/iron_door/open1",
+      "block/iron_door/open2",
+      "block/iron_door/open3",
+      "block/iron_door/open4"
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.opens"
+  },
+  "delivery_rocket/shuts": {
+    "sounds": [
+      "block/iron_door/close1",
+      "block/iron_door/close2",
+      "block/iron_door/close3",
+      "block/iron_door/close4"
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.shuts"
+  },
+  "delivery_rocket/tray": {
+    "sounds": [
+      "tile/piston/out"
+    ],
+    "subtitle": "subtitles.jsc.delivery_rocket.tray"
+  },
   "machine/air_separation_unit": {
     "sounds": [
       {

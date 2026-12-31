@@ -188,10 +188,18 @@ public final class SoftwareCatalogueGameTests {
         final int at = slotOf(player, CatalogueContent.PARCEL.get());
         helper.assertTrue(at >= 0, "the parcel is in their inventory");
         final ItemStack parcel = player.getInventory().removeItemNoUpdate(at);
-        helper.assertTrue(ParcelItem.disks(parcel).size() == 1 + Catalogue.find(MC_DOS, true).orElseThrow().disks()
-                .size(), "with every disk of it: " + ParcelItem.disks(parcel));
+        final List<ItemStack> disks = ParcelItem.disks(parcel);
+        helper.assertTrue(disks.size() == 1 + Catalogue.find(MC_DOS, true).orElseThrow().disks().size(),
+                "with every disk of it: " + disks);
         player.setItemInHand(InteractionHand.MAIN_HAND, parcel);
-        parcel.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        // As a player's click does it, which leaves in the hand what the use hands back.
+        player.gameMode.useItem(player, helper.getLevel(), parcel, InteractionHand.MAIN_HAND);
+        int got = 0;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            got += player.getInventory().getItem(slot).getCount();
+        }
+        helper.assertTrue(got == disks.size(), "every disk is theirs, the one that fell in the hand too: " + got
+                + " of " + disks.size());
         helper.assertTrue(player.getInventory().contains(stack -> SNAKE.equals(stack.get(
                 ComputingComponents.MEDIA_PAYLOAD.get()))) && player.getInventory().contains(stack -> MC_DOS.equals(
                 stack.get(ComputingComponents.MEDIA_PAYLOAD.get()))), "opened, both are theirs");

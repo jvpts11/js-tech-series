@@ -8,6 +8,8 @@
 package dev.jstech.computers.catalogue;
 
 import dev.jstech.computers.registry.ClientHook;
+import dev.jstech.core.audio.Audio;
+import dev.jstech.core.audio.SoundKey;
 import dev.jstech.core.persistence.SaveLayout;
 import dev.jstech.core.team.CoreTeams;
 import dev.jstech.core.text.GameText;
@@ -26,7 +28,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -129,7 +130,7 @@ public final class DeliveryRocket extends Entity {
         player.getInventory().placeItemBackInInventory(ParcelItem.of(parcel));
         parcel.clear();
         entityData.set(TAKEN, level().getGameTime());
-        sound(SoundEvents.ITEM_PICKUP, 0.6F, 0.8F);
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 0.8F);
         return true;
     }
 
@@ -265,34 +266,37 @@ public final class DeliveryRocket extends Entity {
         final int age = (int) age(0);
         final int taken = (int) taken(0);
         switch (age) {
-            case 1 -> sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 6.0F, 0.5F);
-            case RocketFlight.BRAKES -> sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 8.0F, 0.6F);
-            case RocketFlight.LANDS -> sound(SoundEvents.ANVIL_LAND, 0.7F, 0.6F);
-            case RocketFlight.OPENS -> sound(SoundEvents.IRON_DOOR_OPEN, 1.0F, 0.7F);
+            // Heard where it will land: up where it is, nobody would.
+            case 1 -> sound(RocketSounds.FALLS, lands(), 1.0F, 0.5F);
+            case RocketFlight.BRAKES -> sound(RocketSounds.LIGHTS, position(), 1.0F, 0.6F);
+            case RocketFlight.LANDS -> sound(RocketSounds.LANDS, position(), 0.7F, 0.6F);
+            case RocketFlight.OPENS -> sound(RocketSounds.OPENS, position(), 1.0F, 0.7F);
             case RocketFlight.OPEN -> landed();
             default -> { }
         }
         switch (taken) {
-            case RocketFlight.SHUTS -> sound(SoundEvents.PISTON_CONTRACT, 0.7F, 0.7F);
-            case RocketFlight.SHUT -> sound(SoundEvents.IRON_DOOR_CLOSE, 1.0F, 0.7F);
-            case RocketFlight.LIFTS -> sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 3.0F, 0.6F);
+            case RocketFlight.SHUTS -> sound(RocketSounds.TRAY, position(), 0.7F, 0.6F);
+            case RocketFlight.SHUT -> sound(RocketSounds.SHUTS, position(), 1.0F, 0.7F);
+            case RocketFlight.LIFTS -> sound(RocketSounds.LIFTS, position(), 1.0F, 0.6F);
             default -> { }
         }
         if (RocketFlight.burns(age, taken) && age % ROARS_EVERY == 0) {
-            sound(SoundEvents.BLAZE_SHOOT, 1.6F, 0.4F);
+            sound(RocketSounds.BURNS, position(), 1.0F, 0.4F);
         }
     }
 
     private void landed() {
-        sound(SoundEvents.PISTON_EXTEND, 0.7F, 0.7F);
+        sound(RocketSounds.TRAY, position(), 0.7F, 0.7F);
         if (buyer != null && level().getPlayerByUUID(buyer) instanceof ServerPlayer player
                 && player.distanceToSqr(this) < TOLD_WITHIN * TOLD_WITHIN) {
             player.displayClientMessage(GameText.component(CatalogueTexts.LANDED), true);
         }
     }
 
-    private void sound(final SoundEvent event, final float volume, final float pitch) {
-        level().playSound(null, getX(), getY(), getZ(), event, SoundSource.BLOCKS, volume, pitch);
+    private void sound(final SoundKey sound, final Vec3 at, final float volume, final float pitch) {
+        if (level() instanceof ServerLevel server) {
+            Audio.at(server, at.x, at.y, at.z, sound, volume, pitch);
+        }
     }
 
     /* Whether {@code player} may take it: who paid for it, one of their team, or whoever may take anything. */

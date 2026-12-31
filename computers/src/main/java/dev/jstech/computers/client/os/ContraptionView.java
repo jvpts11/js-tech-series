@@ -72,7 +72,8 @@ final class ContraptionView {
         }
         this.scene.touched();
         this.blocks = all.length / EACH;
-        this.toFit = !this.shows(hull.key(), hull.part());
+        // Kept until it is drawn: it may be told of again before anybody opens the page it is seen on.
+        this.toFit |= !this.shows(hull.key(), hull.part());
         this.shown = hull.key() + "#" + hull.part();
     }
 

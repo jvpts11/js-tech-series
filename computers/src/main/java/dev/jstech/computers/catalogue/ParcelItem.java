@@ -60,7 +60,8 @@ public final class ParcelItem extends Item {
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN,
                     SoundSource.PLAYERS, 1.0F, 0.6F);
         }
-        return InteractionResultHolder.sidedSuccess(parcel, level.isClientSide());
+        // The first disk may be in the hand the box left: the game keeps there what it is handed back, so not the box.
+        return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
     }
 
     @Override
