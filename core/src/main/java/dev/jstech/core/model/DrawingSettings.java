@@ -15,7 +15,8 @@ import dev.jstech.core.config.format.ConfigFormats;
 /**
  * How the Core draws on this player's game: whether things that look alike (models of one shape, the turning parts of
  * machines, the particles of effects) are drawn many at once by the graphics card, which costs the game far less than
- * drawing them one by one. Under a shader pack they are drawn one by one whatever this says, as the pack draws them.
+ * drawing them one by one. Under a shader pack, which draws with programs of its own, each thing is drawn by itself,
+ * but the machines' models are kept and posed on the graphics card; turned off, all of it is handed over each frame.
  */
 public final class DrawingSettings {
 

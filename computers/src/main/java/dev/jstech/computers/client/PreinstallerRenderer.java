@@ -96,7 +96,8 @@ public final class PreinstallerRenderer implements IKitDriver<ChainMachineBlockE
     public static BlockEntityRenderer<ChainMachineBlockEntity> create(final ChainMachine machine) {
         final PreinstallerRenderer drawn = new PreinstallerRenderer(machine);
         return KitBlockEntityRenderer.<ChainMachineBlockEntity>formedOnly(machine.modelId())
-                .driver(drawn).extras(drawn).build();
+                .driver(drawn).extras(drawn)
+                .mostlyStill(ChainMachineRenderer::movingAroundBody, ChainMachineRenderer::look).build();
     }
 
     @Override

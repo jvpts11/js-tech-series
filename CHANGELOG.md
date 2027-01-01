@@ -759,6 +759,9 @@ version, mended before it came out, is not told. The API, for whoever builds on 
 #### Pictures, sound and screens
 - (Core) With a shader pack on, the effects (smoke, flames, sparks, marks on the ground), the shafts of spotlights, what
   the thermal view colours and the beam of the Physics Tool were not drawn at all.
+- (Core, Computers) A big factory brought the game to a few frames a second with a shader pack on, and it stayed slow
+  after the pack was turned off, until the game was started again. A yard with one of every machine at work now runs at
+  seven times the frames under a pack, and as fast as ever once it is off.
 - (Core, Computers) Models no longer flicker where two faces lay in the same place, and what stands behind glass is
   always drawn before it.
 - (Core) The mouse was freed in the middle of the game when a monitor in the world changed its picture right after a
@@ -805,6 +808,9 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   Experimental.
 - (Core) Effects (version 132): the shape `ring` throws its particles out flat, all round, as the dust under a jet or a
   splash goes (`EmitterShape.Type.RING`, `ShapeSampling.ring`). Experimental.
+- (Core) Models of which little moves (version 132): `mostlyStill` takes what moves from the model itself
+  (`KitModel.animatedBones`), for a renderer that holds things, draws more besides or is a formed structure's, and
+  `KitTally` says how the last frame's faces reached the graphics card. Experimental.
 - (Core) Drawing late in the frame (version 132): `WorldBuffers.atOnce` answers buffers that draw what they are given
   after the game's particles, also under a shader mod, whose own never would. Experimental.
 - (Core) Windows and menus (version 132): a `Popup` may stand in a window of its host's (`Popup.IHost`), and says so

@@ -110,7 +110,8 @@ public final class LargePreinstallerRenderer implements IKitDriver<ChainMachineB
     public static BlockEntityRenderer<ChainMachineBlockEntity> create(final ChainMachine machine) {
         final LargePreinstallerRenderer drawn = new LargePreinstallerRenderer(machine);
         return KitBlockEntityRenderer.<ChainMachineBlockEntity>formedOnly(machine.modelId())
-                .driver(drawn).extras(drawn).build();
+                .driver(drawn).extras(drawn)
+                .mostlyStill(ChainMachineRenderer::movingAroundBody, ChainMachineRenderer::look).build();
     }
 
     @Override

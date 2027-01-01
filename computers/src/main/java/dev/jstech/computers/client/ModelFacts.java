@@ -20,18 +20,19 @@ import java.util.function.Function;
  *
  * @param <V> what is worked out
  */
-final class ModelFacts<V> {
+public final class ModelFacts<V> {
 
     private final Function<ModelData, V> work;
     private final Map<ModelData, V> known = new IdentityHashMap<>();
     private long readAt = Long.MIN_VALUE;
 
-    ModelFacts(final Function<ModelData, V> work) {
+    /** What {@code work} works out from a model. */
+    public ModelFacts(final Function<ModelData, V> work) {
         this.work = work;
     }
 
     /** What is worked out from the model {@code model}, as its pose or its file has it. */
-    V of(final ModelData model) {
+    public V of(final ModelData model) {
         final long read = KitModels.reloadedAt();
         if (read != this.readAt) {
             this.known.clear();

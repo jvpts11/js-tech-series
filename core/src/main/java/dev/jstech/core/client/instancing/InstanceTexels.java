@@ -47,8 +47,13 @@ public final class InstanceTexels implements AutoCloseable {
 
     /** Lets {@code shader}, applied, read what was sent as its {@code Instances}. */
     public void bind(final ShaderInstance shader) {
-        if (shader.getId() != this.program) {
-            this.program = shader.getId();
+        bind(shader.getId());
+    }
+
+    /** Lets the program {@code reader}, in use, read what was sent as its {@code Instances}. */
+    void bind(final int reader) {
+        if (reader != this.program) {
+            this.program = reader;
             this.location = Uniform.glGetUniformLocation(this.program, SAMPLER);
         }
         Uniform.uploadInteger(this.location, Instancing.UNIT);

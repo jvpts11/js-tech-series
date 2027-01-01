@@ -35,7 +35,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -53,9 +52,6 @@ final class KitStillRegions {
     private static final Long2ObjectMap<Region> REGIONS = new Long2ObjectOpenHashMap<>();
     /* How many shapes are laid in one frame at most, so walking into a hall of cabinets costs no frame its time. */
     private static final int LAID_A_FRAME = 4;
-    /* How far the place a thing is drawn at may be from its place in the world, for the numbers' own roughness. */
-    private static final float NEAR = 1.0E-2F;
-    private static final float SAME = 1.0E-4F;
     private static final int BUFFER = 1 << 16;
     /* A shape nothing was drawn in for this many frames is let go, looked for once in as many. */
     private static final int KEPT_FRAMES = 1200;
@@ -71,7 +67,8 @@ final class KitStillRegions {
 
     /**
      * Draws {@code still}, what stands still of {@code entity}, with the shape of its place in the world; whether it
-     * was, or is to be drawn alone: outside the world, being broken, or before its shape has been laid with it.
+     * was, or is to be drawn alone, before its shape has been laid with it. Only for a block entity
+     * {@link PackShapes#takes}.
      *
      * @param poses where the entity's block stands, before the model is stood in it
      * @param stand stands the model in its block
@@ -79,21 +76,16 @@ final class KitStillRegions {
      */
     static boolean take(final BlockEntity entity, final KitModel still, final Object facing, final int light,
                         final int overlay, final PoseStack poses, final Consumer<PoseStack> stand) {
-        final Minecraft game = Minecraft.getInstance();
-        final ClientLevel level = game.level;
-        final BlockPos pos = entity.getBlockPos();
-        // One being broken is drawn alone, with its cracks. Only the game's own list of what is being broken tells:
-        // under a pack everything is drawn into wrappers of the shader mod's.
-        if (!PackPhase.known() || entity.getLevel() != level || !inWorld(poses.last().pose(), pos)
-                || game.levelRenderer.destructionProgress.containsKey(pos.asLong()) || !layable(still)) {
+        if (!layable(still)) {
             return false;
         }
+        final ClientLevel level = Minecraft.getInstance().level;
         if (world != level) {
             forget();
             world = level;
         }
-        final long section = SectionPos.asLong(pos);
-        final Region region = REGIONS.computeIfAbsent(section, key -> new Region(SectionPos.of(key).origin()));
+        final long section = SectionPos.asLong(entity.getBlockPos());
+        final Region region = REGIONS.computeIfAbsent(section, key -> new Region());
         poses.pushPose();
         stand.accept(poses);
         final LightCube cube = LightCubes.on(poses.last().pose(), still.bounds(), light);
@@ -106,7 +98,7 @@ final class KitStillRegions {
         if (REGIONS.isEmpty()) {
             return;
         }
-        if (!PackPhase.known() || world != Minecraft.getInstance().level) {
+        if (!PackShapes.wanted() || world != Minecraft.getInstance().level) {
             forget();
             return;
         }
@@ -130,28 +122,9 @@ final class KitStillRegions {
         world = null;
     }
 
-    /* Whether the pose stands where the block at {@code pos} is from the camera, unturned: the world being drawn. */
-    private static boolean inWorld(final Matrix4f pose, final BlockPos pos) {
-        final Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        return Math.abs(pose.m00() - 1) < SAME && Math.abs(pose.m11() - 1) < SAME && Math.abs(pose.m22() - 1) < SAME
-                && Math.abs(pose.m30() - (pos.getX() - camera.x)) < NEAR
-                && Math.abs(pose.m31() - (pos.getY() - camera.y)) < NEAR
-                && Math.abs(pose.m32() - (pos.getZ() - camera.z)) < NEAR;
-    }
-
-    /* Whether a model's faces can be kept as they are: solid, on pictures that do not move, lighting nothing. */
+    /* Whether a still half's faces, each of which can be kept as it is, are drawn as they are and nothing over them. */
     private static boolean layable(final KitModel still) {
-        if (still.definition().translucent() || still.definition().glowLight() > 0
-                || !KitLayers.of(still.id()).isEmpty()) {
-            return false;
-        }
-        for (final BakedGeometry.Part part : still.geometry().partsOf(0)) {
-            final KitTextures.Look look = KitTextures.of(still.texture(part.texture()));
-            if (part.seeThrough() || look.glowing() != null || !look.frames().still()) {
-                return false;
-            }
-        }
-        return true;
+        return !still.definition().translucent() && KitLayers.of(still.id()).isEmpty();
     }
 
     /* Whether one more shape may be laid this frame. */
@@ -187,7 +160,8 @@ final class KitStillRegions {
     /* The things standing still in one section of the world, and the shape they were last laid in. */
     private static final class Region {
 
-        private final BlockPos origin;
+        /* The place the shape is laid from. */
+        private BlockPos origin = PackShapes.origin();
         private final Map<BlockEntity, Thing> things = new LinkedHashMap<>();
         /* The things the shape holds, as they were when it was laid. */
         private final Map<BlockEntity, Thing> held = new LinkedHashMap<>();
@@ -202,18 +176,16 @@ final class KitStillRegions {
 
         private static final long NEVER = -1;
 
-        private Region(final BlockPos origin) {
-            this.origin = origin;
-        }
-
         /* Whether {@code thing} is in the shape, which is drawn for this view if it was not yet. */
         private boolean take(final BlockEntity entity, final Thing thing) {
             final Thing known = this.things.get(entity);
-            if (known == null || !known.alike(thing)) {
+            final boolean changed = known == null || !known.alike(thing);
+            if (changed) {
                 this.things.put(entity, thing);
-                if (this.changedIn == NEVER) {
-                    this.changedIn = KitClock.frame();
-                }
+            }
+            // Laid from a place shapes no longer stand from, it is drawn from there until its turn to be laid again.
+            if ((changed || !this.origin.equals(PackShapes.origin())) && this.changedIn == NEVER) {
+                this.changedIn = KitClock.frame();
             }
             // One gone from the world is never seen again to say so, and must not stand where it stood.
             final boolean gone = this.askedIn != KitClock.frame()
@@ -226,6 +198,7 @@ final class KitStillRegions {
                 return false;
             }
             draw();
+            KitTally.kept();
             return true;
         }
 
@@ -236,21 +209,13 @@ final class KitStillRegions {
             }
             this.drawnIn = KitClock.frame();
             this.drawnFor.set(view);
-            final Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            final Matrix4f placed = new Matrix4f(view).translate((float) (this.origin.getX() - camera.x),
-                    (float) (this.origin.getY() - camera.y), (float) (this.origin.getZ() - camera.z));
-            PackPhase.blockEntities(() -> this.shapes.forEach((type, shape) -> {
-                type.setupRenderState();
-                shape.bind();
-                shape.drawWithShader(placed, RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
-                VertexBuffer.unbind();
-                type.clearRenderState();
-            }));
+            PackShapes.draw(this.shapes, this.origin);
         }
 
         private void lay() {
             close();
             this.changedIn = NEVER;
+            this.origin = PackShapes.origin();
             this.held.putAll(this.things);
             final Map<RenderType, List<Laying>> byType = new LinkedHashMap<>();
             this.things.forEach((entity, thing) -> {

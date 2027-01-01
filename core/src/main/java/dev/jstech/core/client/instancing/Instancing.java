@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL31;
@@ -59,7 +60,9 @@ public final class Instancing {
     /* Asks Iris (or Oculus, which keeps its interface) whether a pack is in use; none without either, or if it is
      * not found, in which case a pack is taken to be in use. */
     @Nullable
-    private static final MethodHandle PACK_IN_USE = SHADER_MODS ? packInUse() : null;
+    private static final MethodHandle PACK_IN_USE = SHADER_MODS ? asked("isShaderPackInUse") : null;
+    @Nullable
+    private static final MethodHandle SHADOWS = SHADER_MODS ? asked("isRenderingShadowPass") : null;
 
     @Nullable
     private static ShaderInstance kit;
@@ -106,6 +109,25 @@ public final class Instancing {
         }
     }
 
+    /**
+     * Whether a pack draws the world for its shadows now, from where the light comes, and not as the player sees it;
+     * taken to be so while a pack draws when the shader mod does not say.
+     */
+    @ApiStatus.Experimental
+    public static boolean shadowPass() {
+        if (!shaderPack()) {
+            return false;
+        }
+        if (SHADOWS == null) {
+            return true;
+        }
+        try {
+            return (boolean) SHADOWS.invoke();
+        } catch (final Throwable failed) {
+            return true;
+        }
+    }
+
     /** The shader models are drawn with many at once; none until the resources are read. */
     public static @Nullable ShaderInstance kit() {
         return kit;
@@ -125,14 +147,13 @@ public final class Instancing {
         return mostTexels;
     }
 
-    /* Iris's question, found once: its interface's instance, asked whether a pack is in use. */
-    private static @Nullable MethodHandle packInUse() {
+    /* A question of Iris's, found once: its interface's instance, asked {@code question}, answered yes or no. */
+    private static @Nullable MethodHandle asked(final String question) {
         try {
             final Class<?> api = Class.forName(IRIS_API);
             final MethodHandles.Lookup lookup = MethodHandles.publicLookup();
             final Object instance = lookup.findStatic(api, "getInstance", MethodType.methodType(api)).invoke();
-            return lookup.findVirtual(api, "isShaderPackInUse", MethodType.methodType(boolean.class))
-                    .bindTo(instance);
+            return lookup.findVirtual(api, question, MethodType.methodType(boolean.class)).bindTo(instance);
         } catch (final Throwable missing) {
             LOGGER.info("A shader mod is loaded without the interface to ask it about packs; alike things are drawn "
                     + "one by one");

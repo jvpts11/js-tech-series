@@ -9,17 +9,23 @@ package dev.jstech.computers.client.chain;
 
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
+import dev.jstech.computers.client.ModelFacts;
 import dev.jstech.computers.client.chain.ChainEmitters.Emitter;
 import dev.jstech.core.client.effect.ClientEffects;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
+import dev.jstech.core.client.model.kit.KitModel;
 import dev.jstech.core.model.ModelAnimator;
+import dev.jstech.core.model.ModelBone;
+import dev.jstech.core.model.ModelData;
 import dev.jstech.core.model.ModelPose;
 import dev.jstech.core.multiblock.Orientation;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -27,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Draws a formed chain machine from its terminal, as its approved mock draws it (computers/docs/design/survival.md):
@@ -56,9 +63,13 @@ public final class ChainMachineRenderer implements IKitDriver<ChainMachineBlockE
     private static final String TOOL = "tool_";
     private static final String TINT = "_tint_";
     private static final String GLOW = "_glow";
+    /* The bones of what a machine is built of, its lit faces apart. */
+    private static final Set<String> BODY = Set.of("body", "body" + GLOW);
     private static final String WORKING = "working";
     private static final double BLEND = 0.3;
     private static final int OPAQUE = 0xFF000000;
+    /* What each bone of a machine's model is for, worked out once from their names. */
+    private static final ModelFacts<List<Role>> ROLES = new ModelFacts<>(ChainMachineRenderer::rolesOf);
 
     private ChainMachineRenderer(final ChainMachine machine) {
         this.machine = machine;
@@ -69,7 +80,39 @@ public final class ChainMachineRenderer implements IKitDriver<ChainMachineBlockE
         return KitBlockEntityRenderer.<ChainMachineBlockEntity>formedOnly(machine.modelId())
                 .driver(new ChainMachineRenderer(machine))
                 .held(ChainReflect::held)
+                .mostlyStill(ChainMachineRenderer::moving, ChainMachineRenderer::look)
                 .build();
+    }
+
+    /**
+     * The bones of a machine's model that do not stand still: those its loop moves and those painted in its material's
+     * colour.
+     */
+    public static Set<String> moving(final KitModel model) {
+        return moving(model, bone -> bone.contains(TINT));
+    }
+
+    /**
+     * The same for a machine whose renderer moves its model bone by bone, as the arms of a Prebuilder: all of them but
+     * its body, unless its loop moves that too.
+     */
+    public static Set<String> movingAroundBody(final KitModel model) {
+        return moving(model, bone -> !BODY.contains(bone));
+    }
+
+    private static Set<String> moving(final KitModel model, final Predicate<String> besides) {
+        final Set<String> moving = model.animatedBones();
+        model.data().bones().stream().map(ModelBone::name).filter(besides).forEach(moving::add);
+        return moving;
+    }
+
+    /**
+     * How a machine looks standing still, as one number: the mode it works in, whether it works and whether a tool is
+     * in its slot, by which {@link #move} shows and hides its bones.
+     */
+    public static long look(final ChainMachineBlockEntity terminal) {
+        return ((long) ChainReflect.mode(terminal).hashCode() << 1 | (working(terminal) ? 1 : 0)) << 1
+                | (terminal.tools().isEmpty() ? 0 : 1);
     }
 
     /**
@@ -101,16 +144,13 @@ public final class ChainMachineRenderer implements IKitDriver<ChainMachineBlockE
     public void move(final ChainMachineBlockEntity terminal, final ModelPose pose, final double seconds) {
         final String mode = MODE + ChainReflect.mode(terminal) + "_";
         final boolean working = working(terminal);
-        for (int bone = 0; bone < pose.bones(); bone++) {
-            final String name = pose.model().bones().get(bone).name();
-            if (name.startsWith(MODE) && !name.startsWith(mode) || marked(name, WORK) && !working
-                    || marked(name, IDLE) && working || marked(name, TOOL) && terminal.tools().isEmpty()) {
-                pose.setHidden(bone, true);
+        for (final Role bone : ROLES.of(pose.model())) {
+            if (bone.moded() && !bone.name().startsWith(mode) || bone.work() && !working || bone.idle() && working
+                    || bone.tool() && terminal.tools().isEmpty()) {
+                pose.setHidden(bone.index(), true);
             }
-            final int at = name.indexOf(TINT);
-            if (at >= 0) {
-                final String channel = name.substring(at + TINT.length()).replace(GLOW, "");
-                pose.setTint(bone, OPAQUE | ChainReflect.colour(terminal, channel));
+            if (bone.channel() != null) {
+                pose.setTint(bone.index(), OPAQUE | ChainReflect.colour(terminal, bone.channel()));
             }
         }
     }
@@ -194,6 +234,29 @@ public final class ChainMachineRenderer implements IKitDriver<ChainMachineBlockE
             }
             return false;
         });
+    }
+
+    /* The bones of a model that are ever hidden or painted, from their names. */
+    private static List<Role> rolesOf(final ModelData model) {
+        final List<Role> roles = new ArrayList<>();
+        for (int bone = 0; bone < model.bones().size(); bone++) {
+            final String name = model.bones().get(bone).name();
+            final int at = name.indexOf(TINT);
+            final Role role = new Role(bone, name, name.startsWith(MODE), marked(name, WORK), marked(name, IDLE),
+                    marked(name, TOOL), at < 0 ? null : name.substring(at + TINT.length()).replace(GLOW, ""));
+            if (role.moded() || role.work() || role.idle() || role.tool() || role.channel() != null) {
+                roles.add(role);
+            }
+        }
+        return List.copyOf(roles);
+    }
+
+    /*
+     * What a bone is for: whether it is one mode's, of what goes through the machine, an idle one's, or a tool's, and
+     * the channel it is painted by, or none.
+     */
+    private record Role(int index, String name, boolean moded, boolean work, boolean idle, boolean tool,
+                        @Nullable String channel) {
     }
 
     /* What a machine holds: the work it was held for, and the holder of each emitter. */

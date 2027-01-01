@@ -23,6 +23,7 @@ import dev.jstech.core.multiblock.shape.FormedShapes;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
@@ -68,7 +70,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
     private final Function<? super T, Optional<KitModel>> model;
     private final @Nullable ResourceLocation formed;
     private final IKitDriver<? super T> driver;
-    private final IHeldThings<? super T> held;
+    private final @Nullable IHeldThings<? super T> held;
     private final @Nullable IKitExtras<? super T> extras;
     private final @Nullable Function<? super T, AABB> box;
     private final Predicate<? super T> drawn;
@@ -141,8 +143,9 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         final KitModel base = found.get();
         final ModelDefinition.Variant variant = base.definition().variantFor(KitStates.of(entity.getBlockState()));
         if (this.stillness != null && entity.getLevel() != null && variant == ModelDefinition.Variant.NONE
-                && base.geometry().deformed().isEmpty()) {
-            renderInTwo(entity, this.stillness, base, partialTick, poses, buffers, light, overlay);
+                && base.geometry().deformed().isEmpty() && !workedByHand(entity, standing)
+                && damaged(entity, standing, base) == base) {
+            renderInTwo(entity, this.stillness, base, standing, partialTick, poses, buffers, light, overlay);
             return;
         }
         final KitInstance instance = KitAnimations.of(entity, base.drawnAs(variant));
@@ -154,26 +157,22 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
             instance.animate(KitClock.frame(), seconds, driven(entity, standing, partialTick), entity,
                     listener(entity, instance, pos, facing, standing));
         }
+        final boolean kept = PackShapes.takes(entity, poses);
+        final Consumer<PoseStack> stand = stands(standing, facing);
         poses.pushPose();
-        if (standing.isPresent()) {
-            stand(poses, standing.get());
-        } else {
-            place(poses, facing, this.upAndDownAboutMiddle);
-        }
+        stand.accept(poses);
         // Inside a whole block no light reaches: a model drawn from one, or spread over a structure, takes its
         // surroundings' light.
         final int lit = standing.isPresent() || entity.getBlockState().canOcclude() ? lightAround(entity.getLevel(),
                 pos, light) : light;
         // A formed structure's model is drawn as the strikes laid on it left it, its terminal its block (0, 0, 0),
         // the instance moving on as it was, so its animations go on unbroken.
-        final KitModel damaged = standing.isPresent() && entity.getLevel() != null ? KitDamage.of(instance.model(),
-                KitDamage.strikes(entity.getLevel(), pos, new FormedPlace(this.formed,
-                        FormedShapes.ORIENTATIONS.indexOf(standing.get()), 0, 0, 0))) : instance.model();
+        final KitModel damaged = damaged(entity, standing, instance.model());
         if (damaged != instance.model()) {
             KitRenderer.draw(instance, damaged, variant, entity, poses, buffers, lit, overlay, held(),
                     entity.getLevel(), true);
         } else {
-            KitRenderer.draw(instance, variant, entity, poses, buffers, lit, overlay, held(), entity.getLevel(), true);
+            faces(entity, instance, variant, kept, stand, poses, buffers, lit, overlay);
         }
         if (this.extras != null) {
             this.extras.draw(entity, instance, poses, buffers, lit, overlay, partialTick);
@@ -282,37 +281,89 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
 
     /*
      * Draws a thing of which little moves: what stands still as the one shape its look has, shared by every thing that
-     * looks the same, then the few bones that move, animated as the whole model would be.
+     * looks the same, then the bones that move, animated as the whole model would be, with what they hold; then its
+     * glass, and what it draws besides.
      */
-    private void renderInTwo(final T entity, final Stillness<T> still, final KitModel base, final float partialTick,
-                             final PoseStack poses, final MultiBufferSource buffers, final int light,
-                             final int overlay) {
+    private void renderInTwo(final T entity, final Stillness<T> still, final KitModel base,
+                             final Optional<Orientation> standing, final float partialTick, final PoseStack poses,
+                             final MultiBufferSource buffers, final int light, final int overlay) {
         final BlockState state = entity.getBlockState();
         final Direction facing = KitStates.facing(state);
         final double seconds = KitClock.seconds(partialTick);
-        final int lit = state.canOcclude() ? lightAround(entity.getLevel(), entity.getBlockPos(), light) : light;
-        final KitModel standing = KitStills.still(base, still.look().applyAsLong(entity), still.moving(),
+        final int lit = standing.isPresent() || state.canOcclude() ? lightAround(entity.getLevel(),
+                entity.getBlockPos(), light) : light;
+        final Consumer<PoseStack> stand = stands(standing, facing);
+        final KitStills.Lively lively = KitStills.lively(base, still.moving(), this.held != null);
+        final KitModel at = KitStills.still(base, still.look().applyAsLong(entity), lively.moving(),
                 pose -> this.driver.move(entity, pose, seconds));
-        final boolean laid = KitStillRegions.take(entity, standing, facing, lit, overlay, poses,
-                placed -> place(placed, facing, this.upAndDownAboutMiddle));
-        final Optional<KitModel> moving = KitStills.moving(base, still.moving());
+        // Under a pack its two halves are drawn from the graphics card, each kept there its own way.
+        final boolean kept = PackShapes.takes(entity, poses);
+        final boolean laid = kept && KitStillRegions.take(entity, at, standing.isPresent() ? standing.get() : facing,
+                lit, overlay, poses, stand);
         poses.pushPose();
-        place(poses, facing, this.upAndDownAboutMiddle);
+        stand.accept(poses);
         if (!laid) {
-            KitRenderer.draw(KitAnimations.part(entity, STILL_PART, standing), ModelDefinition.Variant.NONE, entity,
+            KitRenderer.draw(KitAnimations.part(entity, STILL_PART, at), ModelDefinition.Variant.NONE, entity,
                     poses, buffers, lit, overlay, null, entity.getLevel(), true);
         }
-        if (moving.isPresent()) {
-            final KitInstance parts = KitAnimations.part(entity, MOVING_PART, moving.get());
-            if (!parts.posed() || nearEnoughToMove(entity)) {
-                this.driver.drive(entity, parts.animator(), seconds);
-                parts.animate(KitClock.frame(), seconds, driver(), entity,
-                        listener(entity, parts, entity.getBlockPos(), facing, Optional.empty()));
-            }
-            KitRenderer.draw(parts, ModelDefinition.Variant.NONE, entity, poses, buffers, lit, overlay, null,
-                    entity.getLevel(), true);
+        final KitInstance parts = KitAnimations.part(entity, MOVING_PART, lively.solid());
+        if (!parts.posed() || nearEnoughToMove(entity)) {
+            this.driver.drive(entity, parts.animator(), seconds);
+            parts.animate(KitClock.frame(), seconds, driver(), entity,
+                    listener(entity, parts, entity.getBlockPos(), facing, standing));
+        }
+        if (lively.shows() || this.held != null) {
+            faces(entity, parts, ModelDefinition.Variant.NONE, kept, stand, poses, buffers, lit, overlay);
+        }
+        if (lively.glass() != null) {
+            KitRenderer.draw(parts, lively.glass(), ModelDefinition.Variant.NONE, entity, poses, buffers, lit, overlay,
+                    null, entity.getLevel(), true);
+        }
+        if (this.extras != null) {
+            this.extras.draw(entity, parts, poses, buffers, lit, overlay, partialTick);
         }
         poses.popPose();
+    }
+
+    /*
+     * Draws an instance's faces and what it holds, the pose stack standing where its model stands: under a pack, when
+     * it is one kept on the graphics card, from there, and what cannot be besides; otherwise as ever.
+     */
+    private void faces(final T entity, final KitInstance instance, final ModelDefinition.Variant variant,
+                       final boolean kept, final Consumer<PoseStack> stand, final PoseStack poses,
+                       final MultiBufferSource buffers, final int light, final int overlay) {
+        final KitModel model = instance.model();
+        if (!kept || !variant.texture().isEmpty() || !KitPosed.take(entity.getBlockPos(), stand, instance, model,
+                KitRenderer.hidden(instance, variant), light, overlay, poses)) {
+            KitRenderer.draw(instance, variant, entity, poses, buffers, light, overlay, held(), entity.getLevel(),
+                    true);
+            return;
+        }
+        final KitModel rest = KitPosed.rest(model);
+        if (rest != null) {
+            KitRenderer.draw(instance, rest, variant, entity, poses, buffers, light, overlay, held(),
+                    entity.getLevel(), true);
+        } else if (this.held != null) {
+            KitRenderer.drawHeld(instance, entity, poses, buffers, light, overlay, held(), entity.getLevel());
+        }
+    }
+
+    /* What stands a model in its block, as its structure stands or as the block faces. */
+    private Consumer<PoseStack> stands(final Optional<Orientation> standing, final Direction facing) {
+        return standing.<Consumer<PoseStack>>map(way -> placed -> stand(placed, way))
+                .orElseGet(() -> placed -> place(placed, facing, this.upAndDownAboutMiddle));
+    }
+
+    /* The model as the strikes laid on the formed structure left it, or itself while there are none. */
+    private KitModel damaged(final T entity, final Optional<Orientation> standing, final KitModel whole) {
+        return standing.isPresent() && entity.getLevel() != null ? KitDamage.of(whole, KitDamage.strikes(
+                entity.getLevel(), entity.getBlockPos(), new FormedPlace(this.formed,
+                        FormedShapes.ORIENTATIONS.indexOf(standing.get()), 0, 0, 0))) : whole;
+    }
+
+    /* Whether it is a formed structure whose doors are opened by hand, any of its bones then turned by a player. */
+    private static boolean workedByHand(final BlockEntity entity, final Optional<Orientation> standing) {
+        return standing.isPresent() && entity instanceof IStructureTerminal terminal && terminal.hands().isPresent();
     }
 
     /*
@@ -335,7 +386,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
     }
 
     @SuppressWarnings("unchecked")
-    private IHeldThings<T> held() {
+    private @Nullable IHeldThings<T> held() {
         return (IHeldThings<T>) this.held;
     }
 
@@ -379,10 +430,11 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
      * What moves of a model of which little does, and what tells how the rest looks.
      *
      * @param <T>    the block entity
-     * @param moving the bones its animations move, those hanging from them with them
+     * @param moving the bones of a model that move, those hanging from them with them
      * @param look   the number of a thing's look: the same for two that look the same standing still
      */
-    private record Stillness<T extends BlockEntity>(Set<String> moving, ToLongFunction<? super T> look) {
+    private record Stillness<T extends BlockEntity>(Function<? super KitModel, Set<String>> moving,
+                                                    ToLongFunction<? super T> look) {
     }
 
     /**
@@ -396,7 +448,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         private final Function<? super T, Optional<KitModel>> model;
         private @Nullable ResourceLocation formed;
         private IKitDriver<? super T> driver = IKitDriver.none();
-        private IHeldThings<? super T> held = IHeldThings.none();
+        private @Nullable IHeldThings<? super T> held;
         private @Nullable IKitExtras<? super T> extras;
         private @Nullable Function<? super T, AABB> box;
         private Predicate<? super T> drawn = entity -> true;
@@ -479,18 +531,30 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
          * still. What stands still is then laid out once for each look and drawn from there, however many bones the
          * model has, as a cabinet that keeps one for every unit each of its rows might hold; the driver places it only
          * as it is laid out, so a look it tells apart by something {@code look} leaves out would never be seen to
-         * change. For a renderer that holds nothing, draws nothing besides and has no structure to form.
+         * change. What it draws besides is handed the half that moves, its still bones not among them; a structure
+         * worked by hand, or damaged, is drawn whole.
          */
         public Builder<T> mostlyStill(final Set<String> moving, final ToLongFunction<? super T> look) {
-            this.stillness = new Stillness<>(Set.copyOf(moving), Objects.requireNonNull(look, "look"));
+            final Set<String> bones = Set.copyOf(moving);
+            return mostlyStill(model -> bones, look);
+        }
+
+        /**
+         * As {@link #mostlyStill(Set, ToLongFunction)}, {@code moving} naming the bones that move from the model: the
+         * ones its animations move ({@link KitModel#animatedBones}), and any its driver moves, turns, sizes or tints
+         * besides. A machine of a factory is so drawn that a yard of them costs a frame little more than their
+         * working parts, under a shader pack too.
+         */
+        @ApiStatus.Experimental
+        public Builder<T> mostlyStill(final Function<? super KitModel, Set<String>> moving,
+                                      final ToLongFunction<? super T> look) {
+            this.stillness = new Stillness<>(Objects.requireNonNull(moving, "moving"),
+                    Objects.requireNonNull(look, "look"));
             return this;
         }
 
         /** The renderer. */
         public KitBlockEntityRenderer<T> build() {
-            if (this.stillness != null && (this.extras != null || this.formed != null)) {
-                throw new IllegalStateException("a model drawn mostly still draws nothing besides, nor a structure");
-            }
             return new KitBlockEntityRenderer<>(this);
         }
     }

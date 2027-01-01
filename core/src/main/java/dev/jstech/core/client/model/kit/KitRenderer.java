@@ -13,6 +13,7 @@ import dev.jstech.core.client.light.KitGlows;
 import dev.jstech.core.client.light.LightCubes;
 import dev.jstech.core.light.LightCube;
 import dev.jstech.core.model.BakedGeometry;
+import dev.jstech.core.model.DrawingSettings;
 import dev.jstech.core.model.GeometryBaker;
 import dev.jstech.core.model.MeshDeformer;
 import dev.jstech.core.model.ModelBone;
@@ -45,7 +46,8 @@ import org.joml.Vector3f;
  * <p>A texture that is animated shows the frame of the tick ({@link KitTextures}); one with a glowing texture beside
  * it has that drawn over it at full light; and the layers laid over the model ({@link KitLayers}) draw after it.
  * Drawn in the world, it is drawn with every other thing of its model at once, where it can be
- * ({@link KitInstancing}).
+ * ({@link KitInstancing}); where it cannot, its faces are handed over many at once, where the buffer takes them so
+ * ({@link BulkCorners}).
  */
 public final class KitRenderer {
 
@@ -119,6 +121,18 @@ public final class KitRenderer {
         if (held != null) {
             heldThings(instance, hidden, thing, held, poses, buffers, light, overlay, level, size);
         }
+        poses.popPose();
+    }
+
+    /** Draws only what {@code instance}'s model holds at its locators in the world, its faces drawn another way. */
+    static <T> void drawHeld(final KitInstance instance, final T thing, final PoseStack poses,
+                             final MultiBufferSource buffers, final int light, final int overlay,
+                             final IHeldThings<T> held, @Nullable final Level level) {
+        final float size = PIXEL * instance.model().scale();
+        poses.pushPose();
+        poses.scale(size, size, size);
+        heldThings(instance, hidden(instance, ModelDefinition.Variant.NONE), thing, held, poses, buffers, light,
+                overlay, level, size);
         poses.popPose();
     }
 
@@ -332,7 +346,7 @@ public final class KitRenderer {
      * Which bones are hidden this frame: as the pose has them, then as the variant hides or shows them, and every
      * bone hanging from a hidden one.
      */
-    private static boolean[] hidden(final KitInstance instance, final ModelDefinition.Variant variant) {
+    static boolean[] hidden(final KitInstance instance, final ModelDefinition.Variant variant) {
         final ModelPose pose = instance.pose();
         final boolean[] out = instance.hiddenScratch();
         for (int i = 0; i < out.length; i++) {
@@ -382,6 +396,12 @@ public final class KitRenderer {
         final float scale = frames.vScale();
         final float offset = frames.vOffset(tick);
         final int lit = cube == null ? light : light & ~BLOCK_LIGHT | cube.block();
+        final boolean bulk = DrawingSettings.instancing() && BulkCorners.hand(consumer, pose, vertices, count, lit,
+                cube, overlay, scale, offset, colour);
+        KitTally.handed(count, bulk);
+        if (bulk) {
+            return;
+        }
         for (int at = 0; at < count; at += BakedGeometry.STRIDE) {
             int drawn = colour;
             if (cube != null) {

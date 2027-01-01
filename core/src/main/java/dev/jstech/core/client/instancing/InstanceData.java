@@ -34,6 +34,13 @@ public final class InstanceData implements AutoCloseable {
         return this.numbers.position() / TEXEL;
     }
 
+    /** Whether the same texels are written in {@code other}. */
+    public boolean sameAs(final InstanceData other) {
+        final int written = this.numbers.position();
+        return written == other.numbers.position()
+                && this.numbers.slice(0, written).mismatch(other.numbers.slice(0, written)) < 0;
+    }
+
     /** Writes one texel. */
     public void put(final float a, final float b, final float c, final float d) {
         room(TEXEL);

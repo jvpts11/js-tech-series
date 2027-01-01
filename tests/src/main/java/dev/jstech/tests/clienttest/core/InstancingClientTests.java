@@ -20,11 +20,10 @@ import dev.jstech.tests.TestMechanical;
 import dev.jstech.tests.TestModels;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.clienttest.FrameRate;
 import dev.jstech.tests.clienttest.TestModelRenderers;
 import dev.jstech.tests.testkit.BenchReport;
 import java.io.IOException;
-import java.util.function.BooleanSupplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -64,13 +63,8 @@ public final class InstancingClientTests {
     private static final long DAY = 6_000L;
     private static final int WAIT = 300;
     private static final int SETTLE = 10;
-    /* Before frames are counted, and how many seconds they are counted over. */
-    private static final int WARM = 60;
-    private static final int SECONDS = 4;
-    private static final int TICKS_A_SECOND = 20;
     /* How much slower than one by one together may come, for the noise of one run. */
     private static final double SLACK = 0.9;
-    private static final int UNLIMITED = 260;
     /* How bright each channel of a pixel of steam is at least, and how much of the view's middle it fills. */
     private static final int WHITE = 190;
     private static final double STEAMY = 0.2;
@@ -122,7 +116,7 @@ public final class InstancingClientTests {
         final int[] drawn = new int[1];
         final int[] calls = new int[1];
         final NativeImage[] field = new NativeImage[1];
-        final Uncapped uncapped = new Uncapped(ctx.mc());
+        final FrameRate.Uncapped uncapped = new FrameRate.Uncapped(ctx.mc());
         final FrameRate alone = new FrameRate();
         final FrameRate together = new FrameRate();
         ctx.afterTest(() -> {
@@ -155,7 +149,7 @@ public final class InstancingClientTests {
                     calls[0] = KitInstancing.callsLastFrame();
                     field[0] = docks(ctx);
                 })
-                .thenWaitUntil(together, WARM + SECONDS * TICKS_A_SECOND + WAIT, "the frames drawn together counted")
+                .thenWaitUntil(together, FrameRate.MOST_TICKS, "the frames drawn together counted")
                 .then(0, () -> together(false))
                 .thenWaitUntil(() -> KitInstancing.drawnLastFrame() == 0, WAIT, "the field drawn one by one")
                 .then(SETTLE, () -> {
@@ -163,7 +157,7 @@ public final class InstancingClientTests {
                         ctx.assertSamePicture("field-together-and-one-by-one", each, field[0]);
                     }
                 })
-                .thenWaitUntil(alone, WARM + SECONDS * TICKS_A_SECOND + WAIT, "the frames one by one counted")
+                .thenWaitUntil(alone, FrameRate.MOST_TICKS, "the frames one by one counted")
                 .then(0, () -> {
                     fps[0] = alone.mean();
                     fps[1] = together.mean();
@@ -181,7 +175,7 @@ public final class InstancingClientTests {
     @ClientTest(timeoutTicks = 3600)
     public static void particles_drawNoSlowerTogetherThanOneByOne(final ClientTestContext ctx) {
         final Object[] holders = new Object[PLUMES_ACROSS * PLUMES_DEEP];
-        final Uncapped uncapped = new Uncapped(ctx.mc());
+        final FrameRate.Uncapped uncapped = new FrameRate.Uncapped(ctx.mc());
         final FrameRate alone = new FrameRate();
         final FrameRate together = new FrameRate();
         final int[] drawn = new int[1];
@@ -210,12 +204,12 @@ public final class InstancingClientTests {
                         "the particles are drawn together, the steam filling the middle of the view")
                 .thenScreenshot(0, "steam-together")
                 .then(0, () -> drawn[0] = EffectEngine.instancedLastFrame())
-                .thenWaitUntil(together, WARM + SECONDS * TICKS_A_SECOND + WAIT, "the frames drawn together counted")
+                .thenWaitUntil(together, FrameRate.MOST_TICKS, "the frames drawn together counted")
                 .then(0, () -> together(false))
                 .thenAssert(2, () -> EffectEngine.instancedLastFrame() == 0 && steam(ctx) > STEAMY,
                         "the particles are drawn one by one, the steam filling the middle of the view")
                 .thenScreenshot(0, "steam-one-by-one")
-                .thenWaitUntil(alone, WARM + SECONDS * TICKS_A_SECOND + WAIT, "the frames one by one counted")
+                .thenWaitUntil(alone, FrameRate.MOST_TICKS, "the frames one by one counted")
                 .then(0, () -> {
                     final BenchReport report = new BenchReport(PARTICLE_BENCH)
                             .put("particles_drawn_together", drawn[0])
@@ -355,52 +349,6 @@ public final class InstancingClientTests {
                 level.setBlock(ctx.abs(new BlockPos(x - FIELD / 2, 2, FIELD_NEAR + z)),
                         Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
-        }
-    }
-
-    /* The frames a second, read once a second while it is waited on, until it has read enough. */
-    private static final class FrameRate implements BooleanSupplier {
-
-        private int ticks;
-        private int read;
-        private double sum;
-
-        @Override
-        public boolean getAsBoolean() {
-            this.ticks++;
-            if (this.ticks > WARM && this.ticks % TICKS_A_SECOND == 0) {
-                this.sum += Minecraft.getInstance().getFps();
-                this.read++;
-            }
-            return this.read >= SECONDS;
-        }
-
-        private double mean() {
-            return this.read == 0 ? 0 : this.sum / this.read;
-        }
-    }
-
-    /* The game's frames let run as fast as they come, then put back as the player had them. */
-    private static final class Uncapped {
-
-        private final Minecraft mc;
-        private final int limit;
-        private final boolean vsync;
-
-        private Uncapped(final Minecraft mc) {
-            this.mc = mc;
-            this.limit = mc.options.framerateLimit().get();
-            this.vsync = mc.options.enableVsync().get();
-        }
-
-        private void apply() {
-            this.mc.options.framerateLimit().set(UNLIMITED);
-            this.mc.options.enableVsync().set(false);
-        }
-
-        private void restore() {
-            this.mc.options.framerateLimit().set(this.limit);
-            this.mc.options.enableVsync().set(this.vsync);
         }
     }
 }

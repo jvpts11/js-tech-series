@@ -132,6 +132,7 @@ import dev.jstech.tests.clienttest.computers.ChainBlocksClientTests;
 import dev.jstech.tests.clienttest.computers.ChainFaceClientTests;
 import dev.jstech.tests.clienttest.computers.ChainMachineRendererClientTests;
 import dev.jstech.tests.clienttest.computers.ChainUpgradesClientTests;
+import dev.jstech.tests.clienttest.computers.ChainYardClientTests;
 import dev.jstech.tests.clienttest.computers.RecipeFacesClientTests;
 import dev.jstech.tests.clienttest.computers.RenameComputerClientTests;
 import dev.jstech.tests.clienttest.computers.ComputerPickerClientTests;
@@ -607,6 +608,7 @@ public final class ClientTestSuite {
             LithographyClientTests.class,
             ChainBlocksClientTests.class,
             ChainFaceClientTests.class,
+            ChainYardClientTests.class,
             ChainMachineRendererClientTests.class,
             ChainUpgradesClientTests.class,
             InjectionMoulderClientTests.class,

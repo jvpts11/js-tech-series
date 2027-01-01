@@ -359,7 +359,32 @@ What stands still is then laid out once for each look, only the faces it shows, 
 that look; the bones that move are drawn as a small model of their own. The driver's `move` still decides what shows,
 but only as a look is laid out, so **the number must tell apart everything it decides by**: something left out would
 never be seen to change. Under a shader pack the still shapes are kept on the graphics card by the section of the world
-they stand in, and drawn from there. It is for a renderer that holds nothing and draws nothing besides its model.
+they stand in, and drawn from there.
+
+*Added 2026-12-31:* a factory machine moves many bones and stands on many more. Its renderer names the bones that move
+from the model itself, the ones its animations move and any its driver places or tints besides, and may hold things, draw
+more besides its model, and be a formed structure's:
+
+```java
+KitBlockEntityRenderer.<MachineEntity>formedOnly(MyModels.PRESS)
+        .driver(new PressDriver())
+        .held(PressDriver::held)
+        .mostlyStill(KitModel::animatedBones, machine -> machine.running() ? 1 : 0)
+        .build();
+```
+
+A face that cannot be kept as it is goes with what moves, though its bone stands still: glass, a picture that plays, a
+picture that glows, a part that lights the world. What the renderer draws besides is handed the half that moves. A
+structure that is damaged, or whose doors a player opens by hand, is drawn whole.
+
+Under a shader pack the model of every block entity in the world, whole or its moving half, is posed on the graphics
+card: its faces wait there at rest, the game sends where each bone is, once a frame and only when one has moved, and the
+pack's own program draws the result. What the player sees is drawn once every block entity has been gone through, the
+models of one texture one after another, since a pack works out all it tells its program anew for each draw. The faces
+that cannot be kept, and a model of fewer than 24, are handed over instead, many corners at once where the game has
+Sodium, which Iris runs on. `KitTally` says how the last frame was drawn: how many things came from kept shapes, how
+many were posed on the card, how many faces went over in bulk, and how many corner by corner. **A yard of machines must
+have next to none of the last**, with a shader pack or without.
 
 ## While you build
 

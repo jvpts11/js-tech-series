@@ -105,8 +105,8 @@ public final class KitInstancing {
                         @Nullable final ResourceLocation painted, final PoseStack poses,
                         final MultiBufferSource buffers, final int light, @Nullable final LightCube cube,
                         final int overlay, @Nullable final Level glowsIn) {
-        if (!collecting || buffers != Minecraft.getInstance().renderBuffers().bufferSource()
-                || model.definition().translucent() || !instance.deformers().isEmpty() || KitDamage.damaged(model)
+        if (!collecting || !WrappedBuffers.areTheGames(buffers) || model.definition().translucent()
+                || !instance.deformers().isEmpty() || KitDamage.damaged(model)
                 || !KitLayers.of(model.id()).isEmpty() || GLAZED.computeIfAbsent(model, KitInstancing::glazed)) {
             return false;
         }
@@ -174,11 +174,14 @@ public final class KitInstancing {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             collecting = Instancing.on();
             KitStills.sweep();
+            PackShapes.settle();
             KitStillRegions.tidy();
+            KitPosed.tidy();
             KitGlassPass.hold();
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             collecting = false;
             draw();
+            PackShapes.flush();
             // The glass after every solid face, those drawn together just now among them.
             KitGlassPass.draw();
         }

@@ -102,7 +102,8 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
     public static BlockEntityRenderer<ChainMachineBlockEntity> create(final ChainMachine machine) {
         final PrebuilderRenderer drawn = new PrebuilderRenderer(machine);
         return KitBlockEntityRenderer.<ChainMachineBlockEntity>formedOnly(machine.modelId())
-                .driver(drawn).extras(drawn).build();
+                .driver(drawn).extras(drawn)
+                .mostlyStill(ChainMachineRenderer::movingAroundBody, ChainMachineRenderer::look).build();
     }
 
     @Override

@@ -13,11 +13,14 @@ import dev.jstech.core.model.ModelData;
 import dev.jstech.core.model.ModelDefinition;
 import dev.jstech.core.model.ModelMesh;
 import dev.jstech.core.model.ModelPose;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -75,6 +78,14 @@ public record KitModel(ResourceLocation id, ModelDefinition definition, ModelDat
     /** The model it is drawn as {@code blocks} away: the one of fewer triangles past its distance, or this one. */
     public KitModel at(final double blocks) {
         return this.far != null && blocks > this.definition.detail().farFrom() ? this.far : this;
+    }
+
+    /** The names of the bones its animations move, all of them together. */
+    @ApiStatus.Experimental
+    public Set<String> animatedBones() {
+        final Set<String> moved = new HashSet<>();
+        this.animations.forEach(animation -> moved.addAll(animation.bones().keySet()));
+        return moved;
     }
 
     /** The model a variant is drawn as: its own file's, or this one. */

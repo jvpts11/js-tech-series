@@ -699,6 +699,9 @@ version, mended before it came out, is not told. The API, for whoever builds on 
 - An item that stands for another mod's copy of it is no longer listed twice where an item is chosen.
 
 #### Pictures, sound and screens
+- A big factory brought the game to a few frames a second with a shader pack on, and it stayed slow
+  after the pack was turned off, until the game was started again. A yard with one of every machine at work now runs at
+  seven times the frames under a pack, and as fast as ever once it is off.
 - Models no longer flicker where two faces lay in the same place, and what stands behind glass is
   always drawn before it.
 
