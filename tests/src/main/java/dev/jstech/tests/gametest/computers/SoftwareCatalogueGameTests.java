@@ -158,6 +158,8 @@ public final class SoftwareCatalogueGameTests {
                             "the order is no longer on its way");
                     final Vec3 lands = rocket[0].lands();
                     helper.assertTrue(level.getBlockState(BlockPos.containing(lands)).isAir(), "on free ground");
+                    helper.assertTrue(level.isPositionEntityTicking(BlockPos.containing(lands)),
+                            "over land where things move, or it would hang in the sky");
                     // Its player may stand higher or lower than it lands, so only the level way counts.
                     final Vec3 way = player.position().subtract(lands).multiply(1.0, 0.0, 1.0).normalize();
                     helper.assertTrue(rocket[0].getLookAngle().dot(way) > 0.99, "its doors towards its player; it "

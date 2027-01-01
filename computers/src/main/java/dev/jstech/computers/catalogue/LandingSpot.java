@@ -66,9 +66,12 @@ final class LandingSpot {
         return Optional.ofNullable(best);
     }
 
-    /* The first free block over the ground there, or null where the world is not there to be landed on. */
+    /*
+     * The first free block over the ground there, or null where the world is not there to be landed on: nor is it where
+     * it is loaded but nothing in it moves, for a rocket let go of there would hang in the sky.
+     */
     private static BlockPos top(final ServerLevel level, final int x, final int z) {
-        if (!Loaded.chunk(level, x >> 4, z >> 4)) {
+        if (!Loaded.chunk(level, x >> 4, z >> 4) || !level.isPositionEntityTicking(new BlockPos(x, 0, z))) {
             return null;
         }
         final int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
