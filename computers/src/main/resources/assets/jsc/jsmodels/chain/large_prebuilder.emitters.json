@@ -1,0 +1,445 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/large_prebuilder_rise",
+      "at": [
+        5.7188,
+        0.5625,
+        1.875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.0,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_rise",
+      "at": [
+        0.2812,
+        0.5625,
+        1.875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.0,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_mist",
+      "at": [
+        4.3125,
+        -0.4375,
+        2.75
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 0.5,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_mist",
+      "at": [
+        4.3125,
+        -0.4375,
+        1.375
+      ],
+      "way": [
+        0,
+        0.2,
+        1
+      ],
+      "in": "finish",
+      "from": 2.2,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_scan",
+      "at": [
+        4.3125,
+        0.25,
+        0.75
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.25,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_mist",
+      "at": [
+        3.0,
+        -0.4375,
+        2.75
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 0.5,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_mist",
+      "at": [
+        3.0,
+        -0.4375,
+        1.375
+      ],
+      "way": [
+        0,
+        0.2,
+        1
+      ],
+      "in": "finish",
+      "from": 2.2,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_scan",
+      "at": [
+        3.0,
+        0.25,
+        0.75
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.25,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_mist",
+      "at": [
+        1.6875,
+        -0.4375,
+        2.75
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 0.5,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_mist",
+      "at": [
+        1.6875,
+        -0.4375,
+        1.375
+      ],
+      "way": [
+        0,
+        0.2,
+        1
+      ],
+      "in": "finish",
+      "from": 2.2,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_scan",
+      "at": [
+        1.6875,
+        0.25,
+        0.75
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.25,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_done",
+      "at": [
+        4.25,
+        2.125,
+        1.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.2000000000000002,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_done",
+      "at": [
+        3.0,
+        2.125,
+        1.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.1,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_done",
+      "at": [
+        1.75,
+        2.125,
+        1.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.2000000000000002,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_flash",
+      "at": [
+        3.0,
+        1.1875,
+        0.5625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.0,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_steam",
+      "at": [
+        5.875,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_steam",
+      "at": [
+        5.875,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_steam",
+      "at": [
+        5.875,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_steam",
+      "at": [
+        0.125,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_steam",
+      "at": [
+        0.125,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_steam",
+      "at": [
+        0.125,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_glow",
+      "at": [
+        3.0,
+        0.25,
+        2.625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.0,
+      "for": 4.0
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_glow",
+      "at": [
+        3.0,
+        0.25,
+        2.625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_prebuilder_glow",
+      "at": [
+        3.0,
+        0.25,
+        2.625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    }
+  ],
+  "job": true,
+  "cues": {
+    "seated": [
+      {
+        "effect": "jsc:chain/large_prebuilder_weld",
+        "after": 0.0,
+        "way": [
+          0,
+          0.5,
+          -1
+        ],
+        "for": 0.06
+      },
+      {
+        "effect": "jsc:chain/large_prebuilder_flash",
+        "after": 0.0,
+        "way": [
+          0,
+          0,
+          -1
+        ],
+        "for": 0.24
+      },
+      {
+        "effect": "jsc:chain/large_prebuilder_arc",
+        "after": 0.05,
+        "way": [
+          0,
+          0,
+          -1
+        ],
+        "for": 0.06
+      },
+      {
+        "effect": "jsc:chain/large_prebuilder_fume",
+        "after": 0.05,
+        "way": [
+          0,
+          1,
+          -0.3
+        ],
+        "for": 0.3
+      }
+    ],
+    "taken": [
+      {
+        "effect": "jsc:chain/large_prebuilder_sip",
+        "after": 0.0,
+        "way": [
+          0,
+          1,
+          0
+        ],
+        "for": 0.06
+      }
+    ]
+  }
+}

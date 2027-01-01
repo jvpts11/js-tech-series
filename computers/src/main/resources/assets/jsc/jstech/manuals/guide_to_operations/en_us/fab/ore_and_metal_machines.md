@@ -140,7 +140,7 @@ Ruthenium goes into the wiring of every Advanced and Exa wafer, so the little th
 The Exa is built of titanium, and titanium does not melt out of its ore. It is made as the real one is, by the Kroll process:
 
 1. Crush ilmenite, the titanium ore, in the Crusher.
-2. In the Chemical Reactor, 2 crushed ilmenite and 1 coke under chlorine give titanium tetrachloride, a liquid. The ore's iron comes with it as ferric chloride, which the Board Etcher uses. Both leave by the reactor's one Liquid Outlet, and a pipe takes from it only a liquid that something on the pipe accepts.
+2. In the Chemical Reactor, 2 crushed ilmenite and 1 coke under chlorine give titanium tetrachloride, a liquid. The ore's iron comes with it as ferric chloride, which the Board Etcher uses. The tetrachloride leaves by the reactor's liquid outlet A, and the ferric chloride by outlet B.
 3. In the Chemical Reactor again, the tetrachloride and 2 magnesium ingots under argon leave a titanium sponge.
 4. Melt the sponge into an ingot in the Induction Furnace, and roll it as any metal.
 

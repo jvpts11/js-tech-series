@@ -206,9 +206,9 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
 | | Rolling Mill | 3x2x2 | ingot into plate, sheet and foil |
 | | Wire Drawer | 3x2x1 | ingot into rod and wire, bonding wire included |
 | Chemistry and gases | Coke Oven | 3x3x3 | coal into coke and coal tar |
-| | Chemical Reactor | 3x3x2 | salt and its boron from water; alumina from aluminium ore and caustic soda; hydrogen chloride, hydrofluoric and sulfuric acid, ferric chloride; phenol, methanol, phenolic and epoxy resins, polycarbonate; PVC through calcium carbide (from coke and calcite in the Induction Furnace) and acetylene; photoresist; cultured quartz; phosphorus from bone meal; ultrapure water, zinc sulfide, liquid crystal, thermal paste |
-| | | | titanium tetrachloride and ferric chloride from crushed ilmenite, and the titanium sponge from the tetrachloride and magnesium; the two liquids of the first leave by the one liquid outlet, and a line takes from it only what something on it takes |
-| | Air Separation Unit | 3x3x4 | air into nitrogen, oxygen, argon, krypton and helium |
+| | Chemical Reactor | 4x3x2 | salt and its boron from water; alumina from aluminium ore and caustic soda; hydrogen chloride, hydrofluoric and sulfuric acid, ferric chloride; phenol, methanol, phenolic and epoxy resins, polycarbonate; PVC through calcium carbide (from coke and calcite in the Induction Furnace) and acetylene; photoresist; cultured quartz; phosphorus from bone meal; ultrapure water, zinc sulfide, liquid crystal, thermal paste |
+| | | | titanium tetrachloride and ferric chloride from crushed ilmenite, and the titanium sponge from the tetrachloride and magnesium; the first of the former's two liquids leaves by liquid outlet A and the second by B |
+| | Air Separation Unit | 3x3x5 | air into nitrogen, oxygen, argon, krypton and helium |
 | Silicon | Siemens Reactor | 2x3x2 | metallurgical silicon, hydrogen chloride and hydrogen into polysilicon |
 | | Crystal Puller | 2x3x2 | polysilicon and a dopant into a boule; also gallium arsenide, aluminium gallium indium phosphide, gallium nitride and calcium fluoride |
 | | Wafer Saw | 2x2x2 | a boule into wafers, cut and polished flat |
@@ -235,37 +235,45 @@ Crafting Interface, so the network's autocrafting runs the whole chain ([Autocra
 - **The Data Port** is the kit's entry for a machine that is on the network by itself, on the backbone's cables; the
   quantum computer has the first one ([Quantum computing](quantum.md)).
 - **One port per product:** where a machine has several ports of one kind, each is bound to its own product and tagged
-  with it, so the pipe on it carries that alone. The Air Separation Unit's four gas outlets give krypton (KR) with
-  helium, argon (AR), nitrogen (N2) and oxygen (O2), a gas line taking from the first only what something on it takes; the Electrolytic Cell's three, on its service end, give hydrogen (H2),
-  chlorine (CL2) and oxygen (O2), the anode's gas by the outlet of its kind, chlorine from brine, oxygen from water,
-  its energy coming in at its head's end; the
-  Siemens Reactor's two gas inlets take hydrogen chloride (HCL) and
-  hydrogen (H2); the Plasma Etcher's chlorine (CL2) and argon (AR); the Display Line's two liquid inlets liquid
+  with it, so the pipe on it carries that alone. The Air Separation Unit's five gas outlets give krypton (KR),
+  helium (HE), argon (AR), nitrogen (N2) and oxygen (O2); the Electrolytic Cell's three, on its service end, give
+  hydrogen (H2), chlorine (CL2) and oxygen (O2), the anode's gas by the outlet of its kind, chlorine from brine, oxygen
+  from water, its energy coming in at its head's end; the Siemens Reactor's two gas inlets take hydrogen chloride (HCL)
+  and hydrogen (H2); the Plasma Etcher's chlorine (CL2) and argon (AR); the Display Line's two liquid inlets liquid
   crystal (LC) and mercury (HG); the ArF Lithography Station's ultrapure water (H2O) and photoresist (RES). The
-  Chemical Reactor's two liquid and two gas inlets are bound by role, A and B: while it works a recipe, A takes the
-  recipe's first liquid or gas and B its second; idle, each takes what any of its recipes takes, and nothing else, so
-  a recipe that takes others can start. An inlet gives nothing back to a line: what it took waits in its tank for a
+  Chemical Reactor works too many recipes to bind its ports to products, so they are bound to its tanks, by letter:
+  liquid inlets A and B, gas inlets A and B and liquid outlets A and B, each the way into or out of the tank of its own
+  letter, which its screen shows with that letter. A recipe's first liquid comes out of A and its second out of B.
+  While it works, an inlet takes only what the work takes from its tank; idle, it takes what any of its recipes takes,
+  and nothing else, so a recipe that takes others can start. What another of its tanks holds already goes there, or the
+  recipe's other input would find no room. An inlet gives nothing back to a line: what it took waits in its tank for a
   recipe that takes it. An empty bucket held to a liquid inlet takes a bucket of it back out, unless work in progress
   has claimed it, so a liquid put in by mistake never leaves the machine stuck; what is left under a whole bucket,
   which no bucket holds, is poured away.
   The Crystal Puller has one gas inlet (the nitrogen of gallium nitride), the Board Etcher one for its ferric chloride,
   and the Lithography Station a gas inlet for its laser (Legacy, Transition, Standard).
-- **Every machine shows what it is processing:** it draws the recipe at work with its material, its colour, its part
-  and its form, and gives off its particles in the colour of what comes out. A machine of a single recipe (the Coke
-  Oven, the Air Separation Unit, the Siemens Reactor) always shows the same.
-- **Every machine has its own screen:** its Main tab is the machine drawn at work in its frame, as the machine does
-  it (the Crusher's jaws, the Grinder's balls cascading in its drum, the Coke Oven's battery pushing its coke), moving
-  while it works and still while it waits. Its slots are let into its body where its items go in and come out, its
-  sight glasses show what each of its tanks holds, and its meter, LCD, lamps and switch stand where every machine
-  screen has them. The words stencilled on its parts are in the player's language. The Optical Polisher shows its lens
-  polisher or, while it draws fibre, its drawing tower; the Crusher writes the running recipe's byproduct chance by its
-  dust outlet. The Large Scale Printer's face shows its feeder's slot with the sheets it holds on a counter and the three
-  places a book waits in; its queue is on a sixth tab, Queue: each book with how many and from which computer,
-  the copy it is on and its bar, PAUSE and CANCEL, the BOOKS TO lever (the network or the chest), the counter of books
-  printed and the lamp of whether the server lets enchanted books print.
-- **Particles** belong to the world: a machine gives them off only while it works (dust, sparks, smoke, mist), never
-  as part of its model, and a closed machine breathes out now and then. Its beacon turns while it works. What is shut
-  while a real machine works stays shut: the Ceramic Kiln's door closes while it fires.
+- **Every machine works in three parts:** it starts (five seconds: it wakes, opens, takes its first charge), goes round
+  its loop for as long as there is work (eight seconds a round), and finishes (five seconds: the last of what it made
+  goes out and it stops). What it starts with and what it ends with join the loop without a jump, whenever the work
+  ends. At rest it stands still and empty. Each machine is a real one's shape and movement, large enough to read from
+  across a room.
+- **Every machine shows what it is processing:** the very items its recipe takes and makes go through it, whole and cut,
+  on its belts, in its jaws and in its tools, and a liquid, a melt or a gas is in its own colour. The Chemical Reactor's
+  charge falls as powder, as lumps or as whole pieces, by what it is. A tool left in its slot, such as a station's
+  mask, stays in sight while the machine rests.
+- **Every machine has its own screen:** its Main tab is the machine drawn from its best side, its parts as large as the
+  screen lets them be, going through the same three parts of its work as the machine in the world, with the same items.
+  Its slots are let into its body where its items go in and come out, each under its IN or OUT; its tanks are glasses
+  with the name of what they hold over them; rows of lamps climb as far as the work is done; and its meter, LCD, lamps
+  and switch stand where every machine screen has them. Its few words are in the player's language. Each byproduct's
+  chance is written over its slot. The Packaging Line has a slot for each grade it sorts its chips into, plain and A to
+  F, and an empty one says its grade under the mouse. The Large Scale Printer's face shows its feeder's slot with the
+  sheets it holds on a counter and the three places a book waits in; its queue is on a sixth tab, Queue: each book with
+  how many and from which computer, the copy it is on and its bar, PAUSE and CANCEL, the BOOKS TO lever (the network or
+  the chest), the counter of books printed and the lamp of whether the server lets enchanted books print.
+- **Particles** belong to the world: a machine gives them off only while it works (dust, sparks, smoke, mist), each at
+  its moment of the work, never as part of its model. Its beacon turns while it works. What is shut while a real machine
+  works stays shut: the Ceramic Kiln closes round its charge while it fires.
 - **The Electronics Assembly Line** of each era has the machines of its time: axial insertion and wave soldering in the
   Vintage, DIP insertion and wave soldering in the Legacy, a chip shooter and reflow in the Transition, a gantry and
   optical inspection in the Standard, two gantries and X-ray inspection in the Advanced, and in the
@@ -487,8 +495,10 @@ assembling a computer by hand works as it does today.
   self-test). Placed, it is the assembled computer, switched off and owing its first self-test.
 - It shows its work: the computer's own case rises on its lift with its open side to the front, the mod's own parts
   stand on two trays, and two robot arms take turns putting them, one at a time, into the seats where the computer
-  draws them; done, the computer comes down and leaves on the right (about half a second a part, an estimate). Its
-  blocks are the Case Lift, two Robot Arms and the Parts Tray, with its terminal.
+  draws them, each seat flashing as its part clicks in; done, the computer is closed and comes down (ten seconds for the
+  case to come and the computer to go and about 0.65 s a part and a cable, an estimate). A rack of lamps and a hologram
+  over the machine count the parts that are in. Its blocks are the Case Lift, two Robot Arms and the Parts Tray, with
+  its terminal.
 - It builds every computer that is one block: the Personal Computer, the Crafting Computer, the Cluster Management
   Computer, the small computers to come, and every rack server chassis. The machines of several blocks are the Large
   Prebuilder's, or are assembled by hand where they stand. A rack server is built before the player's eyes too: its
@@ -540,7 +550,7 @@ pallet as wide as the machine.
 - Its two arms are the small one's at twice the size. They bring the parts from the kitting tables one at a time,
   sticks of memory two at a time, and what does not fit on the tables is brought up as they empty. A lamp of the sign
   over the shutter comes on for each share of the parts that is in, and a scanner passes over the finished machine
-  before it rolls back.
+  before it rolls back. A machine takes ten seconds to come and go and half a second a part (an estimate).
 - **The Large Preinstaller** takes a Mainframe, a Subframe or a WAN Gateway with its parts inside and writes its
   firmware, its system and its programs from the media in its eight slots, by the same rules as the small one. A head
   comes down from a bridge and plugs into the machine; a lift brings the disc from the shelves to the reader; the

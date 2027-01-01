@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.chain.machine;
 
+import com.google.gson.JsonObject;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.core.blockentity.DerivedInt;
@@ -15,6 +16,7 @@ import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.id.StableCodecs;
 import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.machine.ProcessingInput;
+import dev.jstech.core.model.JobClock;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
  * blocks. What it works on, at which station, how far and how much of it is the firmware and the system, is kept for
  * the players' games, which draw its console's bars.
  */
-public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
+public final class PreinstallerBlockEntity extends ChainMachineBlockEntity implements IJobMachine {
 
     private final Predicate<ItemStack> takes;
     private final ValueField<ItemStack> working;
@@ -43,6 +45,7 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
     private final IntField firmwareShare;
     private final IntField systemShare;
     private final DerivedInt shown;
+    private final DerivedInt ticks;
     /* The inputs last worked out and what they made, so a job is worked out once and not every tick. */
     private List<ItemStack> lastInputs = List.of();
     private Optional<Processing> lastWork = Optional.empty();
@@ -57,6 +60,8 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
     /* How far through its job it is, and how much of the job the firmware takes, in thousandths. */
     private static final int WHOLE = 1_000;
     private static final int TICKS_A_SECOND = 20;
+    /* What it writes, in order, as its models' files mark where each ends. */
+    private static final List<String> WRITTEN = List.of("firmware", "system", "programs");
 
     private PreinstallerBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state,
                                     final Predicate<ItemStack> takes) {
@@ -69,6 +74,7 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
         this.systemShare = fields().integer("SystemShare", 0).toClient();
         this.shown = fields().derived("Shown", () -> getMaxProgress() <= 0 ? 0
                 : (int) ((long) getProgress() * WHOLE / getMaxProgress())).toClient();
+        this.ticks = fields().derived("Ticks", () -> Math.max(0, getMaxProgress())).toClient();
     }
 
     /** The one of the computers of one block, the loose boards and disks and the rack servers. */
@@ -94,8 +100,65 @@ public final class PreinstallerBlockEntity extends ChainMachineBlockEntity {
     }
 
     /** How far through the job it is, from 0 to 1, as its players see it. */
+    @Override
     public float done() {
         return shown.getAsInt() / (float) WHOLE;
+    }
+
+    @Override
+    public ItemStack subject() {
+        return working.get();
+    }
+
+    @Override
+    public int ticks() {
+        return ticks.getAsInt();
+    }
+
+    /* The loose boards and disks are jobs of their own, each at its station. */
+    @Override
+    public String service() {
+        return switch (station.get()) {
+            case CRADLE -> "";
+            case BOARD_FIXTURE -> "board";
+            case DISK_DOCK -> "disk";
+        };
+    }
+
+    @Override
+    public boolean writesSystem() {
+        return firmwareShare.get() < WHOLE;
+    }
+
+    /*
+     * The firmware, the system and the programs, each where its model's marks have it, as long as it takes of the
+     * work; one the job writes none of is passed over, and the last the model marks takes what is left.
+     */
+    @Override
+    public List<JobClock.Part> parts(final JsonObject rig) {
+        final String marked = service().isEmpty() ? "marks" : "marks@" + service();
+        if (!rig.has(marked)) {
+            return List.of();
+        }
+        final JsonObject marks = rig.getAsJsonObject(marked);
+        final float[] shares = {firmwareShare(), systemShare(), 1};
+        final List<JobClock.Part> parts = new ArrayList<>();
+        double begins = 0;
+        double from = 0;
+        for (int i = 0; i < WRITTEN.size(); i++) {
+            if (!marks.has(WRITTEN.get(i))) {
+                continue;
+            }
+            final double ends = marks.get(WRITTEN.get(i)).getAsDouble();
+            final boolean last = i + 1 == WRITTEN.size() || !marks.has(WRITTEN.get(i + 1));
+            final double until = last ? 1 : Math.min(1, from + shares[i]);
+            if (until > from) {
+                parts.add(new JobClock.Part(begins, ends, from, until));
+            }
+            begins = ends;
+            from = until;
+        }
+        return parts;
     }
 
     /** How much of the job the firmware takes, from 0 to 1: its console's amber bar, before the green one. */

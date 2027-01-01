@@ -24,12 +24,12 @@ import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.catalogue.SoftwareCatalogueItem;
 import dev.jstech.computers.client.catalogue.CatalogueScreen;
 import dev.jstech.computers.client.catalogue.RocketShow;
-import dev.jstech.computers.client.chain.ChainEmitters;
 import dev.jstech.computers.client.chain.ChainFaceScreens;
 import dev.jstech.computers.client.chain.ChainMachineItemRenderer;
 import dev.jstech.computers.client.chain.ChainMachineRenderer;
 import dev.jstech.computers.client.chain.ChainRecipePages;
 import dev.jstech.computers.client.chain.ChainRigs;
+import dev.jstech.computers.client.chain.JobWork;
 import dev.jstech.computers.client.chain.PortMarkPainter;
 import dev.jstech.computers.client.portable.CameraAim;
 import dev.jstech.computers.client.portable.CameraShots;
@@ -133,10 +133,9 @@ public final class ComputingClientSetup {
         DesktopPhoto.listen();
         // The names over a hologram are written once all that stands behind them is drawn.
         HoloWords.listen();
-        // The chain's machines: what each gives off while it works, and letting it go.
-        ChainEmitters.listen(modBus);
+        // The chain's machines: how the ones that put computers together are driven, and what they give off.
         ChainRigs.listen(modBus);
-        ChainMachineRenderer.listen();
+        JobWork.listen();
         PrebuilderSounds.listen();
         ChainFaceScreens.listen(modBus);
         ChainRecipePages.listen(modBus);

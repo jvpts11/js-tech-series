@@ -9,6 +9,7 @@ package dev.jstech.tests.clienttest.computers;
 
 import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.client.chain.ChainRecipePages;
+import dev.jstech.core.client.machine.PictureFace;
 import dev.jstech.core.client.recipeview.ProcessingRecipeViews;
 import dev.jstech.core.client.recipeview.RecipeFaces;
 import dev.jstech.core.client.recipeview.ViewKinds;
@@ -36,7 +37,7 @@ import net.neoforged.fml.ModList;
 
 /**
  * The machines' own faces in the recipe viewers: each kind of a chain machine's work is laid on that machine's face,
- * every recipe of it in the face's ports and sight glasses; the Optical Polisher's fibres on its drawing tower; a
+ * every recipe of it in the face's ports and feeds; a
  * bench's kinds on its era's Assembly Line; a page draws the machine at work, its loop playing, its words said for the
  * recipe on it; and the pages no recipe holds (a wafer's steps, the air separated, Mask Writing) are the Core's kinds.
  */
@@ -80,14 +81,6 @@ public final class RecipeFacesClientTests {
                         }
                     }
                     ctx.assertTrue(wrong.isEmpty(), "every recipe of a faced kind fits its face: " + wrong);
-                    final ProcessingKind polisher = kindOf("optical_polisher");
-                    for (final RecipeHolder<ProcessingRecipe> holder : recipes(ctx, polisher)) {
-                        final String drawn = RecipeFaces.of(polisher.id(), holder.value()).orElseThrow().frames()
-                                .getPath();
-                        final boolean fibre = holder.value().inputs().size() > 1;
-                        ctx.assertTrue(drawn.endsWith(fibre ? "optical_polisher_fibre.png" : "optical_polisher.png"),
-                                holder.id() + " is drawn on " + drawn);
-                    }
                 });
     }
 
@@ -150,7 +143,7 @@ public final class RecipeFacesClientTests {
                     laid[0] = page.build();
                     final Optional<RecipeView.Face> on = laid[0].face();
                     ctx.assertTrue(on.isPresent(), "the page is laid on the crusher's face");
-                    final String chance = on.get().said().get("{byproduct}");
+                    final String chance = on.get().said().get(PictureFace.chance(0));
                     ctx.assertTrue(chance != null && chance.trim().endsWith("%") && !chance.contains("-"),
                             "the face says the recipe's byproduct chance: " + chance);
                     ctx.assertTrue(laid[0].slots(RecipeView.Role.OUTPUT).size() == holder.value().outputs().size()

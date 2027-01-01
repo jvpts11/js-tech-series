@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -50,7 +51,7 @@ import org.lwjgl.system.MemoryUtil;
 final class KitPosed {
 
     private static final Map<KitModel, Template> TEMPLATES = new IdentityHashMap<>();
-    private static final Map<KitInstance, Posed> POSED = new IdentityHashMap<>();
+    private static final Map<KitInstance, List<Posed>> POSED = new IdentityHashMap<>();
     /* A model of fewer faces costs less handed over than drawn by itself. */
     private static final int LEAST_FACES = 24;
     private static final int CORNERS_A_FACE = 4;
@@ -93,14 +94,7 @@ final class KitPosed {
         if (template.groups().isEmpty() || poser == null) {
             return false;
         }
-        Posed posed = POSED.get(instance);
-        if (posed == null || posed.template != template) {
-            if (posed != null) {
-                posed.close();
-            }
-            posed = new Posed(template);
-            POSED.put(instance, posed);
-        }
+        final Posed posed = posed(instance, template);
         if (posed.drawnIn != KitClock.frame()) {
             posed.drawnIn = KitClock.frame();
             // Worked out from the block and not from the view, so it is the same however the player looks at it.
@@ -143,19 +137,22 @@ final class KitPosed {
             return;
         }
         sweptAt = now;
-        POSED.values().removeIf(posed -> {
-            final boolean unseen = now - posed.drawnIn > KEPT_FRAMES;
-            if (unseen) {
-                posed.close();
-            }
-            return unseen;
-        });
+        drop(posed -> now - posed.drawnIn > KEPT_FRAMES);
+    }
+
+    /** Lets what {@code model} keeps go, once nothing is drawn with it any more. On the render thread. */
+    static void forget(final KitModel model) {
+        final Template template = TEMPLATES.remove(model);
+        if (template == null || template.groups().isEmpty()) {
+            return;
+        }
+        drop(posed -> posed.template == template);
+        template.groups().forEach(group -> group.rest().close());
     }
 
     /** Lets everything go, as the models are read again. On the render thread. */
     static void forget() {
-        POSED.values().forEach(Posed::close);
-        POSED.clear();
+        drop(posed -> true);
         TEMPLATES.values().forEach(template -> template.groups().forEach(group -> group.rest().close()));
         TEMPLATES.clear();
         if (poser != null) {
@@ -163,6 +160,33 @@ final class KitPosed {
             poser = null;
             posedFormat = null;
         }
+    }
+
+    /* What {@code instance} is drawn with as {@code template}: one thing is drawn with its own faces and its load's. */
+    private static Posed posed(final KitInstance instance, final Template template) {
+        final List<Posed> all = POSED.computeIfAbsent(instance, each -> new ArrayList<>());
+        for (final Posed each : all) {
+            if (each.template == template) {
+                return each;
+            }
+        }
+        final Posed made = new Posed(template);
+        all.add(made);
+        return made;
+    }
+
+    /* Lets go of all {@code over} picks. */
+    private static void drop(final Predicate<Posed> over) {
+        POSED.values().removeIf(all -> {
+            all.removeIf(posed -> {
+                final boolean goes = over.test(posed);
+                if (goes) {
+                    posed.close();
+                }
+                return goes;
+            });
+            return all.isEmpty();
+        });
     }
 
     /*

@@ -48,6 +48,8 @@ public final class NetworkedPlacesClientTests {
      * nothing, once left, and no place runs into the next.
      */
     private static final int AWAY = 600;
+    /* The first of the two plants' places, past the campuses and the villages. */
+    private static final int PLANTS = 10;
     private static final List<Era> CAMPUS_ERAS = List.of(HardwareEra.STANDARD, HardwareEra.ADVANCED, HardwareEra.EXA);
     private static final int SETTLE = 40;
     private static final int DRAWN = 100;
@@ -94,6 +96,22 @@ public final class NetworkedPlacesClientTests {
     @ClientTest(timeoutTicks = 3_000)
     public static void village_ofTheTaigaIsSeenWhole(final ClientTestContext ctx) {
         village(ctx, "taiga", HardwareEra.ADVANCED);
+    }
+
+    /* The Chillers and the towers of the two other places with a plant, each pipe on the face that shows its port. */
+    @ClientTest(timeoutTicks = 3_000)
+    public static void plants_ofTheDatacenterAndTheCentreArePiped(final ClientTestContext ctx) {
+        final BlockPos roof = new BlockPos(0, 1, AWAY * PLANTS);
+        laid(ctx, roof, AbandonedBuildings.template(AbandonedBuilding.DATACENTER, HardwareEra.STANDARD, true),
+                new AbandonedMachines(AbandonedBuilding.DATACENTER, HardwareEra.STANDARD, true));
+        view(ctx, roof, new Vec3(23, 12, 4), new Vec3(15, 7, 11), "datacenter-roof-front");
+        view(ctx, roof, new Vec3(25, 12, 18), new Vec3(15, 7, 11), "datacenter-roof-back");
+        view(ctx, roof, new Vec3(44, 8, 4), new Vec3(33, 3, 13), "datacenter-tower");
+        final BlockPos yard = new BlockPos(0, 1, AWAY * (PLANTS + 1));
+        laid(ctx, yard, AbandonedBuildings.template(AbandonedBuilding.SUPERCOMPUTING_CENTRE, HardwareEra.STANDARD,
+                true), new AbandonedMachines(AbandonedBuilding.SUPERCOMPUTING_CENTRE, HardwareEra.STANDARD, true));
+        view(ctx, yard, new Vec3(36, 5, 2), new Vec3(30, 1, 10), "centre-chiller-front");
+        view(ctx, yard, new Vec3(42, 6, 14), new Vec3(32, 2, 12), "centre-yard-east");
     }
 
     /* A campus is laid with its floor in the ground's place. */

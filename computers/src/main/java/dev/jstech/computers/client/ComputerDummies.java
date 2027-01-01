@@ -11,9 +11,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.jstech.computers.block.AbstractSmallComputerBlock;
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.registry.ComputingComponents;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.IntPredicate;
+import java.util.function.ToDoubleFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -24,6 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * A computer drawn where no computer stands (computers/docs/design/survival.md): the one a machine works on, from the
@@ -40,15 +43,17 @@ final class ComputerDummies {
 
     /**
      * Draws {@code computer}, an item carrying its parts, its block's corner where {@code poses} stands, facing north,
-     * with the parts in the slots {@code seated} takes, its side taken off when {@code open}.
+     * with the parts in the slots {@code seated} takes, its side taken off when {@code open}, its cables grown as far
+     * as {@code grown} says ({@link CaseCables#grow}), whole with none.
      */
     static void draw(final BlockEntity owner, final ItemStack computer, final IntPredicate seated, final boolean open,
-                     final PoseStack poses, final MultiBufferSource buffers, final int light, final int overlay,
-                     final float partialTick) {
+                     final @Nullable ToDoubleFunction<String> grown, final PoseStack poses,
+                     final MultiBufferSource buffers, final int light, final int overlay, final float partialTick) {
         final AbstractSmallComputerBlockEntity dummy = dummy(owner, computer, seated, open);
         if (dummy == null) {
             return;
         }
+        CaseCables.grow(dummy, grown);
         final BlockEntityRenderer<AbstractSmallComputerBlockEntity> renderer =
                 Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(dummy);
         if (renderer != null) {
@@ -60,6 +65,21 @@ final class ComputerDummies {
     static Map<String, Matrix4f> seats(final BlockEntity owner, final ItemStack computer) {
         final AbstractSmallComputerBlockEntity dummy = dummy(owner, computer, slot -> true, true);
         return dummy == null ? Map.of() : ComputerRenderer.seats(dummy);
+    }
+
+    /** The plugs joined in {@code computer} once its parts are in, in their order; none for others. */
+    static List<CaseCables.Plug> plugs(final BlockEntity owner, final ItemStack computer) {
+        final AbstractSmallComputerBlockEntity dummy = dummy(owner, computer, slot -> true, true);
+        return dummy == null ? List.of() : ComputerRenderer.plugs(dummy);
+    }
+
+    /**
+     * Where the first cable of {@code name} in {@code owner}'s computer, as it was drawn last, reaches as it has grown
+     * {@code share} of its length, in pixels from the corner of the computer's block; none for one it has not.
+     */
+    static @Nullable Vector3f tip(final BlockEntity owner, final String name, final double share) {
+        final Dummy kept = KEPT.get(owner);
+        return kept == null ? null : CaseCables.tip(kept.entity(), name, share);
     }
 
     /* The machine's computer, made again for another item, its parts set again only when the parts shown change. */

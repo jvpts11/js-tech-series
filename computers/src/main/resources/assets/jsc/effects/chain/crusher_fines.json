@@ -1,0 +1,41 @@
+{
+  "reach": 24,
+  "emitters": [
+    {
+      "name": "fines",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.45
+        },
+        "rate": 7,
+        "life": [
+          0.6,
+          1.1
+        ],
+        "speed": [
+          0.1,
+          0.4
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.1,
+          0.32
+        ],
+        "colour": [
+          "#FFFFFF90",
+          "#FFFFFF00"
+        ],
+        "spin": 20
+      },
+      "motion": {
+        "gravity": 0.12,
+        "drag": 1.6,
+        "medium": "air"
+      }
+    }
+  ]
+}

@@ -53,16 +53,16 @@
   },
   "layers": [
     [
-      "abc",
-      "dce"
+      "dabc",
+      "ccce"
     ],
     [
-      "cb#",
-      "cff"
+      "dcb#",
+      "ccff"
     ],
     [
-      "ghi",
-      "cjj"
+      "cghi",
+      "ccjj"
     ]
   ],
   "name": "chemical_reactor",

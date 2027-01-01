@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.formed;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.portSide;
 
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.plant.ChillerBlockEntity;
@@ -20,7 +21,6 @@ import dev.jstech.core.machine.MachineStructure;
 import dev.jstech.core.multiblock.PortKind;
 import dev.jstech.tests.JsTests;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -208,7 +208,8 @@ public final class CoolingPlantGameTests {
         final ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid);
         for (final MachineStructure.PortAt port : structure.ports()) {
             if (port.kind() == kind && machine.portProducts(port.pos()).contains(id)) {
-                return helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, port.pos(), Direction.UP);
+                return helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, port.pos(),
+                        portSide(helper, port.pos(), Capabilities.FluidHandler.BLOCK));
             }
         }
         return null;

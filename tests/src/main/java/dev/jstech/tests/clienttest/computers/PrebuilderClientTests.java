@@ -42,8 +42,9 @@ public final class PrebuilderClientTests {
     private static final int WAIT = 1_200;
     private static final BlockPos CORNER = new BlockPos(2, 2, 4);
     private static final BlockPos IN_FRONT = CORNER.offset(1, 0, -2);
-    /* How far through the server each picture is taken. */
-    private static final float[] MOMENTS = {0.06F, 0.2F, 0.35F, 0.5F, 0.65F, 0.8F, 0.9F};
+    /* How far through the server each picture is taken, closer together as a computer's cables go in. */
+    private static final float[] MOMENTS = {0.06F, 0.2F, 0.35F, 0.5F, 0.55F, 0.6F, 0.64F, 0.68F, 0.72F, 0.75F, 0.8F,
+        0.9F};
 
     private PrebuilderClientTests() {
     }

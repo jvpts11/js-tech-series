@@ -1,0 +1,43 @@
+{
+  "reach": 48,
+  "emitters": [
+    {
+      "name": "fog",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 130
+        },
+        "rate": 300,
+        "life": [
+          0.7,
+          1.6
+        ],
+        "speed": [
+          2.4,
+          4.0
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.16,
+          0.44,
+          0.6
+        ],
+        "colour": [
+          "#FFFFFFA0",
+          "#FFFFFF70",
+          "#FFFFFF00"
+        ],
+        "spin": 16
+      },
+      "motion": {
+        "gravity": 0.24,
+        "drag": 2.8,
+        "medium": "air"
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@ package dev.jstech.core.client.machine;
 
 import dev.jstech.core.JsCore;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.machine.FacePicture;
 import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -36,11 +37,11 @@ public final class MachineArt {
             0xFF << 24 | 0xE8C547, 0xFF << 24 | 0x3C2C00, 0xFF << 24 | 0x343740, 0xFF << 24 | 0x7CFF7C,
             0xFF << 24 | 0x182418, 0xFF << 24 | 0x3668D2, 0xFF << 24 | 0xDC1E14, 0xFF << 24 | 0xFFECA0,
             0xFF << 24 | 0xECECE6, 0xFF << 24 | 0x468CEB, 0xFF << 24 | 0xF0AA32, 0xFF << 24 | 0x5ACD6E,
-            0xFF << 24 | 0x787C82, 0xFF << 24 | 0xFFC446, 0xFF << 24 | 0xF0C860, 0xFF << 24 | 0xDCE0E6));
+            0xFF << 24 | 0x787C82, 0xFF << 24 | 0xFFC446, 0xFF << 24 | 0xF0C860, 0xFF << 24 | 0xDCE0E6,
+            0xFF << 24 | 0x5C6676, 0xFF << 24 | 0x33240C, 0xFF << 24 | 0xFFB23E, 0xFF << 24 | 0xFFE2AC));
     private static final float SMALL = MachineScreenLayout.SMALL;
     /* A sight glass's width; an arrow's length, and its shaft's. */
     private static final int GLASS = 8;
-    private static final int SLIM = 6;
     private static final int ARROW = 14;
     private static final int ARROW_SHAFT = 9;
     /* An LCD chart's room above its columns, for its words; how high its columns and its dots reach at their most. */
@@ -337,26 +338,57 @@ public final class MachineArt {
     }
 
     /**
-     * A slim sight glass, of a bank of them, six pixels wide and {@code h} tall with its frame: {@code share} full of
-     * {@code colour}, deeper below, a bubble rising while it works.
+     * The glass of a tank lying, {@code w} wide, its name over it: what it holds reaches along it, {@code share} of
+     * the way, with drops running through it while the machine works; an empty one's name is dimmed.
+     *
+     * @param held whether it holds anything
      */
-    public static void slimGlass(final GuiGraphics g, final int x, final int y, final int h, final double share,
-                                 final int colour, final float tick, final boolean working) {
+    public static void feed(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                            final double share, final int colour, final String name, final boolean held,
+                            final float tick, final boolean working) {
         final Colours c = PALETTE.get();
-        final int inner = h - 2;
-        fill(g, x, y, x + SLIM, y + h, rgb(90, 96, 104));
-        fill(g, x + 1, y + 1, x + SLIM - 1, y + h - 1, rgb(16, 18, 22));
-        final int top = y + 1 + (int) (inner * (1 - Math.max(0.0, Math.min(1.0, share))));
-        if (share > 0) {
-            for (int yy = top; yy < y + h - 1; yy++) {
-                hline(g, x + 1, x + SLIM - 1, yy, mix(colour, c.black(), 0.25 * (yy - top) / Math.max(1, inner)));
-            }
-            hline(g, x + 1, x + SLIM - 1, top, mix(colour, c.white(), 0.45));
-            if (working) {
-                dot(g, x + 3, y + h - 2 - (int) ((tick * 1.5) % Math.max(1, y + h - 2 - top)), c.white());
+        text(g, font, name, x, y, held ? c.insetInk() : c.feedOff());
+        final int top = y + FacePicture.Feed.GLASS_Y;
+        final int foot = top + FacePicture.Feed.GLASS_HEIGHT;
+        fill(g, x, top, x + w, foot, rgb(90, 96, 104));
+        hline(g, x, x + w, top, rgb(150, 158, 168));
+        hline(g, x, x + w, foot - 1, rgb(52, 58, 66));
+        fill(g, x + 2, top + 1, x + w - 2, foot - 1, rgb(10, 13, 18));
+        final int end = x + 2 + (int) Math.round((w - 4) * Math.clamp(share, 0.0, 1.0));
+        if (held && end > x + 2) {
+            hline(g, x + 2, end, top + 1, colour);
+            hline(g, x + 2, end, top + 2, mix(colour, c.black(), 0.08));
+            hline(g, x + 2, end, top + 3, mix(colour, c.black(), 0.3));
+            vline(g, end - 1, top + 1, foot - 1, mix(colour, c.white(), 0.5));
+            for (int drop = 0; working && drop < 3; drop++) {
+                final int at = x + 2 + (int) ((tick * 0.8 + drop * 7) % (w - 4));
+                if (at < end - 1) {
+                    dot(g, at, top + 2, mix(colour, c.white(), 0.65));
+                }
             }
         }
-        vline(g, x + 1, y + 1, y + h - 1, 60 << 24 | 0xFFFFFF);
+        hline(g, x + 2, x + w - 2, top + 1, 51 << 24 | 0xFFFFFF);
+    }
+
+    /**
+     * A row of lamps lit one after another from its foot up, {@code done} of them, the one being reached half lit:
+     * how much of the machine's work is done.
+     */
+    public static void lampRow(final GuiGraphics g, final int x, final int y, final int w, final int h,
+                               final int pitch, final int count, final double done) {
+        final Colours c = PALETTE.get();
+        for (int lamp = 0; lamp < count; lamp++) {
+            final double lit = Math.clamp(done, 0.0, 1.0) * count - lamp;
+            if (lit <= 0) {
+                return;
+            }
+            final int top = y + pitch * (count - 1 - lamp);
+            fill(g, x, top, x + w, top + h, mix(c.rowOff(), c.rowLit(), lit >= 1 ? 1 : 0.35 + 0.4 * lit));
+            if (lit >= 1) {
+                dot(g, x, top, c.rowShine());
+                fill(g, x - 1, top, x + w + 1, top + h, alpha(c.rowLit(), 56));
+            }
+        }
     }
 
     /** A sight glass's two bolted brackets and the dark of the empty glass between them. */
@@ -739,12 +771,16 @@ public final class MachineArt {
      * @param pushLit    a lit pushbutton of a resource
      * @param lcdTrace   an LCD chart's second line, amber beside its green
      * @param insetInk   letters on a dark inset of a drawn face: its lamps' words, its switch's ON and OFF
+     * @param feedOff    the name over a tank's glass that is empty
+     * @param rowOff     a lamp of a climbing row, unlit
+     * @param rowLit     one lit, its glow and its halo
+     * @param rowShine   the shine on a lit one
      */
     public record Colours(int black, int white, int dark, int ground, int slot, int slotDark, int title, int steel,
                           int aluminium, int meterFace, int lampRun, int lampWait, int lampFault, int classPlate,
                           int classInk,
                           int plateInk, int lcdGlow, int lcdGround, int water, int redstone, int lit,
                           int wheelDigit, int faceIn, int faceOut, int faceBoth, int faceOff, int pushLit,
-                          int lcdTrace, int insetInk) {
+                          int lcdTrace, int insetInk, int feedOff, int rowOff, int rowLit, int rowShine) {
     }
 }

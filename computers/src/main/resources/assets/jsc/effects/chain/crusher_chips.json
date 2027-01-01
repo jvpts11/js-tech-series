@@ -1,0 +1,39 @@
+{
+  "reach": 32,
+  "emitters": [
+    {
+      "name": "chips",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 90
+        },
+        "rate": 9,
+        "life": [
+          0.7,
+          1.3
+        ],
+        "speed": [
+          0.8,
+          2.0
+        ]
+      },
+      "look": {
+        "sprite": "jsc:chain_spark",
+        "frames": 1,
+        "size": [
+          0.07,
+          0.05
+        ],
+        "colour": [
+          "#FFFFFFFF",
+          "#FFFFFFFF"
+        ]
+      },
+      "motion": {
+        "gravity": 0.9,
+        "collide": true
+      }
+    }
+  ]
+}

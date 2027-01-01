@@ -1,17 +1,808 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/assembly_transition_0",
+      "effect": "jsc:chain/assembly_transition_lay",
       "at": [
-        -1.4688,
-        0.925,
-        0.5
+        -0.7094,
+        0.1687,
+        0.2719
       ],
       "way": [
-        0.0,
-        0.9701,
-        0.2425
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.1779448749999997,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.1779448749999997,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        0.2719
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.6211136249999996,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.6211136249999996,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -0.7094,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.064282375,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.064282375,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.507451125,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.507451125,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -0.7094,
+        0.1687,
+        0.2719
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.61013,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.61013,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        0.2719
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.43463,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.43463,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -0.7094,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.2591300000000003,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.2591300000000003,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.0836300000000003,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.0836300000000003,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_bake",
+      "at": [
+        -1.625,
+        0.1562,
+        0.125
+      ],
+      "way": [
+        0,
+        0.8,
+        -0.6
+      ],
+      "in": "working",
+      "from": 0.1,
+      "for": 2.8899999999999997
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_made",
+      "at": [
+        -1.625,
+        0.2188,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.04,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_flash",
+      "at": [
+        -1.625,
+        0.25,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.04,
+      "for": 0.25
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -0.7094,
+        0.1687,
+        0.2719
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.61013,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.61013,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        0.2719
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.43463,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.43463,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -0.7094,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.259130000000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.259130000000001,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.08363,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.08363,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_bake",
+      "at": [
+        -1.625,
+        0.1562,
+        0.125
+      ],
+      "way": [
+        0,
+        0.8,
+        -0.6
+      ],
+      "in": "working",
+      "from": 4.1,
+      "for": 2.89
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_made",
+      "at": [
+        -1.625,
+        0.2188,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.04,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_flash",
+      "at": [
+        -1.625,
+        0.25,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.04,
+      "for": 0.25
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -0.7094,
+        0.1687,
+        0.2719
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.34319812499999997,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.34319812499999997,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        0.2719
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.806979375,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        0.1781
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.806979375,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -0.7094,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.270760625,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -0.7094,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.270760625,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_lay",
+      "at": [
+        -1.0031,
+        0.1687,
+        -0.0219
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.7345418750000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_light",
+      "at": [
+        -1.0031,
+        0.2188,
+        -0.1156
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.7345418750000001,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_bake",
+      "at": [
+        -1.625,
+        0.1562,
+        0.125
+      ],
+      "way": [
+        0,
+        0.8,
+        -0.6
+      ],
+      "in": "finish",
+      "from": 0.05625,
+      "for": 1.6256249999999999
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_made",
+      "at": [
+        -1.625,
+        0.2188,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.1475,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_flash",
+      "at": [
+        -1.625,
+        0.25,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.1475,
+      "for": 0.25
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_bake",
+      "at": [
+        -1.625,
+        0.1562,
+        0.125
+      ],
+      "way": [
+        0,
+        0.8,
+        -0.6
+      ],
+      "in": "finish",
+      "from": 2.30625,
+      "for": 1.6256250000000003
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_made",
+      "at": [
+        -1.625,
+        0.2188,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 3.3975,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_flash",
+      "at": [
+        -1.625,
+        0.25,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 3.3975,
+      "for": 0.25
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_heat",
+      "at": [
+        -1.625,
+        0.375,
+        -0.2812
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_heat",
+      "at": [
+        -1.625,
+        0.375,
+        -0.2812
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_heat",
+      "at": [
+        -1.625,
+        0.375,
+        -0.2812
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_smoke",
+      "at": [
+        -1.625,
+        1.0938,
+        0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_smoke",
+      "at": [
+        -1.625,
+        1.0938,
+        0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/assembly_transition_smoke",
+      "at": [
+        -1.625,
+        1.0938,
+        0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
     }
+  ],
+  "leaves": [
+    0.0,
+    4.0
   ]
 }

@@ -21,13 +21,13 @@ import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.MachineMenu;
-import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.machine.ProcessingInput;
 import dev.jstech.core.machine.ProcessingRecipe;
 import dev.jstech.core.matter.MatterStack;
 import dev.jstech.tests.JsTests;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -146,7 +146,7 @@ public final class ChipClassGameTests {
     }
 
     @GameTest(template = ARENA)
-    public static void packagingMenu_showsItsBinsUnderTheWindowOnEveryTab(final GameTestHelper helper) {
+    public static void packagingMenu_showsThePlainChipsBinOverTheSixOfTheClasses(final GameTestHelper helper) {
         final ChainMachine line = machine("packaging_line");
         final BlockPos terminal = formed(helper, line);
         final FakePlayer owner = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.nameUUIDFromBytes(
@@ -158,17 +158,15 @@ public final class ChipClassGameTests {
                 && slot.getContainerSlot() >= first && slot.getContainerSlot() < first + line.layout().outputs())
                 .toList();
         helper.assertTrue(bins.size() == line.layout().outputs(), "every output is a bin: " + bins.size());
-        for (int i = 0; i < bins.size(); i++) {
-            final Slot bin = bins.get(i);
-            helper.assertTrue(bin.x == MachineScreenLayout.traySlot(i).x() && bin.y == MachineScreenLayout.traySlot(i)
-                    .y(), "bin " + i + " stands in the row under the window");
-        }
-        menu.clickMenuButton(owner, MachineMenu.FIRST_TAB + MachineMenu.SIDES);
-        helper.assertTrue(bins.stream().allMatch(Slot::isActive), "the bins show on another tab too");
-        final Optional<Slot> hotbarFirst = menu.slots.stream().filter(slot -> slot.container instanceof Inventory)
-                .findFirst();
-        helper.assertTrue(hotbarFirst.isPresent() && hotbarFirst.get().y >= MachineScreenLayout.TRAY_Y
-                + MachineScreenLayout.TRAY_HEIGHT, "the player's inventory stands under the bins");
+        // Read as a page is: the plain chips' first, over the rest, then classes A to F in two rows of three.
+        final List<Slot> read = bins.stream().sorted(Comparator.comparingInt((Slot bin) -> bin.y)
+                .thenComparingInt(bin -> bin.x)).toList();
+        helper.assertTrue(read.equals(bins), "the bins stand in the order the chips are sorted in: "
+                + bins.stream().map(bin -> bin.x + "," + bin.y).toList());
+        helper.assertTrue(bins.get(1).y == bins.get(3).y && bins.get(4).y == bins.get(6).y
+                && bins.get(1).y > bins.getFirst().y && bins.get(4).y > bins.get(1).y,
+                "the classes in two rows of three");
+        helper.assertTrue(bins.stream().allMatch(Slot::isActive), "every bin shows on the main tab");
         helper.succeed();
     }
 

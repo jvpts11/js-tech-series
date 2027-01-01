@@ -1,17 +1,199 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/lithography_advanced_0",
+      "effect": "jsc:chain/lithography_advanced_hit",
       "at": [
-        -2.25,
-        1.2125,
-        1.125
+        -1.4375,
+        0.1406,
+        0.25
       ],
       "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.2,
+      "for": 5.1
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_light",
+      "at": [
+        -1.4375,
+        0.2188,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.2,
+      "for": 5.1
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_done",
+      "at": [
+        -1.4375,
+        0.1562,
+        0.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.3,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_burst",
+      "at": [
+        -1.4375,
+        0.25,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.3,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_steam",
+      "at": [
+        -2.125,
+        1.875,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_steam",
+      "at": [
+        -2.125,
+        1.875,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_steam",
+      "at": [
+        -2.125,
+        1.875,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.6
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_corona",
+      "at": [
         0.0,
-        0.9864,
-        0.1644
-      ]
+        1.3125,
+        1.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_corona",
+      "at": [
+        0.0,
+        1.3125,
+        1.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_corona",
+      "at": [
+        0.0,
+        1.3125,
+        1.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.6
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_plasma",
+      "at": [
+        -1.9688,
+        0.7812,
+        0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.1,
+      "for": 5.2
+    },
+    {
+      "effect": "jsc:chain/lithography_advanced_core",
+      "at": [
+        -1.9688,
+        0.7812,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.1,
+      "for": 5.2
     }
+  ],
+  "leaves": [
+    0
   ]
 }

@@ -41,19 +41,22 @@
       "abc",
       "ccc",
       "dcc",
-      "dcc"
+      "dcc",
+      "ccc"
     ],
     [
       "cc#",
       "cee",
       "fcg",
-      "fgg"
+      "fgg",
+      "fcg"
     ],
     [
       "ccc",
       "ccc",
       "fcc",
-      "fcg"
+      "fcg",
+      "ccg"
     ]
   ],
   "name": "air_separation_unit",

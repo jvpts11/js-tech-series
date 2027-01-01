@@ -35,6 +35,7 @@ import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.matter.MatterTank;
 import dev.jstech.core.multiblock.PortKind;
 import dev.jstech.tests.JsTests;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -50,7 +51,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * What the Exa's chain makes that no earlier one does (computers/docs/design/survival.md): titanium, won from ilmenite
- * by the Kroll process in the Chemical Reactor, its two liquids taken apart at its one outlet; dies joined in the
+ * by the Kroll process in the Chemical Reactor, its two liquids each by an outlet of its own; dies joined in the
  * Hybrid Bonder; hollow-core fibre drawn down the Fibre Draw Tower under helium; and the junctions of a qubit's
  * wafer, evaporated in the Deposition Chamber in a breath of oxygen.
  */
@@ -66,7 +67,7 @@ public final class ExaChainGameTests {
     }
 
     @GameTest(template = ARENA, timeoutTicks = 400)
-    public static void reactor_givesTitaniumsTwoLiquidsApartFromItsOneOutlet(final GameTestHelper helper) {
+    public static void reactor_givesTitaniumsTwoLiquidsByAnOutletEach(final GameTestHelper helper) {
         final BlockPos terminal = formed(helper, machine("chemical_reactor"));
         final Fluid tetrachloride = liquid(SeriesChemicals.TITANIUM_TETRACHLORIDE);
         final Fluid ferric = liquid(SeriesChemicals.FERRIC_CHLORIDE);
@@ -76,19 +77,25 @@ public final class ExaChainGameTests {
             lay(reactor, 1, use(SeriesCompounds.COKE, Forms.LUMP), 1);
             gas(reactor, 0, Elements.of(Element.CHLORINE), 2 * BUCKET);
         });
-        // Whoever asks the outlet for one of the two is given that one alone, the other left in the reactor.
+        // The recipe's first liquid leaves by outlet A and its second by B, and neither outlet gives the other's.
         helper.startSequence().thenWaitUntil(() -> {
             final ChainMachineBlockEntity reactor = machineAt(helper, terminal);
             helper.assertValueEqual(made(reactor, tetrachloride), BUCKET, "mB of titanium tetrachloride");
             helper.assertValueEqual(made(reactor, ferric), BUCKET / 2, "mB of its iron as ferric chloride");
         }).thenExecute(() -> {
-            final IFluidHandler outlet = liquidOutlet(helper, terminal);
-            helper.assertValueEqual(outlet.drain(new FluidStack(ferric, BUCKET), IFluidHandler.FluidAction.EXECUTE)
-                    .getAmount(), BUCKET / 2, "mB of ferric chloride out of the outlet");
+            final List<IFluidHandler> outlets = liquidOutlets(helper, terminal);
+            helper.assertValueEqual(outlets.size(), 2, "liquid outlets");
+            final IFluidHandler a = outlets.getFirst();
+            final IFluidHandler b = outlets.getLast();
+            helper.assertTrue(a.drain(new FluidStack(ferric, BUCKET), IFluidHandler.FluidAction.SIMULATE).isEmpty()
+                            && b.drain(new FluidStack(tetrachloride, BUCKET), IFluidHandler.FluidAction.SIMULATE)
+                            .isEmpty(), "neither outlet gives the other's liquid");
+            helper.assertValueEqual(b.drain(BUCKET, IFluidHandler.FluidAction.EXECUTE).getAmount(), BUCKET / 2,
+                    "mB of ferric chloride out of outlet B");
             helper.assertValueEqual(made(machineAt(helper, terminal), tetrachloride), BUCKET,
                     "mB of titanium tetrachloride left in the reactor");
-            helper.assertValueEqual(outlet.drain(new FluidStack(tetrachloride, BUCKET),
-                    IFluidHandler.FluidAction.EXECUTE).getAmount(), BUCKET, "mB of it out of the same outlet");
+            helper.assertValueEqual(a.drain(BUCKET, IFluidHandler.FluidAction.EXECUTE).getAmount(), BUCKET,
+                    "mB of it out of outlet A");
         }).thenSucceed();
     }
 
@@ -182,16 +189,16 @@ public final class ExaChainGameTests {
         return held;
     }
 
-    /* The one liquid outlet of the machine at {@code terminal}, as a pipe on it meets it. */
-    private static IFluidHandler liquidOutlet(final GameTestHelper helper, final BlockPos terminal) {
+    /* The liquid outlets of the machine at {@code terminal}, the lowest first, each as a pipe on it meets it. */
+    private static List<IFluidHandler> liquidOutlets(final GameTestHelper helper, final BlockPos terminal) {
         final MachineStructure structure = machineAt(helper, terminal).structure();
         helper.assertTrue(structure != null, "the machine has a structure");
-        final List<BlockPos> outlets = structure.ports().stream().filter(port -> port.kind() == PortKind.FLUID_OUTPUT)
-                .map(MachineStructure.PortAt::pos).toList();
-        helper.assertValueEqual(outlets.size(), 1, "liquid outlets");
-        final IFluidHandler outlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                outlets.getFirst(), portSide(helper, outlets.getFirst(), Capabilities.FluidHandler.BLOCK));
-        helper.assertTrue(outlet != null, "the liquid outlet opens onto the reactor");
-        return outlet;
+        return structure.ports().stream().filter(port -> port.kind() == PortKind.FLUID_OUTPUT)
+                .map(MachineStructure.PortAt::pos).sorted(Comparator.comparingInt(BlockPos::getY)).map(at -> {
+                    final IFluidHandler outlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, at,
+                            portSide(helper, at, Capabilities.FluidHandler.BLOCK));
+                    helper.assertTrue(outlet != null, "the liquid outlet at " + at + " opens onto the reactor");
+                    return outlet;
+                }).toList();
     }
 }

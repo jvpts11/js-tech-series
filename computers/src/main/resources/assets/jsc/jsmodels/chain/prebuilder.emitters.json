@@ -1,17 +1,307 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/prebuilder_0",
+      "effect": "jsc:chain/prebuilder_rise",
       "at": [
-        -0.1406,
-        1.8375,
-        1.0625
+        1.125,
+        0.3125,
+        0.4375
       ],
       "way": [
-        0.0,
-        0.9778,
-        0.2095
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.7,
+      "for": 1.3
+    },
+    {
+      "effect": "jsc:chain/prebuilder_mist",
+      "at": [
+        1.625,
+        0.2812,
+        -0.0938
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "start",
+      "from": 1.7,
+      "for": 1.3
+    },
+    {
+      "effect": "jsc:chain/prebuilder_mist",
+      "at": [
+        0.625,
+        0.2812,
+        -0.0938
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "start",
+      "from": 1.7,
+      "for": 1.3
+    },
+    {
+      "effect": "jsc:chain/prebuilder_rise",
+      "at": [
+        1.125,
+        0.3125,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.5,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/prebuilder_mist",
+      "at": [
+        1.625,
+        0.2812,
+        -0.0938
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.5,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/prebuilder_mist",
+      "at": [
+        0.625,
+        0.2812,
+        -0.0938
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.5,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/prebuilder_dust",
+      "at": [
+        1.5938,
+        -0.625,
+        -0.0625
+      ],
+      "way": [
+        -0.6,
+        0.6,
+        -0.4
+      ],
+      "in": "start",
+      "from": 0.9,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/prebuilder_dust",
+      "at": [
+        0.6375,
+        -0.625,
+        -0.0625
+      ],
+      "way": [
+        0.6,
+        0.6,
+        -0.4
+      ],
+      "in": "finish",
+      "from": 2.95,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/prebuilder_power",
+      "at": [
+        1.125,
+        0.75,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.1,
+      "for": 0.75
+    },
+    {
+      "effect": "jsc:chain/prebuilder_done",
+      "at": [
+        1.125,
+        1.3125,
+        0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.0,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/prebuilder_light",
+      "at": [
+        1.125,
+        0.8125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.85,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/prebuilder_glow",
+      "at": [
+        1.125,
+        -0.25,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.0,
+      "for": 4.0
+    },
+    {
+      "effect": "jsc:chain/prebuilder_glow",
+      "at": [
+        1.125,
+        -0.25,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/prebuilder_glow",
+      "at": [
+        1.125,
+        -0.25,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
     }
-  ]
+  ],
+  "job": true,
+  "cues": {
+    "seated": [
+      {
+        "effect": "jsc:chain/prebuilder_weld",
+        "after": 0.0,
+        "way": [
+          0,
+          0.5,
+          -1
+        ],
+        "for": 0.06
+      },
+      {
+        "effect": "jsc:chain/prebuilder_flash",
+        "after": 0.0,
+        "way": [
+          0,
+          0,
+          -1
+        ],
+        "for": 0.22
+      },
+      {
+        "effect": "jsc:chain/prebuilder_arc",
+        "after": 0.05,
+        "way": [
+          0,
+          0,
+          -1
+        ],
+        "for": 0.06
+      }
+    ],
+    "joined": [
+      {
+        "effect": "jsc:chain/prebuilder_flash",
+        "after": 0.0,
+        "way": [
+          0,
+          0,
+          -1
+        ],
+        "for": 0.22
+      },
+      {
+        "effect": "jsc:chain/prebuilder_arc",
+        "after": 0.05,
+        "way": [
+          0,
+          0,
+          -1
+        ],
+        "for": 0.06
+      },
+      {
+        "effect": "jsc:chain/prebuilder_spark",
+        "after": 0.0,
+        "way": [
+          0,
+          0.5,
+          -1
+        ],
+        "for": 0.06
+      }
+    ],
+    "taken": [
+      {
+        "effect": "jsc:chain/prebuilder_sip",
+        "after": 0.0,
+        "way": [
+          0,
+          1,
+          0
+        ],
+        "for": 0.06
+      }
+    ]
+  }
 }

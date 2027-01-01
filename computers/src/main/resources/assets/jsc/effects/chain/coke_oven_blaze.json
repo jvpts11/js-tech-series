@@ -1,0 +1,42 @@
+{
+  "reach": 48,
+  "emitters": [
+    {
+      "name": "halo",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.35
+        },
+        "life": [
+          0.5,
+          0.9
+        ],
+        "speed": [
+          0.0,
+          0.05
+        ],
+        "rate": 10
+      },
+      "look": {
+        "sprite": "jsc:chain_glow",
+        "frames": 1,
+        "size": [
+          1.9599999999999997,
+          2.8,
+          2.2399999999999998
+        ],
+        "colour": [
+          "#FF8A2A00",
+          "#FF8A2A58",
+          "#FF8A2A00"
+        ],
+        "blend": "additive",
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.5
+      }
+    }
+  ]
+}

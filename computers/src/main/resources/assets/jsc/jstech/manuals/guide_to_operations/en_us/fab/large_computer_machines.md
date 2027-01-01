@@ -11,7 +11,7 @@ These two do for the machines of several blocks what the [Prebuilder and the Pre
 Both are seven blocks wide, five tall and six deep, with an open middle where the machine is worked on. They are built from the Vintage on, and work on the machines of every era.
 
 ```table
-{"caption": "How long each takes, and its draw", "heads": ["Machine", "Time", "Draw"], "rows": [[{"words": "Large Prebuilder"}, {"words": "2 s, and half a second a part"}, {"amount": 3000, "unit": "W"}], [{"words": "Large Preinstaller"}, {"words": "14 s, and a second for every 100 MB it writes"}, {"amount": 3000, "unit": "W"}]]}
+{"caption": "How long each takes, and its draw", "heads": ["Machine", "Time", "Draw"], "rows": [[{"words": "Large Prebuilder"}, {"words": "10 s, and half a second a part"}, {"amount": 3000, "unit": "W"}], [{"words": "Large Preinstaller"}, {"words": "14 s, and a second for every 100 MB it writes"}, {"amount": 3000, "unit": "W"}]]}
 ```
 
 ## The Large Prebuilder

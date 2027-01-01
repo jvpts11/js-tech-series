@@ -1,43 +1,532 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/wire_drawer_0",
+      "effect": "jsc:chain/wire_drawer_die",
       "at": [
-        0.7812,
-        1.375,
-        -0.25
+        0.4375,
+        1.1375,
+        -0.3438
       ],
       "way": [
-        0.0,
-        0.9285,
-        -0.3714
-      ]
+        -0.5,
+        0.7,
+        -0.6
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
     },
     {
-      "effect": "jsc:chain/wire_drawer_1",
+      "effect": "jsc:chain/wire_drawer_die",
       "at": [
-        0.2812,
-        1.375,
-        -0.25
+        0.4375,
+        1.1375,
+        -0.3438
       ],
       "way": [
-        0.0,
-        0.9285,
-        -0.3714
-      ]
+        -0.5,
+        0.7,
+        -0.6
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
     },
     {
-      "effect": "jsc:chain/wire_drawer_2",
+      "effect": "jsc:chain/wire_drawer_die",
       "at": [
-        -0.2188,
-        1.375,
-        -0.25
+        0.4375,
+        1.1375,
+        -0.3438
       ],
       "way": [
-        0.0,
-        0.9285,
-        -0.3714
-      ]
+        -0.5,
+        0.7,
+        -0.6
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_die",
+      "at": [
+        -0.4219,
+        1.625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0.9,
+        -0.5
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_die",
+      "at": [
+        -0.4219,
+        1.625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0.9,
+        -0.5
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_die",
+      "at": [
+        -0.4219,
+        1.625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0.9,
+        -0.5
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_die",
+      "at": [
+        -0.4219,
+        1.5,
+        -0.4062
+      ],
+      "way": [
+        0,
+        -0.6,
+        -0.6
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_die",
+      "at": [
+        -0.4219,
+        1.5,
+        -0.4062
+      ],
+      "way": [
+        0,
+        -0.6,
+        -0.6
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_die",
+      "at": [
+        -0.4219,
+        1.5,
+        -0.4062
+      ],
+      "way": [
+        0,
+        -0.6,
+        -0.6
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_heat",
+      "at": [
+        0.4375,
+        1.1375,
+        -0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_heat",
+      "at": [
+        0.4375,
+        1.1375,
+        -0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_heat",
+      "at": [
+        0.4375,
+        1.1375,
+        -0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_smoke",
+      "at": [
+        0.4375,
+        1.1375,
+        -0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_smoke",
+      "at": [
+        0.4375,
+        1.1375,
+        -0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_smoke",
+      "at": [
+        0.4375,
+        1.1375,
+        -0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_heat",
+      "at": [
+        -0.4219,
+        1.5625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_heat",
+      "at": [
+        -0.4219,
+        1.5625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_heat",
+      "at": [
+        -0.4219,
+        1.5625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_smoke",
+      "at": [
+        -0.4219,
+        1.5625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_smoke",
+      "at": [
+        -0.4219,
+        1.5625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_smoke",
+      "at": [
+        -0.4219,
+        1.5625,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_coil",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 1.5,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_flash",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.4,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_land",
+      "at": [
+        -0.925,
+        1.0312,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -1
+      ],
+      "in": "working",
+      "from": 1.95,
+      "for": 0.05
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_coil",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 3.5,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_flash",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.4,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_land",
+      "at": [
+        -0.925,
+        1.0312,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -1
+      ],
+      "in": "working",
+      "from": 3.95,
+      "for": 0.05
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_coil",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 5.5,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_flash",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.4,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_land",
+      "at": [
+        -0.925,
+        1.0312,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -1
+      ],
+      "in": "working",
+      "from": 5.95,
+      "for": 0.05
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_coil",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 7.5,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_flash",
+      "at": [
+        -0.925,
+        1.5625,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.4,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/wire_drawer_land",
+      "at": [
+        -0.925,
+        1.0312,
+        -0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -1
+      ],
+      "in": "working",
+      "from": 7.95,
+      "for": 0.05
     }
   ]
 }

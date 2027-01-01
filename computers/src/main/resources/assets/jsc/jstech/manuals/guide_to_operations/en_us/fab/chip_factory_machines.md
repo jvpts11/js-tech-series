@@ -88,11 +88,11 @@ making: jsc:memory_chip_vintage
 
 ## Chip classes
 
-The Packaging Line also tests the dies of a finished wafer and sorts them into a row of seven bins under its window: the plain chips and classes A to F, as a fab grades its dies. A wafer gives 8 plain chips of memory or of a controller, or 4 of a processor or a graphics card, and as many again of each class its chip has. A chip has from 2 to 6 classes, or none when only one model is made of it.
+The Packaging Line also tests the dies of a finished wafer and sorts them into the seven slots under OUT on its screen: the plain chips in the first, and classes A to F in the six below it, as a fab grades its dies. Hold the mouse over an empty one to read its class. A wafer gives 8 plain chips of memory or of a controller, or 4 of a processor or a graphics card, and as many again of each class its chip has. A chip has from 2 to 6 classes, or none when only one model is made of it.
 
 Each model of a family takes its own class of the chip that makes it: the die for a processor or a graphics card, the memory for a disk or a module, the controller for the rest. So the chips you lay out for a bigger model never make a smaller one by mistake. A model that fits no other keeps the plain chip, and a plain chip goes to every part that only needs the chip.
 
-A classed chip says its class in its name, "Memory Chip (Advanced, Class A)", and in its tooltip, and carries a dot of paint on its package's corner in its class's colour. The recipe viewer lists the classes apart, and its Packaging Line pages show the bins.
+A classed chip says its class in its name, "Memory Chip (Advanced, Class A)", and in its tooltip, and carries a dot of paint on its package's corner in its class's colour. The recipe viewer lists the classes apart, and its Packaging Line pages show which slot each goes to.
 
 The Exa's processors go one step further. Their dies come out of the Packaging Line as every other's do, and then the Hybrid Bonder bonds them copper to copper into a processor, where an older era's is assembled at the bench ([](jsc:exa_machines)).
 

@@ -26,6 +26,7 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.FacePicture;
 import dev.jstech.core.machine.MachineScreenTexts;
 import dev.jstech.core.machine.MachineTexts;
+import dev.jstech.core.machine.WorkChannels;
 import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.recipeview.RecipeView;
 import dev.jstech.core.recipeview.RecipeViewKind;
@@ -263,9 +264,9 @@ public final class ChainRecipePages {
         for (final FacePicture.Word word : picture.words()) {
             said.put(word.text(), ChainFaceScreens.translated(word.text()));
         }
-        return new RecipeView.Face(ChainFaceScreens.frames(machine.id()), List.of(lcd(GameText.resolve(
+        return new RecipeView.Face(ChainFaceScreens.art(machine.id()).still(), List.of(lcd(GameText.resolve(
                 MachineScreenTexts.LCD_WORKING)), lcd(GameText.resolve(MachineTexts.RECIPE_TIME.with(
-                machine.seconds())))), said, matter, ItemStack.EMPTY);
+                machine.seconds())))), said, matter, WorkChannels.NONE);
     }
 
     private static Component lcd(final String words) {

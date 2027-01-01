@@ -1,17 +1,1274 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/ion_implanter_0",
+      "effect": "jsc:chain/ion_implanter_wind",
       "at": [
-        -2.25,
-        1.2125,
-        1.125
+        -1.075,
+        0.375,
+        -0.3125
       ],
       "way": [
-        0.0,
-        0.9864,
-        0.1644
-      ]
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.05,
+      "for": 0.5499999999999998
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.4031,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.35,
+      "for": 0.4250000000000007
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.7031,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.35,
+      "for": 0.4250000000000007
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -0.7469,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.35,
+      "for": 0.4250000000000007
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.0469,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.35,
+      "for": 0.4250000000000007
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_burst",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.175
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_hit",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.1125
+      ],
+      "way": [
+        0.5,
+        0.3,
+        -1
+      ],
+      "in": "start",
+      "from": 4.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_muzzle",
+      "at": [
+        -1.4375,
+        0.7625,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_thunder",
+      "at": [
+        -1.0,
+        1.0,
+        0.9375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "start",
+      "from": 4.5600000000000005,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_storm",
+      "at": [
+        -1.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.5600000000000005,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_wind",
+      "at": [
+        -1.075,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.1,
+      "for": 1.0999999999999999
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.4031,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.7,
+      "for": 0.8500000000000001
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.7031,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.7,
+      "for": 0.8500000000000001
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -0.7469,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.7,
+      "for": 0.8500000000000001
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.0469,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.7,
+      "for": 0.8500000000000001
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_burst",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.175
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_hit",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.1125
+      ],
+      "way": [
+        0.5,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 1.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_muzzle",
+      "at": [
+        -1.4375,
+        0.7625,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_thunder",
+      "at": [
+        -1.0,
+        1.0,
+        0.9375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 1.1199999999999999,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_storm",
+      "at": [
+        -1.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.1199999999999999,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_wind",
+      "at": [
+        -1.075,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.1,
+      "for": 1.1
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.4031,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.7031,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -0.7469,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.0469,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_burst",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.175
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_hit",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.1125
+      ],
+      "way": [
+        0.5,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 3.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_muzzle",
+      "at": [
+        -1.4375,
+        0.7625,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_thunder",
+      "at": [
+        -1.0,
+        1.0,
+        0.9375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 3.12,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_storm",
+      "at": [
+        -1.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.12,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_wind",
+      "at": [
+        -1.075,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.1,
+      "for": 1.1000000000000005
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.4031,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.7031,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -0.7469,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.0469,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_burst",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.175
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_hit",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.1125
+      ],
+      "way": [
+        0.5,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 5.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_muzzle",
+      "at": [
+        -1.4375,
+        0.7625,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_thunder",
+      "at": [
+        -1.0,
+        1.0,
+        0.9375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 5.12,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_storm",
+      "at": [
+        -1.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.12,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_wind",
+      "at": [
+        -1.075,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.1,
+      "for": 1.1000000000000005
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.4031,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.7031,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -0.7469,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.0469,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.7,
+      "for": 0.8499999999999996
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_burst",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.175
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_hit",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.1125
+      ],
+      "way": [
+        0.5,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 7.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_muzzle",
+      "at": [
+        -1.4375,
+        0.7625,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.2,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_thunder",
+      "at": [
+        -1.0,
+        1.0,
+        0.9375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 7.12,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_storm",
+      "at": [
+        -1.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.12,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_wind",
+      "at": [
+        -1.075,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.05,
+      "for": 0.5499999999999999
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.4031,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.35,
+      "for": 0.42500000000000004
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.7031,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.35,
+      "for": 0.42500000000000004
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -0.7469,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.35,
+      "for": 0.42500000000000004
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.0469,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.35,
+      "for": 0.42500000000000004
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_burst",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.175
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_hit",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.1125
+      ],
+      "way": [
+        0.5,
+        0.3,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_muzzle",
+      "at": [
+        -1.4375,
+        0.7625,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_thunder",
+      "at": [
+        -1.0,
+        1.0,
+        0.9375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.5599999999999999,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_storm",
+      "at": [
+        -1.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.5599999999999999,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_wind",
+      "at": [
+        -1.075,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.05,
+      "for": 0.55
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.4031,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.35,
+      "for": 0.4249999999999998
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.7031,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.35,
+      "for": 0.4249999999999998
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -0.7469,
+        0.375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.35,
+      "for": 0.4249999999999998
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_rim",
+      "at": [
+        -1.075,
+        0.0469,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.35,
+      "for": 0.4249999999999998
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_burst",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.175
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_hit",
+      "at": [
+        -1.9773,
+        0.7609,
+        -0.1125
+      ],
+      "way": [
+        0.5,
+        0.3,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_muzzle",
+      "at": [
+        -1.4375,
+        0.7625,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.6,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_thunder",
+      "at": [
+        -1.0,
+        1.0,
+        0.9375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.56,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_storm",
+      "at": [
+        -1.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.56,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_corona",
+      "at": [
+        -0.6875,
+        1.125,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_corona",
+      "at": [
+        -0.6875,
+        1.125,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_corona",
+      "at": [
+        -0.6875,
+        1.125,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_corona",
+      "at": [
+        -1.3125,
+        1.125,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_corona",
+      "at": [
+        -1.3125,
+        1.125,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_corona",
+      "at": [
+        -1.3125,
+        1.125,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_chill",
+      "at": [
+        -1.075,
+        -0.1875,
+        -0.3438
+      ],
+      "way": [
+        0,
+        -1,
+        -0.4
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_chill",
+      "at": [
+        -1.075,
+        -0.1875,
+        -0.3438
+      ],
+      "way": [
+        0,
+        -1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/ion_implanter_chill",
+      "at": [
+        -1.075,
+        -0.1875,
+        -0.3438
+      ],
+      "way": [
+        0,
+        -1,
+        -0.4
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
     }
+  ],
+  "leaves": [
+    0,
+    2,
+    4,
+    6
   ]
 }

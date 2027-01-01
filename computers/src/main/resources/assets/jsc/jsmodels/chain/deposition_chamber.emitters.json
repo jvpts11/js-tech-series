@@ -1,17 +1,1178 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/deposition_chamber_0",
+      "effect": "jsc:chain/deposition_chamber_rain_0",
       "at": [
-        -0.7188,
-        0.15,
-        1.3438
+        -0.7042,
+        0.625,
+        -0.0234
       ],
       "way": [
-        0.0,
-        0.9864,
-        0.1644
-      ]
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_0",
+      "at": [
+        -0.7042,
+        0.625,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_0",
+      "at": [
+        -0.7042,
+        0.625,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_0",
+      "at": [
+        -0.7042,
+        0.625,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_0",
+      "at": [
+        -0.7042,
+        0.625,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_0",
+      "at": [
+        -0.7042,
+        0.625,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_0",
+      "at": [
+        -0.7042,
+        0.625,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_0",
+      "at": [
+        -0.7042,
+        0.5,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_0",
+      "at": [
+        -0.7042,
+        0.5,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_0",
+      "at": [
+        -0.7042,
+        0.5,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_0",
+      "at": [
+        -0.7042,
+        0.5,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_0",
+      "at": [
+        -0.7042,
+        0.5,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_0",
+      "at": [
+        -0.7042,
+        0.5,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_0",
+      "at": [
+        -0.7042,
+        0.5,
+        -0.0234
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_1",
+      "at": [
+        -0.8053,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_1",
+      "at": [
+        -0.8053,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_1",
+      "at": [
+        -0.8053,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_1",
+      "at": [
+        -0.8053,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_1",
+      "at": [
+        -0.8053,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_1",
+      "at": [
+        -0.8053,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_1",
+      "at": [
+        -0.8053,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_1",
+      "at": [
+        -0.8053,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_1",
+      "at": [
+        -0.8053,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_1",
+      "at": [
+        -0.8053,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_1",
+      "at": [
+        -0.8053,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_1",
+      "at": [
+        -0.8053,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_1",
+      "at": [
+        -0.8053,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_1",
+      "at": [
+        -0.8053,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_2",
+      "at": [
+        -1.1322,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_2",
+      "at": [
+        -1.1322,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_2",
+      "at": [
+        -1.1322,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_2",
+      "at": [
+        -1.1322,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_2",
+      "at": [
+        -1.1322,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_2",
+      "at": [
+        -1.1322,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_rain_2",
+      "at": [
+        -1.1322,
+        0.625,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 2.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_2",
+      "at": [
+        -1.1322,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_2",
+      "at": [
+        -1.1322,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 1.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_2",
+      "at": [
+        -1.1322,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_2",
+      "at": [
+        -1.1322,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 1.3499999999999996
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_2",
+      "at": [
+        -1.1322,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_2",
+      "at": [
+        -1.1322,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.0,
+      "for": 0.675
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_light_2",
+      "at": [
+        -1.1322,
+        0.5,
+        0.2875
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 2.0,
+      "for": 0.6749999999999998
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -0.625,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -1.3125,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_arrive",
+      "at": [
+        -0.9688,
+        0.3125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "start",
+      "from": 2.39,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -0.625,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -1.3125,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_arrive",
+      "at": [
+        -0.9688,
+        0.3125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "start",
+      "from": 3.39,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -0.625,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -1.3125,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_arrive",
+      "at": [
+        -0.9688,
+        0.3125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "start",
+      "from": 4.390000000000001,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -0.625,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -1.3125,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_arrive",
+      "at": [
+        -0.9688,
+        0.3125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 0.78,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -0.625,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -1.3125,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 2,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_arrive",
+      "at": [
+        -0.9688,
+        0.3125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 2.7800000000000002,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -0.625,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -1.3125,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 4,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_arrive",
+      "at": [
+        -0.9688,
+        0.3125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 4.78,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -0.625,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_purge",
+      "at": [
+        -1.3125,
+        0.1562,
+        -0.3594
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.6
+      ],
+      "in": "working",
+      "from": 6,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_arrive",
+      "at": [
+        -0.9688,
+        0.3125,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 6.78,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_vent",
+      "at": [
+        -1.1562,
+        0.375,
+        0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.4
+      ],
+      "in": "working",
+      "from": 1.15,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_vent",
+      "at": [
+        -1.1562,
+        0.375,
+        0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.4
+      ],
+      "in": "working",
+      "from": 3.15,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_vent",
+      "at": [
+        -1.1562,
+        0.375,
+        0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.4
+      ],
+      "in": "working",
+      "from": 5.15,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_vent",
+      "at": [
+        -1.1562,
+        0.375,
+        0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.4
+      ],
+      "in": "working",
+      "from": 7.15,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_vent",
+      "at": [
+        -1.1562,
+        0.375,
+        0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.4
+      ],
+      "in": "finish",
+      "from": 0.575,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_vent",
+      "at": [
+        -1.1562,
+        0.375,
+        0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.4
+      ],
+      "in": "finish",
+      "from": 1.575,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_vent",
+      "at": [
+        -1.1562,
+        0.375,
+        0.5
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.4
+      ],
+      "in": "finish",
+      "from": 2.575,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_plume",
+      "at": [
+        -1.0625,
+        1.0,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_plume",
+      "at": [
+        -1.0625,
+        1.0,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/deposition_chamber_plume",
+      "at": [
+        -1.0625,
+        1.0,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
     }
+  ],
+  "leaves": [
+    0,
+    2,
+    4,
+    6
   ]
 }

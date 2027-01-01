@@ -1,43 +1,394 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/induction_furnace_0",
+      "effect": "jsc:chain/induction_furnace_embers",
       "at": [
         -1.0312,
-        1.2188,
-        0.75
+        1.5312,
+        0.9688
       ],
       "way": [
-        0.0,
-        0.9578,
-        -0.2873
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
     },
     {
-      "effect": "jsc:chain/induction_furnace_1",
+      "effect": "jsc:chain/induction_furnace_embers",
       "at": [
         -1.0312,
-        -0.325,
-        -0.25
+        1.5312,
+        0.9688
       ],
       "way": [
-        0.0,
-        0.7809,
-        -0.6247
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
     },
     {
-      "effect": "jsc:chain/induction_furnace_2",
+      "effect": "jsc:chain/induction_furnace_embers",
       "at": [
         -1.0312,
-        1.25,
-        0.75
+        1.5312,
+        0.9688
       ],
       "way": [
-        0.0,
-        0.7071,
-        0.7071
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_fume",
+      "at": [
+        -1.0312,
+        1.5312,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_fume",
+      "at": [
+        -1.0312,
+        1.5312,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_fume",
+      "at": [
+        -1.0312,
+        1.5312,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_glow",
+      "at": [
+        -1.0312,
+        1.3125,
+        0.7188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_glow",
+      "at": [
+        -1.0312,
+        1.3125,
+        0.7188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_glow",
+      "at": [
+        -1.0312,
+        1.3125,
+        0.7188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_splash",
+      "at": [
+        -1.1562,
+        1.4375,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.72,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_splash",
+      "at": [
+        -1.1562,
+        1.4375,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.52,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_splash",
+      "at": [
+        -1.1562,
+        1.4375,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.32,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_splash",
+      "at": [
+        -1.1562,
+        1.4375,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.42,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_splash",
+      "at": [
+        -1.1562,
+        1.4375,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.22,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_zap",
+      "at": [
+        -0.9031,
+        0.925,
+        0.2188
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 1.1,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_zap",
+      "at": [
+        -1.0719,
+        1.0375,
+        0.2188
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 1.7,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_zap",
+      "at": [
+        -1.1844,
+        0.7375,
+        0.2188
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 2.1,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_zap",
+      "at": [
+        -0.9875,
+        0.9813,
+        0.2188
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 7.4,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_pour",
+      "at": [
+        -1.0312,
+        0.325,
+        -0.2375
+      ],
+      "way": [
+        0,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 3.25,
+      "for": 1.1499999999999995
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_flood",
+      "at": [
+        -1.0312,
+        0.325,
+        -0.2375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.2,
+      "for": 1.4499999999999995
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_flood",
+      "at": [
+        -1.0312,
+        1.3302,
+        0.1148
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.8,
+      "for": 1.8
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_spit",
+      "at": [
+        -1.5938,
+        0.3562,
+        -0.2375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.2,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_steam",
+      "at": [
+        -1.5938,
+        0.3562,
+        -0.2375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.2,
+      "for": 1.1
+    },
+    {
+      "effect": "jsc:chain/induction_furnace_ember_light",
+      "at": [
+        -1.5938,
+        0.3562,
+        -0.2375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.8999999999999995,
+      "for": 1.1
     }
+  ],
+  "leaves": [
+    0,
+    1,
+    2,
+    6
   ]
 }

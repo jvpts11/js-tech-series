@@ -1,0 +1,52 @@
+{
+  "reach": 48,
+  "emitters": [
+    {
+      "name": "burst",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 100
+        },
+        "bursts": [
+          {
+            "at": 0.02,
+            "count": 26
+          },
+          {
+            "at": 0.3,
+            "count": 12
+          }
+        ],
+        "life": [
+          0.8,
+          1.7
+        ],
+        "speed": [
+          1.8,
+          4.2
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.2,
+          0.75,
+          1.0
+        ],
+        "colour": [
+          "#FFFFFFA8",
+          "#FFFFFF60",
+          "#FFFFFF00"
+        ],
+        "spin": 30
+      },
+      "motion": {
+        "gravity": 0.05,
+        "drag": 3.2,
+        "medium": "air"
+      }
+    }
+  ]
+}

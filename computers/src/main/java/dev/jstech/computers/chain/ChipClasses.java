@@ -51,6 +51,9 @@ public final class ChipClasses {
     /** Where a chip's dot is drawn, its paint and its shade, item/chip_class/<chip>_1 and _2. */
     public static final String MARKS = "chip_class";
     public static final TextKey CLASS_OF = TextKey.of("jsc.chip_class.of", "Class %s of %s");
+    /** What each place the Packaging Line sorts its chips into is for. */
+    public static final TextKey CHIPS_OF = TextKey.of("jsc.chip_class.chips_of", "Chips of class %s");
+    public static final TextKey PLAIN_CHIPS = TextKey.of("jsc.chip_class.plain_chips", "Plain chips");
     private static final TextKey GRADE_A = TextKey.of("jsc.chip_class.grade_a",
             "Of each wafer, the dies that tested best");
     private static final TextKey GRADE_B = TextKey.of("jsc.chip_class.grade_b",

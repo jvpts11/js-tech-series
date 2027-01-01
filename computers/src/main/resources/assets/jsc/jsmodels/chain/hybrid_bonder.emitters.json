@@ -1,17 +1,680 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/hybrid_bonder_0",
+      "effect": "jsc:chain/hybrid_bonder_wash",
       "at": [
-        -2.0625,
-        1.1875,
-        1.0
+        -0.9688,
+        0.4688,
+        -0.375
       ],
       "way": [
-        0.0,
-        0.9778,
-        0.2095
-      ]
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.55,
+      "for": 0.65
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_spark",
+      "at": [
+        -0.9688,
+        0.2188,
+        -0.25
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.6
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_copper",
+      "at": [
+        -0.9062,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0.5,
+        0.5,
+        -1
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_hiss",
+      "at": [
+        -0.8438,
+        0.2188,
+        -0.125
+      ],
+      "way": [
+        1,
+        0.5,
+        -0.4
+      ],
+      "in": "start",
+      "from": 3.75,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_wash",
+      "at": [
+        -1.6562,
+        0.4688,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.55,
+      "for": 0.65
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_spark",
+      "at": [
+        -1.6562,
+        0.2188,
+        -0.25
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.6
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_copper",
+      "at": [
+        -1.7188,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        -0.5,
+        0.5,
+        -1
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_hiss",
+      "at": [
+        -1.7812,
+        0.2188,
+        -0.125
+      ],
+      "way": [
+        -1,
+        0.5,
+        -0.4
+      ],
+      "in": "start",
+      "from": 3.75,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_touch",
+      "at": [
+        -1.3125,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "start",
+      "from": 2.98,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_flash",
+      "at": [
+        -1.3125,
+        0.2812,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.96,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_born",
+      "at": [
+        -1.3125,
+        0.5156,
+        0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.25,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_light",
+      "at": [
+        -1.3125,
+        0.5156,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.2,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_wash",
+      "at": [
+        -0.9688,
+        0.4688,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.55,
+      "for": 0.65
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_spark",
+      "at": [
+        -0.9688,
+        0.2188,
+        -0.25
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.6
+      ],
+      "in": "working",
+      "from": 1.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_copper",
+      "at": [
+        -0.9062,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0.5,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 2.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_hiss",
+      "at": [
+        -0.8438,
+        0.2188,
+        -0.125
+      ],
+      "way": [
+        1,
+        0.5,
+        -0.4
+      ],
+      "in": "working",
+      "from": 2.75,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_wash",
+      "at": [
+        -1.6562,
+        0.4688,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.55,
+      "for": 0.65
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_spark",
+      "at": [
+        -1.6562,
+        0.2188,
+        -0.25
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.6
+      ],
+      "in": "working",
+      "from": 1.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_copper",
+      "at": [
+        -1.7188,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        -0.5,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 2.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_hiss",
+      "at": [
+        -1.7812,
+        0.2188,
+        -0.125
+      ],
+      "way": [
+        -1,
+        0.5,
+        -0.4
+      ],
+      "in": "working",
+      "from": 2.75,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_touch",
+      "at": [
+        -1.3125,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 1.98,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_flash",
+      "at": [
+        -1.3125,
+        0.2812,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.96,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_born",
+      "at": [
+        -1.3125,
+        0.5156,
+        0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.25,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_light",
+      "at": [
+        -1.3125,
+        0.5156,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.1999999999999997,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_wash",
+      "at": [
+        -0.9688,
+        0.4688,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.55,
+      "for": 0.65
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_spark",
+      "at": [
+        -0.9688,
+        0.2188,
+        -0.25
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.6
+      ],
+      "in": "working",
+      "from": 5.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_copper",
+      "at": [
+        -0.9062,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0.5,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 6.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_hiss",
+      "at": [
+        -0.8438,
+        0.2188,
+        -0.125
+      ],
+      "way": [
+        1,
+        0.5,
+        -0.4
+      ],
+      "in": "working",
+      "from": 6.75,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_wash",
+      "at": [
+        -1.6562,
+        0.4688,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.55,
+      "for": 0.65
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_spark",
+      "at": [
+        -1.6562,
+        0.2188,
+        -0.25
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.6
+      ],
+      "in": "working",
+      "from": 5.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_copper",
+      "at": [
+        -1.7188,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        -0.5,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 6.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_hiss",
+      "at": [
+        -1.7812,
+        0.2188,
+        -0.125
+      ],
+      "way": [
+        -1,
+        0.5,
+        -0.4
+      ],
+      "in": "working",
+      "from": 6.75,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_touch",
+      "at": [
+        -1.3125,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 5.98,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_flash",
+      "at": [
+        -1.3125,
+        0.2812,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.96,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_born",
+      "at": [
+        -1.3125,
+        0.5156,
+        0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.25,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_light",
+      "at": [
+        -1.3125,
+        0.5156,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.2,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_corona",
+      "at": [
+        -0.8438,
+        1.4062,
+        -0.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_corona",
+      "at": [
+        -0.8438,
+        1.4062,
+        -0.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_corona",
+      "at": [
+        -0.8438,
+        1.4062,
+        -0.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_corona",
+      "at": [
+        -1.7812,
+        1.4062,
+        -0.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_corona",
+      "at": [
+        -1.7812,
+        1.4062,
+        -0.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/hybrid_bonder_corona",
+      "at": [
+        -1.7812,
+        1.4062,
+        -0.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
     }
+  ],
+  "leaves": [
+    0,
+    4
   ]
 }

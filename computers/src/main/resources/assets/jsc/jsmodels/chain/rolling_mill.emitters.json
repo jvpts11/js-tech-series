@@ -1,30 +1,474 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/rolling_mill_0",
+      "effect": "jsc:chain/rolling_mill_bite",
       "at": [
-        1.0,
-        -0.125,
-        0.1562
+        1.375,
+        0.0625,
+        0.625
       ],
       "way": [
-        0.0,
-        0.9363,
-        -0.3511
-      ]
+        1,
+        0.5,
+        0
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2000000000000002
     },
     {
-      "effect": "jsc:chain/rolling_mill_1",
+      "effect": "jsc:chain/rolling_mill_bite",
       "at": [
-        1.0,
-        -0.125,
-        0.8438
+        1.375,
+        0.0625,
+        0.625
       ],
       "way": [
+        1,
+        0.5,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_bite",
+      "at": [
+        1.375,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        1,
+        0.5,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_bite",
+      "at": [
+        1.2812,
+        0.0625,
+        -0.0312
+      ],
+      "way": [
+        0.4,
+        0.5,
+        -1
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2000000000000002
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_bite",
+      "at": [
+        1.2812,
+        0.0625,
+        -0.0312
+      ],
+      "way": [
+        0.4,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_bite",
+      "at": [
+        1.2812,
+        0.0625,
+        -0.0312
+      ],
+      "way": [
+        0.4,
+        0.5,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_heat",
+      "at": [
+        1.3438,
+        0.0938,
+        0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2000000000000002
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_heat",
+      "at": [
+        1.3438,
+        0.0938,
+        0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_heat",
+      "at": [
+        1.3438,
+        0.0938,
+        0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_heat",
+      "at": [
+        1.0938,
+        0.0938,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2000000000000002
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_heat",
+      "at": [
+        1.0938,
+        0.0938,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_heat",
+      "at": [
+        1.0938,
+        0.0938,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_spray",
+      "at": [
+        0.6062,
+        0.0938,
+        0.625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_spray",
+      "at": [
+        0.6062,
+        0.0938,
+        0.625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_spray",
+      "at": [
+        0.6062,
+        0.0938,
+        0.625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_blast",
+      "at": [
+        0.8125,
+        0.125,
+        0.3125
+      ],
+      "way": [
+        -0.2,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 5.0,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_blast",
+      "at": [
+        0.8125,
+        0.125,
+        0.9375
+      ],
+      "way": [
+        -0.2,
+        1,
+        0.4
+      ],
+      "in": "working",
+      "from": 5.0,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.54,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_land",
+      "at": [
+        2.0625,
         0.0,
-        0.9191,
-        0.3939
-      ]
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.32,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.54,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.54,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_land",
+      "at": [
+        2.0625,
+        0.0,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.32,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.54,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.54,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_land",
+      "at": [
+        2.0625,
+        0.0,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.32,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.54,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.54,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_land",
+      "at": [
+        2.0625,
+        0.0,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 6.32,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/rolling_mill_cut",
+      "at": [
+        0.3125,
+        0.0625,
+        0.625
+      ],
+      "way": [
+        -0.5,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.54,
+      "for": 0.12
     }
+  ],
+  "leaves": [
+    0,
+    2,
+    4,
+    6
   ]
 }

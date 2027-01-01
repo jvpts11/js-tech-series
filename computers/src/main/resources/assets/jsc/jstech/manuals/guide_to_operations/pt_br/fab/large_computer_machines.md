@@ -11,7 +11,7 @@ O que a [Pré-Montadora e a Pré-Instaladora](jsc:computer_making_machines) faze
 As duas têm sete blocos de largura, cinco de altura e seis de fundo, com o meio aberto, que é onde a máquina fica enquanto elas trabalham. Dá para construir já no Vintage, e elas aceitam máquinas de qualquer era.
 
 ```table
-{"caption": "Quanto cada uma demora, e o consumo", "heads": ["Máquina", "Tempo", "Consumo"], "rows": [[{"words": "Pré-Montadora Grande"}, {"words": "2 s, e meio segundo por peça"}, {"amount": 3000, "unit": "W"}], [{"words": "Pré-Instaladora Grande"}, {"words": "14 s, e um segundo a cada 100 MB gravados"}, {"amount": 3000, "unit": "W"}]]}
+{"caption": "Quanto cada uma demora, e o consumo", "heads": ["Máquina", "Tempo", "Consumo"], "rows": [[{"words": "Pré-Montadora Grande"}, {"words": "10 s, e meio segundo por peça"}, {"amount": 3000, "unit": "W"}], [{"words": "Pré-Instaladora Grande"}, {"words": "14 s, e um segundo a cada 100 MB gravados"}, {"amount": 3000, "unit": "W"}]]}
 ```
 
 ## A Pré-Montadora Grande

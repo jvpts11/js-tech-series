@@ -1,0 +1,51 @@
+{
+  "reach": 48,
+  "emitters": [
+    {
+      "name": "glints",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.7
+        },
+        "bursts": [
+          {
+            "at": 0,
+            "count": 40
+          },
+          {
+            "at": 0.5,
+            "count": 30
+          }
+        ],
+        "life": [
+          0.7,
+          1.4
+        ],
+        "speed": [
+          1.8,
+          3.8
+        ]
+      },
+      "look": {
+        "sprite": "jsc:chain_spark",
+        "frames": 1,
+        "size": [
+          0.13,
+          0.03
+        ],
+        "colour": [
+          "#FFFFFFFF",
+          "#FFFFFF00"
+        ],
+        "blend": "additive",
+        "light": 15
+      },
+      "motion": {
+        "gravity": 0.45,
+        "drag": 0.5,
+        "collide": true
+      }
+    }
+  ]
+}

@@ -414,6 +414,20 @@ public List<FaceSlot> mainSlots() {
 }
 ```
 
+*Added 2027-01-01, experimental:* a face can be a picture of the machine, read from files: `FacePicture` says where its
+slots, its tanks' feeds, its meter, LCD, switch and lamps stand, and is read by the server too, so the menu places the
+slots from it; `FaceArt` is the picture at rest and the sheet of what moves, frame by frame for each stage of the work;
+and `PictureFace` draws both by the machine's one clock ([Models](MODELS.md#a-machine-that-starts-works-and-stops)):
+
+```java
+new PictureFace(art, picture, (machine, written) -> translated(written), machine -> work(machine).face());
+```
+
+A machine whose tanks each have an outlet of their own says `liquidsApart()`: each liquid its work makes then goes into
+the tank of its place in the recipe and into no other. One that sorts what it makes says `sortsOutputs()`, and each item
+goes into the slot of its place in the same way. A face names an empty slot under the mouse with a `PictureFace.Ghost`,
+and may show faintly what goes there.
+
 *Added 2026-10-17:* a machine whose screen is unlike every other's (the Space Persistor's map, say) opens a screen of
 its own on the same menu, so its buttons, its tabs and its Protection tab stay every machine's:
 

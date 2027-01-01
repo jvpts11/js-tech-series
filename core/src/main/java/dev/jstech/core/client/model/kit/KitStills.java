@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -165,7 +166,9 @@ final class KitStills {
         final boolean[] moves = moves(model.data(), pose, moving);
         final boolean[] kept = moves.clone();
         for (int bone = 0; bone < kept.length; bone++) {
+            // A place an item is carried on comes too, for the item to be drawn there.
             kept[bone] |= holds && !model.data().bones().get(bone).locators().isEmpty()
+                    || KitCarried.isPlace(model.data().bones().get(bone).name())
                     || model.geometry().partsOf(bone).stream().anyMatch(part -> !keeps(model, part));
         }
         // What a bone hangs from comes with it, faceless, so it stands where it stood.
@@ -205,14 +208,23 @@ final class KitStills {
         return out;
     }
 
-    /* The model of those bones and faces, in all else the model they are of. */
-    private static KitModel made(final KitModel model, final List<ModelBone> bones,
-                                 final List<List<BakedGeometry.Part>> parts) {
+    /**
+     * The model of those bones and faces, painted with {@code textures}, in all else {@code model}: for faces of
+     * another picture drawn where its bones are.
+     */
+    static KitModel made(final KitModel model, final List<ModelBone> bones, final List<List<BakedGeometry.Part>> parts,
+                         final List<ResourceLocation> textures) {
         final ModelData data = model.data();
         return new KitModel(model.id(), model.definition(), new ModelData(data.name(), data.textureWidth(),
                 data.textureHeight(), bones, Map.of(), data.textures(), data.animations()),
-                new BakedGeometry(parts, List.of()), model.animations(), model.textures(), Map.of(), model.file(),
+                new BakedGeometry(parts, List.of()), model.animations(), textures, Map.of(), model.file(),
                 model.bounds(), null);
+    }
+
+    /* The model of those bones and faces, in all else the model they are of. */
+    private static KitModel made(final KitModel model, final List<ModelBone> bones,
+                                 final List<List<BakedGeometry.Part>> parts) {
+        return made(model, bones, parts, model.textures());
     }
 
     /**

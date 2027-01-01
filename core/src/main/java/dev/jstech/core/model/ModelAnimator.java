@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Everything that moves one drawn model: its controllers, each playing an animation of its own, in the order they
@@ -28,9 +29,15 @@ public final class ModelAnimator {
     private final List<IBoneMover> movers = new ArrayList<>();
     private final ExpressionContext context = new ExpressionContext();
     private double bornAt = Double.NaN;
+    /* The turn of the work whose stage it plays, by which it knows one that began since. */
+    private int stagedTurn;
 
     /** The default blend from one animation to the next, in seconds. */
     public static final double DEFAULT_TRANSITION = 0.2;
+    /* The controller that plays the stages of a machine's work. */
+    private static final String STAGES = "stages";
+    /* So short of its end, in seconds, one that goes round is still at its end. */
+    private static final double LAST_MOMENT = 1.0e-4;
 
     /**
      * @param model      the model it moves
@@ -98,6 +105,41 @@ public final class ModelAnimator {
         final Optional<ModelAnimation> found = animation(animation);
         found.ifPresent(chosen -> controller(controller).play(chosen, now, DEFAULT_TRANSITION));
         return found.isPresent();
+    }
+
+    /**
+     * Plays the animation of the stage {@code stages} is in, named as the stage is ({@code start}, {@code working},
+     * {@code finish}), where it is in it, blending into one entered from the middle of another; at rest none, its
+     * bones as its file has them.
+     */
+    @ApiStatus.Experimental
+    public void stage(final WorkStages stages, final double now) {
+        final AnimationController controller = controller(STAGES);
+        if (stages.turn() == this.stagedTurn) {
+            return;
+        }
+        this.stagedTurn = stages.turn();
+        final Optional<ModelAnimation> next = stages.stage() == WorkStages.Stage.REST ? Optional.empty()
+                : animation(stages.stage().serializedName());
+        if (next.isEmpty()) {
+            controller.stop(now, 0);
+        } else if (stages.blends() && stages.time() < WorkStages.BLEND) {
+            controller.replay(next.get(), now, WorkStages.BLEND);
+        } else {
+            controller.replay(next.get(), now, 0);
+            controller.seek(stages.time(), now);
+        }
+    }
+
+    /**
+     * Holds the controller named {@code controller} at {@code time} seconds into {@code animation}, asked each frame
+     * by code that keeps a clock of its own; its last moment for a time at its end, not its first again.
+     */
+    @ApiStatus.Experimental
+    public void hold(final String controller, final ModelAnimation animation, final double time, final double now) {
+        final AnimationController held = controller(controller);
+        held.play(animation, now, 0);
+        held.seek(Math.clamp(time, 0.0, Math.max(0, animation.length() - LAST_MOMENT)), now);
     }
 
     /** Adds code that moves bones after the animations, every frame. */

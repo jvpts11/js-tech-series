@@ -53,6 +53,8 @@ public final class LargeKit implements IKit {
             MainframeModuleKind.CARD_EXPANSION, MainframeModuleKind.MEMORY_EXPANSION);
     /* As many as a Mainframe has banks of memory. */
     private static final int SLOT_HOLDS = 8;
+    /* How long an arm's trip with a part holds the next one back, in ticks. */
+    private static final int PART_TICKS = 10;
 
     private LargeKit() {
     }
@@ -108,6 +110,11 @@ public final class LargeKit implements IKit {
     @Override
     public int slotHolds() {
         return SLOT_HOLDS;
+    }
+
+    @Override
+    public int ticks(final ItemStack theCase, final int parts) {
+        return IN_AND_OUT + PART_TICKS * parts;
     }
 
     /* Its own server's parts on its board, then its drives in the bays of its front the board cables. */

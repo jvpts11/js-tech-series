@@ -1,0 +1,52 @@
+{
+  "reach": 40,
+  "emitters": [
+    {
+      "name": "shower",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 120
+        },
+        "bursts": [
+          {
+            "at": 0.02,
+            "count": 30
+          },
+          {
+            "at": 0.2,
+            "count": 14
+          }
+        ],
+        "life": [
+          0.3,
+          0.7
+        ],
+        "speed": [
+          1.6,
+          3.6
+        ]
+      },
+      "look": {
+        "sprite": "jsc:chain_spark",
+        "frames": 1,
+        "size": [
+          0.1,
+          0.03
+        ],
+        "colour": [
+          "#FFF6D8FF",
+          "#FFB04AFF",
+          "#FF5A1000"
+        ],
+        "blend": "additive",
+        "light": 15
+      },
+      "motion": {
+        "gravity": 0.7,
+        "drag": 0.6,
+        "collide": true
+      }
+    }
+  ]
+}

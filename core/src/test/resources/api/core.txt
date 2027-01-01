@@ -8098,43 +8098,43 @@ stable 113
 10 dev.jstech.core.machine.DataMachines  static final Codec<IStructureShape> SHAPE
 10 dev.jstech.core.machine.DataMachines  static final Codec<ProcessingMachineBlockEntity.Layout> LAYOUT
 10 dev.jstech.core.machine.DataMachines  static void register()
+132 dev.jstech.core.machine.FaceLayers  type record(int fps, WorkStages.Lengths stages, List<Cell> cells, List<Layer> layers, List<List<ItemAt>> lays, boolean job)
+132 dev.jstech.core.machine.FaceLayers  List<ItemAt> itemsAt(Layer, Stage, double)
+132 dev.jstech.core.machine.FaceLayers  Optional<CellAt> cellAt(Layer, Stage, double)
+132 dev.jstech.core.machine.FaceLayers  static FaceLayers of(JsonElement)
+132 dev.jstech.core.machine.FaceLayers.Cell  type record(int x, int y, int w, int h)
+132 dev.jstech.core.machine.FaceLayers.CellAt  type record(Cell cell, int x, int y)
+132 dev.jstech.core.machine.FaceLayers.ItemAt  type record(int x, int y, ItemPiece piece, int quarters)
+132 dev.jstech.core.machine.FaceLayers.Layer  type record(boolean items, String channel, String mode, boolean light, boolean once, Map<Stage, long[]> frames)
+132 dev.jstech.core.machine.FaceLayers.Layer  boolean equals(Object)
+132 dev.jstech.core.machine.FaceLayers.Layer  int hashCode()
 10 dev.jstech.core.machine.FaceModes  type final class
 10 dev.jstech.core.machine.FaceModes  static List<FaceMode> round()
-132 dev.jstech.core.machine.FacePicture  type record(int frames, int millis, Optional<String> plate, List<Port> ports, Meter meter, Box lcd, Toggle toggle, List<Glass> glasses, List<Word> words, List<Thing> things, Optional<Tray> tray, boolean story)
-132 dev.jstech.core.machine.FacePicture  int frameAt(double)
-76 dev.jstech.core.machine.FacePicture  int rows()
-132 dev.jstech.core.machine.FacePicture  new(int, int, Optional<String>, List<Port>, Meter, Box, Toggle, List<Glass>, List<Word>, List<Thing>, Optional<Tray>)
+132 dev.jstech.core.machine.FacePicture  type record(Optional<String> plate, List<Port> ports, Optional<Meter> meter, Box lcd, Toggle toggle, List<Feed> feeds, List<Word> words, List<Lamps> lamps, List<Place> chances, Optional<Tray> tray)
 76 dev.jstech.core.machine.FacePicture  static Optional<FacePicture> read(Class<?>, String)
 76 dev.jstech.core.machine.FacePicture  static final Codec<FacePicture> CODEC
-76 dev.jstech.core.machine.FacePicture  static final int COLUMNS
 76 dev.jstech.core.machine.FacePicture.Box  type record(int x, int y, int w, int h)
 76 dev.jstech.core.machine.FacePicture.Box  static final Codec<Box> CODEC
-79 dev.jstech.core.machine.FacePicture.Glass  type record(int x, int y, int w, int h, int tank, Optional<Label> label, Optional<String> fluid)
-76 dev.jstech.core.machine.FacePicture.Glass  boolean slim()
-76 dev.jstech.core.machine.FacePicture.Glass  static final Codec<Glass> CODEC
-76 dev.jstech.core.machine.FacePicture.Glass  static final int SLIM
-76 dev.jstech.core.machine.FacePicture.Label  type record(int x, int y, String colour)
-76 dev.jstech.core.machine.FacePicture.Label  int argb()
-76 dev.jstech.core.machine.FacePicture.Label  static final Codec<Label> CODEC
+132 dev.jstech.core.machine.FacePicture.Feed  type record(int x, int y, int w, int tank, Optional<String> name, Optional<String> fluid)
+132 dev.jstech.core.machine.FacePicture.Feed  static final Codec<Feed> CODEC
+132 dev.jstech.core.machine.FacePicture.Feed  static final int GLASS_HEIGHT
+132 dev.jstech.core.machine.FacePicture.Feed  static final int GLASS_Y
+132 dev.jstech.core.machine.FacePicture.Feed  static final int HEIGHT
+132 dev.jstech.core.machine.FacePicture.Lamps  type record(int x, int y, int w, int h, int pitch, int count)
+132 dev.jstech.core.machine.FacePicture.Lamps  static final Codec<Lamps> CODEC
 76 dev.jstech.core.machine.FacePicture.Meter  type record(int x, int y, int w, int h, Optional<Place> label)
 76 dev.jstech.core.machine.FacePicture.Meter  static final Codec<Meter> CODEC
 76 dev.jstech.core.machine.FacePicture.Place  type record(int x, int y)
 76 dev.jstech.core.machine.FacePicture.Place  static final Codec<Place> CODEC
 76 dev.jstech.core.machine.FacePicture.Port  type record(int x, int y, int slot)
 76 dev.jstech.core.machine.FacePicture.Port  static final Codec<Port> CODEC
-76 dev.jstech.core.machine.FacePicture.Run  type record(int first, int last)
-76 dev.jstech.core.machine.FacePicture.Run  static final Codec<Run> CODEC
-98 dev.jstech.core.machine.FacePicture.Thing  type record(double x, double y, double size, List<Run> frames)
-98 dev.jstech.core.machine.FacePicture.Thing  boolean showsOn(int)
-98 dev.jstech.core.machine.FacePicture.Thing  static final Codec<Thing> CODEC
 76 dev.jstech.core.machine.FacePicture.Toggle  type record(int x, int y, Optional<Place> on, Optional<Place> off)
 76 dev.jstech.core.machine.FacePicture.Toggle  static final Codec<Toggle> CODEC
 96 dev.jstech.core.machine.FacePicture.Tray  type record(String label, List<Integer> slots, List<String> marks, String colour, String ink)
 96 dev.jstech.core.machine.FacePicture.Tray  int argb()
 96 dev.jstech.core.machine.FacePicture.Tray  int inkArgb()
 96 dev.jstech.core.machine.FacePicture.Tray  static final Codec<Tray> CODEC
-76 dev.jstech.core.machine.FacePicture.Word  type record(String text, double x, double y, String colour, List<Run> frames)
-76 dev.jstech.core.machine.FacePicture.Word  boolean showsOn(int)
+132 dev.jstech.core.machine.FacePicture.Word  type record(String text, int x, int y, String colour)
 76 dev.jstech.core.machine.FacePicture.Word  int argb()
 76 dev.jstech.core.machine.FacePicture.Word  static final Codec<Word> CODEC
 10 dev.jstech.core.machine.FaceSlot  type record(int index, int x, int y, boolean output)
@@ -9026,6 +9026,8 @@ stable 113
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected UpgradeEffect effect()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected abstract Optional<Processing> process(Level, ProcessingInput)
 125 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected boolean goesIn(int, ItemStack)
+132 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected boolean liquidsApart()
+132 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected boolean sortsOutputs()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected double inputShare()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected double outputShare()
 10 dev.jstech.core.machine.ProcessingMachineBlockEntity  protected double pressure()
@@ -9205,6 +9207,10 @@ stable 113
 10 dev.jstech.core.machine.UpgradeTexts  static final TextKey SPEED
 10 dev.jstech.core.machine.UpgradeTexts  static final TextKey YIELD
 91 dev.jstech.core.machine.UpgradeTexts.Line  type record(Text text, boolean gain)
+132 dev.jstech.core.machine.WorkChannels  type record(Map<String, ItemStack> items, Map<String, Integer> colours, String mode)
+132 dev.jstech.core.machine.WorkChannels  ItemStack item(String)
+132 dev.jstech.core.machine.WorkChannels  int colour(String, int)
+132 dev.jstech.core.machine.WorkChannels  static final WorkChannels NONE
 10 dev.jstech.core.machine.WrenchResourcePayload  type record(BlockPos pos, boolean up) implements CustomPacketPayload
 10 dev.jstech.core.machine.WrenchResourcePayload  Type<? extends CustomPacketPayload> type()
 10 dev.jstech.core.machine.WrenchResourcePayload  static final StreamCodec<RegistryFriendlyByteBuf, WrenchResourcePayload> STREAM_CODEC
@@ -10202,6 +10208,25 @@ stable 113
 10 dev.jstech.core.model.IAnimationListener  static final IAnimationListener NONE
 10 dev.jstech.core.model.IBoneMover  type interface
 10 dev.jstech.core.model.IBoneMover  abstract void move(ModelPose, double)
+132 dev.jstech.core.model.ItemPiece  type enum
+132 dev.jstech.core.model.ItemPiece  BIT_1
+132 dev.jstech.core.model.ItemPiece  BIT_2
+132 dev.jstech.core.model.ItemPiece  BIT_3
+132 dev.jstech.core.model.ItemPiece  BIT_4
+132 dev.jstech.core.model.ItemPiece  CUT_1
+132 dev.jstech.core.model.ItemPiece  CUT_2
+132 dev.jstech.core.model.ItemPiece  CUT_3
+132 dev.jstech.core.model.ItemPiece  WHOLE
+132 dev.jstech.core.model.ItemPiece  int bottom(int)
+132 dev.jstech.core.model.ItemPiece  int left(int)
+132 dev.jstech.core.model.ItemPiece  int right(int)
+132 dev.jstech.core.model.ItemPiece  int top(int)
+132 dev.jstech.core.model.ItemPiece  static Optional<ItemPiece> named(String)
+132 dev.jstech.core.model.ItemPiece  static Optional<ItemPiece> numbered(int)
+132 dev.jstech.core.model.JobClock  type record(Lengths lengths, double seconds, List<Part> parts)
+132 dev.jstech.core.model.JobClock  Moment at(double)
+132 dev.jstech.core.model.JobClock.Moment  type record(Stage stage, double time, double once, double within, double worked)
+132 dev.jstech.core.model.JobClock.Part  type record(double begins, double ends, double from, double until)
 10 dev.jstech.core.model.Keyframe  type record(double time, ModelExpression[] pre, ModelExpression[] post, Easing easing, double argument, float[] handles, float[] tangents)
 10 dev.jstech.core.model.Keyframe  static Keyframe of(double, ModelExpression[], Easing)
 10 dev.jstech.core.model.Keyframe  static Keyframe of(double, float...)
@@ -10213,6 +10238,7 @@ stable 113
 12 dev.jstech.core.model.MeshReducer  static ModelMesh reduce(ModelMesh, int)
 12 dev.jstech.core.model.MeshReducer  static int triangles(ModelMesh)
 10 dev.jstech.core.model.ModelAnimation  type record(String name, double length, Loop loop, Map<String, Tracks> bones, Map<String, AnimationChannel> weights, List<Event> events)
+132 dev.jstech.core.model.ModelAnimation  ModelAnimation only(Predicate<String>)
 10 dev.jstech.core.model.ModelAnimation  boolean over(double)
 10 dev.jstech.core.model.ModelAnimation  double timeAt(double)
 10 dev.jstech.core.model.ModelAnimation.Event  type record(double time, EventKind kind, String value, String locator)
@@ -10238,6 +10264,8 @@ stable 113
 10 dev.jstech.core.model.ModelAnimator  boolean play(String, String, double)
 10 dev.jstech.core.model.ModelAnimator  new(ModelData, Collection<ModelAnimation>)
 10 dev.jstech.core.model.ModelAnimator  static final double DEFAULT_TRANSITION
+132 dev.jstech.core.model.ModelAnimator  void hold(String, ModelAnimation, double, double)
+132 dev.jstech.core.model.ModelAnimator  void stage(WorkStages, double)
 10 dev.jstech.core.model.ModelBone  type record(String name, String parent, Vector3fc pivot, Quaternionfc rotation, Vector3fc euler, Vector3fc translation, Vector3fc scale, List<ModelCube> cubes, List<ModelMesh> meshes, List<ModelLocator> locators, boolean hidden)
 10 dev.jstech.core.model.ModelBone  boolean glows()
 123 dev.jstech.core.model.ModelBone  boolean seeThrough()
@@ -10339,6 +10367,22 @@ stable 113
 12 dev.jstech.core.model.UsdReader  type final class
 12 dev.jstech.core.model.UsdReader  static ModelData read(String, byte[], Function<String, byte[]>)
 12 dev.jstech.core.model.UsdReader  static boolean readsUsd(byte[])
+132 dev.jstech.core.model.WorkStages  type final class
+132 dev.jstech.core.model.WorkStages  Lengths lengths()
+132 dev.jstech.core.model.WorkStages  Stage stage()
+132 dev.jstech.core.model.WorkStages  boolean blends()
+132 dev.jstech.core.model.WorkStages  double time()
+132 dev.jstech.core.model.WorkStages  int turn()
+132 dev.jstech.core.model.WorkStages  new(Lengths)
+132 dev.jstech.core.model.WorkStages  static final double BLEND
+132 dev.jstech.core.model.WorkStages  void advance(boolean, double)
+132 dev.jstech.core.model.WorkStages.Lengths  type record(double start, double working, double finish, List<Double> leaves)
+132 dev.jstech.core.model.WorkStages.Stage  type enum implements IStableName
+132 dev.jstech.core.model.WorkStages.Stage  FINISH
+132 dev.jstech.core.model.WorkStages.Stage  REST
+132 dev.jstech.core.model.WorkStages.Stage  START
+132 dev.jstech.core.model.WorkStages.Stage  String serializedName()
+132 dev.jstech.core.model.WorkStages.Stage  WORKING
 12 dev.jstech.core.motion.DeclaredMotion  type final class
 12 dev.jstech.core.motion.DeclaredMotion  MotionProfile declared()
 12 dev.jstech.core.motion.DeclaredMotion  MotionProfile get()

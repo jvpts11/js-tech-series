@@ -1,17 +1,535 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/display_line_0",
+      "effect": "jsc:chain/display_line_mist",
       "at": [
-        -2.25,
-        1.8375,
-        0.75
+        -0.875,
+        0.25,
+        0.0625
       ],
       "way": [
-        0.0,
-        0.9864,
-        0.1644
-      ]
+        0,
+        0.6,
+        -0.8
+      ],
+      "in": "working",
+      "from": 0.85,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/display_line_mist",
+      "at": [
+        -0.875,
+        0.25,
+        0.0625
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.8
+      ],
+      "in": "working",
+      "from": 6.5,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/display_line_drip",
+      "at": [
+        -0.6562,
+        0.3438,
+        0.0625
+      ],
+      "way": [
+        -1,
+        0.7,
+        -0.4
+      ],
+      "in": "working",
+      "from": 1.7,
+      "for": 0.9000000000000001
+    },
+    {
+      "effect": "jsc:chain/display_line_mist",
+      "at": [
+        -2.0,
+        0.25,
+        0.0625
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.8
+      ],
+      "in": "working",
+      "from": 0.85,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/display_line_mist",
+      "at": [
+        -2.0,
+        0.25,
+        0.0625
+      ],
+      "way": [
+        0,
+        0.6,
+        -0.8
+      ],
+      "in": "working",
+      "from": 6.5,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/display_line_drip",
+      "at": [
+        -2.2188,
+        0.3438,
+        0.0625
+      ],
+      "way": [
+        1,
+        0.7,
+        -0.4
+      ],
+      "in": "working",
+      "from": 1.7,
+      "for": 0.9000000000000001
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -0.9375,
+        1.3817,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.6,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -1.9375,
+        1.3817,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.6,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -0.9375,
+        1.2198,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.6966666666666668,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -1.9375,
+        1.2198,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.6966666666666668,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -0.9375,
+        0.9617,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7933333333333334,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -1.9375,
+        0.9617,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7933333333333334,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -0.9375,
+        0.6722,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.8899999999999997,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -1.9375,
+        0.6722,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.8899999999999997,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -0.9375,
+        0.4164,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.9866666666666664,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -1.9375,
+        0.4164,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 2.9866666666666664,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -0.9375,
+        0.259,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 3.083333333333333,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_weld",
+      "at": [
+        -1.9375,
+        0.259,
+        0.0312
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 3.083333333333333,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/display_line_red",
+      "at": [
+        -1.0,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.7,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_red",
+      "at": [
+        -1.875,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.7,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_green",
+      "at": [
+        -1.0,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.15,
+      "for": 0.3999999999999993
+    },
+    {
+      "effect": "jsc:chain/display_line_green",
+      "at": [
+        -1.875,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.15,
+      "for": 0.3999999999999993
+    },
+    {
+      "effect": "jsc:chain/display_line_blue",
+      "at": [
+        -1.0,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.6,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_blue",
+      "at": [
+        -1.875,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.6,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_white",
+      "at": [
+        -1.0,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_white",
+      "at": [
+        -1.875,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_white",
+      "at": [
+        -1.0,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.5,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_white",
+      "at": [
+        -1.875,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.5,
+      "for": 0.4000000000000002
+    },
+    {
+      "effect": "jsc:chain/display_line_flash",
+      "at": [
+        -1.4375,
+        0.9031,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.92,
+      "for": 0.25
+    },
+    {
+      "effect": "jsc:chain/display_line_glint",
+      "at": [
+        -1.4375,
+        0.9031,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 5.95,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/display_line_fume",
+      "at": [
+        -1.6875,
+        1.125,
+        1.2812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/display_line_fume",
+      "at": [
+        -1.6875,
+        1.125,
+        1.2812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/display_line_fume",
+      "at": [
+        -1.6875,
+        1.125,
+        1.2812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
     }
+  ],
+  "leaves": [
+    0
   ]
 }

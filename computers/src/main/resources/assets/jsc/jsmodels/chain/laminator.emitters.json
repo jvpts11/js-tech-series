@@ -1,17 +1,264 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/laminator_0",
+      "effect": "jsc:chain/laminator_warm",
       "at": [
-        -1.0,
-        0.5,
-        -0.1
+        -1.375,
+        0.0625,
+        -0.3438
       ],
       "way": [
-        0.0,
-        0.9487,
-        -0.3162
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/laminator_warm",
+      "at": [
+        -1.375,
+        0.0625,
+        -0.3438
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/laminator_warm",
+      "at": [
+        -1.375,
+        0.0625,
+        -0.3438
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/laminator_smoke",
+      "at": [
+        -1.375,
+        0.875,
+        0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/laminator_smoke",
+      "at": [
+        -1.375,
+        0.875,
+        0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/laminator_smoke",
+      "at": [
+        -1.375,
+        0.875,
+        0.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/laminator_clang",
+      "at": [
+        -1.375,
+        0.625,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0.6,
+        -1
+      ],
+      "in": "working",
+      "from": 1.26,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/laminator_heat",
+      "at": [
+        -1.375,
+        0.5,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.3,
+      "for": 1.3
+    },
+    {
+      "effect": "jsc:chain/laminator_steam",
+      "at": [
+        -0.75,
+        0.4375,
+        -0.3125
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.8
+      ],
+      "in": "working",
+      "from": 2.6,
+      "for": 0.55
+    },
+    {
+      "effect": "jsc:chain/laminator_steam",
+      "at": [
+        -2.0,
+        0.4375,
+        -0.3125
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.8
+      ],
+      "in": "working",
+      "from": 2.6,
+      "for": 0.55
+    },
+    {
+      "effect": "jsc:chain/laminator_land",
+      "at": [
+        -2.375,
+        0.125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.7,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/laminator_clang",
+      "at": [
+        -1.375,
+        0.625,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0.6,
+        -1
+      ],
+      "in": "working",
+      "from": 5.26,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/laminator_heat",
+      "at": [
+        -1.375,
+        0.5,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.3,
+      "for": 1.3
+    },
+    {
+      "effect": "jsc:chain/laminator_steam",
+      "at": [
+        -0.75,
+        0.4375,
+        -0.3125
+      ],
+      "way": [
+        0.8,
+        0.5,
+        -0.8
+      ],
+      "in": "working",
+      "from": 6.6,
+      "for": 0.55
+    },
+    {
+      "effect": "jsc:chain/laminator_steam",
+      "at": [
+        -2.0,
+        0.4375,
+        -0.3125
+      ],
+      "way": [
+        -0.8,
+        0.5,
+        -0.8
+      ],
+      "in": "working",
+      "from": 6.6,
+      "for": 0.55
+    },
+    {
+      "effect": "jsc:chain/laminator_land",
+      "at": [
+        -2.375,
+        0.125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.7,
+      "for": 0.1
     }
+  ],
+  "leaves": [
+    0,
+    4
   ]
 }

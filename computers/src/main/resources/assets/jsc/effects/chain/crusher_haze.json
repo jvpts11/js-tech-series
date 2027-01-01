@@ -1,0 +1,41 @@
+{
+  "reach": 40,
+  "emitters": [
+    {
+      "name": "haze",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.7
+        },
+        "rate": 9,
+        "life": [
+          1.2,
+          2.2
+        ],
+        "speed": [
+          0.15,
+          0.45
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.2,
+          0.55
+        ],
+        "colour": [
+          "#FFFFFF66",
+          "#FFFFFF00"
+        ],
+        "spin": 14
+      },
+      "motion": {
+        "buoyancy": 0.12,
+        "drag": 1.2,
+        "medium": "air"
+      }
+    }
+  ]
+}

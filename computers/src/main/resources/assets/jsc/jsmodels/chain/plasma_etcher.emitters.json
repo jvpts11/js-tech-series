@@ -1,17 +1,300 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/plasma_etcher_0",
+      "effect": "jsc:chain/plasma_etcher_glow",
       "at": [
-        -1.25,
-        1.2125,
-        1.2188
+        -0.9688,
+        0.3562,
+        0.0625
       ],
       "way": [
-        0.0,
-        0.9864,
-        0.1644
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_light",
+      "at": [
+        -0.9688,
+        0.45,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_glow",
+      "at": [
+        -0.9688,
+        0.3562,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_light",
+      "at": [
+        -0.9688,
+        0.45,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_glow",
+      "at": [
+        -0.9688,
+        0.3562,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 5.6
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_light",
+      "at": [
+        -0.9688,
+        0.45,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 5.6
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_glow",
+      "at": [
+        -0.9688,
+        0.3562,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.7,
+      "for": 0.2999999999999998
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_light",
+      "at": [
+        -0.9688,
+        0.45,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.7,
+      "for": 0.2999999999999998
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_strike",
+      "at": [
+        -0.9688,
+        0.3562,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.7,
+      "for": 0.29
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_burst",
+      "at": [
+        -0.9688,
+        0.4187,
+        -0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.7,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_burst",
+      "at": [
+        -0.9688,
+        0.4187,
+        -0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.6,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_strike",
+      "at": [
+        -0.9688,
+        0.3562,
+        0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.6,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_vent",
+      "at": [
+        -1.4375,
+        0.2312,
+        0.0625
+      ],
+      "way": [
+        -1.0,
+        0.25,
+        0.0
+      ],
+      "in": "working",
+      "from": 5.6,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_vent",
+      "at": [
+        -1.2031,
+        0.2312,
+        0.4414
+      ],
+      "way": [
+        -0.5000000000000001,
+        0.25,
+        0.8660254037844386
+      ],
+      "in": "working",
+      "from": 5.6,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_vent",
+      "at": [
+        -0.7344,
+        0.2312,
+        0.4414
+      ],
+      "way": [
+        0.4999999999999998,
+        0.25,
+        0.8660254037844387
+      ],
+      "in": "working",
+      "from": 5.6,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_vent",
+      "at": [
+        -0.5,
+        0.2312,
+        0.0625
+      ],
+      "way": [
+        1.0,
+        0.25,
+        1.2246467991473532e-16
+      ],
+      "in": "working",
+      "from": 5.6,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_vent",
+      "at": [
+        -0.7344,
+        0.2312,
+        -0.3164
+      ],
+      "way": [
+        0.5000000000000004,
+        0.25,
+        -0.8660254037844385
+      ],
+      "in": "working",
+      "from": 5.6,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/plasma_etcher_vent",
+      "at": [
+        -1.2031,
+        0.2312,
+        -0.3164
+      ],
+      "way": [
+        -0.5000000000000001,
+        0.25,
+        -0.8660254037844386
+      ],
+      "in": "working",
+      "from": 5.6,
+      "for": 0.6
     }
+  ],
+  "leaves": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
   ]
 }

@@ -32,6 +32,7 @@ import static dev.jstech.core.machine.MachineScreenLayout.SWITCH_Y;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.material.ThingColours;
 import dev.jstech.core.client.recipeview.RecipeViewers;
 import dev.jstech.core.energy.Energy;
 import dev.jstech.core.format.UnitFormatter;
@@ -444,27 +445,30 @@ public final class StandardFace implements IMachineFace {
     }
 
     /*
-     * A slim sight glass, of a bank of them, at the face's ({@code faceX}, {@code faceY}), {@code height} tall, of the
-     * machine's tank {@code index}, empty when it has no such tank.
+     * The glass of the machine's tank {@code index}, lying at the face's ({@code faceX}, {@code faceY}), what it holds
+     * named over it, or {@code empty} while it holds nothing or there is no such tank.
      */
-    static void slimGlass(final MachineView v, final int faceX, final int faceY, final int height, final int index) {
+    static void feed(final MachineView v, final int faceX, final int faceY, final int width, final int index,
+                     final String empty) {
         final MachineBlockEntity machine = v.machine();
         final List<FluidTank> fluids = fluidTanks(machine);
         final List<MatterTank> matters = matterTanks(machine);
         double share = 0.0;
         int colour = MachineArt.PALETTE.get().water();
-        if (index < fluids.size()) {
-            final FluidStack held = fluids.get(index).getFluid();
-            share = share(held.getAmount(), fluids.get(index).getCapacity());
-            if (!held.isEmpty()) {
-                colour = 0xFF << 24 | IClientFluidTypeExtensions.of(held.getFluid()).getTintColor(held);
-            }
-        } else if (index - fluids.size() < matters.size()) {
+        boolean held = false;
+        if (index >= 0 && index < fluids.size()) {
+            final FluidStack fluid = fluids.get(index).getFluid();
+            share = share(fluid.getAmount(), fluids.get(index).getCapacity());
+            held = !fluid.isEmpty();
+            colour = held ? 0xFF << 24 | ThingColours.of(fluid.getFluid()) : colour;
+        } else if (index >= 0 && index - fluids.size() < matters.size()) {
             final MatterTank matter = matters.get(index - fluids.size());
             share = share(matter.held().map(MatterStack::amount).orElse(0L), matter.capacity());
+            held = matter.held().isPresent();
             colour = matter.held().map(stack -> 0xFF << 24 | stack.material().colour()).orElse(colour);
         }
-        MachineArt.slimGlass(v.g(), v.x(faceX), v.y(faceY), height, share, colour, v.tick(), v.working());
+        MachineArt.feed(v.g(), v.font(), v.x(faceX), v.y(faceY), width, share, colour, held ? symbol(machine, index)
+                : empty, held, v.tick(), v.working());
     }
 
     /*

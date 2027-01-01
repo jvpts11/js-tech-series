@@ -39,10 +39,11 @@ public final class HandPickTabsClientTests {
     private static final int SETTLE = 4;
     private static final int SCREEN_WAIT = 160;
     private static final BlockPos CORNER = new BlockPos(2, 2, 4);
-    /* The tab of the machine's own, the sixth; on its face the second row of the list, and the button. */
+    /* The tab of the machine's own, the sixth; on its face the second row of the list, and each tab's button. */
     private static final int OWN_TAB = MachineScreenLayout.TABS;
     private static final int[] SECOND_ROW = {100, 61};
-    private static final int[] BUTTON = {48, 86};
+    private static final int[] CUT = {46, 95};
+    private static final int[] WRITE = {64, 77};
 
     private HandPickTabsClientTests() {
     }
@@ -70,7 +71,7 @@ public final class HandPickTabsClientTests {
                         == 1, SCREEN_WAIT, "the second row to be picked", level -> "not picked")
                 .then(SETTLE, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SETTLE, "pantograph-ready")
-                .then(0, () -> face(ctx, BUTTON))
+                .then(0, () -> face(ctx, CUT))
                 .thenWaitUntilServer(level -> moulder(ctx, level, terminal).cuts() != null, SCREEN_WAIT,
                         "CUT to start the cutting", level -> "refused: " + moulder(ctx, level, terminal).picks()
                                 .refusal())
@@ -100,7 +101,7 @@ public final class HandPickTabsClientTests {
                 })
                 .then(SETTLE, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(SETTLE, "masks-ready")
-                .then(0, () -> face(ctx, BUTTON))
+                .then(0, () -> face(ctx, WRITE))
                 .thenWaitUntilServer(level -> station(ctx, level, terminal).writes() != null, SCREEN_WAIT,
                         "WRITE to start the writing", level -> "refused: " + station(ctx, level, terminal).picks()
                                 .refusal())

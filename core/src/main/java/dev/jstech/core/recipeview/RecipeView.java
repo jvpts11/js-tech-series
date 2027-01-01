@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.recipeview;
 
+import dev.jstech.core.machine.WorkChannels;
 import dev.jstech.core.matter.MatterStack;
 import java.util.ArrayList;
 import java.util.List;
@@ -154,25 +155,25 @@ public record RecipeView(List<Slot> slots, List<Line> lines, List<Sprite> sprite
 
     /**
      * The machine's face a page is laid on, drawn behind its slots from its top left, as the machine draws it at work.
-     * Matter is no viewer's ingredient, so the face's own sight glasses show it: filled with each matter's colour and
-     * named under the glass, its amount said on the glass's tooltip.
+     * Matter is no viewer's ingredient, so the face's own glasses show it: filled with each matter's colour and named
+     * over the glass, its amount said on the glass's tooltip.
      *
-     * @param id     the face, as the player's game has it drawn for this page's kind
-     * @param lcd    what the face's LCD says of the recipe: that it runs, and for how long
-     * @param said   what each word written on the face says on this page, by the word as written: its translation,
-     *               or what the recipe makes of it, as a byproduct's chance
-     * @param matter the matter each of the machine's tanks takes or gives, by the tank's place among its tanks
-     * @param made   what the recipe makes, which the face's things show; empty for nothing
+     * @param id       the face, as the player's game has it drawn for this page's kind
+     * @param lcd      what the face's LCD says of the recipe: that it runs, and for how long
+     * @param said     what each word written on the face says on this page, by the word as written: its translation,
+     *                 or what the recipe makes of it, as a byproduct's chance
+     * @param matter   the matter each of the machine's tanks takes or gives, by the tank's place among its tanks
+     * @param channels what the recipe puts through the machine, which the face shows going through it
      */
     public record Face(ResourceLocation id, List<Component> lcd, Map<String, String> said,
-                       Map<Integer, MatterStack> matter, ItemStack made) {
+                       Map<Integer, MatterStack> matter, WorkChannels channels) {
 
         public Face {
             Objects.requireNonNull(id, "id");
             lcd = List.copyOf(lcd);
             said = Map.copyOf(said);
             matter = Map.copyOf(matter);
-            made = made.copy();
+            Objects.requireNonNull(channels, "channels");
         }
     }
 

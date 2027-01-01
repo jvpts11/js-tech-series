@@ -14,76 +14,24 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The words stencilled on the parts of the chain machines' faces (ChainFaces), and the machines' names as their name
- * plates write them, each a sentence of its own, so a player reads them in their language. A face's file writes each
- * in English; what it writes besides (numbers, units, chemical formulas) is data, drawn as it is.
+ * The words on the chain machines' faces (ChainFaces), and the machines' names as their name plates write them, each a
+ * sentence of its own, so a player reads them in their language. A face's file writes each in English; what it writes
+ * besides (a gas's formula over its empty tank, the readings the game puts in) is data, drawn as it is.
  */
 @TextHolder
 public enum ChainFaceWord {
 
-    AGC(TextKey.of("jsc.machine_face_word.agc", "AGC")),
-    AIR(TextKey.of("jsc.machine_face_word.air", "AIR")),
-    ANNEAL(TextKey.of("jsc.machine_face_word.anneal", "ANNEAL")),
-    AOI(TextKey.of("jsc.machine_face_word.aoi", "AOI")),
-    BAGS(TextKey.of("jsc.machine_face_word.bags", "BAGS")),
-    BINS(TextKey.of("jsc.machine_face_word.bins", "BINS")),
-    BRINE(TextKey.of("jsc.machine_face_word.brine", "BRINE")),
+    // What its two places for a computer hint while they are empty: the case it is built in, and the one written onto.
     CASE(TextKey.of("jsc.machine_face_word.case", "CASE")),
-    CLAMP(TextKey.of("jsc.machine_face_word.clamp", "CLAMP")),
-    COAT(TextKey.of("jsc.machine_face_word.coat", "COAT")),
-    COLD(TextKey.of("jsc.machine_face_word.cold", "COLD")),
-    COMP(TextKey.of("jsc.machine_face_word.comp", "COMP")),
-    COMPUTER(TextKey.of("jsc.machine_face_word.computer", "COMPUTER")),
-    COND(TextKey.of("jsc.machine_face_word.cond", "COND")),
-    COOL(TextKey.of("jsc.machine_face_word.cool", "COOL")),
-    CRYO(TextKey.of("jsc.machine_face_word.cryo", "CRYO")),
-    DIA(TextKey.of("jsc.machine_face_word.dia", "DIA")),
-    DIE(TextKey.of("jsc.machine_face_word.die", "DIE")),
-    DRY(TextKey.of("jsc.machine_face_word.dry", "DRY")),
-    EJECT(TextKey.of("jsc.machine_face_word.eject", "EJECT")),
-    ETCH(TextKey.of("jsc.machine_face_word.etch", "ETCH")),
-    EVAP(TextKey.of("jsc.machine_face_word.evap", "EVAP")),
-    FILL(TextKey.of("jsc.machine_face_word.fill", "FILL")),
-    FIRMWARE(TextKey.of("jsc.machine_face_word.firmware", "FIRMWARE")),
-    FLAT(TextKey.of("jsc.machine_face_word.flat", "FLAT")),
-    GEAR(TextKey.of("jsc.machine_face_word.gear", "GEAR")),
-    GEARBOX(TextKey.of("jsc.machine_face_word.gearbox", "GEARBOX")),
-    HDR(TextKey.of("jsc.machine_face_word.hdr", "HDR")),
-    HEAT(TextKey.of("jsc.machine_face_word.heat", "HEAT")),
-    HOT(TextKey.of("jsc.machine_face_word.hot", "HOT")),
-    HPU(TextKey.of("jsc.machine_face_word.hpu", "HPU")),
-    HV(TextKey.of("jsc.machine_face_word.hv", "HV")),
-    LC(TextKey.of("jsc.machine_face_word.lc", "LC")),
-    LOAD(TextKey.of("jsc.machine_face_word.load", "LOAD")),
-    LOCK(TextKey.of("jsc.machine_face_word.lock", "LOCK")),
-    MCC(TextKey.of("jsc.machine_face_word.mcc", "MCC")),
-    MFC(TextKey.of("jsc.machine_face_word.mfc", "MFC")),
-    MOULD(TextKey.of("jsc.machine_face_word.mould", "MOULD")),
-    MS(TextKey.of("jsc.machine_face_word.ms", "MS")),
-    OVEN(TextKey.of("jsc.machine_face_word.oven", "OVEN")),
-    PAPER(TextKey.of("jsc.machine_face_word.paper", "PAPER")),
-    PARTS(TextKey.of("jsc.machine_face_word.parts", "PARTS")),
-    PASS(TextKey.of("jsc.machine_face_word.pass", "PASS")),
-    PLACED(TextKey.of("jsc.machine_face_word.placed", "PLACED")),
-    PLANT(TextKey.of("jsc.machine_face_word.plant", "PLANT")),
-    PROGRAMS(TextKey.of("jsc.machine_face_word.programs", "PROGRAMS")),
-    RACKS(TextKey.of("jsc.machine_face_word.racks", "RACKS")),
-    RES(TextKey.of("jsc.machine_face_word.res", "RES")),
-    RINSE(TextKey.of("jsc.machine_face_word.rinse", "RINSE")),
-    SAW(TextKey.of("jsc.machine_face_word.saw", "SAW")),
-    SHOT(TextKey.of("jsc.machine_face_word.shot", "SHOT")),
-    SWAGE(TextKey.of("jsc.machine_face_word.swage", "SWAGE")),
-    SYSTEM(TextKey.of("jsc.machine_face_word.system", "SYSTEM")),
-    TAR(TextKey.of("jsc.machine_face_word.tar", "TAR")),
-    TEST(TextKey.of("jsc.machine_face_word.test", "TEST")),
-    TIC(TextKey.of("jsc.machine_face_word.tic", "TIC")),
-    TOWER(TextKey.of("jsc.machine_face_word.tower", "TOWER")),
-    VAC(TextKey.of("jsc.machine_face_word.vac", "VAC")),
-    WIRE(TextKey.of("jsc.machine_face_word.wire", "WIRE")),
     WORK(TextKey.of("jsc.machine_face_word.work", "WORK")),
-    X_RAY(TextKey.of("jsc.machine_face_word.x_ray", "X-RAY")),
-    PLASMA(TextKey.of("jsc.machine_face_word.plasma", "PLASMA")),
-    ROBOT(TextKey.of("jsc.machine_face_word.robot", "ROBOT")),
+    // The two sides of the CDU's water, and the tanks of a machine with an inlet for each.
+    RACKS(TextKey.of("jsc.machine_face_word.racks", "RACKS")),
+    PLANT(TextKey.of("jsc.machine_face_word.plant", "PLANT")),
+    GAS(TextKey.of("jsc.machine_face_word.gas", "GAS")),
+    GAS_A(TextKey.of("jsc.machine_face_word.gas_a", "GAS A")),
+    GAS_B(TextKey.of("jsc.machine_face_word.gas_b", "GAS B")),
+    LIQUID_A(TextKey.of("jsc.machine_face_word.liquid_a", "LIQ A")),
+    LIQUID_B(TextKey.of("jsc.machine_face_word.liquid_b", "LIQ B")),
     // The machines' names as their name plates write them, short.
     AIR_SEPARATION(TextKey.of("jsc.machine_face_word.air_separation", "AIR SEPARATION")),
     ASSEMBLY_ADVANCED(TextKey.of("jsc.machine_face_word.assembly_advanced", "ASSEMBLY ADVANCED")),

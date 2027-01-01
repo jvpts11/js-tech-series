@@ -42,7 +42,13 @@ import dev.jstech.core.material.MaterialUses;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.matter.MatterTank;
+import dev.jstech.core.multiblock.MultiblockPattern;
+import dev.jstech.core.multiblock.MultiblockPatterns;
+import dev.jstech.core.multiblock.PatternById;
 import dev.jstech.core.multiblock.PortKind;
+import dev.jstech.core.multiblock.ShapeMatch;
+import dev.jstech.core.multiblock.shape.FormedPort;
+import dev.jstech.core.multiblock.shape.FormedShapes;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
 import java.util.ArrayList;
@@ -53,6 +59,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -172,6 +179,38 @@ public final class ChainMachineGameTests {
                     && own.machine().equals(machine.id()), machine.id() + "'s terminal is its own");
             clear(helper);
         }
+        helper.succeed();
+    }
+
+    /* A port no face of its formed model shows is joined by a pipe through any side, and nobody sees where. */
+    @GameTest(template = ARENA)
+    public static void every_portIsDrawnOnAFaceOutOfItsMachine(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final List<String> wrong = new ArrayList<>();
+        for (final ChainMachine machine : ChainMachines.all()) {
+            final BlockPos terminal = helper.absolutePos(build(helper, machine));
+            final MultiblockPattern pattern = MultiblockPatterns.get(machine.patternId()).orElseThrow();
+            if (pattern.check(MultiblockPatterns.provider(level), terminal.asLong())
+                    instanceof ShapeMatch.Formed stands) {
+                final int way = FormedShapes.ORIENTATIONS.indexOf(stands.orientation());
+                stands.ports().forEach((at, kind) -> {
+                    final BlockPos port = BlockPos.of(at);
+                    final List<Direction> faces = FormedShapes.place(new PatternById(machine.patternId()), way,
+                            terminal, port).flatMap(place -> FormedShapes.get(level, place.model())
+                                    .map(shape -> shape.portsOn(place))).orElse(List.of()).stream()
+                            .map(FormedPort.Spot::face).toList();
+                    if (faces.isEmpty() || faces.stream().map(face -> port.relative(face).asLong()).anyMatch(beside ->
+                            beside == stands.terminal() || stands.parts().contains(beside))) {
+                        wrong.add(machine.id() + "'s " + kind + " at " + port.subtract(terminal) + " of its terminal"
+                                + " on " + faces);
+                    }
+                });
+            } else {
+                wrong.add(machine.id() + " does not stand");
+            }
+            clear(helper);
+        }
+        helper.assertTrue(wrong.isEmpty(), "every port is drawn on a face out of its machine: " + wrong);
         helper.succeed();
     }
 

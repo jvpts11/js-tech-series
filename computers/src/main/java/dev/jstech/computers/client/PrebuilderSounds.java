@@ -27,13 +27,13 @@ import org.jetbrains.annotations.ApiStatus;
  */
 public final class PrebuilderSounds {
 
-    /* The Prebuilders on the player's game, and the moment of its job's loop each was at last tick. */
+    /* The Prebuilders on the player's game, and the moment of its job each was at last tick, in trips of its arms. */
     private static final Map<PrebuilderBlockEntity, Float> HEARD = new WeakHashMap<>();
     /*
-     * More of the loop than a job's drawn work goes by between two ticks, sped up as far as it can be: further on than
+     * More of a trip than a job's drawn work goes by between two ticks, sped up as far as it can be: further on than
      * this, it went on unheard.
      */
-    private static final float LEAP = 0.12F;
+    private static final float LEAP = 0.5F;
 
     private PrebuilderSounds() {
     }
@@ -68,8 +68,10 @@ public final class PrebuilderSounds {
                 continue;
             }
             final BlockPos at = each.getKey().getBlockPos();
-            for (final PrebuilderCues.Sound sound : now.get().cues().crossed(heard, a)) {
-                AudioEngine.playAt(soundOf(sound), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 1F, 1F);
+            for (final PrebuilderCues.Cue cue : now.get().cues().crossed(heard, a)) {
+                AudioEngine.playAt(soundOf(cue.moment().sound()), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5,
+                        1F, 1F);
+                PrebuilderRenderer.sparks(each.getKey(), cue);
             }
         }
     }

@@ -15,6 +15,9 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachine;
+import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
+import dev.jstech.computers.chain.machine.ChainMachineBlocks;
+import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.MachinePorts;
@@ -28,6 +31,7 @@ import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.RenamedPrograms;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.core.machine.MachineStructure;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.persistence.NetworkRegistry;
 import dev.jstech.core.text.Text;
@@ -36,22 +40,27 @@ import dev.jstech.core.uuid.NetworkUuidState;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ChainMachineSite;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -186,6 +195,37 @@ public final class OldWorldGameTests {
         helper.setBlock(ChainMachineSite.place(chamber, "gas_inlet"), sputter);
         helper.assertTrue(ChainMachineSite.stands(helper, chamber, terminal), "it stands whole with it");
         helper.succeed();
+    }
+
+    /** Some machines drew no port then, or not their inlet: a pipe met it on any side, and the line has to go on. */
+    @GameTest(template = ARENA, timeoutTicks = 2_000)
+    public static void machinesOfPortsOnceOpen_goOnMeetingPipesOnEverySide(final GameTestHelper helper) {
+        final GameTestSequence sequence = helper.startSequence();
+        for (final ChainMachine machine : ChainMachines.all()) {
+            if (ChainMachines.openOnce(machine).isEmpty()) {
+                continue;
+            }
+            final BlockPos terminal = ChainMachineSite.lay(machine, ChainMachineSite.CORNER, (at, state) -> { });
+            sequence.thenExecute(() -> ChainMachineSite.build(helper, machine))
+                    .thenWaitUntil(() -> helper.assertTrue(ChainMachineSite.machineAt(helper, terminal).formed(),
+                            machine.id() + " stands"))
+                    .thenExecute(() -> {
+                        final ChainMachineBlockEntity built = ChainMachineSite.machineAt(helper, terminal);
+                        helper.assertFalse(meetsOnEverySide(helper, built), "one of today is joined where it shows: "
+                                + machine.id());
+                        final CompoundTag saved = built.saveWithFullMetadata(helper.getLevel().registryAccess());
+                        load(helper, built, saved);
+                        helper.assertFalse(meetsOnEverySide(helper, built), "after its save too: " + machine.id());
+                        saved.remove("FacedPorts");
+                        load(helper, built, saved);
+                        load(helper, built, built.saveWithFullMetadata(helper.getLevel().registryAccess()));
+                        helper.assertTrue(meetsOnEverySide(helper, built), "one of then is on every side of them, and "
+                                + "is still once saved today: " + machine.id());
+                        ChainMachineSite.clear(helper);
+                    })
+                    .thenIdle(2);
+        }
+        sequence.thenSucceed();
     }
 
     /** The Mirror was the Mainframe's own, with the players' packages in it: it becomes a Mirror Server there. */
@@ -348,6 +388,20 @@ public final class OldWorldGameTests {
     private static void load(final GameTestHelper helper, final BlockEntity into, final CompoundTag saved) {
         into.loadWithComponents(saved, helper.getLevel().registryAccess());
         into.setChanged();
+    }
+
+    /* Whether each of the machine's ports once open on every side meets a pipe on every side out of the machine. */
+    private static boolean meetsOnEverySide(final GameTestHelper helper, final ChainMachineBlockEntity built) {
+        final Set<Block> once = ChainMachines.openOnce(built.machine()).stream().map(letter ->
+                ChainMachineBlocks.byId(built.machine().legend().get(letter)).get()).collect(Collectors.toSet());
+        final ServerLevel level = helper.getLevel();
+        final List<Long> parts = built.structure().structure().orElseThrow().parts();
+        return built.structure().ports().stream().map(MachineStructure.PortAt::pos)
+                .filter(port -> once.contains(level.getBlockState(port).getBlock()))
+                .allMatch(port -> Arrays.stream(Direction.values())
+                        .filter(side -> !parts.contains(port.relative(side).asLong())
+                                && !port.relative(side).equals(built.getBlockPos()))
+                        .allMatch(side -> built.portMeets(port, side)));
     }
 
     /* A workstation's two-socket board with everything it seats. */

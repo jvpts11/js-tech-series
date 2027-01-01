@@ -1,0 +1,52 @@
+{
+  "reach": 40,
+  "emitters": [
+    {
+      "name": "spark",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.3
+        },
+        "life": [
+          0.4,
+          1.0
+        ],
+        "speed": [
+          0.6,
+          2.2
+        ],
+        "bursts": [
+          {
+            "at": 0.0,
+            "count": 60
+          },
+          {
+            "at": 0.08,
+            "count": 30
+          }
+        ]
+      },
+      "look": {
+        "sprite": "jsc:chain_spark",
+        "frames": 1,
+        "size": [
+          0.1,
+          0.02
+        ],
+        "colour": [
+          "#FFFFFFFF",
+          "#FF9AE8FF",
+          "#C03AFF00"
+        ],
+        "blend": "additive",
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.5,
+        "buoyancy": 0.4,
+        "medium": "air"
+      }
+    }
+  ]
+}

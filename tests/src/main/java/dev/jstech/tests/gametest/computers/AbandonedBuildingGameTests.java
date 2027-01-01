@@ -63,6 +63,7 @@ import dev.jstech.core.worldgen.structure.ChosenElement;
 import dev.jstech.core.worldgen.structure.ITemplateChooser;
 import dev.jstech.core.worldgen.structure.TemplateChoosers;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.ChainMachineSite;
 import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import java.io.IOException;
 import java.io.InputStream;
@@ -927,7 +928,8 @@ public final class AbandonedBuildingGameTests {
         final ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid);
         for (final MachineStructure.PortAt port : structure.ports()) {
             if (port.kind().input() == inlet && machine.portProducts(port.pos()).contains(id)) {
-                return helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, port.pos(), Direction.UP);
+                return helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, port.pos(),
+                        ChainMachineSite.portSide(helper, port.pos(), Capabilities.FluidHandler.BLOCK));
             }
         }
         return null;

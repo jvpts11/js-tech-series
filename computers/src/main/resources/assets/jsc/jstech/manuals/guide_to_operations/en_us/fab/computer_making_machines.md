@@ -11,7 +11,7 @@ These two machines make whole computers, ready to place and switch on, for you o
 You can do without the Prebuilder, for you can put a computer together by hand. The Preinstaller you need: every motherboard assembled at a bench or on an Electronics Assembly Line comes with no firmware on it, and a computer built on one only turns its fans ([](jsc:firmware)). The boards you find or buy have theirs.
 
 ```table
-{"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Prebuilder"}, {"words": "3 × 3 × 2"}, {"words": "2 s, and half a second a part"}, {"amount": 1000, "unit": "W"}], [{"words": "Preinstaller"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
+{"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Prebuilder"}, {"words": "3 × 3 × 2"}, {"words": "13 s, and 2 more every 3 parts"}, {"amount": 1000, "unit": "W"}], [{"words": "Preinstaller"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
 ## The Prebuilder

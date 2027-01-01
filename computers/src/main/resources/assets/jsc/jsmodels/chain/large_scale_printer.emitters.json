@@ -1,0 +1,586 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/large_scale_printer_light",
+      "at": [
+        -1.5625,
+        1.0625,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_light",
+      "at": [
+        -1.5625,
+        1.0625,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_light",
+      "at": [
+        -1.5625,
+        1.0625,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_ink",
+      "at": [
+        -0.875,
+        1.3125,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_ink",
+      "at": [
+        -0.875,
+        1.3125,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_ink",
+      "at": [
+        -0.875,
+        1.3125,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_ink",
+      "at": [
+        -2.25,
+        1.3125,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_ink",
+      "at": [
+        -2.25,
+        1.3125,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_ink",
+      "at": [
+        -2.25,
+        1.3125,
+        0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_scrap",
+      "at": [
+        -2.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        -0.3,
+        1,
+        -0.6
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_scrap",
+      "at": [
+        -2.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        -0.3,
+        1,
+        -0.6
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_scrap",
+      "at": [
+        -2.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        -0.3,
+        1,
+        -0.6
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.8
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_stamp",
+      "at": [
+        -3.0625,
+        0.125,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.5,
+        -1
+      ],
+      "in": "start",
+      "from": 3.55,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_flash",
+      "at": [
+        -3.0625,
+        0.25,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 3.52,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_steam",
+      "at": [
+        -3.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.8,
+        -1
+      ],
+      "in": "start",
+      "from": 3.7,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_land",
+      "at": [
+        -3.375,
+        -0.0625,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.9,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_stamp",
+      "at": [
+        -3.0625,
+        0.125,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 0.55,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_flash",
+      "at": [
+        -3.0625,
+        0.25,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.52,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_steam",
+      "at": [
+        -3.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.8,
+        -1
+      ],
+      "in": "working",
+      "from": 0.7,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_land",
+      "at": [
+        -3.375,
+        -0.0625,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.9,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_stamp",
+      "at": [
+        -3.0625,
+        0.125,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 2.55,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_flash",
+      "at": [
+        -3.0625,
+        0.25,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.52,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_steam",
+      "at": [
+        -3.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.8,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_land",
+      "at": [
+        -3.375,
+        -0.0625,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.9,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_stamp",
+      "at": [
+        -3.0625,
+        0.125,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 4.55,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_flash",
+      "at": [
+        -3.0625,
+        0.25,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.52,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_steam",
+      "at": [
+        -3.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.8,
+        -1
+      ],
+      "in": "working",
+      "from": 4.7,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_land",
+      "at": [
+        -3.375,
+        -0.0625,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.9,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_stamp",
+      "at": [
+        -3.0625,
+        0.125,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 6.55,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_flash",
+      "at": [
+        -3.0625,
+        0.25,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.52,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_steam",
+      "at": [
+        -3.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.8,
+        -1
+      ],
+      "in": "working",
+      "from": 6.7,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_land",
+      "at": [
+        -3.375,
+        -0.0625,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.9,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_stamp",
+      "at": [
+        -3.0625,
+        0.125,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.5,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.55,
+      "for": 0.08
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_flash",
+      "at": [
+        -3.0625,
+        0.25,
+        -0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.52,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_steam",
+      "at": [
+        -3.0625,
+        0.1875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        0.8,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.7,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/large_scale_printer_land",
+      "at": [
+        -3.375,
+        -0.0625,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.9,
+      "for": 0.06
+    }
+  ],
+  "leaves": [
+    0,
+    2,
+    4,
+    6
+  ]
+}

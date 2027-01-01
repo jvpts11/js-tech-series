@@ -171,8 +171,19 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   `MenuBar.setLettering` sizes its words. Experimental.
 - Scenes (version 132): a cell of a `ViewportScene` may carry what its block entity holds, for the block to be drawn
   as it stands in the world, and `KeptScenePaint` keeps a scene's picture between frames. Experimental.
-- Machine faces (version 132): a `FacePicture` may tell the work from its beginning to its end (`story`), so the
-  machine shows the frame its progress is at. Experimental, the whole of it now, as its shape has changed.
+- Machine faces (version 132): a face is now a still picture and the layers that move over it (`FaceArt`,
+  `FaceLayers`), going through the start, the loop and the finish of the work with the very items it takes and makes.
+  `FacePicture` is laid out anew: its tanks are `feeds`, it has rows of lamps and the places of the byproducts' chances,
+  and its meter is optional. `PictureFace` and `RecipeFaces.RecipeFace` are made of a `FaceArt`, and the frames in one
+  sheet, the glasses, the things and `MachineArt.slimGlass` are gone. Experimental, the whole of it.
+- Machines that start, work and stop (version 132): `MachineWork` keeps one clock for a machine's model, what it gives
+  off and its screen, over the animations `start`, `working` and `finish` (`WorkStages`, `ModelAnimator.stage`), and
+  `JobClock` does so for a job done once. `KitBlockEntityRenderer.Builder.carried` draws the items a machine works on its
+  model's bones, whole or in pieces, `WorkChannels` names them, and `ModelEffects` and `StagedEffects` read and play a
+  model's emitters by the stage. Experimental.
+- Outputs of their own (version 132): a machine that answers `liquidsApart` puts each liquid its work makes in the tank
+  of its place in the recipe, for one with an outlet for each, and one that answers `sortsOutputs` does so with the
+  items, as a sorter. Experimental.
 - Ports and parts (version 132): `IMultiblockPortHost.portMeets` and `MultiblockPorts.meets` say whether a cable meets a
   structure at a port, `IPeripheralOwner.takesMore` whether one more device may be linked, and `CommonIngredients` gives
   recipes the common tag of a thing in place of one item. Experimental.

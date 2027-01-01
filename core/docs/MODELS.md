@@ -272,6 +272,40 @@ leaves the creature as the game draws it.
 **Events** happen as their times go by: a sound plays where the model is, a particle shows at its locator, and a
 timeline word goes to the driver's `instruction(thing, animation, word)`.
 
+## A machine that starts, works and stops
+
+*Added 2027-01-01, experimental.* A machine's model can carry three animations, `start`, `working` and `finish`: it
+wakes and takes its first charge, goes round its loop for as long as there is work, and ends. `MachineWork` keeps the one
+clock its model, what it gives off and its screen go by, so the three show the same moment:
+
+```java
+static MachineWork work(MyMachineBlockEntity machine) {
+    return MachineWork.of(machine, () -> MachineWork.Plan.of(MODEL, machine::formed, machine::running,
+            working -> working ? new WorkChannels(Map.of("feed", machine.taken()), Map.of(), "") : WorkChannels.NONE,
+            () -> Orientation.NORTH));
+}
+
+@Override
+public void drive(MyMachineBlockEntity machine, ModelAnimator animator, double seconds) {
+    MachineWork work = work(machine);
+    animator.stage(work.stages(), seconds);
+    work.drawn();                       // gives off its effects while it is in sight
+}
+```
+
+- **The stages** last 5, 8 and 5 seconds unless the plan gives other `WorkStages.Lengths`. Work that ends leaves the loop
+  at the next whole second, or at the seconds the lengths name, so nothing jumps; draw the loop so that it may be left
+  there. A machine seen for the first time already at work goes straight to its loop.
+- **The items it works** are drawn by the model. A bone with no faces named `<anything>_item_<channel>` is where the item
+  of that channel is, as the game drops it on the ground, at the bone's place, turn and size; `_cut1` to `_cut3` and
+  `_bit1` to `_bit4` after it draw one piece of it alone. Tell the renderer what each channel has:
+  `.carried((machine, channel) -> work(machine).channels().item(channel))`.
+- **What it gives off** is in the file `jsmodels/<model>.emitters.json`: each effect with its place and way in the model,
+  in blocks from the middle of its terminal's floor facing north, the stage it is `in`, the second it starts `from` and
+  how long it is given off `for`; `tint` names the channel whose colour it takes. `cues` are effects given off at moments
+  only the code knows, by name: `given.cue(effects.cues().get("seated"), place)`.
+- **A job done once**, as a computer put together, has no loop: `JobClock` lays the three stages over the whole of it.
+
 ## Animations from the server
 
 ```java

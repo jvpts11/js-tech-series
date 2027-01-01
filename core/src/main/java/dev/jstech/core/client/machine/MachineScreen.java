@@ -45,6 +45,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -243,7 +244,7 @@ public final class MachineScreen extends CoreContainerScreen<MachineMenu> {
         }
     }
 
-    /* What the tab, the plates, a tab's icon or an empty input slot tells the mouse over it. */
+    /* What the tab, the plates, a tab's icon or an empty slot tells the mouse over it. */
     private List<Component> tooltip(final MachineView view) {
         final double x = view.mouseX() - this.leftPos;
         final double y = view.mouseY() - this.topPos;
@@ -256,7 +257,18 @@ public final class MachineScreen extends CoreContainerScreen<MachineMenu> {
             if (!locked.isEmpty()) {
                 return List.of(GameText.component(MachineScreenTexts.LOCKED.with(GameText.of(locked.getHoverName()))));
             }
-            return inletTip((ProcessingMachineBlockEntity) this.menu.machine());
+            final List<Component> takes = new ArrayList<>();
+            this.faces.get(shownTab()).hint(this.hoveredSlot.getContainerSlot()).ifPresent(takes::add);
+            takes.addAll(inletTip((ProcessingMachineBlockEntity) this.menu.machine()));
+            return takes;
+        }
+        // An empty place of what it makes says what goes there, where its face names it: a sorter's bins.
+        if (this.hoveredSlot != null && !this.hoveredSlot.hasItem()
+                && this.menu.faceSlots().contains(this.hoveredSlot)) {
+            final Optional<Component> named = this.faces.get(shownTab()).hint(this.hoveredSlot.getContainerSlot());
+            if (named.isPresent()) {
+                return List.of(named.get());
+            }
         }
         if (!onFace(view)) {
             return List.of();

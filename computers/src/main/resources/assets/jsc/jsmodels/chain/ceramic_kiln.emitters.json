@@ -1,17 +1,215 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/ceramic_kiln_0",
+      "effect": "jsc:chain/ceramic_kiln_flue",
       "at": [
-        -1.0,
-        0.875,
-        0.875
+        -0.9688,
+        1.3125,
+        0.125
       ],
       "way": [
-        0.0,
-        0.9762,
-        0.2169
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.6,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_flue",
+      "at": [
+        -0.9688,
+        1.3125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_flue",
+      "at": [
+        -0.9688,
+        1.3125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_smoke",
+      "at": [
+        -0.9688,
+        1.8125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_smoke",
+      "at": [
+        -0.9688,
+        1.8125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_smoke",
+      "at": [
+        -0.9688,
+        1.8125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_pop",
+      "at": [
+        -0.9688,
+        -0.3125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.75,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_thud",
+      "at": [
+        -0.9688,
+        0.0938,
+        0.125
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 1.96,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_roar",
+      "at": [
+        -0.9688,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_roar",
+      "at": [
+        -0.9688,
+        1.3125,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_down",
+      "at": [
+        -0.9688,
+        0.0625,
+        0.125
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 2.0,
+      "for": 4.2
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_glow",
+      "at": [
+        -0.9688,
+        -0.1875,
+        -0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.5,
+      "for": 1.5
+    },
+    {
+      "effect": "jsc:chain/ceramic_kiln_shimmer",
+      "at": [
+        -0.9688,
+        -0.25,
+        0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.9,
+      "for": 1.2
     }
+  ],
+  "leaves": [
+    0
   ]
 }

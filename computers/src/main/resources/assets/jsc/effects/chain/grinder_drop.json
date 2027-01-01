@@ -1,0 +1,40 @@
+{
+  "reach": 24,
+  "emitters": [
+    {
+      "name": "drop",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.25
+        },
+        "rate": 14,
+        "life": [
+          0.4,
+          0.8
+        ],
+        "speed": [
+          0.1,
+          0.4
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.08,
+          0.26
+        ],
+        "colour": [
+          "#FFFFFF60",
+          "#FFFFFF00"
+        ],
+        "spin": 20
+      },
+      "motion": {
+        "drag": 1.8,
+        "medium": "air"
+      }
+    }
+  ]
+}

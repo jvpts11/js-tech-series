@@ -258,7 +258,13 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   moved.
 - (Computers) A network whose last Mainframe is broken ends, with its name and addresses. The next Mainframe lays down a
   new one. Network names are unique on the server.
+- (Computers) The Chemical Reactor is 4 by 3 by 2 now and the Air Separation Unit 3 by 3 by 5, so one already built
+  comes apart and stops. Build the new shape round the same terminal, which keeps what was in its slots and tanks; the
+  manual draws it.
 - (Computers) The Deposition Chamber has a Gas Inlet: one built before needs the block put in its place.
+- (Computers) A pipe meets a factory machine's port only on the face that shows it, as the item inlet on top of the
+  Grinder or the Wafer Saw. A machine already built goes on taking pipes on every side it did, and the plants of the
+  abandoned datacenters are piped anew in land not yet explored.
 - (Computers) A server with no system takes nothing new, neither items nor files. What it holds stays and can be taken
   out.
 - (Computers) A cable meets a structure of several blocks only at its ports, and a monitor links to a module at a
@@ -361,9 +367,14 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   own case.
 - (Computers) Inside a case every part says what it is, the cables run to the parts that are in, and disks and drives
   have homes of their own.
-- (Computers) The Prebuilder takes 2 seconds and half a second for every part, rather than 10 seconds whatever it
-  builds, and keeps the memory a board has no slot for.
-- (Computers) The Air Separation Unit gives helium too.
+- (Computers) Every machine of the factory and the cooling plant's CDU are drawn anew, in the world and on their
+  screens. Each starts up, works and winds down, with the very items it takes and makes going through it, and steam,
+  sparks and dust where the real one gives them off.
+- (Computers) The Chemical Reactor has two liquid outlets, and its ports and tanks are lettered: inlet A fills tank A,
+  and a recipe's first liquid comes out of outlet A. The Air Separation Unit gives helium too, and has an outlet for
+  each gas.
+- (Computers) The Prebuilder takes 13 seconds and 2 more for every 3 parts, rather than 10 seconds whatever it builds,
+  and keeps the memory a board has no slot for.
 - (Computers) The blocks the multiblock machines are built of are drawn again, each with its part's shape on it.
 - (Computers) A server that will not start says why: a supply that failed, heat, a shelf or too little energy.
 - (Computers) A supercomputer's speed is worked out from each processor's own work per cycle and its cards' shaders,
@@ -818,8 +829,19 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   `MenuBar.setLettering` sizes its words. Experimental.
 - (Core) Scenes (version 132): a cell of a `ViewportScene` may carry what its block entity holds, for the block to be drawn
   as it stands in the world, and `KeptScenePaint` keeps a scene's picture between frames. Experimental.
-- (Core) Machine faces (version 132): a `FacePicture` may tell the work from its beginning to its end (`story`), so the
-  machine shows the frame its progress is at. Experimental, the whole of it now, as its shape has changed.
+- (Core) Machine faces (version 132): a face is now a still picture and the layers that move over it (`FaceArt`,
+  `FaceLayers`), going through the start, the loop and the finish of the work with the very items it takes and makes.
+  `FacePicture` is laid out anew: its tanks are `feeds`, it has rows of lamps and the places of the byproducts' chances,
+  and its meter is optional. `PictureFace` and `RecipeFaces.RecipeFace` are made of a `FaceArt`, and the frames in one
+  sheet, the glasses, the things and `MachineArt.slimGlass` are gone. Experimental, the whole of it.
+- (Core) Machines that start, work and stop (version 132): `MachineWork` keeps one clock for a machine's model, what it gives
+  off and its screen, over the animations `start`, `working` and `finish` (`WorkStages`, `ModelAnimator.stage`), and
+  `JobClock` does so for a job done once. `KitBlockEntityRenderer.Builder.carried` draws the items a machine works on its
+  model's bones, whole or in pieces, `WorkChannels` names them, and `ModelEffects` and `StagedEffects` read and play a
+  model's emitters by the stage. Experimental.
+- (Core) Outputs of their own (version 132): a machine that answers `liquidsApart` puts each liquid its work makes in the tank
+  of its place in the recipe, for one with an outlet for each, and one that answers `sortsOutputs` does so with the
+  items, as a sorter. Experimental.
 - (Core) Ports and parts (version 132): `IMultiblockPortHost.portMeets` and `MultiblockPorts.meets` say whether a cable meets a
   structure at a port, `IPeripheralOwner.takesMore` whether one more device may be linked, and `CommonIngredients` gives
   recipes the common tag of a thing in place of one item. Experimental.

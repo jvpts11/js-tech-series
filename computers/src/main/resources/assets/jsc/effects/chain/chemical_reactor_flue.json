@@ -1,0 +1,43 @@
+{
+  "reach": 64,
+  "emitters": [
+    {
+      "name": "steam",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.1
+        },
+        "rate": 13,
+        "life": [
+          2.2,
+          3.4
+        ],
+        "speed": [
+          0.7,
+          1.0
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.3,
+          0.8,
+          1.35
+        ],
+        "colour": [
+          "#F4F8FCB8",
+          "#F4F8FC80",
+          "#F4F8FC00"
+        ],
+        "spin": 20
+      },
+      "motion": {
+        "buoyancy": 1.3,
+        "drag": 1.3,
+        "medium": "air"
+      }
+    }
+  ]
+}

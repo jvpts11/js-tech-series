@@ -1,17 +1,538 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/coil_winder_0",
+      "effect": "jsc:chain/coil_winder_whirl",
       "at": [
-        -0.4062,
-        0.875,
-        0.2375
+        -0.9875,
+        0.4375,
+        -0.4062
       ],
       "way": [
-        0.0,
-        0.9191,
-        0.3939
-      ]
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 3.25,
+      "for": 0.95
+    },
+    {
+      "effect": "jsc:chain/coil_winder_light",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 3.2,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/coil_winder_test",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.2,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/coil_winder_flash",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.15,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/coil_winder_land",
+      "at": [
+        -0.9875,
+        -0.4375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.92,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/coil_winder_whirl",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.25,
+      "for": 0.95
+    },
+    {
+      "effect": "jsc:chain/coil_winder_light",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.2,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/coil_winder_test",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.2,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/coil_winder_flash",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 1.15,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/coil_winder_land",
+      "at": [
+        -0.9875,
+        -0.4375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.92,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/coil_winder_whirl",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.25,
+      "for": 0.95
+    },
+    {
+      "effect": "jsc:chain/coil_winder_light",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.2,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/coil_winder_test",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.2,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/coil_winder_flash",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.1500000000000004,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/coil_winder_land",
+      "at": [
+        -0.9875,
+        -0.4375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.92,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/coil_winder_whirl",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.25,
+      "for": 0.95
+    },
+    {
+      "effect": "jsc:chain/coil_winder_light",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.2,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/coil_winder_test",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.2,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/coil_winder_flash",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.15,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/coil_winder_land",
+      "at": [
+        -0.9875,
+        -0.4375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.92,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/coil_winder_whirl",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.25,
+      "for": 0.95
+    },
+    {
+      "effect": "jsc:chain/coil_winder_light",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.2,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/coil_winder_test",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.2,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/coil_winder_flash",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.15,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/coil_winder_land",
+      "at": [
+        -0.9875,
+        -0.4375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.92,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/coil_winder_whirl",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.25,
+      "for": 0.95
+    },
+    {
+      "effect": "jsc:chain/coil_winder_light",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.2,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/coil_winder_test",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.2,
+      "for": 0.15
+    },
+    {
+      "effect": "jsc:chain/coil_winder_flash",
+      "at": [
+        -0.9875,
+        0.4375,
+        -0.5
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.15,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/coil_winder_land",
+      "at": [
+        -0.9875,
+        -0.4375,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 1.92,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/coil_winder_feed",
+      "at": [
+        -1.5938,
+        1.0312,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/coil_winder_feed",
+      "at": [
+        -1.5938,
+        1.0312,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coil_winder_feed",
+      "at": [
+        -1.5938,
+        1.0312,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
     }
+  ],
+  "leaves": [
+    0,
+    2,
+    4,
+    6
   ]
 }

@@ -1,18 +1,253 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/crusher_0",
+      "effect": "jsc:chain/crusher_dust",
       "at": [
         -1.0,
-        1.7812,
-        1.0
+        1.625,
+        0.75
       ],
       "way": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        1,
+        0
       ],
-      "tint": "ore"
+      "in": "start",
+      "from": 1.6,
+      "for": 1.7,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/crusher_haze",
+      "at": [
+        -1.0,
+        1.625,
+        0.75
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/crusher_haze",
+      "at": [
+        -1.0,
+        1.625,
+        0.75
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.4,
+      "for": 1.6,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/crusher_haze",
+      "at": [
+        -1.0,
+        1.625,
+        0.75
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.8,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/crusher_chips",
+      "at": [
+        -1.0,
+        0.875,
+        -0.2188
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/crusher_chips",
+      "at": [
+        -1.0,
+        0.875,
+        -0.2188
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/crusher_grind",
+      "at": [
+        -1.0,
+        1.375,
+        0.1875
+      ],
+      "way": [
+        0,
+        0.9,
+        -1
+      ],
+      "in": "working",
+      "from": 4.0,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/crusher_sparks",
+      "at": [
+        -1.0,
+        1.375,
+        0.1875
+      ],
+      "way": [
+        0,
+        0.5,
+        -1
+      ],
+      "in": "working",
+      "from": 4.5,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/crusher_burst",
+      "at": [
+        -1.0,
+        1.375,
+        0.1875
+      ],
+      "way": [
+        0,
+        0.35,
+        -1
+      ],
+      "in": "working",
+      "from": 4.5,
+      "for": 0.5,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/crusher_fines",
+      "at": [
+        -1.0,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0.1,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/crusher_fines",
+      "at": [
+        -1.0,
+        0.2188,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0.1,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.6,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/crusher_exhaust",
+      "at": [
+        0.1094,
+        1.9531,
+        2.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/crusher_exhaust",
+      "at": [
+        0.1094,
+        1.9531,
+        2.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/crusher_exhaust",
+      "at": [
+        0.1094,
+        1.9531,
+        2.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/crusher_clank",
+      "at": [
+        -1.0,
+        0.2188,
+        -0.4062
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 1.46,
+      "for": 0.2
     }
   ]
 }

@@ -140,7 +140,7 @@ O rutênio vai na fiação de todo wafer Advanced e Exa, então o pouquinho que 
 A era Exa é feita de titânio, só que ele não derrete direto do minério. Aqui ele é feito como o de verdade, pelo processo Kroll:
 
 1. No Britador, triture a ilmenita, que é o minério de titânio.
-2. No Reator Químico, 2 ilmenitas britadas e 1 coque, com cloro, dão tetracloreto de titânio, que é um líquido. O ferro do minério sai junto, como cloreto férrico, que o Gravador de Placas usa. Os dois saem pela mesma Saída de Líquido, a única do reator, e cada cano só leva o líquido que alguma coisa ligada nele aceita.
+2. No Reator Químico, 2 ilmenitas britadas e 1 coque, com cloro, dão tetracloreto de titânio, que é um líquido. O ferro do minério sai junto, como cloreto férrico, que o Gravador de Placas usa. O tetracloreto sai pela saída de líquido A do reator, e o cloreto férrico pela B.
 3. No Reator Químico de novo, o tetracloreto e 2 lingotes de magnésio, com argônio, deixam uma esponja de titânio.
 4. No Forno de Indução, derreta a esponja num lingote. Daí em diante, é só laminar como qualquer metal.
 

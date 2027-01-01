@@ -80,6 +80,12 @@ public final class ComputerKit {
         public int slotHolds() {
             return Item.ABSOLUTE_MAX_STACK_SIZE;
         }
+
+        /* A computer's cables are brought by the arms as its parts are; a rack server's board has none to bring. */
+        @Override
+        public int ticks(final ItemStack theCase, final int parts) {
+            return IN_AND_OUT + PART_TICKS * (parts + (theCase.getItem() instanceof ServerItem ? 0 : CABLES));
+        }
     };
     /** What it says when none of what it was given is a case it builds in. */
     public static final TextKey NOT_A_CASE = TextKey.of("jsc.prebuilder.not_a_case",
@@ -90,6 +96,9 @@ public final class ComputerKit {
     /** What it says of a part there is more of than the computer has room for. */
     public static final TextKey LEFT_OVER = TextKey.of("jsc.prebuilder.left_over",
             "No more room in this one for %s: it stays for the next");
+    /* How long an arm's trip with a part or a cable holds the next one back, in ticks, and a computer's cables. */
+    private static final int PART_TICKS = 13;
+    private static final int CABLES = 4;
     /* The order parts go in, each kind's place in it: the board first, the fans last. */
     private static final List<Class<?>> ORDER = List.of(MotherboardSpec.class, CpuSpec.class, CoolerSpec.class,
             RamSpec.class, IExpansionCardSpec.class, PsuSpec.class, DiskSpec.class, BayDriveSpec.class,

@@ -1,0 +1,440 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/injection_moulder_melt",
+      "at": [
+        -1.625,
+        0.4688,
+        -0.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.6,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_melt",
+      "at": [
+        -1.625,
+        0.4688,
+        -0.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_melt",
+      "at": [
+        -1.625,
+        0.4688,
+        -0.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_heat",
+      "at": [
+        -1.75,
+        0.75,
+        0.0938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.6,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_heat",
+      "at": [
+        -1.75,
+        0.75,
+        0.0938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_heat",
+      "at": [
+        -1.75,
+        0.75,
+        0.0938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_bang",
+      "at": [
+        -1.25,
+        0.4688,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "start",
+      "from": 1.48,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_shot",
+      "at": [
+        -1.25,
+        0.4688,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.65,
+      "for": 1.1
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_spit",
+      "at": [
+        -1.25,
+        0.75,
+        -0.2062
+      ],
+      "way": [
+        0,
+        1,
+        -0.6
+      ],
+      "in": "start",
+      "from": 1.75,
+      "for": 0.7000000000000001
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_hiss",
+      "at": [
+        -1.1562,
+        0.75,
+        -0.1875
+      ],
+      "way": [
+        0.2,
+        1,
+        -0.4
+      ],
+      "in": "start",
+      "from": 2.75,
+      "for": 0.45
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_hiss",
+      "at": [
+        -1.1562,
+        0.75,
+        0.25
+      ],
+      "way": [
+        0.2,
+        1,
+        0.4
+      ],
+      "in": "start",
+      "from": 2.75,
+      "for": 0.45
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_room",
+      "at": [
+        -0.9688,
+        -0.375,
+        -0.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.12,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_land",
+      "at": [
+        -1.0312,
+        -0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.5,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_bang",
+      "at": [
+        -1.25,
+        0.4688,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 0.48,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_shot",
+      "at": [
+        -1.25,
+        0.4688,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.65,
+      "for": 1.1
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_spit",
+      "at": [
+        -1.25,
+        0.75,
+        -0.2062
+      ],
+      "way": [
+        0,
+        1,
+        -0.6
+      ],
+      "in": "working",
+      "from": 0.75,
+      "for": 0.7000000000000001
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_hiss",
+      "at": [
+        -1.1562,
+        0.75,
+        -0.1875
+      ],
+      "way": [
+        0.2,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 1.75,
+      "for": 0.45
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_hiss",
+      "at": [
+        -1.1562,
+        0.75,
+        0.25
+      ],
+      "way": [
+        0.2,
+        1,
+        0.4
+      ],
+      "in": "working",
+      "from": 1.75,
+      "for": 0.45
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_room",
+      "at": [
+        -0.9688,
+        -0.375,
+        -0.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.12,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_land",
+      "at": [
+        -1.0312,
+        -0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.5,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_bang",
+      "at": [
+        -1.25,
+        0.4688,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 4.48,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_shot",
+      "at": [
+        -1.25,
+        0.4688,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.65,
+      "for": 1.1
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_spit",
+      "at": [
+        -1.25,
+        0.75,
+        -0.2062
+      ],
+      "way": [
+        0,
+        1,
+        -0.6
+      ],
+      "in": "working",
+      "from": 4.75,
+      "for": 0.7000000000000001
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_hiss",
+      "at": [
+        -1.1562,
+        0.75,
+        -0.1875
+      ],
+      "way": [
+        0.2,
+        1,
+        -0.4
+      ],
+      "in": "working",
+      "from": 5.75,
+      "for": 0.45
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_hiss",
+      "at": [
+        -1.1562,
+        0.75,
+        0.25
+      ],
+      "way": [
+        0.2,
+        1,
+        0.4
+      ],
+      "in": "working",
+      "from": 5.75,
+      "for": 0.45
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_room",
+      "at": [
+        -0.9688,
+        -0.375,
+        -0.1875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.12,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/injection_moulder_land",
+      "at": [
+        -1.0312,
+        -0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.5,
+      "for": 0.06
+    }
+  ],
+  "leaves": [
+    0,
+    4
+  ]
+}

@@ -1,17 +1,279 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/crystal_puller_0",
+      "effect": "jsc:chain/crystal_puller_heat",
       "at": [
-        -1.2656,
-        1.4875,
-        1.2812
+        -0.9563,
+        0.6875,
+        -0.4062
       ],
       "way": [
-        0.0,
-        0.9778,
-        0.2095
-      ]
+        0,
+        1,
+        -0.2
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_heat",
+      "at": [
+        -0.9563,
+        0.6875,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        -0.2
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_heat",
+      "at": [
+        -0.9563,
+        0.6875,
+        -0.4062
+      ],
+      "way": [
+        0,
+        1,
+        -0.2
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_embers",
+      "at": [
+        -0.9563,
+        0.5,
+        0.0813
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_embers",
+      "at": [
+        -0.9563,
+        0.5,
+        0.0813
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_embers",
+      "at": [
+        -0.9563,
+        0.5,
+        0.0813
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_light",
+      "at": [
+        -0.9563,
+        0.4688,
+        -0.1687
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_light",
+      "at": [
+        -0.9563,
+        0.4688,
+        -0.1687
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_light",
+      "at": [
+        -0.9563,
+        0.4688,
+        -0.1687
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_dip",
+      "at": [
+        -0.9563,
+        0.4688,
+        -0.1062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.7,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_dip",
+      "at": [
+        -0.9563,
+        0.4688,
+        -0.1062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.6,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_tear",
+      "at": [
+        -0.9563,
+        0.4688,
+        -0.0437
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 5.0,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_drops",
+      "at": [
+        -0.9563,
+        0.7188,
+        0.0813
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 5.1,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_flash",
+      "at": [
+        -0.9563,
+        1.3125,
+        -0.0437
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 5.45,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_glint",
+      "at": [
+        -0.9563,
+        1.25,
+        -0.0437
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 5.55,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_hiss",
+      "at": [
+        -0.9563,
+        0.875,
+        -0.2937
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 5.5,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/crystal_puller_land",
+      "at": [
+        -0.9375,
+        -0.1875,
+        -0.4688
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 7.0,
+      "for": 0.1
     }
+  ],
+  "leaves": [
+    0
   ]
 }

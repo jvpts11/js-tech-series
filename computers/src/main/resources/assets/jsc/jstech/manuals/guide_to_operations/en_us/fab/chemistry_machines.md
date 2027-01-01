@@ -10,12 +10,12 @@ The acids, plastics, resins and gases the chain asks for come from three machine
 
 The Coke Oven bakes coal into coke and coal tar, and needs no energy. It takes coal only, not charcoal.
 
-The Chemical Reactor is the chain's chemistry, and most of what it makes is needed by the machines after it. It has two liquid inlets and two gas inlets, and one outlet for each state: a step that makes two liquids gives both by its one Liquid Outlet, and a pipe takes from it only what something on the pipe accepts.
+The Chemical Reactor is the chain's chemistry, and most of what it makes is needed by the machines after it. Its liquid inlets, its gas inlets and its liquid outlets come in twos, A and B, each painted with its letter. Each one fills or empties the tank of the same letter on the machine's screen, so you can see what every pipe brought. A step that makes two liquids gives the first by outlet A, the lower one, and the second by outlet B, above it. A step that makes one liquid uses only A.
 
-The Air Separation Unit separates air into nitrogen, oxygen, argon, krypton and helium, each out of its own gas outlet, which wears the formula of its gas. It needs nothing but energy. A step gives 780 mB of nitrogen, 210 mB of oxygen, 9 mB of argon and 1 mB each of krypton and helium. Those two leave by the same outlet: a gas pipe takes from it only what a machine on it asks for. It also fills the Nitrogen Dewar that cools an overclocked processor ([](jsc:overclocking)).
+The Air Separation Unit separates air into nitrogen, oxygen, argon, krypton and helium, each out of its own gas outlet, which wears the formula of its gas. It needs nothing but energy. A step gives 780 mB of nitrogen, 210 mB of oxygen, 9 mB of argon and 1 mB each of krypton and helium. It also fills the Nitrogen Dewar that cools an overclocked processor ([](jsc:overclocking)).
 
 ```table
-{"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Coke Oven"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Chemical Reactor"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Air Separation Unit"}, {"words": "3 × 3 × 4"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
+{"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Coke Oven"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Chemical Reactor"}, {"words": "4 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Air Separation Unit"}, {"words": "3 × 3 × 5"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
 ```
 
 ```multiblock
@@ -86,6 +86,9 @@ Caustic soda and chlorine are not in the table: the Electrolytic Cell makes both
 
 > [!PROBLEM] The Chemical Reactor does nothing with both its liquids in.
 > One of them may not be what the step takes, or a gas is missing. A liquid put in by mistake comes out again with an empty bucket on the inlet.
+
+> [!PROBLEM] The Chemical Reactor or the Air Separation Unit came apart after an update.
+> Both grew by a row of blocks, for an outlet they lacked. Build the shape above round the same terminal: what was in its slots and its tanks is still there. Put the reactor's old Liquid Outlet where the drawing has it, with Lined Casing in the place it leaves.
 
 > [!PROBLEM] The Coke Oven stops with coal in it.
 > Its coal tar has filled its tank, 250 mB with each coke. Pipe it to a tank, or to the Chemical Reactor that makes phenol of it.

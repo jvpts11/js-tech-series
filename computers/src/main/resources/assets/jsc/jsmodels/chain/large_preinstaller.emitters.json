@@ -1,0 +1,517 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/large_preinstaller_mist",
+      "at": [
+        4.3125,
+        -0.4375,
+        2.75
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 0.4,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_mist",
+      "at": [
+        4.3125,
+        -0.4375,
+        1.375
+      ],
+      "way": [
+        0,
+        0.2,
+        1
+      ],
+      "in": "finish",
+      "from": 2.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_bits",
+      "at": [
+        4.3125,
+        0.875,
+        1.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.0,
+      "for": 7.6
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_mist",
+      "at": [
+        3.0,
+        -0.4375,
+        2.75
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 0.4,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_mist",
+      "at": [
+        3.0,
+        -0.4375,
+        1.375
+      ],
+      "way": [
+        0,
+        0.2,
+        1
+      ],
+      "in": "finish",
+      "from": 2.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_bits",
+      "at": [
+        3.0,
+        0.875,
+        1.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.0,
+      "for": 7.6
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_mist",
+      "at": [
+        1.6875,
+        -0.4375,
+        2.75
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 0.4,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_mist",
+      "at": [
+        1.6875,
+        -0.4375,
+        1.375
+      ],
+      "way": [
+        0,
+        0.2,
+        1
+      ],
+      "in": "finish",
+      "from": 2.0,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_bits",
+      "at": [
+        1.6875,
+        0.875,
+        1.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.0,
+      "for": 7.6
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_glint",
+      "at": [
+        5.625,
+        1.9063,
+        -0.1562
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "start",
+      "from": 1.25,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_glint",
+      "at": [
+        5.625,
+        1.9063,
+        -0.1562
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "finish",
+      "from": 3.5,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_glint",
+      "at": [
+        2.2344,
+        0.4688,
+        1.1562
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "start",
+      "from": 3.35,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_rose",
+      "at": [
+        2.2344,
+        0.4688,
+        1.0
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 3.35,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_glint",
+      "at": [
+        2.2344,
+        0.4688,
+        1.1562
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.75,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_rose",
+      "at": [
+        2.2344,
+        0.4688,
+        1.0
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.75,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_plug",
+      "at": [
+        3.6875,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "start",
+      "from": 4.4,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_plug",
+      "at": [
+        3.0,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "start",
+      "from": 4.4,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_plug",
+      "at": [
+        2.3125,
+        1.0,
+        0.875
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "start",
+      "from": 4.4,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_flash",
+      "at": [
+        3.0,
+        1.0,
+        0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.4,
+      "for": 0.35
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_pour",
+      "at": [
+        5.8438,
+        -0.125,
+        -0.25
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 0.0,
+      "for": 7.7
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_rose",
+      "at": [
+        5.8438,
+        -0.125,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.0,
+      "for": 7.7
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_done",
+      "at": [
+        3.0,
+        2.375,
+        1.375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0.05,
+      "for": 0.06
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_flash",
+      "at": [
+        3.0,
+        1.1875,
+        0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.02,
+      "for": 0.4
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_steam",
+      "at": [
+        5.875,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_steam",
+      "at": [
+        5.875,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_steam",
+      "at": [
+        5.875,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_steam",
+      "at": [
+        0.125,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_steam",
+      "at": [
+        0.125,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_steam",
+      "at": [
+        0.125,
+        4.25,
+        5.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_glow",
+      "at": [
+        3.0,
+        0.25,
+        2.625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.0,
+      "for": 4.0
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_glow",
+      "at": [
+        3.0,
+        0.25,
+        2.625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/large_preinstaller_glow",
+      "at": [
+        3.0,
+        0.25,
+        2.625
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    }
+  ],
+  "job": true
+}

@@ -1,0 +1,41 @@
+{
+  "reach": 32,
+  "emitters": [
+    {
+      "name": "dust",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.08
+        },
+        "rate": 22,
+        "life": [
+          0.6,
+          1.1
+        ],
+        "speed": [
+          0.3,
+          0.7
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.12,
+          0.4
+        ],
+        "colour": [
+          "#FFFFFF90",
+          "#FFFFFF00"
+        ],
+        "spin": 30
+      },
+      "motion": {
+        "gravity": 0.04,
+        "drag": 2.0,
+        "medium": "air"
+      }
+    }
+  ]
+}

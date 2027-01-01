@@ -10,6 +10,7 @@ package dev.jstech.tests.clienttest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.CoolingItems;
 import dev.jstech.computers.ExaModules;
+import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.MainframeModules;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
@@ -39,6 +40,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * The two large machines at work (computers/docs/design/survival.md): the Large Prebuilder rolls the empty cabinet out
@@ -57,6 +59,7 @@ public final class LargeMachineClientTests {
     /* How far through the job each picture is taken. */
     private static final float[] BUILDING = {0.02F, 0.12F, 0.3F, 0.45F, 0.6F, 0.75F, 0.88F, 0.93F};
     private static final float[] WRITING = {0.05F, 0.14F, 0.24F, 0.3F, 0.5F, 0.7F, 0.82F, 0.95F};
+    private static final float[] PLUGGED = {0.14F, 0.24F, 0.3F, 0.5F, 0.82F};
 
     private LargeMachineClientTests() {
     }
@@ -98,6 +101,57 @@ public final class LargeMachineClientTests {
         shoots(ctx, terminal, "large-preinstaller-mainframe", WRITING, machine ->
                 machine instanceof PreinstallerBlockEntity writing ? writing.done() : 0);
         window(ctx, terminal, "large-preinstaller-window");
+    }
+
+    /* Each cabinet is of a size and a front of its own: the head has to find the port of each. */
+    @ClientTest(timeoutTicks = 12_000)
+    public static void largePreinstaller_writesCabinetsOfOtherAgesASubframeAndAGateway(final ClientTestContext ctx) {
+        final BlockPos terminal = stands(ctx, "large_preinstaller");
+        writes(ctx, terminal, "vintage", List.of(new ItemStack(ComputingModule.VINTAGE_MAINFRAME.get()),
+                new ItemStack(HardwareItems.MOTHERBOARD_MTX_VINTAGE.get()),
+                new ItemStack(HardwareItems.CPU_INTEGRA_PENTIX_PRO_200.get(), 4),
+                new ItemStack(CoolingItems.VINTAGE_STOCK_COOLER.get(), 4),
+                new ItemStack(HardwareItems.RAM_SIMM_4.get(), 8), new ItemStack(HardwareItems.PSU_300.get()),
+                new ItemStack(HardwareItems.DISK_TRENCH_200M.get(), 2)));
+        writes(ctx, terminal, "advanced", List.of(new ItemStack(ComputingModule.ADVANCED_MAINFRAME.get()),
+                new ItemStack(HardwareItems.MOTHERBOARD_MTX_A_SP3.get()),
+                new ItemStack(HardwareItems.CPU_VELOCION_EPIC_7302.get(), 4),
+                new ItemStack(CoolingItems.ADVANCED_TOWER_COOLER.get(), 4),
+                new ItemStack(HardwareItems.RAM_DDR4_65536_RDIMM.get(), 8), new ItemStack(ExaModules.PSU_5500T.get()),
+                new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.TB_1), 2)));
+        writes(ctx, terminal, "subframe", List.of(new ItemStack(ComputingModule.SUBFRAME.get()),
+                new ItemStack(ComputingModule.MOTHERBOARD_EEB_S_2011.get()),
+                new ItemStack(ComputingModule.CPU_SERVO_2620.get(), 2),
+                new ItemStack(CoolingItems.STANDARD_STOCK_COOLER.get(), 2),
+                new ItemStack(ComputingModule.RAM_DDR3_8192.get(), 4), new ItemStack(ComputingModule.PSU_650G.get(), 2),
+                new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.TB_1))));
+        writes(ctx, terminal, "gateway", List.of(new ItemStack(ComputingModule.WAN_GATEWAY.get()),
+                new ItemStack(ComputingModule.MOTHERBOARD_MTX_S_2011.get()),
+                new ItemStack(ComputingModule.CPU_SERVO_2620.get(), 4),
+                new ItemStack(ComputingModule.RAM_DDR3_8192.get(), 6), new ItemStack(ComputingModule.PSU_650G.get()),
+                new ItemStack(ComputingModule.disk(StorageTier.SSD, DiskSize.TB_1))));
+    }
+
+    /* Puts {@code kit} together, its board blank, gives it and the network's system to the machine and shoots it. */
+    private static void writes(final ClientTestContext ctx, final BlockPos terminal, final String label,
+                               final List<ItemStack> kit) {
+        final List<ItemStack> parts = new ArrayList<>(kit.subList(1, kit.size()));
+        parts.set(0, BoardFirmware.blanked(parts.getFirst()));
+        final ComputerKit.Built built = LargeKit.KIT.assemble(kit.getFirst(), parts);
+        ctx.then(0, () -> ctx.assertTrue(built.built(), label + " goes together: " + built.said()));
+        final List<ItemStack> given = new ArrayList<>(List.of(built.computer()));
+        given.addAll(InstallerStacks.disksOf(OsRegistry.getOs(EraKit.NETWORK_OS)));
+        gives(ctx, terminal, given);
+        shoots(ctx, terminal, "large-preinstaller-" + label, PLUGGED, machine ->
+                machine instanceof PreinstallerBlockEntity writing ? writing.done() : 0);
+        ctx.thenWaitUntilServer(level -> machine(ctx, level, terminal).status() != MachineStatus.WORKING, WAIT,
+                "it to be written", level -> "still at work")
+                .thenServer(0, level -> {
+                    final ItemStackHandler slots = machine(ctx, level, terminal).getInventory();
+                    for (int slot = 0; slot < slots.getSlots(); slot++) {
+                        slots.setStackInSlot(slot, ItemStack.EMPTY);
+                    }
+                });
     }
 
     /* Raises the machine, shot as the blocks it is made of and then formed and idle, and stands the player before it. */

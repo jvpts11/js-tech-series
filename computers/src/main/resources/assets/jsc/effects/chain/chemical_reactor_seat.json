@@ -1,0 +1,46 @@
+{
+  "reach": 48,
+  "emitters": [
+    {
+      "name": "ring",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 172
+        },
+        "bursts": [
+          {
+            "at": 0.02,
+            "count": 70
+          }
+        ],
+        "life": [
+          0.5,
+          1.0
+        ],
+        "speed": [
+          4.2,
+          6.2
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.16,
+          0.5
+        ],
+        "colour": [
+          "#FFFFFFC0",
+          "#FFFFFF00"
+        ],
+        "spin": 40
+      },
+      "motion": {
+        "buoyancy": 0.5,
+        "drag": 4.0,
+        "medium": "air"
+      }
+    }
+  ]
+}

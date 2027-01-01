@@ -11,6 +11,7 @@ import dev.jstech.computers.chain.machine.ComputerKit;
 import dev.jstech.computers.chain.machine.PrebuilderCues;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.core.model.WorkStages.Stage;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -28,36 +29,36 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /**
- * What the Prebuilder, or the large one, does with one kit (computers/docs/design/survival.md), worked out once a
- * computer it builds, as its approved mock moves it: the empty case comes, up on the lift with the two kitting trays
- * or out of the housing on its rails; the parts go in the order they go in, the board first, the two arms taking
- * turns, each part from its arm's tray (the other arm's when it does not fit there), standing with the face it is
- * taken by turned up; each trip brings the wrist over the part, runs the telescope down and takes it, carries it over
- * the case turned as it will sit, stops with it outside the open side and runs only the telescope in to set it on its
- * seat. Then the computer goes back the way it came, the large one once its scanner has passed over it. A part with
- * no seat to be brought to, or no model of its own, is in the case from the start.
+ * What the Prebuilder's arms, or the large one's, do with one kit (computers/docs/design/survival.md), worked out once
+ * a computer it builds, as its approved mock moves them, from the case standing in its place to the last part in: the
+ * parts go in the order they go in, the board first, the two arms taking turns, each part from its arm's tray (the
+ * other arm's when it does not fit there), standing with the face it is taken by turned up; each trip brings the wrist
+ * over the part, runs the telescope down and takes it, carries it over the case turned as it will sit, stops with it
+ * outside the open side and runs only the telescope in to set it on its seat. Then the plugs of its cables go in the
+ * same way, one after another ({@link CaseCables#plugs}). A part with no seat to be brought to, or no model of its own,
+ * is in the case from the start. The case brought in before and the computer taken away after are the machine's model's
+ * own.
  *
  * <p>The large one takes sticks of memory two at a time. What does not fit on its tables with the rest is brought up
  * once the ones there are gone.
  *
- * <p>Everything is in blocks in the machine's model, facing north; time is in the mock's loops, a job as long as its
+ * <p>Everything is in blocks in the machine's model, facing north; time is counted in trips, the work as long as the
  * trips need.
  */
 final class PrebuilderJob {
 
     private final PrebuilderRig rig;
+    /* The kit's parts, in the order they go in. */
+    private final List<Piece> pieces;
     private final List<Trip> trips;
     private final Trip[] bySlot;
     private final int parts;
-    private final float built;
-    private final float leavesAt;
+    private final int plugs;
     private final float length;
     private final PrebuilderCues cues;
 
-    /* How long the trays take to sink with the finished computer, in the mock's loops. */
-    private static final float TRAYS_SINKING = 0.1F;
-    /* The shutter shuts over the last of the loop, once the machine is in. */
-    private static final float SHUTTING = 0.015F;
+    /* The moment the first trip begins at for what is heard, just after the case is heard coming in. */
+    private static final float BROUGHT = 0.01F;
     private static final Vector3fc UP = new Vector3f(0, 1, 0);
     /* Two fingers close across the machine's width; a part goes into the case toward the back. */
     private static final Vector3fc ACROSS = new Vector3f(1, 0, 0);
@@ -75,29 +76,49 @@ final class PrebuilderJob {
     /* The shares of a trip at which the part is taken out of its tray and set on its seat. */
     private static final float TAKEN = 0.27F;
     private static final float SEATED = 0.76F;
+    /* As near one of those, in shares of a trip, as the gripper still holds the part. */
+    private static final float JUST = 0.005F;
 
-    private PrebuilderJob(final PrebuilderRig rig, final List<Trip> trips, final int slots) {
+    private PrebuilderJob(final PrebuilderRig rig, final List<Piece> pieces, final List<Trip> trips,
+                          final int slots) {
         this.rig = rig;
+        this.pieces = List.copyOf(pieces);
         this.trips = List.copyOf(trips);
         this.bySlot = new Trip[slots];
-        float end = rig.first();
+        float end = 0;
         int brought = 0;
+        int joined = 0;
         for (final Trip trip : trips) {
             for (final Thing thing : trip.things()) {
-                bySlot[thing.slot()] = trip;
-                brought++;
+                if (thing.plug() == null) {
+                    bySlot[thing.slot()] = trip;
+                    brought++;
+                } else {
+                    joined++;
+                }
             }
             end = Math.max(end, trip.t0() + rig.each());
         }
         this.parts = brought;
-        this.built = trips.isEmpty() ? rig.first() + rig.each() : end;
-        this.leavesAt = built + rig.scanning();
-        this.length = leavesAt + rig.leaving();
+        this.plugs = joined;
+        this.length = trips.isEmpty() ? rig.each() : end;
         final float[] starts = new float[trips.size()];
         for (int k = 0; k < starts.length; k++) {
-            starts[k] = trips.get(k).t0();
+            starts[k] = BROUGHT + trips.get(k).t0();
         }
-        this.cues = PrebuilderCues.of(starts, rig.each(), TAKEN, SEATED, leavesAt);
+        this.cues = PrebuilderCues.of(starts, rig.each(), TAKEN, SEATED, heardAt(Stage.FINISH, length));
+    }
+
+    /**
+     * The moment what is heard is at, in {@code stage} of the job and {@code a} of the way through the trips: the case
+     * is heard coming in, then the trips, then the computer going.
+     */
+    float heardAt(final Stage stage, final float a) {
+        return switch (stage) {
+            case REST, START -> PrebuilderCues.START;
+            case WORKING -> BROUGHT + a;
+            case FINISH -> 2 * BROUGHT + length;
+        };
     }
 
     /** What is heard of it, each sound at its moment of the loop, as the drawn work reaches it. */
@@ -120,18 +141,14 @@ final class PrebuilderJob {
     /**
      * The job of building the computer whose parts are {@code pieces}, each to be brought to its seat in {@code seats}
      * (by its hardware slot's key, from the corner of the computer's block facing north), that corner
-     * {@code corner} from where the rig stands the case.
+     * {@code corner} from where the rig stands the case, and then of joining {@code plugs}.
      */
     static PrebuilderJob of(final PrebuilderRig rig, final List<Piece> pieces, final Map<String, Matrix4f> seats,
-                            final Vector3fc corner) {
+                            final List<CaseCables.Plug> plugs, final Vector3fc corner) {
         final Matrix4f caseCorner = new Matrix4f().translation(rig.caseAt()).rotate(rig.caseTurn()).translate(corner);
         final List<Piece> order = new ArrayList<>(pieces);
         order.sort(Comparator.comparingInt(Piece::rank).thenComparingInt(Piece::slot));
-        final Shelf[] shelves = {new Shelf(rig.trays()[0], rig.unit()), new Shelf(rig.trays()[1], rig.unit())};
-        final float[] armFree = {Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
-        final List<Trip> trips = new ArrayList<>();
-        float lastStart = rig.first() - rig.spacing();
-        int preferred = 0;
+        final Schedule schedule = new Schedule(rig);
         for (int k = 0; k < order.size(); k++) {
             final Piece piece = order.get(k);
             final Matrix4f seat = seats.get(PartModels.Drawer.key(piece.slot()));
@@ -145,97 +162,124 @@ final class PrebuilderJob {
                 load.with(next, new Matrix4f(caseCorner).mul(nextSeat));
                 k++;
             }
-            // The arm is the one whose tray the part goes in; its trip starts once that arm is free.
-            final Trip trip = Trip.plan(rig, load, shelves, preferred);
-            final float t0 = Math.max(lastStart + rig.spacing(), armFree[trip.arm()]);
-            final Trip timed = trip.at(t0);
-            trips.add(timed);
-            shelves[timed.arm()].emptiedAt(t0 + TAKEN * rig.each());
-            lastStart = t0;
-            armFree[timed.arm()] = t0 + rig.each();
-            preferred = 1 - timed.arm();
+            schedule.brings(load);
         }
-        return new PrebuilderJob(rig, trips, 1 + order.stream().mapToInt(Piece::slot).max().orElse(-1));
-    }
-
-    /** How far into the job's loop it is when {@code done} of the computer is done. */
-    float at(final float done) {
-        return done * length;
-    }
-
-    /** How far the case is from where it is built at loop time {@code a}: 0 there, 1 where it comes from and goes. */
-    float away(final float a) {
-        if (a < rig.rise()) {
-            return 1 - ease(a / rig.rise());
+        for (final CaseCables.Plug plug : plugs) {
+            schedule.brings(Load.of(plug, new Matrix4f(caseCorner).translate(
+                    new Vector3f(plug.at()).mul(SIXTEENTH))));
         }
-        return a < leavesAt ? 0 : ease((a - leavesAt) / rig.leaving());
+        return new PrebuilderJob(rig, order, schedule.trips(),
+                1 + order.stream().mapToInt(Piece::slot).max().orElse(-1));
     }
 
-    /** How far the trays are down, from 0 up to 1 down, at loop time {@code a}. */
-    float trays(final float a) {
-        if (a < rig.rise()) {
-            return 1 - ease(a / rig.rise());
-        }
-        return a < leavesAt ? 0 : ease((a - leavesAt) / TRAYS_SINKING);
+    /** How far through its trips it is when {@code worked} of the work is done, from 0 to 1. */
+    float at(final double worked) {
+        return (float) (worked * length);
     }
 
-    /** How far the shutter is rolled up at loop time {@code a}, from 0 shut to 1; it opens over {@code rolling}. */
-    float shutter(final float a, final float rolling) {
-        return Math.min(ease(a / rolling), 1 - ease((a - length + SHUTTING) / SHUTTING));
-    }
-
-    /** How far to the front the scanner's bar is at loop time {@code a}: once there and back over the finished one. */
-    float scanner(final float a) {
-        final float half = rig.scanning() / 2;
-        return half <= 0 ? 0 : ease((a - built) / half) - ease((a - built - half) / half);
-    }
-
-    /** Whether the part in hardware slot {@code slot} is on its seat at loop time {@code a}. */
+    /** Whether the part in hardware slot {@code slot} is on its seat at the trips' time {@code a}. */
     boolean seated(final int slot, final float a) {
         final Trip trip = slot < bySlot.length ? bySlot[slot] : null;
         return trip == null || a >= trip.t0() + SEATED * rig.each();
     }
 
-    /** How much of what it brings is in at loop time {@code a}, from 0 to 1; 0 for a job with nothing to bring. */
+    /**
+     * Whether the kit has an {@code nth} part that goes in {@code rank}th ({@link ComputerKit#rank}), counted from 0,
+     * and it is on its seat at the trips' time {@code a}.
+     */
+    boolean seatedOf(final int rank, final int nth, final float a) {
+        int found = 0;
+        for (final Piece piece : pieces) {
+            if (piece.rank() == rank && found++ == nth) {
+                return seated(piece.slot(), a);
+            }
+        }
+        return false;
+    }
+
+    /** How much of what it brings is in at the trips' time {@code a}, from 0 to 1; 0 for a job of nothing. */
     float seatedShare(final float a) {
         int in = 0;
         for (final Trip trip : trips) {
-            in += a >= trip.t0() + SEATED * rig.each() ? trip.things().size() : 0;
+            in += !trip.plugs() && a >= trip.t0() + SEATED * rig.each() ? trip.things().size() : 0;
         }
         return parts == 0 ? 0 : in / (float) parts;
     }
 
-    /** The parts it brings, in the order it takes them. */
+    /** The same of the plugs of its cables. */
+    float joinedShare(final float a) {
+        int in = 0;
+        for (final Trip trip : trips) {
+            in += trip.plugs() && a >= trip.t0() + SEATED * rig.each() ? 1 : 0;
+        }
+        return plugs == 0 ? 0 : in / (float) plugs;
+    }
+
+    /** Whether what trip {@code trip} brings is a cable's plug. */
+    boolean plugs(final int trip) {
+        return trips.get(trip).plugs();
+    }
+
+    /** Whether its arms join any cable. */
+    boolean joins() {
+        return plugs > 0;
+    }
+
+    /**
+     * How long ago, in trips, the plug of the cable {@code name} went in at the trips' time {@code a}: negative before
+     * it does, and for ever ago for a cable that no arm joins.
+     */
+    float sinceJoined(final String name, final float a) {
+        for (final Trip trip : trips) {
+            final CaseCables.Plug plug = trip.things().getFirst().plug();
+            if (plug != null && plug.name().equals(name)) {
+                return a - trip.t0() - SEATED * rig.each();
+            }
+        }
+        return Float.POSITIVE_INFINITY;
+    }
+
+    /** The parts and the plugs it brings, in the order it takes them. */
     List<Trip> trips() {
         return trips;
     }
 
-    /** Whether what {@code trip} brings stands in its tray at loop time {@code a}. */
+    /** Whether what {@code trip} brings stands in its tray at the trips' time {@code a}. */
     boolean inTray(final Trip trip, final float a) {
         return a >= trip.shownFrom() && a < trip.t0() + TAKEN * rig.each();
     }
 
-    /** Where the frame of what {@code trip} brings stands in its tray, the tray {@code down} of the way down. */
-    Matrix4f inTrayAt(final Trip trip, final float down) {
-        final float drop = down * rig.trays()[trip.arm()].drop();
-        return new Matrix4f().set(trip.trayTurn()).setTranslation(trip.trayAt().x(), trip.trayAt().y() - drop,
-                trip.trayAt().z());
+    /** Where the frame of what {@code trip} brings stands in its tray, the tray up. */
+    Matrix4f inTrayAt(final Trip trip) {
+        return new Matrix4f().set(trip.trayTurn()).setTranslation(trip.trayAt());
     }
 
     /**
-     * Arm {@code arm} at loop time {@code a}, the case {@code off} from its place: its wrist, its tool's frame, the
-     * telescope's length, how far its gripper stands open, the part it holds and where, and what it is tooled for.
+     * Arm {@code arm} at the trips' time {@code a}: its wrist, its tool's frame, the telescope's length, how far its
+     * gripper stands open, the part it holds and where, and what it is tooled for.
      */
-    Arm arm(final int arm, final float a, final Vector3fc off) {
+    Arm arm(final int arm, final float a) {
         final PrebuilderRig.Arm rigged = rig.arms()[arm];
         final Trip tooled = tooledFor(arm, a);
         for (final Trip trip : trips) {
             final float s = (a - trip.t0()) / rig.each();
             if (trip.arm() == arm && s >= 0 && s < 1) {
-                return during(rigged, trip, s, off);
+                return during(rigged, trip, s);
             }
         }
         return new Arm(new Vector3f(rigged.home()), new Matrix3f(HOME_TOOL), rig.drawnIn(), 1, null, null, tooled);
+    }
+
+    /** Where the middle of what trip {@code trip} brings is as it is set on its seat, or, not {@code seated}, taken. */
+    Vector3f middle(final int trip, final boolean seated) {
+        final Trip each = trips.get(trip);
+        final Arm held = arm(each.arm(), each.t0() + (seated ? SEATED - JUST : TAKEN + JUST) * rig.each());
+        final Thing first = each.things().getFirst();
+        final float[] reach = first.reach();
+        final Vector3f middle = first.own().transformPosition(new Vector3f(reach[0] + reach[3], reach[1] + reach[4],
+                reach[2] + reach[5]).mul(0.5F * SIXTEENTH));
+        return held.heldAt() == null ? inTrayAt(each).transformPosition(middle)
+                : held.heldAt().transformPosition(middle);
     }
 
     /** {@code x} eased in and out, as every move of the mock is: 0 below 0, 1 above 1. */
@@ -245,9 +289,9 @@ final class PrebuilderJob {
     }
 
     /* The trip's moments as the mock's loop has them, each a share of the trip. */
-    private Arm during(final PrebuilderRig.Arm arm, final Trip trip, final float s, final Vector3fc off) {
+    private Arm during(final PrebuilderRig.Arm arm, final Trip trip, final float s) {
         final float drawnIn = rig.drawnIn();
-        final Vector3f front = new Vector3f(trip.front()).add(off);
+        final Vector3f front = new Vector3f(trip.front());
         final Vector3f above = new Vector3f(trip.hover().x(), arm.transit(), trip.hover().z());
         final Vector3f home = new Vector3f(arm.home());
         if (s < 0.16F) {
@@ -396,13 +440,16 @@ final class PrebuilderJob {
     }
 
     /**
-     * A part an arm carries.
+     * A part an arm carries, or the plug of a cable.
      *
-     * @param slot the hardware slot it goes into
-     * @param item the part
-     * @param own  how its model stands in the frame of what the arm carries, turned over for a supply that sits so
+     * @param slot  the hardware slot it goes into; none, -1, for a plug
+     * @param item  the part; none for a plug
+     * @param plug  the plug; none for a part
+     * @param reach how far it reaches from its origin, in pixels: its least corner and its most
+     * @param own   how its model stands in the frame of what the arm carries, turned over for a supply that sits so
      */
-    record Thing(int slot, ResourceLocation item, Matrix4f own) {
+    record Thing(int slot, @Nullable ResourceLocation item, CaseCables.@Nullable Plug plug, float[] reach,
+                 Matrix4f own) {
     }
 
     /**
@@ -427,28 +474,76 @@ final class PrebuilderJob {
     private record Load(Matrix3f seatTurn, Vector3f seatAt, List<Thing> things, List<Vector3f> corners) {
 
         static Load of(final Piece piece, final Matrix4f placed) {
+            final Load load = at(placed);
+            load.with(piece, placed);
+            return load;
+        }
+
+        static Load of(final CaseCables.Plug plug, final Matrix4f placed) {
+            final Load load = at(placed);
+            load.with(-1, null, plug, plug.box(), placed);
+            return load;
+        }
+
+        /* Nothing yet, its frame what comes first's as it sits at {@code placed}. */
+        private static Load at(final Matrix4f placed) {
             // The part's frame on its seat, a turn and a place; what is left (a supply turned over) is its own.
             final Matrix3f linear = placed.get3x3(new Matrix3f());
             if (linear.determinant() < 0) {
                 linear.scale(1, -1, 1);
             }
-            final Load load = new Load(new Matrix3f().set(new Quaternionf().setFromUnnormalized(linear)),
+            return new Load(new Matrix3f().set(new Quaternionf().setFromUnnormalized(linear)),
                     placed.getTranslation(new Vector3f()), new ArrayList<>(), new ArrayList<>());
-            load.with(piece, placed);
-            return load;
         }
 
         void with(final Piece piece, final Matrix4f placed) {
             final float[] reach = PartModels.reach(piece.drawn());
-            if (reach == null) {
-                return;
+            if (reach != null) {
+                with(piece.slot(), piece.drawn(), null, reach, placed);
             }
+        }
+
+        private void with(final int slot, final @Nullable ResourceLocation item, final CaseCables.@Nullable Plug plug,
+                          final float[] reach, final Matrix4f placed) {
             final Matrix4f own = new Matrix4f().set(seatTurn).setTranslation(seatAt).invert().mul(placed);
             for (int c = 0; c < 8; c++) {
                 corners.add(own.transformPosition(new Vector3f(reach[(c & 1) == 0 ? 0 : 3],
                         reach[(c & 2) == 0 ? 1 : 4], reach[(c & 4) == 0 ? 2 : 5]).mul(SIXTEENTH)));
             }
-            things.add(new Thing(piece.slot(), piece.drawn(), own));
+            things.add(new Thing(slot, item, plug, reach, own));
+        }
+    }
+
+    /* The trips planned one after another: the two arms by turns, each from its own tray and once it is free. */
+    private static final class Schedule {
+
+        private final PrebuilderRig rig;
+        private final Shelf[] shelves;
+        private final float[] armFree = {Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY};
+        private final List<Trip> trips = new ArrayList<>();
+        private float lastStart;
+        private int preferred;
+
+        Schedule(final PrebuilderRig rig) {
+            this.rig = rig;
+            this.shelves = new Shelf[] {new Shelf(rig.trays()[0], rig.unit()), new Shelf(rig.trays()[1], rig.unit())};
+            this.lastStart = -rig.spacing();
+        }
+
+        /* The arm is the one whose tray {@code load} goes in; its trip starts once that arm is free. */
+        void brings(final Load load) {
+            final Trip trip = Trip.plan(rig, load, shelves, preferred);
+            final float t0 = Math.max(lastStart + rig.spacing(), armFree[trip.arm()]);
+            final Trip timed = trip.at(t0);
+            trips.add(timed);
+            shelves[timed.arm()].emptiedAt(t0 + TAKEN * rig.each());
+            lastStart = t0;
+            armFree[timed.arm()] = t0 + rig.each();
+            preferred = 1 - timed.arm();
+        }
+
+        List<Trip> trips() {
+            return trips;
         }
     }
 
@@ -500,10 +595,10 @@ final class PrebuilderJob {
     /**
      * One trip of an arm, its fixed points worked out once.
      *
-     * @param things    what it brings: one part, or two sticks of memory
+     * @param things    what it brings: one part, two sticks of memory, or a cable's plug
      * @param arm       the arm that brings it, 0 the left one
-     * @param t0        when its trip starts, in the mock's loops
-     * @param shownFrom when what it brings is on its tray, in the mock's loops
+     * @param t0        when its trip starts, in trips
+     * @param shownFrom when what it brings is on its tray, in trips
      * @param phi       how far it is turned about the upright in its tray, in radians
      * @param grip      how it is taken
      * @param trayTurn  how its frame is turned in its tray
@@ -569,6 +664,11 @@ final class PrebuilderJob {
         Trip at(final float start) {
             return new Trip(things, arm, start, shownFrom, phi, grip, trayTurn, trayAt, seatTurn, toolTray, toolSeat,
                     hover, front, stroke, high);
+        }
+
+        /** Whether it brings a cable's plug, and no part. */
+        boolean plugs() {
+            return things.getFirst().plug() != null;
         }
 
         float middle(final PrebuilderRig rig) {

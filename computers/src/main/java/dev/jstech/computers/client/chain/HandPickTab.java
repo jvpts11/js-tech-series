@@ -9,6 +9,7 @@ package dev.jstech.computers.client.chain;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.machine.ChainFaces;
 import dev.jstech.computers.chain.machine.HandPicks;
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.MoulderBlockEntity;
@@ -20,6 +21,7 @@ import dev.jstech.core.client.machine.MachineArt;
 import dev.jstech.core.client.machine.MachineFaces;
 import dev.jstech.core.client.machine.MachineView;
 import dev.jstech.core.client.machine.PictureFace;
+import dev.jstech.core.machine.FacePicture;
 import dev.jstech.core.machine.MachineBlockEntity;
 import dev.jstech.core.machine.MachineMenu;
 import dev.jstech.core.machine.MachineScreenLayout;
@@ -48,6 +50,12 @@ public final class HandPickTab implements IMachineFace {
 
     private final PictureFace face;
     private final Mode mode;
+    /* Where the main face has the blank's slot; the column of its bar, word and button; and the list beside it. */
+    private final FacePicture.Port blank;
+    private final int columnX;
+    private final int barY;
+    private final int buttonY;
+    private final int listX0;
     /* The first row last asked for while the bar is dragged, ahead of the machine's answer. */
     private int asked;
 
@@ -56,7 +64,7 @@ public final class HandPickTab implements IMachineFace {
     public static final TextKey MASKS = TextKey.of("jsc.hand_pick.masks", "Masks");
     private static final TextKey VINTAGE_TOOLS = TextKey.of("jsc.hand_pick.vintage_tools", "Vintage tools");
     private static final TextKey VINTAGE_MASKS = TextKey.of("jsc.hand_pick.vintage_masks", "Vintage masks");
-    private static final TextKey FAMILY = TextKey.of("jsc.hand_pick.family", "%s  %s of %s");
+    private static final TextKey FAMILY = TextKey.of("jsc.hand_pick.family", "%s  %s/%s");
     private static final TextKey CUT = TextKey.of("jsc.hand_pick.cut", "Cut");
     private static final TextKey WRITE = TextKey.of("jsc.hand_pick.write", "Write");
     private static final TextKey MOULD = TextKey.of("jsc.hand_pick.mould", "Mould");
@@ -68,8 +76,8 @@ public final class HandPickTab implements IMachineFace {
     private static final TextKey WRITING = TextKey.of("jsc.hand_pick.writing", "Writing");
     private static final TextKey REFUSED = TextKey.of("jsc.hand_pick.refused", "Refused");
     private static final TextKey LEFT = TextKey.of("jsc.hand_pick.left", "%s s left");
-    /* The list's LCD, its bezel three pixels round it. */
-    private static final int LIST_X0 = 64;
+    /* The list's LCD, its bezel three pixels round it, and how far right of the blank's slot it begins. */
+    private static final int LIST_BESIDE = 27;
     private static final int LIST_Y0 = 32;
     private static final int LIST_X1 = 172;
     private static final int LIST_Y1 = 96;
@@ -79,15 +87,15 @@ public final class HandPickTab implements IMachineFace {
     private static final int ROW_PITCH = 8;
     private static final int ARROW_WIDTH = 8;
     private static final int SCROLL_WIDTH = 3;
-    /* The blank's slot, its word, the bar of the work, and the button under them. */
+    /* From the top of the blank's slot: the bar of the work over it, its word and the button under it. */
+    private static final int BAR_ABOVE = 9;
     private static final int SLOT_WORD_BELOW = 21;
-    private static final int BAR_Y = 66;
-    private static final int BAR_X0 = 36;
-    private static final int BAR_X1 = 60;
-    private static final int BUTTON_X = 34;
-    private static final int BUTTON_Y = 80;
+    private static final int BUTTON_BELOW = 28;
     private static final int BUTTON_WIDTH = 28;
     private static final int BUTTON_HEIGHT = 12;
+    /* The bar's width and how far into the column it begins. */
+    private static final int BAR_WIDTH = 24;
+    private static final int BAR_IN = 2;
     /* The colours: the selected row's ink, the bar's track and fill, the button's word. */
     private static final int TRACK = MachineArt.rgb(30, 34, 40);
     private static final int FILLED = MachineArt.rgb(60, 170, 100);
@@ -99,6 +107,11 @@ public final class HandPickTab implements IMachineFace {
     private HandPickTab(final PictureFace face, final Mode mode) {
         this.face = face;
         this.mode = mode;
+        this.blank = mode.blank();
+        this.columnX = blank.x() + (MachineScreenLayout.SLOT - BUTTON_WIDTH) / 2;
+        this.barY = blank.y() - BAR_ABOVE;
+        this.buttonY = blank.y() + BUTTON_BELOW;
+        this.listX0 = blank.x() + LIST_BESIDE;
     }
 
     /** The Injection Moulder's Pantograph tab, its icon the first Vintage mould, over its main face's panel. */
@@ -127,22 +140,27 @@ public final class HandPickTab implements IMachineFace {
         final GuiGraphics g = v.g();
         final Font font = v.font();
         face.drawPanel(v, lcd(machine, picks));
-        // The blank's slot where the main face has it, its word under it; the work's bar while it works.
-        MachineArt.slot(g, v.x(mode.slotX), v.y(mode.slotY));
-        MachineArt.engrave(g, font, say(mode.slotWord), v.x(mode.slotX + MachineScreenLayout.SLOT / 2),
-                v.y(mode.slotY + SLOT_WORD_BELOW), true);
+        // The blank's slot where the main face has it, its word under it; the work's bar over it while it works.
+        MachineArt.slot(g, v.x(blank.x()), v.y(blank.y()));
+        MachineArt.engrave(g, font, say(mode.slotWord), v.x(columnX + BUTTON_WIDTH / 2),
+                v.y(blank.y() + SLOT_WORD_BELOW), true);
         final float share = working(machine) ? share(machine) : 0F;
         if (share > 0F) {
-            MachineArt.fill(g, v.x(BAR_X0), v.y(BAR_Y), v.x(BAR_X1), v.y(BAR_Y + 6), TRACK);
-            MachineArt.fill(g, v.x(BAR_X0 + 1), v.y(BAR_Y + 1), v.x(BAR_X0 + 1 + (int) ((BAR_X1 - BAR_X0 - 2) * share)),
-                    v.y(BAR_Y + 5), FILLED);
+            final int x = v.x(columnX + BAR_IN);
+            MachineArt.fill(g, x, v.y(barY), x + BAR_WIDTH, v.y(barY + 6), TRACK);
+            MachineArt.fill(g, x + 1, v.y(barY + 1), x + 1 + (int) ((BAR_WIDTH - 2) * share), v.y(barY + 5), FILLED);
         }
         list(v, lists, picks);
         final boolean lit = onButton(v.faceMouseX(), v.faceMouseY());
-        MachineArt.drop(g, v.x(BUTTON_X), v.y(BUTTON_Y), v.x(BUTTON_X + BUTTON_WIDTH), v.y(BUTTON_Y + BUTTON_HEIGHT));
-        MachineArt.shade(g, v.x(BUTTON_X), v.y(BUTTON_Y), v.x(BUTTON_X + BUTTON_WIDTH), v.y(BUTTON_Y + BUTTON_HEIGHT),
+        final int left = v.x(columnX);
+        final int top = v.y(buttonY);
+        MachineArt.drop(g, left, top, left + BUTTON_WIDTH, top + BUTTON_HEIGHT);
+        MachineArt.shade(g, left, top, left + BUTTON_WIDTH, top + BUTTON_HEIGHT,
                 lit ? MachineArt.mix(mode.colour, WHITE, 0.15) : mode.colour);
-        MachineArt.textCentred(g, font, say(mode.act), v.x(BUTTON_X + BUTTON_WIDTH / 2), v.y(BUTTON_Y + 3), WHITE);
+        MachineArt.textCentred(g, font, say(mode.act), left + BUTTON_WIDTH / 2, top + 3, WHITE);
+        if (!picks.refusal().isEmpty()) {
+            MachineArt.text(g, font, "!", left + BUTTON_WIDTH - 3, v.y(blank.y() + SLOT_WORD_BELOW), REFUSAL);
+        }
     }
 
     @Override
@@ -160,7 +178,7 @@ public final class HandPickTab implements IMachineFace {
 
     @Override
     public boolean scrolled(final MachineView v, final double x, final double y, final double amount) {
-        if (!MachineScreenLayout.on(x, y, LIST_X0, LIST_Y0, LIST_X1 - LIST_X0, LIST_Y1 - LIST_Y0) || amount == 0) {
+        if (!MachineScreenLayout.on(x, y, listX0, LIST_Y0, LIST_X1 - listX0, LIST_Y1 - LIST_Y0) || amount == 0) {
             return false;
         }
         v.press().accept(MachineMenu.FIRST_OWN + (amount > 0 ? HandPicks.UP : HandPicks.DOWN));
@@ -193,33 +211,34 @@ public final class HandPickTab implements IMachineFace {
         final GuiGraphics g = v.g();
         final Font font = v.font();
         final MachineArt.Colours c = MachineArt.PALETTE.get();
-        MachineArt.bezel(g, v.x(LIST_X0 - 3), v.y(LIST_Y0 - 3), v.x(LIST_X1 + 3), v.y(LIST_Y1 + 3), false);
-        MachineArt.fill(g, v.x(LIST_X0), v.y(LIST_Y0), v.x(LIST_X1), v.y(LIST_Y1), c.lcdGround());
+        MachineArt.bezel(g, v.x(listX0 - 3), v.y(LIST_Y0 - 3), v.x(LIST_X1 + 3), v.y(LIST_Y1 + 3), false);
+        MachineArt.fill(g, v.x(listX0), v.y(LIST_Y0), v.x(LIST_X1), v.y(LIST_Y1), c.lcdGround());
         final int dim = MachineArt.mix(c.lcdGlow(), c.lcdGround(), 0.45);
-        MachineArt.text(g, font, say(mode.title), v.x(LIST_X0 + 2), v.y(LIST_Y0 + 2), dim);
+        MachineArt.text(g, font, say(mode.title), v.x(listX0 + 2), v.y(LIST_Y0 + 2), dim);
         if (lists.isEmpty()) {
             return;
         }
         final int family = picks.family(lists);
-        MachineArt.fill(g, v.x(LIST_X0 + 1), v.y(FAMILY_Y - 1), v.x(LIST_X1 - 1), v.y(FAMILY_Y + 7),
+        MachineArt.fill(g, v.x(listX0 + 1), v.y(FAMILY_Y - 1), v.x(LIST_X1 - 1), v.y(FAMILY_Y + 7),
                 MachineArt.mix(c.lcdGround(), c.lcdGlow(), 0.12));
-        MachineArt.text(g, font, "<", v.x(LIST_X0 + 3), v.y(FAMILY_Y), c.lcdGlow());
+        MachineArt.text(g, font, "<", v.x(listX0 + 3), v.y(FAMILY_Y), c.lcdGlow());
         MachineArt.text(g, font, ">", v.x(LIST_X1 - 7), v.y(FAMILY_Y), c.lcdGlow());
-        MachineArt.textCentred(g, font, say(FAMILY.with(mode.familyTitle(v.machine(), family), family + 1,
-                lists.size())), v.x((LIST_X0 + LIST_X1) / 2), v.y(FAMILY_Y), c.lcdGlow());
+        MachineArt.textCentred(g, font, clip(font, say(FAMILY.with(mode.familyTitle(v.machine(), family), family + 1,
+                lists.size())), LIST_X1 - listX0 - 2 * ARROW_WIDTH), v.x((listX0 + LIST_X1) / 2), v.y(FAMILY_Y),
+                c.lcdGlow());
         final List<Text> rows = lists.get(family);
         final int top = picks.top(lists);
         final int picked = picks.picked(lists);
-        final int room = LIST_X1 - LIST_X0 - SCROLL_WIDTH - 8;
+        final int room = LIST_X1 - listX0 - SCROLL_WIDTH - 8;
         for (int i = 0; i < HandPicks.ROWS && top + i < rows.size(); i++) {
             final int y = FIRST_ROW_Y + i * ROW_PITCH;
             final String row = clip(font, GameText.resolve(rows.get(top + i)), room);
             if (top + i == picked) {
-                MachineArt.fill(g, v.x(LIST_X0 + 1), v.y(y - 1), v.x(LIST_X1 - SCROLL_WIDTH - 2), v.y(y + 7),
+                MachineArt.fill(g, v.x(listX0 + 1), v.y(y - 1), v.x(LIST_X1 - SCROLL_WIDTH - 2), v.y(y + 7),
                         c.lcdGlow());
-                MachineArt.text(g, font, row, v.x(LIST_X0 + 4), v.y(y), c.lcdGround());
+                MachineArt.text(g, font, row, v.x(listX0 + 4), v.y(y), c.lcdGround());
             } else {
-                MachineArt.text(g, font, row, v.x(LIST_X0 + 4), v.y(y), c.lcdGlow());
+                MachineArt.text(g, font, row, v.x(listX0 + 4), v.y(y), c.lcdGlow());
             }
         }
         if (rows.size() > HandPicks.ROWS) {
@@ -237,9 +256,6 @@ public final class HandPickTab implements IMachineFace {
             ScrollGrips.upright(g, v.x(LIST_X1 - SCROLL_WIDTH), v.y(trackTop), SCROLL_WIDTH - 1, trackHeight, v.y(at),
                     thumb, rows.size() - HandPicks.ROWS, to -> bringTo(v, to));
         }
-        if (!picks.refusal().isEmpty()) {
-            MachineArt.text(g, font, "!", v.x(BUTTON_X + BUTTON_WIDTH + 2), v.y(BUTTON_Y + 3), REFUSAL);
-        }
     }
 
     /* The machine's list goes a row at a time, so a drag of the bar asks for as many as it passed since the last. */
@@ -255,23 +271,23 @@ public final class HandPickTab implements IMachineFace {
         if (onButton(x, y)) {
             return HandPicks.ACT;
         }
-        if (MachineScreenLayout.on(x, y, LIST_X0, FAMILY_Y - 1, ARROW_WIDTH, ROW_PITCH)) {
+        if (MachineScreenLayout.on(x, y, listX0, FAMILY_Y - 1, ARROW_WIDTH, ROW_PITCH)) {
             return HandPicks.PREVIOUS;
         }
         if (MachineScreenLayout.on(x, y, LIST_X1 - ARROW_WIDTH, FAMILY_Y - 1, ARROW_WIDTH, ROW_PITCH)) {
             return HandPicks.NEXT;
         }
         for (int i = 0; i < HandPicks.ROWS; i++) {
-            if (MachineScreenLayout.on(x, y, LIST_X0, FIRST_ROW_Y + i * ROW_PITCH - 1,
-                    LIST_X1 - LIST_X0 - SCROLL_WIDTH, ROW_PITCH)) {
+            if (MachineScreenLayout.on(x, y, listX0, FIRST_ROW_Y + i * ROW_PITCH - 1,
+                    LIST_X1 - listX0 - SCROLL_WIDTH, ROW_PITCH)) {
                 return HandPicks.FIRST_ROW + i;
             }
         }
         return -1;
     }
 
-    private static boolean onButton(final double x, final double y) {
-        return MachineScreenLayout.on(x, y, BUTTON_X, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT);
+    private boolean onButton(final double x, final double y) {
+        return MachineScreenLayout.on(x, y, columnX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
     }
 
     /* Whether the machine is at work on what its tab asked for: a mould it cuts, a mask it writes. */
@@ -313,26 +329,33 @@ public final class HandPickTab implements IMachineFace {
 
     /* What the two tabs differ in: what they list, where the blank goes, and what their button does. */
     private enum Mode {
-        MOULDS(VINTAGE_TOOLS, MOULD, CUT, CUTTING, 36, 36, MachineArt.rgb(40, 150, 110)),
-        MASKS(VINTAGE_MASKS, MASK, WRITE, WRITING, 36, 38, MachineArt.rgb(60, 120, 200));
+        MOULDS(VINTAGE_TOOLS, MOULD, CUT, CUTTING, "injection_moulder", 0, MachineArt.rgb(40, 150, 110)),
+        MASKS(VINTAGE_MASKS, MASK, WRITE, WRITING, "lithography_vintage", 1, MachineArt.rgb(60, 120, 200));
 
         private final TextKey title;
         private final TextKey slotWord;
         private final TextKey act;
         private final TextKey doing;
-        private final int slotX;
-        private final int slotY;
+        /* The machine whose tab it is, and the slot of its that takes the blank. */
+        private final String machine;
+        private final int slot;
         private final int colour;
 
-        Mode(final TextKey title, final TextKey slotWord, final TextKey act, final TextKey doing, final int slotX,
-             final int slotY, final int colour) {
+        Mode(final TextKey title, final TextKey slotWord, final TextKey act, final TextKey doing,
+             final String machine, final int slot, final int colour) {
             this.title = title;
             this.slotWord = slotWord;
             this.act = act;
             this.doing = doing;
-            this.slotX = slotX;
-            this.slotY = slotY;
+            this.machine = machine;
+            this.slot = slot;
             this.colour = colour;
+        }
+
+        /* Where its machine's main face has the blank's slot, and so the menu. */
+        FacePicture.Port blank() {
+            return ChainFaces.of(machine).orElseThrow().ports().stream().filter(port -> port.slot() == slot)
+                    .findFirst().orElseThrow();
         }
 
         /* The rows' names, a list a family. */

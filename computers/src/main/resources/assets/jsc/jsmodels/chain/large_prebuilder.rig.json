@@ -1,183 +1,206 @@
 {
- "arms": {
-  "a": {
-   "foot": [
-    5.5625,
-    0.75,
-    0.075
-   ],
-   "shoulder": [
-    5.5625,
-    1.4375,
-    0.075
-   ],
-   "upper": 1.875,
-   "fore": 1.825,
-   "home": [
-    5.5625,
-    2.0,
-    1.25
-   ],
-   "transit": 2.0,
-   "lift_a": [
-    0.0,
-    0.325,
-    -0.275
-   ],
-   "lift_b": [
-    0.0,
-    -0.2875,
-    0.7875
-   ],
-   "fore_a": [
-    0.0,
-    0.3,
-    0.525
-   ],
-   "fore_b": [
-    0.0,
-    0.2375,
-    -0.2875
-   ],
-   "hose_a": [
-    0.3125,
-    0.5375,
-    0.0
-   ],
-   "hose_b": [
-    0.2,
-    0.125,
-    -0.0375
-   ],
-   "hose_rest": 0.197587
+  "arms": {
+    "a": {
+      "foot": [
+        5.5625,
+        0.75,
+        0.075
+      ],
+      "shoulder": [
+        5.5625,
+        1.4375,
+        0.075
+      ],
+      "upper": 1.875,
+      "fore": 1.825,
+      "home": [
+        5.5625,
+        2.0,
+        1.25
+      ],
+      "transit": 2.0,
+      "lift_a": [
+        0.0,
+        0.325,
+        -0.275
+      ],
+      "lift_b": [
+        0.0,
+        -0.2875,
+        0.7875
+      ],
+      "fore_a": [
+        0.0,
+        0.3,
+        0.525
+      ],
+      "fore_b": [
+        0.0,
+        0.2375,
+        -0.2875
+      ],
+      "hose_a": [
+        0.3125,
+        0.5375,
+        0.0
+      ],
+      "hose_b": [
+        0.2,
+        0.125,
+        -0.0375
+      ],
+      "hose_rest": 0.197587
+    },
+    "b": {
+      "foot": [
+        0.4375,
+        0.75,
+        0.075
+      ],
+      "shoulder": [
+        0.4375,
+        1.4375,
+        0.075
+      ],
+      "upper": 1.875,
+      "fore": 1.825,
+      "home": [
+        0.4375,
+        2.0,
+        1.25
+      ],
+      "transit": 2.0,
+      "lift_a": [
+        0.0,
+        0.325,
+        -0.275
+      ],
+      "lift_b": [
+        0.0,
+        -0.2875,
+        0.7875
+      ],
+      "fore_a": [
+        0.0,
+        0.3,
+        0.525
+      ],
+      "fore_b": [
+        0.0,
+        0.2375,
+        -0.2875
+      ],
+      "hose_a": [
+        0.3125,
+        0.5375,
+        0.0
+      ],
+      "hose_b": [
+        0.2,
+        0.125,
+        -0.0375
+      ],
+      "hose_rest": 0.197587
+    }
   },
-  "b": {
-   "foot": [
-    0.4375,
-    0.75,
-    0.075
-   ],
-   "shoulder": [
-    0.4375,
-    1.4375,
-    0.075
-   ],
-   "upper": 1.875,
-   "fore": 1.825,
-   "home": [
-    0.4375,
-    2.0,
-    1.25
-   ],
-   "transit": 2.0,
-   "lift_a": [
-    0.0,
-    0.325,
-    -0.275
-   ],
-   "lift_b": [
-    0.0,
-    -0.2875,
-    0.7875
-   ],
-   "fore_a": [
-    0.0,
-    0.3,
-    0.525
-   ],
-   "fore_b": [
-    0.0,
-    0.2375,
-    -0.2875
-   ],
-   "hose_a": [
-    0.3125,
-    0.5375,
-    0.0
-   ],
-   "hose_b": [
-    0.2,
-    0.125,
-    -0.0375
-   ],
-   "hose_rest": 0.197587
-  }
- },
- "trays": {
-  "left": {
-   "min": [
-    5.05,
-    0.5,
-    0.775
-   ],
-   "max": [
-    6.4,
-    0.5,
-    2.95
-   ],
-   "drop": 0.0
+  "trays": {
+    "left": {
+      "min": [
+        5.05,
+        0.5,
+        0.775
+      ],
+      "max": [
+        6.4,
+        0.5,
+        2.95
+      ],
+      "drop": 1.0
+    },
+    "right": {
+      "min": [
+        -0.4,
+        0.5,
+        0.775
+      ],
+      "max": [
+        0.95,
+        0.5,
+        2.95
+      ],
+      "drop": 1.0
+    }
   },
-  "right": {
-   "min": [
-    -0.4,
-    0.5,
-    0.775
-   ],
-   "max": [
-    0.95,
-    0.5,
-    2.95
-   ],
-   "drop": 0.0
+  "telescope": {
+    "drawn_in": 0.8125,
+    "stages": 4
+  },
+  "heads": {
+    "cup": 0.125,
+    "cup_head": 0.15625,
+    "jaw_span": 0.125,
+    "finger": 0.15,
+    "finger_reach": 0.175,
+    "open": 0.05
+  },
+  "case": {
+    "at": [
+      3.0,
+      -0.5,
+      0.75
+    ],
+    "turn": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "open_side": 0.75,
+    "sink": 0.0
+  },
+  "reach": {
+    "hover": 0.375,
+    "gap": 0.075,
+    "clear": 1.6875
+  },
+  "loop": {
+    "rise": 0.0,
+    "first": 0.0,
+    "each": 1.0,
+    "spacing": 0.5,
+    "sink": 0.0
+  },
+  "unit": 0.125,
+  "bay": {
+    "roll": 2.625,
+    "pallet": 3,
+    "pallet_rim": 0.5,
+    "lamps": 18
+  },
+  "places": [
+    "chassis",
+    "whole"
+  ],
+  "rides": {
+    "arm_a_turret_collar_glow": "arm_a_turret",
+    "arm_a_turret_eyes_glow": "arm_a_turret",
+    "arm_a_upper_run_0_glow": "arm_a_upper",
+    "arm_a_upper_run_1_glow": "arm_a_upper",
+    "arm_a_upper_run_2_glow": "arm_a_upper",
+    "arm_a_upper_run_3_glow": "arm_a_upper",
+    "arm_a_upper_elbow_glow": "arm_a_upper",
+    "arm_a_fore_run_0_glow": "arm_a_fore",
+    "arm_a_fore_run_1_glow": "arm_a_fore",
+    "arm_a_wrist_band_glow": "arm_a_wrist",
+    "arm_b_turret_collar_glow": "arm_b_turret",
+    "arm_b_turret_eyes_glow": "arm_b_turret",
+    "arm_b_upper_run_0_glow": "arm_b_upper",
+    "arm_b_upper_run_1_glow": "arm_b_upper",
+    "arm_b_upper_run_2_glow": "arm_b_upper",
+    "arm_b_upper_run_3_glow": "arm_b_upper",
+    "arm_b_upper_elbow_glow": "arm_b_upper",
+    "arm_b_fore_run_0_glow": "arm_b_fore",
+    "arm_b_fore_run_1_glow": "arm_b_fore",
+    "arm_b_wrist_band_glow": "arm_b_wrist"
   }
- },
- "telescope": {
-  "drawn_in": 0.8125,
-  "stages": 4
- },
- "heads": {
-  "cup": 0.125,
-  "cup_head": 0.15625,
-  "jaw_span": 0.125,
-  "finger": 0.15,
-  "finger_reach": 0.175,
-  "open": 0.05
- },
- "case": {
-  "at": [
-   3.0,
-   -0.5,
-   0.75
-  ],
-  "turn": [
-   0.0,
-   0.0,
-   0.0,
-   1.0
-  ],
-  "open_side": 0.75,
-  "sink": 0.0
- },
- "reach": {
-  "hover": 0.375,
-  "gap": 0.075,
-  "clear": 1.6875
- },
- "loop": {
-  "rise": 0.05,
-  "first": 0.055,
-  "each": 0.066,
-  "spacing": 0.033,
-  "sink": 0.05
- },
- "unit": 0.125,
- "bay": {
-  "roll": 2.625,
-  "shutter": 0.03,
-  "pallet": 3,
-  "pallet_rim": 0.5,
-  "scan": 0.07,
-  "scanner_travel": -2.5,
-  "lamps": 18
- }
 }

@@ -12,21 +12,26 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
-import dev.jstech.computers.client.chain.ChainMachineRenderer;
+import dev.jstech.computers.chain.machine.ShownWork;
+import dev.jstech.computers.client.chain.ChainChannels;
+import dev.jstech.computers.client.chain.ChainWork;
 import dev.jstech.core.client.model.kit.KitModels;
 import dev.jstech.core.jstechseries.SeriesCompounds;
-import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.material.Forms;
 import dev.jstech.core.material.MaterialUses;
+import dev.jstech.core.model.ModelBone;
 import dev.jstech.core.model.ModelData;
-import dev.jstech.core.model.ModelPose;
+import dev.jstech.core.model.WorkStages.Stage;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -34,9 +39,10 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * What a chain machine's renderer shows of its model: the work going through it and the glow of its work only while
- * it works, so an idle machine stands empty and cold, drawn by what only an idle machine has (a crucible's cold
- * floor). An idle Crusher holds no ore, falling or lying on its bars; an idle Induction Furnace no melt, no charge.
+ * What a chain machine shows of its work (computers/docs/design/survival.md): the very things it takes and makes
+ * going through its model, from its beginning to its end, and none of them at rest, so an idle Crusher holds no ore and
+ * an idle Induction Furnace no charge; a tool left in its slot, which stays in sight; and a charge in the form it
+ * falls in.
  */
 public final class ChainMachineRendererClientTests {
 
@@ -46,9 +52,9 @@ public final class ChainMachineRendererClientTests {
     private static final BlockPos FURNACE_AT = new BlockPos(8, 2, 4);
     private static final BlockPos STATION_AT = new BlockPos(14, 2, 4);
     private static final String MODE = "mode_";
-    private static final String WORK = "work_";
-    private static final String IDLE = "idle_";
-    private static final String TOOL = "tool_";
+    private static final String FEED = "feed";
+    private static final String BATCH = "batch";
+    private static final String MASK = "mask";
     private static final int LOTS = 8;
 
     private ChainMachineRendererClientTests() {
@@ -64,32 +70,50 @@ public final class ChainMachineRendererClientTests {
                         "the station to form", level -> "it stands unformed")
                 .thenWaitUntil(() -> clientMachine(ctx, terminal) != null && clientMachine(ctx, terminal).formed(),
                         SETTLE * 30, "the station to form on the client")
-                .thenAssert(SETTLE, () -> !bones(machine, TOOL).isEmpty(), "the station's model has its mask")
-                .thenAssert(0, () -> shown(ctx, machine, terminal, TOOL).isEmpty(),
+                .thenAssert(SETTLE, () -> carries(machine, MASK), "the station's model has a mask to carry")
+                .thenAssert(0, () -> through(ctx, terminal, MASK).isEmpty(),
                         "with no mask in its slot, the station shows none")
                 .thenServer(0, level -> serverMachine(ctx, level, terminal).getInventory().insertItem(0,
                         new ItemStack(ChainParts.MEMORY_MASKS.getFirst().get()), false))
                 .thenWaitUntil(() -> !clientMachine(ctx, terminal).tools().isEmpty(), SETTLE * 30,
                         "the client to learn of the mask")
-                .thenAssert(0, () -> !shown(ctx, machine, terminal, TOOL).isEmpty() && shown(ctx, machine, terminal,
-                                TOOL).stream().allMatch(name -> name.startsWith(MODE + "memory_")),
+                .thenAssert(0, () -> through(ctx, terminal, MASK).is(ChainParts.MEMORY_MASKS.getFirst().get()),
                         "idle, the station shows the memory mask left in its slot");
     }
 
-    @ClientTest(timeoutTicks = 1200)
+    @ClientTest(timeoutTicks = 2400)
     public static void crusher_standsEmptyIdleAndShowsItsOreAtWork(final ClientTestContext ctx) {
         idleThenAtWork(ctx, "crusher", CRUSHER_AT, List.of(new ItemStack(ChainParts.FERRITE.get(), LOTS)));
     }
 
-    @ClientTest(timeoutTicks = 1200)
+    @ClientTest(timeoutTicks = 2400)
     public static void inductionFurnace_standsColdIdleAndMeltsAtWork(final ClientTestContext ctx) {
         idleThenAtWork(ctx, "induction_furnace", FURNACE_AT, List.of(new ItemStack(Items.CALCITE, LOTS),
                 new ItemStack(MaterialUses.item(SeriesCompounds.COKE, Forms.LUMP).get(), LOTS)));
     }
 
+    /* Each thing that falls into the Chemical Reactor falls its own way: of the forms drawn for a charge, one shows. */
+    @ClientTest(timeoutTicks = 200)
+    public static void reactor_showsItsChargeInOneFormAlone(final ClientTestContext ctx) {
+        final ChainMachine machine = ChainMachines.byId("chemical_reactor").orElseThrow();
+        ctx.then(0, () -> {
+            final ModelData model = KitModels.get(machine.modelId()).orElseThrow().data();
+            final Set<String> forms = new TreeSet<>();
+            model.bones().stream().map(ModelBone::name).filter(name -> name.startsWith(MODE))
+                    .forEach(name -> forms.add(name.substring(0, name.indexOf('_', MODE.length()))));
+            ctx.assertTrue(forms.equals(Set.of("mode_lumps", "mode_pieces", "mode_powder")), "its forms: " + forms);
+            for (final Item thing : List.of(Items.SAND, Items.IRON_INGOT, Items.COAL)) {
+                final String form = ChainChannels.of(machine.id(), new ShownWork(List.of(BuiltInRegistries.ITEM
+                        .getKey(thing)), List.of(), List.of(), List.of(), List.of(), List.of())).mode();
+                ctx.assertTrue(forms.remove(MODE + form), thing + " falls as " + form + ", left " + forms);
+            }
+        });
+    }
+
     /*
-     * Builds machine {@code id} at {@code corner}; idle, its renderer shows none of its work and all that only an
-     * idle one has; fed {@code inputs} and at work, all its work and none of that.
+     * Builds machine {@code id} at {@code corner}: idle, it rests with nothing going through it; fed {@code inputs},
+     * it begins, goes round its loop with the first of them going in and what it makes coming out, ends, and rests
+     * empty again.
      */
     private static void idleThenAtWork(final ClientTestContext ctx, final String id, final BlockPos corner,
                                        final List<ItemStack> inputs) {
@@ -100,54 +124,44 @@ public final class ChainMachineRendererClientTests {
                         "the " + id + " to form", level -> "it stands unformed")
                 .thenWaitUntil(() -> clientMachine(ctx, terminal) != null && clientMachine(ctx, terminal).formed(),
                         SETTLE * 30, "the " + id + " to form on the client")
-                .thenAssert(SETTLE, () -> !bones(machine, WORK).isEmpty(), "the " + id + "'s model has its work")
-                .thenAssert(0, () -> shown(ctx, machine, terminal, WORK).isEmpty(),
-                        "idle, the " + id + " shows none of its work")
-                .thenAssert(0, () -> shown(ctx, machine, terminal, IDLE).size() == bones(machine, IDLE).size(),
-                        "idle, the " + id + " shows all that only an idle one has")
+                .thenAssert(SETTLE, () -> carries(machine, FEED) && carries(machine, BATCH),
+                        "the " + id + "'s model has places for what goes in and what comes out")
+                .thenAssert(0, () -> stage(ctx, terminal) == Stage.REST && through(ctx, terminal, FEED).isEmpty()
+                        && through(ctx, terminal, BATCH).isEmpty(), "idle, the " + id + " stands empty")
                 .thenServer(0, level -> {
                     for (int slot = 0; slot < inputs.size(); slot++) {
                         serverMachine(ctx, level, terminal).getInventory().insertItem(slot, inputs.get(slot).copy(),
                                 false);
                     }
                 })
-                .thenWaitUntil(() -> clientMachine(ctx, terminal).status() == MachineStatus.WORKING, WAIT,
-                        "the " + id + " to work")
-                .thenAssert(0, () -> shown(ctx, machine, terminal, WORK).size() == bones(machine, WORK).size(),
-                        "at work, the " + id + " shows all its work")
-                .thenAssert(0, () -> shown(ctx, machine, terminal, IDLE).isEmpty(),
-                        "at work, the " + id + " shows nothing only an idle one has");
+                .thenWaitUntil(() -> stage(ctx, terminal) == Stage.START, WAIT, "the " + id + " to begin")
+                .thenWaitUntil(() -> stage(ctx, terminal) == Stage.WORKING, WAIT, "the " + id + " to go round")
+                .thenAssert(0, () -> through(ctx, terminal, FEED).is(inputs.getFirst().getItem()),
+                        "at work, the " + id + " takes in what it was given")
+                .thenAssert(0, () -> !through(ctx, terminal, BATCH).isEmpty(),
+                        "at work, the " + id + " gives out what it makes")
+                .thenServer(0, level -> serverMachine(ctx, level, terminal).control().setOn(false))
+                .thenWaitUntil(() -> stage(ctx, terminal) == Stage.FINISH, WAIT, "the " + id + " to end")
+                .thenAssert(0, () -> !through(ctx, terminal, BATCH).isEmpty(),
+                        "as it ends, the last of what the " + id + " made still goes out")
+                .thenWaitUntil(() -> stage(ctx, terminal) == Stage.REST, WAIT, "the " + id + " to rest")
+                .thenAssert(SETTLE, () -> through(ctx, terminal, BATCH).isEmpty(),
+                        "at rest again, the " + id + " stands empty");
     }
 
-    /* The names of the bones of {@code machine}'s model marked {@code mark}. */
-    private static List<String> bones(final ChainMachine machine, final String mark) {
-        final ModelData model = KitModels.get(machine.modelId()).orElseThrow().data();
-        final List<String> out = new ArrayList<>();
-        model.bones().forEach(bone -> {
-            if (marked(bone.name(), mark)) {
-                out.add(bone.name());
-            }
-        });
-        return out;
+    /* Whether {@code machine}'s model has a place for the thing of {@code channel}. */
+    private static boolean carries(final ChainMachine machine, final String channel) {
+        return KitModels.get(machine.modelId()).orElseThrow().data().bones().stream().map(ModelBone::name)
+                .anyMatch(name -> (name + "_").contains("_item_" + channel + "_"));
     }
 
-    /* The bones marked {@code mark} the renderer leaves shown, posing the machine at its terminal as it stands now. */
-    private static List<String> shown(final ClientTestContext ctx, final ChainMachine machine,
-                                      final BlockPos terminal, final String mark) {
-        final ModelPose pose = new ModelPose(KitModels.get(machine.modelId()).orElseThrow().data());
-        ChainMachineRenderer.of(machine).move(clientMachine(ctx, terminal), pose, 0.0);
-        final List<String> out = new ArrayList<>();
-        for (int bone = 0; bone < pose.bones(); bone++) {
-            final String name = pose.model().bones().get(bone).name();
-            if (marked(name, mark) && !pose.hides(bone)) {
-                out.add(name);
-            }
-        }
-        return out;
+    private static Stage stage(final ClientTestContext ctx, final BlockPos terminal) {
+        return ChainWork.of(clientMachine(ctx, terminal)).stages().stage();
     }
 
-    private static boolean marked(final String name, final String mark) {
-        return name.startsWith(mark) || name.startsWith(MODE) && name.contains("_" + mark);
+    /* The thing of {@code channel} the machine at {@code terminal} shows now. */
+    private static ItemStack through(final ClientTestContext ctx, final BlockPos terminal, final String channel) {
+        return ChainWork.of(clientMachine(ctx, terminal)).channels().item(channel);
     }
 
     /* Lays {@code machine}'s blocks from {@code corner} facing north, its Machine Terminal at its place. */

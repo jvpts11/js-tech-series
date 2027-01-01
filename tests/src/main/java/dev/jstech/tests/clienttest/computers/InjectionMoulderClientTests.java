@@ -13,7 +13,7 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
-import dev.jstech.computers.client.chain.ChainReflect;
+import dev.jstech.computers.client.chain.ChainWork;
 import dev.jstech.core.client.machine.MachineScreen;
 import dev.jstech.core.jstechseries.SeriesCompounds;
 import dev.jstech.core.machine.MachineStatus;
@@ -43,9 +43,9 @@ public final class InjectionMoulderClientTests {
     private static final int SETTLE = 4;
     private static final int SCREEN_WAIT = 160;
     private static final int WAIT = 400;
-    /* Shots through one loop of the moulder's four seconds, the part in the mould, ejected, dropping, carried. */
+    /* Shots through one loop of the moulder's eight seconds, the part in the mould, ejected, dropping, carried. */
     private static final int SHOTS = 8;
-    private static final int APART = 10;
+    private static final int APART = 20;
     private static final int MOULD_SHOTS = 12;
     private static final int MOULD_APART = 7;
     private static final BlockPos CORNER = new BlockPos(2, 2, 4);
@@ -123,23 +123,22 @@ public final class InjectionMoulderClientTests {
                     moulder.getInventory().insertItem(1, new ItemStack(MaterialUses.item(SeriesCompounds.PVC,
                             Forms.SHEET).get(), PLASTIC), false);
                 })
-                .thenWaitUntil(() -> {
-                    final ChainMachineBlockEntity shown = (ChainMachineBlockEntity) ctx.mc().level
-                            .getBlockEntity(ctx.abs(terminal));
-                    return shown != null && ChainReflect.held(shown, ChainReflect.BODY).is(bezel.item().get());
-                }, WAIT, "the moulder's model to hold the Legacy Mainframe's bezel")
-                .then(0, () -> {
-                    final ChainMachineBlockEntity shown = (ChainMachineBlockEntity) ctx.mc().level
-                            .getBlockEntity(ctx.abs(terminal));
-                    ctx.assertTrue(ChainReflect.held(shown, ChainReflect.MOULD).is(bezel.tool().get()),
-                            "its mould halves show the bezel's mould: " + ChainReflect.held(shown, ChainReflect.MOULD));
-                })
+                .thenWaitUntil(() -> shown(ctx, terminal, "batch").is(bezel.item().get()), WAIT,
+                        "the moulder's model to hold the Legacy Mainframe's bezel")
+                .then(0, () -> ctx.assertTrue(shown(ctx, terminal, "flux").is(bezel.tool().get()),
+                        "its mould halves show the bezel's mould: " + shown(ctx, terminal, "flux")))
                 .thenTeleport(SETTLE, IN_FRONT, Direction.SOUTH)
                 .then(SETTLE, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(CORNER.offset(1, 1, 0))).add(0, -0.4, 0)))
                 .then(SETTLE * 5, () -> ctx.mc().getToasts().clear());
         for (int shot = 0; shot < SHOTS / 2; shot++) {
             ctx.thenScreenshot(shot == 0 ? 1 : APART * 2, "moulder-bezel-" + shot);
         }
+    }
+
+    /* The thing of {@code channel} the moulder at {@code terminal} shows now; nothing while the client has none. */
+    private static ItemStack shown(final ClientTestContext ctx, final BlockPos terminal, final String channel) {
+        return ctx.mc().level.getBlockEntity(ctx.abs(terminal)) instanceof ChainMachineBlockEntity moulder
+                ? ChainWork.of(moulder).channels().item(channel) : ItemStack.EMPTY;
     }
 
     /* Lays {@code machine}'s blocks from {@link #CORNER} facing north, its Machine Terminal at its place. */

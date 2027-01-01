@@ -10,12 +10,12 @@ Todo ácido, plástico, resina e gás que a cadeia usa sai de três máquinas: o
 
 O Forno de Coque assa carvão e dá coque e alcatrão de hulha. Ele não gasta energia nenhuma, mas só aceita carvão mineral: carvão vegetal não serve.
 
-O Reator Químico faz a química da cadeia inteira, e quase tudo que sai dele vai para alguma máquina depois. Ele tem duas entradas de líquido e duas de gás, mas só uma saída de cada tipo. Então, quando uma etapa faz dois líquidos, os dois saem pela mesma Saída de Líquido, e cada cano só leva o que alguma coisa ligada nele aceita.
+O Reator Químico faz a química da cadeia inteira, e quase tudo que sai dele vai para alguma máquina depois. As entradas de líquido, as de gás e as saídas de líquido vêm em pares, A e B, cada uma com a letra pintada. Cada uma enche ou esvazia o tanque da mesma letra na tela da máquina, então dá para ver o que cada cano trouxe. Quando uma etapa faz dois líquidos, o primeiro sai pela A, que é a de baixo, e o segundo pela B, logo acima. Se a etapa faz um líquido só, ele sai pela A.
 
-A Unidade de Separação de Ar tira do ar nitrogênio, oxigênio, argônio, criptônio e hélio, cada um pela saída dele, que tem a fórmula do gás escrita. Ela só precisa de energia, mais nada. Cada etapa dá 780 mB de nitrogênio, 210 mB de oxigênio, 9 mB de argônio e só 1 mB de criptônio e 1 mB de hélio. Esses dois últimos saem pela mesma saída, e o cano de gás só leva o que uma máquina ligada nele pede. É nela também que você enche o Dewar de Nitrogênio, usado para resfriar um processador com overclock ([](jsc:overclocking)).
+A Unidade de Separação de Ar tira do ar nitrogênio, oxigênio, argônio, criptônio e hélio, cada um pela saída dele, que tem a fórmula do gás escrita. Ela só precisa de energia, mais nada. Cada etapa dá 780 mB de nitrogênio, 210 mB de oxigênio, 9 mB de argônio e só 1 mB de criptônio e 1 mB de hélio. É nela também que você enche o Dewar de Nitrogênio, usado para resfriar um processador com overclock ([](jsc:overclocking)).
 
 ```table
-{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Forno de Coque"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Reator Químico"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Unidade de Separação de Ar"}, {"words": "3 × 3 × 4"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
+{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Forno de Coque"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Reator Químico"}, {"words": "4 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Unidade de Separação de Ar"}, {"words": "3 × 3 × 5"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
 ```
 
 ```multiblock
@@ -86,6 +86,9 @@ A soda cáustica e o cloro não estão na tabela porque quem faz os dois, de uma
 
 > [!PROBLEM] O Reator Químico tem os dois líquidos e não faz nada.
 > Um deles pode não ser o que a receita pede, ou está faltando um gás. Se você colocou um líquido por engano, tire com um balde vazio na mesma entrada.
+
+> [!PROBLEM] O Reator Químico ou a Unidade de Separação de Ar se desfez depois de uma atualização.
+> Os dois ganharam uma fileira de blocos, porque faltava uma saída em cada um. Monte o formato acima em volta do mesmo terminal: o que estava nos slots e nos tanques continua lá. No reator, mude a Saída de Líquido antiga para onde o desenho mostra e ponha uma Carcaça Revestida no lugar dela.
 
 > [!PROBLEM] O Forno de Coque tem carvão, mas parou.
 > O tanque de alcatrão encheu: cada coque dá 250 mB dele. Leve o alcatrão por cano até um tanque, ou até o Reator Químico, que faz fenol com ele.

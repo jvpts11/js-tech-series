@@ -1,173 +1,219 @@
 {
- "arms": {
-  "a": {
-   "foot": [
-    2.09375,
-    0.75,
-    -0.21875
-   ],
-   "shoulder": [
-    2.09375,
-    1.09375,
-    -0.21875
-   ],
-   "upper": 0.84375,
-   "fore": 0.8125,
-   "home": [
-    2.09375,
-    1.71875,
-    0.40625
-   ],
-   "transit": 1.71875,
-   "lift_a": [
-    0.0,
-    0.1625,
-    -0.1375
-   ],
-   "lift_b": [
-    0.0,
-    -0.14375,
-    0.354375
-   ],
-   "fore_a": [
-    0.0,
-    0.15,
-    0.23625
-   ],
-   "fore_b": [
-    0.0,
-    0.11875,
-    -0.14375
-   ],
-   "hose_a": [
-    0.15625,
-    0.26875,
-    0.0
-   ],
-   "hose_b": [
-    0.1,
-    0.0625,
-    -0.01875
-   ],
-   "hose_rest": 0.09214
+  "arms": {
+    "a": {
+      "foot": [
+        2.09375,
+        0.75,
+        -0.21875
+      ],
+      "shoulder": [
+        2.09375,
+        1.09375,
+        -0.21875
+      ],
+      "upper": 0.84375,
+      "fore": 0.8125,
+      "home": [
+        2.09375,
+        1.71875,
+        0.40625
+      ],
+      "transit": 1.71875,
+      "lift_a": [
+        0.0,
+        0.1625,
+        -0.1375
+      ],
+      "lift_b": [
+        0.0,
+        -0.14375,
+        0.354375
+      ],
+      "fore_a": [
+        0.0,
+        0.15,
+        0.23625
+      ],
+      "fore_b": [
+        0.0,
+        0.11875,
+        -0.14375
+      ],
+      "hose_a": [
+        0.15625,
+        0.26875,
+        0.0
+      ],
+      "hose_b": [
+        0.1,
+        0.0625,
+        -0.01875
+      ],
+      "hose_rest": 0.09214
+    },
+    "b": {
+      "foot": [
+        0.40625,
+        0.875,
+        -0.21875
+      ],
+      "shoulder": [
+        0.40625,
+        1.21875,
+        -0.21875
+      ],
+      "upper": 0.84375,
+      "fore": 0.8125,
+      "home": [
+        0.40625,
+        1.71875,
+        0.4375
+      ],
+      "transit": 1.71875,
+      "lift_a": [
+        0.0,
+        0.1625,
+        -0.1375
+      ],
+      "lift_b": [
+        0.0,
+        -0.14375,
+        0.354375
+      ],
+      "fore_a": [
+        0.0,
+        0.15,
+        0.23625
+      ],
+      "fore_b": [
+        0.0,
+        0.11875,
+        -0.14375
+      ],
+      "hose_a": [
+        0.15625,
+        0.26875,
+        0.0
+      ],
+      "hose_b": [
+        0.1,
+        0.0625,
+        -0.01875
+      ],
+      "hose_rest": 0.096637
+    }
   },
-  "b": {
-   "foot": [
-    0.40625,
-    0.875,
-    -0.21875
-   ],
-   "shoulder": [
-    0.40625,
-    1.21875,
-    -0.21875
-   ],
-   "upper": 0.84375,
-   "fore": 0.8125,
-   "home": [
-    0.40625,
-    1.71875,
-    0.4375
-   ],
-   "transit": 1.71875,
-   "lift_a": [
-    0.0,
-    0.1625,
-    -0.1375
-   ],
-   "lift_b": [
-    0.0,
-    -0.14375,
-    0.354375
-   ],
-   "fore_a": [
-    0.0,
-    0.15,
-    0.23625
-   ],
-   "fore_b": [
-    0.0,
-    0.11875,
-    -0.14375
-   ],
-   "hose_a": [
-    0.15625,
-    0.26875,
-    0.0
-   ],
-   "hose_b": [
-    0.1,
-    0.0625,
-    -0.01875
-   ],
-   "hose_rest": 0.096637
-  }
- },
- "trays": {
-  "left": {
-   "min": [
-    1.73125,
-    0.5375,
-    0.03125
-   ],
-   "max": [
-    2.4375,
-    0.5375,
-    1.4375
-   ],
-   "drop": 0.375
+  "trays": {
+    "left": {
+      "min": [
+        1.73125,
+        0.5375,
+        0.03125
+      ],
+      "max": [
+        2.4375,
+        0.5375,
+        1.4375
+      ],
+      "drop": 0.375
+    },
+    "right": {
+      "min": [
+        0.190625,
+        0.2875,
+        0.03125
+      ],
+      "max": [
+        0.5875,
+        0.2875,
+        1.4375
+      ],
+      "drop": 0.4375
+    }
   },
-  "right": {
-   "min": [
-    0.190625,
-    0.2875,
-    0.03125
-   ],
-   "max": [
-    0.5875,
-    0.2875,
-    1.4375
-   ],
-   "drop": 0.4375
-  }
- },
- "telescope": {
-  "drawn_in": 0.40625,
-  "stages": 4
- },
- "heads": {
-  "cup": 0.0625,
-  "cup_head": 0.078125,
-  "jaw_span": 0.0625,
-  "finger": 0.075,
-  "finger_reach": 0.0875,
-  "open": 0.025
- },
- "case": {
-  "at": [
-   1.125,
-   0.25,
-   0.4375
+  "telescope": {
+    "drawn_in": 0.40625,
+    "stages": 4
+  },
+  "heads": {
+    "cup": 0.0625,
+    "cup_head": 0.078125,
+    "jaw_span": 0.0625,
+    "finger": 0.075,
+    "finger_reach": 0.0875,
+    "open": 0.025
+  },
+  "case": {
+    "at": [
+      1.125,
+      0.25,
+      0.4375
+    ],
+    "turn": [
+      0.0,
+      0.707107,
+      0.0,
+      0.707107
+    ],
+    "open_side": -0.03125
+  },
+  "reach": {
+    "hover": 0.1875,
+    "gap": 0.0375,
+    "clear": 1.65625
+  },
+  "loop": {
+    "rise": 0.0,
+    "first": 0.0,
+    "each": 1.0,
+    "spacing": 0.62,
+    "sink": 0.0
+  },
+  "places": [
+    "case",
+    "whole"
   ],
-  "turn": [
-   0.0,
-   0.707107,
-   0.0,
-   0.707107
+  "rides": {
+    "arm_a_turret_collar_glow": "arm_a_turret",
+    "arm_a_turret_eyes_glow": "arm_a_turret",
+    "arm_a_upper_run_0_glow": "arm_a_upper",
+    "arm_a_upper_run_1_glow": "arm_a_upper",
+    "arm_a_upper_run_2_glow": "arm_a_upper",
+    "arm_a_upper_run_3_glow": "arm_a_upper",
+    "arm_a_upper_elbow_glow": "arm_a_upper",
+    "arm_a_fore_run_0_glow": "arm_a_fore",
+    "arm_a_fore_run_1_glow": "arm_a_fore",
+    "arm_a_wrist_band_glow": "arm_a_wrist",
+    "arm_b_turret_collar_glow": "arm_b_turret",
+    "arm_b_turret_eyes_glow": "arm_b_turret",
+    "arm_b_upper_run_0_glow": "arm_b_upper",
+    "arm_b_upper_run_1_glow": "arm_b_upper",
+    "arm_b_upper_run_2_glow": "arm_b_upper",
+    "arm_b_upper_run_3_glow": "arm_b_upper",
+    "arm_b_upper_elbow_glow": "arm_b_upper",
+    "arm_b_fore_run_0_glow": "arm_b_fore",
+    "arm_b_fore_run_1_glow": "arm_b_fore",
+    "arm_b_wrist_band_glow": "arm_b_wrist"
+  },
+  "pulses": [
+    "pulse_0_glow",
+    "pulse_1_glow",
+    "pulse_2_glow",
+    "pulse_3_glow",
+    "pulse_4_glow"
   ],
-  "open_side": -0.03125,
-  "sink": 1.0
- },
- "reach": {
-  "hover": 0.1875,
-  "gap": 0.0375,
-  "clear": 1.65625
- },
- "loop": {
-  "rise": 0.08,
-  "first": 0.08,
-  "each": 0.134,
-  "spacing": 0.08308,
-  "sink": 0.8
- }
+  "kit": [
+    "board",
+    "cpu",
+    "psu",
+    "cooler",
+    "ram0",
+    "gpu",
+    "ram1",
+    "ssd",
+    "atx",
+    "card",
+    "eps",
+    "disk"
+  ]
 }

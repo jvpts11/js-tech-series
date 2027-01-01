@@ -19,6 +19,7 @@ import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.jstechseries.SeriesChemicals;
 import dev.jstech.core.machine.MachineStructure;
 import dev.jstech.core.material.Material;
+import dev.jstech.core.material.MaterialLiquids;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.IMatterHandler;
 import dev.jstech.core.matter.MatterCapabilities;
@@ -27,14 +28,18 @@ import dev.jstech.core.matter.MatterTank;
 import dev.jstech.core.multiblock.PortKind;
 import dev.jstech.tests.JsTests;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -45,8 +50,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * One port per product (computers/docs/design/survival.md): a machine's repeated ports are each bound to the product
  * their tag names, so a pipe on one carries that alone. The Siemens Reactor's HCL inlet takes hydrogen chloride and
- * no hydrogen, its H2 inlet hydrogen and no hydrogen chloride; the Air Separation Unit's four outlets give argon,
- * nitrogen and oxygen, one each, and the rare gases, krypton and helium, by the fourth.
+ * no hydrogen, its H2 inlet hydrogen and no hydrogen chloride; the Air Separation Unit's five outlets give
+ * krypton, helium, argon, nitrogen and oxygen, one each. The Chemical Reactor's are its tanks', by their letters.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -131,16 +136,55 @@ public final class ChainPortProductsGameTests {
                     outlets.forEach(outlet -> bound.add(unit.portProducts(outlet)));
                     final Set<ResourceLocation> gases = new HashSet<>();
                     bound.forEach(gases::addAll);
-                    final Set<ResourceLocation> rare = Set.of(Elements.of(Element.KRYPTON).id(),
-                            Elements.of(Element.HELIUM).id());
-                    helper.assertTrue(outlets.size() == 4
-                            && bound.stream().allMatch(own -> own.size() == 1 || own.equals(rare))
-                            && gases.equals(Set.of(Elements.of(Element.KRYPTON).id(), Elements.of(Element.HELIUM).id(),
-                                    Elements.of(Element.ARGON).id(), Elements.of(Element.NITROGEN).id(),
-                                    Elements.of(Element.OXYGEN).id())),
-                            "four outlets: krypton with helium, then argon, nitrogen and oxygen alone: " + bound);
-                    helper.assertTrue(unit.marks().stream().map(PortMark::product).anyMatch(
-                            Elements.of(Element.KRYPTON).id()::equals), "the rare gases' pipe is still krypton's");
+                    final Set<ResourceLocation> all = Set.of(Elements.of(Element.KRYPTON).id(),
+                            Elements.of(Element.HELIUM).id(), Elements.of(Element.ARGON).id(),
+                            Elements.of(Element.NITROGEN).id(), Elements.of(Element.OXYGEN).id());
+                    helper.assertTrue(outlets.size() == all.size() && bound.stream().allMatch(own -> own.size() == 1)
+                            && gases.equals(all), "five outlets, one gas each: " + bound);
+                    helper.assertTrue(unit.marks().stream().map(PortMark::product).collect(Collectors.toSet())
+                            .equals(all), "and each gas's pipe is marked as its own: " + unit.marks());
+                })
+                .thenSucceed();
+    }
+
+    /*
+     * Each of the Chemical Reactor's inlets fills the tank of its own letter, whichever is filled first, so its window
+     * shows by each letter what that inlet brings; and what one tank holds already never takes the other up too.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void chemicalReactor_eachInletFillsTheTankOfItsLetter(final GameTestHelper helper) {
+        final BlockPos terminal = formed(helper, machine("chemical_reactor"));
+        final Fluid first = MaterialLiquids.fluid(SeriesChemicals.TITANIUM_TETRACHLORIDE).get();
+        final Fluid second = Fluids.WATER;
+        helper.startSequence()
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    final ChainMachineBlockEntity reactor = machineAt(helper, terminal);
+                    // The letters go as the shape is read, by layer, row and column: to the east, facing north.
+                    final List<BlockPos> liquids = ports(reactor, PortKind.FLUID_INPUT).stream()
+                            .sorted(Comparator.comparingInt(BlockPos::getX)).toList();
+                    final List<BlockPos> gases = ports(reactor, PortKind.GAS_INPUT).stream()
+                            .sorted(Comparator.comparingInt(BlockPos::getX)).toList();
+                    helper.assertTrue(liquids.size() == 2 && gases.size() == 2, "two inlets of each: " + liquids
+                            + gases);
+                    final IFluidHandler a = liquid(helper, liquids.getFirst());
+                    final IFluidHandler b = liquid(helper, liquids.getLast());
+                    helper.assertValueEqual(b.fill(new FluidStack(second, (int) POUR), FluidAction.EXECUTE),
+                            (int) POUR, "mB by inlet B");
+                    helper.assertTrue(reactor.inputTank(0).getFluid().isEmpty()
+                            && reactor.inputTank(1).getFluid().is(second), "what B brings is in tank B");
+                    a.fill(new FluidStack(first, (int) POUR), FluidAction.EXECUTE);
+                    helper.assertTrue(reactor.inputTank(0).getFluid().is(first), "and what A brings in tank A");
+                    helper.assertValueEqual(a.fill(new FluidStack(second, (int) POUR), FluidAction.EXECUTE),
+                            (int) POUR, "mB of B's liquid by inlet A");
+                    helper.assertValueEqual(reactor.inputTank(1).getFluidAmount(), 2 * (int) POUR,
+                            "mB in tank B, which holds it already");
+                    final Material hydrogen = Elements.of(Element.HYDROGEN);
+                    helper.getLevel().getCapability(MatterCapabilities.GAS, gases.getLast(), portSide(helper,
+                            gases.getLast(), MatterCapabilities.GAS)).insert(new MatterStack(hydrogen, POUR), false);
+                    final List<MatterTank> tanks = reactor.matter().inputs(MatterState.GAS);
+                    helper.assertTrue(tanks.getFirst().held().isEmpty() && tanks.getLast().held().filter(held ->
+                            held.material() == hydrogen).isPresent(), "a gas by inlet B is in tank B");
                 })
                 .thenSucceed();
     }
@@ -263,6 +307,14 @@ public final class ChainPortProductsGameTests {
                     }
                 })
                 .thenSucceed();
+    }
+
+    /* The liquid port at {@code port}, as a pipe on it meets it. */
+    private static IFluidHandler liquid(final GameTestHelper helper, final BlockPos port) {
+        final IFluidHandler found = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, port,
+                portSide(helper, port, Capabilities.FluidHandler.BLOCK));
+        helper.assertTrue(found != null, "the port at " + port + " opens onto the machine's liquids");
+        return found;
     }
 
     /* The gases the gas capability of each of {@code ports} shows, from any face. */

@@ -1,0 +1,436 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        1.8438,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        1.8438,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        1.8438,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        1.8438,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        1.8438,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        1.8438,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        0.8125,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        0.8125,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        0.8125,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        0.8125,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        0.8125,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        0.8125,
+        0.7812,
+        0.5
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        -0.0625,
+        0.7812,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        -0.0625,
+        0.7812,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_hot",
+      "at": [
+        -0.0625,
+        0.7812,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        -0.0625,
+        0.7812,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        -0.0625,
+        0.7812,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_ember",
+      "at": [
+        -0.0625,
+        0.7812,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_glow",
+      "at": [
+        1.0938,
+        0.25,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_glow",
+      "at": [
+        1.0938,
+        0.25,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_glow",
+      "at": [
+        1.0938,
+        0.25,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_cool",
+      "at": [
+        1.0938,
+        -0.5938,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_cool",
+      "at": [
+        1.0938,
+        -0.5938,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_cool",
+      "at": [
+        1.0938,
+        -0.5938,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_draw",
+      "at": [
+        1.0938,
+        -0.1875,
+        -0.75
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_draw",
+      "at": [
+        1.0938,
+        -0.1875,
+        -0.75
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/dry_cooler_draw",
+      "at": [
+        1.0938,
+        -0.1875,
+        -0.75
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    }
+  ]
+}

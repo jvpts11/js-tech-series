@@ -1,17 +1,360 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/assembly_exa_0",
+      "effect": "jsc:chain/assembly_exa_gather",
       "at": [
-        -1.4688,
-        0.925,
-        0.5
+        -1.2688,
+        0.5,
+        0.0
       ],
       "way": [
-        0.0,
-        0.9701,
-        0.2425
-      ]
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 3.2799999999999994,
+      "for": 1.0212500000000002
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_clash",
+      "at": [
+        -1.2688,
+        0.5,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.30125,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_flash",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.27975,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_shine",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 4.4624999999999995,
+      "for": 0.5275000000000005
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_gather",
+      "at": [
+        -1.2688,
+        0.5,
+        0.0
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0.8,
+      "for": 1.9000000000000001
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_clash",
+      "at": [
+        -1.2688,
+        0.5,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.7,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_flash",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 2.66,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_shine",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 3.0,
+      "for": 0.99
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_gather",
+      "at": [
+        -1.2688,
+        0.5,
+        0.0
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.8,
+      "for": 1.9000000000000004
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_clash",
+      "at": [
+        -1.2688,
+        0.5,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.7,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_flash",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 6.66,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_shine",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.0,
+      "for": 0.99
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_gather",
+      "at": [
+        -1.2688,
+        0.5,
+        0.0
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0.45,
+      "for": 1.06875
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_clash",
+      "at": [
+        -1.2688,
+        0.5,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.51875,
+      "for": 0.12
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_flash",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.49625,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_shine",
+      "at": [
+        -1.2688,
+        0.5,
+        -0.0312
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 1.6875,
+      "for": 0.5525
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_corona",
+      "at": [
+        -0.6875,
+        1.0312,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.6,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_corona",
+      "at": [
+        -0.6875,
+        1.0312,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_corona",
+      "at": [
+        -0.6875,
+        1.0312,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_corona",
+      "at": [
+        -1.875,
+        1.0312,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.6,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_corona",
+      "at": [
+        -1.875,
+        1.0312,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/assembly_exa_corona",
+      "at": [
+        -1.875,
+        1.0312,
+        0.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
     }
+  ],
+  "leaves": [
+    0.0,
+    4.0
   ]
 }

@@ -37,6 +37,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -71,6 +72,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
     private final @Nullable ResourceLocation formed;
     private final IKitDriver<? super T> driver;
     private final @Nullable IHeldThings<? super T> held;
+    private final @Nullable IHeldThings<? super T> carried;
     private final @Nullable IKitExtras<? super T> extras;
     private final @Nullable Function<? super T, AABB> box;
     private final Predicate<? super T> drawn;
@@ -93,6 +95,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         this.formed = builder.formed;
         this.driver = builder.driver;
         this.held = builder.held;
+        this.carried = builder.carried;
         this.extras = builder.extras;
         this.box = builder.box;
         this.drawn = builder.drawn;
@@ -174,8 +177,9 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         } else {
             faces(entity, instance, variant, kept, stand, poses, buffers, lit, overlay);
         }
+        load(entity, instance, kept, stand, poses, buffers, lit, overlay);
         if (this.extras != null) {
-            this.extras.draw(entity, instance, poses, buffers, lit, overlay, partialTick);
+            this.extras.draw(entity, instance,poses, buffers, lit, overlay, partialTick);
         }
         poses.popPose();
     }
@@ -315,6 +319,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         if (lively.shows() || this.held != null) {
             faces(entity, parts, ModelDefinition.Variant.NONE, kept, stand, poses, buffers, lit, overlay);
         }
+        load(entity, parts, kept, stand, poses, buffers, lit, overlay);
         if (lively.glass() != null) {
             KitRenderer.draw(parts, lively.glass(), ModelDefinition.Variant.NONE, entity, poses, buffers, lit, overlay,
                     null, entity.getLevel(), true);
@@ -346,6 +351,25 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         } else if (this.held != null) {
             KitRenderer.drawHeld(instance, entity, poses, buffers, light, overlay, held(), entity.getLevel());
         }
+    }
+
+    /*
+     * Draws the items the thing carries on its bones now, as one more model of those bones, the pose stack standing
+     * where its model stands; and, where a whole one goes, those with no picture of their own as the game draws them.
+     */
+    private void load(final T entity, final KitInstance instance, final boolean kept, final Consumer<PoseStack> stand,
+                      final PoseStack poses, final MultiBufferSource buffers, final int light, final int overlay) {
+        if (this.carried == null) {
+            return;
+        }
+        final KitCarried.Carried load = KitCarried.of(instance.model(), channel -> this.carried.at(entity, channel));
+        final KitModel items = load.model();
+        if (items != null && (!kept || !KitPosed.take(entity.getBlockPos(), stand, instance, items,
+                KitRenderer.hidden(instance, ModelDefinition.Variant.NONE), light, overlay, poses))) {
+            KitRenderer.draw(instance, items, ModelDefinition.Variant.NONE, entity, poses, buffers, light, overlay,
+                    null, entity.getLevel(), true);
+        }
+        KitCarried.drawOdd(instance, load, poses, buffers, light, overlay, entity.getLevel());
     }
 
     /* What stands a model in its block, as its structure stands or as the block faces. */
@@ -449,6 +473,7 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         private @Nullable ResourceLocation formed;
         private IKitDriver<? super T> driver = IKitDriver.none();
         private @Nullable IHeldThings<? super T> held;
+        private @Nullable IHeldThings<? super T> carried;
         private @Nullable IKitExtras<? super T> extras;
         private @Nullable Function<? super T, AABB> box;
         private Predicate<? super T> drawn = entity -> true;
@@ -479,6 +504,19 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         /** What it holds at its locators. */
         public Builder<T> held(final IHeldThings<? super T> things) {
             this.held = Objects.requireNonNull(things, "held");
+            return this;
+        }
+
+        /**
+         * The items its model carries: a faceless bone named {@code <anything>_item_<channel>} is where the item
+         * {@code things} says that channel has now is drawn, as the game drops it on the ground, at the bone's place,
+         * turn and size, a whole item sixteen pixels wide; and only one piece of it on a bone whose name goes on with
+         * {@code _cut1} to {@code _cut3} or {@code _bit1} to {@code _bit4}. What a machine takes is so seen going
+         * through it.
+         */
+        @ApiStatus.Experimental
+        public Builder<T> carried(final IHeldThings<? super T> things) {
+            this.carried = Objects.requireNonNull(things, "carried");
             return this;
         }
 

@@ -1,0 +1,42 @@
+{
+  "reach": 40,
+  "emitters": [
+    {
+      "name": "spark",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 70
+        },
+        "life": [
+          0.4,
+          0.9
+        ],
+        "speed": [
+          1.2,
+          2.8
+        ],
+        "rate": 120
+      },
+      "look": {
+        "sprite": "jsc:chain_spark",
+        "frames": 1,
+        "size": [
+          0.1,
+          0.02
+        ],
+        "colour": [
+          "#FFF2C0FF",
+          "#FFA03AFF",
+          "#FF4A1000"
+        ],
+        "blend": "additive",
+        "light": 15
+      },
+      "motion": {
+        "drag": 0.5,
+        "gravity": 0.7
+      }
+    }
+  ]
+}

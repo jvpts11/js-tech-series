@@ -8,7 +8,9 @@
 package dev.jstech.core.client.machine;
 
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What one tab of the machine screen draws on the steel face, and how it answers the mouse. The Main tab's is the
@@ -41,6 +43,12 @@ public interface IMachineFace {
     /** What the mouse at ({@code x}, {@code y}) is told; nothing unless it says. */
     default List<Component> tooltip(final MachineView view, final double x, final double y) {
         return List.of();
+    }
+
+    /** What the machine's empty slot {@code slot} is for, told over it before what it takes; nothing unless it says. */
+    @ApiStatus.Experimental
+    default Optional<Component> hint(final int slot) {
+        return Optional.empty();
     }
 
     /**

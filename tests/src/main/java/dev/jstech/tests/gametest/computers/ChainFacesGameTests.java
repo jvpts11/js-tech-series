@@ -20,11 +20,14 @@ import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.tests.JsTests;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,8 +37,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The chain machines' own faces (computers/docs/design/survival.md) as the machines are: each face's ports show every
  * item slot of its machine once, inside the face and none over another, so the menu places every slot where the
- * picture lets it in; each sight glass shows a tank the machine has, no two the same; and each word the face writes is
- * one a player reads in their language, or data (a number, a unit, a formula).
+ * picture lets it in; each feed shows a tank the machine has, no two the same; and each word the face writes is one a
+ * player reads in their language, or data (a formula, a reading).
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -43,12 +46,15 @@ public final class ChainFacesGameTests {
 
     private static final String ARENA = "empty";
     private static final int SLOT = 18;
-    /* What a face writes as it is: numbers and dashes, and the readings the game puts in. */
-    private static final Pattern NUMBER = Pattern.compile("[-0-9.%]*|\\{[a-z]+}");
-    /* The units, symbols and formulas the faces write, which no language translates. */
-    private static final Set<String> SYMBOLS = Set.of("A", "C", "V", "Ar", "ArF", "Cl2", "EUV", "FeCl3", "H2", "H2O",
-            "HCl", "He", "Hg", "Kr", "KrF", "MPa", "N2", "NA", "O2", "Sn", "TCS", "cN", "g", "kA", "kHz", "km", "m/s",
-            "mTorr", "um");
+    /*
+     * What a face writes that is no word of its own: the Core's tags over what goes in and comes out, the formulas of
+     * the gases over their empty tanks, which no language translates, and the reading the game puts in.
+     */
+    private static final Set<String> DATA = Set.of("IN", "OUT", "N", "O", "Ar", "Kr", "He", "{sheets}");
+    /* The words a place for a computer hints while it is empty, which no face writes. */
+    private static final Set<ChainFaceWord> HINTS = Set.of(ChainFaceWord.CASE, ChainFaceWord.WORK);
+    /* The cooling plant's, a big block rather than a chain machine, on a face of the same kind. */
+    private static final String CDU = "cdu";
 
     private ChainFacesGameTests() {
     }
@@ -101,53 +107,62 @@ public final class ChainFacesGameTests {
     public static void faces_showOnlyTanksTheMachineHas(final GameTestHelper helper) {
         final List<String> wrong = new ArrayList<>();
         for (final ChainMachine machine : ChainMachines.all()) {
-            for (final Optional<FacePicture> picture : List.of(ChainFaces.of(machine),
-                    machine.id().equals("optical_polisher") ? ChainFaces.of(ChainFaces.POLISHER_FIBRE)
-                            : Optional.<FacePicture>empty())) {
-                if (picture.isEmpty()) {
-                    continue;
-                }
-                final int tanks = tanks(machine);
-                final Set<Integer> shown = new HashSet<>();
-                final Set<String> liquids = new HashSet<>();
-                for (final FacePicture.Glass glass : picture.get().glasses()) {
-                    // A glass of a liquid shows it in whichever tank of its half (in, or out) holds it: a tank of
-                    // that half and a liquid no other glass of the half shows; any other glass a tank of its own.
-                    final boolean own = glass.fluid().map(fluid -> liquids.add(fluid + "@"
-                            + (glass.tank() < machine.layout().inputTanks() ? "in" : "out")))
-                            .orElseGet(() -> shown.add(glass.tank()));
-                    if (glass.tank() < 0 || glass.tank() >= tanks || !own) {
-                        wrong.add(machine.id() + "'s glass of tank " + glass.tank() + " (it has " + tanks + ")");
-                    }
+            final Optional<FacePicture> picture = ChainFaces.of(machine);
+            if (picture.isEmpty()) {
+                continue;
+            }
+            final int tanks = tanks(machine);
+            final Set<Integer> shown = new HashSet<>();
+            final Set<String> liquids = new HashSet<>();
+            for (final FacePicture.Feed feed : picture.get().feeds()) {
+                // A feed of a liquid shows it in whichever tank of its half (in, or out) holds it: a tank of that half
+                // and a liquid no other feed of the half shows; any other feed a tank of its own.
+                final boolean own = feed.fluid().map(fluid -> liquids.add(fluid + "@"
+                        + (feed.tank() < machine.layout().inputTanks() ? "in" : "out")))
+                        .orElseGet(() -> shown.add(feed.tank()));
+                if (feed.tank() < 0 || feed.tank() >= tanks || !own) {
+                    wrong.add(machine.id() + "'s feed of tank " + feed.tank() + " (it has " + tanks + ")");
                 }
             }
         }
-        helper.assertTrue(wrong.isEmpty(), "every glass shows a tank of its own: " + wrong);
+        helper.assertTrue(wrong.isEmpty(), "every feed shows a tank of its own: " + wrong);
+        helper.succeed();
+    }
+
+    /* A machine with two inlets or outlets of a kind, one for each of its tanks, shows which tank is whose. */
+    @GameTest(template = ARENA)
+    public static void chemicalReactor_showsEveryTankOfItsLetters(final GameTestHelper helper) {
+        final ChainMachine reactor = ChainMachines.byId("chemical_reactor").orElseThrow();
+        final List<FacePicture.Feed> feeds = ChainFaces.of(reactor).orElseThrow().feeds();
+        helper.assertValueEqual(feeds.size(), tanks(reactor), "feeds on the reactor's face");
+        for (int tank = 0; tank < reactor.layout().inputTanks(); tank++) {
+            final int shown = tank;
+            final String letter = tank == 0 ? "LIQ A" : "LIQ B";
+            helper.assertTrue(feeds.stream().anyMatch(feed -> feed.tank() == shown
+                    && feed.name().filter(letter::equals).isPresent()), "tank " + tank + " is " + letter);
+        }
         helper.succeed();
     }
 
     @GameTest(template = ARENA)
     public static void faces_writeOnlyWordsAPlayerReadsInTheirLanguage(final GameTestHelper helper) {
+        final Map<String, FacePicture> faces = new TreeMap<>();
+        ChainMachines.all().forEach(machine -> ChainFaces.of(machine).ifPresent(face -> faces.put(machine.id(), face)));
+        ChainFaces.of(CDU).ifPresent(face -> faces.put(CDU, face));
+        final Set<String> written = new TreeSet<>();
         final List<String> untranslated = new ArrayList<>();
-        for (final ChainMachine machine : ChainMachines.all()) {
-            for (final Optional<FacePicture> picture : List.of(ChainFaces.of(machine),
-                    ChainFaces.of(ChainFaces.POLISHER_FIBRE))) {
-                if (picture.isEmpty()) {
-                    continue;
-                }
-                picture.get().plate().filter(plate -> ChainFaceWord.of(plate).isEmpty())
-                        .ifPresent(plate -> untranslated.add(machine.id() + ": " + plate));
-                for (final FacePicture.Word word : picture.get().words()) {
-                    for (final String part : word.text().trim().split(" +")) {
-                        if (ChainFaceWord.of(part).isEmpty() && !SYMBOLS.contains(part)
-                                && !NUMBER.matcher(part).matches()) {
-                            untranslated.add(machine.id() + ": " + part);
-                        }
-                    }
-                }
-            }
-        }
+        faces.forEach((id, face) -> {
+            final List<String> said = new ArrayList<>(face.words().stream().map(FacePicture.Word::text).toList());
+            face.plate().ifPresent(said::add);
+            face.feeds().forEach(feed -> feed.name().ifPresent(said::add));
+            written.addAll(said);
+            said.stream().filter(word -> ChainFaceWord.of(word).isEmpty() && !DATA.contains(word))
+                    .forEach(word -> untranslated.add(id + ": " + word));
+        });
         helper.assertTrue(untranslated.isEmpty(), "every word on a face is translated or data: " + untranslated);
+        final List<String> unused = Arrays.stream(ChainFaceWord.values()).filter(word -> !HINTS.contains(word))
+                .map(word -> word.text().english()).filter(word -> !written.contains(word)).toList();
+        helper.assertTrue(unused.isEmpty(), "every word of the faces is on one: " + unused);
         helper.succeed();
     }
 

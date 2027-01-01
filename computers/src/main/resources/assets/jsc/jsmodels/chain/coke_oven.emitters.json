@@ -1,56 +1,442 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/coke_oven_0",
+      "effect": "jsc:chain/coke_oven_flare",
       "at": [
-        1.4375,
-        1.1875,
-        -0.375
-      ],
-      "way": [
-        0.0,
-        0.9701,
-        -0.2425
-      ]
-    },
-    {
-      "effect": "jsc:chain/coke_oven_1",
-      "at": [
-        1.4375,
-        1.3438,
-        0.0
-      ],
-      "way": [
-        0.0,
         1.0,
-        0.0
-      ]
-    },
-    {
-      "effect": "jsc:chain/coke_oven_2",
-      "at": [
-        -0.0625,
-        1.9375,
-        0.5
+        2.375,
+        2.0
       ],
       "way": [
-        0.0,
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
         1.0,
-        0.0
-      ]
-    },
-    {
-      "effect": "jsc:chain/coke_oven_3",
-      "at": [
-        -0.0625,
-        2.0625,
-        0.5
+        2.375,
+        2.0
       ],
       "way": [
-        0.0,
-        0.9578,
-        0.2873
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
+        1.0,
+        2.375,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_smoke",
+      "at": [
+        1.0,
+        2.8125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/coke_oven_smoke",
+      "at": [
+        1.0,
+        2.8125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_smoke",
+      "at": [
+        1.0,
+        2.8125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/coke_oven_torch",
+      "at": [
+        1.0,
+        2.5,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/coke_oven_torch",
+      "at": [
+        1.0,
+        2.5,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_torch",
+      "at": [
+        1.0,
+        2.5,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
+        1.5312,
+        2.125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
+        1.5312,
+        2.125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
+        1.5312,
+        2.125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
+        0.4688,
+        2.125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
+        0.4688,
+        2.125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_flare",
+      "at": [
+        0.4688,
+        2.125,
+        2.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/coke_oven_hearth",
+      "at": [
+        1.0,
+        0.6875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_hearth",
+      "at": [
+        1.0,
+        0.6875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_hearth",
+      "at": [
+        1.0,
+        0.6875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/coke_oven_embers",
+      "at": [
+        1.0,
+        0.25,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_embers",
+      "at": [
+        1.0,
+        0.25,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_embers",
+      "at": [
+        1.0,
+        0.25,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/coke_oven_blaze",
+      "at": [
+        1.0,
+        0.875,
+        -0.0625
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 1.5999999999999999,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/coke_oven_breath",
+      "at": [
+        1.0,
+        1.3125,
+        0.0
+      ],
+      "way": [
+        0,
+        1,
+        -0.6
+      ],
+      "in": "working",
+      "from": 1.5999999999999999,
+      "for": 0.8
+    },
+    {
+      "effect": "jsc:chain/coke_oven_fall",
+      "at": [
+        1.0,
+        0.4375,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0.8,
+        -1
+      ],
+      "in": "working",
+      "from": 2.6,
+      "for": 1.9
+    },
+    {
+      "effect": "jsc:chain/coke_oven_fly",
+      "at": [
+        1.0,
+        0.4375,
+        -0.125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 2.6,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/coke_oven_quench",
+      "at": [
+        1.0,
+        0.375,
+        -0.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.55,
+      "for": 1.0999999999999996
+    },
+    {
+      "effect": "jsc:chain/coke_oven_billow",
+      "at": [
+        1.0,
+        0.875,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        -0.3
+      ],
+      "in": "working",
+      "from": 4.7,
+      "for": 0.9
     }
+  ],
+  "leaves": [
+    0,
+    1,
+    6,
+    7
   ]
 }

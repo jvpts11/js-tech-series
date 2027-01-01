@@ -15,12 +15,15 @@ import dev.jstech.core.machine.MachineMenu;
 import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.machine.MachineScreenTexts;
 import dev.jstech.core.machine.MachineStatus;
-import dev.jstech.core.machine.ProcessingMachineBlockEntity;
+import dev.jstech.core.machine.WorkChannels;
+import dev.jstech.core.model.WorkStages.Stage;
 import dev.jstech.core.text.GameText;
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -32,24 +35,27 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * A machine's face as a picture of its own (see {@link FacePicture}): the machine drawn at work by its mod, its frames
- * turning while it works and its idle frame while it does not, and over it what the game draws live where the picture
- * says: the plates and the lamps, the panel meter, the LCD, the switch with its words, the sight glasses with what
- * they hold, and the words engraved on its parts, each as its mod says it (translated, or read from the machine). The
- * menu places its slots in the picture's ports. A click on the switch turns the machine on or off, on the LCD turns it
- * to its page of statistics, as on the standard face.
+ * A machine's face as a picture of its own (see {@link FacePicture} and {@link FaceArt}): the machine drawn by its
+ * mod, standing still at rest, and as it works beginning, going round and ending as its model does, with the very
+ * items it works going through it; and over it what the game draws live where the picture says: the plates and the
+ * lamps, the panel meter, the LCD, the switch with its words, the glasses of its tanks with what they hold, the lamps
+ * that climb with the work, and the words written on it, each as its mod says it (translated, or read from the
+ * machine). The menu places its slots in the picture's ports. A click on the switch turns the machine on or off, on
+ * the LCD turns it to its page of statistics, as on the standard face.
  */
 @ApiStatus.Experimental
 public final class PictureFace implements IMachineFace {
 
-    private final ResourceLocation frames;
+    private final FaceArt art;
     private final FacePicture picture;
     private final BiFunction<MachineBlockEntity, String, String> say;
-    private final Function<MachineBlockEntity, ItemStack> making;
+    private final Function<MachineBlockEntity, FaceWork> work;
+    private final List<Ghost> ghosts;
     /* What it shares with the standard face: the slots' locks drawn over the items. */
     private final StandardFace standard = new StandardFace();
     /*
@@ -60,101 +66,101 @@ public final class PictureFace implements IMachineFace {
     private long peak;
     private boolean statistics;
 
+    private static final double MILLIS_A_SECOND = 1000.0;
     private static final double MILLIS_A_TICK = 50.0;
     /*
      * A still's clock in ticks starts over each in-game day: read off the wall clock, its ticks are far too many for a
-     * float to keep moving by one, and the bubbles of its glasses would stand still.
+     * float to keep moving by one, and the drops in its glasses would stand still.
      */
     private static final long TICKS_A_DAY = 24_000L;
-    /* What a still's glass with nothing in it writes under it. */
-    private static final String EMPTY_GLASS = "-";
-    /* How wide an item is drawn at its own size. */
-    private static final double ITEM = 16.0;
+    /* How much of the slot's own colour lies over what an empty slot hints it takes. */
+    private static final int HINT_VEIL = 0xA0;
+    private static final int GHOST_DEPTH = 200;
+    /* How the word that asks for a byproduct's chance begins. */
+    private static final String CHANCE = "{chance_";
 
     /**
-     * @param frames  its frames, laid out {@link FacePicture#COLUMNS} to a row, the idle one first, each as large as
-     *                the face
+     * @param art     its mod's drawing of the machine
      * @param picture where on it what the game draws stands
      * @param say     what a word of the picture says on the machine: its translation, or a reading of the machine
+     * @param work    what its drawing shows of the machine's work now
      */
-    public PictureFace(final ResourceLocation frames, final FacePicture picture,
-                       final BiFunction<MachineBlockEntity, String, String> say) {
-        this(frames, picture, say, machine -> ItemStack.EMPTY);
+    public PictureFace(final FaceArt art, final FacePicture picture,
+                       final BiFunction<MachineBlockEntity, String, String> say,
+                       final Function<MachineBlockEntity, FaceWork> work) {
+        this(art, picture, say, work, List.of());
     }
 
     /**
-     * @param frames its frames, laid out {@link FacePicture#COLUMNS} to a row, the idle one first, each as large as
-     *               the face
+     * @param art     its mod's drawing of the machine
      * @param picture where on it what the game draws stands
-     * @param say    what a word of the picture says on the machine: its translation, or a reading of the machine
-     * @param making what the machine's work makes, which the picture's things show; empty for nothing
+     * @param say     what a word of the picture says on the machine: its translation, or a reading of the machine
+     * @param work    what its drawing shows of the machine's work now
+     * @param ghosts  the slots that hint, while empty, what they take
      */
-    public PictureFace(final ResourceLocation frames, final FacePicture picture,
+    public PictureFace(final FaceArt art, final FacePicture picture,
                        final BiFunction<MachineBlockEntity, String, String> say,
-                       final Function<MachineBlockEntity, ItemStack> making) {
-        this.frames = frames;
-        this.picture = picture;
-        this.say = say;
-        this.making = making;
+                       final Function<MachineBlockEntity, FaceWork> work, final List<Ghost> ghosts) {
+        this.art = Objects.requireNonNull(art, "art");
+        this.picture = Objects.requireNonNull(picture, "picture");
+        this.say = Objects.requireNonNull(say, "say");
+        this.work = Objects.requireNonNull(work, "work");
+        this.ghosts = List.copyOf(ghosts);
     }
 
     @Override
     public void draw(final MachineView v) {
         startOver(v);
         final MachineBlockEntity machine = v.machine();
-        final int frame = this.picture.story() ? storyFrame(this.picture, machine, v.working())
-                : v.working() ? loopFrame(this.picture, v.tick() * MILLIS_A_TICK) : 0;
-        frame(v.g(), v.x(0), v.y(0), this.frames, this.picture, frame);
-        things(v.g(), v.x(0), v.y(0), this.picture, frame, this.making.apply(machine));
+        final FaceWork now = this.work.apply(machine);
+        this.art.draw(v.g(), v.x(0), v.y(0), now);
+        lamps(v.g(), v.x(0), v.y(0), this.picture, now.done());
         MachineChrome.plates(v, plateName(v), plateRoom(this.picture));
         MachineChrome.lampsOnDark(v);
         meter(v);
         final FacePicture.Box lcd = this.picture.lcd();
         StandardFace.lcd(v, this.statistics, lcd.x(), lcd.y(), lcd.w(), lcd.h());
         toggle(v.g(), v.font(), v.x(0), v.y(0), this.picture, machine.control().on());
-        for (final FacePicture.Glass glass : this.picture.glasses()) {
-            glass(v, glass);
+        for (final FacePicture.Feed feed : this.picture.feeds()) {
+            StandardFace.feed(v, feed.x(), feed.y(), feed.w(), tankOf(machine, feed), feed.name().orElse(""));
         }
-        words(v.g(), v.font(), v.x(0), v.y(0), this.picture, frame, written -> this.say.apply(machine, written));
+        words(v.g(), v.font(), v.x(0), v.y(0), this.picture, written -> this.say.apply(machine, written));
+        for (final Ghost ghost : this.ghosts) {
+            hint(v, ghost);
+        }
     }
 
     /**
-     * A face as a still of its machine at work, for a page with no machine behind it (a recipe viewer's): the frame of
-     * its loop the clock is on, its top left at ({@code x}, {@code y}) on the screen, and over it what {@code still}
-     * says its plates, LCD, meter and sight glasses show; its switch on and its RUN lamp lit.
+     * A face as a still of its machine at work, for a page with no machine behind it (a recipe viewer's): its loop
+     * going round by the clock with what {@code still} says goes through it, its top left at ({@code x}, {@code y}) on
+     * the screen, and over it what {@code still} says its plates, LCD, meter and glasses show; its switch on and its
+     * RUN lamp lit.
      *
      * @param say what a word of the picture says: its translation
      */
-    public static void drawStill(final GuiGraphics g, final Font font, final int x, final int y,
-                                 final ResourceLocation frames, final FacePicture picture, final Still still,
-                                 final UnaryOperator<String> say) {
+    public static void drawStill(final GuiGraphics g, final Font font, final int x, final int y, final FaceArt art,
+                                 final FacePicture picture, final Still still, final UnaryOperator<String> say) {
         final long now = System.currentTimeMillis();
-        final int frame = loopFrame(picture, now);
-        frame(g, x, y, frames, picture, frame);
-        things(g, x, y, picture, frame, still.made());
+        final double round = art.layers().stages().working();
+        final double time = now / MILLIS_A_SECOND % round;
+        art.draw(g, x, y, FaceWork.of(Stage.WORKING, time, time / round, still.channels()));
+        lamps(g, x, y, picture, time / round);
         MachineChrome.plates(g, font, x, y, still.name(), plateRoom(picture), still.rating());
         MachineChrome.lamps(g, font, x, y, MachineStatus.Lamp.RUN, true);
-        final FacePicture.Meter meter = picture.meter();
-        MachineArt.panelMeter(g, font, x + meter.x(), y + meter.y(), meter.w(), meter.h(), still.meter(),
-                StandardFace.MARKS, true);
+        picture.meter().ifPresent(meter -> MachineArt.panelMeter(g, font, x + meter.x(), y + meter.y(), meter.w(),
+                meter.h(), still.meter(), StandardFace.MARKS, true));
         final FacePicture.Box lcd = picture.lcd();
         MachineArt.lcd(g, font, x + lcd.x(), y + lcd.y(), lcd.w(), lcd.h(), still.lcd(), true, true);
         toggle(g, font, x, y, picture, true);
         final float tick = (float) ((long) (now / MILLIS_A_TICK) % TICKS_A_DAY);
-        for (int i = 0; i < picture.glasses().size(); i++) {
-            final FacePicture.Glass glass = picture.glasses().get(i);
+        for (int i = 0; i < picture.feeds().size(); i++) {
+            final FacePicture.Feed feed = picture.feeds().get(i);
             final Optional<Fill> fill = i < still.fills().size() ? still.fills().get(i) : Optional.empty();
-            final double share = fill.map(Fill::share).orElse(0.0);
-            final int colour = fill.map(Fill::colour).orElse(MachineArt.PALETTE.get().water());
-            if (glass.slim()) {
-                MachineArt.slimGlass(g, x + glass.x(), y + glass.y(), glass.h(), share, colour, tick, true);
-            } else {
-                MachineArt.sightGlass(g, x + glass.x(), y + glass.y(), glass.h(), share, colour, tick, true);
-            }
-            glass.label().ifPresent(label -> MachineArt.textCentred(g, font, fill.map(Fill::symbol)
-                    .orElse(EMPTY_GLASS), x + label.x(), y + label.y(), label.argb()));
+            MachineArt.feed(g, font, x + feed.x(), y + feed.y(), feed.w(), fill.map(Fill::share).orElse(0.0),
+                    fill.map(Fill::colour).orElse(0), fill.map(Fill::symbol).orElse(feed.name().orElse("")),
+                    fill.isPresent(), tick, true);
         }
-        words(g, font, x, y, picture, frame, say);
+        words(g, font, x, y, picture, say);
     }
 
     /**
@@ -188,8 +194,7 @@ public final class PictureFace implements IMachineFace {
     @ApiStatus.Internal
     public List<Component> panelTooltip(final MachineView v, final double x, final double y) {
         final MachineBlockEntity machine = v.machine();
-        final FacePicture.Meter meter = this.picture.meter();
-        if (MachineScreenLayout.on(x, y, meter.x() - 4, meter.y() - 4, meter.w() + 8, meter.h() + 8)) {
+        if (onMeter(x, y)) {
             return List.of(GameText.component(MachineScreenTexts.TIP_METER.with(machine.power().energy().rate(
                     machine.drawn()), machine.power().energy().rate(MachineScreenLayout.meterMark(this.peak)))));
         }
@@ -233,28 +238,43 @@ public final class PictureFace implements IMachineFace {
     @Override
     public List<Component> tooltip(final MachineView v, final double x, final double y) {
         final MachineBlockEntity machine = v.machine();
-        final FacePicture.Meter meter = this.picture.meter();
-        if (MachineScreenLayout.on(x, y, meter.x() - 4, meter.y() - 4, meter.w() + 8, meter.h() + 8)) {
-            return List.of(GameText.component(MachineScreenTexts.TIP_METER.with(machine.power().energy().rate(
-                    machine.drawn()), machine.power().energy().rate(MachineScreenLayout.meterMark(this.peak)))));
-        }
         if (onLcd(x, y)) {
             return this.statistics ? StandardFace.statisticsTooltip(v.menu().history(), machine)
                     : StandardFace.readingsTooltip(machine);
         }
-        if (onSwitch(x, y)) {
-            return List.of(GameText.component(MachineScreenTexts.TIP_SWITCH.with(
-                    (machine.control().on() ? MachineScreenTexts.ON : MachineScreenTexts.OFF).text())));
+        final List<Component> panel = panelTooltip(v, x, y);
+        if (!panel.isEmpty()) {
+            return panel;
         }
-        for (final FacePicture.Glass glass : this.picture.glasses()) {
-            if (MachineScreenLayout.on(x, y, glass.x() - 3, glass.y() - 4, glass.w() + 6, glass.h() + 8)) {
-                return StandardFace.glassTooltip(machine, fluidsOf(glass), glass.tank());
+        for (final FacePicture.Feed feed : this.picture.feeds()) {
+            if (MachineScreenLayout.on(x, y, feed.x(), feed.y(), feed.w(), FacePicture.Feed.HEIGHT)) {
+                return StandardFace.glassTooltip(machine, fluidsOf(feed), feed.tank());
             }
         }
         if (RecipeViewers.any() && onArt(x, y)) {
             return List.of(GameText.component(MachineScreenTexts.TIP_RECIPES));
         }
         return List.of();
+    }
+
+    /**
+     * The word by which a face asks its mod for the chance of the work's byproduct {@code index}, written over that
+     * byproduct's slot; nothing said, nothing written.
+     */
+    public static String chance(final int index) {
+        return CHANCE + index + "}";
+    }
+
+    /** Which byproduct's chance {@code word} asks for, or none for any other word. */
+    public static OptionalInt chanceAsked(final String word) {
+        return word.startsWith(CHANCE) ? OptionalInt.of(Integer.parseInt(word.substring(CHANCE.length(),
+                word.length() - 1))) : OptionalInt.empty();
+    }
+
+    /** What the empty slot {@code slot} of the machine takes, when this face hints it. */
+    @Override
+    public Optional<Component> hint(final int slot) {
+        return this.ghosts.stream().filter(ghost -> ghost.slot() == slot).map(Ghost::name).findFirst();
     }
 
     /* On a screen opened since the last one drawn, the meter's range and the LCD's page are a new face's. */
@@ -266,39 +286,35 @@ public final class PictureFace implements IMachineFace {
         }
     }
 
-    /* The panel meter, its range engraved where the picture writes it, or under it. */
+    /* The panel meter, its range engraved where the picture writes it, or under it; none for a face without one. */
     private void meter(final MachineView v) {
-        final FacePicture.Meter meter = this.picture.meter();
-        final int labelX = meter.label().map(FacePicture.Place::x).orElse(meter.x() + meter.w() / 2);
-        final int labelY = meter.label().map(FacePicture.Place::y).orElse(meter.y() + meter.h() + 8);
-        this.peak = StandardFace.meter(v, this.peak, meter.x(), meter.y(), meter.w(), meter.h(), labelX, labelY);
+        this.picture.meter().ifPresent(meter -> {
+            final int labelX = meter.label().map(FacePicture.Place::x).orElse(meter.x() + meter.w() / 2);
+            final int labelY = meter.label().map(FacePicture.Place::y).orElse(meter.y() + meter.h() + 8);
+            this.peak = StandardFace.meter(v, this.peak, meter.x(), meter.y(), meter.w(), meter.h(), labelX, labelY);
+        });
     }
 
-    /* The frame of the loop {@code millis} into it. */
-    private static int loopFrame(final FacePicture picture, final double millis) {
-        // Counted in a long: a still reads the wall clock, whose frames since 1970 are far past an int.
-        return 1 + (int) ((long) (millis / picture.millis()) % picture.frames());
-    }
-
-    /*
-     * The frame of a story the machine's work is at: where it stands even while the work waits half done, for want of
-     * power say, and the idle one with nothing begun.
-     */
-    private static int storyFrame(final FacePicture picture, final MachineBlockEntity machine, final boolean working) {
-        if (!(machine instanceof ProcessingMachineBlockEntity processing) || processing.getMaxProgress() <= 0
-                || !working && processing.getProgress() <= 0) {
-            return 0;
+    /* While its slot is empty, what {@code ghost} hints goes there, faint under a veil of the slot's own colour. */
+    private void hint(final MachineView v, final Ghost ghost) {
+        for (final Slot slot : v.menu().faceSlots()) {
+            if (ghost.shown().isEmpty() || slot.getContainerSlot() != ghost.slot() || slot.hasItem()) {
+                continue;
+            }
+            for (final FacePicture.Port port : this.picture.ports()) {
+                if (port.slot() == ghost.slot()) {
+                    final int x = v.x(port.x()) + 1;
+                    final int y = v.y(port.y()) + 1;
+                    final int veil = MachineArt.alpha(MachineArt.PALETTE.get().slot(), HINT_VEIL);
+                    v.g().renderFakeItem(ghost.shown(), x, y);
+                    v.g().pose().pushPose();
+                    v.g().pose().translate(0, 0, GHOST_DEPTH);
+                    MachineArt.fill(v.g(), x, y, x + MachineScreenLayout.SLOT - 2, y + MachineScreenLayout.SLOT - 2,
+                            veil);
+                    v.g().pose().popPose();
+                }
+            }
         }
-        return picture.frameAt(processing.getProgress() / (double) processing.getMaxProgress());
-    }
-
-    /* Frame {@code frame} of the picture, the face's top left at ({@code x}, {@code y}). */
-    private static void frame(final GuiGraphics g, final int x, final int y, final ResourceLocation frames,
-                              final FacePicture picture, final int frame) {
-        g.blit(frames, x, y, frame % FacePicture.COLUMNS * MachineScreenLayout.FACE_WIDTH,
-                frame / FacePicture.COLUMNS * MachineScreenLayout.FACE_HEIGHT, MachineScreenLayout.FACE_WIDTH,
-                MachineScreenLayout.FACE_HEIGHT, FacePicture.COLUMNS * MachineScreenLayout.FACE_WIDTH,
-                picture.rows() * MachineScreenLayout.FACE_HEIGHT);
     }
 
     /* How wide its name plate may grow: a long name's as far as the bezel of its LCD. */
@@ -315,6 +331,13 @@ public final class PictureFace implements IMachineFace {
                         : machine.getBlockState().getBlock().getName())));
     }
 
+    private static void lamps(final GuiGraphics g, final int x, final int y, final FacePicture picture,
+                              final double done) {
+        for (final FacePicture.Lamps row : picture.lamps()) {
+            MachineArt.lampRow(g, x + row.x(), y + row.y(), row.w(), row.h(), row.pitch(), row.count(), done);
+        }
+    }
+
     /* The switch, {@code on} or off, and its words on and off where the picture writes them, light on its inset. */
     private static void toggle(final GuiGraphics g, final Font font, final int x, final int y,
                                final FacePicture picture, final boolean on) {
@@ -327,89 +350,81 @@ public final class PictureFace implements IMachineFace {
                 y + at.y(), ink));
     }
 
-    /* What the work makes, {@code made}, where the picture's things stand on frame {@code frame}; nothing for none. */
-    private static void things(final GuiGraphics g, final int x, final int y, final FacePicture picture,
-                               final int frame, final ItemStack made) {
-        if (made.isEmpty()) {
-            return;
-        }
-        for (final FacePicture.Thing thing : picture.things()) {
-            if (thing.showsOn(frame)) {
-                g.pose().pushPose();
-                g.pose().translate(x + thing.x(), y + thing.y(), 0);
-                g.pose().scale((float) (thing.size() / ITEM), (float) (thing.size() / ITEM), 1.0F);
-                g.renderItem(made, 0, 0);
-                g.pose().popPose();
-            }
-        }
-    }
-
-    /* The words engraved on its parts that show on frame {@code frame}, each as {@code say} says it. */
+    /* The words written on the face and the chances over its byproducts, each as {@code say} says it. */
     private static void words(final GuiGraphics g, final Font font, final int x, final int y,
-                              final FacePicture picture, final int frame, final UnaryOperator<String> say) {
+                              final FacePicture picture, final UnaryOperator<String> say) {
         for (final FacePicture.Word word : picture.words()) {
-            if (word.showsOn(frame)) {
-                MachineArt.text(g, font, say.apply(word.text()), x + (int) Math.round(word.x()),
-                        y + (int) Math.round(word.y()), word.argb());
-            }
+            MachineArt.text(g, font, say.apply(word.text()), x + word.x(), y + word.y(), word.argb());
+        }
+        for (int i = 0; i < picture.chances().size(); i++) {
+            final FacePicture.Place over = picture.chances().get(i);
+            MachineArt.textCentred(g, font, say.apply(chance(i)), x + over.x() + MachineScreenLayout.SLOT / 2,
+                    y + over.y(), MachineArt.PALETTE.get().insetInk());
         }
     }
 
     /*
-     * A sight glass of the machine's tank, the one holding its liquid for a glass of a liquid, and what it holds
-     * written where the picture writes it. A glass of a liquid no tank holds or has room for stands empty.
+     * The machine's tank a glass shows, the one holding its liquid for a glass of a liquid; -1 for one of a liquid no
+     * tank holds or has room for, which stands empty.
      */
-    private static void glass(final MachineView v, final FacePicture.Glass glass) {
-        final int tank = glass.fluid().isPresent() ? StandardFace.tankFor(v.machine(), fluidsOf(glass), glass.tank())
-                : glass.tank();
-        if (tank < 0) {
-            if (glass.slim()) {
-                StandardFace.slimGlass(v, glass.x(), glass.y(), glass.h(), Integer.MAX_VALUE);
-            }
-            return;
-        }
-        if (glass.slim()) {
-            StandardFace.slimGlass(v, glass.x(), glass.y(), glass.h(), tank);
-        } else {
-            StandardFace.glass(v, glass.x(), glass.y(), glass.h(), tank);
-        }
-        glass.label().ifPresent(label -> MachineArt.textCentred(v.g(), v.font(),
-                StandardFace.symbol(v.machine(), tank), v.x(label.x()), v.y(label.y()), label.argb()));
+    private static int tankOf(final MachineBlockEntity machine, final FacePicture.Feed feed) {
+        return feed.fluid().isPresent() ? StandardFace.tankFor(machine, fluidsOf(feed), feed.tank()) : feed.tank();
     }
 
     /* The liquids a glass of a liquid shows; none for a glass of whatever its tank holds. */
-    private static Set<ResourceLocation> fluidsOf(final FacePicture.Glass glass) {
-        return glass.fluid().map(ids -> Arrays.stream(ids.split("\\|")).map(ResourceLocation::parse)
+    private static Set<ResourceLocation> fluidsOf(final FacePicture.Feed feed) {
+        return feed.fluid().map(ids -> Arrays.stream(ids.split("\\|")).map(ResourceLocation::parse)
                 .collect(Collectors.toSet())).orElse(Set.of());
     }
 
     /**
      * What a still of a face shows, with no machine behind it.
      *
-     * @param name   what its name plate writes
-     * @param rating what its class plate writes
-     * @param lcd    its LCD's lines
-     * @param meter  how far up its scale its meter's needle stands, from 0 to 1
-     * @param fills  what each of its sight glasses holds, in the order the picture lists them; none, an empty glass
-     * @param made   what the work makes, which the picture's things show; empty for nothing
+     * @param name     what its name plate writes
+     * @param rating   what its class plate writes
+     * @param lcd      its LCD's lines
+     * @param meter    how far up its scale its meter's needle stands, from 0 to 1
+     * @param fills    what each of its glasses holds, in the order the picture lists them; none, an empty glass
+     * @param channels what goes through the machine
      */
     public record Still(String name, String rating, List<String> lcd, double meter, List<Optional<Fill>> fills,
-                        ItemStack made) {
+                        WorkChannels channels) {
 
         public Still {
             lcd = List.copyOf(lcd);
             fills = List.copyOf(fills);
+            Objects.requireNonNull(channels, "channels");
         }
     }
 
     /**
-     * What a still's sight glass holds.
+     * What a still's glass holds.
      *
      * @param colour its colour, opaque ARGB
      * @param share  how full the glass is, from 0 to 1
-     * @param symbol what is written under the glass, its formula or its symbol
+     * @param symbol what is written over the glass, its formula or its symbol
      */
     public record Fill(int colour, double share, String symbol) {
+    }
+
+    /**
+     * What an empty slot of the face hints it is for: an item faint in it, and its name told the mouse over it.
+     *
+     * @param slot  the machine's slot
+     * @param shown the item; empty for a name alone
+     * @param name  what it is called
+     */
+    public record Ghost(int slot, ItemStack shown, Component name) {
+
+        public Ghost {
+            shown = shown.copy();
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    private boolean onMeter(final double x, final double y) {
+        return this.picture.meter().filter(meter -> MachineScreenLayout.on(x, y, meter.x() - 4, meter.y() - 4,
+                meter.w() + 8, meter.h() + 8)).isPresent();
     }
 
     /* Whether ({@code x}, {@code y}) is on its switch. */
@@ -426,28 +441,27 @@ public final class PictureFace implements IMachineFace {
     }
 
     /*
-     * Over the picture of the machine at work, which opens its recipes as a furnace's arrow does: from its leftmost
-     * port to its rightmost, from under its LCD to the foot of its lowest port, and never on a port, whose slot takes
-     * the click.
+     * Over the machine at work, which opens its recipes as a furnace's arrow does: between its rows of lamps, and
+     * never on a port, whose slot takes the click, nor on a glass of a tank.
      */
     private boolean onArt(final double x, final double y) {
-        final List<FacePicture.Port> ports = this.picture.ports();
-        if (ports.isEmpty()) {
+        if (this.picture.lamps().size() < 2) {
             return false;
         }
-        int left = Integer.MAX_VALUE;
-        int right = Integer.MIN_VALUE;
-        int bottom = Integer.MIN_VALUE;
-        for (final FacePicture.Port port : ports) {
+        for (final FacePicture.Port port : this.picture.ports()) {
             if (MachineScreenLayout.on(x, y, port.x(), port.y(), MachineScreenLayout.SLOT, MachineScreenLayout.SLOT)) {
                 return false;
             }
-            left = Math.min(left, port.x());
-            right = Math.max(right, port.x() + MachineScreenLayout.SLOT);
-            bottom = Math.max(bottom, port.y() + MachineScreenLayout.SLOT);
         }
-        final FacePicture.Box lcd = this.picture.lcd();
-        final int top = lcd.y() + lcd.h() + 3;
-        return bottom > top && MachineScreenLayout.on(x, y, left, top, right - left, bottom - top);
+        for (final FacePicture.Feed feed : this.picture.feeds()) {
+            if (MachineScreenLayout.on(x, y, feed.x(), feed.y(), feed.w(), FacePicture.Feed.HEIGHT)) {
+                return false;
+            }
+        }
+        final FacePicture.Lamps first = this.picture.lamps().getFirst();
+        final FacePicture.Lamps last = this.picture.lamps().getLast();
+        final int left = Math.min(first.x(), last.x());
+        final int right = Math.max(first.x(), last.x()) + first.w();
+        return MachineScreenLayout.on(x, y, left, first.y(), right - left, first.count() * first.pitch());
     }
 }

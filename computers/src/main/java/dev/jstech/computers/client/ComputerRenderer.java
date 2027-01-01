@@ -135,6 +135,12 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
         return KitBlockEntityRenderer.<T>look(ComputingLooks.COMPUTER).driver(drawn).extras(drawn).build();
     }
 
+    /** The plugs joined in {@code computer} once its parts are in ({@link CaseCables#plugs}). */
+    static List<CaseCables.Plug> plugs(final AbstractSmallComputerBlockEntity computer) {
+        return computer.getBlockState().getBlock() instanceof IComputerCase chassis
+                ? CaseCables.plugs(computer, chassis, ledToTheBoard(computer, chassis)) : List.of();
+    }
+
     /**
      * Where each part in {@code computer} sits, by its hardware slot's key ({@link PartModels.Drawer#key}), from the
      * corner of its block as it stands facing north: what a machine that builds the computer brings each part to. None
@@ -239,8 +245,22 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
         final Drawing drawing = new Drawing(computer, chassis, instance, new PartModels.Drawer(computer,
                 computer.visualRunning(), poses, buffers, light, overlay, partialTick));
         drawing.parts();
-        CaseCables.draw(computer, chassis, drawing.ledToTheBoard(), ARGB.equals(drawing.caseSeats.light()), poses,
-                buffers, light, overlay);
+        CaseCables.draw(computer, chassis, ledToTheBoard(computer, chassis), ARGB.equals(drawing.caseSeats.light()),
+                poses, buffers, light, overlay);
+    }
+
+    /* Whether the supply in {@code computer} is drawn with a cable of its own to a board of its case's age. */
+    private static boolean ledToTheBoard(final AbstractSmallComputerBlockEntity computer,
+                                         final IComputerCase chassis) {
+        final PartModels.Part supply = PartModels.part(computer.installedPart(computer.hardwareLayout().psuSlot()));
+        return supply != null && Arrays.asList(supply.shape().leadNames()).contains(leadOf(chassis));
+    }
+
+    /* The one lead of its supply {@code chassis} shows, or none in a case with no cables. */
+    private static String leadOf(final IComputerCase chassis) {
+        return chassis.drawsSupplyLead()
+                ? LEADS.computeIfAbsent(chassis.chassisEra(), era -> LEAD + HardwareEra.withParts(era).path())
+                : PartModels.Drawer.NO_LEADS;
     }
 
     /*
@@ -373,22 +393,9 @@ public final class ComputerRenderer implements IKitDriver<AbstractSmallComputerB
                             k -> PartModels.nth(CARD_SEATS, "seat_card_", k), CARD_OVER);
                 }
             }
-            drawer.supply(layout.psuSlot(), computer.installedPart(layout.psuSlot()), caseInstance, lead());
+            drawer.supply(layout.psuSlot(), computer.installedPart(layout.psuSlot()), caseInstance, leadOf(chassis));
             disks(layout, boardInstance);
             fans(layout, coolers);
-        }
-
-        /* Whether the supply in the case is drawn with a cable of its own to a board of the case's age. */
-        boolean ledToTheBoard() {
-            final PartModels.Part supply = PartModels.part(computer.installedPart(computer.hardwareLayout().psuSlot()));
-            return supply != null && Arrays.asList(supply.shape().leadNames()).contains(lead());
-        }
-
-        /* The one lead of its supply this case shows, or none in a case with no cables. */
-        private String lead() {
-            return chassis.drawsSupplyLead()
-                    ? LEADS.computeIfAbsent(chassis.chassisEra(), era -> LEAD + HardwareEra.withParts(era).path())
-                    : PartModels.Drawer.NO_LEADS;
         }
 
         /*

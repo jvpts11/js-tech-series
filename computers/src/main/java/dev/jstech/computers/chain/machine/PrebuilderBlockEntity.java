@@ -25,16 +25,18 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * The Prebuilder and the Large Prebuilder at work (computers/docs/design/survival.md): each takes a computer's empty
  * case and its parts through its inlet and puts them together by the rules of the computer's own assembly window, in
- * about half a second a part; what leaves its outlet is the computer with its parts inside, its board's firmware and
- * its disk's system as they came, never started. The two differ only in what they build ({@link IKit}). Parts that do
- * not go together it leaves where they are, saying why. The computer it is building, and how far, is kept for the
- * players' games, which draw it going together.
+ * ten seconds and a little more than half a second a part, a small computer's four cables among them; what leaves its
+ * outlet is the computer with its parts inside, its board's firmware and its disk's system as they came, never
+ * started. The two differ only in what they build ({@link IKit}). Parts that do not go together it leaves where they
+ * are, saying why. The computer it is building, and how far, is kept for the players' games, which draw it going
+ * together.
  */
-public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
+public final class PrebuilderBlockEntity extends ChainMachineBlockEntity implements IJobMachine {
 
     private final IKit kit;
     private final ValueField<ItemStack> building;
     private final DerivedInt shown;
+    private final DerivedInt ticks;
     /* The inputs last worked out and what they made, so a kit is put together once and not every tick. */
     private List<ItemStack> lastInputs = List.of();
     private Optional<Processing> lastWork = Optional.empty();
@@ -46,9 +48,6 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
     public static final int CASE_SLOT = INPUTS - 1;
     /* How far through its work it is, in thousandths, as the players' games draw it. */
     private static final int WHOLE = 1_000;
-    /* What a kit takes, in ticks: the case brought in and the computer sent out, then each part. */
-    private static final int IN_AND_OUT_TICKS = 40;
-    private static final int PART_TICKS = 10;
 
     public PrebuilderBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state,
                                  final IKit kit) {
@@ -57,6 +56,7 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
         this.building = fields().value("Building", ItemStack.OPTIONAL_CODEC, ItemStack.EMPTY).toClient();
         this.shown = fields().derived("Shown", () -> getMaxProgress() <= 0 ? 0
                 : (int) ((long) getProgress() * WHOLE / getMaxProgress())).toClient();
+        this.ticks = fields().derived("Ticks", () -> Math.max(0, getMaxProgress())).toClient();
         getInventory().stackLimit((slot, stack) -> slot < CASE_SLOT
                 ? Math.min(kit.slotHolds(), stack.getMaxStackSize()) : stack.getMaxStackSize());
     }
@@ -77,8 +77,19 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
     }
 
     /** How far through the computer it is, from 0 to 1, as its players see it. */
+    @Override
     public float done() {
         return shown.getAsInt() / (float) WHOLE;
+    }
+
+    @Override
+    public ItemStack subject() {
+        return building.get();
+    }
+
+    @Override
+    public int ticks() {
+        return ticks.getAsInt();
     }
 
     /* On the player's game it is heard as it is drawn at work, its press, its arms and its parts. */
@@ -167,7 +178,7 @@ public final class PrebuilderBlockEntity extends ChainMachineBlockEntity {
             }
             takes.add(new Take(caseAt, 1));
             lastWork = Optional.of(new Processing(takes, List.of(), List.of(built.computer()), List.of(),
-                    IN_AND_OUT_TICKS + built.parts() * PART_TICKS, 0));
+                    kit.ticks(items.get(caseAt), built.parts()), 0));
         }
     }
 

@@ -1,17 +1,375 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/siemens_reactor_0",
+      "effect": "jsc:chain/siemens_reactor_motes",
       "at": [
-        -1.25,
-        1.8375,
-        1.2812
+        -0.9688,
+        0.375,
+        0.0469
       ],
       "way": [
-        0.0,
-        0.9829,
-        0.1843
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_motes",
+      "at": [
+        -0.9688,
+        0.375,
+        0.0469
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_motes",
+      "at": [
+        -0.9688,
+        0.375,
+        0.0469
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_light",
+      "at": [
+        -0.9688,
+        0.8125,
+        -0.1406
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_light",
+      "at": [
+        -0.9688,
+        0.8125,
+        -0.1406
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 5.55
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_light",
+      "at": [
+        -0.9688,
+        0.8125,
+        -0.1406
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 7.1,
+      "for": 0.9000000000000004
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_light",
+      "at": [
+        -0.9688,
+        0.8125,
+        -0.1406
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_flash",
+      "at": [
+        -0.9688,
+        0.75,
+        -0.2031
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 3.8999999999999995,
+      "for": 1.7
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_vent",
+      "at": [
+        -0.9688,
+        1.9688,
+        0.0469
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.3,
+      "for": 0.7
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_gush",
+      "at": [
+        -1.4375,
+        0.2812,
+        0.0469
+      ],
+      "way": [
+        -1.0,
+        0.25,
+        0.0
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_thump",
+      "at": [
+        -1.4375,
+        0.2812,
+        0.0469
+      ],
+      "way": [
+        -1.0,
+        0.1,
+        0.0
+      ],
+      "in": "working",
+      "from": 7.640000000000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_gush",
+      "at": [
+        -1.2031,
+        0.2812,
+        0.3987
+      ],
+      "way": [
+        -0.5000000000000001,
+        0.25,
+        0.8660254037844386
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_thump",
+      "at": [
+        -1.2031,
+        0.2812,
+        0.3987
+      ],
+      "way": [
+        -0.5000000000000001,
+        0.1,
+        0.8660254037844386
+      ],
+      "in": "working",
+      "from": 7.640000000000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_gush",
+      "at": [
+        -0.7344,
+        0.2812,
+        0.3987
+      ],
+      "way": [
+        0.4999999999999998,
+        0.25,
+        0.8660254037844387
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_thump",
+      "at": [
+        -0.7344,
+        0.2812,
+        0.3987
+      ],
+      "way": [
+        0.4999999999999998,
+        0.1,
+        0.8660254037844387
+      ],
+      "in": "working",
+      "from": 7.640000000000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_gush",
+      "at": [
+        -0.5,
+        0.2812,
+        0.0469
+      ],
+      "way": [
+        1.0,
+        0.25,
+        1.2246467991473532e-16
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_thump",
+      "at": [
+        -0.5,
+        0.2812,
+        0.0469
+      ],
+      "way": [
+        1.0,
+        0.1,
+        1.2246467991473532e-16
+      ],
+      "in": "working",
+      "from": 7.640000000000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_gush",
+      "at": [
+        -0.7344,
+        0.2812,
+        -0.3049
+      ],
+      "way": [
+        0.5000000000000004,
+        0.25,
+        -0.8660254037844385
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_thump",
+      "at": [
+        -0.7344,
+        0.2812,
+        -0.3049
+      ],
+      "way": [
+        0.5000000000000004,
+        0.1,
+        -0.8660254037844385
+      ],
+      "in": "working",
+      "from": 7.640000000000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_gush",
+      "at": [
+        -1.2031,
+        0.2812,
+        -0.3049
+      ],
+      "way": [
+        -0.5000000000000001,
+        0.25,
+        -0.8660254037844386
+      ],
+      "in": "working",
+      "from": 5.05,
+      "for": 0.6
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_thump",
+      "at": [
+        -1.2031,
+        0.2812,
+        -0.3049
+      ],
+      "way": [
+        -0.5000000000000001,
+        0.1,
+        -0.8660254037844386
+      ],
+      "in": "working",
+      "from": 7.640000000000001,
+      "for": 0.1
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_spray",
+      "at": [
+        -0.7812,
+        0.875,
+        -0.2031
+      ],
+      "way": [
+        1,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 5.5,
+      "for": 0.7
+    },
+    {
+      "effect": "jsc:chain/siemens_reactor_spray",
+      "at": [
+        -1.1562,
+        0.875,
+        -0.2031
+      ],
+      "way": [
+        -1,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 5.5,
+      "for": 0.7
     }
+  ],
+  "leaves": [
+    0
   ]
 }

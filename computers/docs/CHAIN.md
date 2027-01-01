@@ -78,11 +78,14 @@ the shape of any of them before you build it.
   takes in, orange gives out, yellow is energy, cyan is the Peripheral Port.
 - **How it forms.** Place the machine's own terminal at the terminal's place, facing the way the machine's front
   should. It looks for its machine's shape standing whole round it a moment after it is placed and whenever a block of
-  the shape changes. Formed, the machine is drawn as one, its entries drawing nothing of their own, and it shows what
-  it works on in the colours of what goes in and comes out. Breaking any block takes it apart until the block is back;
-  breaking the terminal gives it back, still that machine's terminal.
+  the shape changes. Formed, the machine is drawn as one, its entries drawing nothing of their own. It starts up, works
+  and winds down in sight, the very items it takes and makes going through it and its liquids in their own colours, and
+  its screen shows the same. Breaking any block takes it apart until the block is back; breaking the terminal gives it
+  back, still that machine's terminal.
 - **What reaches it.** Things go in through its inlets and come out through its outlets: items, liquids and gases each
-  by their own. A hopper, a pipe, the network's buses or a Crafting Interface works it as any machine.
+  by their own. Of several ports of a kind, each is one product's and wears its name; the Chemical Reactor's are its
+  tanks', lettered A and B as its screen has them. A hopper, a pipe, the network's buses or a Crafting Interface works
+  it as any machine.
 - **Energy.** Every machine but the Coke Oven draws J's Energy at low voltage through its Power Entry, only while it
   works; the Coke Oven burns part of its own coal. `power.draw_energy` off lets the machines run free too.
 - **The Lithography Stations.** One for the Vintage (mercury lamp), the Legacy (KrF laser), the Transition and the
@@ -123,7 +126,7 @@ What each machine draws and how long a step takes, as first estimates:
 | Air Separation Unit | 10 s | 3 kW | Ceramic Kiln | 20 s | 3 kW |
 | Siemens Reactor | 60 s | 5 kW | Coil Winder | 4 s | 0.5 kW |
 | Optical Polisher | 10 s | 1 kW | Display Line | 30 s | 3 kW |
-| Prebuilder | 10 s | 1 kW | Preinstaller | 10 s, and 1 s every 100 MB | 1 kW |
+| Prebuilder | 13 s, and 0.65 s a part | 1 kW | Preinstaller | 10 s, and 1 s every 100 MB | 1 kW |
 | Large Scale Printer | 2 s | 2 kW | | | |
 
 The **Large Scale Printer** (added 2026-11-11) is a Legacy machine 4 wide, 3 tall and 3 deep, of the Machine Casing,
@@ -155,8 +158,8 @@ the same things. JEI and EMI show every recipe.
   Standard and eight in the Advanced. A wafer's tooltip names its chip, the layer it is on and the machine it goes to
   next. Once its last layer is laid, the Packaging Line cuts it into its chips, eight small ones or four big ones. A
   mask is a catalyst, never used up; in the Vintage the station writes it from the chip's Layout on a mask blank.
-- **The gases.** The Air Separation Unit takes in the air itself and gives nitrogen, oxygen, argon and krypton, with no
-  inputs.
+- **The gases.** The Air Separation Unit takes in the air itself and gives nitrogen, oxygen, argon, krypton and helium,
+  each by an outlet of its own, with no inputs.
 - **The computers.** A computer is made as its case, empty, and its parts go in at its assembly window or by a
   Prebuilder. A Crafting Computer or a Cluster Management Computer is an empty Personal Computer of the same case with
   its era's card in it for good; a Personal Computer with parts inside is not taken. A server is its chassis with its

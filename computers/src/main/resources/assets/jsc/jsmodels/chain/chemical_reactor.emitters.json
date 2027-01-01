@@ -1,17 +1,202 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/chemical_reactor_0",
+      "effect": "jsc:chain/chemical_reactor_flue",
       "at": [
-        -0.7563,
-        -0.6125,
-        -0.45
+        -2.0938,
+        1.6719,
+        0.8438
       ],
       "way": [
-        0.0,
-        0.9701,
-        -0.2425
-      ]
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_flue",
+      "at": [
+        -2.0938,
+        1.6719,
+        0.8438
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_flue",
+      "at": [
+        -2.0938,
+        1.6719,
+        0.8438
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.6
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_halo",
+      "at": [
+        -1.0,
+        0.3125,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.4,
+      "for": 0.6,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_halo",
+      "at": [
+        -1.0,
+        0.3125,
+        -0.3125
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_dust",
+      "at": [
+        -0.5938,
+        1.0312,
+        0.1562
+      ],
+      "way": [
+        -0.6,
+        -0.8,
+        0.2
+      ],
+      "in": "start",
+      "from": 0.75,
+      "for": 0.9,
+      "tint": "feed",
+      "mode": "powder"
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_seat",
+      "at": [
+        -1.0,
+        1.0,
+        0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.42,
+      "for": 0.2
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_glints",
+      "at": [
+        -1.0,
+        1.0469,
+        0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.55,
+      "for": 0.1,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_surge",
+      "at": [
+        -0.5,
+        1.5469,
+        0.2812
+      ],
+      "way": [
+        0.1,
+        0.98,
+        -0.16
+      ],
+      "in": "working",
+      "from": 4.15,
+      "for": 1.1
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_glints",
+      "at": [
+        -1.0,
+        1.0469,
+        0.4062
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.1,
+      "for": 0.6,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_surge",
+      "at": [
+        -0.5,
+        1.5469,
+        0.2812
+      ],
+      "way": [
+        0.1,
+        0.98,
+        -0.16
+      ],
+      "in": "finish",
+      "from": 0.1,
+      "for": 1.7
+    },
+    {
+      "effect": "jsc:chain/chemical_reactor_spill",
+      "at": [
+        -1.0,
+        1.0,
+        0.4062
+      ],
+      "way": [
+        0,
+        0.12,
+        -1
+      ],
+      "in": "finish",
+      "from": 2.75,
+      "for": 1.5
     }
   ]
 }

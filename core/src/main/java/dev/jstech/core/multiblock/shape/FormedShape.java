@@ -71,6 +71,8 @@ public final class FormedShape {
     private static final int AXES = 3;
     private static final double SIXTEENTH = 1.0 / MeshVoxels.FINE;
     private static final double HALF = 0.5;
+    /* How far a port's ring may stand out of its block's face, in blocks. */
+    private static final double PROUD = 2 * SIXTEENTH;
     private static final Codec<List<Integer>> TRIPLE = Codec.INT.listOf().comapFlatMap(list -> list.size() == AXES
             ? DataResult.success(list) : DataResult.error(() -> "a block's place is three numbers: " + list),
             list -> list);
@@ -187,7 +189,7 @@ public final class FormedShape {
                 local[0] = port.x() - this.origin[0] - MeshCells.x(place.cell());
                 local[1] = port.y() - this.origin[1] - MeshCells.y(place.cell());
                 local[2] = port.z() - this.origin[2] - MeshCells.z(place.cell());
-                if (!within(local)) {
+                if (!on(local, port.face())) {
                     continue;
                 }
                 CellSpace.toWorld(local, place.turn(), standing);
@@ -370,12 +372,21 @@ public final class FormedShape {
         return out;
     }
 
-    /* Whether the point {@code local} of a block, from 0 to 1 along each axis, lies in it. */
-    private static boolean within(final double[] local) {
-        for (final double value : local) {
-            if (value < 0.0 || value > 1.0) {
+    /*
+     * Whether a port at {@code local} of a block, from 0 to 1 along each axis, is on it, looking out of its
+     * {@code face}: looked for a little way in, since its ring may stand proud of the block. Such a one is brought back
+     * to the face, where what joins it ends.
+     */
+    private static boolean on(final double[] local, final Direction face) {
+        final int[] out = {face.getStepX(), face.getStepY(), face.getStepZ()};
+        for (int i = 0; i < AXES; i++) {
+            final double inside = local[i] - out[i] * PROUD;
+            if (inside < 0.0 || inside > 1.0) {
                 return false;
             }
+        }
+        for (int i = 0; i < AXES; i++) {
+            local[i] = Math.clamp(local[i], 0.0, 1.0);
         }
         return true;
     }

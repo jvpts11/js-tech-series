@@ -1,0 +1,43 @@
+{
+  "reach": 40,
+  "emitters": [
+    {
+      "name": "puff",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.4
+        },
+        "life": [
+          1.4,
+          2.6
+        ],
+        "speed": [
+          0.3,
+          0.8
+        ],
+        "rate": 9
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.25,
+          0.7,
+          1.0
+        ],
+        "colour": [
+          "#FFC89070",
+          "#A8A09840",
+          "#A8A09800"
+        ],
+        "spin": 18
+      },
+      "motion": {
+        "drag": 1.4,
+        "medium": "air",
+        "buoyancy": 0.7
+      }
+    }
+  ]
+}

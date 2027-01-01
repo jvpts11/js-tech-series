@@ -11,7 +11,7 @@ Estas duas máquinas entregam computadores inteiros, prontos para colocar no ch�
 Sem a Pré-Montadora você vive, já que dá para montar um computador à mão. Agora, da Pré-Instaladora você vai precisar: toda placa-mãe feita na bancada ou numa Linha de Montagem Eletrônica sai sem firmware, e um computador com uma placa dessas só gira as ventoinhas e mais nada ([](jsc:firmware)). As placas que você acha ou compra já vêm com o delas.
 
 ```table
-{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Pré-Montadora"}, {"words": "3 × 3 × 2"}, {"words": "2 s, e meio segundo por peça"}, {"amount": 1000, "unit": "W"}], [{"words": "Pré-Instaladora"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
+{"caption": "O tamanho de cada máquina, o tempo da etapa e o consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Pré-Montadora"}, {"words": "3 × 3 × 2"}, {"words": "13 s, e mais 2 a cada 3 peças"}, {"amount": 1000, "unit": "W"}], [{"words": "Pré-Instaladora"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
 ## A Pré-Montadora
@@ -35,7 +35,7 @@ making: jsc:prebuilder_terminal
 
 A Pré-Instaladora grava o firmware da era da placa e depois, no disco do sistema, um sistema e os programas dele, como um instalador faria ([](jsc:installing)). Você coloca as mídias de instalação nas entradas dela, até 8, e ela só lê: nenhuma se gasta. São as mesmas mídias que você usaria para instalar à mão, das que se acham nas construções abandonadas ou se compram de um Programador ([](jsc:programs)).
 
-Ela trabalha numa coisa por vez, que vai no slot marcado PEÇA. A {{table}} mostra o que ela grava em cada uma.
+Ela trabalha numa coisa por vez, que vai no slot marcado ALVO. A {{table}} mostra o que ela grava em cada uma.
 
 Table: O que a Pré-Instaladora grava
 

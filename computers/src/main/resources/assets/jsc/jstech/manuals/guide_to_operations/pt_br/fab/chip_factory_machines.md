@@ -88,11 +88,11 @@ making: jsc:memory_chip_vintage
 
 ## As classes dos chips
 
-A Linha de Encapsulamento também testa os dies de cada wafer e separa eles em sete caixinhas embaixo da janela: os chips comuns e as classes A a F, como uma fábrica de verdade faz. Um wafer dá 8 chips comuns de memória ou de controlador, ou 4 de processador ou de placa de vídeo, e mais a mesma quantidade de cada classe que aquele chip tem. Um chip tem de 2 a 6 classes, ou nenhuma quando só um modelo usa ele.
+A Linha de Encapsulamento também testa os dies de cada wafer e separa eles nos sete slots embaixo de SAI, na tela dela: os chips comuns no primeiro e as classes A a F nos seis de baixo, como uma fábrica de verdade faz. Passe o mouse num slot vazio para ver a classe dele. Um wafer dá 8 chips comuns de memória ou de controlador, ou 4 de processador ou de placa de vídeo, e mais a mesma quantidade de cada classe que aquele chip tem. Um chip tem de 2 a 6 classes, ou nenhuma quando só um modelo usa ele.
 
 Cada modelo de uma família usa a classe dele: o die num processador ou numa placa de vídeo, a memória num disco ou num módulo, o controlador nas outras peças. Assim, os chips que você separou para um modelo maior nunca viram um menor por engano. Um modelo que não divide o chip com outro usa o comum, que também serve para toda peça que só pede "o chip".
 
-O chip de classe diz a classe no nome, como em "Chip de Memória (Advanced, Classe A)", e na dica, e tem um pinguinho de tinta no canto com a cor da classe. O visualizador de receitas lista as classes separadas, e as páginas da Linha de Encapsulamento mostram as caixinhas.
+O chip de classe diz a classe no nome, como em "Chip de Memória (Advanced, Classe A)", e na dica, e tem um pinguinho de tinta no canto com a cor da classe. O visualizador de receitas lista as classes separadas, e as páginas da Linha de Encapsulamento mostram em que slot cada uma cai.
 
 Os processadores da Exa têm uma etapa a mais. Os dies deles saem da Linha de Encapsulamento como todos os outros, só que depois a Unidora Híbrida junta eles, cobre com cobre, num processador, enquanto os das eras anteriores são montados na bancada ([](jsc:exa_machines)).
 

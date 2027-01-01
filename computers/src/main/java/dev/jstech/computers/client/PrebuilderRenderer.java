@@ -13,19 +13,25 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.PrebuilderBlockEntity;
 import dev.jstech.computers.chain.machine.PrebuilderCues;
-import dev.jstech.computers.client.chain.ChainMachineRenderer;
+import dev.jstech.computers.client.chain.ChainRigs;
+import dev.jstech.computers.client.chain.JobPlaces;
+import dev.jstech.computers.client.chain.JobWork;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.client.model.kit.IKitDriver;
 import dev.jstech.core.client.model.kit.IKitExtras;
 import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
 import dev.jstech.core.client.model.kit.KitInstance;
+import dev.jstech.core.client.model.kit.KitModel;
 import dev.jstech.core.client.model.kit.KitModels;
+import dev.jstech.core.model.JobClock;
 import dev.jstech.core.model.ModelAnimator;
 import dev.jstech.core.model.ModelBone;
 import dev.jstech.core.model.ModelPose;
+import dev.jstech.core.model.WorkStages.Stage;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -34,6 +40,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix3fc;
 import org.joml.Matrix4f;
@@ -43,33 +50,35 @@ import org.joml.Vector3fc;
 
 /**
  * Draws the formed Prebuilder, and the large one, from its terminal (computers/docs/design/survival.md), as its
- * approved mock draws it, moved by how far it is through the computer it builds ({@link PrebuilderJob}): the case of
- * that computer on the lift with its open side to the front, drawn by the small computers' own renderer with the parts
- * it has so far, a rack server on its side with its open top there ({@link ServerBench}), or a machine of several
- * blocks rolled out on its pallet from behind the shutter ({@link LargeBench}); the parts still to go in standing in
- * the two kitting trays, and the one each arm carries in its gripper. Over the large one's shutter a lamp comes on
- * for each share of the parts that is in, and at the end its scanner passes over the machine. Each arm is
- * placed pin by pin as a real one moves: its turret slewing under it, its upper arm and forearm solved for its wrist with the elbow up, each hydraulic cylinder's
- * barrel and rod between its two pins and the hose stretched between its own, the wrist turned to the tool, the
- * telescope's stages run out one after the other, and at its end the suction cup or the two fingers, sized to the part
- * and open or shut. Idle, the lift and the trays are down and the arms at rest.
+ * approved mock draws it, by how far its job has gone ({@link JobWork}). Its model brings the case in, up on the lift
+ * or out of the housing on its rails, and takes the computer away at the end, closed; in between its arms put it
+ * together ({@link PrebuilderJob}), the parts still to go in standing in the two kitting trays and the one each arm
+ * carries in its gripper. What is built is drawn where the model has it: a small computer by its own renderer with the
+ * parts it has so far, each of its cables growing out of its plug once an arm has joined it, a light running at its
+ * end; a rack server on its side with its open top to the front ({@link ServerBench}); a machine of several blocks on a
+ * pallet as wide as it is ({@link LargeBench}). The lamps of the large one's sign and of the small one's
+ * rack count the parts that are in. Each arm is placed pin by pin as a real one moves: its turret slewing under it,
+ * its upper arm and forearm solved for its wrist with the elbow up, each hydraulic cylinder's barrel and rod between
+ * its two pins and the hose stretched between its own, the wrist turned to the tool, the telescope's stages run out
+ * one after the other, and at its end the suction cup or the two fingers, sized to the part and open or shut; and
+ * what is lit on each goes with the piece it is on.
  */
 public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEntity>,
         IKitExtras<ChainMachineBlockEntity> {
 
-    private final ChainMachineRenderer base;
-
     /* Each machine's job, for the computer it builds now. */
     private static final Map<ChainMachineBlockEntity, Kept> JOBS = new WeakHashMap<>();
     private static final String[] ARMS = {"arm_a_", "arm_b_"};
+    /* What the parts wait on, and what stands for the computer open and closed: the small one's, and the large's. */
     private static final String[] TRAYS = {"tray_left", "tray_right"};
+    private static final String[] BEDS = {"bed_left", "bed_right"};
+    private static final String[] PLACES = {"case", "whole"};
+    private static final String[] LARGE_PLACES = {"chassis", "whole"};
     private static final float PIXELS = 16F;
     private static final Vector3fc UP = new Vector3f(0, 1, 0);
     private static final Vector3fc BACK = new Vector3f(0, 0, 1);
     /* From the middle of a small computer's floor to its block's corner. */
     private static final Vector3fc SMALL_CORNER = new Vector3f(-0.5F, 0, -0.5F);
-    /* How near the case may be to where it waits and still be drawn, as a share of the way. */
-    private static final float WAITING = 0.99F;
     /*
      * The heads as the mock sizes them to a part, in the unit its arms count in: the cup, its head, the fingers' reach
      * and set.
@@ -87,52 +96,124 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
     private static final float REACH_MOST = 1.4F;
     private static final float REACH_SHARE = 0.6F;
     /* What moves round the large one's case. */
-    private static final String SHUTTER = "shutter";
     private static final String PALLET = "pallet";
-    private static final String[] SCANNER = {"scanner", "scanner_dark", "scanner_lit"};
     private static final String SIGN_LAMP = "sign_lamp_";
-    /* The least of its height the shutter is drawn at, rolled up. */
-    private static final float ROLLED_UP = 0.01F;
+    private static final String GLOW = "_glow";
+    /*
+     * The small one's rack and its hologram: a lamp and a picture for each of a kit's parts, the parts they stand for
+     * by the order they go in ({@link ComputerKit#rank}) and which of that kind, then the cables that join them.
+     */
+    private static final String PART_LAMP = "part_lamp_";
+    private static final String HOLO_PART = "holo_part_";
+    private static final int[][] KIT = {{0, 0}, {1, 0}, {5, 0}, {2, 0}, {3, 0}, {4, 0}, {3, 1}, {6, 0}};
+    private static final int CABLES = 4;
+    /* The lights that run along the cables, and whose cable each runs along. */
+    private static final String PULSE = "pulse_";
+    private static final String[] PULSED = {CaseCables.ATX, CaseCables.CARD, CaseCables.EPS, CaseCables.DISK,
+        CaseCables.TOLD};
+    /* In seconds: how long a cable takes to grow, how long after its power a drive's data, and the side's closing. */
+    private static final float GROWS = 0.5F;
+    private static final float TOLD_AFTER = 0.12F;
+    private static final float CLOSES = 0.95F;
+    /* How many trips go by a second as the small one's job is timed. */
+    private static final float TRIPS_A_SECOND = 0.954F;
+    /* How far before a part, towards the front, it sparks, in blocks. */
+    private static final float BEFORE = 0.1F;
 
-    private PrebuilderRenderer(final ChainMachine machine) {
-        this.base = ChainMachineRenderer.of(machine);
+    private PrebuilderRenderer() {
     }
 
     /** The renderer of the Prebuilder's terminal. */
     public static BlockEntityRenderer<ChainMachineBlockEntity> create(final ChainMachine machine) {
-        final PrebuilderRenderer drawn = new PrebuilderRenderer(machine);
+        final PrebuilderRenderer drawn = new PrebuilderRenderer();
         return KitBlockEntityRenderer.<ChainMachineBlockEntity>formedOnly(machine.modelId())
-                .driver(drawn).extras(drawn)
-                .mostlyStill(ChainMachineRenderer::movingAroundBody, ChainMachineRenderer::look).build();
+                .driver(drawn).extras(drawn).mostlyStill(PrebuilderRenderer::moving, terminal -> 0).build();
+    }
+
+    /* What its animations move, and what the arms and the count of the parts do besides. */
+    private static Set<String> moving(final KitModel model) {
+        final Set<String> moving = model.animatedBones();
+        model.data().bones().stream().map(ModelBone::name).filter(bone -> bone.startsWith("arm_")
+                || bone.startsWith(SIGN_LAMP) || bone.startsWith(PART_LAMP) || bone.startsWith(HOLO_PART)
+                || bone.startsWith(PULSE)).forEach(moving::add);
+        return moving;
     }
 
     @Override
     public void drive(final ChainMachineBlockEntity terminal, final ModelAnimator animator, final double seconds) {
-        base.drive(terminal, animator, seconds);
+        JobWork.of(terminal).animate(animator, ChainRigs.of(terminal.machine().id()), seconds);
     }
 
+    /*
+     * The arms while the computer is put together: as the case comes in and the computer goes, they move as their
+     * animations say; and the lamps that count the parts in.
+     */
     @Override
     public void move(final ChainMachineBlockEntity terminal, final ModelPose pose, final double seconds) {
-        base.move(terminal, pose, seconds);
         final PrebuilderRig rig = PrebuilderRig.of(terminal.machine().id());
-        if (rig == null) {
+        if (rig == null || !(terminal instanceof PrebuilderBlockEntity prebuilder)) {
             return;
         }
-        final Moment now = Moment.of(terminal, rig);
-        final float down = now.job().trays(now.a());
-        for (int k = 0; k < TRAYS.length; k++) {
-            final int tray = pose.index(TRAYS[k]);
-            if (tray >= 0) {
-                pose.addMove(tray, 0, -down * rig.trays()[k].drop() * PIXELS, 0);
+        final Moment now = Moment.of(prebuilder, rig);
+        if (now.stage() == Stage.WORKING) {
+            for (int arm = 0; arm < ARMS.length; arm++) {
+                pose(pose, rig, ARMS[arm], rig.arms()[arm], now.job().arm(arm, now.a()));
             }
         }
-        final Vector3f off = new Vector3f(rig.away()).mul(now.job().away(now.a()));
-        for (int arm = 0; arm < ARMS.length; arm++) {
-            pose(pose, rig, ARMS[arm], rig.arms()[arm], now.job().arm(arm, now.a(), off));
-        }
+        final float in = now.stage() == Stage.REST ? 0 : now.job().seatedShare(now.a());
         if (rig.bay() != null) {
-            bay(pose, rig.bay(), now, off, now.working() && terminal instanceof PrebuilderBlockEntity prebuilder
-                    ? LargeBench.wide(terminal, prebuilder.building()) : rig.bay().pallet());
+            final int pallet = pose.index(PALLET);
+            if (pallet >= 0 && now.stage() != Stage.REST) {
+                pose.multiplySize(pallet, rig.bay().palletFor(LargeBench.wide(terminal, prebuilder.building())), 1,
+                        1);
+            }
+            count(pose, SIGN_LAMP, 0, rig.bay().lamps(), in);
+            return;
+        }
+        count(pose, PART_LAMP, 0, KIT.length, in);
+        // A rack server has no cable to join: its board's are its own, and in with it.
+        count(pose, PART_LAMP, KIT.length, CABLES, now.stage() == Stage.REST ? 0
+                : now.job().joins() ? now.job().joinedShare(now.a()) : in < 1 ? 0 : 1);
+        for (int part = 0; part < KIT.length; part++) {
+            show(pose, HOLO_PART + part + GLOW, now.stage() != Stage.REST
+                    && now.job().seatedOf(KIT[part][0], KIT[part][1], now.a()));
+        }
+        pulses(pose, prebuilder, rig, now);
+    }
+
+    /*
+     * The lights along the cables: one at the end of each as it grows out of its plug, and, until the side closes over
+     * them, one running along each from the supply to its plug.
+     */
+    private static void pulses(final ModelPose pose, final PrebuilderBlockEntity prebuilder, final PrebuilderRig rig,
+                               final Moment now) {
+        final Matrix4f corner = new Matrix4f().translation(rig.caseAt()).rotate(rig.caseTurn()).translate(SMALL_CORNER);
+        for (int k = 0; k < PULSED.length; k++) {
+            final double share = now.job().joins() ? grown(now, PULSED[k]) : -1;
+            final double at = share < 1 ? share
+                    : now.stage() == Stage.FINISH && now.ending() < CLOSES ? 1 - now.ending() / CLOSES : -1;
+            final Vector3f tip = at < 0 ? null : ComputerDummies.tip(prebuilder, PULSED[k], at);
+            show(pose, PULSE + k + GLOW, tip != null);
+            if (tip != null) {
+                place(pose, PULSE + k + GLOW, new Matrix3f(), corner.transformPosition(tip.div(PIXELS)), 1, 1, 1);
+            }
+        }
+    }
+
+    /* How much of the cable {@code name} there is, from its plug on: under 0 until an arm has joined it. */
+    private static double grown(final Moment now, final String name) {
+        final boolean told = name.equals(CaseCables.TOLD);
+        final float since = now.job().sinceJoined(told ? CaseCables.DISK : name, now.a()) / TRIPS_A_SECOND;
+        return (since - (told ? TOLD_AFTER : 0)) / GROWS;
+    }
+
+    /* Shows {@code in} of the {@code many} lamps of a row from the {@code first} on, each with what is lit of it. */
+    private static void count(final ModelPose pose, final String lamp, final int first, final int many,
+                              final float in) {
+        for (int k = 0; k < many; k++) {
+            final boolean on = k < Math.round(in * many);
+            show(pose, lamp + (first + k), on);
+            show(pose, lamp + (first + k) + GLOW, on);
         }
     }
 
@@ -151,10 +232,29 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
             return Optional.empty();
         }
         final Moment now = Moment.of(prebuilder, rig);
-        return now.working() ? Optional.of(new Heard(now.job().cues(), now.a())) : Optional.empty();
+        return now.stage() == Stage.REST ? Optional.empty()
+                : Optional.of(new Heard(now.job().cues(), now.job().heardAt(now.stage(), now.a())));
     }
 
-    /* The case and what it has so far, the parts in the trays and the ones the arms carry. */
+    /**
+     * Gives off what {@code prebuilder}'s model says for the moment {@code cue} its arms come to, a little before the
+     * part it is of: nothing while the machine is not drawn, or for a moment of no part.
+     */
+    static void sparks(final PrebuilderBlockEntity prebuilder, final PrebuilderCues.Cue cue) {
+        final PrebuilderRig rig = PrebuilderRig.of(prebuilder.machine().id());
+        final JobWork work = JobWork.of(prebuilder);
+        final boolean seated = cue.moment() == PrebuilderCues.Moment.SEATED;
+        if (rig == null || !seated && cue.moment() != PrebuilderCues.Moment.TAKEN || work.given().isEmpty()) {
+            return;
+        }
+        final PrebuilderJob job = Moment.job(prebuilder, rig);
+        final String name = !seated ? "taken" : job.plugs(cue.trip()) ? "joined" : "seated";
+        final Vector3f at = job.middle(cue.trip(), seated);
+        work.given().get().cue(work.effects().cues().getOrDefault(name, List.of()),
+                new Vec3(at.x(), at.y(), at.z() - BEFORE));
+    }
+
+    /* The computer and what it has so far, the parts in the trays and the ones the arms carry. */
     @Override
     public void draw(final ChainMachineBlockEntity terminal, final KitInstance instance, final PoseStack poses,
                      final MultiBufferSource buffers, final int light, final int overlay, final float partialTick) {
@@ -162,48 +262,65 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
         if (rig == null || !(terminal instanceof PrebuilderBlockEntity prebuilder)) {
             return;
         }
-        final Moment now = Moment.of(terminal, rig);
+        final Moment now = Moment.of(prebuilder, rig);
+        if (now.stage() == Stage.REST) {
+            return;
+        }
         final PrebuilderJob job = now.job();
-        final float away = job.away(now.a());
-        final Vector3f off = new Vector3f(rig.away()).mul(away);
-        final ItemStack building = prebuilder.building();
-        if (now.working() && away < WAITING) {
-            poses.pushPose();
-            poses.translate(rig.caseAt().x() + off.x(), rig.caseAt().y() + off.y(), rig.caseAt().z() + off.z());
-            poses.mulPose(rig.caseTurn());
-            if (LargeBench.takes(building)) {
-                final Vector3f corner = LargeBench.corner(terminal, building);
-                poses.translate(corner.x(), corner.y(), corner.z());
-                LargeBench.draw(terminal, building, slot -> job.seated(slot, now.a()), true, poses, buffers, light,
-                        overlay, partialTick);
-            } else if (building.getItem() instanceof BlockItem item
-                    && item.getBlock() instanceof AbstractSmallComputerBlock<?>) {
-                poses.translate(-0.5F, 0, -0.5F);
-                ComputerDummies.draw(terminal, building, slot -> job.seated(slot, now.a()), true, poses, buffers,
-                        light, overlay, partialTick);
-            } else if (ServerBench.takes(building)) {
-                poses.translate(-0.5F, 0, -0.5F);
-                ServerBench.draw(terminal, building, slot -> job.seated(slot, now.a()), poses, buffers, light, overlay,
-                        partialTick);
-            } else {
-                poses.translate(0, 0.5F, 0);
-                Minecraft.getInstance().getItemRenderer().renderStatic(building, ItemDisplayContext.FIXED, light,
-                        overlay, poses, buffers, terminal.getLevel(), 0);
+        final String[] places = rig.bay() == null ? PLACES : LARGE_PLACES;
+        for (int k = 0; k < places.length; k++) {
+            final Matrix4f moved = JobPlaces.moved(instance, places[k], "");
+            if (moved != null) {
+                poses.pushPose();
+                poses.mulPose(moved);
+                computer(prebuilder, rig, now, k == 0, poses, buffers, light, overlay, partialTick);
+                poses.popPose();
             }
-            poses.popPose();
         }
-        final float down = job.trays(now.a());
+        final String[] trays = rig.bay() == null ? TRAYS : BEDS;
         for (final PrebuilderJob.Trip trip : job.trips()) {
-            if (job.inTray(trip, now.a())) {
-                part(terminal, trip, job.inTrayAt(trip, down), poses, buffers, light, overlay, partialTick);
+            final Matrix4f tray = job.inTray(trip, now.a()) ? JobPlaces.moved(instance, trays[trip.arm()], "") : null;
+            if (tray != null) {
+                part(terminal, trip, tray.mul(job.inTrayAt(trip)), poses, buffers, light, overlay, partialTick);
             }
         }
-        for (int arm = 0; arm < ARMS.length; arm++) {
-            final PrebuilderJob.Arm state = job.arm(arm, now.a(), off);
+        for (int arm = 0; arm < ARMS.length && now.stage() == Stage.WORKING; arm++) {
+            final PrebuilderJob.Arm state = job.arm(arm, now.a());
             if (state.held() != null && state.heldAt() != null) {
                 part(terminal, state.held(), state.heldAt(), poses, buffers, light, overlay, partialTick);
             }
         }
+    }
+
+    /* The computer where it is built, {@code open} with the parts that are in, or closed with all of them. */
+    private static void computer(final PrebuilderBlockEntity prebuilder, final PrebuilderRig rig, final Moment now,
+                                 final boolean open, final PoseStack poses, final MultiBufferSource buffers,
+                                 final int light, final int overlay, final float partialTick) {
+        final ItemStack building = prebuilder.building();
+        final PrebuilderJob job = now.job();
+        poses.pushPose();
+        poses.translate(rig.caseAt().x(), rig.caseAt().y(), rig.caseAt().z());
+        poses.mulPose(rig.caseTurn());
+        if (LargeBench.takes(building)) {
+            final Vector3f corner = LargeBench.corner(prebuilder, building);
+            poses.translate(corner.x(), corner.y(), corner.z());
+            LargeBench.draw(prebuilder, building, slot -> job.seated(slot, now.a()), open, poses, buffers, light,
+                    overlay, partialTick);
+        } else if (building.getItem() instanceof BlockItem item
+                && item.getBlock() instanceof AbstractSmallComputerBlock<?>) {
+            poses.translate(-0.5F, 0, -0.5F);
+            ComputerDummies.draw(prebuilder, building, slot -> job.seated(slot, now.a()), open,
+                    open ? cable -> grown(now, cable) : null, poses, buffers, light, overlay, partialTick);
+        } else if (ServerBench.takes(building)) {
+            poses.translate(-0.5F, 0, -0.5F);
+            ServerBench.draw(prebuilder, building, slot -> job.seated(slot, now.a()), poses, buffers, light, overlay,
+                    partialTick);
+        } else {
+            poses.translate(0, 0.5F, 0);
+            Minecraft.getInstance().getItemRenderer().renderStatic(building, ItemDisplayContext.FIXED, light, overlay,
+                    poses, buffers, prebuilder.getLevel(), 0);
+        }
+        poses.popPose();
     }
 
     /* What a trip brings where {@code at} stands its frame, as a machine holds it. */
@@ -214,41 +331,13 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
             poses.pushPose();
             poses.mulPose(at);
             poses.mulPose(thing.own());
-            PartModels.loose(owner, PartModels.Drawer.key(thing.slot()), thing.item(), poses, buffers, light, overlay,
-                    partialTick);
-            poses.popPose();
-        }
-    }
-
-    /*
-     * What moves round the large one's case: the pallet under the machine, as wide as the machine is; the shutter it
-     * comes from behind; the scanner's bar and its light; and a lamp of its sign for each share of the parts in.
-     */
-    private static void bay(final ModelPose pose, final PrebuilderRig.Bay bay, final Moment now, final Vector3fc off,
-                            final int wide) {
-        final int pallet = pose.index(PALLET);
-        if (pallet >= 0) {
-            pose.addMove(pallet, 0, 0, off.z() * PIXELS);
-            pose.multiplySize(pallet, bay.palletFor(wide), 1, 1);
-        }
-        final int shutter = pose.index(SHUTTER);
-        final float shut = now.working() ? 1 - now.job().shutter(now.a(), bay.shutter()) : 1;
-        if (shutter >= 0) {
-            pose.setHidden(shutter, shut < ROLLED_UP);
-            pose.multiplySize(shutter, 1, Math.max(ROLLED_UP, shut), 1);
-        }
-        final float scan = now.working() ? now.job().scanner(now.a()) : 0;
-        for (final String bone : SCANNER) {
-            final int at = pose.index(bone);
-            if (at >= 0) {
-                pose.addMove(at, 0, 0, scan * bay.scannerTravel() * PIXELS);
+            if (thing.plug() != null) {
+                CaseCables.drawPlug(thing.plug(), poses, buffers, light, overlay);
+            } else {
+                PartModels.loose(owner, PartModels.Drawer.key(thing.slot()), thing.item(), poses, buffers, light,
+                        overlay, partialTick);
             }
-        }
-        show(pose, SCANNER[1], scan <= 0);
-        show(pose, SCANNER[2], scan > 0);
-        final float in = now.working() ? now.job().seatedShare(now.a()) : 0;
-        for (int lamp = 0; lamp < bay.lamps(); lamp++) {
-            show(pose, SIGN_LAMP + lamp, lamp < Math.round(in * bay.lamps()));
+            poses.popPose();
         }
     }
 
@@ -286,9 +375,9 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
         final Vector3f foreB = foreArm.transform(new Vector3f(arm.foreB())).add(elbow);
         final Vector3f hoseA = turret.transform(new Vector3f(arm.hoseA())).add(arm.foot());
         final Vector3f hoseB = upperArm.transform(new Vector3f(arm.hoseB())).add(shoulder);
-        place(pose, name + "turret", turret, arm.foot(), 1, 1, 1);
-        place(pose, name + "upper", upperArm, shoulder, 1, 1, 1);
-        place(pose, name + "fore", foreArm, elbow, 1, 1, 1);
+        lit(pose, rig, name + "turret", turret, arm.foot());
+        lit(pose, rig, name + "upper", upperArm, shoulder);
+        lit(pose, rig, name + "fore", foreArm, elbow);
         place(pose, name + "lift_barrel", along(new Vector3f(liftB).sub(liftA), side), liftA, 1, 1, 1);
         place(pose, name + "lift_rod", along(new Vector3f(liftA).sub(liftB), side), liftB, 1, 1, 1);
         place(pose, name + "fore_barrel", along(new Vector3f(foreB).sub(foreA), side), foreA, 1, 1, 1);
@@ -298,12 +387,23 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
         // The wrist turned to the tool, and each stage of the telescope out of the one before by the same length.
         final Matrix3f tool = state.tool();
         final Vector3f axis = tool.getColumn(2, new Vector3f());
-        place(pose, name + "wrist", tool, wrist, 1, 1, 1);
+        lit(pose, rig, name + "wrist", tool, wrist);
         final float step = (state.ext() - rig.drawnIn()) / Math.max(1, rig.stages() - 1);
         for (int stage = 0; stage < rig.stages(); stage++) {
             place(pose, name + "stage_" + stage, tool, new Vector3f(axis).mul(stage * step).add(wrist), 1, 1, 1);
         }
         head(pose, rig, name, state, new Vector3f(axis).mul(state.ext()).add(wrist));
+    }
+
+    /* Places a piece of an arm, and what is lit on it with it. */
+    private static void lit(final ModelPose pose, final PrebuilderRig rig, final String name, final Matrix3fc turn,
+                            final Vector3fc at) {
+        place(pose, name, turn, at, 1, 1, 1);
+        rig.rides().forEach((lamp, piece) -> {
+            if (piece.equals(name)) {
+                place(pose, lamp, turn, at, 1, 1, 1);
+            }
+        });
     }
 
     /* The head at the telescope's end: the cup, or the two fingers set to the part they are tooled for. */
@@ -380,32 +480,34 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
         return new Matrix3f(x, y, z);
     }
 
-    /* A machine's job, kept for the computer it was worked out for while the models stay as they were read. */
     /**
      * Where a machine's drawn work is, for its sounds.
      *
      * @param cues the sounds of its job
-     * @param a    the moment of the job's loop it is at
+     * @param a    the moment of what is heard it is at
      */
     record Heard(PrebuilderCues cues, float a) {
     }
 
+    /* A machine's job, kept for the computer it was worked out for while the models stay as they were read. */
     private record Kept(ItemStack building, long models, PrebuilderRig rig, PrebuilderJob job) {
     }
 
     /*
-     * Where a machine is now: its job (an idle one with nothing to bring while it builds nothing), how far into the
-     * job's loop it is, and whether it is building.
+     * Where a machine is now: what its arms do (nothing to bring while it builds nothing), how far through its trips it
+     * is, going on past the last as the computer goes; the stage of its job; and how many seconds the computer has been
+     * going for, 0 before it does.
      */
-    private record Moment(PrebuilderJob job, float a, boolean working) {
+    private record Moment(PrebuilderJob job, float a, Stage stage, float ending) {
 
-        static Moment of(final ChainMachineBlockEntity terminal, final PrebuilderRig rig) {
-            if (!(terminal instanceof PrebuilderBlockEntity prebuilder) || prebuilder.building().isEmpty()
-                    || !terminal.running()) {
-                return new Moment(idle(terminal, rig), 0, false);
+        static Moment of(final PrebuilderBlockEntity prebuilder, final PrebuilderRig rig) {
+            final JobClock.Moment now = JobWork.of(prebuilder).moment();
+            if (now.stage() == Stage.REST) {
+                return new Moment(idle(prebuilder, rig), 0, Stage.REST, 0);
             }
             final PrebuilderJob job = job(prebuilder, rig);
-            return new Moment(job, job.at(prebuilder.done()), true);
+            final float ending = now.stage() == Stage.FINISH ? (float) now.time() : 0;
+            return new Moment(job, job.at(now.worked()) + ending * TRIPS_A_SECOND, now.stage(), ending);
         }
 
         private static PrebuilderJob idle(final ChainMachineBlockEntity terminal, final PrebuilderRig rig) {
@@ -413,7 +515,7 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
             if (kept != null && kept.building().isEmpty() && kept.rig() == rig) {
                 return kept.job();
             }
-            final PrebuilderJob job = PrebuilderJob.of(rig, List.of(), Map.of(), SMALL_CORNER);
+            final PrebuilderJob job = PrebuilderJob.of(rig, List.of(), Map.of(), List.of(), SMALL_CORNER);
             JOBS.put(terminal, new Kept(ItemStack.EMPTY, KitModels.reloadedAt(), rig, job));
             return job;
         }
@@ -430,16 +532,16 @@ public final class PrebuilderRenderer implements IKitDriver<ChainMachineBlockEnt
             final PrebuilderJob job;
             if (LargeBench.takes(building)) {
                 seats = LargeBench.seats(prebuilder, building);
-                job = PrebuilderJob.of(rig, LargeBench.pieces(prebuilder, building), seats,
+                job = PrebuilderJob.of(rig, LargeBench.pieces(prebuilder, building), seats, List.of(),
                         LargeBench.corner(prebuilder, building));
             } else if (ServerBench.takes(building)) {
                 seats = ServerBench.seats(prebuilder, building);
-                job = PrebuilderJob.of(rig, ServerBench.pieces(prebuilder, building), seats, SMALL_CORNER);
+                job = PrebuilderJob.of(rig, ServerBench.pieces(prebuilder, building), seats, List.of(), SMALL_CORNER);
             } else {
                 seats = ComputerDummies.seats(prebuilder, building);
                 job = PrebuilderJob.of(rig, PrebuilderJob.pieces(building.getOrDefault(
                         ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.EMPTY)), seats,
-                        SMALL_CORNER);
+                        ComputerDummies.plugs(prebuilder, building), SMALL_CORNER);
             }
             // Seats not read yet (the case's model still loading) are asked for again the next time.
             if (!seats.isEmpty()) {

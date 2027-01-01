@@ -12,54 +12,81 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * What is heard of the Prebuilder's work (computers/docs/design/survival.md), each sound at its moment of the job's
- * loop as its drawn work reaches it: the press as the lift brings the empty case up, and again as the built computer
- * sinks into the base; an arm as it sets off for a part, and again as it carries it over; and the part clicking into
- * its seat. Pure, so it is tested without the game.
+ * The moments of the Prebuilder's work that are heard, or seen to spark (computers/docs/design/survival.md), each met
+ * as its drawn work reaches it: the press as the lift brings the empty case up, and again as the built computer goes;
+ * an arm as it sets off for a part, and again as it takes it; and the part clicking into its seat. Pure, so it is
+ * tested without the game.
  *
- * @param cues the sounds of the job, in the order they are met
+ * @param cues the moments of the job, in the order they are met
  */
 public record PrebuilderCues(List<Cue> cues) {
 
-    /** The moment of the loop the press is heard at as the lift brings the case up: the job's start. */
+    /** When the press is heard as the lift brings the case up: the job's start. */
     public static final float START = 0;
-    /* A loop's moment before any job's start, where a job not yet heard stands. */
+    /* A moment before any job's start, where a job not yet heard stands. */
     private static final float BEFORE = -1;
+    /* The trip of a moment of no trip. */
+    private static final int NO_TRIP = -1;
 
     public PrebuilderCues {
         cues = cues.stream().sorted(Comparator.comparingDouble(Cue::at)).toList();
     }
 
     /**
-     * The sounds of a job whose trips start at the moments {@code starts} of its loop, each {@code each} long, its part
-     * taken at the share {@code taken} of a trip and set in its seat at the share {@code seated}, the built computer
-     * sinking at {@code sinkAt}.
+     * The moments of a job whose trips start at {@code starts}, each {@code each} long, its part taken at the share
+     * {@code taken} of a trip and set in its seat at the share {@code seated}, the built computer going at
+     * {@code goesAt}.
      */
     public static PrebuilderCues of(final float[] starts, final float each, final float taken, final float seated,
-                                    final float sinkAt) {
+                                    final float goesAt) {
         final List<Cue> cues = new ArrayList<>();
-        cues.add(new Cue(START, Sound.PRESS));
-        for (final float start : starts) {
-            cues.add(new Cue(start, Sound.ARM));
-            cues.add(new Cue(start + taken * each, Sound.ARM));
-            cues.add(new Cue(start + seated * each, Sound.PART));
+        cues.add(new Cue(START, Moment.BROUGHT_IN, NO_TRIP));
+        for (int trip = 0; trip < starts.length; trip++) {
+            cues.add(new Cue(starts[trip], Moment.SETS_OFF, trip));
+            cues.add(new Cue(starts[trip] + taken * each, Moment.TAKEN, trip));
+            cues.add(new Cue(starts[trip] + seated * each, Moment.SEATED, trip));
         }
-        cues.add(new Cue(sinkAt, Sound.PRESS));
+        cues.add(new Cue(goesAt, Moment.TAKEN_AWAY, NO_TRIP));
         return new PrebuilderCues(cues);
     }
 
     /**
-     * The sounds met going from the moment {@code from} of the loop to {@code to}, {@code from} itself left out: a
-     * moment behind {@code from} is a new job, heard from its start, and {@link #notYet()} is before any job's start.
+     * What is met going from {@code from} to {@code to}, {@code from} itself left out: a moment behind {@code from} is
+     * a new job, met from its start, and {@link #notYet()} is before any job's start.
      */
-    public List<Sound> crossed(final float from, final float to) {
+    public List<Cue> crossed(final float from, final float to) {
         final float since = to < from ? BEFORE : from;
-        return cues.stream().filter(cue -> cue.at() > since && cue.at() <= to).map(Cue::sound).toList();
+        return cues.stream().filter(cue -> cue.at() > since && cue.at() <= to).toList();
     }
 
-    /** The moment a Prebuilder not yet heard at work stands at: before any job's start. */
+    /** Where a Prebuilder not yet met at work stands: before any job's start. */
     public static float notYet() {
         return BEFORE;
+    }
+
+    /** What happens at a moment. */
+    public enum Moment {
+        /** The lift's press brings the case up. */
+        BROUGHT_IN(Sound.PRESS),
+        /** An arm sets off for a part. */
+        SETS_OFF(Sound.ARM),
+        /** The arm takes the part and carries it over. */
+        TAKEN(Sound.ARM),
+        /** The part goes into its seat. */
+        SEATED(Sound.PART),
+        /** The press lets the computer down. */
+        TAKEN_AWAY(Sound.PRESS);
+
+        private final Sound sound;
+
+        Moment(final Sound sound) {
+            this.sound = sound;
+        }
+
+        /** What is heard of it. */
+        public Sound sound() {
+            return sound;
+        }
     }
 
     /** What is heard. */
@@ -73,11 +100,12 @@ public record PrebuilderCues(List<Cue> cues) {
     }
 
     /**
-     * A sound at its moment.
+     * Something that happens, and when.
      *
-     * @param at    its moment of the job's loop
-     * @param sound what is heard
+     * @param at     when
+     * @param moment what
+     * @param trip   the trip of the arms it is of, counted from 0; negative for one of none
      */
-    public record Cue(float at, Sound sound) {
+    public record Cue(float at, Moment moment, int trip) {
     }
 }

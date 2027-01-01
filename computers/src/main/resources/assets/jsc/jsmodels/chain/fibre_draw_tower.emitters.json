@@ -1,17 +1,439 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/fibre_draw_tower_0",
+      "effect": "jsc:chain/fibre_draw_tower_neck",
       "at": [
-        -0.5,
-        5.8125,
-        0.375
+        0.0,
+        5.125,
+        -0.1875
       ],
       "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_neck",
+      "at": [
         0.0,
-        0.9778,
-        0.2095
-      ]
+        5.125,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_neck",
+      "at": [
+        0.0,
+        5.125,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_drip",
+      "at": [
+        0.0,
+        4.9062,
+        0.0
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_drip",
+      "at": [
+        0.0,
+        4.9062,
+        0.0
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_drip",
+      "at": [
+        0.0,
+        4.9062,
+        0.0
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_helium",
+      "at": [
+        0.0,
+        6.25,
+        0.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_helium",
+      "at": [
+        0.0,
+        6.25,
+        0.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_helium",
+      "at": [
+        0.0,
+        6.25,
+        0.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_gauge",
+      "at": [
+        0.0,
+        4.375,
+        0.0
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "start",
+      "from": 2.8,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_gauge",
+      "at": [
+        0.0,
+        4.375,
+        0.0
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_gauge",
+      "at": [
+        0.0,
+        4.375,
+        0.0
+      ],
+      "way": [
+        0,
+        0.3,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_cure",
+      "at": [
+        0.0,
+        3.1875,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_cure",
+      "at": [
+        0.0,
+        3.1875,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_cure",
+      "at": [
+        0.0,
+        3.1875,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_cure",
+      "at": [
+        0.0,
+        2.25,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_cure",
+      "at": [
+        0.0,
+        2.25,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_cure",
+      "at": [
+        0.0,
+        2.25,
+        -0.1875
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_whirl",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.2812
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.8,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_light",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.8,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_whirl",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.2812
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 5.9
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_light",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 5.9
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_whirl",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.2812
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.4,
+      "for": 0.5999999999999996
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_light",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 7.4,
+      "for": 0.5999999999999996
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_whirl",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.2812
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_light",
+      "at": [
+        -0.9688,
+        1.5312,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/fibre_draw_tower_done",
+      "at": [
+        -0.25,
+        1.5312,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0.4,
+        -1
+      ],
+      "in": "working",
+      "from": 6.6,
+      "for": 0.15
     }
+  ],
+  "leaves": [
+    0
   ]
 }

@@ -34,28 +34,24 @@ import org.joml.Vector3f;
  *                   large one
  * @param caseTurn   how the case is turned there, its open side to the front
  * @param openSide   where the case's open side is along the machine's depth
- * @param away       from there to where the case waits and goes: down in the base, or back in the housing
  * @param hover      how far over a part the gripper waits before it goes down to it
  * @param gap        from the gripper's face to the face of the part it holds
  * @param clear      the height a carried part keeps above: the case, the back wall, the tower
- * @param rise       the share of the mock's loop the case takes to come
- * @param first      when in the mock's loop the first part is taken
- * @param each       the share of the mock's loop one part's trip takes
- * @param spacing    the share of the mock's loop between one arm's trip and the other's
- * @param leaving    the share of the mock's loop the finished computer takes to go
+ * @param each       how long one part's trip is, what the trips' moments are counted in
+ * @param spacing    how long after one arm's trip begins the other's may
  * @param unit       what the arms' own drawing counts in, in blocks: a sixteenth, or two in the large one
+ * @param rides      the lit pieces of the arms, each with the piece it goes with
  * @param bay        what only the large one has round its case; none for the small one
  */
 record PrebuilderRig(Arm[] arms, Tray[] trays, float drawnIn, int stages, float cup, float cupHead, float jawSpan,
                      float finger, float reach, float open, Vector3f caseAt, Quaternionf caseTurn, float openSide,
-                     Vector3f away, float hover, float gap, float clear, float rise, float first, float each,
-                     float spacing, float leaving, float unit, @Nullable Bay bay) {
+                     float hover, float gap, float clear, float each, float spacing, float unit,
+                     Map<String, String> rides, @Nullable Bay bay) {
 
     /* Each machine's last file read, and its values. */
     private static final Map<String, Read> READ = new HashMap<>();
-    /* What the small one's file leaves unsaid: its arms count in sixteenths, and how long its computer sinks. */
+    /* What the small one's file leaves unsaid: its arms count in sixteenths. */
     private static final float SIXTEENTH = 1F / 16F;
-    private static final float SINKING = 0.14F;
 
     /** The rig of the machine of {@code id}, or none while its file is missing. */
     static @Nullable PrebuilderRig of(final String id) {
@@ -69,11 +65,6 @@ record PrebuilderRig(Arm[] arms, Tray[] trays, float drawnIn, int stages, float 
         return rig;
     }
 
-    /** How long the scanner takes over a finished computer; 0 where none looks at it. */
-    float scanning() {
-        return bay == null ? 0 : bay.scan();
-    }
-
     private static PrebuilderRig parse(final JsonObject file) {
         final JsonObject arms = file.getAsJsonObject("arms");
         final JsonObject trays = file.getAsJsonObject("trays");
@@ -83,6 +74,9 @@ record PrebuilderRig(Arm[] arms, Tray[] trays, float drawnIn, int stages, float 
         final JsonObject reach = file.getAsJsonObject("reach");
         final JsonObject loop = file.getAsJsonObject("loop");
         final Bay bay = file.has("bay") ? Bay.of(file.getAsJsonObject("bay")) : null;
+        final Map<String, String> rides = new HashMap<>();
+        file.getAsJsonObject("rides").entrySet().forEach(ride -> rides.put(ride.getKey(),
+                ride.getValue().getAsString()));
         return new PrebuilderRig(new Arm[] {Arm.of(arms.getAsJsonObject("a")), Arm.of(arms.getAsJsonObject("b"))},
                 new Tray[] {Tray.of(trays.getAsJsonObject("left")), Tray.of(trays.getAsJsonObject("right"))},
                 ChainRigs.number(telescope, "drawn_in"), (int) ChainRigs.number(telescope, "stages"),
@@ -91,11 +85,9 @@ record PrebuilderRig(Arm[] arms, Tray[] trays, float drawnIn, int stages, float 
                 ChainRigs.number(heads, "finger_reach"), ChainRigs.number(heads, "open"),
                 ChainRigs.point(theCase, "at"), ChainRigs.turn(theCase, "turn"),
                 ChainRigs.number(theCase, "open_side"),
-                bay == null ? new Vector3f(0, -ChainRigs.number(theCase, "sink"), 0) : new Vector3f(0, 0, bay.roll()),
                 ChainRigs.number(reach, "hover"), ChainRigs.number(reach, "gap"), ChainRigs.number(reach, "clear"),
-                ChainRigs.number(loop, "rise"), ChainRigs.number(loop, "first"), ChainRigs.number(loop, "each"),
-                ChainRigs.number(loop, "spacing"), bay == null ? SINKING : ChainRigs.number(loop, "sink"),
-                file.has("unit") ? ChainRigs.number(file, "unit") : SIXTEENTH, bay);
+                ChainRigs.number(loop, "each"), ChainRigs.number(loop, "spacing"),
+                file.has("unit") ? ChainRigs.number(file, "unit") : SIXTEENTH, Map.copyOf(rides), bay);
     }
 
     /* A file read, and the rig in it. */
@@ -120,33 +112,26 @@ record PrebuilderRig(Arm[] arms, Tray[] trays, float drawnIn, int stages, float 
         }
     }
 
-    /** A kitting tray: its top's least corner and its most, up, and how far it sinks with a finished computer. */
-    record Tray(Vector3f min, Vector3f max, float drop) {
+    /** A kitting tray: its top's least corner and its most, up. */
+    record Tray(Vector3f min, Vector3f max) {
 
         static Tray of(final JsonObject tray) {
-            return new Tray(ChainRigs.point(tray, "min"), ChainRigs.point(tray, "max"),
-                    ChainRigs.number(tray, "drop"));
+            return new Tray(ChainRigs.point(tray, "min"), ChainRigs.point(tray, "max"));
         }
     }
 
     /**
      * What stands round the large one's case.
      *
-     * @param roll          how far back in its housing the machine waits
-     * @param shutter       the share of the loop its shutter takes to roll up
-     * @param scan          the share of the loop its scanner takes over the finished machine, there and back
-     * @param scannerTravel how far the scanner's bar goes to the front
-     * @param lamps         how many lamps its sign has
-     * @param pallet        how many blocks wide the machine its pallet is drawn for is
-     * @param palletRim     how much wider than the machine the pallet is
+     * @param lamps     how many lamps its sign has, one for each share of the parts in; none for one without a sign
+     * @param pallet    how many blocks wide the machine its pallet is drawn for is
+     * @param palletRim how much wider than the machine the pallet is
      */
-    record Bay(float roll, float shutter, float scan, float scannerTravel, int lamps, int pallet, float palletRim) {
+    record Bay(int lamps, int pallet, float palletRim) {
 
         static Bay of(final JsonObject bay) {
-            return new Bay(ChainRigs.number(bay, "roll"), ChainRigs.number(bay, "shutter"),
-                    ChainRigs.number(bay, "scan"), ChainRigs.number(bay, "scanner_travel"),
-                    (int) ChainRigs.number(bay, "lamps"), (int) ChainRigs.number(bay, "pallet"),
-                    ChainRigs.number(bay, "pallet_rim"));
+            return new Bay(bay.has("lamps") ? (int) ChainRigs.number(bay, "lamps") : 0,
+                    (int) ChainRigs.number(bay, "pallet"), ChainRigs.number(bay, "pallet_rim"));
         }
 
         /** How much wider than it is drawn the pallet is under a machine {@code wide} blocks wide. */

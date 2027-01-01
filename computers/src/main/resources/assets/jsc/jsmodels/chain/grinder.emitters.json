@@ -1,34 +1,219 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/grinder_0",
+      "effect": "jsc:chain/grinder_breath",
       "at": [
-        1.1406,
-        0.9062,
-        1.2125
+        0.6875,
+        0.0,
+        -0.3125
       ],
       "way": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0,
+        -1
       ],
-      "tint": "feed",
-      "mode": "ingot"
+      "in": "working",
+      "from": 0,
+      "for": 8.0,
+      "tint": "batch"
     },
     {
-      "effect": "jsc:chain/grinder_1",
+      "effect": "jsc:chain/grinder_breath",
       "at": [
-        1.1406,
-        0.9062,
-        1.2125
+        0.6875,
+        0.0,
+        -0.3125
       ],
       "way": [
-        0.0,
-        1.0,
-        0.0
+        0,
+        0,
+        -1
       ],
-      "tint": "feed",
-      "mode": "glass"
+      "in": "start",
+      "from": 3.2,
+      "for": 1.8,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/grinder_breath",
+      "at": [
+        0.6875,
+        0.0,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/grinder_glints",
+      "at": [
+        0.4062,
+        -0.2812,
+        -0.0625
+      ],
+      "way": [
+        -0.4,
+        0.8,
+        -0.5
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/grinder_glints",
+      "at": [
+        0.4062,
+        -0.2812,
+        -0.0625
+      ],
+      "way": [
+        -0.4,
+        0.8,
+        -0.5
+      ],
+      "in": "start",
+      "from": 2.8,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/grinder_blow",
+      "at": [
+        0.6875,
+        0.0,
+        -0.3125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 4.0,
+      "for": 0.5,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/grinder_shower",
+      "at": [
+        0.4062,
+        -0.2812,
+        -0.0625
+      ],
+      "way": [
+        -0.3,
+        0.9,
+        -0.6
+      ],
+      "in": "working",
+      "from": 4.0,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/grinder_sift",
+      "at": [
+        0.0938,
+        -0.4688,
+        -0.3438
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/grinder_sift",
+      "at": [
+        0.0938,
+        -0.4688,
+        -0.3438
+      ],
+      "way": [
+        0,
+        0.2,
+        -1
+      ],
+      "in": "start",
+      "from": 3.6,
+      "for": 1.4,
+      "tint": "batch"
+    },
+    {
+      "effect": "jsc:chain/grinder_drop",
+      "at": [
+        1.0,
+        0.5625,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 0.9,
+      "for": 1.2,
+      "tint": "feed"
+    },
+    {
+      "effect": "jsc:chain/grinder_shake",
+      "at": [
+        0.3313,
+        0.7969,
+        1.2188
+      ],
+      "way": [
+        0,
+        0.6,
+        1
+      ],
+      "in": "working",
+      "from": 1.0,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/grinder_shake",
+      "at": [
+        0.0188,
+        0.7969,
+        1.2188
+      ],
+      "way": [
+        0,
+        0.6,
+        1
+      ],
+      "in": "working",
+      "from": 3.4,
+      "for": 0.3
+    },
+    {
+      "effect": "jsc:chain/grinder_shake",
+      "at": [
+        -0.2937,
+        0.7969,
+        1.2188
+      ],
+      "way": [
+        0,
+        0.6,
+        1
+      ],
+      "in": "working",
+      "from": 5.8,
+      "for": 0.3
     }
   ]
 }

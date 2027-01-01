@@ -103,12 +103,12 @@ public final class ChainMachines {
         machine("grinder").named("Grinder").step(4, 1_000).slots(1, 1, 0, 0, 0, 0)
                 .shape("ab,cd", "#b,ef")
                 .legend("a=item_outlet,b=grinder_drum,c=power_entry,d=machine_casing,e=grinder_drive,f=item_inlet")
-                .declareRecipes();
+                .openOnce('f').declareRecipes();
         machine("induction_furnace").named("Induction Furnace").step(8, 4_000).slots(3, 1, 0, 1, 0, 0)
                 .shape("aba,cda,eaa", "aa#,ada,afa", "aaa,gaa,aaa")
                 .legend("a=refractory_casing,b=item_outlet,c=liquid_outlet,d=induction_furnace_coil,e=power_entry,"
                         + "f=induction_furnace_capacitor_bank,g=item_inlet")
-                .declareRecipes();
+                .openOnce('g').declareRecipes();
         machine("electrolytic_cell").named("Electrolytic Cell").step(10, 3_000).slots(4, 2, 1, 0, 0, 2)
                 .shape("abd,fbe", "fb#,fbg")
                 .legend("a=item_outlet,b=electrolytic_cell_cell_stack,d=power_entry,e=liquid_inlet,f=gas_outlet,"
@@ -116,16 +116,16 @@ public final class ChainMachines {
                 // The anode's gas leaves by the outlet of its kind, on the service end: oxygen from water, under
                 // chlorine from brine; the energy comes in at the head's end instead.
                 .products('f', "jscore:oxygen", "jscore:hydrogen", "jscore:chlorine")
-                .declareRecipes();
+                .openOnce('g').declareRecipes();
         machine("rolling_mill").named("Rolling Mill").step(4, 1_500).slots(1, 1, 0, 0, 0, 0)
                 .shape("aba,cde", "#fg,aea")
                 .legend("a=machine_casing,b=rolling_mill_roller_table,c=power_entry,d=item_outlet,"
                         + "e=rolling_mill_mill_housing,f=rolling_mill_work_roll,g=item_inlet")
-                .declareRecipes();
+                .openOnce('g').declareRecipes();
         machine("wire_drawer").named("Wire Drawer").step(4, 1_000).slots(1, 1, 0, 0, 0, 0)
                 .shape("a#b", "ccd")
                 .legend("a=item_outlet,b=power_entry,c=wire_drawer_capstan,d=item_inlet")
-                .declareRecipes();
+                .openOnce('d').declareRecipes();
         machine("coke_oven").named("Coke Oven").step(30, 0).slots(1, 1, 0, 1, 0, 0)
                 .shape("aba,aca,daa", "#ea,acc,aaa", "aaa,afa,aga")
                 .legend("a=refractory_casing,b=item_outlet,c=coke_oven_oven_chamber,d=liquid_outlet,"
@@ -133,35 +133,34 @@ public final class ChainMachines {
                 .declareRecipes();
         // Two liquids out at once: titanium's chloride and the iron's, which its ore gives together.
         machine("chemical_reactor").named("Chemical Reactor").step(10, 2_000).slots(3, 2, 2, 2, 2, 1)
-                .shape("abc,dce", "cb#,cff", "ghi,cjj")
+                .shape("dabc,ccce", "dcb#,ccff", "cghi,ccjj")
                 .legend("a=item_outlet,b=chemical_reactor_vessel,c=lined_casing,d=liquid_outlet,e=power_entry,"
                         + "f=liquid_inlet,g=gas_outlet,h=chemical_reactor_agitator,i=item_inlet,j=gas_inlet")
-                .roles('f').roles('j')
+                .roles('d').roles('f').roles('j')
                 .declareRecipes();
         machine("air_separation_unit").named("Air Separation Unit").step(10, 3_000).slots(0, 0, 0, 0, 0, 5)
-                .shape("abc,ccc,dcc,dcc", "cc#,cee,fcg,fgg", "ccc,ccc,fcc,fcg")
+                .shape("abc,ccc,dcc,dcc,ccc", "cc#,cee,fcg,fgg,fcg", "ccc,ccc,fcc,fcg,ccg")
                 .legend("a=power_entry,b=air_separation_unit_compressor,c=vacuum_casing,"
                         + "d=air_separation_unit_vaporizer,e=air_separation_unit_adsorber,f=gas_outlet,"
                         + "g=air_separation_unit_column")
-                // Its rare gases leave by one outlet: a line takes from it only what something on it takes.
-                .products('f', "jscore:krypton|jscore:helium", "jscore:argon", "jscore:nitrogen", "jscore:oxygen")
+                .products('f', "jscore:krypton", "jscore:helium", "jscore:argon", "jscore:nitrogen", "jscore:oxygen")
                 .works(AirSeparationBlockEntity::new).declareRecipes();
         machine("siemens_reactor").named("Siemens Reactor").step(60, 5_000).slots(1, 1, 0, 0, 2, 0)
                 .shape("ab,cd", "e#,fb", "eb,fg")
                 .legend("a=siemens_reactor_base_plate,b=refractory_casing,c=item_outlet,d=power_entry,"
                         + "e=siemens_reactor_bell,f=gas_inlet,g=item_inlet")
                 .products('f', "jscore:hydrogen_chloride", "jscore:hydrogen")
-                .declareRecipes();
+                .openOnce('g').declareRecipes();
         machine("crystal_puller").named("Crystal Puller").step(120, 6_000).slots(4, 1, 0, 0, 1, 0)
                 .shape("ab,cd", "c#,eb", "fb,bg")
                 .legend("a=item_outlet,b=refractory_casing,c=crystal_puller_hot_zone,d=power_entry,e=gas_inlet,"
                         + "f=crystal_puller_pull_chamber,g=item_inlet")
-                .declareRecipes();
+                .openOnce('g').declareRecipes();
         machine("wafer_saw").named("Wafer Saw").step(20, 2_000).slots(1, 1, 0, 0, 0, 0)
                 .shape("ab,cd", "b#,ef")
                 .legend("a=wafer_saw_wire_web,b=machine_casing,c=item_outlet,d=power_entry,e=wafer_saw_wire_spool,"
                         + "f=item_inlet")
-                .declareRecipes();
+                .openOnce('f').declareRecipes();
         machine("plasma_etcher").named("Plasma Etcher").step(10, 3_000).slots(1, 1, 1, 0, 2, 0)
                 .shape("ab,cd", "e#,fd")
                 .legend("a=item_inlet,b=power_entry,c=item_outlet,d=gas_inlet,e=plasma_etcher_etch_chamber,"
@@ -187,7 +186,7 @@ public final class ChainMachines {
                 .shape("abc,bdb", "ef#,bbb")
                 .legend("a=item_outlet,b=machine_casing,c=item_inlet,d=power_entry,e=packaging_line_mould_press,"
                         + "f=packaging_line_wire_bonder")
-                .works(WaferMachineBlockEntity::new).declareRecipes();
+                .works(PackagingLineBlockEntity::new).declareRecipes();
         machine("laminator").named("Laminator").step(10, 1_500).slots(3, 1, 0, 0, 0, 0)
                 .shape("abc,dee", "eb#,efe")
                 .legend("a=item_outlet,b=laminator_hot_platen,c=item_inlet,d=power_entry,e=machine_casing,"
@@ -302,13 +301,13 @@ public final class ChainMachines {
                 .shape("abc,dee", "#ff,eeg", "eee,eee")
                 .legend("a=item_outlet,b=prebuilder_case_lift,c=item_inlet,d=power_entry,e=machine_casing,"
                         + "f=prebuilder_robot_arm,g=prebuilder_parts_tray")
-                .works(PrebuilderBlockEntity::small).declare();
+                .openOnce('a', 'c', 'd').works(PrebuilderBlockEntity::small).declare();
         machine("preinstaller").named("Preinstaller").step(10, 1_000)
                 .slots(PreinstallerBlockEntity.INPUTS, 1, 0, 0, 0, 0)
                 .shape("ab,cd", "#e,fg")
                 .legend("a=item_outlet,b=preinstaller_cradle,c=power_entry,d=item_inlet,e=preinstaller_console,"
                         + "f=preinstaller_disk_dock,g=preinstaller_board_fixture")
-                .works(PreinstallerBlockEntity::small).declare();
+                .openOnce('a', 'c', 'd').works(PreinstallerBlockEntity::small).declare();
         // The same two for the computers of several blocks, seven wide, five tall and six deep, the machine worked on
         // in the open space of their middle: two heavy arms and a scanner's bar; two towers and the head that plugs in.
         machine("large_prebuilder").named("Large Prebuilder").step(20, 3_000)
@@ -351,7 +350,7 @@ public final class ChainMachines {
                 .legend("a=machine_casing,b=cooling_tower_basin,c=cooling_tower_louvre,d=cooling_tower_fill,"
                         + "e=cooling_tower_fan,f=liquid_inlet,g=liquid_outlet,h=power_entry")
                 .products('f', "jsc:hot_water", "minecraft:water").products('g', "jsc:cold_water")
-                .works(CoolingTowerBlockEntity::new).declare();
+                .openOnce('f').works(CoolingTowerBlockEntity::new).declare();
         machine("chiller").named("Chiller").era(HardwareEra.STANDARD).step(1, ChillerBlockEntity.COMPRESSOR_WATTS)
                 .slots(0, 0, 2, 2, 0, 0)
                 .shape("hbg,acf", "#df,aag")
@@ -359,7 +358,7 @@ public final class ChainMachines {
                         + "f=liquid_inlet,g=liquid_outlet,h=power_entry")
                 .products('f', "jsc:hot_water", "jsc:cold_water|minecraft:water")
                 .products('g', "jsc:cold_water", "jsc:hot_water")
-                .works(ChillerBlockEntity::new).declare();
+                .openOnce('f', 'g', 'h').works(ChillerBlockEntity::new).declare();
         // The plant's air-cooled heat rejection: the Hot Water in at its header end, the Cold Water out beside it, its
         // fans on top, its control box at the other end; how much it cools follows the outside air.
         machine("dry_cooler").named("Dry Cooler").era(HardwareEra.STANDARD).step(1, DryCoolerBlockEntity.FAN_WATTS)
@@ -451,11 +450,19 @@ public final class ChainMachines {
     }
 
     /**
-     * The letters of {@code machine}'s shape whose ports are bound by role, A then B as the shape is read, to the
-     * inputs of the recipe it works (the Chemical Reactor's).
+     * The letters of {@code machine}'s shape whose ports are bound by role, A then B as the shape is read, each to the
+     * tank of its own (the Chemical Reactor's): see {@link RolePorts}.
      */
     public static Set<Character> roles(final ChainMachine machine) {
         return DECLARED.get(machine.id()).roles();
+    }
+
+    /**
+     * The letters of {@code machine}'s shape whose ports met a pipe on any side out of it until its model came to show
+     * which face each is on: a machine built before then meets one on those sides still, so no line of it stops.
+     */
+    public static Set<Character> openOnce(final ChainMachine machine) {
+        return DECLARED.get(machine.id()).openOnce();
     }
 
     /** Every machine's terminal block entity type, for the renderers and the capabilities. */
@@ -515,13 +522,14 @@ public final class ChainMachines {
 
     /*
      * A machine as declared: its record, its terminal, its terminal's type, its formed model, the kinds of recipe it
-     * works, the products its repeated ports are bound to and the letters of its ports bound by role (see
-     * ChainMachines.products and ChainMachines.roles), and the block its terminal is made of, empty to work it out.
+     * works, the products its repeated ports are bound to, the letters of its ports bound by role and of those once
+     * open on every side (see ChainMachines.products, roles and openOnce), and the block its terminal is made of,
+     * empty to work it out.
      */
     private record Declared(ChainMachine machine, BlockEntry<ChainMachineTerminalBlock> terminal,
                             DeferredHolder<BlockEntityType<?>, BlockEntityType<ChainMachineBlockEntity>> type,
                             ResourceLocation model, List<Worked> worked, PortProducts products, Set<Character> roles,
-                            String madeOf) {
+                            Set<Character> openOnce, String madeOf) {
     }
 
     /* Declares one machine, a step at a time as its line in the table reads. */
@@ -542,6 +550,7 @@ public final class ChainMachines {
         private IEntityMaker entity = ChainMachineBlockEntity::new;
         private PortProducts products = PortProducts.NONE;
         private final Set<Character> roles = new LinkedHashSet<>();
+        private final Set<Character> openOnce = new LinkedHashSet<>();
         /* The block its terminal is made of, where that is not the first no other machine has. */
         private String madeOf = "";
         /* What an earlier version built at a letter's place, which one standing since then still has. */
@@ -566,11 +575,22 @@ public final class ChainMachines {
         }
 
         /*
-         * Its ports of {@code letter} bound by role, in the order the shape is read: while it works a recipe, the first
-         * takes the recipe's first input of the port's state, the second its second; idle, each takes anything.
+         * Its ports of {@code letter} bound by role, in the order the shape is read: the first fills or gives its first
+         * tank of the port's state, the second its second ({@link RolePorts}).
          */
         Builder roles(final char letter) {
             this.roles.add(letter);
+            return this;
+        }
+
+        /*
+         * Its ports of {@code letters} met a pipe on any side before its model showed the face of each, and go on doing
+         * so on a machine built then ({@link ChainMachines#openOnce}).
+         */
+        Builder openOnce(final char... letters) {
+            for (final char letter : letters) {
+                this.openOnce.add(letter);
+            }
             return this;
         }
 
@@ -702,7 +722,7 @@ public final class ChainMachines {
                     CONTENT.blockEntity(machine.terminalPath(), (pos, state) -> maker.make(machine, pos, state),
                             terminal);
             DECLARED.put(id, new Declared(machine, terminal, type, model, worked.apply(machine, terminal), products,
-                    Set.copyOf(roles), madeOf));
+                    Set.copyOf(roles), Set.copyOf(openOnce), madeOf));
         }
 
         /*

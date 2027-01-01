@@ -1,0 +1,45 @@
+{
+  "reach": 32,
+  "emitters": [
+    {
+      "name": "clank",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 170
+        },
+        "bursts": [
+          {
+            "at": 0.02,
+            "count": 26
+          }
+        ],
+        "life": [
+          0.4,
+          0.8
+        ],
+        "speed": [
+          1.6,
+          3.0
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.12,
+          0.4
+        ],
+        "colour": [
+          "#FFFFFFB0",
+          "#FFFFFF00"
+        ],
+        "spin": 30
+      },
+      "motion": {
+        "drag": 3.6,
+        "medium": "air"
+      }
+    }
+  ]
+}

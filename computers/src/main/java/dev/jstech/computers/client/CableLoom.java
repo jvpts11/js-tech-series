@@ -94,6 +94,12 @@ final class CableLoom {
                 half * wires + 0.12F, half + 0.14F, argb);
     }
 
+    /** A plain block from {@code low} to {@code high}, as a plug in a gripper is. */
+    void box(final Vector3fc low, final Vector3fc high, final int argb) {
+        final Vector3f half = new Vector3f(high).sub(low).mul(0.5F);
+        this.block(new Vector3f(low).add(half), OUT, REARWARD, half.x(), half.z(), half.y(), argb);
+    }
+
     /* One wire along {@code way}, its corners rounded, {@code beside} off the middle of its bundle. */
     private void wire(final float half, final float beside, final int argb, final Vector3f... way) {
         final List<Vector3f> points = rounded(way);

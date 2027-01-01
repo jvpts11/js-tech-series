@@ -1,0 +1,43 @@
+{
+  "reach": 48,
+  "emitters": [
+    {
+      "name": "exhaust",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.06
+        },
+        "rate": 8,
+        "life": [
+          1.4,
+          2.4
+        ],
+        "speed": [
+          0.7,
+          1.1
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.18,
+          0.6,
+          0.95
+        ],
+        "colour": [
+          "#F0EADC90",
+          "#F0EADC60",
+          "#F0EADC00"
+        ],
+        "spin": 20
+      },
+      "motion": {
+        "buoyancy": 0.8,
+        "drag": 1.3,
+        "medium": "air"
+      }
+    }
+  ]
+}

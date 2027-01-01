@@ -1,0 +1,43 @@
+{
+  "reach": 64,
+  "emitters": [
+    {
+      "name": "jet",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 16
+        },
+        "rate": 90,
+        "life": [
+          1.4,
+          2.6
+        ],
+        "speed": [
+          6.5,
+          9.0
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.18,
+          0.9,
+          1.7
+        ],
+        "colour": [
+          "#FFFFFFE8",
+          "#F8FBFFA8",
+          "#F4F8FC00"
+        ],
+        "spin": 40
+      },
+      "motion": {
+        "buoyancy": 1.8,
+        "drag": 3.2,
+        "medium": "air"
+      }
+    }
+  ]
+}

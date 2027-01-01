@@ -30,9 +30,11 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * @param matterTanks the output tanks of matter, every state's
  * @param binned      whether its output slots are a sorter's bins, each item of a work going into its own bin alone,
  *                    the first into the first; otherwise into whichever slot has room
+ * @param apart       whether its fluid tanks are each one liquid of a work's alone, the first's the first tank;
+ *                    otherwise each goes into whichever tank has room
  */
 record ProcessingOutputs(FieldItemHandler inventory, int firstSlot, int endSlot, List<FieldFluidTank> fluidTanks,
-                         List<MatterTank> matterTanks, boolean binned) {
+                         List<MatterTank> matterTanks, boolean binned, boolean apart) {
 
     /** Whether {@code items}, {@code fluids} and {@code matter} all find room, as if all were put out at once. */
     boolean fit(final List<ItemStack> items, final List<FluidStack> fluids, final List<MatterStack> matter) {
@@ -47,13 +49,12 @@ record ProcessingOutputs(FieldItemHandler inventory, int firstSlot, int endSlot,
                 left = putInto(slot, left);
             }
         }
-        for (final FluidStack output : fluids) {
+        for (int k = 0; k < fluids.size(); k++) {
+            final FluidStack output = fluids.get(k);
             int left = output.getAmount();
-            for (final FieldFluidTank tank : this.fluidTanks) {
-                if (left <= 0) {
-                    break;
-                }
-                left -= tank.fillInside(output.copyWithAmount(left), IFluidHandler.FluidAction.EXECUTE);
+            for (int i = firstTank(k); i < endTank(k) && left > 0; i++) {
+                left -= this.fluidTanks.get(i).fillInside(output.copyWithAmount(left),
+                        IFluidHandler.FluidAction.EXECUTE);
             }
         }
         for (final MatterStack output : matter) {
@@ -112,9 +113,10 @@ record ProcessingOutputs(FieldItemHandler inventory, int firstSlot, int endSlot,
         for (final FieldFluidTank tank : this.fluidTanks) {
             tanks.add(tank.getFluid().copy());
         }
-        for (final FluidStack output : fluids) {
+        for (int k = 0; k < fluids.size(); k++) {
+            final FluidStack output = fluids.get(k);
             int left = output.getAmount();
-            for (int i = 0; i < tanks.size() && left > 0; i++) {
+            for (int i = firstTank(k); i < endTank(k) && left > 0; i++) {
                 final FluidStack held = tanks.get(i);
                 final int moved = fluidRoom(held, output.copyWithAmount(left), this.fluidTanks.get(i).getCapacity());
                 if (moved <= 0) {
@@ -172,6 +174,17 @@ record ProcessingOutputs(FieldItemHandler inventory, int firstSlot, int endSlot,
     private int to(final int k) {
         final int slots = this.endSlot - this.firstSlot;
         return this.binned ? Math.min(k + 1, slots) : slots;
+    }
+
+    /* The first of the fluid tanks a work's liquid {@code k} may go into. */
+    private int firstTank(final int k) {
+        return this.apart ? k : 0;
+    }
+
+    /* The one after the last of them: its own alone when each liquid has one, and none past the last. */
+    private int endTank(final int k) {
+        final int tanks = this.fluidTanks.size();
+        return this.apart ? Math.min(k + 1, tanks) : tanks;
     }
 
     /* The most of {@code stack} an output slot holds: the stack's size times the room the machine's upgrades give. */

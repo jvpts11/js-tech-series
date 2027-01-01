@@ -1,59 +1,64 @@
 {
- "case": {
-  "at": [
-   3.0,
-   -0.5,
-   1.0
-  ]
- },
- "bay": {
-  "roll": 2.375,
-  "shutter": 0.04,
-  "pallet": 3,
-  "pallet_rim": 0.5,
-  "scan": 0.0,
-  "scanner_travel": 0.0,
-  "lamps": 0
- },
- "lift": {
-  "home": 3.75,
-  "shelf": 2.725,
-  "slot": 1.5375,
-  "reach": -0.375
- },
- "head": {
-  "down": 1.625,
-  "dock": 0.44374999999999987,
-  "v": 3.625,
-  "mast_top": 4.3125,
-  "cables": 6,
-  "cable": 0.25,
-  "cable_at": [
-   [
-    3.6875,
-    2.625,
-    0.25
-   ],
-   [
-    3.0,
-    2.625,
-    0.25
-   ],
-   [
-    2.3125,
-    2.625,
-    0.25
-   ]
+  "case": {
+    "at": [
+      3.0,
+      -0.5,
+      1.0
+    ]
+  },
+  "bay": {
+    "roll": 2.375,
+    "pallet": 3,
+    "pallet_rim": 0.5
+  },
+  "places": [
+    "chassis"
   ],
-  "floor": -1.0
- },
- "screen": {
-  "top_left": [
-   0.6,
-   3.1875,
-   -0.23125
+  "once": [
+    "robot",
+    "robot_lit_glow",
+    "robot_mast_0",
+    "robot_mast_1",
+    "robot_mast_2",
+    "robot_elbow",
+    "robot_arm_0",
+    "robot_arm_1",
+    "robot_hand",
+    "disc"
   ],
-  "width": 14.2,
-  "height": 17.0
- }
+  "with_system": [
+    "shelf_disc",
+    "wanted_glow",
+    "platter_marks",
+    "platter_marks_lit_glow",
+    "needle_hand",
+    "needle_glow",
+    "reader_lamp",
+    "reader_lamp_lit_glow",
+    "robot",
+    "robot_lit_glow",
+    "robot_mast_0",
+    "robot_mast_1",
+    "robot_mast_2",
+    "robot_elbow",
+    "robot_arm_0",
+    "robot_arm_1",
+    "robot_hand",
+    "disc",
+    "drive_glow"
+  ],
+  "marks": {
+    "firmware": 2.2,
+    "system": 5.8,
+    "programs": 8.0
+  },
+  "screen": {
+    "top_left": [
+      0.6,
+      3.1875,
+      -0.23125
+    ],
+    "width": 14.2,
+    "height": 17.0
+  }
 }

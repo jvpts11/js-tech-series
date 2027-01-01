@@ -1,0 +1,52 @@
+{
+  "reach": 48,
+  "emitters": [
+    {
+      "name": "blow",
+      "emission": {
+        "shape": {
+          "type": "cone",
+          "angle": 70
+        },
+        "bursts": [
+          {
+            "at": 0.02,
+            "count": 16
+          },
+          {
+            "at": 0.2,
+            "count": 8
+          }
+        ],
+        "life": [
+          0.8,
+          1.5
+        ],
+        "speed": [
+          1.8,
+          3.8
+        ]
+      },
+      "look": {
+        "sprite": "jscore:steam",
+        "frames": 12,
+        "size": [
+          0.16,
+          0.6,
+          0.85
+        ],
+        "colour": [
+          "#FFFFFF78",
+          "#FFFFFF40",
+          "#FFFFFF00"
+        ],
+        "spin": 30
+      },
+      "motion": {
+        "gravity": 0.03,
+        "drag": 3.0,
+        "medium": "air"
+      }
+    }
+  ]
+}

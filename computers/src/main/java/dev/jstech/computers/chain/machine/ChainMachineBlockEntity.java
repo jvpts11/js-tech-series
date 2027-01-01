@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.chain.machine;
 
+import com.mojang.serialization.Codec;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.ChainSounds;
 import dev.jstech.computers.chain.machine.ChainMachines.Worked;
@@ -41,17 +42,19 @@ import dev.jstech.core.multiblock.ShapeMatch;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -74,10 +77,12 @@ import org.jetbrains.annotations.Nullable;
 public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
 
     private final ChainMachine machine;
-    /* What it works on now, by id: what goes in, what comes out, the liquids and gases it takes. */
+    /* What it works on now, by id: the items in and out, the liquids in and out, and the gases out. */
     private final ValueField<List<ResourceLocation>> takes;
     private final ValueField<List<ResourceLocation>> makes;
     private final ValueField<List<ResourceLocation>> flows;
+    private final ValueField<List<ResourceLocation>> pours;
+    private final ValueField<List<ResourceLocation>> vents;
     /* The tools its input slots hold, by id, worked or not: a mask left in a station's slot shows on its model. */
     private final ValueField<List<ResourceLocation>> tools;
     /* The entries it told to draw nothing while its shape stands. */
@@ -88,16 +93,18 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
     /* Whether its shape stood at the last check, so its forming is told the advancements once. */
     private boolean stood;
     /*
-     * Its bound ports (ChainMachines.products and ChainMachines.roles), worked out for the structure they stand in:
-     * each port bound to products and its products; each port bound by role, its role (0 for A) and whether it takes
-     * liquid; and the liquids and the gases the recipe it works takes, in the recipe's order, which its role ports
-     * take while it works.
+     * Its bound ports, worked out for the structure they stand in: each port bound to products (ChainMachines.products)
+     * and its products, and those bound by role (ChainMachines.roles).
      */
     private @Nullable ShapeMatch.Formed boundFor;
     private Map<Long, Set<ResourceLocation>> bound = Map.of();
-    private Map<Long, RolePort> roles = Map.of();
-    private List<ResourceLocation> roleLiquids = List.of();
-    private List<ResourceLocation> roleGases = List.of();
+    private final RolePorts roles = new RolePorts(this);
+    /*
+     * Set on a machine built since its model shows the face of every port of it; nothing on one of an older world, and
+     * where that one's ports once open on every side stand (ChainMachines.openOnce).
+     */
+    private final ValueField<Boolean> facedPorts;
+    private Set<Long> openPorts = Set.of();
     /* The liquids and the gases its recipes take, by id, and the game's recipes they were read from. */
     private Set<ResourceLocation> takenLiquids = Set.of();
     private Set<ResourceLocation> takenGases = Set.of();
@@ -114,6 +121,8 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         this.takes = fields().value("Takes", ResourceLocation.CODEC.listOf(), List.<ResourceLocation>of()).toClient();
         this.makes = fields().value("Makes", ResourceLocation.CODEC.listOf(), List.<ResourceLocation>of()).toClient();
         this.flows = fields().value("Flows", ResourceLocation.CODEC.listOf(), List.<ResourceLocation>of()).toClient();
+        this.pours = fields().value("Pours", ResourceLocation.CODEC.listOf(), List.<ResourceLocation>of()).toClient();
+        this.vents = fields().value("Vents", ResourceLocation.CODEC.listOf(), List.<ResourceLocation>of()).toClient();
         this.tools = fields().value("Tools", ResourceLocation.CODEC.listOf(), List.<ResourceLocation>of()).toClient();
         getInventory().onChange(slot -> {
             if (machine.layout().isInput(slot)) {
@@ -123,6 +132,8 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         this.entries = new FormedEntries(this);
         this.marks = fields().value("Marks", PortMark.CODEC.listOf(), List.<PortMark>of()).toClient();
         this.link = new LithoLink(machine);
+        this.facedPorts = fields().<Boolean>nullable("FacedPorts", Codec.BOOL).save().toClient();
+        this.facedPorts.set(true);
         fields().mirror(ChainFormedBlock.FORMED, this::formed);
         formsWith(MachineStructure.of(new PatternById(machine.patternId())).merges());
     }
@@ -144,24 +155,19 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         return structure != null && structure.formed();
     }
 
-    /** What goes in to what it works on now, by item id; empty before it ever worked. */
-    public List<ResourceLocation> takes() {
-        return takes.get();
-    }
-
     /** What comes out of what it works on now, by item id. */
     public List<ResourceLocation> makes() {
         return makes.get();
     }
 
-    /** The liquids and gases what it works on now takes, by the liquid's or the material's id. */
-    public List<ResourceLocation> flows() {
-        return flows.get();
-    }
-
     /** The tools its input slots hold now, by item id, whether it works or not: a mask, a mould. */
     public List<ResourceLocation> tools() {
         return tools.get();
+    }
+
+    /** What its model and its screen show of what it works on, or worked on last. */
+    public ShownWork shown() {
+        return new ShownWork(takes.get(), makes.get(), flows.get(), pours.get(), vents.get(), tools.get());
     }
 
     /*
@@ -177,30 +183,33 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
 
     /**
      * The products the port at {@code part} lets through, as its tag names them: a port bound to products
-     * (ChainMachines.products) its own always; a port bound by role (ChainMachines.roles) the recipe's input of its
-     * role while it works one, anything while it is idle, so a recipe that takes others can start.
+     * (ChainMachines.products) its own always; an inlet bound by role (ChainMachines.roles) what the recipe takes from
+     * its tank while it works one, anything while it is idle, so a recipe that takes others can start.
      */
     @Override
     public Set<ResourceLocation> portProducts(final BlockPos part) {
-        final MachineStructure structure = structure();
-        final Optional<ShapeMatch.Formed> formed = structure == null ? Optional.empty() : structure.structure();
+        final Optional<ShapeMatch.Formed> formed = standing();
         if (formed.isEmpty()) {
             return Set.of();
-        }
-        if (formed.get() != boundFor) {
-            bind(formed.get());
         }
         final long at = part.asLong();
         final Set<ResourceLocation> fixed = bound.get(at);
         if (fixed != null) {
             return fixed;
         }
-        final RolePort role = roles.get(at);
-        if (role == null || !running()) {
-            return Set.of();
-        }
-        final List<ResourceLocation> inputs = role.liquid() ? roleLiquids : roleGases;
-        return role.role() < inputs.size() ? Set.of(inputs.get(role.role())) : Set.of();
+        final OptionalInt role = roles.at(at);
+        final PortKind kind = formed.get().ports().get(at);
+        return role.isEmpty() || kind == null ? Set.of() : roles.products(kind, role.getAsInt());
+    }
+
+    /**
+     * Where its model draws each port, as every machine's; and on one of an older world, on every side of the ports
+     * that were open on all of them then, so what was joined there goes on working.
+     */
+    @Override
+    public boolean portMeets(final BlockPos part, final @Nullable Direction side) {
+        return super.portMeets(part, side)
+                || facedPorts.get() == null && standing().isPresent() && openPorts.contains(part.asLong());
     }
 
     /**
@@ -210,16 +219,16 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
      */
     public Optional<FieldFluidTank> givesBack(final BlockPos inlet) {
         final Set<ResourceLocation> products = portProducts(inlet);
-        final RolePort role = roles.get(inlet.asLong());
+        final OptionalInt role = roles.at(inlet.asLong());
         readTaken();
         final int tanks = layout().inputTanks();
         for (int i = 0; i < tanks; i++) {
-            final FieldFluidTank tank = inputTank(role == null ? i : (role.role() + i) % tanks);
+            final FieldFluidTank tank = inputTank((role.orElse(0) + i) % tanks);
             if (tank.getFluid().isEmpty()) {
                 continue;
             }
             final ResourceLocation held = BuiltInRegistries.FLUID.getKey(tank.getFluid().getFluid());
-            final boolean its = role != null || products.isEmpty() || products.contains(held)
+            final boolean its = role.isPresent() || products.isEmpty() || products.contains(held)
                     || !takenLiquids.contains(held);
             if (its && !claimed(held)) {
                 return Optional.of(tank);
@@ -236,6 +245,10 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
     public @Nullable IFluidHandler fluidPort(final PortKind kind, final BlockPos part,
                                              final @Nullable Direction side) {
         final IFluidHandler port = super.fluidPort(kind, part, side);
+        final OptionalInt role = roles.at(part.asLong());
+        if (port != null && role.isPresent()) {
+            return roles.liquid(kind, role.getAsInt());
+        }
         if (port == null || !kind.input()) {
             return port;
         }
@@ -248,11 +261,27 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
     public @Nullable IMatterHandler matterPort(final PortKind kind, final BlockPos part,
                                                final @Nullable Direction side) {
         final IMatterHandler port = super.matterPort(kind, part, side);
+        final OptionalInt role = roles.at(part.asLong());
         if (port == null || !kind.input()) {
             return port;
         }
+        if (role.isPresent()) {
+            return roles.gasInlet(role.getAsInt());
+        }
         readTaken();
         return takenGases.isEmpty() ? port : new ProductMatterHandler(port, takenGases);
+    }
+
+    /* Whether some recipe of its takes {@code liquid}; any does while its recipes take none or are not known yet. */
+    boolean takesLiquid(final ResourceLocation liquid) {
+        readTaken();
+        return takenLiquids.isEmpty() || takenLiquids.contains(liquid);
+    }
+
+    /* The same of {@code gas}. */
+    boolean takesGas(final ResourceLocation gas) {
+        readTaken();
+        return takenGases.isEmpty() || takenGases.contains(gas);
     }
 
     /* Its slots where its own face's ports are (ChainFaces), or where the standard face shows them. */
@@ -266,6 +295,18 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
     @Override
     public Optional<FacePicture.Tray> tray() {
         return ChainFaces.of(machine).flatMap(FacePicture::tray);
+    }
+
+    /* No smoke of every machine's: what it gives off as it works is its model's own. */
+    @Override
+    public void animate(final Level level, final BlockPos pos, final RandomSource random) {
+    }
+
+    /* One whose liquid outlets are A and B gives the work's first liquid by A and its second by B, never mixed. */
+    @Override
+    protected boolean liquidsApart() {
+        return ChainMachines.roles(machine).stream().anyMatch(letter ->
+                ChainMachineBlocks.PORTS.get(machine.legend().get(letter)) == PortKind.FLUID_OUTPUT);
     }
 
     /* Every machine but the Coke Oven, unless the server lets the computers and the machines run free. */
@@ -348,14 +389,6 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         JscEvents.awardOperator(this, JscEvents.CHAIN_MADE, ChainMachines.familyOf(machine));
     }
 
-    /**
-     * What the pipe on a port bound to {@code products} is marked with: the one it is bound to; none for a port bound
-     * to several, unless the machine says which of them its port is known by.
-     */
-    protected Optional<ResourceLocation> markOf(final Set<ResourceLocation> products) {
-        return products.size() == 1 ? Optional.of(products.iterator().next()) : Optional.empty();
-    }
-
     /*
      * {@code work} on {@code input} if the machine may run it, a station of {@code era} only linked to its computer,
      * what it takes and makes then kept for the players' games.
@@ -365,7 +398,7 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         final Optional<Processing> linked = link.allows(level, this, work, era);
         linked.ifPresent(allowed -> {
             shows(input, allowed);
-            takesByRole(allowed);
+            roles.takes(allowed);
             takesEnough(allowed);
         });
         return linked;
@@ -495,8 +528,12 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
                 in.add(BuiltInRegistries.ITEM.getKey(input.items().get(take.index()).getItem()));
             }
         }
-        final List<ResourceLocation> out = work.outputs().stream()
-                .map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())).toList();
+        // What it only needs, a mould or a phototool, comes after what it uses up, as its recipe names them.
+        for (final int slot : work.catalysts()) {
+            if (slot < input.items().size() && !input.items().get(slot).isEmpty()) {
+                in.add(BuiltInRegistries.ITEM.getKey(input.items().get(slot).getItem()));
+            }
+        }
         final List<ResourceLocation> fluids = new ArrayList<>();
         for (final Take take : work.fluidTakes()) {
             final FieldFluidTank tank = inputTank(take.index());
@@ -504,19 +541,17 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
                 fluids.add(BuiltInRegistries.FLUID.getKey(tank.getFluid().getFluid()));
             }
         }
-        for (final MatterTank tank : matter().inputs(MatterState.GAS)) {
-            for (int i = 0; i < tank.tanks(); i++) {
-                tank.stack(i).ifPresent(stack -> fluids.add(stack.material().id()));
-            }
-        }
-        if (!in.equals(takes.get())) {
-            takes.set(in);
-        }
-        if (!out.equals(makes.get())) {
-            makes.set(out);
-        }
-        if (!fluids.equals(flows.get())) {
-            flows.set(fluids);
+        keep(takes, in);
+        keep(makes, work.outputs().stream().map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem())).toList());
+        keep(flows, fluids);
+        keep(pours, work.fluidOutputs().stream().map(stack -> BuiltInRegistries.FLUID.getKey(stack.getFluid()))
+                .toList());
+        keep(vents, work.matterOutputs().stream().map(stack -> stack.material().id()).toList());
+    }
+
+    private static void keep(final ValueField<List<ResourceLocation>> field, final List<ResourceLocation> now) {
+        if (!now.equals(field.get())) {
+            field.set(now);
         }
     }
 
@@ -532,15 +567,15 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         final List<PortMark> out = new ArrayList<>();
         for (final Map.Entry<Long, Set<ResourceLocation>> port : bound.entrySet()) {
             final PortKind kind = formed.ports().get(port.getKey());
-            final Optional<ResourceLocation> marked = markOf(port.getValue());
-            if (marked.isEmpty() || kind == null) {
+            if (port.getValue().size() != 1 || kind == null) {
                 continue;
             }
+            final ResourceLocation marked = port.getValue().iterator().next();
             final BlockPos at = BlockPos.of(port.getKey());
             // Marked on the sides out of the machine the port is drawn on, the same that alone meet a pipe.
             for (final Direction face : Direction.Plane.HORIZONTAL) {
                 if (!parts.contains(at.relative(face).asLong()) && portMeets(at, face)) {
-                    out.add(new PortMark(port.getKey(), face, marked.get(), kind.input()));
+                    out.add(new PortMark(port.getKey(), face, marked, kind.input()));
                 }
             }
         }
@@ -552,25 +587,30 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         return marks.get();
     }
 
+    /* The structure it stands in now, its bound ports worked out for it; none while its shape is not whole. */
+    private Optional<ShapeMatch.Formed> standing() {
+        final MachineStructure structure = structure();
+        final Optional<ShapeMatch.Formed> formed = structure == null ? Optional.empty() : structure.structure();
+        if (formed.isPresent() && formed.get() != boundFor) {
+            bind(formed.get());
+        }
+        return formed;
+    }
+
     /* Works out where its bound ports stand in {@code formed}, the structure it stands in now. */
     private void bind(final ShapeMatch.Formed formed) {
         boundFor = formed;
         final Optional<MultiblockPattern> pattern = MultiblockPatterns.get(machine.patternId());
         if (pattern.isEmpty()) {
             bound = Map.of();
-            roles = Map.of();
+            openPorts = Set.of();
+            roles.unbind();
             return;
         }
         bound = ChainMachines.products(machine).places(pattern.get(), formed);
-        final Map<Long, RolePort> byRole = new HashMap<>();
-        for (final char letter : ChainMachines.roles(machine)) {
-            final boolean liquid = ChainMachineBlocks.PORTS.get(machine.legend().get(letter)) == PortKind.FLUID_INPUT;
-            final List<Long> places = PortProducts.inReadingOrder(pattern.get(), formed, letter);
-            for (int k = 0; k < places.size(); k++) {
-                byRole.put(places.get(k), new RolePort(k, liquid));
-            }
-        }
-        roles = Map.copyOf(byRole);
+        openPorts = ChainMachines.openOnce(machine).stream().flatMap(letter ->
+                PortProducts.inReadingOrder(pattern.get(), formed, letter).stream()).collect(Collectors.toSet());
+        roles.bind(pattern.get(), formed);
     }
 
     /* Reads which tools its input slots hold, on the server, for its model to show them; its slots change rarely. */
@@ -588,37 +628,5 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
         if (!held.equals(tools.get())) {
             tools.set(held);
         }
-    }
-
-    /* Keeps the liquids and the gases {@code work} takes, in its recipe's order, for its ports bound by role. */
-    private void takesByRole(final Processing work) {
-        if (ChainMachines.roles(machine).isEmpty()) {
-            return;
-        }
-        final List<ResourceLocation> liquids = new ArrayList<>();
-        for (final Take take : work.fluidTakes()) {
-            final FieldFluidTank tank = inputTank(take.index());
-            if (!tank.getFluid().isEmpty()) {
-                liquids.add(BuiltInRegistries.FLUID.getKey(tank.getFluid().getFluid()));
-            }
-        }
-        final List<Optional<MatterStack>> held = new ArrayList<>();
-        for (final MatterTank tank : matter().inputs(MatterState.GAS)) {
-            for (int i = 0; i < tank.tanks(); i++) {
-                held.add(tank.stack(i));
-            }
-        }
-        final List<ResourceLocation> gases = new ArrayList<>();
-        for (final Take take : work.matterTakes()) {
-            if (take.index() < held.size()) {
-                held.get(take.index()).ifPresent(stack -> gases.add(stack.material().id()));
-            }
-        }
-        roleLiquids = List.copyOf(liquids);
-        roleGases = List.copyOf(gases);
-    }
-
-    /* A port bound by role: its role, 0 for A, and whether it takes liquid rather than gas. */
-    private record RolePort(int role, boolean liquid) {
     }
 }

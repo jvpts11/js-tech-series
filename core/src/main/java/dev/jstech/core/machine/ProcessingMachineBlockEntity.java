@@ -719,6 +719,24 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
     }
 
     /**
+     * Whether its output slots are a sorter's, each item of a work going into its own, the first into the first: no by
+     * default, an item going into whichever slot has room for it, but for a machine with a row of bins ({@link #tray}).
+     */
+    @ApiStatus.Experimental
+    protected boolean sortsOutputs() {
+        return tray().isPresent();
+    }
+
+    /**
+     * Whether each liquid its work makes has an output tank of its own, the first's the first, for a machine with an
+     * outlet for each; no by default, a liquid going into whichever tank has room for it.
+     */
+    @ApiStatus.Experimental
+    protected boolean liquidsApart() {
+        return false;
+    }
+
+    /**
      * Whether input slot {@code slot} is a place for {@code stack}, for a machine whose slots are not all alike: one
      * with a place of its own for a case or a mould keeps everything else out of it, and the case or the mould out of
      * the others, so a shift-click and a pipe put each thing where the machine's window shows it. Every input slot
@@ -1203,7 +1221,7 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
         private ProcessingOutputs outputs() {
             return new ProcessingOutputs(getInventory(), layout.laneOutput(this.index, 0),
                     layout.laneOutput(this.index, 0) + layout.outputs(), outputTanks, matterOutputs(),
-                    tray().isPresent());
+                    sortsOutputs(), liquidsApart());
         }
 
         /*

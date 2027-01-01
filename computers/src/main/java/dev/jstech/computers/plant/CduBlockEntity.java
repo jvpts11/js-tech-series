@@ -35,6 +35,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -135,7 +136,12 @@ public class CduBlockEntity extends ProcessingMachineBlockEntity {
         return part.equals(at(1, TOP, 1)) ? PlantTexts.FROM_RACKS : null;
     }
 
-    /** Its four waters by the port each goes through, for the tooltips of its window's sight glasses. */
+    /* No smoke of every machine's: what it gives off as it works is its model's own. */
+    @Override
+    public void animate(final Level level, final BlockPos pos, final RandomSource random) {
+    }
+
+    /** Its four waters by the port each goes through, for the tooltips of its window's feeds. */
     @Override
     public Optional<Text> tankName(final ResourceLocation fluid, final boolean taken) {
         final boolean hot = HOT.contains(fluid);
@@ -289,7 +295,8 @@ public class CduBlockEntity extends ProcessingMachineBlockEntity {
         return ServerRackStructure.at(worldPosition, facing(), w, h, d);
     }
 
-    private Direction facing() {
+    /** Which way its front looks. */
+    public Direction facing() {
         return getBlockState().hasProperty(HorizontalDirectionalBlock.FACING)
                 ? getBlockState().getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
     }

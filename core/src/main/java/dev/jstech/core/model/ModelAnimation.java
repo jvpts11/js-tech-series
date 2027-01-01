@@ -10,9 +10,12 @@ package dev.jstech.core.model;
 import dev.jstech.core.id.IStableName;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -48,6 +51,21 @@ public record ModelAnimation(String name, double length, Loop loop, Map<String, 
             return 0;
         }
         return this.loop == Loop.LOOP ? elapsed % this.length : Math.min(elapsed, this.length);
+    }
+
+    /**
+     * The same animation moving only the bones whose names {@code wanted} picks: the two halves of one that are to go
+     * by clocks of their own.
+     */
+    @ApiStatus.Experimental
+    public ModelAnimation only(final Predicate<String> wanted) {
+        final Map<String, Tracks> kept = new HashMap<>();
+        this.bones.forEach((bone, tracks) -> {
+            if (wanted.test(bone)) {
+                kept.put(bone, tracks);
+            }
+        });
+        return new ModelAnimation(this.name, this.length, this.loop, kept, this.weights, this.events);
     }
 
     /** Whether, {@code elapsed} seconds after it started, an animation that plays once is over. */

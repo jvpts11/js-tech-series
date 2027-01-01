@@ -1,0 +1,388 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/cooling_tower_plume",
+      "at": [
+        0.0,
+        1.5625,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_plume",
+      "at": [
+        0.0,
+        1.5625,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_plume",
+      "at": [
+        0.0,
+        1.5625,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.6
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_rain",
+      "at": [
+        0.0,
+        -0.25,
+        1.0
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_rain",
+      "at": [
+        0.0,
+        -0.25,
+        1.0
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_rain",
+      "at": [
+        0.0,
+        -0.25,
+        1.0
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_splash",
+      "at": [
+        0.0,
+        -1.3438,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_splash",
+      "at": [
+        0.0,
+        -1.3438,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_splash",
+      "at": [
+        0.0,
+        -1.3438,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_light",
+      "at": [
+        0.0,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_light",
+      "at": [
+        0.0,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_light",
+      "at": [
+        0.0,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        0.0,
+        -0.9375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0.1,
+        -1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        0.0,
+        -0.9375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0.1,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        0.0,
+        -0.9375,
+        -0.4375
+      ],
+      "way": [
+        0,
+        0.1,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        0.0,
+        -0.9375,
+        2.4375
+      ],
+      "way": [
+        0,
+        0.1,
+        1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        0.0,
+        -0.9375,
+        2.4375
+      ],
+      "way": [
+        0,
+        0.1,
+        1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        0.0,
+        -0.9375,
+        2.4375
+      ],
+      "way": [
+        0,
+        0.1,
+        1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        1.4375,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        1,
+        0.1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        1.4375,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        1,
+        0.1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        1.4375,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        1,
+        0.1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        -1.4375,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        -1,
+        0.1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        -1.4375,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        -1,
+        0.1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cooling_tower_mist",
+      "at": [
+        -1.4375,
+        -0.9375,
+        1.0
+      ],
+      "way": [
+        -1,
+        0.1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    }
+  ]
+}

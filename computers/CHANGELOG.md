@@ -243,7 +243,13 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   moved.
 - A network whose last Mainframe is broken ends, with its name and addresses. The next Mainframe lays down a
   new one. Network names are unique on the server.
+- The Chemical Reactor is 4 by 3 by 2 now and the Air Separation Unit 3 by 3 by 5, so one already built
+  comes apart and stops. Build the new shape round the same terminal, which keeps what was in its slots and tanks; the
+  manual draws it.
 - The Deposition Chamber has a Gas Inlet: one built before needs the block put in its place.
+- A pipe meets a factory machine's port only on the face that shows it, as the item inlet on top of the
+  Grinder or the Wafer Saw. A machine already built goes on taking pipes on every side it did, and the plants of the
+  abandoned datacenters are piped anew in land not yet explored.
 - A server with no system takes nothing new, neither items nor files. What it holds stays and can be taken
   out.
 - A cable meets a structure of several blocks only at its ports, and a monitor links to a module at a
@@ -346,9 +352,14 @@ version, mended before it came out, is not told. The API, for whoever builds on 
   own case.
 - Inside a case every part says what it is, the cables run to the parts that are in, and disks and drives
   have homes of their own.
-- The Prebuilder takes 2 seconds and half a second for every part, rather than 10 seconds whatever it
-  builds, and keeps the memory a board has no slot for.
-- The Air Separation Unit gives helium too.
+- Every machine of the factory and the cooling plant's CDU are drawn anew, in the world and on their
+  screens. Each starts up, works and winds down, with the very items it takes and makes going through it, and steam,
+  sparks and dust where the real one gives them off.
+- The Chemical Reactor has two liquid outlets, and its ports and tanks are lettered: inlet A fills tank A,
+  and a recipe's first liquid comes out of outlet A. The Air Separation Unit gives helium too, and has an outlet for
+  each gas.
+- The Prebuilder takes 13 seconds and 2 more for every 3 parts, rather than 10 seconds whatever it builds,
+  and keeps the memory a board has no slot for.
 - The blocks the multiblock machines are built of are drawn again, each with its part's shape on it.
 - A server that will not start says why: a supply that failed, heat, a shelf or too little energy.
 - A supercomputer's speed is worked out from each processor's own work per cycle and its cards' shaders,

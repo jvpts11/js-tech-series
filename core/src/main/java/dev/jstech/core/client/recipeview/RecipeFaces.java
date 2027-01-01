@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.client.recipeview;
 
+import dev.jstech.core.client.machine.FaceArt;
 import dev.jstech.core.client.machine.MachineArt;
 import dev.jstech.core.client.machine.PictureFace;
 import dev.jstech.core.client.machine.StandardFace;
@@ -19,6 +20,7 @@ import dev.jstech.core.machine.MachineTexts;
 import dev.jstech.core.machine.MatterTanks;
 import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.machine.ProcessingRecipe;
+import dev.jstech.core.machine.WorkChannels;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.recipeview.RecipeView;
@@ -38,6 +40,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
@@ -53,22 +56,21 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The machines' own faces the recipe viewers lay pages on. A kind of processing whose machine has a face drawn as a
- * picture ({@link PictureFace}) has each recipe it holds laid in that face's ports and sight glasses and drawn on the
- * face at work, its loop playing, as the machine draws itself, rather than on a viewer's plain page. A mod registers
- * each kind's face from its client setup; a recipe the face cannot hold, or one that needs knowledge or conditions its
- * face has no place to say, keeps the plain page.
+ * picture ({@link PictureFace}) has each recipe it holds laid in that face's ports and glasses and drawn on the face
+ * at work, its loop going round with what the recipe takes and makes, as the machine draws itself, rather than on a
+ * viewer's plain page. A mod registers each kind's face from its client setup; a recipe the face cannot hold, or one
+ * that needs knowledge or conditions its face has no place to say, keeps the plain page.
  */
 public final class RecipeFaces {
 
-    /* Each kind's faces, by the kind's id, in the order they were registered; and each face, by its frames. */
+    /* Each kind's faces, by the kind's id, in the order they were registered; and each face, by its picture. */
     private static final Map<ResourceLocation, List<Shown>> BY_KIND = new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, RecipeFace> BY_FRAMES = new ConcurrentHashMap<>();
-    /* How full the sight glasses of a page are drawn, and how far up its scale the meter stands. */
+    private static final Map<ResourceLocation, RecipeFace> BY_PICTURE = new ConcurrentHashMap<>();
+    /* How full the glasses of a page are drawn, and how far up its scale the meter stands. */
     private static final double FULL = 0.6;
     private static final int TICKS_A_SECOND = 20;
-    /* How far round a sight glass its tooltip reaches: over its brackets. */
-    private static final int GLASS_REACH_X = 3;
-    private static final int GLASS_REACH_Y = 4;
+    /* The rim at each end of what a glass shows; over and under it is half as thick. */
+    private static final int RIM = 2;
 
     private RecipeFaces() {
     }
@@ -87,7 +89,7 @@ public final class RecipeFaces {
         Objects.requireNonNull(face, "face");
         BY_KIND.computeIfAbsent(Objects.requireNonNull(kind, "kind"), each -> new CopyOnWriteArrayList<>())
                 .add(new Shown(face, Objects.requireNonNull(shows, "shows")));
-        BY_FRAMES.put(face.frames(), face);
+        BY_PICTURE.put(face.id(), face);
     }
 
     /** The kinds that have a face, in no order. */
@@ -119,13 +121,13 @@ public final class RecipeFaces {
 
     /**
      * Lays {@code recipe} on {@code face}, which {@linkplain RecipeFace#holds holds} it: its inputs and then what it
-     * needs but keeps in the face's input ports, in the order of their slots; its outputs and byproducts in its output
-     * ports; its fluids in the sight glasses of the tanks that take and give them; its matter in those of the tanks of
-     * its state where the face has them; and on its LCD that it runs, and for how long.
+     * needs but keeps in the face's input ports, in the order the face has them; its outputs and byproducts in its
+     * output ports; its fluids in the glasses of the tanks that take and give them; its matter in those of the tanks
+     * of its state where the face has them; and on its LCD that it runs, and for how long.
      */
     public static void lay(final RecipeFace face, final ProcessingRecipe recipe, final RecipeView.Builder page) {
         final Placed placed = face.placed(recipe).orElseThrow(() -> new IllegalArgumentException("the face "
-                + face.frames() + " has no room for " + recipe));
+                + face.id() + " has no room for " + recipe));
         int at = 0;
         for (final SizedIngredient input : recipe.inputs()) {
             final FacePicture.Port port = placed.inputs().get(at++);
@@ -167,26 +169,29 @@ public final class RecipeFaces {
         for (final FacePicture.Word word : face.picture().words()) {
             said.put(word.text(), face.say().apply(recipe, word.text()));
         }
-        page.face(new RecipeView.Face(face.frames(), List.of(lcd(GameText.resolve(MachineScreenTexts.LCD_WORKING)),
+        for (int k = 0; k < face.picture().chances().size(); k++) {
+            said.put(PictureFace.chance(k), face.say().apply(recipe, PictureFace.chance(k)));
+        }
+        page.face(new RecipeView.Face(face.id(), List.of(lcd(GameText.resolve(MachineScreenTexts.LCD_WORKING)),
                 lcd(GameText.resolve(MachineTexts.RECIPE_TIME.with(Text.literal(seconds(recipe.ticks())))))), said,
-                matter, recipe.outputs().isEmpty() ? ItemStack.EMPTY : recipe.outputs().getFirst()));
+                matter, face.channels().apply(recipe)));
     }
 
     /**
      * Draws the face {@code page} is laid on, its top left at ({@code x}, {@code y}), if it is laid on one: the machine
-     * at work, its loop playing by the clock, its plates, its RUN lamp lit and its switch on, its LCD saying what the
-     * page says, its sight glasses of matter filled with each matter's colour and those of fluids empty under the
-     * fluids the viewer draws in them, each glass named as what it holds is.
+     * at work, its loop going round by the clock, its plates, its RUN lamp lit and its switch on, its LCD saying what
+     * the page says, its glasses of matter filled with each matter's colour and those of fluids empty under the fluids
+     * the viewer draws in them, each glass named as what it holds is.
      */
     public static void draw(final GuiGraphics g, final RecipeView page, final int x, final int y) {
         final Optional<RecipeView.Face> laid = page.face();
-        final Optional<RecipeFace> face = laid.map(each -> BY_FRAMES.get(each.id()));
+        final Optional<RecipeFace> face = laid.map(each -> BY_PICTURE.get(each.id()));
         if (face.isEmpty()) {
             return;
         }
         final FacePicture picture = face.get().picture();
         final List<Optional<PictureFace.Fill>> fills = new ArrayList<>();
-        for (final FacePicture.Glass glass : picture.glasses()) {
+        for (final FacePicture.Feed glass : picture.feeds()) {
             final MatterStack held = laid.get().matter().get(glass.tank());
             if (held != null) {
                 fills.add(Optional.of(new PictureFace.Fill(0xFF << 24 | held.material().colour(), FULL,
@@ -199,9 +204,9 @@ public final class RecipeFaces {
         }
         final Map<String, String> said = laid.get().said();
         final List<String> lcd = laid.get().lcd().stream().map(Component::getString).toList();
-        PictureFace.drawStill(g, Minecraft.getInstance().font, x, y, face.get().frames(), picture,
+        PictureFace.drawStill(g, Minecraft.getInstance().font, x, y, face.get().art(), picture,
                 new PictureFace.Still(said.getOrDefault(face.get().name(), face.get().name()),
-                        face.get().rating().get(), lcd, FULL, fills, laid.get().made()),
+                        face.get().rating().get(), lcd, FULL, fills, laid.get().channels()),
                 written -> said.getOrDefault(written, written));
         picture.tray().ifPresent(tray -> tray(g, tray, x, y));
     }
@@ -225,25 +230,25 @@ public final class RecipeFaces {
     }
 
     /**
-     * What the face {@code page} is laid on says where the viewer says nothing: over each sight glass of matter, how
-     * much of which matter it takes or gives. The viewer says what its slots hold.
+     * What the face {@code page} is laid on says where the viewer says nothing: over each glass of matter, how much of
+     * which matter it takes or gives. The viewer says what its slots hold.
      */
     public static List<Note> notes(final RecipeView page) {
         final Optional<RecipeView.Face> laid = page.face();
-        final Optional<RecipeFace> face = laid.map(each -> BY_FRAMES.get(each.id()));
+        final Optional<RecipeFace> face = laid.map(each -> BY_PICTURE.get(each.id()));
         if (face.isEmpty()) {
             return List.of();
         }
         final List<Tank> tanks = face.get().tanks();
         final List<Note> notes = new ArrayList<>();
-        for (final FacePicture.Glass glass : face.get().picture().glasses()) {
+        for (final FacePicture.Feed glass : face.get().picture().feeds()) {
             final MatterStack held = laid.get().matter().get(glass.tank());
             if (held != null) {
                 final boolean taking = tanks.get(glass.tank()).taking();
                 final TextKey says = taking ? MachineTexts.RECIPE_MATTER_IN : MachineTexts.RECIPE_MATTER_OUT;
-                notes.add(new Note(glass.x() - GLASS_REACH_X, glass.y() - GLASS_REACH_Y, glass.w() + 2 * GLASS_REACH_X,
-                        glass.h() + 2 * GLASS_REACH_Y, List.of(GameText.component(says.with(Text.literal(
-                        String.valueOf(held.amount())), held.material().name()))), held, taking));
+                notes.add(new Note(glass.x(), glass.y(), glass.w(), FacePicture.Feed.HEIGHT,
+                        List.of(GameText.component(says.with(Text.literal(String.valueOf(held.amount())),
+                                held.material().name()))), held, taking));
             }
         }
         return notes;
@@ -254,14 +259,15 @@ public final class RecipeFaces {
      * {@code taking} says, drawn as full as a working machine's glasses stand: for a page a mod lays on a machine's
      * face itself, as {@link #lay} lays a recipe's fluids.
      */
-    public static void fluid(final RecipeView.Builder page, final FacePicture.Glass glass,
+    public static void fluid(final RecipeView.Builder page, final FacePicture.Feed glass,
                              final List<FluidStack> fluids, final int amount, final boolean taking) {
         if (taking) {
-            page.fluidInput(frameX(glass), frameY(glass), fluids, capacity(amount));
+            page.fluidInput(frameX(glass), frameY(glass), fluids, amount);
         } else {
-            page.fluidOutput(frameX(glass), frameY(glass), fluids.getFirst(), capacity(amount));
+            page.fluidOutput(frameX(glass), frameY(glass), fluids.getFirst(), amount);
         }
-        page.sized(shownWidth(glass), shownHeight(glass));
+        // A viewer fills a tank from its foot up, and a glass lies: it is given the stretch that is full, filled.
+        page.sized((int) Math.round((glass.w() - 2 * RIM) * FULL), FacePicture.Feed.GLASS_HEIGHT - RIM);
     }
 
     /**
@@ -270,30 +276,17 @@ public final class RecipeFaces {
      */
     @ApiStatus.Internal
     public static Optional<Boolean> taking(final RecipeView page, final int tank) {
-        return page.face().map(each -> BY_FRAMES.get(each.id())).filter(face -> tank >= 0
+        return page.face().map(each -> BY_PICTURE.get(each.id())).filter(face -> tank >= 0
                 && tank < face.tanks().size()).map(face -> face.tanks().get(tank).taking());
     }
 
-    /* How much of a fluid fills its glass, drawn as full as a working machine's glasses stand. */
-    private static int capacity(final int amount) {
-        return (int) Math.ceil(amount / FULL);
+    /* A glass's frame, a pixel round what it shows. */
+    private static int frameX(final FacePicture.Feed glass) {
+        return glass.x() + RIM - 1;
     }
 
-    /* A glass's frame, a pixel round what it shows: a slim glass shows its inside, a bracketed one all its glass. */
-    private static int frameX(final FacePicture.Glass glass) {
-        return glass.slim() ? glass.x() : glass.x() - 1;
-    }
-
-    private static int frameY(final FacePicture.Glass glass) {
-        return glass.slim() ? glass.y() : glass.y() - 1;
-    }
-
-    private static int shownWidth(final FacePicture.Glass glass) {
-        return glass.slim() ? glass.w() - 2 : glass.w();
-    }
-
-    private static int shownHeight(final FacePicture.Glass glass) {
-        return glass.slim() ? glass.h() - 2 : glass.h();
+    private static int frameY(final FacePicture.Feed glass) {
+        return glass.y() + FacePicture.Feed.GLASS_Y;
     }
 
     /* A recipe's time in seconds, to a tenth where it is not whole. */
@@ -310,29 +303,37 @@ public final class RecipeFaces {
     /**
      * A kind's face.
      *
-     * @param frames  the picture's frames, as the machine's own screen draws them
-     * @param picture where on the face its ports, glasses, plates, meter, LCD and switch stand
-     * @param layout  which of the machine's slots take and which give, and its tanks of fluids and of matter
-     * @param name    what its name plate writes, before {@code say} says it
-     * @param rating  what its class plate writes, in the player's language
-     * @param say     what a word written on the picture says on a recipe's page: its translation, or what the recipe
-     *                makes of it
+     * @param art      its mod's drawing of the machine, as the machine's own screen draws it
+     * @param picture  where on the face its ports, glasses, plates, meter, LCD and switch stand
+     * @param layout   which of the machine's slots take and which give, and its tanks of fluids and of matter
+     * @param name     what its name plate writes, before {@code say} says it
+     * @param rating   what its class plate writes, in the player's language
+     * @param say      what a word written on the picture says on a recipe's page: its translation, or what the recipe
+     *                 makes of it
+     * @param channels what a recipe puts through the machine, as its drawing shows it
      */
-    public record RecipeFace(ResourceLocation frames, FacePicture picture, ProcessingMachineBlockEntity.Layout layout,
-                             String name, Supplier<String> rating, BiFunction<ProcessingRecipe, String, String> say) {
+    public record RecipeFace(FaceArt art, FacePicture picture, ProcessingMachineBlockEntity.Layout layout, String name,
+                             Supplier<String> rating, BiFunction<ProcessingRecipe, String, String> say,
+                             Function<ProcessingRecipe, WorkChannels> channels) {
 
         public RecipeFace {
-            Objects.requireNonNull(frames, "frames");
+            Objects.requireNonNull(art, "art");
             Objects.requireNonNull(picture, "picture");
             Objects.requireNonNull(layout, "layout");
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(rating, "rating");
             Objects.requireNonNull(say, "say");
+            Objects.requireNonNull(channels, "channels");
+        }
+
+        /** What a page laid on it knows it by: its picture. */
+        public ResourceLocation id() {
+            return this.art.still();
         }
 
         /**
-         * Whether the face holds {@code recipe}: a port for each of its items and a sight glass for each of its fluids
-         * and its matter, and no knowledge nor conditions it would have to say beside the face.
+         * Whether the face holds {@code recipe}: a port for each of its items and a glass for each of its fluids and
+         * its matter, and no knowledge nor conditions it would have to say beside the face.
          */
         public boolean holds(final ProcessingRecipe recipe) {
             return placed(recipe).isPresent();
@@ -347,15 +348,15 @@ public final class RecipeFaces {
                     || recipe.outputs().size() + recipe.byproducts().size() > outputs.size()) {
                 return Optional.empty();
             }
-            final List<FacePicture.Glass> free = new ArrayList<>(this.picture.glasses().stream()
-                    .sorted(Comparator.comparingInt(FacePicture.Glass::tank)).toList());
-            final Optional<List<FacePicture.Glass>> fluidInputs = take(free, Collections.nCopies(
+            final List<FacePicture.Feed> free = new ArrayList<>(this.picture.feeds().stream()
+                    .sorted(Comparator.comparingInt(FacePicture.Feed::tank)).toList());
+            final Optional<List<FacePicture.Feed>> fluidInputs = take(free, Collections.nCopies(
                     recipe.fluidInputs().size(), fluid(true)), fluid(true));
-            final Optional<List<FacePicture.Glass>> fluidOutputs = take(free, Collections.nCopies(
+            final Optional<List<FacePicture.Feed>> fluidOutputs = take(free, Collections.nCopies(
                     recipe.fluidOutputs().size(), fluid(false)), fluid(false));
-            final Optional<List<FacePicture.Glass>> matterInputs = take(free, recipe.matterInputs().stream()
+            final Optional<List<FacePicture.Feed>> matterInputs = take(free, recipe.matterInputs().stream()
                     .map(stack -> matter(true, stack)).toList(), anyMatter(true));
-            final Optional<List<FacePicture.Glass>> matterOutputs = take(free, recipe.matterOutputs().stream()
+            final Optional<List<FacePicture.Feed>> matterOutputs = take(free, recipe.matterOutputs().stream()
                     .map(stack -> matter(false, stack)).toList(), anyMatter(false));
             if (fluidInputs.isEmpty() || fluidOutputs.isEmpty() || matterInputs.isEmpty() || matterOutputs.isEmpty()) {
                 return Optional.empty();
@@ -365,8 +366,9 @@ public final class RecipeFaces {
         }
 
         /*
-         * Its ports of the slots that take, or of those that give, in the order of their slots: those drawn on the face
-         * and the bins of its tray, where the page draws them, as a sorting machine gives into its bins.
+         * Its ports of the slots that take, or of those that give, in the order the face has them, which is the one its
+         * machine's recipes name things in: those drawn on the face and the bins of its tray, where the page draws
+         * them, as a sorting machine gives into its bins.
          */
         private List<FacePicture.Port> ports(final boolean taking) {
             final List<FacePicture.Port> all = new ArrayList<>(this.picture.ports());
@@ -377,8 +379,7 @@ public final class RecipeFaces {
                 }
             });
             return all.stream().filter(port -> taking ? this.layout.isInput(port.slot())
-                    : this.layout.isOutput(port.slot())).sorted(Comparator.comparingInt(FacePicture.Port::slot))
-                    .toList();
+                    : this.layout.isOutput(port.slot())).toList();
         }
 
         /*
@@ -404,13 +405,13 @@ public final class RecipeFaces {
          * A glass of {@code free} for each of {@code wanted}: the first whose tank it fits, else the first whose tank
          * {@code also} fits, each taken from {@code free}; none when one of them finds no glass.
          */
-        private Optional<List<FacePicture.Glass>> take(final List<FacePicture.Glass> free,
+        private Optional<List<FacePicture.Feed>> take(final List<FacePicture.Feed> free,
                                                        final List<Predicate<Tank>> wanted,
                                                        final Predicate<Tank> also) {
             final List<Tank> tanks = tanks();
-            final List<FacePicture.Glass> out = new ArrayList<>();
+            final List<FacePicture.Feed> out = new ArrayList<>();
             for (final Predicate<Tank> fits : wanted) {
-                final Optional<FacePicture.Glass> glass = first(free, tanks, fits).or(() -> first(free, tanks, also));
+                final Optional<FacePicture.Feed> glass = first(free, tanks, fits).or(() -> first(free, tanks, also));
                 if (glass.isEmpty()) {
                     return Optional.empty();
                 }
@@ -421,7 +422,7 @@ public final class RecipeFaces {
         }
 
         /* The first of {@code free} whose tank {@code fits}. */
-        private static Optional<FacePicture.Glass> first(final List<FacePicture.Glass> free, final List<Tank> tanks,
+        private static Optional<FacePicture.Feed> first(final List<FacePicture.Feed> free, final List<Tank> tanks,
                                                          final Predicate<Tank> fits) {
             return free.stream().filter(glass -> glass.tank() >= 0 && glass.tank() < tanks.size()
                     && fits.test(tanks.get(glass.tank()))).findFirst();
@@ -451,7 +452,7 @@ public final class RecipeFaces {
      * @param width  how wide it reaches
      * @param height how tall it reaches
      * @param lines  what it says
-     * @param matter the matter of the sight glass it is over, which a viewer can make an ingredient of
+     * @param matter the matter of the glass it is over, which a viewer can make an ingredient of
      * @param taking whether the recipe takes that matter rather than makes it
      */
     public record Note(int x, int y, int width, int height, List<Component> lines, MatterStack matter,
@@ -483,7 +484,7 @@ public final class RecipeFaces {
      * byproducts, and the glasses of its fluids and its matter in and out, each in the order the recipe lists them.
      */
     private record Placed(List<FacePicture.Port> inputs, List<FacePicture.Port> outputs,
-                          List<FacePicture.Glass> fluidInputs, List<FacePicture.Glass> fluidOutputs,
-                          List<FacePicture.Glass> matterInputs, List<FacePicture.Glass> matterOutputs) {
+                          List<FacePicture.Feed> fluidInputs, List<FacePicture.Feed> fluidOutputs,
+                          List<FacePicture.Feed> matterInputs, List<FacePicture.Feed> matterOutputs) {
     }
 }

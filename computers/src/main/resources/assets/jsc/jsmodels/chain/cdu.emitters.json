@@ -1,0 +1,340 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/cdu_warm",
+      "at": [
+        0.5,
+        2.25,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/cdu_warm",
+      "at": [
+        0.5,
+        2.25,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cdu_warm",
+      "at": [
+        0.5,
+        2.25,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.8
+    },
+    {
+      "effect": "jsc:chain/cdu_cool",
+      "at": [
+        0.5,
+        1.6875,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cdu_cool",
+      "at": [
+        0.5,
+        1.6875,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cdu_cool",
+      "at": [
+        0.5,
+        1.6875,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/cdu_fog",
+      "at": [
+        1.0938,
+        0.5125,
+        -0.1875
+      ],
+      "way": [
+        -0.3,
+        0,
+        -0.4
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cdu_fog",
+      "at": [
+        1.0938,
+        0.5125,
+        -0.1875
+      ],
+      "way": [
+        -0.3,
+        0,
+        -0.4
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cdu_fog",
+      "at": [
+        1.0938,
+        0.5125,
+        -0.1875
+      ],
+      "way": [
+        -0.3,
+        0,
+        -0.4
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cdu_fog",
+      "at": [
+        0.6875,
+        0.5125,
+        -0.1875
+      ],
+      "way": [
+        -0.3,
+        0,
+        -0.4
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cdu_fog",
+      "at": [
+        0.6875,
+        0.5125,
+        -0.1875
+      ],
+      "way": [
+        -0.3,
+        0,
+        -0.4
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cdu_fog",
+      "at": [
+        0.6875,
+        0.5125,
+        -0.1875
+      ],
+      "way": [
+        -0.3,
+        0,
+        -0.4
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/cdu_fizz_cold",
+      "at": [
+        0.875,
+        0.6875,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/cdu_fizz_cold",
+      "at": [
+        0.875,
+        0.6875,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cdu_fizz_cold",
+      "at": [
+        0.875,
+        0.6875,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/cdu_fizz_hot",
+      "at": [
+        0.125,
+        0.6875,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/cdu_fizz_hot",
+      "at": [
+        0.125,
+        0.6875,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cdu_fizz_hot",
+      "at": [
+        0.125,
+        0.6875,
+        0.1562
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/cdu_shimmer",
+      "at": [
+        0.0,
+        3.0,
+        0.9875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.8,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/cdu_shimmer",
+      "at": [
+        0.0,
+        3.0,
+        0.9875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/cdu_shimmer",
+      "at": [
+        0.0,
+        3.0,
+        0.9875
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.6
+    }
+  ]
+}

@@ -1,43 +1,1460 @@
 {
   "emitters": [
     {
-      "effect": "jsc:chain/air_separation_unit_0",
+      "effect": "jsc:chain/air_separation_unit_breath_0",
       "at": [
-        -0.375,
-        2.0,
-        2.625
+        -2.4937,
+        0.5312,
+        2.0
       ],
       "way": [
-        0.0,
-        0.9762,
-        0.2169
-      ]
+        -1,
+        0.35,
+        0
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 2.0
     },
     {
-      "effect": "jsc:chain/air_separation_unit_1",
+      "effect": "jsc:chain/air_separation_unit_breath_0",
       "at": [
-        -1.8125,
+        -2.4937,
+        0.5312,
+        2.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_0",
+      "at": [
+        -2.4937,
+        0.5312,
+        2.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_0",
+      "at": [
+        -1.9188,
+        2.2812,
+        1.7812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.2,
+      "for": 1.7999999999999998
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_0",
+      "at": [
+        -1.9188,
+        2.2812,
+        1.7812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_0",
+      "at": [
+        -1.9188,
+        2.2812,
+        1.7812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_1",
+      "at": [
+        -2.4937,
+        0.5312,
+        3.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "start",
+      "from": 3.2,
+      "for": 1.7999999999999998
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_1",
+      "at": [
+        -2.4937,
+        0.5312,
+        3.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_1",
+      "at": [
+        -2.4937,
+        0.5312,
+        3.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_1",
+      "at": [
+        -1.9188,
+        2.2812,
+        2.7812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.4000000000000004,
+      "for": 1.5999999999999996
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_1",
+      "at": [
+        -1.9188,
+        2.2812,
+        2.7812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_1",
+      "at": [
+        -1.9188,
+        2.2812,
+        2.7812
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_2",
+      "at": [
+        -2.4937,
+        0.5312,
+        4.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "start",
+      "from": 3.4,
+      "for": 1.6
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_2",
+      "at": [
+        -2.4937,
+        0.5312,
+        4.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_2",
+      "at": [
+        -2.4937,
+        0.5312,
+        4.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_2",
+      "at": [
+        -2.0625,
+        1.3438,
+        4.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.6,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_2",
+      "at": [
+        -2.0625,
+        1.3438,
+        4.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_2",
+      "at": [
+        -2.0625,
+        1.3438,
+        4.0
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.6
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_3",
+      "at": [
+        -2.4937,
+        1.5,
+        2.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "start",
+      "from": 3.6,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_3",
+      "at": [
+        -2.4937,
+        1.5,
+        2.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_3",
+      "at": [
+        -2.4937,
+        1.5,
+        2.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_3",
+      "at": [
+        -2.2188,
+        2.2812,
+        2.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.8000000000000003,
+      "for": 1.1999999999999997
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_3",
+      "at": [
+        -2.2188,
+        2.2812,
+        2.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_3",
+      "at": [
+        -2.2188,
+        2.2812,
+        2.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.8
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_4",
+      "at": [
+        -2.4937,
+        1.5,
+        3.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "start",
+      "from": 3.8,
+      "for": 1.2000000000000002
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_4",
+      "at": [
+        -2.4937,
+        1.5,
+        3.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_breath_4",
+      "at": [
+        -2.4937,
+        1.5,
+        3.0
+      ],
+      "way": [
+        -1,
+        0.35,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 1.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_4",
+      "at": [
+        -2.2188,
+        2.2812,
+        3.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 4.0,
+      "for": 1.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_4",
+      "at": [
+        -2.2188,
+        2.2812,
+        3.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_halo_4",
+      "at": [
+        -2.2188,
+        2.2812,
+        3.2188
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_draw",
+      "at": [
+        -1.4062,
+        0.625,
+        -1.3125
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_draw",
+      "at": [
+        -1.4062,
+        0.625,
+        -1.3125
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_draw",
+      "at": [
+        -1.4062,
+        0.625,
+        -1.3125
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_streak",
+      "at": [
+        -1.4062,
+        0.625,
+        -1.4375
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_streak",
+      "at": [
+        -1.4062,
+        0.625,
+        -1.4375
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_streak",
+      "at": [
+        -1.4062,
+        0.625,
+        -1.4375
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_core",
+      "at": [
+        -1.4062,
+        0.625,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_core",
+      "at": [
+        -1.4062,
+        0.625,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_core",
+      "at": [
+        -1.4062,
+        0.625,
+        -0.25
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        0.375,
+        -0.0625,
+        2.25
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        0.375,
+        -0.0625,
+        2.25
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        0.375,
+        -0.0625,
+        2.25
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        0.4375,
+        -0.0625,
+        3.5938
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        0.4375,
+        -0.0625,
+        3.5938
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        0.4375,
+        -0.0625,
+        3.5938
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -0.2188,
+        -0.0625,
+        4.1875
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -0.2188,
+        -0.0625,
+        4.1875
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -0.2188,
+        -0.0625,
+        4.1875
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -1.375,
         -0.25,
-        3.125
+        3.875
       ],
       "way": [
-        0.0,
-        -0.7433,
-        0.669
-      ]
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
     },
     {
-      "effect": "jsc:chain/air_separation_unit_2",
+      "effect": "jsc:chain/air_separation_unit_fog",
       "at": [
-        -0.375,
-        -0.375,
-        3.2812
+        -1.375,
+        -0.25,
+        3.875
       ],
       "way": [
-        0.0,
-        -0.8321,
-        0.5547
-      ]
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -1.375,
+        -0.25,
+        3.875
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -0.75,
+        -0.25,
+        2.9375
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "start",
+      "from": 1.8,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -0.75,
+        -0.25,
+        2.9375
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_fog",
+      "at": [
+        -0.75,
+        -0.25,
+        2.9375
+      ],
+      "way": [
+        0.6,
+        0.1,
+        0.2
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        1.875
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        1.875
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        1.875
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        2.75
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        2.75
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        2.75
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        3.625
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        3.625
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        3.625
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        4.3125
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        4.3125
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.625,
+        4.3125
+      ],
+      "way": [
+        1,
+        0,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.8125,
+        0.4375
+      ],
+      "way": [
+        1,
+        0,
+        -0.3
+      ],
+      "in": "start",
+      "from": 2.8,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.8125,
+        0.4375
+      ],
+      "way": [
+        1,
+        0,
+        -0.3
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.8125,
+        0.4375
+      ],
+      "way": [
+        1,
+        0,
+        -0.3
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.8125,
+        1.375
+      ],
+      "way": [
+        1,
+        0,
+        -0.3
+      ],
+      "in": "start",
+      "from": 2.8,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.8125,
+        1.375
+      ],
+      "way": [
+        1,
+        0,
+        -0.3
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_spill",
+      "at": [
+        0.5,
+        -0.8125,
+        1.375
+      ],
+      "way": [
+        1,
+        0,
+        -0.3
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_snow",
+      "at": [
+        -0.0625,
+        1.625,
+        2.25
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_snow",
+      "at": [
+        -0.0625,
+        1.625,
+        2.25
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_snow",
+      "at": [
+        -0.0625,
+        1.625,
+        2.25
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_cold",
+      "at": [
+        0.3125,
+        0.75,
+        2.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_cold",
+      "at": [
+        0.3125,
+        0.75,
+        2.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_cold",
+      "at": [
+        0.3125,
+        0.75,
+        2.25
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_snow",
+      "at": [
+        -0.0625,
+        1.625,
+        3.5938
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_snow",
+      "at": [
+        -0.0625,
+        1.625,
+        3.5938
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_snow",
+      "at": [
+        -0.0625,
+        1.625,
+        3.5938
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_cold",
+      "at": [
+        0.3125,
+        0.75,
+        3.5938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_cold",
+      "at": [
+        0.3125,
+        0.75,
+        3.5938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_cold",
+      "at": [
+        0.3125,
+        0.75,
+        3.5938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.2
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_plume",
+      "at": [
+        -0.2188,
+        2.0312,
+        2.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 3.0,
+      "for": 2.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_plume",
+      "at": [
+        -0.2188,
+        2.0312,
+        2.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_plume",
+      "at": [
+        -0.2188,
+        2.0312,
+        2.9375
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_purge",
+      "at": [
+        -0.9062,
+        1.4688,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.02,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_flare",
+      "at": [
+        -0.9062,
+        1.5625,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 4.02,
+      "for": 0.5
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_purge",
+      "at": [
+        -1.875,
+        1.4688,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.1,
+      "for": 0.9
+    },
+    {
+      "effect": "jsc:chain/air_separation_unit_flare",
+      "at": [
+        -1.875,
+        1.5625,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0.1,
+      "for": 0.5
     }
   ]
 }

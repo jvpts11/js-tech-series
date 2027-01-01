@@ -29,4 +29,13 @@ public interface IKit {
 
     /** The most of one kind of part one of its input slots holds; what the part stacks to when it stacks to less. */
     int slotHolds();
+
+    /**
+     * How long it takes to put {@code parts} parts in {@code theCase}, in ticks: {@link #IN_AND_OUT} for the case
+     * brought in and the computer taken away, and each part's.
+     */
+    int ticks(ItemStack theCase, int parts);
+
+    /** How long a case takes to be brought in, and the computer to be taken away, in ticks: ten seconds in all. */
+    int IN_AND_OUT = 200;
 }

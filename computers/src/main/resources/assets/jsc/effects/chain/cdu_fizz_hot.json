@@ -1,0 +1,38 @@
+{
+  "reach": 32,
+  "emitters": [
+    {
+      "name": "bubble",
+      "emission": {
+        "shape": {
+          "type": "disc",
+          "radius": 0.1
+        },
+        "life": [
+          0.3,
+          0.6
+        ],
+        "speed": [
+          0.4,
+          0.8
+        ],
+        "rate": 18
+      },
+      "look": {
+        "sprite": "minecraft:bubble",
+        "frames": 1,
+        "size": [
+          0.02,
+          0.04
+        ],
+        "colour": [
+          "#FFFFFFE0",
+          "#FFFFFFE0"
+        ]
+      },
+      "motion": {
+        "drag": 0.0
+      }
+    }
+  ]
+}

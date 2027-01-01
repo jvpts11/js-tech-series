@@ -1,0 +1,388 @@
+{
+  "emitters": [
+    {
+      "effect": "jsc:chain/chiller_fog",
+      "at": [
+        1.3125,
+        -0.7188,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/chiller_fog",
+      "at": [
+        1.3125,
+        -0.7188,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_fog",
+      "at": [
+        1.3125,
+        -0.7188,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/chiller_fog",
+      "at": [
+        0.6875,
+        -0.7188,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.4,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/chiller_fog",
+      "at": [
+        0.6875,
+        -0.7188,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_fog",
+      "at": [
+        0.6875,
+        -0.7188,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/chiller_snow",
+      "at": [
+        1.0,
+        -0.0625,
+        -0.25
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "start",
+      "from": 2.6,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/chiller_snow",
+      "at": [
+        1.0,
+        -0.0625,
+        -0.25
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_snow",
+      "at": [
+        1.0,
+        -0.0625,
+        -0.25
+      ],
+      "way": [
+        0,
+        -1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.4
+    },
+    {
+      "effect": "jsc:chain/chiller_cold",
+      "at": [
+        1.0,
+        -0.3125,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/chiller_cold",
+      "at": [
+        1.0,
+        -0.3125,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_cold",
+      "at": [
+        1.0,
+        -0.3125,
+        -0.375
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/chiller_hot",
+      "at": [
+        1.0,
+        -0.1875,
+        1.375
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/chiller_hot",
+      "at": [
+        1.0,
+        -0.1875,
+        1.375
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_hot",
+      "at": [
+        1.0,
+        -0.1875,
+        1.375
+      ],
+      "way": [
+        0,
+        0,
+        1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/chiller_heat",
+      "at": [
+        1.0,
+        0.1062,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/chiller_heat",
+      "at": [
+        1.0,
+        0.1062,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_heat",
+      "at": [
+        1.0,
+        0.1062,
+        0.9688
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/chiller_ember",
+      "at": [
+        1.0,
+        0.075,
+        1.0938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "start",
+      "from": 2.2,
+      "for": 2.8
+    },
+    {
+      "effect": "jsc:chain/chiller_ember",
+      "at": [
+        1.0,
+        0.075,
+        1.0938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_ember",
+      "at": [
+        1.0,
+        0.075,
+        1.0938
+      ],
+      "way": [
+        0,
+        1,
+        0
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    },
+    {
+      "effect": "jsc:chain/chiller_whirl",
+      "at": [
+        1.0,
+        0.5938,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "start",
+      "from": 2.0,
+      "for": 3.0
+    },
+    {
+      "effect": "jsc:chain/chiller_whirl",
+      "at": [
+        1.0,
+        0.5938,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "working",
+      "from": 0,
+      "for": 8.0
+    },
+    {
+      "effect": "jsc:chain/chiller_whirl",
+      "at": [
+        1.0,
+        0.5938,
+        0.125
+      ],
+      "way": [
+        0,
+        0,
+        -1
+      ],
+      "in": "finish",
+      "from": 0,
+      "for": 2.6
+    }
+  ]
+}

@@ -48,37 +48,29 @@ public record AnimationChannel(Kind kind, List<Keyframe> keyframes) {
 
     /** Works out its value at {@code time}, in seconds, into {@code out}, as many numbers as its kind has. */
     public void evaluate(final double time, final ExpressionContext context, final float[] out) {
-        final int last = this.keyframes.size() - 1;
-        int next = 0;
-        while (next <= last && this.keyframes.get(next).time() <= time + SAME_TIME) {
-            next++;
-        }
+        final int next = after(time + SAME_TIME);
         if (next == 0) {
             values(this.keyframes.getFirst().pre(), context, out);
             return;
         }
         final Keyframe from = this.keyframes.get(next - 1);
-        if (next > last) {
+        if (next >= this.keyframes.size()) {
             values(from.post(), context, out);
             return;
         }
         final Keyframe to = this.keyframes.get(next);
         final double span = to.time() - from.time();
         final double t = span <= SAME_TIME ? 1.0 : (time - from.time()) / span;
-        final int numbers = this.kind.numbers();
-        final float[] a = new float[numbers];
-        final float[] b = new float[numbers];
-        values(from.post(), context, a);
-        values(to.pre(), context, b);
         switch (to.easing()) {
-            case STEP -> System.arraycopy(a, 0, out, 0, numbers);
-            case CATMULLROM -> catmullRom(next, t, a, b, context, out);
-            case BEZIER -> bezier(from, to, t, span, a, b, out);
+            case STEP -> values(from.post(), context, out);
+            case CATMULLROM -> catmullRom(next, t, worked(from.post(), context), worked(to.pre(), context), context,
+                    out);
+            case BEZIER -> bezier(from, to, t, span, worked(from.post(), context), worked(to.pre(), context), out);
             default -> {
                 if (from.tangents().length > 0 && to.tangents().length > 0) {
-                    hermite(from, to, t, span, a, b, out);
+                    hermite(from, to, t, span, worked(from.post(), context), worked(to.pre(), context), out);
                 } else {
-                    blend(a, b, (float) to.easing().apply(t, to.argument()), out);
+                    blend(from.post(), to.pre(), (float) to.easing().apply(t, to.argument()), context, out);
                 }
             }
         }
@@ -87,19 +79,45 @@ public record AnimationChannel(Kind kind, List<Keyframe> keyframes) {
         }
     }
 
-    /* From {@code a} to {@code b} by {@code s}: a straight line, or the short arc between two turns. */
-    private void blend(final float[] a, final float[] b, final float s, final float[] out) {
-        if (this.kind == Kind.QUATERNION) {
-            final float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-            final float sign = dot < 0 ? -1.0F : 1.0F;
-            for (int i = 0; i < 4; i++) {
-                out[i] = a[i] + (b[i] * sign - a[i]) * s;
+    /* The first keyframe later than {@code time}, by halving: a model may have thousands, looked up each frame. */
+    private int after(final double time) {
+        int low = 0;
+        int high = this.keyframes.size();
+        while (low < high) {
+            final int middle = (low + high) >>> 1;
+            if (this.keyframes.get(middle).time() <= time) {
+                low = middle + 1;
+            } else {
+                high = middle;
             }
-            return;
         }
-        for (int i = 0; i < a.length; i++) {
-            out[i] = a[i] + (b[i] - a[i]) * s;
+        return low;
+    }
+
+    /*
+     * From {@code a} to {@code b} by {@code s}: a straight line, or the short arc between two turns. Most of what
+     * moves moves so, and nothing is set aside for it each frame.
+     */
+    private void blend(final ModelExpression[] a, final ModelExpression[] b, final float s,
+                       final ExpressionContext context, final float[] out) {
+        values(a, context, out);
+        float sign = 1.0F;
+        if (this.kind == Kind.QUATERNION) {
+            double dot = 0;
+            for (int i = 0; i < b.length; i++) {
+                dot += out[i] * b[i].evaluate(context);
+            }
+            sign = dot < 0 ? -1.0F : 1.0F;
         }
+        for (int i = 0; i < b.length; i++) {
+            out[i] += ((float) b[i].evaluate(context) * sign - out[i]) * s;
+        }
+    }
+
+    private static float[] worked(final ModelExpression[] values, final ExpressionContext context) {
+        final float[] out = new float[values.length];
+        values(values, context, out);
+        return out;
     }
 
     /* Through the keyframes either side, so the value moves without a corner. */
