@@ -60,6 +60,10 @@ final class VirtualStudioLoader {
     private boolean recentRead;
     private final List<String> toRemember = new ArrayList<>();
 
+    /** The folder of a project what is built of it goes in, by the configuration it was built in. */
+    static final String BUILT_DIR = "bin";
+    /* The folders asked for as a solution opens, for its tree to list what was built. */
+    private static final List<String> BUILT = List.of(BUILT_DIR, BUILT_DIR + "/Debug", BUILT_DIR + "/Release");
     private static final int RECENT_MAX = 8;
     /** Where the machine keeps the solutions opened on it, so the Start Window lists them after a restart. */
     static final String RECENT_FILE = "ProgramData/Virtual Studio/recent.txt";
@@ -370,7 +374,9 @@ final class VirtualStudioLoader {
         // Everything is read: the tree can be built, and the folders are asked for their outputs.
         this.workspace.setFolder(this.solutionDir);
         for (final String name : this.projects.keySet()) {
-            this.workspace.toggleFolder(join(projectDir(name), "build"));
+            for (final String built : BUILT) {
+                this.workspace.toggleFolder(join(projectDir(name), built));
+            }
         }
         this.onOpened.run();
         remember(this.solutionDir);

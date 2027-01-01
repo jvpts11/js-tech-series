@@ -287,7 +287,7 @@ public final class SigmaEditorClientTests {
                 .thenWaitUntil(() -> !studio(ctx).explorerLabels().contains("Silo.sgs")
                                 && !FARM_SILO.equals(studio(ctx).openFile()),
                         SCREEN_WAIT, "the tree and the tabs to let the file go")
-                .then(SETTLE, () -> ctx.rightClickDesktop(studio(ctx).explorerRowPoint("v Farm *")))
+                .then(SETTLE, () -> ctx.rightClickDesktop(studio(ctx).explorerRowPoint("Farm")))
                 .thenWaitUntil(() -> studio(ctx).treeMenuOpen(), SCREEN_WAIT, "the project's menu to open")
                 .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).treeMenuPoint("Add New Item...")))
                 .thenWaitUntil(() -> studio(ctx).askOpen(), SCREEN_WAIT, "the name question")
@@ -306,6 +306,62 @@ public final class SigmaEditorClientTests {
     }
 
     /**
+     * The Solution Explorer stands framed beside the code with its tree under its name: files in their folders, what
+     * was built in a folder that starts shut; a search leaves what it finds with what it hangs from; Collapse All
+     * shuts the branches; and put away, it comes back from the View menu.
+     */
+    @ClientTest(timeoutTicks = 3000)
+    public static void virtualStudio_explorerShowsTheSolutionAsATree(final ClientTestContext ctx) {
+        studioOnFarm(ctx)
+                .thenServer(0, level -> {
+                    final CraftingComputerBlockEntity computer = computerOf(ctx, level);
+                    seed(computer, FARM_PROJECT + "/sheds/Barn.sgs", FileType.SGS, "namespace Farm; class Barn { }");
+                    seed(computer, FARM_PROJECT + "/sheds/old/Coop.sgs", FileType.SGS,
+                            "namespace Farm; class Coop { }");
+                    seed(computer, FARM_PROJECT + "/" + ProjectFile.fileName("Farm"), FileType.SGSPROJ,
+                            new ProjectFile("Farm", ProjectFile.Kind.CONSOLE, LanguageLevel.SIGMA_SHARP.id(),
+                                    List.of("Program.sgs", "sheds/Barn.sgs", "Silo.sgs", "sheds/old/Coop.sgs"),
+                                    List.of(), ProjectFile.defaultEntry("Farm")).write());
+                })
+                .then(SETTLE, () -> {
+                    ctx.screen(DesktopScreen.class).windowFor(STUDIO_LAUNCHER).setMaximized(true);
+                    studio(ctx).openSolutionFolder(FARM_DIR);
+                })
+                .thenWaitUntil(() -> studio(ctx).explorerLabels().equals(List.of("Solution 'Farm' (1)", "Farm",
+                                "Dependencies", "Properties", "sheds", "old", "Coop.sgs", "Barn.sgs", "Program.sgs",
+                                "Silo.sgs")), SCREEN_WAIT, "every file to stand in its folder, folders first",
+                        () -> studio(ctx).explorerLabels().toString())
+                .then(SETTLE, () -> studio(ctx).buildSolution())
+                .thenWaitUntil(() -> studio(ctx).explorerLabels().contains("bin"), SCREEN_WAIT * 3,
+                        "what was built to be in the tree", () -> studio(ctx).explorerLabels() + " "
+                                + studio(ctx).outputLines())
+                .thenAssert(0, () -> !studio(ctx).explorerLabels().contains("Farm.exe"), "its folder starts shut")
+                .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerRowPoint("bin")))
+                .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerRowPoint("Dependencies")))
+                .thenAssert(SETTLE, () -> studio(ctx).explorerLabels().contains("Farm.exe"),
+                        "opened, it lists the program")
+                .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerRowPoint("Silo.sgs")))
+                // What installing all this earned is said over the window's corner, where the explorer is.
+                .then(SETTLE, () -> ctx.mc().getToasts().clear())
+                .thenScreenshot(1, "explorer-tree")
+                .then(0, () -> ctx.clickDesktop(studio(ctx).explorerPartCenters()[0]))
+                .then(0, () -> ctx.type("coop"))
+                .thenWaitUntil(() -> studio(ctx).explorerLabels().equals(List.of("Solution 'Farm' (1)", "Farm",
+                                "sheds", "old", "Coop.sgs")), SCREEN_WAIT, "the search to leave the one it finds",
+                        () -> studio(ctx).explorerLabels().toString())
+                .thenAssert(0, () -> !studio(ctx).text().contains("coop"), "nothing of the search went to the code")
+                .thenScreenshot(SETTLE, "explorer-search")
+                .then(0, () -> backspaces(ctx, 4))
+                .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerPartCenters()[1]))
+                .thenWaitUntil(() -> studio(ctx).explorerLabels().equals(List.of("Solution 'Farm' (1)", "Farm")),
+                        SCREEN_WAIT, "Collapse All to shut every branch",
+                        () -> studio(ctx).explorerLabels().toString())
+                .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerPartCenters()[2]))
+                .thenWaitUntil(() -> !studio(ctx).explorerShown(), SCREEN_WAIT, "the explorer to be put away")
+                .thenScreenshot(SETTLE, "explorer-away");
+    }
+
+    /**
      * A project is held to a version of its language from its Properties: Default follows the installed compiler,
      * a version's button writes that version into the project file, and Default takes the line out again.
      */
@@ -317,7 +373,7 @@ public final class SigmaEditorClientTests {
         final String defaultLabel = "Default (" + newest + ")";
         final String first = mark + " 1";
         studioOnFarm(ctx)
-                .then(SETTLE, () -> ctx.rightClickDesktop(studio(ctx).explorerRowPoint("v Farm *")))
+                .then(SETTLE, () -> ctx.rightClickDesktop(studio(ctx).explorerRowPoint("Farm")))
                 .thenWaitUntil(() -> studio(ctx).treeMenuOpen(), SCREEN_WAIT, "the project's menu to open")
                 .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).treeMenuPoint("Properties")))
                 .thenWaitUntil(() -> studio(ctx).propertiesOpen(), SCREEN_WAIT, "the Properties window to open")
@@ -344,7 +400,7 @@ public final class SigmaEditorClientTests {
                 // The tree's Dependencies lists the language at the version the project is now held to.
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenWaitUntil(() -> !studio(ctx).propertiesOpen(), SCREEN_WAIT, "Escape to close the window")
-                .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerRowPoint("> Dependencies")))
+                .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerRowPoint("Dependencies")))
                 .thenWaitUntil(() -> studio(ctx).explorerLabels().contains(first), SCREEN_WAIT,
                         "the project's dependencies to list the version it is held to")
                 .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerRowPoint("Properties")))

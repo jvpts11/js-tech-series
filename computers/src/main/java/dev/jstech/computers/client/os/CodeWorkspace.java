@@ -272,6 +272,17 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         return out;
     }
 
+    /** The files in {@code dir} and in the folders under it, as far as they have been listed. */
+    List<DiskFilesPayload.WireFile> filesUnder(final String dir) {
+        final List<DiskFilesPayload.WireFile> out = new ArrayList<>();
+        this.listings.forEach((listed, files) -> {
+            if (listed.equals(dir) || listed.startsWith(dir + "/")) {
+                files.stream().filter(file -> !file.directory()).forEach(out::add);
+            }
+        });
+        return out;
+    }
+
     private void addRows(final List<TreeRow> out, final String dir, final int depth) {
         final List<DiskFilesPayload.WireFile> here = this.listings.getOrDefault(dir, List.of());
         for (final DiskFilesPayload.WireFile file : here) {

@@ -343,6 +343,9 @@ version, mended before it came out, is not told. The API, for whoever builds on 
 - (Computers) A text file holds up to 1,048,576 letters, from 32,767.
 - (Computers) A hostname no longer follows the name players give the machine.
 - (Computers) Virtual Studio comes through its own Installer, and a build prints what its sources only warn about.
+- (Computers) Virtual Studio's panels stand apart, each in a frame. The Solution Explorer shows a project's files in
+  their folders, with what was built among them, and can be searched, collapsed at once, or closed and brought back from
+  View.
 - (Computers) The music of Soundfoundry, Media Player, qTunes and the games follows Minecraft's "Jukebox/Note Blocks"
   slider, where it followed "Music".
 

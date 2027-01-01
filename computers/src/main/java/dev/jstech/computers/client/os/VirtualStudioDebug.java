@@ -99,11 +99,11 @@ final class VirtualStudioDebug {
         this.steps = List.of(root.add(new Button("||", debug::pause)), root.add(new Button("■", debug::stop)),
                 root.add(new Button("↺", debug::restart)), root.add(new Button("↓", debug::stepInto)),
                 root.add(new Button("↷", debug::stepOver)), root.add(new Button("↑", debug::stepOut)));
-        this.leftTabs = root.add(new TabStrip(List.of(GameText.resolve(DebugTexts.LOCALS),
-                GameText.resolve(DebugTexts.WATCH))).fitToLabels(10).setUnderline(true));
-        this.rightTabs = root.add(new TabStrip(List.of(GameText.resolve(DebugTexts.CALL_STACK),
-                GameText.resolve(DebugTexts.BREAKPOINTS), GameText.resolve(DebugTexts.OUTPUT))).fitToLabels(10)
-                .setUnderline(true));
+        this.leftTabs = root.add(new TabStrip(List.of(GameText.resolve(VirtualStudioTexts.LOCALS),
+                GameText.resolve(VirtualStudioTexts.WATCH))).fitToLabels(10).setUnderline(true));
+        this.rightTabs = root.add(new TabStrip(List.of(GameText.resolve(VirtualStudioTexts.CALL_STACK),
+                GameText.resolve(VirtualStudioTexts.BREAKPOINTS), GameText.resolve(VirtualStudioTexts.OUTPUT)))
+                .fitToLabels(10).setUnderline(true));
         this.locals = root.add(new ListView<>(this::localRows, ROW_H, this::drawVariable));
         this.watch = root.add(new ListView<>(this::watchRows, ROW_H, this::drawVariable))
                 .setOnClick((index, button, mx, my) -> this.debug.removeWatch(index));
@@ -202,11 +202,9 @@ final class VirtualStudioDebug {
                          final int height) {
         final StudioSkin look = this.skin.get();
         final DebugStatePayload state = this.debug.state();
-        g.fill(x, y, x + width, y + height, look.colours().side());
-        Draw.pushScissor(g, x, y, x + width, y + height);
-        int row = y + 3;
-        Draw.text(g, font, GameText.resolve(DebugTexts.DIAGNOSTIC_TOOLS), x + 3, row, look.dim());
-        row += ROW_H + 3;
+        look.tool(g, font, x, y, width, height, GameText.resolve(VirtualStudioTexts.DIAGNOSTIC_TOOLS), 0);
+        Draw.pushScissor(g, x + 1, y, x + width - 1, y + height - 1);
+        int row = y + StudioSkin.TOOL_HEAD + 3;
         row = this.figure(g, font, x + 3, row, width - 6, GameText.resolve(DebugTexts.CREDITS_SPENT),
                 String.valueOf(state.spent()), look.text());
         for (final DebugStatePayload.Cost cost : state.calls()) {

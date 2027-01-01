@@ -16,7 +16,6 @@ import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.client.portable.EmulatedPhone;
 import dev.jstech.computers.host.IHostAddress;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
-import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.program.StudioPhonesPayload;
 import dev.jstech.computers.os.edit.InkPalette;
@@ -25,7 +24,6 @@ import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
 import dev.jstech.computers.os.edit.project.SolutionFile;
 import dev.jstech.computers.portable.MobileFamily;
-import dev.jstech.computers.portable.app.AppFacts;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.Stamps;
@@ -92,12 +90,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private static final int CONFIG_W = VirtualStudioDebug.CONFIG_W + VirtualStudioDebug.TOOL_GAP;
     /** The room round the words of what starts a program: its triangle before them, and what is left after. */
     private static final int START_PAD = 20;
-    /** The room at a tree row's end for how the build stands on it. */
-    private static final int MARK_W = 14;
-    private static final int SIDE_W = 108;
+    /** How wide the Solution Explorer comes, and the least it and the code are left. */
+    private static final int SIDE_W = 124;
+    private static final int LEAST_SIDE = 72;
+    private static final int LEAST_CODE = 120;
     private static final int CAPTION_H = 10;
-    /** The Solution Explorer's own name over its tree. */
-    private static final int SIDE_HEAD_H = 14;
     private static final int TAB_H = 12;
     private static final int STATUS_H = 14;
     private static final int STATUS_DX = 7;
@@ -105,13 +102,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /** The least room the status bar's second message is worth showing in. */
     private static final int LEAST_STATUS = 48;
     private static final int ROW_H = 10;
-    /** The solution tree's rows, and the size its icons and its words are drawn at. */
-    private static final int TREE_ROW_H = 12;
-    private static final float TREE_ICON = 0.67F;
-    private static final int TREE_STEP = 8;
     private static final float SMALL = ShellPen.SMALL;
-    private static final String[] CLOSED = {"X..", ".X.", "..X", ".X.", "X.."};
-    private static final String[] OPENED = {"X...X", ".X.X.", "..X.."};
     private static final int DOCK_H = 74;
     private static final int MIN_CODE_H = 36;
     /** The key the studio's window goes by, which is the program's id. */
@@ -135,6 +126,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private static final int DOCK_TERMINAL = 2;
     /** How close to a divider a click has to land to take hold of it. */
     private static final int GRIP = 3;
+    /* Where a divider that is not there stands, for no click to find it. */
+    private static final int OUT_OF_REACH = Integer.MAX_VALUE / 2;
 
     /* The two dividers the player can drag: how wide the Solution Explorer is, how tall the dock is. */
     private int sideW = SIDE_W;
@@ -169,13 +162,6 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /** What the window is showing. */
     private enum Page { START, SOLUTION }
 
-    /** What a row of the Solution Explorer stands for. */
-    private enum NodeKind { SOLUTION, PROJECT, DEPENDENCIES, DEPENDENCY, PROPERTIES, SOURCE, OUTPUT, FOLDER_FILE }
-
-    /** One row of the Solution Explorer. */
-    private record Node(int depth, String label, NodeKind kind, String project, String path) {
-    }
-
     private final IHostAddress host;
     private final CodeWorkspace workspace;
     private OsSkin skin = OsSkin.fallback();
@@ -189,13 +175,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private final VirtualStudioLoader loader;
     private final VirtualStudioBuild build;
     private final VirtualStudioWizard wizard;
-    private final Set<String> collapsed = new LinkedHashSet<>();
-    private final Set<String> dependenciesOpen = new LinkedHashSet<>();
 
     /* The window */
     private final Panel root = new Panel();
     private final MenuBar menuBar = new MenuBar(96, 10).setLettering(SMALL);
-    private final ListView<Node> explorer;
+    private final StudioExplorer explorer;
     private final TabStrip tabs;
     private final TabStrip dockTabs;
     private final ListView<ProblemReport.Row> errors;
@@ -228,7 +212,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private final Popup askDelete = new Popup(
             () -> GameText.resolve(VirtualStudioTexts.DELETE_QUESTION.with(deletingName())), 150, 40)
             .setLayouter(this::layoutAskDelete);
-    private Node deleting;
+    private StudioTree.Row deleting;
     /** The right-button menu of the Solution Explorer. */
     private final ContextMenu treeContext = new ContextMenu(124, 11);
     /** Where the window was last drawn, for a menu opened from a row of the tree to stay inside it. */
@@ -268,7 +252,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                 () -> showDock(DOCK_OUTPUT), () -> showDock(DOCK_ERRORS), this::runInTerminal);
         this.dialog = new FileDialog(host, this);
         this.wizard = new VirtualStudioWizard(host, this.workspace, this.loader, this.dialog, () -> this.skin);
-        this.explorer = this.root.add(new ListView<>(this::nodes, TREE_ROW_H, this::drawNode)).setOnClick(this::onNode);
+        this.explorer = new StudioExplorer(this.root, this.workspace, this.loader, () -> this.look,
+                () -> this.skin.iconSet(), this.build::progress, this::dependencyName, this::showProperties,
+                this::openTreeMenu);
         this.tabs = this.root.add(new TabStrip(this.workspace::tabLabels).fitToLabels(10).setUnderline(false));
         this.tabs.setOnSelect(this.workspace::setCurrent);
         this.dockTabs = this.root.add(new TabStrip(List.of(GameText.resolve(VirtualStudioTexts.ERROR_LIST),
@@ -487,15 +473,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                 .number("side_w", () -> this.sideW, told -> this.sideW = told)
                 .number("dock_h", () -> this.dockH, told -> this.dockH = told)
                 .number("tab_size", () -> this.tabSize, this::setTabSize)
-                .on("completions", () -> this.completionsOn, told -> this.completionsOn = told)
-                .words("collapsed", () -> this.collapsed, told -> {
-                    this.collapsed.clear();
-                    this.collapsed.addAll(told);
-                })
-                .words("dependencies", () -> this.dependenciesOpen, told -> {
-                    this.dependenciesOpen.clear();
-                    this.dependenciesOpen.addAll(told);
-                });
+                .on("completions", () -> this.completionsOn, told -> this.completionsOn = told);
+        this.explorer.shares(fields);
         this.workspace.shares(fields, files -> {
             if (this.loader.waiting()) {
                 // The files wait for the solution: the machine answers one file at a time, and it goes first.
@@ -566,61 +545,12 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     /* The Solution Explorer */
 
-    private List<Node> nodes() {
-        final List<Node> out = new ArrayList<>();
-        // The listing is rebuilt on every call, so it is taken once and shared by every project.
-        final List<CodeWorkspace.TreeRow> tree = this.workspace.tree();
-        if (this.loader.solution() == null) {
-            // A plain folder: what is in it, the way an explorer shows it.
-            out.add(new Node(0, shortName(this.loader.dir()).isEmpty() ? "C:\\" : shortName(this.loader.dir()),
-                    NodeKind.SOLUTION, "", this.loader.dir()));
-            for (final CodeWorkspace.TreeRow row : tree) {
-                final String mark = row.file().directory()
-                        ? (this.workspace.isExpanded(row.file().path()) ? "v " : "> ") : "";
-                out.add(new Node(row.depth() + 1, mark + shortName(row.file().path()), NodeKind.FOLDER_FILE, "",
-                        row.file().path()));
-            }
-            return out;
+    /* Opens the menu of a row of its tree, for one that has a menu. */
+    private void openTreeMenu(final StudioTree.Row row, final double mx, final double my) {
+        final List<ContextMenu.Item> items = treeMenu(row);
+        if (!items.isEmpty()) {
+            this.treeContext.open(items, (int) mx, (int) my, this.winX, this.winY, this.winW, this.winH);
         }
-        out.add(new Node(0, GameText.resolve(VirtualStudioTexts.SOLUTION_NODE.with(this.loader.solution().name(),
-                this.loader.projects().size())), NodeKind.SOLUTION, "", this.loader.dir()));
-        for (final ProjectFile project : this.loader.projects().values()) {
-            final boolean open = !this.collapsed.contains(project.name());
-            final boolean startup = project.name().equals(this.loader.startupName());
-            out.add(new Node(1, (open ? "v " : "> ") + project.name() + (startup ? " *" : ""), NodeKind.PROJECT,
-                    project.name(), this.loader.projectDir(project.name())));
-            if (!open) {
-                continue;
-            }
-            final boolean deps = this.dependenciesOpen.contains(project.name());
-            out.add(new Node(2, (deps ? "v " : "> ") + GameText.resolve(VirtualStudioTexts.DEPENDENCIES),
-                    NodeKind.DEPENDENCIES, project.name(), ""));
-            if (deps) {
-                out.add(new Node(3, dependencyName(project), NodeKind.DEPENDENCY, project.name(), ""));
-                for (final String reference : project.references()) {
-                    out.add(new Node(3, reference, NodeKind.DEPENDENCY, project.name(), ""));
-                }
-            }
-            out.add(new Node(2, GameText.resolve(VirtualStudioTexts.PROPERTIES), NodeKind.PROPERTIES, project.name(),
-                    ""));
-            for (final String source : project.sources()) {
-                out.add(new Node(2, source, NodeKind.SOURCE, project.name(),
-                        join(this.loader.projectDir(project.name()), source)));
-            }
-            if (project.kind() == ProjectFile.Kind.PHONE_APP) {
-                // What the app says it is, among its sources as an app's manifest is.
-                out.add(new Node(2, AppFacts.FILE, NodeKind.FOLDER_FILE, project.name(),
-                        join(this.loader.projectDir(project.name()), AppFacts.FILE)));
-            }
-            final String buildDir = join(this.loader.projectDir(project.name()), "build");
-            for (final CodeWorkspace.TreeRow row : tree) {
-                if (!row.file().directory() && row.file().path().startsWith(buildDir + "/")) {
-                    out.add(new Node(2, "build/" + shortName(row.file().path()), NodeKind.OUTPUT, project.name(),
-                            row.file().path()));
-                }
-            }
-        }
-        return out;
     }
 
     /*
@@ -658,102 +588,6 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         final LanguageLevel level = LanguageLevel.ofId(project.language());
         return level == null ? languageName(project.language())
                 : level.mark() + " " + InstalledCompilers.held(level, project.languageVersion());
-    }
-
-    private void drawNode(final GuiGraphics g, final UiContext ctx, final Node node, final int index,
-                          final int x, final int y, final int width, final int height,
-                          final boolean hovered, final boolean selected) {
-        ctx.skin().listRow(g, x, y, width, height, hovered, selected);
-        final int color = node.kind() == NodeKind.DEPENDENCY || node.kind() == NodeKind.OUTPUT
-                ? ctx.skin().dim() : ctx.skin().listRowText(selected);
-        final ShellPen pen = new ShellPen(g, ctx.font(), null, -1, -1);
-        // A row that opens has a small arrow before its icon, down while it is open.
-        final boolean open = node.label().startsWith("v ");
-        final boolean folds = open || node.label().startsWith("> ");
-        final int iconX = x + 12 + node.depth() * TREE_STEP;
-        if (folds) {
-            pen.glyphMid(open ? OPENED : CLOSED, iconX - 5, y + height / 2.0F, ctx.skin().dim());
-        }
-        final float iconW = FileIcons.SIZE * TREE_ICON;
-        g.pose().pushPose();
-        g.pose().translate(iconX, y + (height - iconW) / 2.0F, 0.0F);
-        g.pose().scale(TREE_ICON, TREE_ICON, 1.0F);
-        FileIcons.draw(g, 0, 0, iconOf(node), this.skin.iconSet());
-        g.pose().popPose();
-        final float textX = iconX + iconW + 3;
-        // While a build goes on, what the compiler has been through is ticked and what it is on is marked.
-        final StudioBuildProgress.Mark mark = switch (node.kind()) {
-            case PROJECT -> this.build.progress().of(node.project());
-            case SOURCE -> this.build.progress().of(node.path());
-            default -> StudioBuildProgress.Mark.NONE;
-        };
-        final int right = mark == StudioBuildProgress.Mark.NONE ? 3 : MARK_W;
-        pen.text(pen.cut(folds ? node.label().substring(2) : node.label(), x + width - right - textX, SMALL), textX,
-                y + (height - 8 * SMALL) / 2.0F, color, SMALL);
-        StudioBuildProgress.drawMark(g, ctx.font(), mark, x + width - MARK_W / 2.0F, y + height / 2.0F);
-    }
-
-    /** The icon beside a row of the tree: what the explorer gives the same file, and a few of the tree's own. */
-    private FileIcons.Kind iconOf(final Node node) {
-        return switch (node.kind()) {
-            case SOLUTION -> FileIcons.Kind.BUNDLE;
-            case PROJECT -> FileIcons.Kind.PROGRAM;
-            case DEPENDENCIES -> FileIcons.Kind.FOLDER;
-            case DEPENDENCY -> FileIcons.Kind.BIN;
-            case PROPERTIES -> FileIcons.Kind.CFG;
-            case SOURCE, OUTPUT -> FileIcons.kindOfPath(node.path(), false);
-            case FOLDER_FILE -> {
-                final DiskFilesPayload.WireFile file = fileAt(node.path());
-                yield FileIcons.kindOfPath(node.path(), file != null && file.directory());
-            }
-        };
-    }
-
-    private void onNode(final int index, final int button, final double mx, final double my) {
-        final List<Node> all = nodes();
-        if (index < 0 || index >= all.size()) {
-            return;
-        }
-        final Node node = all.get(index);
-        if (button == 1) {
-            final List<ContextMenu.Item> items = treeMenu(node);
-            if (!items.isEmpty()) {
-                this.treeContext.open(items, (int) mx, (int) my, this.winX, this.winY, this.winW, this.winH);
-            }
-            return;
-        }
-        switch (node.kind()) {
-            case PROJECT -> {
-                if (!this.collapsed.remove(node.project())) {
-                    this.collapsed.add(node.project());
-                }
-            }
-            case DEPENDENCIES -> {
-                if (!this.dependenciesOpen.remove(node.project())) {
-                    this.dependenciesOpen.add(node.project());
-                }
-            }
-            case PROPERTIES -> showProperties(node.project());
-            case SOURCE, OUTPUT -> this.workspace.open(node.path());
-            case FOLDER_FILE -> {
-                final DiskFilesPayload.WireFile file = fileAt(node.path());
-                if (file != null && file.directory()) {
-                    this.workspace.toggleFolder(node.path());
-                } else {
-                    this.workspace.open(node.path());
-                }
-            }
-            default -> { }
-        }
-    }
-
-    private DiskFilesPayload.WireFile fileAt(final String path) {
-        for (final CodeWorkspace.TreeRow row : this.workspace.tree()) {
-            if (row.file().path().equals(path)) {
-                return row.file();
-            }
-        }
-        return null;
     }
 
     /* Errors and output */
@@ -1080,6 +914,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     private List<ContextMenu.Item> viewMenu() {
         return List.of(
+                item(VirtualStudioTexts.SOLUTION_EXPLORER, true, () -> this.explorer.show(true)),
                 item(VirtualStudioTexts.ERROR_LIST, true, () -> this.dockTabs.setSelected(DOCK_ERRORS)),
                 item(VirtualStudioTexts.OUTPUT, true, () -> this.dockTabs.setSelected(DOCK_OUTPUT)),
                 item(StudioTexts.TERMINAL, true, () -> {
@@ -1437,7 +1272,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /* The tree's right-button menu */
 
     /** What the right button offers on a row of the Solution Explorer, by what the row is. */
-    private List<ContextMenu.Item> treeMenu(final Node node) {
+    private List<ContextMenu.Item> treeMenu(final StudioTree.Row node) {
         final boolean several = this.loader.projects().size() > 1;
         return switch (node.kind()) {
             case SOLUTION -> this.loader.solution() == null
@@ -1464,20 +1299,17 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                     item(VirtualStudioTexts.OPEN, true, () -> this.workspace.open(node.path())),
                     ContextMenu.Item.separator(),
                     item(VirtualStudioTexts.DELETE, true, () -> askDelete(node)));
-            case FOLDER_FILE -> {
-                final DiskFilesPayload.WireFile file = fileAt(node.path());
-                yield file == null || file.directory()
-                        ? List.of(item(VirtualStudioTexts.OPEN, true, () -> this.workspace.toggleFolder(node.path())))
-                        : List.of(item(VirtualStudioTexts.OPEN, true, () -> this.workspace.open(node.path())),
-                                ContextMenu.Item.separator(),
-                                item(VirtualStudioTexts.DELETE, true, () -> askDelete(node)));
-            }
+            case ON_DISK -> node.fold() != StudioTree.Fold.NONE
+                    ? List.of(item(VirtualStudioTexts.OPEN, true, () -> this.workspace.toggleFolder(node.path())))
+                    : List.of(item(VirtualStudioTexts.OPEN, true, () -> this.workspace.open(node.path())),
+                            ContextMenu.Item.separator(),
+                            item(VirtualStudioTexts.DELETE, true, () -> askDelete(node)));
             default -> List.of();
         };
     }
 
     /** Takes the source out of its project's file, leaving the file itself on the disk. */
-    private void excludeSource(final Node node) {
+    private void excludeSource(final StudioTree.Row node) {
         final ProjectFile project = this.loader.projects().get(node.project());
         if (project != null) {
             this.loader.saveProject(project.withoutSource(relativeSource(project, node.path())));
@@ -1491,7 +1323,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     /** Asks before a file goes: deleting is the one thing the tree does that cannot be undone. */
-    private void askDelete(final Node node) {
+    private void askDelete(final StudioTree.Row node) {
         this.deleting = node;
         this.askDelete.open();
     }
@@ -1512,7 +1344,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
      * its project's file when the project listed it.
      */
     private void deleteNode() {
-        final Node node = this.deleting;
+        final StudioTree.Row node = this.deleting;
         this.deleting = null;
         if (node == null || node.path().isEmpty()) {
             return;
@@ -1526,7 +1358,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         }
         PacketDistributor.sendToServer(new DeleteFilePayload(this.host, node.path()));
         final ProjectFile project = this.loader.projects().get(node.project());
-        if (node.kind() == NodeKind.SOURCE && project != null) {
+        if (node.kind() == StudioTree.Kind.SOURCE && project != null) {
             this.loader.saveProject(project.withoutSource(relativeSource(project, node.path())));
         }
         this.build.print(VirtualStudioTexts.DELETED.with(shortName(node.path())));
@@ -1536,17 +1368,23 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     /** The labels of the tree's rows, top to bottom, so a test can find one. */
     public List<String> explorerLabels() {
-        final List<String> out = new ArrayList<>();
-        for (final Node node : nodes()) {
-            out.add(node.label());
-        }
-        return out;
+        return this.explorer.tree().stream().map(StudioTree.Row::label).toList();
     }
 
     /** The middle of the tree row with that label, window-relative, or null when there is none. */
     public int[] explorerRowPoint(final String label) {
         final int index = explorerLabels().indexOf(label);
         return index < 0 ? null : this.explorer.rowCenter(index);
+    }
+
+    /** The middle of the explorer's search, of what shuts its branches and of what puts it away, for a test. */
+    public int[][] explorerPartCenters() {
+        return this.explorer.partCenters();
+    }
+
+    /** Whether the Solution Explorer is out. */
+    public boolean explorerShown() {
+        return this.explorer.shown();
     }
 
     /** Whether the tree's right-button menu is up. */
@@ -1770,10 +1608,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         // What the Start Window does not show is hidden outright: a list with no room still has rows to draw.
         final boolean start = this.page == Page.START;
         for (final UiComponent part
-                : List.of(this.start, this.cancel, this.explorer, this.tabs, this.dockTabs, this.errors,
-                        this.outputList, this.terminal, this.makeConsole, this.emptyProperties)) {
+                : List.of(this.start, this.cancel, this.tabs, this.dockTabs, this.errors, this.outputList,
+                        this.terminal, this.makeConsole, this.emptyProperties)) {
             part.setVisible(!start);
         }
+        this.explorer.setVisible(!start);
         /*
          * A phone app runs in the emulator with the studio round it as it was; the debugger's panes come once it stops
          * at a breakpoint.
@@ -1806,24 +1645,24 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             final int bodyY = top + TOOLBAR_H;
             final int bodyH = height - MENU_H - TOOLBAR_H - STATUS_H;
             final int codeX = x;
+            // The panels stand apart, each framed, on a ground darker than any of them.
+            g.fill(x, bodyY, x + width, bodyY + bodyH, own.between());
             // The dividers hold their places between frames, within what the window can afford.
-            this.sideW = Math.max(60, Math.min(width - 120, this.sideW));
-            final int codeW = width - this.sideW;
-            final int sideX = x + codeW;
+            this.sideW = Math.max(LEAST_SIDE, Math.min(width - LEAST_CODE, this.sideW));
             // The Diagnostic Tools stand where the Solution Explorer was, as long as a program is being debugged.
             final boolean emulator = this.phone.shows();
-            this.explorer.setVisible(!debugging && !emulator);
+            final boolean exploring = !debugging && !emulator && this.explorer.shown();
+            final boolean sided = emulator || debugging || exploring;
+            final int codeW = sided ? width - this.sideW - StudioSkin.GAP : width;
+            final int sideX = x + width - this.sideW;
+            this.explorer.setVisible(exploring);
             if (emulator) {
                 this.phone.renderPane(g, ctx, sideX, bodyY, this.sideW, bodyH);
             } else if (debugging) {
                 this.debugging.drawDiagnostics(g, font, sideX, bodyY, this.sideW, bodyH);
-            } else {
-                g.fill(sideX, bodyY, sideX + this.sideW, bodyY + bodyH, own.side());
-                final ShellPen pen = new ShellPen(g, font, null, -1, -1);
-                pen.text(pen.cut(GameText.resolve(VirtualStudioTexts.SOLUTION_EXPLORER), this.sideW - 2 * TOOL_DX,
-                        SMALL), sideX + TOOL_DX, bodyY + 4, own.dim(), SMALL);
+            } else if (exploring) {
+                this.explorer.lay(g, font, sideX, bodyY, this.sideW, bodyH);
             }
-            this.explorer.setBounds(sideX, bodyY + SIDE_HEAD_H, this.sideW, bodyH - SIDE_HEAD_H);
             // The bar over the editor pushes the code down under it, as the studio it imitates does.
             final int barH = emptyBarShown() && !debugging ? EMPTY_BAR_H : 0;
             this.makeConsole.setVisible(barH > 0);
@@ -1839,7 +1678,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             final int paneH = bodyH - barH - TAB_H;
             this.dockH = Math.max(TAB_H + ROW_H * 2, Math.min(paneH - MIN_CODE_H, this.dockH));
             final boolean dockShown = paneH - this.dockH >= MIN_CODE_H;
-            final int codeH = dockShown ? paneH - this.dockH : paneH;
+            final int codeH = dockShown ? paneH - this.dockH - StudioSkin.GAP : paneH;
             // Beside a site's style sheet stands a page of the site, as the sheet has it while it is written.
             final int previewW = debugging ? 0 : this.preview.width(doc, codeW);
             if (doc != null) {
@@ -1848,24 +1687,28 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             if (previewW > 0) {
                 this.preview.draw(g, font, this.look, doc, codeX + codeW - previewW, paneY, previewW, codeH);
             }
-            this.look.dockFrom(paneY + codeH);
+            final int dockY = paneY + codeH + StudioSkin.GAP;
+            this.look.dockFrom(dockY);
             if (dockShown) {
-                g.fill(codeX, paneY + codeH, codeX + codeW, bodyY + bodyH, own.dock());
-                g.fill(codeX, paneY + codeH, codeX + codeW, paneY + codeH + 1, own.line());
+                g.fill(codeX, dockY, codeX + codeW, bodyY + bodyH, own.dock());
+                Draw.outline(g, codeX, dockY, codeW, this.dockH, own.frame());
             }
             // While debugging, the dock holds the debugger's panes in place of the build's.
-            layoutDock(codeX, paneY + codeH, codeW, dockShown && !debugging ? this.dockH : 0);
-            this.debugging.layoutDock(codeX, paneY + codeH, codeW, dockShown && debugging ? this.dockH : 0);
+            final int inDockY = dockY + 1;
+            final int inDockH = dockShown ? this.dockH - 2 : 0;
+            layoutDock(codeX + 1, inDockY, codeW - 2, debugging ? 0 : inDockH);
+            this.debugging.layoutDock(codeX + 1, inDockY, codeW - 2, debugging ? inDockH : 0);
             if (dockShown && debugging) {
-                this.debugging.drawDockHeadings(g, font, codeX, paneY + codeH, codeW);
+                this.debugging.drawDockHeadings(g, font, codeX + 1, inDockY, codeW - 2);
             } else if (dockShown && this.dockTabs.selected() == DOCK_ERRORS) {
-                drawErrorHeader(g, font, codeX, paneY + codeH + TAB_H, codeW);
+                drawErrorHeader(g, font, codeX + 1, inDockY + TAB_H, codeW - 2);
             }
             if (doc == null) {
                 drawEmpty(g, font, codeX, paneY, codeW, codeH);
             }
-            this.dividerX = sideX;
-            this.dividerY = paneY + codeH;
+            // A divider is taken hold of by the ground between the two panels it parts.
+            this.dividerX = sided ? sideX - StudioSkin.GAP / 2 - 1 : OUT_OF_REACH;
+            this.dividerY = dockY - StudioSkin.GAP / 2 - 1;
             this.bodyTop = bodyY;
             this.bodyBottom = bodyY + bodyH;
         }
@@ -2217,6 +2060,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc != null && this.page == Page.SOLUTION && doc.area().contains(mouseX, mouseY)) {
             this.typingInTerminal = false;
+            this.root.focus(null);
             doc.area().mouseClicked(mouseX, mouseY, button);
             return;
         }
@@ -2280,6 +2124,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (this.palette.isOpen()) {
             return this.palette.charTyped(c);
         }
+        if (this.explorer.typing()) {
+            return this.root.charTyped(c);
+        }
         if (this.typingInTerminal && this.terminal.visible()) {
             return this.terminal.charTyped(c);
         }
@@ -2314,7 +2161,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (this.treeContext.isOpen()) {
             return this.treeContext.keyPressed(key, scanCode, modifiers);
         }
-        if (this.menuBar.keyPressed(key, scanCode, modifiers)) {
+        if (this.menuBar.keyPressed(key, scanCode, modifiers)
+                || this.explorer.typing() && this.root.keyPressed(key, scanCode, modifiers)) {
             return true;
         }
         if (ctrl && shift && key == GLFW.GLFW_KEY_N) {
@@ -2435,7 +2283,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null || this.page != Page.SOLUTION) {
-            return this.explorer.mouseScrolled(this.explorer.x(), this.explorer.y(), delta);
+            return this.explorer.scroll(delta);
         }
         if (this.preview.mouseScrolled(this.mouseX, this.mouseY, delta)) {
             return true;
@@ -2460,6 +2308,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                         mouseX, mouseY);
                 return;
             }
+        }
+        final TextKey key = this.explorer.tooltip(mouseX, mouseY);
+        if (key != null) {
+            g.renderTooltip(font, Component.literal(GameText.resolve(key)), mouseX, mouseY);
+            return;
         }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null) {

@@ -254,7 +254,8 @@ public final class EraProgrammingClientTests {
                 .thenWaitUntil(() -> DesktopSteps.app(ctx, TASK_MANAGER, ITaskManager.class) != null, WAIT,
                         "the Task Manager to open")
                 // The older Task Manager opens on its applications, the windows; the processes are its second tab.
-                // Frames 10's opens on the windows alone, and More details shows the rest.
+                // Frames 10's opens on the windows alone, and More details shows the rest; Frames 12's on its Home,
+                // the processes the page after it.
                 .then(SETTLE, () -> {
                     final ITaskManager tasks = DesktopSteps.app(ctx, TASK_MANAGER, ITaskManager.class);
                     final int[] processes = tabbed(kit) ? tasks.pageCentre(1)
@@ -264,10 +265,19 @@ public final class EraProgrammingClientTests {
                         ctx.clickDesktop(processes);
                     }
                 })
+                // A system with many processes of its own lists more than its window shows, so the wheel looks further.
                 .thenWaitUntil(() -> {
                     final ITaskManager tasks = DesktopSteps.app(ctx, TASK_MANAGER, ITaskManager.class);
-                    return tasks != null && String.join(" ", tasks.rowLabels()).toLowerCase(Locale.ROOT)
+                    if (tasks == null || tasks.rowLabels().isEmpty()) {
+                        return false;
+                    }
+                    final boolean listed = String.join(" ", tasks.rowLabels()).toLowerCase(Locale.ROOT)
                             .contains("watch");
+                    final int[] first = listed ? null : tasks.rowPoint(tasks.rowLabels().getFirst());
+                    if (first != null) {
+                        ctx.scrollDesktop(first, -1);
+                    }
+                    return listed;
                 }, WAIT, "the Task Manager to list the script")
                 .thenScreenshot(SETTLE, shot(kit, "task-manager"));
         stopped(ctx, "watch");
@@ -369,9 +379,9 @@ public final class EraProgrammingClientTests {
                 .then(1, () -> code(ctx).runInTerminal("sigma stop " + number.get()));
     }
 
-    /* Whether the era's Task Manager is the older one, with its tabs: Frames XP's and Frames 7's. */
+    /* Whether the processes are the second page of the era's Task Manager: Frames XP's, Frames 7's and Frames 12's. */
     private static boolean tabbed(final EraKit kit) {
-        return kit == EraKit.LEGACY || kit == EraKit.TRANSITION;
+        return kit == EraKit.LEGACY || kit == EraKit.TRANSITION || kit == EraKit.EXA;
     }
 
     /* The machine's processes, each by its number, its file and what it is doing. */

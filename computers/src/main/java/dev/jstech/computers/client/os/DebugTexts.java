@@ -32,16 +32,13 @@ final class DebugTexts {
     static final TextKey ADD_WATCH = TextKey.of("jsc.studio.debug.add_watch", "Add Watch");
     /* The configuration of a build for the debugger, which defines DEBUG; the other is Release, to ship. */
     static final TextKey DEBUG = TextKey.of("jsc.studio.debug.config_debug", "Debug");
-    /* The panes, captioned in capitals as both studios caption them. */
-    static final TextKey LOCALS = TextKey.of("jsc.studio.debug.locals", "LOCALS");
+    /* The sections, captioned in capitals as Virtual Studio Code captions them. */
     static final TextKey WATCH = TextKey.of("jsc.studio.debug.watch", "WATCH");
     static final TextKey CALL_STACK = TextKey.of("jsc.studio.debug.call_stack", "CALL STACK");
     static final TextKey BREAKPOINTS = TextKey.of("jsc.studio.debug.breakpoints", "BREAKPOINTS");
-    static final TextKey OUTPUT = TextKey.of("jsc.studio.debug.output", "OUTPUT");
     static final TextKey VARIABLES = TextKey.of("jsc.studio.debug.variables", "VARIABLES");
     static final TextKey DEBUG_CONSOLE = TextKey.of("jsc.studio.debug.console", "DEBUG CONSOLE");
     static final TextKey RUN_AND_DEBUG = TextKey.of("jsc.studio.debug.run_and_debug", "RUN AND DEBUG");
-    static final TextKey DIAGNOSTIC_TOOLS = TextKey.of("jsc.studio.debug.diagnostic_tools", "DIAGNOSTIC TOOLS");
     /* The scope the Variables section shows, and the button that starts debugging from the Run and Debug view. */
     static final TextKey LOCALS_SCOPE = TextKey.of("jsc.studio.debug.locals_scope", "Locals");
     static final TextKey START_RUN_AND_DEBUG = TextKey.of("jsc.studio.debug.start_run_and_debug", "Run and Debug");

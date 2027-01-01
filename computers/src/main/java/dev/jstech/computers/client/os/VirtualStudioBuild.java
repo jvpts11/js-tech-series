@@ -837,12 +837,16 @@ final class VirtualStudioBuild {
         return fromDisk;
     }
 
-    /* Says that {@code what} built; the machine sounds the end once, when the last project in line has. */
+    /*
+     * Says that {@code what} built; the machine sounds the end once, when the last project in line has, and the tree
+     * lists what was made: the disk is asked after it was told to write.
+     */
     private void succeeded(final String what) {
         print(VirtualStudioTexts.BUILD_SUCCEEDED_NAMED.with(what), Tone.SUCCEEDED);
         this.workspace.say(GameText.resolve(VirtualStudioTexts.BUILD_SUCCEEDED));
         if (this.buildQueue.isEmpty()) {
             PacketDistributor.sendToServer(new MachineSoundPayload(this.host, SystemSound.NOTIFY));
+            this.workspace.refresh();
         }
     }
 

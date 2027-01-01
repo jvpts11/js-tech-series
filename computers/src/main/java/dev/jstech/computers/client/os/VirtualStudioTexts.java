@@ -86,8 +86,18 @@ final class VirtualStudioTexts {
 
     // The Solution Explorer.
     static final TextKey SOLUTION_NODE = TextKey.of("jsc.virtual_studio.solution_node", "Solution '%s' (%s)");
+    static final TextKey SEARCH_EXPLORER =
+            TextKey.of("jsc.virtual_studio.search_explorer", "Search Solution Explorer");
+    static final TextKey COLLAPSE_ALL = TextKey.of("jsc.virtual_studio.collapse_all", "Collapse All");
     static final TextKey DEPENDENCIES = TextKey.of("jsc.virtual_studio.dependencies", "Dependencies");
     static final TextKey PROPERTIES = TextKey.of("jsc.virtual_studio.properties", "Properties");
+
+    // The panes that come with the debugger.
+    static final TextKey DIAGNOSTIC_TOOLS = TextKey.of("jsc.virtual_studio.diagnostic_tools", "Diagnostic Tools");
+    static final TextKey LOCALS = TextKey.of("jsc.virtual_studio.locals", "Locals");
+    static final TextKey WATCH = TextKey.of("jsc.virtual_studio.watch", "Watch");
+    static final TextKey CALL_STACK = TextKey.of("jsc.virtual_studio.call_stack", "Call Stack");
+    static final TextKey BREAKPOINTS = TextKey.of("jsc.virtual_studio.breakpoints", "Breakpoints");
 
     // The New Project wizard.
     static final TextKey CONFIGURE_TITLE =

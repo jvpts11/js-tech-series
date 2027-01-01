@@ -34,12 +34,17 @@ final class StudioSkin implements ISkin {
     private static final Palette<Colours> DAY = Palettes.declare(JsComputers.MODID, "editor/studio_look",
             new Colours(0xFFF5F6FA, 0xFFECEEF5, 0xFFF0F1F7, 0xFFFBFBFE, 0xFFC0C4D2, 0xFFFFFFFF, 0xFF202434,
                     0xFF6B7488, 0xFF7A4AD8, 0xFFE4E6F0, 0xFFDCD2F5, 0xFF202434, 0xFFFFFFFF, 0xFFE8E0F8, 0xFFB4B9C8,
-                    0xFF2A9A4A));
+                    0xFF2A9A4A, 0xFFCDD1E2, 0xFF8F96B0, 0xFFDDDAEE, 0xFFC6CADA));
     private static final Palette<Colours> NIGHT = Palettes.declare(JsComputers.MODID, "editor/studio_look_dark",
             new Colours(0xFF242530, 0xFF2C2E3A, 0xFF272934, 0xFF1F2029, 0xFF43475A, 0xFF1B1C24, 0xFFE2E5EF,
                     0xFF99A0B4, 0xFF7F55D6, 0xFF34374A, 0xFF493E70, 0xFFF2F3FA, 0xFFFFFFFF, 0xFFE8E0F8, 0xFF585D73,
-                    0xFF4CC070));
+                    0xFF4CC070, 0xFF13141A, 0xFF5D637C, 0xFF3A3654, 0xFF3F4356));
 
+    /** How tall the bar with a tool window's name is, its foot's line with it. */
+    static final int TOOL_HEAD = 12;
+    /** How far apart the studio's panels stand, the ground between them darker than any of them. */
+    static final int GAP = 3;
+    private static final int TOOL_WORDS = 5;
     private static final float SMALL = ShellPen.SMALL;
     private static final String[] TRIANGLE = {"X....", "XXX..", "XXXXX", "XXX..", "X...."};
     private static final String[] CHEVRON = {"X...X", ".X.X.", "..X.."};
@@ -134,6 +139,22 @@ final class StudioSkin implements ISkin {
         pen.textMid(label, x + w / 2.0F, y + (h - 8 * SMALL) / 2.0F, this.buttonText(primary), SMALL);
     }
 
+    /**
+     * A tool window at the studio's side: its own ground framed all round, and its name on a bar at its top, where
+     * {@code keys} pixels are left at the end for what the bar does.
+     */
+    void tool(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
+              final String name, final int keys) {
+        final Colours c = this.colours();
+        g.fill(x, y, x + w, y + h, c.side());
+        g.fill(x, y, x + w, y + TOOL_HEAD - 1, c.head());
+        g.fill(x, y + TOOL_HEAD - 1, x + w, y + TOOL_HEAD, c.frame());
+        Draw.outline(g, x, y, w, h, c.frame());
+        final ShellPen pen = new ShellPen(g, font, null, -1, -1);
+        pen.bold(pen.cutBold(name, w - 2 * TOOL_WORDS - keys, SMALL), x + TOOL_WORDS,
+                y + (TOOL_HEAD - 8 * SMALL) / 2.0F, c.ink(), SMALL);
+    }
+
     /** What starts a program: the button's words after a green triangle, as they stand in a studio's toolbar. */
     static void start(final GuiGraphics g, final Font font, final StudioSkin skin, final int x, final int y,
                       final int w, final int h, final String label, final boolean lit, final boolean pressed) {
@@ -215,9 +236,11 @@ final class StudioSkin implements ISkin {
      * The studio's colours, {@code jsc:editor/studio_look} and its dark twin: the ground, the tools' band, the Solution
      * Explorer's ground and the dock's, the lines, the editor's ground, the words and the quiet ones, the violet of
      * what is in hand, the row under the pointer, the row picked and its words, the words on the violet and the quiet
-     * ones there, a scroll bar's thumb, and the triangle of what starts a program.
+     * ones there, a scroll bar's thumb, the triangle of what starts a program, the ground between the panels, a
+     * panel's frame, the bar with a tool window's name, and the lines down a tree's branches.
      */
     record Colours(int ground, int band, int side, int dock, int line, int field, int ink, int dim, int accent,
-                   int hover, int picked, int pickedInk, int onAccent, int onAccentDim, int thumb, int go) {
+                   int hover, int picked, int pickedInk, int onAccent, int onAccentDim, int thumb, int go, int between,
+                   int frame, int head, int guide) {
     }
 }

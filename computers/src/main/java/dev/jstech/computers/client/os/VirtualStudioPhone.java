@@ -83,7 +83,8 @@ final class VirtualStudioPhone {
     private static final int ARROW = 18;
     private static final int LEAST_LIST = 40;
     private static final int GAP = 3;
-    private static final int HEAD = 23;
+    /* The bar with the emulator's name, and the line with the telephone's and what stops it. */
+    private static final int HEAD = StudioSkin.TOOL_HEAD + 13;
     private static final int STOP_W = 26;
     /* How often the telephones on the network are asked for again while a phone app is open, in milliseconds. */
     private static final long ASK_EVERY = 5_000L;
@@ -232,12 +233,11 @@ final class VirtualStudioPhone {
                     final int height) {
         final StudioSkin look = this.skin.get();
         final ShellPen pen = new ShellPen(g, ctx.font(), null, -1, -1);
-        g.fill(x, y, x + width, y + height, look.colours().side());
-        pen.text(GameText.resolve(EMULATOR), x + 6, y + 4, look.dim(), ShellPen.SMALL);
-        pen.text(pen.cut(GameText.resolve(nameOf(this.phone.model())), width - 12, ShellPen.SMALL), x + 6, y + 14,
-                look.text(), ShellPen.SMALL);
+        look.tool(g, ctx.font(), x, y, width, height, GameText.resolve(EMULATOR), 0);
+        pen.text(pen.cut(GameText.resolve(nameOf(this.phone.model())), width - STOP_W - 14, ShellPen.SMALL), x + 5,
+                y + StudioSkin.TOOL_HEAD + 4, look.text(), ShellPen.SMALL);
         this.pane.setBounds(x, y, width, HEAD);
-        this.stop.setBounds(x + width - STOP_W - 4, y + 2, STOP_W, 11);
+        this.stop.setBounds(x + width - STOP_W - 3, y + StudioSkin.TOOL_HEAD + 1, STOP_W, 11);
         this.pane.render(g, ctx);
         this.phone.paint(g, x + 4, y + HEAD + 2, width - 8, height - HEAD - 6, ctx.mouseX(), ctx.mouseY());
     }
