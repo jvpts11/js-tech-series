@@ -13,6 +13,7 @@ import dev.jstech.core.gui.style.Style;
 import dev.jstech.core.gui.style.StyleRole;
 import dev.jstech.core.gui.style.StyleSettings;
 import java.util.Optional;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -69,10 +70,18 @@ public final class JadeStyles {
         StyleSettings.FILE.whenChanged(StyleSettings.EVERYTHING, chosen -> repaint = true);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> {
             // Jade reads its themes again with the resources; the next tick paints the Core's anew.
-            if (repaint) {
+            if (repaint && themesAreRead()) {
                 repaintNow();
             }
         });
+    }
+
+    /*
+     * The game ticks under its loading screen too, and there Jade may not have read its themes yet: asked for one
+     * then, it has none to give and brings the game down. A style asked for meanwhile waits for the screen to go.
+     */
+    private static boolean themesAreRead() {
+        return Minecraft.getInstance().getOverlay() == null && !IThemeHelper.get().getThemes().isEmpty();
     }
 
     private static void paint() {

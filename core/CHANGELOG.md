@@ -73,6 +73,7 @@ version, mended before it came out, is not told. The API, for whoever builds on 
 - A setting changed while its file was being read again could stop the server.
 - The settings screen crashed on a mod whose setting starts outside its own range, as one of Create: Enchantment
   Industry's does.
+- The game could close while it was opening with Jade installed.
 - The scorch marks of great explosions no longer freeze or slow the game.
 - Large cabled structures move and break, and large structure files are imported, without freezing the server.
 
