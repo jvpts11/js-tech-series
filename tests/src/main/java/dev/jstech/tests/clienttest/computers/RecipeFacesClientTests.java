@@ -28,11 +28,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
 
 /**
@@ -82,6 +84,21 @@ public final class RecipeFacesClientTests {
                     }
                     ctx.assertTrue(wrong.isEmpty(), "every recipe of a faced kind fits its face: " + wrong);
                 });
+    }
+
+    /*
+     * EMI lays every page on a thread of its own, where nothing of the graphics card may be asked: one page that did
+     * left the viewer without any of the mod's recipes. Laid here the same way, whichever viewer the run has.
+     */
+    @ClientTest(timeoutTicks = 1_200)
+    public static void pages_areLaidOffTheRenderThreadAsEmiLaysThem(final ClientTestContext ctx) {
+        final List<CompletableFuture<List<String>>> laying = new ArrayList<>();
+        ctx.thenWaitUntil(() -> ctx.mc().level != null, VIEWER_WAIT, "the client's world")
+                .then(0, () -> laying.add(CompletableFuture.supplyAsync(() -> ViewKinds.all().stream()
+                        .map(kind -> problem(kind, ctx.mc().level)).flatMap(Optional::stream).toList())))
+                .thenWaitUntil(() -> laying.getFirst().isDone(), VIEWER_WAIT, "every page to be laid")
+                .then(0, () -> ctx.assertTrue(laying.getFirst().join().isEmpty(), "every page is laid off the render "
+                        + "thread: " + laying.getFirst().join()));
     }
 
     /*
@@ -219,6 +236,18 @@ public final class RecipeFacesClientTests {
         RecipeFaces.lay(RecipeFaces.of(kind.id(), recipe).orElseThrow(() -> new IllegalStateException(
                 "no face lays " + id)), recipe, page);
         return page.build();
+    }
+
+    /* Lays every page of {@code kind}; what went wrong with the first that would not be laid, if one would not. */
+    private static <R> Optional<String> problem(final RecipeViewKind<R> kind, final Level level) {
+        for (final R recipe : kind.recipes(level)) {
+            try {
+                kind.view(recipe);
+            } catch (final RuntimeException refused) {
+                return Optional.of(kind.id() + ": " + refused);
+            }
+        }
+        return Optional.empty();
     }
 
     /* What the face drawn on the sheet looks like now, as one number. */

@@ -174,7 +174,7 @@ public final class RecipeFaces {
         }
         page.face(new RecipeView.Face(face.id(), List.of(lcd(GameText.resolve(MachineScreenTexts.LCD_WORKING)),
                 lcd(GameText.resolve(MachineTexts.RECIPE_TIME.with(Text.literal(seconds(recipe.ticks())))))), said,
-                matter, face.channels().apply(recipe)));
+                matter, () -> face.channels().apply(recipe)));
     }
 
     /**
@@ -206,7 +206,7 @@ public final class RecipeFaces {
         final List<String> lcd = laid.get().lcd().stream().map(Component::getString).toList();
         PictureFace.drawStill(g, Minecraft.getInstance().font, x, y, face.get().art(), picture,
                 new PictureFace.Still(said.getOrDefault(face.get().name(), face.get().name()),
-                        face.get().rating().get(), lcd, FULL, fills, laid.get().channels()),
+                        face.get().rating().get(), lcd, FULL, fills, laid.get().channels().get()),
                 written -> said.getOrDefault(written, written));
         picture.tray().ifPresent(tray -> tray(g, tray, x, y));
     }

@@ -266,7 +266,7 @@ public final class ChainRecipePages {
         }
         return new RecipeView.Face(ChainFaceScreens.art(machine.id()).still(), List.of(lcd(GameText.resolve(
                 MachineScreenTexts.LCD_WORKING)), lcd(GameText.resolve(MachineTexts.RECIPE_TIME.with(
-                machine.seconds())))), said, matter, WorkChannels.NONE);
+                machine.seconds())))), said, matter, () -> WorkChannels.NONE);
     }
 
     private static Component lcd(final String words) {

@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.recipeview;
 
+import com.google.common.base.Suppliers;
 import dev.jstech.core.machine.WorkChannels;
 import dev.jstech.core.matter.MatterStack;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -163,17 +165,19 @@ public record RecipeView(List<Slot> slots, List<Line> lines, List<Sprite> sprite
      * @param said     what each word written on the face says on this page, by the word as written: its translation,
      *                 or what the recipe makes of it, as a byproduct's chance
      * @param matter   the matter each of the machine's tanks takes or gives, by the tank's place among its tanks
-     * @param channels what the recipe puts through the machine, which the face shows going through it
+     * @param channels what the recipe puts through the machine, which the face shows going through it; worked out the
+     *                 first time the page is drawn and kept, for it may read the items' pictures, which only the
+     *                 render thread does, and a viewer may lay its pages on a thread of its own
      */
     public record Face(ResourceLocation id, List<Component> lcd, Map<String, String> said,
-                       Map<Integer, MatterStack> matter, WorkChannels channels) {
+                       Map<Integer, MatterStack> matter, Supplier<WorkChannels> channels) {
 
         public Face {
             Objects.requireNonNull(id, "id");
             lcd = List.copyOf(lcd);
             said = Map.copyOf(said);
             matter = Map.copyOf(matter);
-            Objects.requireNonNull(channels, "channels");
+            channels = Suppliers.memoize(Objects.requireNonNull(channels, "channels")::get);
         }
     }
 
