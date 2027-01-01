@@ -108,7 +108,7 @@ Table: Os arquivos de um banco de dados chamado shop
 | Motor | A pasta | Os dados | O log |
 | --- | --- | --- | --- |
 | Midsoft IQL Server | `/var/opt/msiql/data` | `shop.mdf` | `shop_log.ldf` |
-| NextgreIQL | `/var/lib/nextgreiql/data` | `base/shop/16384.1` | `nx_wal/000000010000000000000001` |
+| NextgreIQL | `/var/lib/nextgreiql/data` | `base/shop/16384.1` | a pasta `nx_wal` |
 | Prophet YourIQL | `/var/lib/youriql` | `shop/shop.ibd` | `ib_logfile0` |
 | Prophet Database | `/u01/app/prophet/oradata` | `shop/shop01.dbf` | `shop/redo01.log` |
 

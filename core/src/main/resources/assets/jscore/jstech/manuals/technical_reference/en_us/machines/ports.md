@@ -22,7 +22,9 @@ Every mod of the series draws them alike. The opening says what goes through. Th
 
 <!-- page -->
 
-## Which is which
+## What it is for
+
+Look at the port and you know which pipe or cable to bring, and whether something goes in or comes out there.
 
 Table: The ports by their numbers
 
@@ -42,7 +44,13 @@ To tell them apart from a few steps away, look for the shape: slats for items, a
 
 A liquid far below zero, as liquid nitrogen, needs the Vacuum-Jacketed Pipe in place of the copper one ([](jscore:basic_pipes)). The stud of a port of one voltage has the colour of its line: yellow is low, orange medium, red high, purple extra high and blue ultra high ([](jscore:fe_converters)).
 
-## Taking a liquid or a gas from one machine to another
+## How to get it
+
+Most ports are blocks of the machine, as the Liquid Inlet and the Gas Outlet are. You craft them like its other blocks and put them where the machine's drawing has them. The Structure Projector shows each in its place ([](jscore:structure_projector)).
+
+## How to use it
+
+To take a liquid or a gas from one machine to another:
 
 1. Find the way out of the machine that makes it: the liquid or the gas opening with red lamps.
 2. Lay a pipe from that face: a Copper Pipe for a liquid, an Iron Gas Pipe for a gas or a chemical.

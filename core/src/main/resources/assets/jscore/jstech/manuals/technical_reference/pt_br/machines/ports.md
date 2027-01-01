@@ -22,7 +22,9 @@ Todos os mods da série desenham as portas do mesmo jeito. A abertura diz o que 
 
 <!-- page -->
 
-## Qual é qual
+## Para que serve
+
+Olhando para a porta, você já sabe que cano ou cabo levar até ali, e se a coisa entra ou sai.
 
 Table: As portas pelo número
 
@@ -42,7 +44,13 @@ Para reconhecer de longe, repare no desenho: ripas são itens, uma boca azul pel
 
 Um líquido muito abaixo de zero, como o nitrogênio líquido, pede o Cano com Camisa de Vácuo no lugar do de cobre ([](jscore:basic_pipes)). Já o pino da porta de uma tensão só tem a cor da linha dela: amarelo é baixa, laranja é média, vermelho é alta, roxo é extra-alta e azul é ultra-alta ([](jscore:fe_converters)).
 
-## Levando um líquido ou um gás de uma máquina para outra
+## Como conseguir
+
+Quase toda porta é um bloco da própria máquina, como a Entrada de Líquido e a Saída de Gás. Você crafta elas junto com os outros blocos e coloca no lugar que o desenho da máquina pede. O Projetor de Estruturas mostra cada uma no lugar certo ([](jscore:structure_projector)).
+
+## Como usar
+
+Para levar um líquido ou um gás de uma máquina para outra:
 
 1. Ache a saída da máquina que produz: a abertura de líquido ou de gás com as luzes vermelhas.
 2. Coloque um cano saindo dessa face: Cano de Cobre para líquido, Cano de Gás de Ferro para gás ou químico.
